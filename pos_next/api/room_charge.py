@@ -41,6 +41,9 @@ def rooms_of(invoices=None):
 @frappe.whitelist(methods=["POST"])
 def move_to_room(invoice: str, reservation: str, reason: str, pin: str | None = None):
 	"""Take a meal put on the wrong room to the right one (the hotel app decides what may move, and says why not)."""
+	# the right on the doctype first: the check on the document loads it, and a caller with no right at all would be told
+	# « not found » for a name that does not exist, a refusal for one that does
+	frappe.has_permission("Sales Invoice", "read", throw=True)
 	frappe.has_permission("Sales Invoice", "read", doc=invoice, throw=True)
 	return room_charge.require_provider().move(invoice, reservation, reason, pin)
 
@@ -48,5 +51,6 @@ def move_to_room(invoice: str, reservation: str, reason: str, pin: str | None = 
 @frappe.whitelist(methods=["POST"])
 def take_off_the_room(invoice: str, reason: str, pin: str | None = None):
 	"""Take a meal off the room: the sale stays owed by the guest, to be cashed at the till."""
+	frappe.has_permission("Sales Invoice", "read", throw=True)  # the doctype first, as in move_to_room
 	frappe.has_permission("Sales Invoice", "read", doc=invoice, throw=True)
 	return room_charge.require_provider().release(invoice, reason, pin)
