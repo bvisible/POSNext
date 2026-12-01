@@ -40,9 +40,10 @@
 						v-else-if="!authorizers.length"
 						class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
 					>
+						<!-- //// Neoffice — the client's administrator sets a PIN too (maintenance#3283) -->
 						{{
 							__(
-								"No approver is available. Ask a System Manager to set an authorization PIN for a manager."
+								"No approver is available. Ask your administrator to set an authorization PIN for a manager."
 							)
 						}}
 					</div>

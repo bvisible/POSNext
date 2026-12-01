@@ -136,7 +136,8 @@ export function useQzTray() {
 			showError(
 				error?.messages?.[0] ||
 					error?.message ||
-					__("Failed to generate certificate. Are you a System Manager?")
+					//// Neoffice — the client's administrator sets it up too (maintenance#3283)
+					__("Failed to generate certificate. Are you the administrator?")
 			);
 		} finally {
 			certLoading.value = false;

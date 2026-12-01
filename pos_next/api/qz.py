@@ -8,7 +8,7 @@ Provides server-side certificate and message signing for QZ Tray silent printing
 The private key never leaves the server — the browser requests signatures on demand.
 
 Setup:
-  1. Call `setup_qz_certificate` (System Manager only) to generate a self-signed
+  1. Call `setup_qz_certificate` (System Manager or Admin) to generate a self-signed
      cert + private key pair under {site}/private/qz/.
   2. Download the certificate from POS Settings and import it into QZ Tray
      on each POS machine, then restart QZ Tray.
@@ -120,12 +120,15 @@ def sign_message(message):
 def setup_qz_certificate():
 	"""Generate a self-signed certificate + private key for QZ Tray signing.
 
-	System Manager only. Skips generation if both files already exist.
+	System Manager or the client's administrator (Admin). Skips generation if both files already exist.
 	Returns the path to the certificate file so the admin can download
 	and import it into QZ Tray on each POS machine.
 	"""
-	if "System Manager" not in frappe.get_roles():
-		frappe.throw(_("Only System Managers can set up QZ certificates."), frappe.PermissionError)
+	# //// Neoffice — the client's own administrator (the role Admin) sets up the certificate of its tills' printing too:
+	# //// upstream kept it to System Manager, which on our instances only Administrator holds (maintenance#3283, decision
+	# //// of 01.12.2026). System Manager keeps its access.
+	if not set(frappe.get_roles()) & {"System Manager", "Admin"}:
+		frappe.throw(_("Only the administrator can set up QZ certificates."), frappe.PermissionError)
 
 	cert_path = _cert_path()
 	key_path = _key_path()

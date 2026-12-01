@@ -23,7 +23,8 @@ frappe.ui.form.on("User", {
 					__("POS")
 				);
 
-				if (has_pin && frappe.user.has_role("System Manager")) {
+				//// Neoffice — the client's administrator (Admin) removes a PIN too, as the server allows (maintenance#3283)
+				if (has_pin && (frappe.user.has_role("System Manager") || frappe.user.has_role("Admin"))) {
 					frm.add_custom_button(
 						__("Remove POS Authorization PIN"),
 						() => remove_pin(frm),

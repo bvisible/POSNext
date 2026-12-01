@@ -46,6 +46,25 @@ from pos_next.authorization.actions.write_off_order import (
 	resolve_write_off_context,
 )
 
+# //// Neoffice — who sets the approvals of a till: the client's own administrator (the role Admin) beside System
+# //// Manager. Upstream kept these endpoints to System Manager, which on our instances only Administrator holds, so
+# //// no account of the client could read the readiness of its approval rules nor set or remove the PIN of a person
+# //// of its team (bvisible/neoffice-maintenance#3283, decision of 01.12.2026). System Manager keeps its access.
+APPROVAL_ADMIN_ROLES = ("System Manager", "Admin")
+
+
+def _refuse_the_pin_of_a_system_manager(user: str) -> None:
+	"""//// Neoffice — the client's administrator sets the PIN of the people of its company, never the PIN of an account
+	that holds System Manager (on our instances Administrator alone): with it, the client would approve in that
+	account's name. A System Manager may still set it (maintenance#3283)."""
+	if "System Manager" in frappe.get_roles():
+		return
+	if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+		frappe.throw(
+			_("Only a System Manager can set the PIN of a System Manager."),
+			frappe.PermissionError,
+		)
+
 
 def _parse_context(context) -> dict:
 	"""Normalise the context a client sends alongside an authorization request."""
@@ -112,7 +131,8 @@ def get_authorizers(action: str, pos_profile: str | None = None, context=None) -
 
 @frappe.whitelist()
 def get_authorization_readiness(action: str, pos_profile: str | None = None) -> dict:
-	frappe.only_for("System Manager")
+	# //// Neoffice — the client's administrator too (APPROVAL_ADMIN_ROLES, maintenance#3283).
+	frappe.only_for(APPROVAL_ADMIN_ROLES)
 
 	rule = policy.resolve_rule(action, pos_profile)
 	if not rule:
@@ -199,7 +219,8 @@ def request_grant(action: str, approver: str, pin: str, context=None) -> dict:
 	if not pin_store.has_pin(approver):
 		return _deny(
 			log.RESULT_NO_PIN,
-			_("{0} has no authorization PIN yet. A System Manager can set one on the User record.").format(
+			# //// Neoffice — the client's administrator sets it too (APPROVAL_ADMIN_ROLES, maintenance#3283).
+			_("{0} has no authorization PIN yet. An administrator can set one on the User record.").format(
 				approver
 			),
 		)
@@ -237,7 +258,9 @@ def set_authorization_pin(user: str, new_pin: str, current_pin: str | None = Non
 	else:
 		# Setting someone else's PIN is an admin action, same as clearing one —
 		# generic User-write permission is far broader than the authority this grants.
-		frappe.only_for("System Manager")
+		# //// Neoffice — the client's administrator too, never on a System Manager's account (maintenance#3283).
+		frappe.only_for(APPROVAL_ADMIN_ROLES)
+		_refuse_the_pin_of_a_system_manager(user)
 
 	pin_store.set_pin(user, new_pin)
 	log.record(action="set_authorization_pin", approver=user, result=log.RESULT_PIN_SET)
@@ -247,8 +270,10 @@ def set_authorization_pin(user: str, new_pin: str, current_pin: str | None = Non
 
 @frappe.whitelist()
 def clear_authorization_pin(user: str) -> dict:
-	"""Remove a user's PIN. System Manager only — this revokes their ability to approve."""
-	frappe.only_for("System Manager")
+	"""Remove a user's PIN. System Manager or the client's administrator — this revokes their ability to approve."""
+	# //// Neoffice — the client's administrator too, never on a System Manager's account (maintenance#3283).
+	frappe.only_for(APPROVAL_ADMIN_ROLES)
+	_refuse_the_pin_of_a_system_manager(user)
 
 	pin_store.clear_pin(user)
 	log.record(action="clear_authorization_pin", approver=user, result=log.RESULT_PIN_SET)
