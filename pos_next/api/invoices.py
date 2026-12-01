@@ -1260,7 +1260,8 @@ def returns_allowed(pos_profile) -> bool:
 def _refuse_a_return_the_till_does_not_take(pos_profile) -> None:
 	if not returns_allowed(pos_profile):
 		frappe.throw(
-			_("Returns are not allowed at this till: tick « Allow returns » in its settings."),
+			# //// Neoffice — the switch named by its own words, « Les retours sont autorisés » (maintenance#3063)
+			_("Returns are not allowed at this till: tick « Returns are allowed » in its settings."),
 			title=_("Returns not allowed"),
 		)
 

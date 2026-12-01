@@ -1434,13 +1434,14 @@ SETTINGS = (
 		depends_on=(off("allow_credit_sale"), off("allow_partial_payment")),
 		indent=False,
 	),
-	# //// Neoffice — « Allow returns » does what it says (bvisible/neoffice-maintenance#3063, decision of 01.12.2026): unticked, the till shows no return and the
+	# //// Neoffice — « Returns are allowed » does what it says (bvisible/neoffice-maintenance#3063, decision of 01.12.2026): unticked, the till shows no return and the
 	# //// server refuses one (pos_next.api.invoices.returns_allowed). The delay below counts while returns are allowed, as the
 	# //// desk's form has always said (`depends_on: allow_return` of return_validity_days).
 	Setting(
 		"allow_return",
 		"returns",
-		_lt("Allow returns"),
+		# //// Neoffice — the switch's own words on every screen (the list of the tills says « Les retours sont autorisés »)
+		_lt("Returns are allowed"),
 		_lt("The till takes back what it sold. Unticked, it shows no return and refuses one."),
 		"check",
 		doctype=POS_SETTINGS,

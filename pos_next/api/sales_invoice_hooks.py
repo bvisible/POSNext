@@ -22,9 +22,24 @@ def validate(doc, method=None):
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
+	# //// Neoffice — first: a return of a till whose returns are unticked is refused whoever saves or submits it, the
+	# //// desk's API as the till (refuse_a_return_the_till_does_not_take below, maintenance#3063)
+	refuse_a_return_the_till_does_not_take(doc)
 	apply_tax_inclusive(doc)
 	auto_assign_loyalty_program_on_invoice(doc)
 	sync_return_loyalty_program(doc)
+
+
+def refuse_a_return_the_till_does_not_take(doc):
+	"""//// Neoffice — « Returns are allowed » (POS Settings.allow_return) unticked: a return of that till is refused, its
+	draft as its validation, by the till's methods and by the desk's API alike (frappe.client.insert, then submit, took one
+	at a till that allowed none: the tester's pass of 01.12.2026, bvisible/neoffice-maintenance#3063). A return made outside
+	a till (no POS Profile) is as it was, and so is the credit note ERPNext consolidates from a till's own returns."""
+	if not cint(doc.get("is_return")) or not doc.get("pos_profile") or cint(doc.get("is_consolidated")):
+		return
+	from pos_next.api.invoices import _refuse_a_return_the_till_does_not_take
+
+	_refuse_a_return_the_till_does_not_take(doc.pos_profile)
 
 
 def apply_tax_inclusive(doc):

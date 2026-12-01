@@ -172,6 +172,39 @@ class TestTheClientAdministratorSetsTheApprovals(FrappeTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				clear_authorization_pin(user="Administrator")
 
+	# //// Neoffice — the tester's pass of 01.12.2026 (maintenance#3283): the account a PIN reaches is named as the database
+	# //// names it, whatever the case it is written in, and an account that does not exist is refused.
+	def test_no_spelling_of_a_system_managers_name_reaches_its_pin(self):
+		# The tester's pass of 01.12.2026: « administrator » reached Administrator's PIN, the check read the spelling sent
+		with (
+			mock.patch.object(pin_store, "set_pin") as set_pin,
+			mock.patch.object(pin_store, "clear_pin") as clear_pin,
+		):
+			for spelling in ("administrator", "ADMINISTRATOR"):
+				with as_role(CLIENT_ADMIN):
+					with self.assertRaises(frappe.PermissionError):
+						set_authorization_pin(user=spelling, new_pin=GOOD_PIN)
+					with self.assertRaises(frappe.PermissionError):
+						clear_authorization_pin(user=spelling)
+		set_pin.assert_not_called()
+		clear_pin.assert_not_called()
+
+	def test_the_client_admin_sets_the_pin_of_a_person_written_in_another_case(self):
+		with as_role(CLIENT_ADMIN):
+			set_authorization_pin(user=MANAGER.upper(), new_pin=GOOD_PIN)
+		self.assertTrue(pin_store.has_pin(MANAGER))
+
+	def test_an_account_that_does_not_exist_is_refused(self):
+		nobody = f"{PREFIX.lower()}nobody@example.com"
+		self.assertFalse(frappe.db.exists("User", nobody))
+		with mock.patch.object(pin_store, "set_pin") as set_pin:
+			with as_role(CLIENT_ADMIN):
+				self.assertRaises(
+					frappe.DoesNotExistError, set_authorization_pin, user=nobody, new_pin=GOOD_PIN
+				)
+				self.assertRaises(frappe.DoesNotExistError, clear_authorization_pin, user=nobody)
+		set_pin.assert_not_called()
+
 	def test_an_account_without_admin_stays_refused(self):
 		with as_role(OUTSIDER):
 			with self.assertRaises(frappe.PermissionError):

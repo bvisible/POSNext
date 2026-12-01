@@ -53,6 +53,16 @@ from pos_next.authorization.actions.write_off_order import (
 APPROVAL_ADMIN_ROLES = ("System Manager", "Admin")
 
 
+def _the_account(user: str) -> str:
+	"""//// Neoffice — the account as the database names it: the PIN store finds an account whatever the case of its name, so
+	a check made on the spelling sent (« administrator ») missed the account the PIN reached: the tester set Administrator's
+	PIN that way (01.12.2026, maintenance#3283). An account that does not exist is refused."""
+	name = frappe.db.get_value("User", user, "name") if user else None
+	if not name:
+		frappe.throw(_("User {0} does not exist").format(user), frappe.DoesNotExistError)
+	return name
+
+
 def _refuse_the_pin_of_a_system_manager(user: str) -> None:
 	"""//// Neoffice — the client's administrator sets the PIN of the people of its company, never the PIN of an account
 	that holds System Manager (on our instances Administrator alone): with it, the client would approve in that
@@ -251,6 +261,9 @@ def request_grant(action: str, approver: str, pin: str, context=None) -> dict:
 def set_authorization_pin(user: str, new_pin: str, current_pin: str | None = None) -> dict:
 	user = user or frappe.session.user
 	pin_store.validate_format(new_pin)
+	# //// Neoffice — one's own account, whatever the case it is written in (see _the_account)
+	if str(user).lower() == str(frappe.session.user).lower():
+		user = frappe.session.user
 
 	if user == frappe.session.user:
 		if pin_store.has_pin(user) and not pin_store.verify(user, current_pin):
@@ -260,6 +273,7 @@ def set_authorization_pin(user: str, new_pin: str, current_pin: str | None = Non
 		# generic User-write permission is far broader than the authority this grants.
 		# //// Neoffice — the client's administrator too, never on a System Manager's account (maintenance#3283).
 		frappe.only_for(APPROVAL_ADMIN_ROLES)
+		user = _the_account(user)
 		_refuse_the_pin_of_a_system_manager(user)
 
 	pin_store.set_pin(user, new_pin)
@@ -273,6 +287,8 @@ def clear_authorization_pin(user: str) -> dict:
 	"""Remove a user's PIN. System Manager or the client's administrator — this revokes their ability to approve."""
 	# //// Neoffice — the client's administrator too, never on a System Manager's account (maintenance#3283).
 	frappe.only_for(APPROVAL_ADMIN_ROLES)
+	# //// Neoffice — the account as the database names it, before the check (see _the_account)
+	user = _the_account(user)
 	_refuse_the_pin_of_a_system_manager(user)
 
 	pin_store.clear_pin(user)

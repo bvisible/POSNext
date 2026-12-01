@@ -23,6 +23,29 @@ from pos_next.api import invoices
 from pos_next.tests.test_takeaway_tax_category import TakeawayTill
 from pos_next.tests.test_till_writes_need_the_till import TILL
 
+# What a stored document carries of its own, and a new one is not handed
+STORED = (
+	"name",
+	"creation",
+	"modified",
+	"modified_by",
+	"owner",
+	"docstatus",
+	"idx",
+	"parent",
+	"parentfield",
+	"parenttype",
+)
+
+
+def plain(value):
+	"""A stored document as a new one: without what the database wrote (its name, its dates, its rows' parents)."""
+	if isinstance(value, dict):
+		return {key: plain(item) for key, item in value.items() if key not in STORED}
+	if isinstance(value, list):
+		return [plain(item) for item in value]
+	return value
+
 
 def _due(doc):
 	return flt(doc.rounded_total) or flt(doc.grand_total)
@@ -108,6 +131,56 @@ class TestATillThatAllowsNoReturnTakesNone(TakeawayTill, FrappeTestCase):
 		self.allow_returns(0)
 		with as_role(TILL):
 			self.assertRaises(frappe.ValidationError, invoices.prepare_return_invoice, sold.name)
+
+	# --- the desk's API is held to the same switch (the tester's pass of 01.12.2026): the refusal is the invoice's own
+
+	def the_refusal(self):
+		"""The words of the refusal, as the till's own say them (the same language as the call that raised it)."""
+		return frappe._("Returns are not allowed at this till: tick « Returns are allowed » in its settings.")
+
+	def a_return_as_a_plain_document(self, sold):
+		"""A return the till's own path drafts (valid as the till makes it: its payments, its taxes), taken as a document the desk's API
+		can be handed, and the draft taken away again, scenery: nothing of it stays."""
+		with as_role(TILL):
+			draft = invoices.update_invoice(json.dumps(self.the_return_of(sold)))
+		document = plain(frappe.get_doc("Sales Invoice", draft["name"]).as_dict())
+		frappe.delete_doc("Sales Invoice", draft["name"], force=True, ignore_permissions=True)
+		return document
+
+	def test_a_return_forced_through_the_desk_api_is_refused(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		document = self.a_return_as_a_plain_document(sold)
+		self.assertEqual(self.returns_of(sold), [])
+		self.allow_returns(0)
+		with as_role(TILL):
+			with self.assertRaises(frappe.ValidationError) as refused:
+				frappe.client.insert(document)
+		self.assertIn(self.the_refusal(), str(refused.exception))
+		self.assertEqual(self.returns_of(sold), [])
+
+	def test_a_return_drafted_then_submitted_through_the_desk_api_is_refused_once_unticked(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		with as_role(TILL):
+			draft = invoices.update_invoice(json.dumps(self.the_return_of(sold)))
+		self.allow_returns(0)
+		with as_role(TILL):
+			stored = frappe.get_doc("Sales Invoice", draft["name"]).as_dict()
+			with self.assertRaises(frappe.ValidationError) as refused:
+				frappe.client.submit(stored)
+		self.assertIn(self.the_refusal(), str(refused.exception))
+		self.assertEqual(frappe.db.get_value("Sales Invoice", draft["name"], "docstatus"), 0)
+
+	def test_a_return_made_outside_a_till_is_as_before(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		self.allow_returns(0)
+		returned = self.the_return_of(sold)
+		returned.update({"pos_profile": None, "is_pos": 0, "payments": []})
+		with as_role("accountant"):
+			draft = frappe.client.insert(returned)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", draft["name"], "is_return"), 1)
 
 	# --- ticked: as before
 

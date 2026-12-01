@@ -27106,3 +27106,7 @@ msgstr "La caisse reprend ce qu'elle a vendu. Décochée, elle n'affiche aucun r
 #, python-brace-format
 msgid "{0} has no authorization PIN yet. An administrator can set one on the User record."
 msgstr "{0} n'a pas encore de code PIN d'autorisation. Un administrateur peut en définir un sur la fiche de l'utilisateur."
+
+#: pos_next/api/invoices.py:1263
+msgid "Returns are not allowed at this till: tick « Returns are allowed » in its settings."
+msgstr "Les retours ne sont pas autorisés à cette caisse : cochez « Les retours sont autorisés » dans ses paramètres."
