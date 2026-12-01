@@ -748,7 +748,8 @@ class TestOneSave(TillSettingsCase):
 		for pos_profile, values in (
 			# Unknown, set aside, set at the office, kept on the device
 			(self.shop_till, {"no_such_setting": 1}),
-			(self.shop_till, {"allow_return": 1}),
+			# //// Neoffice — allow_return is listed now (maintenance#3063): a field still set aside stands in its place
+			(self.shop_till, {"allow_return_without_invoice": 1}),
 			(self.shop_till, {"company": self.fx.company}),
 			(self.shop_till, {"enable_restaurant_mode": 1}),
 			(self.shop_till, {"allow_negative_stock": 1}),

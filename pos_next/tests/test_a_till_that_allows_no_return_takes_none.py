@@ -1,0 +1,151 @@
+# //// Neoffice — added file (no upstream equivalent).
+"""« Returns are allowed » does what it says (bvisible/neoffice-maintenance#3063, decision of 01.12.2026).
+
+POS Settings.allow_return was read by no code of the till: a till whose box was unticked took returns all the same. Now the
+till hides its return buttons where it is unticked, and the server refuses a return there: the draft of a return
+(update_invoice), its payment (submit_invoice) and the return the dialog prepares (prepare_return_invoice). Ticked, nothing
+changes. Every till took returns until now: a till with no settings of its own takes them (constants.DEFAULT_POS_SETTINGS), a
+new till's box is ticked (the doctype's default), and the tills that existed are ticked once (the_tills_keep_their_returns).
+The till's settings screen lists the switch, and the delay of a return counts while it is on.
+
+The till's own server path, in the cashier's session; the scenery (the till, its VAT, its items) is the takeaway tax suite's.
+Rolled back.
+"""
+
+import json
+
+import frappe
+from frappe.tests.roles import as_role
+from frappe.tests.utils import FrappeTestCase
+from frappe.utils import flt
+
+from pos_next.api import invoices
+from pos_next.tests.test_takeaway_tax_category import TakeawayTill
+from pos_next.tests.test_till_writes_need_the_till import TILL
+
+
+def _due(doc):
+	return flt(doc.rounded_total) or flt(doc.grand_total)
+
+
+class TestATillThatAllowsNoReturnTakesNone(TakeawayTill, FrappeTestCase):
+	def allow_returns(self, value):
+		frappe.db.set_value("POS Settings", {"pos_profile": self.till}, "allow_return", value)
+
+	def sold(self):
+		sale = self.sale([self.food])
+		with as_role(TILL):
+			draft = invoices.update_invoice(json.dumps(sale))
+			total = _due(frappe.get_doc("Sales Invoice", draft["name"]))
+			paid = {
+				**sale,
+				"name": draft["name"],
+				"payments": [{"mode_of_payment": self.fx.mode, "amount": total}],
+			}
+			invoices.submit_invoice(invoice=json.dumps(paid), data="{}")
+		return frappe.get_doc("Sales Invoice", draft["name"])
+
+	def the_return_of(self, sold):
+		row = sold.items[0]
+		return {
+			"doctype": "Sales Invoice",
+			"pos_profile": self.till,
+			"customer": sold.customer,
+			"company": sold.company,
+			"is_return": 1,
+			"return_against": sold.name,
+			"update_outstanding_for_self": 0,
+			"is_pos": 1,
+			"update_stock": 1,
+			"items": [
+				{
+					"item_code": row.item_code,
+					"item_name": row.item_name,
+					"qty": -1,
+					"rate": row.rate,
+					"warehouse": row.warehouse,
+					"uom": row.uom,
+					"conversion_factor": 1,
+					"sales_invoice_item": row.name,
+				}
+			],
+			"payments": [{"mode_of_payment": self.fx.mode, "amount": -_due(sold)}],
+		}
+
+	def returns_of(self, sold):
+		return frappe.get_all(
+			"Sales Invoice", filters={"return_against": sold.name, "is_return": 1}, pluck="name"
+		)
+
+	# --- unticked: no return
+
+	def test_a_till_that_allows_no_return_refuses_the_draft_of_one(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		self.allow_returns(0)
+		with as_role(TILL):
+			self.assertRaises(
+				frappe.ValidationError, invoices.update_invoice, json.dumps(self.the_return_of(sold))
+			)
+		self.assertEqual(self.returns_of(sold), [])
+
+	def test_a_till_that_allows_no_return_refuses_to_take_one(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		self.allow_returns(0)
+		with as_role(TILL):
+			self.assertRaises(
+				frappe.ValidationError,
+				invoices.submit_invoice,
+				invoice=json.dumps(self.the_return_of(sold)),
+				data="{}",
+			)
+		self.assertEqual(self.returns_of(sold), [])
+
+	def test_a_till_that_allows_no_return_prepares_none(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		self.allow_returns(0)
+		with as_role(TILL):
+			self.assertRaises(frappe.ValidationError, invoices.prepare_return_invoice, sold.name)
+
+	# --- ticked: as before
+
+	def test_a_till_that_allows_returns_takes_one(self):
+		self.allow_returns(1)
+		sold = self.sold()
+		with as_role(TILL):
+			prepared = invoices.prepare_return_invoice(sold.name)
+			done = invoices.submit_invoice(invoice=json.dumps(self.the_return_of(sold)), data="{}")
+		self.assertTrue(prepared["items"])
+		self.assertEqual(self.returns_of(sold), [done["name"]])
+		self.assertEqual(
+			flt(frappe.db.get_value("Sales Invoice", done["name"], "grand_total")), -flt(sold.grand_total)
+		)
+
+	# --- every till that took returns keeps them
+
+	def test_a_till_with_no_settings_and_a_new_till_take_returns(self):
+		from pos_next.api.constants import DEFAULT_POS_SETTINGS
+
+		self.assertEqual(DEFAULT_POS_SETTINGS["allow_return"], 1)
+		path = frappe.get_app_path("pos_next", "pos_next", "doctype", "pos_settings", "pos_settings.json")
+		field = next(f for f in frappe.get_file_json(path)["fields"] if f["fieldname"] == "allow_return")
+		self.assertEqual(field["default"], "1")
+		self.assertTrue(invoices.returns_allowed("_Test a till with no settings 3063"))
+
+	def test_the_tills_that_existed_keep_their_returns(self):
+		from pos_next.patches import the_tills_keep_their_returns
+
+		self.allow_returns(0)
+		the_tills_keep_their_returns.execute()
+		self.assertEqual(frappe.db.get_value("POS Settings", {"pos_profile": self.till}, "allow_return"), 1)
+
+	def test_the_settings_screen_of_the_till_lists_the_switch_and_the_delay_follows_it(self):
+		from pos_next.till_settings import registry
+
+		setting = next(s for s in registry.SETTINGS if s.key == "allow_return")
+		self.assertEqual((setting.group, setting.doctype), ("returns", "POS Settings"))
+		self.assertNotIn("allow_return", registry.NOT_LISTED["POS Settings"])
+		delay = next(s for s in registry.SETTINGS if s.key == "return_validity_days")
+		self.assertEqual([(w.key, w.off) for w in delay.depends_on], [("allow_return", False)])

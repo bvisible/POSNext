@@ -128,7 +128,8 @@ DEFAULT_POS_SETTINGS = {
 	"disable_rounded_total": 0,  # Derived from POS Profile
 	"allow_credit_sale": 0,
 	"allow_customer_credit_payment": 0,
-	"allow_return": 0,
+	# //// Neoffice — a till with no settings of its own takes returns, as every till did before the switch was wired (bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
+	"allow_return": 1,
 	"allow_write_off_change": 0,  # Derived from POS Profile
 	"allow_partial_payment": 0,
 	"use_exact_amount": 0,

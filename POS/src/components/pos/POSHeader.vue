@@ -494,7 +494,10 @@
 					<!-- //// openCustomerDisplay(). (87f168fe, 2026-03-20 "align POS design with Neoffice theme -->
 					<!-- //// and improve customer display") -->
 					<!-- Customer Display (Second Screen) -->
+					<!-- //// Neoffice — only where the till's settings switch the customer display on (bvisible/neoffice-maintenance#3063, decision of 01.12.2026) -->
 					<button
+						v-if="customerDisplayEnabled"
+						data-test="customer-display-open"
 						@click="openCustomerDisplay"
 						class="hidden md:flex p-1.5 sm:p-2 hover:bg-gray-100/70 active:bg-gray-200/70 rounded-neo-sm transition-colors touch-manipulation items-center justify-center"
 						:title="__('Open Customer Display')"
@@ -736,6 +739,12 @@ const props = defineProps({
 	//// (NeoResto lot 1, task 4). POSSale hands it the restaurant store's mode, which is the effective one the
 	//// server sent; the header neither decides it nor lets anyone flip it, and has no canToggleRestaurant prop.
 	isRestaurantMode: {
+		type: Boolean,
+		default: false,
+	},
+	//// Neoffice — whether the till's settings switch the customer display on (POS Settings.enable_customer_display,
+	//// bvisible/neoffice-maintenance#3063, decision of 01.12.2026): POSSale hands it, the header draws the button only then
+	customerDisplayEnabled: {
 		type: Boolean,
 		default: false,
 	},

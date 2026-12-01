@@ -84,3 +84,6 @@ pos_next.patches.gift_cards.say_given_for_free_where_a_card_said_offered
 pos_next.patches.print_formats.follow_the_language_of_the_document
 # //// Neoffice — the balance of a gift card stops being fetched from its Pricing Rule: the shop's cards of one amount share a rule, and a card spent rewrote the balance of its sisters (21.11.2026, maintenance#3239). It runs after the doctype sync and clears one Custom Field row.
 pos_next.patches.gift_cards.the_balance_of_a_gift_card_is_its_own
+# //// Neoffice — « Returns are allowed » is wired (bvisible/neoffice-maintenance#3063, decision of 01.12.2026); no code read it before and its default was 0, so every till took
+# //// returns whatever it said: the tills that exist keep taking them (their box is ticked once). It runs after the doctype sync.
+pos_next.patches.the_tills_keep_their_returns

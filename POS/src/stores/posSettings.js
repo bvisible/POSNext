@@ -31,7 +31,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		disable_rounded_total: 1, // Disable rounding for accurate totals
 		allow_credit_sale: 0,
 		allow_customer_credit_payment: 0,
-		allow_return: 0,
+		//// Neoffice — a till whose settings are not read yet takes returns, as the server's default says (bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
+		allow_return: 1,
 		allow_write_off_change: 0,
 		allow_partial_payment: 0,
 		use_exact_amount: 0,
@@ -407,7 +408,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			disable_rounded_total: 1,
 			allow_credit_sale: 0,
 			allow_customer_credit_payment: 0,
-			allow_return: 0,
+			//// Neoffice — as above: returns allowed by default (bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
+			allow_return: 1,
 			allow_write_off_change: 0,
 			allow_partial_payment: 0,
 			use_exact_amount: 0,

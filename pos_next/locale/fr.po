@@ -27069,3 +27069,40 @@ msgstr "Cette commande a été modifiée après son affichage : revoyez-la avant
 #: POS/src/components/sale/RoomChargeDialog.vue
 msgid "Type the room number, or two letters of the guest's name."
 msgstr "Saisissez le numéro de la chambre, ou deux lettres du nom du client."
+
+#: pos_next/till_settings/registry.py:1443
+msgid "Allow returns"
+msgstr "Autoriser les retours"
+
+#: POS/src/composables/useQzTray.js:140
+msgid "Failed to generate certificate. Are you the administrator?"
+msgstr "Impossible de générer le certificat. Êtes-vous l'administrateur du compte ?"
+
+#: POS/src/components/common/AuthorizationDialog.vue:45
+msgid "No approver is available. Ask your administrator to set an authorization PIN for a manager."
+msgstr "Aucun approbateur n'est disponible. Demandez à votre administrateur de définir un code PIN d'autorisation pour un responsable."
+
+#: pos_next/api/authorization.py:64
+msgid "Only a System Manager can set the PIN of a System Manager."
+msgstr "Seul un Responsable Système peut définir le code PIN d'un Responsable Système."
+
+#: pos_next/api/qz.py:131
+msgid "Only the administrator can set up QZ certificates."
+msgstr "Seul l'administrateur peut configurer les certificats QZ."
+
+#: pos_next/api/invoices.py:1263
+msgid "Returns are not allowed at this till: tick « Allow returns » in its settings."
+msgstr "Les retours ne sont pas autorisés à cette caisse : cochez « Autoriser les retours » dans ses réglages."
+
+#: pos_next/api/invoices.py:1264
+msgid "Returns not allowed"
+msgstr "Retours non autorisés"
+
+#: pos_next/till_settings/registry.py:1444
+msgid "The till takes back what it sold. Unticked, it shows no return and refuses one."
+msgstr "La caisse reprend ce qu'elle a vendu. Décochée, elle n'affiche aucun retour et en refuse un."
+
+#: pos_next/api/authorization.py:223
+#, python-brace-format
+msgid "{0} has no authorization PIN yet. An administrator can set one on the User record."
+msgstr "{0} n'a pas encore de code PIN d'autorisation. Un administrateur peut en définir un sur la fiche de l'utilisateur."

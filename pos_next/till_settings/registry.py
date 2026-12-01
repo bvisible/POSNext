@@ -1434,6 +1434,17 @@ SETTINGS = (
 		depends_on=(off("allow_credit_sale"), off("allow_partial_payment")),
 		indent=False,
 	),
+	# //// Neoffice — « Allow returns » does what it says (bvisible/neoffice-maintenance#3063, decision of 01.12.2026): unticked, the till shows no return and the
+	# //// server refuses one (pos_next.api.invoices.returns_allowed). The delay below counts while returns are allowed, as the
+	# //// desk's form has always said (`depends_on: allow_return` of return_validity_days).
+	Setting(
+		"allow_return",
+		"returns",
+		_lt("Allow returns"),
+		_lt("The till takes back what it sold. Unticked, it shows no return and refuses one."),
+		"check",
+		doctype=POS_SETTINGS,
+	),
 	Setting(
 		"return_validity_days",
 		"returns",
@@ -1442,6 +1453,7 @@ SETTINGS = (
 		"int",
 		doctype=POS_SETTINGS,
 		min=0,
+		depends_on=(on("allow_return"),),
 	),
 	# //// Neoffice — tips at a shop till (NeoCoiffeur study, product owner, 09.11.2026: « les pourboires, comme dans le restaurant […]
 	# //// attribués à la personne qui a servi »). The restaurant's mechanism, opened to the shops: the overpayment becomes a line booked on
@@ -2470,7 +2482,7 @@ NOT_LISTED = {
 		# //// Neoffice — made when tips are switched on (pos_next.till_tips.provision), nobody types it; the account, the VAT and the commission are the client's
 		# //// (settings of the list above), proposed by the same function
 		"till_tip_item": _MADE_WITH_THE_TIPS,
-		"allow_return": _INERT,
+		# //// Neoffice — allow_return is wired and listed now (Returns, maintenance#3063)
 		"default_card_view": _INERT,
 		"show_customer_balance": _INERT,
 		"display_discount_percentage": _INERT,

@@ -121,6 +121,7 @@
 				:silent-print-enabled="posSettingsStore.silentPrint"
 				:qz-connected="qzConnected"
 				:is-restaurant-mode="Boolean(restaurantStore.isEnabled)"
+				:customer-display-enabled="posSettingsStore.enableCustomerDisplay"
 				:floor-sound-on="Boolean(restaurantStore.isEnabled) && floorNotices.soundOn"
 				:cloud-printer-label="cloudPrntStore.receiptPrinter?.label || ''"
 				:cloud-printer-status="cloudPrntStore.printerStatus || ''"
@@ -288,8 +289,9 @@
 						</svg>
 						<span>{{ __("POS Expense") }}</span>
 					</button>
+					<!-- //// Neoffice — only where the till allows returns (« Allow returns », bvisible/neoffice-maintenance#3063, decision of 01.12.2026) -->
 					<button
-						v-if="canAccessShiftActions"
+						v-if="canAccessShiftActions && settingsStore.allowReturn"
 						@click="openReturnDialog"
 						class="w-full text-start px-4 py-2.5 text-sm text-gray-700 hover:bg-red-50 flex items-center gap-3 transition-colors"
 					>
@@ -1042,7 +1044,9 @@
 							<!-- ////   the pre-payment ticket (71050faf, 2026-03-25) and edit modifiers -->
 							<!-- ////   (4df0caf1, 2026-03-21). -->
 							<!-- //// Neoffice — the « + » of a line that carries a special note adds a plain unit, never one more on that line (the product owner, 08.11.2026) -->
+							<!-- //// Neoffice — the cart is handed whether the till allows returns (maintenance#3063) -->
 							<InvoiceCart
+								:allow-return="settingsStore.allowReturn"
 								@add-plain-unit="cartStore.addAPlainUnitOf"
 								ref="invoiceCartRef"
 								:items="cartStore.invoiceItems"
@@ -1426,7 +1430,9 @@
 			/>
 
 			<!-- Invoice History Dialog -->
+			<!-- //// Neoffice — the history is handed whether the till allows returns (maintenance#3063) -->
 			<InvoiceHistoryDialog
+				:allow-return="settingsStore.allowReturn"
 				v-model="uiStore.showHistoryDialog"
 				:pos-profile="shiftStore.profileName"
 				:pos-opening-shift="shiftStore.currentShift?.name"
@@ -5586,7 +5592,8 @@ function openHistoryDialog() {
 }
 
 function openReturnDialog() {
-	if (!canAccessShiftActions.value) {
+	//// Neoffice — a till that does not allow returns opens no return (bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
+	if (!canAccessShiftActions.value || !settingsStore.allowReturn) {
 		return;
 	}
 

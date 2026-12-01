@@ -1127,7 +1127,9 @@
 
 					<!-- Return Invoice -->
 					<!-- //// Neoffice — [D] Neoffice theme tokens on the class below, not stock Tailwind (87f168fe). -->
+					<!-- //// Neoffice — only where the till allows returns (bvisible/neoffice-maintenance#3063, decision of 01.12.2026) -->
 					<button
+						v-if="allowReturn"
 						type="button"
 						@click="$emit('show-return')"
 						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-red-300 hover:bg-red-50 active:bg-red-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
@@ -2600,6 +2602,11 @@ const props = defineProps({
 	allowPosExpense: {
 		type: Boolean,
 		default: false,
+	},
+	//// Neoffice — whether the till allows returns (POS Settings.allow_return, bvisible/neoffice-maintenance#3063, decision of 01.12.2026): the page hands it
+	allowReturn: {
+		type: Boolean,
+		default: true,
 	},
 });
 

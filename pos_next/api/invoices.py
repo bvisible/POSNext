@@ -1246,6 +1246,25 @@ _TILL_DOCTYPES = ("Sales Invoice", "Sales Order")
 
 
 # //// Neoffice — added (no upstream equivalent): the till-write check described above.
+# //// Neoffice — « Returns are allowed » (POS Settings.allow_return) is the till's own switch: unticked, the till offers no
+# //// return and the server takes none (bvisible/neoffice-maintenance#3063, decision of 01.12.2026). Upstream read it nowhere, and every till took returns whatever it said;
+# //// its default is 1 now and the patch the_tills_keep_their_returns ticked it on the tills that existed. A till with no
+# //// POS Settings of its own takes returns, as the till's own defaults say (constants.DEFAULT_POS_SETTINGS).
+def returns_allowed(pos_profile) -> bool:
+	if not pos_profile:
+		return True
+	value = frappe.db.get_value("POS Settings", {"pos_profile": pos_profile}, "allow_return")
+	return value is None or bool(cint(value))
+
+
+def _refuse_a_return_the_till_does_not_take(pos_profile) -> None:
+	if not returns_allowed(pos_profile):
+		frappe.throw(
+			_("Returns are not allowed at this till: tick « Allow returns » in its settings."),
+			title=_("Returns not allowed"),
+		)
+
+
 def _require_till_document(payload):
 	from pos_next.api.cash_entry import require_system_user, require_till_access
 
@@ -1272,6 +1291,13 @@ def _require_till_document(payload):
 	# //// (maintenance#2296).
 	if name and not stored_profile and frappe.db.exists(doctype, name):
 		frappe.has_permission(doctype, "write", doc=name, throw=True)
+	# //// Neoffice — and a till takes a return only where its settings allow returns (returns_allowed above,
+	# //// bvisible/neoffice-maintenance#3063, decision of 01.12.2026): the payload says it is one, or the draft it names is one.
+	is_return = cint(payload.get("is_return"))
+	if not is_return and name and stored_profile and frappe.get_meta(doctype).has_field("is_return"):
+		is_return = cint(frappe.db.get_value(doctype, name, "is_return"))
+	if is_return:
+		_refuse_a_return_the_till_does_not_take(pos_profile or stored_profile)
 	# //// Neoffice — and a till takes Sales Orders where its settings say so (the cart's choice shows on that
 	# //// setting), or from whoever may write them anyway (maintenance#2296).
 	till = {"pos_profile": pos_profile or stored_profile}
@@ -4591,6 +4617,13 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 	# Check if it's already a return
 	if invoice_info.is_return:
 		frappe.throw(_("Cannot create return against a return invoice"))
+
+	# //// Neoffice — the till that takes the return back (the shift's, else the sale's) allows returns
+	# //// (returns_allowed, bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
+	shift_profile = (
+		frappe.db.get_value("POS Opening Shift", pos_opening_shift, "pos_profile") if pos_opening_shift else None
+	)
+	_refuse_a_return_the_till_does_not_take(shift_profile or invoice_info.pos_profile)
 
 	# Check return validity period from POS Settings
 	if invoice_info.pos_profile:

@@ -226,6 +226,11 @@ const props = defineProps({
 		type: String,
 		default: DEFAULT_CURRENCY,
 	},
+	//// Neoffice — whether the till allows returns (POS Settings.allow_return, bvisible/neoffice-maintenance#3063, decision of 01.12.2026): the page hands it
+	allowReturn: {
+		type: Boolean,
+		default: true,
+	},
 });
 
 function formatCurrency(amount) {
@@ -420,7 +425,8 @@ function canCreateReturn(invoice) {
 	// 1. Invoice is submitted (docstatus === 1)
 	// 2. Not already a return invoice
 	// 3. Status is not "Credit Note Issued" (already has a return)
-	return invoice.docstatus === 1 && !invoice.is_return && invoice.status !== 'Credit Note Issued'
+	//// Neoffice — and 4. the till allows returns (bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
+	return props.allowReturn && invoice.docstatus === 1 && !invoice.is_return && invoice.status !== 'Credit Note Issued'
 }
 
 function openReturnModal(invoice) {
