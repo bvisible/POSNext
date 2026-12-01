@@ -180,7 +180,7 @@ def propose(things: list[dict]) -> dict:
 	Whoever may not write the list is refused here, as `add` would refuse them: the proposal is read back to the one who will
 	confirm it, and the catalogue it reads is open to many accounts that have no business with the restaurant's list."""
 	permissions.require(shopping.DOCTYPE, "write")
-	rows = supply_catalogue.catalogue(limit=1000)["rows"]
+	rows = supply_catalogue.rows_for_the_spoken_list(limit=1000)
 	known = [(row, _words(row["item_name"]), _words(row.get("item_group"))) for row in rows]
 	lines = []
 	for thing in things or []:
@@ -237,6 +237,10 @@ def propose(things: list[dict]) -> dict:
 					if measure and pack:
 						line["pack"]["asked"] = f"{qty:g} {unit}"
 						line["unit"] = pack["uom"]
+					# read by select (maintenance#2605), no packaging is known: the unit said goes on the line as said, so that
+					# « 2 caisses » is not written « 2 » of the article's own unit
+					if row.get("by_select") and unit and not pack:
+						line["line"]["unit_text"] = unit
 		lines.append(line)
 	counts = {
 		status: sum(1 for line in lines if line["status"] == status)
@@ -269,7 +273,7 @@ def add(lines: list[dict], list_name: str | None = None) -> dict:
 	if not name and lines:
 		name = shopping.new_list()
 	if articles:
-		shopping.add_article_lines(name, articles)
+		shopping.add_article_lines(name, articles, spoken=True)
 	for line in free:
 		shopping.add_free_line(name, line.get("text"), line.get("qty") or 1, line.get("unit_text"))
 	return {"list": name, "articles": len(articles), "free": len(free)}

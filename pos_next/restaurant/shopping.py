@@ -122,6 +122,8 @@ def add_article_line(
 	supplier: str | None = None,
 	uom: str | None = None,
 	origin: str = "Manual",
+	spoken: bool = False,
+	unit_text: str | None = None,
 ) -> str:
 	"""Put an article on the list, in a packaging and at a supplier; answers the line's name.
 
@@ -129,12 +131,20 @@ def add_article_line(
 	closed: bought, or put aside) takes the quantity instead of a second line.
 	"""
 	doc = _list(list_name)
-	packs = supply_catalogue.item_packs(item)
+	# the spoken list (`spoken`) of a person who may only select the article, where the site's key says so: no packaging,
+	# supplier or price is read, and the line is the article and its quantity, as the list's form puts it (maintenance#2605)
+	packs = supply_catalogue.packs_for_the_spoken_list(item) if spoken else supply_catalogue.item_packs(item)
 	if not frappe.db.exists("Item", item):
 		frappe.throw(_("The article {0} does not exist.").format(item), frappe.DoesNotExistError)
-	pack = _pick_pack(item, packs, supplier, uom)
-	supplier = supplier or (pack["supplier"] if pack else None)
-	uom = uom or (pack["uom"] if pack else frappe.db.get_value("Item", item, "stock_uom"))
+	if packs is None:
+		# what the caller sent of a supplier or a packaging is put aside: the person may not read them; the unit said stays
+		pack, supplier, uom = None, None, None
+		unit_text = (unit_text or "").strip() or None
+	else:
+		unit_text = None
+		pack = _pick_pack(item, packs, supplier, uom)
+		supplier = supplier or (pack["supplier"] if pack else None)
+		uom = uom or (pack["uom"] if pack else frappe.db.get_value("Item", item, "stock_uom"))
 	same = next(
 		(
 			r
@@ -142,6 +152,7 @@ def add_article_line(
 			if r.item == item
 			and r.uom == uom
 			and (r.supplier or None) == (supplier or None)
+			and (r.unit_text or None) == unit_text
 			and r.line_state not in CLOSED_STATES
 		),
 		None,
@@ -160,13 +171,14 @@ def add_article_line(
 				"line_state": starting_state(supplier),
 				"estimated_rate": (pack or {}).get("price"),
 				"origin": origin,
+				"unit_text": unit_text,
 			},
 		)
 	doc.save()
 	return line.name if line.name else doc.lines[-1].name
 
 
-def add_article_lines(list_name: str, lines: list[dict]) -> int:
+def add_article_lines(list_name: str, lines: list[dict], spoken: bool = False) -> int:
 	"""Put several articles on the list at once, as its picker sends them; answers how many went on.
 
 	Each line is {item, qty} and, when the owner chose them, {supplier, uom}: it goes on as add_article_line puts it, so the
@@ -188,6 +200,8 @@ def add_article_lines(list_name: str, lines: list[dict]) -> int:
 			line.get("uom") or None,
 			# //// Neoffice — a line made from a dish says so (lot R6); a line without an origin stays « Manual »
 			origin=line.get("origin") if line.get("origin") in ("Dish", "Stores round") else "Manual",
+			spoken=spoken,
+			unit_text=line.get("unit_text") if spoken else None,
 		)
 	return len(lines)
 

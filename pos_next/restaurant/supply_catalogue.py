@@ -28,6 +28,29 @@ def purchases_active() -> bool:
 	return neoresto_active() and cint(frappe.conf.get(SITE_FLAG, 0)) == 1
 
 
+# The site key of the spoken shopping list read as the list's own form reads an article (maintenance#2605): off unless the site
+# switches it on. On, a person who may SELECT the articles without reading them (a restaurant manager alone: the ERP's `Desk User`
+# row of Item gives select to every desk account) is read the restaurant supplies by code, name and family, as Frappe gives them
+# to a link field, with no packaging, supplier, price or stock; and the article that person confirms goes on the list as the form
+# puts it, with no supplier and no price. Only the spoken list's calls ask for it: the Achats screen reads prices and asks for read.
+LIST_BY_SELECT_KEY = "neoresto_list_by_select"
+
+
+def list_by_select() -> bool:
+	"""Whether the site lets the spoken list read the articles under select (`neoresto_list_by_select`, off by default)."""
+	return cint(frappe.conf.get(LIST_BY_SELECT_KEY, 0)) == 1
+
+
+def selects_only(item: str | None = None) -> bool:
+	"""Whether the person may select the articles (or the article named, with its document rules) and may not read them.
+	An article named by anything but its code is never one: the caller's own check (`item_packs`, read) refuses it."""
+	if item is not None and not isinstance(item, str):
+		return False
+	return not frappe.has_permission("Item", "read", doc=item) and bool(
+		frappe.has_permission("Item", "select", doc=item)
+	)
+
+
 def require_purchases() -> None:
 	"""Refuse, with a short message, a call of the Achats screen where the site does not show the purchases."""
 	if not purchases_active():
@@ -74,6 +97,38 @@ def catalogue(search=None, supplier=None, item_group=None, scope=None, limit=LIM
 		"families": _facets("Item", "item_group", base),
 		"suppliers": _supplier_facets(base),
 	}
+
+
+def rows_for_the_spoken_list(limit=LIMIT) -> list[dict]:
+	"""The articles the spoken list matches what was said against: the catalogue's rows, or, where the key is on and the person
+	may only select the articles, their code, name and family alone, as a link field gives them (maintenance#2605)."""
+	if not (list_by_select() and selects_only()):
+		return catalogue(limit=limit)["rows"]
+	items = frappe.get_list(
+		"Item",
+		filters={"is_restaurant_supply": 1, "disabled": 0},
+		fields=["name", "item_name", "item_group"],
+		order_by="item_name asc",
+		limit_page_length=min(int(limit or LIMIT), 1000),
+	)
+	return [
+		{
+			"item": row.name,
+			"item_name": row.item_name,
+			"item_group": row.item_group,
+			"packs": [],
+			"by_select": True,
+		}
+		for row in items
+	]
+
+
+def packs_for_the_spoken_list(item: str) -> list[dict] | None:
+	"""The packagings `add` picks from for an article the person confirmed: the catalogue's, or None where the key is on and the
+	person may only select this article (its line then goes on with no packaging, supplier or price, as the form puts it)."""
+	if list_by_select() and selects_only(item):
+		return None
+	return item_packs(item)
 
 
 def item_packs(item: str) -> list[dict]:
