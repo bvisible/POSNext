@@ -19,7 +19,7 @@ const brushing = {
 	title: "Forfait 10 brushings",
 	remaining: 7,
 	total: 10,
-	valid_till: "2027-11-10",
+	valid_till: "2099-11-10",
 	items: ["BRUSHING"],
 	item_groups: [],
 };
@@ -57,7 +57,7 @@ describe("the banner of a package", () => {
 			"Forfait 10 brushings"
 		);
 		expect(wrapper.get('[data-test="package-banner-left"]').text()).toBe(
-			"7 sessions left · until 10-11-2027"
+			"7 sessions left · until 10-11-2099"
 		);
 	});
 
@@ -116,15 +116,28 @@ describe("the banner of a package", () => {
 		).toEqual(["package-banner-CPK-1", "package-banner-CPK-2"]);
 	});
 
+	// The dates are far ahead on purpose: a package whose last day is today is past on the day after, and a test that names the next year breaks on it.
 	// The contract of the site (note 21, one writer: the reservation): the packages come by end date, the first to end first, the ones with no end last. The till sorts
 	// nothing: this holds the first banner to the first to end, against data in the contract's order, never against a list the test sorts itself.
 	it("puts the first package to end on top, as the contract of the site gives them", () => {
-		const soon = { ...brushing, package: "CPK-A", title: "Ends soon", valid_till: "2026-12-01" };
-		const late = { ...brushing, package: "CPK-B", title: "Ends late", valid_till: "2027-06-01" };
+		const soon = {
+			...brushing,
+			package: "CPK-A",
+			title: "Ends soon",
+			valid_till: "2098-12-01",
+		};
+		const late = {
+			...brushing,
+			package: "CPK-B",
+			title: "Ends late",
+			valid_till: "2099-06-01",
+		};
 		const never = { ...massage, package: "CPK-C", title: "Never ends", items: ["BRUSHING"] };
 		const wrapper = mountIt({ packages: [soon, late, never] });
 
-		const titles = wrapper.findAll('[data-test="package-banner-title"]').map((node) => node.text());
+		const titles = wrapper
+			.findAll('[data-test="package-banner-title"]')
+			.map((node) => node.text());
 		expect(titles).toEqual(["Ends soon", "Ends late", "Never ends"]);
 		expect(titles[0]).toBe("Ends soon");
 	});
@@ -153,7 +166,7 @@ describe("the banner of a package and what the cart already takes", () => {
 		const wrapper = mountIt({ rows: [paid, line] });
 
 		expect(wrapper.get('[data-test="package-banner-left"]').text()).toBe(
-			"6 sessions left after this cart · until 10-11-2027"
+			"6 sessions left after this cart · until 10-11-2099"
 		);
 	});
 
@@ -170,31 +183,53 @@ describe("the banner of a package and what the cart already takes", () => {
 		expect(allTaken.get('[data-test="package-banner-left"]').text()).toContain(
 			"0 sessions left after this cart"
 		);
-		expect(allTaken.get('[data-test="package-banner-use"]').attributes("disabled")).toBeDefined();
+		expect(
+			allTaken.get('[data-test="package-banner-use"]').attributes("disabled")
+		).toBeDefined();
 	});
 
 	it("shows no banner for a package past its last day, and one on its last day", () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(2026, 10, 18, 9, 0));
 
-		expect(mountIt({ packages: [{ ...brushing, valid_till: "2026-11-17" }] }).find('[data-test="package-banners"]').exists()).toBe(false);
-		expect(mountIt({ packages: [{ ...brushing, valid_till: "2026-11-18" }] }).find('[data-test="package-banners"]').exists()).toBe(true);
+		expect(
+			mountIt({ packages: [{ ...brushing, valid_till: "2026-11-17" }] })
+				.find('[data-test="package-banners"]')
+				.exists()
+		).toBe(false);
+		expect(
+			mountIt({ packages: [{ ...brushing, valid_till: "2026-11-18" }] })
+				.find('[data-test="package-banners"]')
+				.exists()
+		).toBe(true);
 	});
 
 	it("is drawn for a touch surface: the button 44 px high on one line, the words 14 px or more", () => {
 		const wrapper = mountIt();
 		const button = wrapper.get('[data-test="package-banner-use"]');
 
-		expect(button.classes()).toEqual(expect.arrayContaining(["min-h-[44px]", "whitespace-nowrap", "text-[14px]"]));
+		expect(button.classes()).toEqual(
+			expect.arrayContaining(["min-h-[44px]", "whitespace-nowrap", "text-[14px]"])
+		);
 		// frappe-ui's text-sm is 13 px, under the touch surface's minimum: the size is written
-		expect(wrapper.get('[data-test="package-banner-title"]').classes()).toContain("text-[14px]");
-		expect(wrapper.get('[data-test="package-banner-left"]').classes()).toContain("text-[14px]");
+		expect(wrapper.get('[data-test="package-banner-title"]').classes()).toContain(
+			"text-[14px]"
+		);
+		expect(wrapper.get('[data-test="package-banner-left"]').classes()).toContain(
+			"text-[14px]"
+		);
 	});
 
 	it("never cuts the end date across two lines: it stands in a span that does not break", () => {
-		const wrapper = mountIt({ rows: [{ item_code: "BRUSHING", quantity: 1, customer_package: "CPK-1" }, line] });
+		const wrapper = mountIt({
+			rows: [{ item_code: "BRUSHING", quantity: 1, customer_package: "CPK-1" }, line],
+		});
 
-		expect(wrapper.get('[data-test="package-banner-left"] span.whitespace-nowrap').text()).toBe("10-11-2027");
-		expect(wrapper.get('[data-test="package-banner-left"]').text()).toBe("6 sessions left after this cart · until 10-11-2027");
+		expect(
+			wrapper.get('[data-test="package-banner-left"] span.whitespace-nowrap').text()
+		).toBe("10-11-2099");
+		expect(wrapper.get('[data-test="package-banner-left"]').text()).toBe(
+			"6 sessions left after this cart · until 10-11-2099"
+		);
 	});
 });
