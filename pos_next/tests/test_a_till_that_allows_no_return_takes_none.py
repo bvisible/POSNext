@@ -177,7 +177,18 @@ class TestATillThatAllowsNoReturnTakesNone(TakeawayTill, FrappeTestCase):
 		sold = self.sold()
 		self.allow_returns(0)
 		returned = self.the_return_of(sold)
-		returned.update({"pos_profile": None, "is_pos": 0, "payments": []})
+		# The return carries the sale's currency and rate: left to the exchange table, a CI site that has none rates it
+		# apart from the sale, and ERPNext refuses a return whose rate is not its sale's.
+		returned.update(
+			{
+				"pos_profile": None,
+				"is_pos": 0,
+				"payments": [],
+				"currency": sold.currency,
+				"conversion_rate": sold.conversion_rate,
+				"plc_conversion_rate": sold.plc_conversion_rate,
+			}
+		)
 		with as_role("accountant"):
 			draft = frappe.client.insert(returned)
 		self.assertEqual(frappe.db.get_value("Sales Invoice", draft["name"], "is_return"), 1)
