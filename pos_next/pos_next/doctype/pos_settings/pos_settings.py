@@ -239,11 +239,44 @@ def get_pos_settings(pos_profile: str | None):
 	return settings
 
 
+# //// Neoffice — added function: whether the sales tax template a new till starts from holds its taxes in the price
+# //// (create_default_settings).
+def template_holds_its_taxes(pos_profile):
+	"""1 when every row of the till's sales tax template that can be held in the price (all but « Actual », the rows
+	apply_tax_inclusive leaves alone) is held in it; 0 otherwise. A till with no template of its own has the company's
+	default one on its sales (ERPNext's set_taxes): that one is read. No template at all: 0."""
+	profile = (
+		frappe.db.get_value("POS Profile", pos_profile, ["company", "taxes_and_charges"], as_dict=True) or {}
+	)
+	company, template = profile.get("company"), profile.get("taxes_and_charges")
+	if not template and company:
+		template = frappe.db.get_value(
+			"Sales Taxes and Charges Template", {"company": company, "is_default": 1, "disabled": 0}, "name"
+		)
+	if not template:
+		return 0
+	held = frappe.get_all(
+		"Sales Taxes and Charges",
+		filters={
+			"parenttype": "Sales Taxes and Charges Template",
+			"parent": template,
+			"charge_type": ["!=", "Actual"],
+		},
+		pluck="included_in_print_rate",
+	)
+	return 1 if held and all(cint(row) for row in held) else 0
+
+
 def create_default_settings(pos_profile):
 	"""Create default POS Settings for a POS Profile"""
 	doc = frappe.new_doc("POS Settings")
 	doc.pos_profile = pos_profile
 	doc.enabled = 1
+	# //// Neoffice — a new till's « Tax Inclusive » says what its sales tax template says. Upstream left the default (0), and
+	# //// sales_invoice_hooks.apply_tax_inclusive then turned every row of a template whose rates are held in the price into a
+	# //// row added on top: a shop's second till, opened for the first time, charged its customers the VAT a second time over
+	# //// the shelf price (neoffice-maintenance#3794). Changed afterwards on the settings page, it stays what was chosen.
+	doc.tax_inclusive = template_holds_its_taxes(pos_profile)
 	# //// Neoffice — the default row a till gets the first time it is opened (get_pos_settings) holds the defaults,
 	# //// chosen by nobody: the server writes it, whoever opens the till. Inserted as the user, it failed for a cashier
 	# //// (no create right on POS Settings) and, once validate() kept the settings to the till managers, for a Sales
