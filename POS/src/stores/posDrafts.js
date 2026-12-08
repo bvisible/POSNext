@@ -75,9 +75,10 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 				restaurant_table: restaurantTable,
 				kds_status: kdsStatus,
 				// Scoped coupons live on the lines; the coupon must travel with them.
-				//// Neoffice — and so must one on the whole cart, every gift card of the till: upstream kept the line coupons
-				//// only, so a held ticket came back without its card (maintenance#3236).
-				applied_coupon: appliedCoupon || null,
+				//// Neoffice — and so must a gift card: upstream kept the line coupons only, so a held ticket came back without
+				//// its card (maintenance#3236). A promotional coupon on the whole cart stays dropped, as upstream: taken back,
+				//// its discount was priced a second time and could no longer be removed.
+				applied_coupon: appliedCoupon?.line_level || appliedCoupon?.isGiftCard ? appliedCoupon : null,
 			};
 
 			//// Neoffice — a held ticket is written with its owner (utils/draftOwner; 08.11.2026)

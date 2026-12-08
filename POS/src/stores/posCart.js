@@ -1102,9 +1102,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * when the coupon itself was not saved (they must never outlive the coupon).
 	 */
 	function restoreLineCoupon(coupon) {
-		//// Neoffice — a coupon or gift card on the whole cart is saved with the held ticket too (stores/posDrafts): it is
-		//// applied again here, and the watcher below caps it on what is then owed (maintenance#3236).
-		if (isWholeCartCoupon(coupon)) {
+		//// Neoffice — a gift card is saved with the held ticket too (stores/posDrafts): it is applied again here, and the
+		//// watcher below caps it on what is then owed (maintenance#3236).
+		if (isWholeCartCoupon(coupon) && coupon.isGiftCard) {
 			clearCouponLines();
 			applyDiscount(coupon);
 			appliedCoupon.value = coupon;
