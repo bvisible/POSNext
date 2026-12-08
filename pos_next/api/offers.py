@@ -819,15 +819,20 @@ def validate_coupon(coupon_code: str, customer: str = None, company: str = None)
 		discount_type = None
 		discount_percentage = 0
 		discount_amount = 0
+		apply_on = "Grand Total"  # //// Neoffice — ERPNext's default base (maintenance#4038)
 
 		if coupon.pricing_rule:
 			pr = frappe.db.get_value(
 				"Pricing Rule",
 				coupon.pricing_rule,
-				["rate_or_discount", "discount_percentage", "discount_amount"],
+				# //// Neoffice — apply_discount_on too: the base the coupon takes its percentage from (maintenance#4038).
+				["rate_or_discount", "discount_percentage", "discount_amount", "apply_discount_on"],
 				as_dict=True,
 			)
 			if pr:
+				# //// Neoffice — the till reads `apply_on`; it was never sent, so every coupon was priced without the VAT: a
+				# //// « 10 % on the total with VAT » coupon took 10 % of the net (maintenance#4038).
+				apply_on = pr.apply_discount_on or "Grand Total"
 				# Map Pricing Rule values to frontend expected values
 				# "Discount Percentage" -> "Percentage", "Discount Amount" -> "Amount"
 				rate_or_discount = pr.rate_or_discount or ""
@@ -858,6 +863,7 @@ def validate_coupon(coupon_code: str, customer: str = None, company: str = None)
 				"discount_type": discount_type,
 				"discount_percentage": discount_percentage,
 				"discount_amount": discount_amount,
+				"apply_on": apply_on,  # //// Neoffice — see above (maintenance#4038)
 			},
 		}
 

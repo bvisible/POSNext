@@ -446,6 +446,11 @@ function applyGiftCard(card) {
 }
 
 function getCouponBaseAmount(coupon) {
+	//// Neoffice — « Grand Total » is what is owed with the VAT before any coupon, not the rounded total on screen, which
+	//// already holds the coupon being replaced (maintenance#4038).
+	if (coupon.apply_on === "Grand Total" && Number.isFinite(props.dueBeforeDiscount)) {
+		return roundCurrency(props.dueBeforeDiscount);
+	}
 	const grandTotal = Number.parseFloat(props.grandTotal || 0);
 	const taxAmount = Number.parseFloat(props.taxAmount || 0);
 	const netTotal = Math.max(grandTotal - taxAmount, 0);
@@ -527,12 +532,15 @@ async function applyCoupon() {
 			discountAmount = Math.min(availableBalance, giftCardCeiling);
 			remainingBalance = roundCurrency(availableBalance - discountAmount);
 		} else {
-			// Regular coupon: calculate based on discount type (uses original subtotal)
+			//// Neoffice — priced on the coupon's own base, no longer on the subtotal, which has no VAT on a till pricing
+			//// without it (maintenance#4038).
+			// Regular coupon: calculate based on discount type
 			const discountObj = {
 				percentage: coupon.discount_type === "Percentage" ? coupon.discount_percentage : 0,
 				amount: coupon.discount_type === "Amount" ? coupon.discount_amount : 0,
 			};
-			discountAmount = calculateDiscountAmount(discountObj, props.subtotal);
+			//// Neoffice — on the coupon's base (maintenance#4038)
+			discountAmount = calculateDiscountAmount(discountObj, baseAmount);
 
 			// Apply maximum discount limit if specified
 			//// Neoffice — upstream develop's `capped` flag kept: a capped percentage coupon is

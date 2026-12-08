@@ -1,0 +1,75 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). A « Grand Total » percentage coupon takes its share of what is owed
+ * //// with the VAT, follows the cart, and leaves nothing behind when removed (neoffice-maintenance#4038).
+ * @vitest-environment jsdom
+ */
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) => (args ? `${s} ${args.join(" ")}` : s);
+});
+vi.mock("frappe-ui", () => ({
+	call: vi.fn(async () => ({ valid: true })),
+	createResource: () => ({ submit: vi.fn(), reload: vi.fn(), fetch: vi.fn() }),
+}));
+vi.mock("@/composables/useToast", () => ({
+	useToast: () => ({
+		showSuccess: vi.fn(),
+		showError: vi.fn(),
+		showWarning: vi.fn(),
+		showInfo: vi.fn(),
+	}),
+}));
+vi.mock("@/utils/offline", () => ({ isOffline: () => false, getCachedItem: vi.fn() }));
+vi.mock("@/stores/posSettings", () => ({
+	usePOSSettingsStore: () => ({ shouldEnforceStockValidation: () => false }),
+}));
+
+const { usePOSCartStore } = await import("../posCart");
+
+const LINE = {
+	item_code: "tea",
+	item_name: "Tea",
+	rate: 55.6,
+	price_list_rate: 55.6,
+	uom: "Unit",
+	stock_uom: "Unit",
+	conversion_factor: 1,
+};
+const TEN = {
+	code: "TEN",
+	name: "Ten",
+	percentage: 10,
+	apply_on: "Grand Total",
+	amount: 5.56,
+	base_amount: 55.6,
+};
+
+describe("a percentage coupon takes its own base", () => {
+	beforeEach(() => setActivePinia(createPinia()));
+
+	it("follows the cart up and down", async () => {
+		const cart = usePOSCartStore();
+		cart.addItem({ ...LINE }, 1);
+		cart.applyDiscountToCart({ ...TEN });
+		await nextTick();
+		expect(cart.additionalDiscount).toBeCloseTo(5.56, 2);
+		cart.addItem({ ...LINE }, 1);
+		await nextTick();
+		expect(cart.additionalDiscount).toBeCloseTo(11.12, 2);
+		expect(cart.grandTotal).toBeCloseTo(100.08, 2);
+	});
+
+	it("comes back with a held ticket and leaves nothing once removed", async () => {
+		const cart = usePOSCartStore();
+		cart.addItem({ ...LINE }, 1);
+		cart.restoreLineCoupon({ ...TEN });
+		await nextTick();
+		expect(cart.grandTotal).toBeCloseTo(50.04, 2);
+		cart.removeDiscountFromCart();
+		await nextTick();
+		expect(cart.grandTotal).toBeCloseTo(55.6, 2);
+	});
+});

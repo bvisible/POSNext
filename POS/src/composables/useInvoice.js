@@ -901,6 +901,18 @@ export function useInvoice() {
 		return roundCurrency(applyDiscountOn.value === "Net Total" ? totals.net_total : totals.grand_total);
 	});
 
+	//// Neoffice — the same amount without the VAT: what a « Net Total » percentage coupon is read against (maintenance#4038).
+	const netDueBeforeAdditionalDiscount = computed(() => {
+		const totals = calculateTaxesAndTotals({
+			items: invoiceItems.value.map(invoiceRowOf),
+			taxes: invoiceTaxRows.value,
+			discountAmount: bypassRuleDiscount.value ? 0 : ruleHeaderDiscount.value || 0,
+			applyDiscountOn: applyDiscountOn.value,
+			roundRowWiseTax: getPrecision().round_row_wise_tax,
+		});
+		return roundCurrency(totals.grand_total - totals.total_taxes_and_charges);
+	});
+
 	//// Neoffice — what the cart owes before any header discount (a rule's, a card's, the cashier's), on the base the discount is
 	//// applied on: the most a header discount can take (effectiveHeaderDiscount).
 	const amountDueBeforeAnyHeaderDiscount = computed(() => {
@@ -1962,6 +1974,7 @@ export function useInvoice() {
 		//// the net total after item-level discounts as the correct cap (8e06bb9c, 2026-01-16).
 		netTotalBeforeAdditionalDiscount,
 		amountDueBeforeAdditionalDiscount,
+		netDueBeforeAdditionalDiscount, //// Neoffice — maintenance#4038
 
 		// Actions
 		addItem,

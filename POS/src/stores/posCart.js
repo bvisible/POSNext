@@ -157,6 +157,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// Neoffice — what a gift card may cover, VAT included: handed to the coupon dialog, which capped a card on the total
 		//// without the VAT and left the VAT of the sale to pay.
 		amountDueBeforeAdditionalDiscount,
+		netDueBeforeAdditionalDiscount, //// Neoffice — maintenance#4038
 		posProfile,
 		posOpeningShift,
 		payments,
@@ -1102,9 +1103,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * when the coupon itself was not saved (they must never outlive the coupon).
 	 */
 	function restoreLineCoupon(coupon) {
-		//// Neoffice — a gift card is saved with the held ticket too (stores/posDrafts): it is applied again here, and the
-		//// watcher below caps it on what is then owed (maintenance#3236).
-		if (isWholeCartCoupon(coupon) && coupon.isGiftCard) {
+		//// Neoffice — a coupon or gift card on the whole cart is saved with the held ticket too (stores/posDrafts): it is
+		//// applied again here, and the watcher below prices it on what is then owed (maintenance#3236, #4038).
+		if (isWholeCartCoupon(coupon)) {
 			clearCouponLines();
 			applyDiscount(coupon);
 			appliedCoupon.value = coupon;
@@ -1221,8 +1222,20 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// a « paid online » surplus that never was (a card of 150.00 on a cart of 76.60, then two lines removed: Total -46.60; maintenance#3201).
 	//// It only goes down, never up: the amount the cashier chose is hers. A cart with no line is left alone: a restored draft sets the cart in
 	//// two steps, and an empty cart has nothing to be capped on.
-	watch([amountDueBeforeAdditionalDiscount, () => invoiceItems.value.length], ([due, lineCount]) => {
+	//// Neoffice — and a percentage coupon follows the cart both ways, on its own base (VAT included for « Grand Total »):
+	//// the till is its only owner now that the offers engine no longer prices it a second time (maintenance#4038).
+	watch([amountDueBeforeAdditionalDiscount, netDueBeforeAdditionalDiscount, () => invoiceItems.value.length], ([due, net, lineCount]) => {
 		if (!lineCount || isLineLevelCoupon(appliedCoupon.value)) return;
+		const promo = appliedCoupon.value;
+		if (promo && !promo.isGiftCard && promo.percentage > 0) {
+			const base = Math.max(promo.apply_on === "Grand Total" ? due : net, 0);
+			const amount = roundCurrency((base * promo.percentage) / 100);
+			if (amount === additionalDiscount.value) return;
+			appliedCoupon.value = { ...promo, amount, base_amount: base };
+			additionalDiscount.value = amount;
+			rebuildIncrementalCache();
+			return;
+		}
 		const ceiling = Math.max(roundCurrency(due), 0);
 		if (additionalDiscount.value <= ceiling) return;
 		const coupon = appliedCoupon.value;
@@ -3360,6 +3373,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		netTotalBeforeAdditionalDiscount,
 		//// Neoffice — what a gift card may cover, VAT included (see the destructuring above): the coupon dialog caps a card on it.
 		amountDueBeforeAdditionalDiscount,
+		netDueBeforeAdditionalDiscount, //// Neoffice — maintenance#4038
 		posProfile,
 		posOpeningShift,
 		payments,

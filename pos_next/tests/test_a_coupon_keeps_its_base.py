@@ -1,0 +1,91 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""A coupon is priced on its own base, and only once (neoffice-maintenance#4038).
+
+The validation did not say whether a coupon is read with or without the VAT, so the till took the net every time; and the
+offers engine applied the coupon of the cart a second time, as if a Pricing Rule had given the discount.
+"""
+
+import json
+
+import frappe
+from frappe.tests.roles import as_role
+from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_days, nowdate
+
+from pos_next.api.invoices import _evaluate_transaction_offers
+from pos_next.api.offers import validate_coupon
+from pos_next.api.promotions import create_coupon, get_coupon_details
+
+
+class TestACouponKeepsItsBase(FrappeTestCase):
+	def setUp(self):
+		self.company = (
+			frappe.db.get_single_value("Global Defaults", "default_company")
+			or frappe.get_all("Company", pluck="name", limit=1)[0]
+		)
+		self.made = []
+
+	def tearDown(self):
+		for coupon in self.made:
+			rule = frappe.db.get_value("Coupon Code", coupon, "pricing_rule")
+			frappe.delete_doc("Coupon Code", coupon, force=True, ignore_permissions=True)
+			if rule:
+				frappe.delete_doc("Pricing Rule", rule, force=True, ignore_permissions=True)
+		frappe.db.commit()
+
+	def _coupon(self, apply_on):
+		label = f"Base test {frappe.generate_hash(length=8)}"
+		with as_role("sales_manager"):
+			made = create_coupon(
+				json.dumps(
+					{
+						"coupon_name": label,
+						"coupon_code": frappe.generate_hash(length=10).upper(),
+						"coupon_type": "Promotional",
+						"discount_type": "Percentage",
+						"discount_percentage": 10,
+						"apply_on": apply_on,
+						"company": self.company,
+						"valid_from": add_days(nowdate(), -1),
+					}
+				)
+			)
+		self.made.append(made["name"])
+		return frappe.db.get_value("Coupon Code", made["name"], ["name", "coupon_code"], as_dict=True)
+
+	def test_the_till_is_told_the_base_of_the_coupon(self):
+		for apply_on in ("Grand Total", "Net Total"):
+			coupon = self._coupon(apply_on)
+			with as_role("cashier"):
+				answer = validate_coupon(coupon.coupon_code, company=self.company)
+			self.assertTrue(answer["valid"], answer)
+			self.assertEqual(answer["coupon"]["apply_on"], apply_on)
+			with as_role("sales_manager"):
+				self.assertEqual(get_coupon_details(coupon.name)["apply_on"], apply_on)
+
+	def test_the_offers_do_not_price_the_coupon_of_the_cart(self):
+		coupon = self._coupon("Grand Total")
+		item = frappe.get_all(
+			"Item", filters={"is_sales_item": 1, "disabled": 0, "has_variants": 0}, fields=["*"], limit=1
+		)[0]
+		row = frappe._dict(
+			item_code=item.name, item_name=item.item_name, item_group=item.item_group, brand=item.brand, qty=1,
+			stock_qty=1, conversion_factor=1, uom=item.stock_uom, stock_uom=item.stock_uom, rate=100,
+			price_list_rate=100, base_rate=100, base_price_list_rate=100, warehouse=None,
+		)  # fmt: skip
+		customer = frappe.get_all("Customer", filters={"disabled": 0}, pluck="name", limit=1)[0]
+		result = _evaluate_transaction_offers(
+			{"coupon_code": coupon.name},
+			frappe._dict(company=self.company),
+			[row],
+			customer,
+			frappe.db.get_value("Customer", customer, "customer_group"),
+			frappe.db.get_value("Customer", customer, "territory"),
+			nowdate(),
+			frappe.db.get_value("Company", self.company, "default_currency"),
+			frappe.db.get_value("Price List", {"selling": 1, "enabled": 1}, "name"),
+			{},
+			None,
+		)
+		self.assertEqual(result.get("discount_amount") or 0, 0, result)
+		self.assertEqual(result.get("discount_percentage") or 0, 0, result)

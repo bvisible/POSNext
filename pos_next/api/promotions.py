@@ -788,7 +788,8 @@ def get_coupon_details(coupon_name: str | None):
 		pr = frappe.db.get_value(
 			"Pricing Rule",
 			coupon.pricing_rule,
-			["rate_or_discount", "discount_percentage", "discount_amount", "min_amt", "max_amt"],
+			# //// Neoffice — apply_discount_on: the coupon's own base (maintenance#4038)
+			["rate_or_discount", "discount_percentage", "discount_amount", "min_amt", "max_amt", "apply_discount_on"],
 			as_dict=True,
 		)
 		if pr:
@@ -797,7 +798,7 @@ def get_coupon_details(coupon_name: str | None):
 			data["discount_amount"] = pr.discount_amount or 0
 			data["min_amount"] = pr.min_amt or 0
 			data["max_amount"] = pr.max_amt or 0
-			data["apply_on"] = "Grand Total"  # Default for POS
+			data["apply_on"] = pr.apply_discount_on or "Grand Total"  # //// Neoffice — was always « Grand Total » (#4038)
 
 	return data
 
@@ -877,6 +878,8 @@ def create_coupon(data):
 				"title": f"Coupon - {coupon_code}",
 				"apply_on": "Transaction",
 				"price_or_product_discount": "Price",
+				# //// Neoffice — the base chosen in the till's coupon form was dropped (maintenance#4038)
+				"apply_discount_on": data.get("apply_on") or "Grand Total",
 				"rate_or_discount": "Discount Percentage"
 				if data.get("discount_type") == "Percentage"
 				else "Discount Amount",
@@ -1007,6 +1010,8 @@ def update_coupon(data):
 				)
 			if "discount_amount" in data:
 				pr.discount_amount = flt(data["discount_amount"]) if data["discount_amount"] else 0
+			if data.get("apply_on"):  # //// Neoffice — the base chosen in the form (maintenance#4038)
+				pr.apply_discount_on = data["apply_on"]
 			if "min_amount" in data:
 				pr.min_amt = flt(data["min_amount"]) if data["min_amount"] else 0
 			if "max_amount" in data:

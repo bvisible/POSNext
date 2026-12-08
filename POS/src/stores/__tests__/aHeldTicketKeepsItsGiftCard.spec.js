@@ -1,6 +1,6 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). A gift card travels with a held ticket and is applied again when
- * //// the ticket is taken back (neoffice-maintenance#3236); a promotional coupon on the whole cart does not.
+ * //// the ticket is taken back (neoffice-maintenance#3236); so does a promotional coupon on the whole cart (#4038).
  * @vitest-environment jsdom
  */
 import { createPinia, setActivePinia } from "pinia";
@@ -71,10 +71,10 @@ describe("a held ticket keeps its gift card", () => {
 		expect(saved[0].applied_coupon).toMatchObject({ code: "GIFT150" });
 	});
 
-	it("is not saved with a promotional coupon on the whole cart", async () => {
+	it("is saved with a promotional coupon on the whole cart too", async () => {
 		const promo = { code: "TEN", percentage: 10, amount: 5.56, base_amount: 51.43, isGiftCard: false };
 		await usePOSDraftsStore().saveDraftInvoice([LINE], null, "Till", [], null, promo);
-		expect(saved[0].applied_coupon).toBe(null);
+		expect(saved[0].applied_coupon).toMatchObject({ code: "TEN" });
 	});
 
 	it("is taken back with the card, capped on what is owed", async () => {

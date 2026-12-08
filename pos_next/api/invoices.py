@@ -5080,7 +5080,10 @@ def _evaluate_transaction_offers(
 			"transaction_date": posting_date,
 			"posting_date": posting_date,
 			"pos_profile": invoice.get("pos_profile"),
-			"coupon_code": invoice.get("coupon_code") or None,
+			# //// Neoffice — never the coupon of the cart: the till prices its own coupon. With it, ERPNext's engine applied the
+			# //// coupon's rule a second time and the cart took it for a rule's discount, which stayed after the coupon was
+			# //// removed (maintenance#4038). Coupon rules are left out of the offers (rule_map) anyway.
+			"coupon_code": None,
 		}
 	)
 	doc.flags.ignore_mandatory = True
