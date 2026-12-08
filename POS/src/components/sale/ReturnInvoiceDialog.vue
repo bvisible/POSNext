@@ -1989,7 +1989,12 @@ function openReturnModal(invoice) {
  * @param {string} invoiceName - Invoice name to check
  * @param {boolean} fallbackOnError - If true, opens modal directly on validity check error
  */
+//// Neoffice — « Create a return » sets the invoice and opens the dialog in the same tick, so the two watchers above both
+//// ask for it: the second ask of an invoice already being checked is dropped (maintenance#3625).
+let invoiceBeingChecked = null;
 async function checkValidityAndOpenModal(invoiceName, fallbackOnError = false) {
+	if (invoiceBeingChecked === invoiceName) return;
+	invoiceBeingChecked = invoiceName;
 	try {
 		const validity = await checkInvoiceValidityResource.fetch({
 			invoice_name: invoiceName,
@@ -2009,6 +2014,8 @@ async function checkValidityAndOpenModal(invoiceName, fallbackOnError = false) {
 		} else {
 			showError(__("Failed to check invoice"));
 		}
+	} finally {
+		invoiceBeingChecked = null; //// Neoffice
 	}
 }
 

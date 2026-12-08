@@ -1102,6 +1102,14 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * when the coupon itself was not saved (they must never outlive the coupon).
 	 */
 	function restoreLineCoupon(coupon) {
+		//// Neoffice — a coupon or gift card on the whole cart is saved with the held ticket too (stores/posDrafts): it is
+		//// applied again here, and the watcher below caps it on what is then owed (maintenance#3236).
+		if (isWholeCartCoupon(coupon)) {
+			clearCouponLines();
+			applyDiscount(coupon);
+			appliedCoupon.value = coupon;
+			return;
+		}
 		const code = coupon?.code;
 		const hasLines = Boolean(code) && invoiceItems.value.some((item) => isCouponLine(item) && item.coupon_code === code);
 		if (isLineLevelCoupon(coupon) && hasLines) {

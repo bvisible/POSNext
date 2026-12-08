@@ -58,10 +58,12 @@ describe("posDrafts serial release", () => {
 describe("posDrafts held coupons", () => {
 	beforeEach(() => setActivePinia(createPinia()))
 
-	it("holds a line coupon with its lines but drops a whole-cart coupon", async () => {
+	//// Neoffice — upstream expects the whole-cart coupon to be dropped: every gift card of the till was then lost with the
+	//// held ticket, so it is held as well (maintenance#3236).
+	it("holds a line coupon with its lines and a whole-cart coupon too", async () => {
 		const store = usePOSDraftsStore()
 		await store.saveDraftInvoice(draft.items, "CUST-1", "POS-1", [], null, { code: "C50", amount: 50 })
 		await store.saveDraftInvoice(draft.items, "CUST-1", "POS-1", [], null, { code: "L10", line_level: true })
-		expect(saveDraft.mock.calls.map(([data]) => data.applied_coupon?.code ?? null)).toEqual([null, "L10"])
+		expect(saveDraft.mock.calls.map(([data]) => data.applied_coupon?.code ?? null)).toEqual(["C50", "L10"]) //// Neoffice
 	})
 })

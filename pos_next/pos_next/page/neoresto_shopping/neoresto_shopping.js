@@ -74,6 +74,35 @@
 		'.nps-line{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label price" "unit unit" "step more" "tick tick"}' +
 		".nps-line .c-more{justify-self:end}.nps-line .nps-more{min-width:130px}" +
 		"}";
+	// The sheet above is drawn for light paper: in the dark theme the grounds, the ink and the lines take the desk's own
+	// variables (neoffice-maintenance#3624). The tinted pills keep their colours, readable on either ground.
+	CSS +=
+		'[data-theme="dark"] .nps-bar select{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .nps-btn{border-color:var(--text-color);background:var(--card-bg);color:var(--text-color)}' +
+		'[data-theme="dark"] .nps-btn.ink{background:var(--text-color);color:var(--card-bg)}' +
+		'[data-theme="dark"] .nps-head{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .nps-head .sub{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-card{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .nps-card>header{background:var(--control-bg)}' +
+		'[data-theme="dark"] .nps-mode{background:var(--card-bg);border-color:var(--border-color)}' +
+		'[data-theme="dark"] .nps-line{border-top-color:var(--border-color)}' +
+		'[data-theme="dark"] .nps-line .sub{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-line.aside .label{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-step{border-color:var(--border-color)}' +
+		'[data-theme="dark"] .nps-pill{background:var(--control-bg)}' +
+		'[data-theme="dark"] .nps-pill.aside{background:var(--control-bg);color:var(--text-color)}' +
+		'[data-theme="dark"] .nps-empty{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-pick-search{border-color:var(--border-color)}' +
+		'[data-theme="dark"] .nps-pick-bar select{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .nps-pick-bar label{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-pick{border-color:var(--border-color)}' +
+		'[data-theme="dark"] .nps-pick-row{border-top-color:var(--border-color)}' +
+		'[data-theme="dark"] .nps-pick-row.head{background:var(--control-bg);color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-pick-row.on{background:var(--control-bg)}' +
+		'[data-theme="dark"] .nps-pick-row .sub{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-pick-row select,[data-theme="dark"] .nps-pick-row input[type=number]{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .nps-pick-none{color:var(--text-muted)}' +
+		'[data-theme="dark"] .nps-bar input,[data-theme="dark"] .nps-bar select,[data-theme="dark"] [class^="nps-pick"] input,[data-theme="dark"] [class^="nps-pick"] select{color:var(--text-color);background:var(--control-bg)}';
 
 	var DONE = ["Bought", "Ordered"];
 	var ASIDE = ["Not needed", "Already in stock"];

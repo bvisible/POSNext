@@ -38,6 +38,10 @@ def record(
 	survive_rollback: bool = False,
 ) -> None:
 	"""Write one audit row. Never raises — auditing must not break the till."""
+	# //// Neoffice — an approver who does not exist (a name typed by hand in the request) failed the link check: no audit
+	# //// row at all, and an Error Log instead. The row is written without the name (maintenance#3625).
+	if approver and not frappe.db.exists("User", approver):
+		approver = None
 	payload = {
 		"doctype": LOG_DOCTYPE,
 		"timestamp": now_datetime(),

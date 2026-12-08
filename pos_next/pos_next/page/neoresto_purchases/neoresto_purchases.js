@@ -45,6 +45,26 @@
 		".npp-row .npp-btn{min-height:46px;width:100%}" +
 		".npp-foot{flex-direction:column;gap:4px}" +
 		"}";
+	// The sheet above is drawn for light paper: in the dark theme the grounds, the ink and the lines take the desk's own
+	// variables (neoffice-maintenance#3624). The tinted pills keep their colours, readable on either ground.
+	CSS +=
+		'[data-theme="dark"] .npp-bar .npp-search{background:var(--control-bg)}' +
+		'[data-theme="dark"] .npp-bar select{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .npp-chip{border-color:var(--border-color);background:var(--card-bg);color:var(--text-color)}' +
+		'[data-theme="dark"] .npp-chip small{color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-label{color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-table{border-color:var(--border-color);background:var(--card-bg)}' +
+		'[data-theme="dark"] .npp-head{background:var(--control-bg);color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-row{border-top-color:var(--border-color)}' +
+		'[data-theme="dark"] .npp-pill{color:var(--text-color);background:var(--control-bg);border-color:var(--border-color)}' +
+		'[data-theme="dark"] .npp-pill.supply{background:var(--card-bg);border-color:var(--border-color)}' +
+		'[data-theme="dark"] .npp-place{color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-pack .sub{color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-none{color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-btn{border-color:var(--text-color);background:var(--card-bg);color:var(--text-color)}' +
+		'[data-theme="dark"] .npp-empty{color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-foot{border-top-color:var(--border-color);color:var(--text-muted)}' +
+		'[data-theme="dark"] .npp-bar input,[data-theme="dark"] .npp-bar select,[data-theme="dark"] [class^="npp-pick"] input,[data-theme="dark"] [class^="npp-pick"] select{color:var(--text-color);background:var(--control-bg)}';
 
 	function esc(value) {
 		return frappe.utils.escape_html(

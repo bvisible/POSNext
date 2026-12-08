@@ -16665,7 +16665,7 @@ msgstr "Le compte sélectionné doit être un compte de charge"
 
 #: pos_next/public/js/user.js:21
 msgid "Set POS Authorization PIN"
-msgstr "Définir le PIN d'autorisation PDV"
+msgstr "Définir le PIN d'autorisation POS"
 
 #: pos_next/api/expenses.py:680
 msgid "Shift Expense Limit Exceeded"
