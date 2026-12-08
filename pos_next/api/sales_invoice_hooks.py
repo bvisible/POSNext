@@ -335,6 +335,11 @@ def update_coupon_usage_on_submit(doc, method=None):
 			frappe.db.set_value("Coupon Code", doc.coupon_code, "used", cint(coupon.used) + 1)
 		return
 
+	# //// Neoffice — a gift card with no maximum has no use to count: ERPNext refused it ("allowed quantity is
+	# //// exhausted") and every gift card sale wrote an Error Log (maintenance#3201).
+	if coupon and not cint(coupon.maximum_use):
+		return
+
 	try:
 		from erpnext.accounts.doctype.pricing_rule.utils import update_coupon_code_count
 

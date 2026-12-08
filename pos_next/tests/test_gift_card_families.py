@@ -87,6 +87,20 @@ class TestGiftCardFamilies(unittest.TestCase):
 		self.assertFalse(is_gift_card({"pos_next_gift_card": 0, "coupon_type": "Promotional"}))
 		self.assertFalse(is_gift_card(None))
 
+	def test_spending_a_card_with_no_maximum_writes_no_error(self):
+		from unittest.mock import patch
+
+		from pos_next.api import sales_invoice_hooks
+
+		card = self._web_card(amount=100, code="ZZ-WEB-GC-QUIET")
+		# as the till issues one: no maximum (ERPNext forces 1 on its own "Gift Card" type)
+		frappe.db.set_value(
+			"Coupon Code", card.name, {"coupon_type": "Promotional", "pos_next_gift_card": 1, "maximum_use": 0}
+		)
+		with patch.object(frappe, "log_error") as logged:
+			sales_invoice_hooks.update_coupon_usage_on_submit(_fake_invoice(card.name, 30))
+		logged.assert_not_called()
+
 	def test_a_webshop_card_spent_at_the_till_loses_its_balance(self):
 		"""The defect that was costing real money: the balance never moved."""
 		card = self._web_card(amount=100, code="ZZ-WEB-GC-SPEND")
