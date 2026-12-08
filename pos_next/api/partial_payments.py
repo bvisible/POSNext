@@ -225,7 +225,9 @@ def get_payment_history(invoice_name: str, include_metadata: bool = True) -> Dic
 			payments.append(payment_record)
 
 	# Calculate totals from invoice (most reliable source)
-	total_paid = flt(invoice.grand_total) - flt(invoice.outstanding_amount)
+	# //// Neoffice — what is owed is the rounded total (5 centimes in CHF): against the grand total, a sale never
+	# //// paid read « CHF -0.01 paid » in the till's unpaid list (maintenance#3459).
+	total_paid = flt(invoice.rounded_total or invoice.grand_total) - flt(invoice.outstanding_amount)
 
 	return {
 		"payments": payments,

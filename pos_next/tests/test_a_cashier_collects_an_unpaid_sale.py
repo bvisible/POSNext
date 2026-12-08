@@ -143,6 +143,17 @@ class TestACashierCollectsAnUnpaidSale(FrappeTestCase):
 		self.assertFalse(entry.bank_account)
 		self.assertFalse(entry.bank_account_no)
 
+	def test_a_sale_never_paid_shows_nothing_paid_when_its_total_is_rounded(self):
+		invoice = self.an_unpaid_sale(38.42)
+		self.assertNotEqual(
+			flt(invoice.rounded_total), flt(invoice.grand_total), "the decor: a rounded total"
+		)
+
+		with as_role("cashier"):
+			history = partial_payments.get_payment_history(invoice.name)
+
+		self.assertEqual(flt(history["total_paid"], 2), 0)
+
 	def test_whoever_reads_bank_accounts_still_gets_the_companys_on_the_entry(self):
 		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
