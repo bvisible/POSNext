@@ -82,21 +82,41 @@ def catalogue(search=None, supplier=None, item_group=None, scope=None, limit=LIM
 		filters["name"] = ["in", sold or [""]]
 	search = (search or "").strip()
 	or_filters = [["item_name", "like", f"%{search}%"], ["name", "like", f"%{search}%"]] if search else None
+	items = _readable_items(
+		filters,
+		or_filters,
+		["name", "item_name", "item_group", "stock_uom", "is_sales_item", "supply_place"],
+		min(int(limit or LIMIT), 1000),
+	)
+	rows = _with_packs(items)
+	# the filters name the families and the suppliers of the articles this person reads, no others
+	readable = {**base, "name": ["in", [row.name for row in _readable_items(base)] or [""]]}
+	return {
+		"rows": rows,
+		"total": len(rows),
+		"families": _facets("Item", "item_group", readable),
+		"suppliers": _supplier_facets(readable),
+	}
+
+
+def _readable_items(filters, or_filters=None, fields=("name",), limit=0) -> list:
+	"""The articles of `filters` this person may read, by name. A role that reads the articles is bounded by the list
+	itself (user permissions); without such a role, the right on the doctype says nothing of the next article, so each
+	one is asked (maintenance#3565)."""
+	rights = frappe.permissions.get_role_permissions(frappe.get_meta("Item"))
+	by_role = bool(rights.get("read")) and not rights.get("if_owner", {}).get("read")
 	items = frappe.get_list(
 		"Item",
 		filters=filters,
 		or_filters=or_filters,
-		fields=["name", "item_name", "item_group", "stock_uom", "is_sales_item", "supply_place"],
+		fields=list(fields),
 		order_by="item_name asc",
-		limit_page_length=min(int(limit or LIMIT), 1000),
+		limit_page_length=limit if by_role else 0,
 	)
-	rows = _with_packs(items)
-	return {
-		"rows": rows,
-		"total": len(rows),
-		"families": _facets("Item", "item_group", base),
-		"suppliers": _supplier_facets(base),
-	}
+	if by_role:
+		return items
+	items = [item for item in items if frappe.has_permission("Item", "read", doc=item.name)]
+	return items[:limit] if limit else items
 
 
 def rows_for_the_spoken_list(limit=LIMIT) -> list[dict]:
