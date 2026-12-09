@@ -68,6 +68,11 @@
   {{ include_style('demo_countdown_banner.bundle.css') }}
   {{ include_script('demo_countdown_banner.bundle.js') }}
   {% endif %}
+  <!-- //// Neoffice — the phone field of the design system (neoffice_theme, phone_field_site.js): every phone input of the till -->
+  <!-- //// becomes the one field (a flag that opens the list of countries, Switzerland first, a bad number refused). Upstream has -->
+  <!-- //// a bare type=tel input. A classic script, left alone by the build; where the theme is absent the inputs stay as they are. -->
+  <!-- //// Keep its ?v with neoffice_theme hooks.py (web_include_js). -->
+  <script src="/assets/neoffice_theme/js/phone_field_site.js?v=6" defer></script>
 </body>
 
 </html>
