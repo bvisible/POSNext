@@ -5628,6 +5628,20 @@ function decrementDiscount() {
 	handleAdditionalDiscountChange();
 }
 
+//// Neoffice — and again when the cart changes it while the window is open: a coupon removed or replaced inside the
+//// window left the old figure in the field and above the total (maintenance#4040). What the cashier types comes back
+//// equal to what the field already says, and is left as she typed it.
+watch(
+	() => props.additionalDiscount,
+	(amount) => {
+		if (!props.modelValue) return;
+		const next = amount || 0;
+		if (Math.abs(next - calculatedAdditionalDiscount.value) < 0.01) return;
+		localAdditionalDiscount.value = next;
+		if (next > 0) additionalDiscountType.value = "amount";
+	}
+);
+
 // Watch for dialog open to sync additional discount from parent
 watch(
 	() => props.modelValue,

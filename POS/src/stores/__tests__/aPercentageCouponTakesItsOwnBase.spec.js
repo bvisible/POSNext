@@ -89,4 +89,38 @@ describe("a percentage coupon takes its own base", () => {
 		expect(cart.additionalDiscount).toBeCloseTo(2, 2);
 		expect(cart.grandTotal).toBeCloseTo(109.2, 2);
 	});
+
+	it("never takes more than its cap, up and down", async () => {
+		const cart = usePOSCartStore();
+		cart.addItem({ ...LINE }, 1);
+		cart.applyDiscountToCart({
+			...TEN,
+			type: "Percentage",
+			coupon: { discount_type: "Percentage", discount_percentage: 10, max_amount: 8 },
+		});
+		await new Promise((done) => setTimeout(done));
+		cart.addItem({ ...LINE }, 1);
+		await new Promise((done) => setTimeout(done));
+		expect(cart.additionalDiscount).toBeCloseTo(8, 2);
+		cart.updateItemQuantity("tea", 1);
+		await new Promise((done) => setTimeout(done));
+		expect(cart.additionalDiscount).toBeCloseTo(5.56, 2);
+	});
+
+	it("leaves the cart once it is under the coupon's minimum", async () => {
+		const cart = usePOSCartStore();
+		cart.addItem({ ...LINE }, 2);
+		cart.applyDiscountToCart({
+			...TEN,
+			amount: 11.12,
+			base_amount: 111.2,
+			coupon: { discount_type: "Percentage", discount_percentage: 10, min_amount: 100 },
+		});
+		await new Promise((done) => setTimeout(done));
+		cart.updateItemQuantity("tea", 1);
+		await new Promise((done) => setTimeout(done));
+		expect(cart.appliedCoupon).toBeNull();
+		expect(cart.additionalDiscount).toBe(0);
+		expect(cart.grandTotal).toBeCloseTo(55.6, 2);
+	});
 });

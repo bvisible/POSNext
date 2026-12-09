@@ -820,13 +820,16 @@ def validate_coupon(coupon_code: str, customer: str = None, company: str = None)
 		discount_percentage = 0
 		discount_amount = 0
 		apply_on = "Grand Total"  # //// Neoffice — ERPNext's default base (maintenance#4038)
+		min_amount = max_amount = 0  # //// Neoffice — no limit unless the rule says one (maintenance#4040)
 
 		if coupon.pricing_rule:
 			pr = frappe.db.get_value(
 				"Pricing Rule",
 				coupon.pricing_rule,
 				# //// Neoffice — apply_discount_on too: the base the coupon takes its percentage from (maintenance#4038).
-				["rate_or_discount", "discount_percentage", "discount_amount", "apply_discount_on"],
+				# //// Neoffice — min_amt and max_amt too: the coupon form of the till keeps its minimum and its cap there, and
+				# //// the till was never told, so neither was applied (maintenance#4040).
+				["rate_or_discount", "discount_percentage", "discount_amount", "apply_discount_on", "min_amt", "max_amt"],
 				as_dict=True,
 			)
 			if pr:
@@ -844,6 +847,8 @@ def validate_coupon(coupon_code: str, customer: str = None, company: str = None)
 					discount_type = rate_or_discount
 				discount_percentage = flt(pr.discount_percentage)
 				discount_amount = flt(pr.discount_amount)
+				min_amount = flt(pr.min_amt)  # //// Neoffice — see above (maintenance#4040)
+				max_amount = flt(pr.max_amt)  # //// Neoffice — see above (maintenance#4040)
 
 		return {
 			"valid": True,
@@ -864,6 +869,8 @@ def validate_coupon(coupon_code: str, customer: str = None, company: str = None)
 				"discount_percentage": discount_percentage,
 				"discount_amount": discount_amount,
 				"apply_on": apply_on,  # //// Neoffice — see above (maintenance#4038)
+				"min_amount": min_amount,  # //// Neoffice — see above (maintenance#4040)
+				"max_amount": max_amount,  # //// Neoffice — see above (maintenance#4040)
 			},
 		}
 

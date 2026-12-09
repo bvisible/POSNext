@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A coupon is priced on its own base, and only once (neoffice-maintenance#4038).
+"""A coupon is priced on its own base, and only once (neoffice-maintenance#4038), within its own limits (#4040).
 
 The validation did not say whether a coupon is read with or without the VAT, so the till took the net every time; and the
 offers engine applied the coupon of the cart a second time, as if a Pricing Rule had given the discount.
@@ -14,7 +14,7 @@ from frappe.utils import add_days, nowdate
 
 from pos_next.api.invoices import _evaluate_transaction_offers
 from pos_next.api.offers import validate_coupon
-from pos_next.api.promotions import create_coupon, get_coupon_details
+from pos_next.api.promotions import create_coupon, get_coupon_details, update_coupon
 
 
 class TestACouponKeepsItsBase(FrappeTestCase):
@@ -33,7 +33,7 @@ class TestACouponKeepsItsBase(FrappeTestCase):
 				frappe.delete_doc("Pricing Rule", rule, force=True, ignore_permissions=True)
 		frappe.db.commit()
 
-	def _coupon(self, apply_on):
+	def _coupon(self, apply_on, **extra):
 		label = f"Base test {frappe.generate_hash(length=8)}"
 		with as_role("sales_manager"):
 			made = create_coupon(
@@ -47,6 +47,7 @@ class TestACouponKeepsItsBase(FrappeTestCase):
 						"apply_on": apply_on,
 						"company": self.company,
 						"valid_from": add_days(nowdate(), -1),
+						**extra,
 					}
 				)
 			)
@@ -89,3 +90,18 @@ class TestACouponKeepsItsBase(FrappeTestCase):
 		)
 		self.assertEqual(result.get("discount_amount") or 0, 0, result)
 		self.assertEqual(result.get("discount_percentage") or 0, 0, result)
+
+	def test_the_till_is_told_the_minimum_and_the_cap_of_the_coupon(self):
+		coupon = self._coupon("Grand Total", min_amount=10, max_amount=20)
+		with as_role("cashier"):
+			answer = validate_coupon(coupon.coupon_code, company=self.company)
+		self.assertEqual(answer["coupon"]["min_amount"], 10)
+		self.assertEqual(answer["coupon"]["max_amount"], 20)
+
+	def test_the_till_form_updates_a_coupon_it_names_beside_the_data(self):
+		coupon = self._coupon("Grand Total")
+		with as_role("sales_manager"):
+			update_coupon(data=json.dumps({"apply_on": "Net Total", "max_amount": 7}), coupon_name=coupon.name)
+			details = get_coupon_details(coupon.name)
+		self.assertEqual(details["apply_on"], "Net Total")
+		self.assertEqual(details["max_amount"], 7)

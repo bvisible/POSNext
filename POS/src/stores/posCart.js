@@ -49,7 +49,8 @@ import { cleanNoteName, effectiveRank, normalizeNotes, notePayload, withPendingN
 //// also serves the gift-card base capped on the net total after pricing rules (8e06bb9c,
 //// 2026-01-16).
 //// rounding total, tips visibility, cash quick amounts — 4fdb5df + 8e06bb9
-import { roundTotal, roundCurrency } from "@/utils/currency";
+//// Neoffice — formatCurrency for the coupon's minimum (maintenance#4040)
+import { formatCurrency, roundTotal, roundCurrency } from "@/utils/currency";
 import {
 	isFreePromoRow,
 	scaleRateForUomChange,
@@ -1228,13 +1229,29 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	watch([amountDueBeforeAdditionalDiscount, netDueBeforeAdditionalDiscount, () => invoiceItems.value.length], ([due, net, lineCount]) => {
 		if (!lineCount || isLineLevelCoupon(appliedCoupon.value)) return;
 		const promo = appliedCoupon.value;
+		const couponBase = Math.max(promo?.apply_on === "Grand Total" ? due : net, 0);
+		//// Neoffice — a cart brought under the coupon's minimum loses the coupon, with the words it was refused with at entry;
+		//// the minimum was only read when the code was typed (maintenance#4040).
+		const minimum = promo?.coupon?.min_amount || 0;
+		if (minimum && roundCurrency(couponBase) < minimum) {
+			removeDiscount();
+			appliedCoupon.value = null;
+			showWarning(__("This coupon requires a minimum purchase of {0}", [formatCurrency(minimum, posProfile.value?.currency)]));
+			return;
+		}
 		//// Neoffice — an amount typed over the coupon is no longer the coupon's: leave it (maintenance#4038).
 		const stillTheCoupons = Math.abs(additionalDiscount.value - (promo?.amount || 0)) < 0.01;
-		if (promo && !promo.isGiftCard && promo.percentage > 0 && stillTheCoupons) {
-			const base = Math.max(promo.apply_on === "Grand Total" ? due : net, 0);
-			const amount = roundCurrency((base * promo.percentage) / 100);
+		//// Neoffice — a capped coupon travels as a fixed amount (percentage 0): its rate is on the coupon itself, so that it
+		//// comes down again with the cart instead of staying at the cap (maintenance#4040).
+		const rate = promo?.percentage || (promo?.type === "Percentage" ? promo.coupon?.discount_percentage : 0) || 0;
+		if (promo && !promo.isGiftCard && rate > 0 && stillTheCoupons) {
+			const full = roundCurrency((couponBase * rate) / 100);
+			const cap = promo.coupon?.max_amount || 0;
+			const capped = cap > 0 && full > cap;
+			const amount = capped ? cap : full;
 			if (amount === additionalDiscount.value) return;
-			appliedCoupon.value = { ...promo, amount, base_amount: base };
+			//// Neoffice — percentage 0 while capped, so that nothing recomputes it uncapped (maintenance#4040).
+			appliedCoupon.value = { ...promo, percentage: capped ? 0 : rate, amount, base_amount: couponBase };
 			additionalDiscount.value = amount;
 			rebuildIncrementalCache();
 			return;

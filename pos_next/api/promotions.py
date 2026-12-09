@@ -952,7 +952,9 @@ def create_coupon(data):
 
 @frappe.whitelist()
 # //// update_coupon signature and pricing rule is_cumulative — 3be1f12 + 5091779
-def update_coupon(data):
+# //// Neoffice — coupon_name too: the till's form sends the name beside `data`, and every « Update » was refused with
+# //// « Coupon name is required » (maintenance#4040).
+def update_coupon(data, coupon_name: str | None = None):
 	"""
 	Update an existing coupon (ERPNext Coupon Code + Pricing Rule).
 	Can update validity dates, usage limits, disabled status, and discount configuration.
@@ -970,7 +972,7 @@ def update_coupon(data):
 		data = json.loads(data)
 
 	# //// Neoffice — POS Coupon → ERPNext Coupon Code; see this section's block header (5091779d).
-	coupon_name = data.get("name")
+	coupon_name = data.get("name") or coupon_name  # //// Neoffice — see the signature (maintenance#4040)
 	# //// Neoffice — a coupon is named by a text (maintenance#2296).
 	if not isinstance(coupon_name, str):
 		frappe.throw(_("Coupon name is required"))
