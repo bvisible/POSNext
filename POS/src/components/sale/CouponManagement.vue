@@ -1552,6 +1552,9 @@ function getStatusTheme(status) {
 
 function parseErrorMessage(error) {
 	try {
+		//// Neoffice — the till's fetcher puts the server's words in `messages` (the last one says what failed and why):
+		//// without them a refused coupon showed a URL and « ValidationError » (maintenance#4040).
+		if (error.messages?.length) return String(error.messages.at(-1)).replace(/<[^>]*>/g, "");
 		if (error._server_messages) {
 			const messages = JSON.parse(error._server_messages);
 			if (Array.isArray(messages) && messages.length > 0) {

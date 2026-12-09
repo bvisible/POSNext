@@ -1236,7 +1236,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		if (minimum && roundCurrency(couponBase) < minimum) {
 			removeDiscount();
 			appliedCoupon.value = null;
-			showWarning(__("This coupon requires a minimum purchase of {0}", [formatCurrency(minimum, posProfile.value?.currency)]));
+			//// posProfile here is the profile NAME: the currency is read on the shift's profile, or the words said dollars.
+			const currency = usePOSShiftStore().currentProfile?.currency;
+			showWarning(__("This coupon requires a minimum purchase of {0}", [formatCurrency(minimum, currency)]));
 			return;
 		}
 		//// Neoffice — an amount typed over the coupon is no longer the coupon's: leave it (maintenance#4038).

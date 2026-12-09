@@ -10,6 +10,7 @@ import { nextTick } from "vue";
 vi.hoisted(() => {
 	globalThis.__ = (s, args) => (args ? `${s} ${args.join(" ")}` : s);
 });
+const warned = vi.hoisted(() => vi.fn());
 vi.mock("frappe-ui", () => ({
 	call: vi.fn(async () => ({ valid: true })),
 	createResource: () => ({ submit: vi.fn(), reload: vi.fn(), fetch: vi.fn() }),
@@ -18,7 +19,7 @@ vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({
 		showSuccess: vi.fn(),
 		showError: vi.fn(),
-		showWarning: vi.fn(),
+		showWarning: warned,
 		showInfo: vi.fn(),
 	}),
 }));
@@ -28,6 +29,7 @@ vi.mock("@/stores/posSettings", () => ({
 }));
 
 const { usePOSCartStore } = await import("../posCart");
+const { shiftState } = await import("@/composables/useShift");
 
 const LINE = {
 	item_code: "tea",
@@ -109,6 +111,7 @@ describe("a percentage coupon takes its own base", () => {
 
 	it("leaves the cart once it is under the coupon's minimum", async () => {
 		const cart = usePOSCartStore();
+		shiftState.value = { ...shiftState.value, pos_profile: { name: "Till", currency: "CHF" } };
 		cart.addItem({ ...LINE }, 2);
 		cart.applyDiscountToCart({
 			...TEN,
@@ -122,5 +125,7 @@ describe("a percentage coupon takes its own base", () => {
 		expect(cart.appliedCoupon).toBeNull();
 		expect(cart.additionalDiscount).toBe(0);
 		expect(cart.grandTotal).toBeCloseTo(55.6, 2);
+		// the minimum is said in the till's currency, not in the default one
+		expect(warned.mock.calls.at(-1)[0]).toContain("CHF");
 	});
 });
