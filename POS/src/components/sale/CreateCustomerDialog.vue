@@ -59,115 +59,23 @@
 					</div>
 				</template>
 
-				<!-- Mobile Number with Country Code Selector -->
+				<!-- //// Neoffice — Mobile Number: one phone field now, not a dial-code selector beside a text input -->
 				<div>
 					<label class="block text-start text-sm font-medium text-gray-700 mb-2">
 						{{ __("Mobile Number") }} <span class="text-red-500">*</span>
 					</label>
-					<div class="flex gap-2">
-						<!-- Country Code Dropdown -->
-						<div class="relative" ref="dropdownRef">
-							<button
-								type="button"
-								@click="showCountryDropdown = !showCountryDropdown"
-								class="flex items-center gap-1 w-24 ps-2 pe-1 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white hover:bg-gray-50"
-							>
-								<img
-									v-if="currentCountryCode"
-									:src="`https://flagcdn.com/h24/${currentCountryCode}.png`"
-									:alt="currentCountryCode"
-									class="w-6 h-auto rounded-sm"
-									@error="handleFlagError"
-								/>
-								<svg
-									v-else
-									class="w-4 h-4 text-gray-400"
-									fill="currentColor"
-									viewBox="0 0 20 20"
-								>
-									<path
-										fill-rule="evenodd"
-										d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z"
-										clip-rule="evenodd"
-									/>
-								</svg>
-								<span class="flex-1 text-start">{{
-									selectedCountryCode || "+"
-								}}</span>
-								<svg
-									class="w-4 h-4 text-gray-400"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M19 9l-7 7-7-7"
-									/>
-								</svg>
-							</button>
-
-							<!-- Country Search Dropdown -->
-							<div
-								v-if="showCountryDropdown"
-								class="absolute start-0 z-50 mt-1 w-80 max-h-80 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden"
-							>
-								<div class="sticky top-0 bg-white border-b border-gray-200 p-2">
-									<input
-										ref="countrySearchRef"
-										v-model="countrySearchQuery"
-										type="text"
-										:placeholder="__('Search country or code...')"
-										class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-										@keydown.escape="showCountryDropdown = false"
-									/>
-								</div>
-								<div class="overflow-y-auto max-h-64">
-									<button
-										v-for="country in filteredCountries"
-										:key="country.code"
-										type="button"
-										@click="selectCountry(country)"
-										class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-start"
-										:class="{
-											'bg-blue-50': selectedCountryCode === country.isd,
-										}"
-									>
-										<img
-											:src="`https://flagcdn.com/h24/${country.code.toLowerCase()}.png`"
-											:alt="country.name"
-											class="w-6 h-auto rounded-sm shadow-sm"
-											@error="(e) => (e.target.style.display = 'none')"
-										/>
-										<span class="flex-1 text-sm font-medium text-gray-700">{{
-											country.name
-										}}</span>
-										<span class="text-sm text-gray-500">{{
-											country.isd
-										}}</span>
-									</button>
-									<div
-										v-if="filteredCountries.length === 0"
-										class="px-4 py-8 text-center text-sm text-gray-500"
-									>
-										{{ __("No countries found") }}
-									</div>
-								</div>
-							</div>
-						</div>
-
-						<!-- Phone Number Input -->
-						<input
-							v-model="phoneNumber"
-							type="tel"
-							:placeholder="__('Enter phone number')"
-							class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-start"
-							@input="updateMobileNumber"
-							required
-						/>
-					</div>
+					<!-- //// Neoffice — the phone field of the design system (PhoneField.vue, §6.23) replaces the dial-code selector drawn here: -->
+					<!-- //// its flags came from a CDN and a bad number was only judged by the server. The number stored is the field's, in full -->
+					<!-- //// ("+41 79 123 45 67"); the country the cashier picks still sets the territory (onPhoneCountry). -->
+					<PhoneField
+						ref="phoneField"
+						v-model="customerData.mobile_no"
+						:country="phoneCountry"
+						:placeholder="__('Enter phone number')"
+						required
+						input-class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-start"
+						@country-change="onPhoneCountry"
+					/>
 				</div>
 
 				<!-- Email (optional; Magento sync uses a default if blank) -->
@@ -324,13 +232,15 @@
  * CreateCustomerDialog - Quick customer creation from POS
  *
  * Features:
- * - Country code selector with flag icons and search
- * - Default mobile ISD from POS Profile country (Company.country)
- * - Auto-sets territory based on selected country
+ * - The one phone field of the design system (PhoneField.vue): flag, list of countries with search, number refused when it is not one
+ * - Starts in the POS Profile's country (Company.country), else Switzerland
+ * - Auto-sets territory based on the country the cashier picks
  * - Permission checking before allowing creation
  * - Lazy loads countries data when dialog opens (not on app startup)
  */
 
+//// Neoffice — the one phone field of the design system, in place of the dial-code selector this window drew itself (§6.23).
+import PhoneField from "@/components/common/PhoneField.vue";
 import { usePOSPermissions } from "@/composables/usePermissions";
 import { useToast } from "@/composables/useToast";
 import { useBootstrapStore } from "@/stores/bootstrap";
@@ -339,7 +249,8 @@ import { usePOSSettingsStore } from "@/stores/posSettings";
 import { usePOSShiftStore } from "@/stores/posShift";
 import { logger } from "@/utils/logger";
 import { Button, Dialog, Input, createResource } from "frappe-ui";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+//// Neoffice — only the vue imports still used (the selector's nextTick, onMounted and onBeforeUnmount went with it).
+import { computed, ref, watch } from "vue";
 
 const log = logger.create("CreateCustomerDialog");
 
@@ -373,13 +284,13 @@ const emit = defineEmits(["update:modelValue", "customer-created", "customer-upd
 
 const hasPermission = ref(true);
 const checkingPermission = ref(false);
-const selectedCountryCode = ref("");
-const phoneNumber = ref("");
-const showCountryDropdown = ref(false);
-const countrySearchQuery = ref("");
-const dropdownRef = ref(null);
-const countrySearchRef = ref(null);
-/** Ensures POS Profile default ISD is applied only once per dialog open */
+//// Neoffice — the phone number is the theme's one field (PhoneField.vue): the selector of dial codes, its search, its flags (fetched
+//// from a CDN) and the "<isd>-<number>" join are gone, with the two refs that held the dial code and the digits. mobile_no holds the field's number in
+//// full ("+41 79 123 45 67"), or what was stored until the cashier edits it.
+const phoneField = ref(null);
+//// Neoffice — the country the field starts in (ISO code of the POS Profile's country); "" lets the theme choose, Switzerland.
+const phoneCountry = ref("");
+/** Ensures the POS Profile's country is applied only once per dialog open */
 const defaultCountryApplied = ref(false);
 
 const customerGroups = ref([]);
@@ -428,110 +339,19 @@ const hasValidCustomerName = computed(() => {
 const canSubmitCustomer = computed(
 	() =>
 		hasValidCustomerName.value &&
-		Boolean(phoneNumber.value) &&
-		Boolean(selectedCountryCode.value) &&
+		//// Neoffice — a number is there when the field holds one (it was: digits typed + a dial code picked).
+		Boolean(customerData.value.mobile_no) &&
 		hasPermission.value
 );
 
-const currentCountryCode = computed(() => {
-	const country = countriesStore.countries.find((c) => c.isd === selectedCountryCode.value);
-	return country?.code.toLowerCase() || "";
-});
-
-const filteredCountries = computed(() => {
-	if (!countrySearchQuery.value) return countriesStore.countries;
-
-	const query = countrySearchQuery.value.toLowerCase();
-	return countriesStore.countries.filter(
-		(c) =>
-			c.name.toLowerCase().includes(query) ||
-			c.isd.includes(query) ||
-			c.code.toLowerCase().includes(query)
-	);
-});
+//// Neoffice — the selector's computed lists (current flag, countries filtered by its search box) are gone with the selector.
 
 // =============================================================================
 // Country & Territory Methods
 // =============================================================================
 
-const handleFlagError = (e) => (e.target.style.display = "none");
-
-const selectCountry = (country) => {
-	selectedCountryCode.value = country.isd;
-	showCountryDropdown.value = false;
-	countrySearchQuery.value = "";
-	updateMobileNumber();
-	// Manual pick only — do not auto-change territory on open/default
-	updateTerritoryFromCountry();
-};
-
-const DEFAULT_MOBILE_ISD = "+20";
-
-const updateMobileNumber = () => {
-	if (!phoneNumber.value) {
-		customerData.value.mobile_no = "";
-		return;
-	}
-	// Never persist a leading "-" when ISD is still unresolved
-	customerData.value.mobile_no = selectedCountryCode.value
-		? `${selectedCountryCode.value}-${phoneNumber.value}`
-		: phoneNumber.value;
-};
-
-/** Split stored mobile into ISD + national number (supports legacy formats). */
-const hydrateMobileFields = (mobile) => {
-	if (!mobile) {
-		phoneNumber.value = "";
-		return;
-	}
-	customerData.value.mobile_no = mobile;
-	const parsed = countriesStore.parsePhoneNumber(mobile);
-	if (parsed.isd) {
-		selectedCountryCode.value = parsed.isd;
-		phoneNumber.value = parsed.number;
-	} else {
-		// Leave selectedCountryCode for applyDefaultCountryCode (profile / fallback)
-		phoneNumber.value = parsed.number || mobile;
-	}
-};
-
-const handleClickOutside = (event) => {
-	if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
-		showCountryDropdown.value = false;
-		countrySearchQuery.value = "";
-	}
-};
-
-/** Resolve ISD from country name, ISO code, or ISD itself. */
-const resolveCountryIsd = (value) => {
-	if (!value) return null;
-
-	const byName = countriesStore.countryNameToISDMap[value];
-	if (byName) return byName;
-
-	const byCode = countriesStore.findCountryByCode(value);
-	if (byCode?.isd) return byCode.isd;
-
-	const byIsd = countriesStore.findCountryByISD(value);
-	if (byIsd?.isd) return byIsd.isd;
-
-	// Value may already be an ISD like "+20"
-	if (String(value).startsWith("+")) return value;
-
-	return null;
-};
-
-/** Set selectedCountryCode from POS Profile country / country code (once). */
-const setCountryFromProfileValue = (profileCountry) => {
-	const isd = resolveCountryIsd(profileCountry);
-	if (!isd) {
-		log.warn(`Country "${profileCountry}" not found in countries list`);
-		return false;
-	}
-	selectedCountryCode.value = isd;
-	log.info(`Set country code to ${isd} for ${profileCountry}`);
-	return true;
-};
+//// Neoffice — the selector's methods (pick, join "<isd>-<number>", split a stored number, click outside, dial code of a country)
+//// are gone: the field takes and gives the number whole, and the country it starts in is learned below.
 
 /** POS Profile country (Company → country), from shift/bootstrap or API. */
 const resolvePosProfileCountry = async () => {
@@ -552,62 +372,36 @@ const resolvePosProfileCountry = async () => {
 	}
 };
 
-/**
- * Apply a default mobile ISD once when opening the dialog, unless one is already
- * set. In create mode that's every time (no code picked yet); in edit mode it's a
- * gap-filler for customers whose stored mobile_no predates the ISD-prefix format
- * (no "-" for the customer-prop watcher to split on) — without this, such a
- * customer can never satisfy canSubmitCustomer and Save Changes stays disabled.
- * Never re-applies after open / user pick.
- */
+//// Neoffice — the POS Profile's country starts the phone field in that country (upstream looked its dial code up and fell back on
+//// Egypt, +20); none known: the theme's default, Switzerland. A stored number keeps its own country.
 const applyDefaultCountryCode = async () => {
-	if (defaultCountryApplied.value || selectedCountryCode.value) {
-		defaultCountryApplied.value = true;
-		return;
-	}
+	//// Neoffice — once per open, and nothing to wait on for a stored number: the field reads it itself, in whatever form it was stored.
+	if (defaultCountryApplied.value) return;
+	defaultCountryApplied.value = true;
 
 	await countriesStore.loadCountries();
-
-	// Re-parse stored mobile now that ISD list is available (e.g. "+2010..." without "-")
-	if (!selectedCountryCode.value && customerData.value.mobile_no) {
-		hydrateMobileFields(customerData.value.mobile_no);
-	}
-
-	// Bail if cashier already picked a code while countries were loading, or parse found ISD
-	if (selectedCountryCode.value) {
-		defaultCountryApplied.value = true;
-		if (phoneNumber.value) updateMobileNumber();
-		return;
-	}
-
+	//// Neoffice — no stored number to split here and no dial code to look up (upstream fell back on +20): only the country is wanted.
 	const profileCountry = await resolvePosProfileCountry();
-
-	if (selectedCountryCode.value) {
-		defaultCountryApplied.value = true;
-		if (phoneNumber.value) updateMobileNumber();
-		return;
+	//// Neoffice — the profile's country, by name or by ISO code, is the country the field starts in.
+	const country =
+		countriesStore.findCountryByName(profileCountry) || countriesStore.findCountryByCode(profileCountry);
+	if (country?.code) {
+		phoneCountry.value = country.code.toLowerCase();
+	} else if (profileCountry) {
+		log.warn(`Country "${profileCountry}" not found in countries list`);
 	}
-
-	const applied = setCountryFromProfileValue(profileCountry);
-	if (!applied && !selectedCountryCode.value) {
-		const fallback =
-			resolveCountryIsd(DEFAULT_MOBILE_ISD) ||
-			countriesStore.countries[0]?.isd ||
-			DEFAULT_MOBILE_ISD;
-		selectedCountryCode.value = fallback;
-		log.warn(`Falling back to default ISD ${fallback}`);
-	}
-	defaultCountryApplied.value = true;
-	// Legacy edit: keep Save enabled and normalize mobile once ISD is resolved
-	if (phoneNumber.value) updateMobileNumber();
 };
 
-/** Auto-set territory based on selected country (exact or fuzzy match) */
-const updateTerritoryFromCountry = () => {
-	if (!territories.value.length) return;
+//// Neoffice — the country the cashier picks in the phone field sets the territory, as a pick in the old selector did (a pick only,
+//// never the country the field starts in).
+const onPhoneCountry = (iso2) => {
+	updateTerritoryFromCountry(countriesStore.findCountryByCode(iso2));
+};
 
-	const country = countriesStore.countries.find((c) => c.isd === selectedCountryCode.value);
-	if (!country) return;
+//// Neoffice — takes the country itself (the one picked in the field), no longer the dial code the selector held.
+/** Auto-set territory based on the country the cashier picked (exact or fuzzy match) */
+const updateTerritoryFromCountry = (country) => {
+	if (!territories.value.length || !country) return;
 
 	// Try exact match first
 	if (territories.value.includes(country.name)) {
@@ -848,9 +642,12 @@ const handleCreate = async () => {
 	} else if (!customerData.value.customer_name) {
 		return showError(__("Customer Name is required"));
 	}
-	if (!phoneNumber.value) {
+	//// Neoffice — the number is the field's (mobile_no), no longer the digits ref of the selector.
+	if (!customerData.value.mobile_no) {
 		return showError(__("Mobile Number is required"));
 	}
+	//// Neoffice — a number the field refuses (incomplete, too long, not a number) is not saved: the field says why under itself.
+	if (!phoneField.value?.check()) return;
 	if (isEditMode.value) {
 		await updateCustomerResource.submit();
 	} else {
@@ -874,8 +671,8 @@ const resetForm = () => {
 		custom_last_name: "",
 	});
 	districts.value = [];
-	selectedCountryCode.value = "";
-	phoneNumber.value = "";
+	//// Neoffice — the country the field starts in is learned again on the next open.
+	phoneCountry.value = "";
 	defaultCountryApplied.value = false;
 };
 
@@ -905,26 +702,15 @@ watch(
 
 			customerData.value.custom_governorate = customer.custom_governorate || "";
 			customerData.value.custom_district = customer.custom_district || "";
-			// Handle mobile_no (with or without country-code separator)
-			if (customer.mobile_no) {
-				hydrateMobileFields(customer.mobile_no);
-			}
+			//// Neoffice — the stored number goes to the phone field as it is (any form: "+20-1012345678", "079 123 45 67"): the field shows
+			//// it and gives it back unchanged until the cashier edits it.
+			customerData.value.mobile_no = customer.mobile_no || "";
 		}
 	},
 	{ immediate: true }
 );
 
-watch(
-	() => customerData.value.mobile_no,
-	(value) => {
-		// Only sync from stored mobile when editing; never overwrite create-mode default
-		if (!isEditMode.value || !value) return;
-		const parsed = countriesStore.parsePhoneNumber(value);
-		if (!parsed.isd) return;
-		selectedCountryCode.value = parsed.isd;
-		phoneNumber.value = parsed.number;
-	}
-);
+//// Neoffice — the watcher that split a stored number into dial code + digits is gone: the field reads the number as it is.
 
 watch(
 	() => customerData.value.custom_governorate,
@@ -938,12 +724,7 @@ watch(
 	}
 );
 
-watch(showCountryDropdown, async (isOpen) => {
-	if (isOpen) {
-		await nextTick();
-		countrySearchRef.value?.focus();
-	}
-});
+//// Neoffice — the watcher that focused the selector's search box is gone with the selector.
 
 watch(
 	() => props.modelValue,
@@ -952,17 +733,7 @@ watch(
 	}
 );
 
-// =============================================================================
-// Lifecycle Hooks
-// =============================================================================
-
-onMounted(() => {
-	document.addEventListener("click", handleClickOutside);
-});
-
-onBeforeUnmount(() => {
-	document.removeEventListener("click", handleClickOutside);
-});
+//// Neoffice — the click-outside listener (mounted, removed before unmount) that closed the selector is gone with it: the field's list closes itself.
 </script>
 
 <style scoped>

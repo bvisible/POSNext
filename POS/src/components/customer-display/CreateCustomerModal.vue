@@ -93,79 +93,18 @@
 				:disabled="isSubmitting"
 			/>
 
-			<!-- Mobile Number with Country Code Selector -->
-			<div class="flex gap-2">
-				<!-- Country Code Dropdown -->
-				<div class="relative" ref="dropdownRef">
-					<button
-						type="button"
-						@click="showCountryDropdown = !showCountryDropdown"
-						class="flex items-center gap-1 w-24 ps-2 pe-1 py-2.5 border border-gray-200 rounded-neo-sm text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 hover:bg-gray-100 text-gray-900"
-						:disabled="isSubmitting"
-					>
-						<img
-							:src="`https://flagcdn.com/h24/${currentCountryCode}.png`"
-							:alt="currentCountryCode"
-							class="w-6 h-auto rounded-sm"
-							@error="handleFlagError"
-						/>
-						<span class="flex-1 text-start">{{ selectedCountryCode || "+33" }}</span>
-						<svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-						</svg>
-					</button>
-
-					<!-- Country Search Dropdown -->
-					<div
-						v-if="showCountryDropdown"
-						class="absolute start-0 z-50 mt-1 w-72 max-h-64 bg-white rounded-neo-md shadow-neo-lg border border-gray-200 overflow-hidden"
-					>
-						<div class="sticky top-0 bg-white border-b border-gray-200 p-2">
-							<input
-								ref="countrySearchRef"
-								v-model="countrySearchQuery"
-								type="text"
-								:placeholder="__('Search country...')"
-								class="w-full px-3 py-2 text-sm border border-gray-200 rounded-neo-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
-								@keydown.escape="showCountryDropdown = false"
-							/>
-						</div>
-						<div class="overflow-y-auto max-h-48">
-							<button
-								v-for="country in filteredCountries"
-								:key="country.code"
-								type="button"
-								@click="selectCountry(country)"
-								class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 transition-colors text-start"
-								:class="{ 'bg-blue-50': selectedCountryCode === country.isd }"
-							>
-								<img
-									:src="`https://flagcdn.com/h24/${country.code.toLowerCase()}.png`"
-									:alt="country.name"
-									class="w-5 h-auto rounded-sm shadow-sm"
-									@error="(e) => (e.target.style.display = 'none')"
-								/>
-								<span class="flex-1 text-sm text-gray-700 truncate">{{ country.name }}</span>
-								<span class="text-sm text-gray-400">{{ country.isd }}</span>
-							</button>
-							<div v-if="filteredCountries.length === 0" class="px-4 py-6 text-center text-sm text-gray-400">
-								{{ __("No countries found") }}
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<!-- Phone Number Input -->
-				<input
-					v-model="phoneNumber"
-					type="tel"
-					required
-					:placeholder="__('Phone number') + ' *'"
-					class="flex-1 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-neo-sm text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-start"
-					:disabled="isSubmitting"
-					@input="updateMobileNumber"
-				/>
-			</div>
+			<!-- //// Neoffice — the phone field of the design system (PhoneField.vue, §6.23) replaces the dial-code selector drawn here: its flags -->
+			<!-- //// came from a CDN, which a customer-facing screen should not depend on, and a bad number was only judged by the server. -->
+			<!-- Mobile Number -->
+			<PhoneField
+				ref="phoneField"
+				v-model="form.mobile_no"
+				:country="phoneCountry"
+				:placeholder="__('Phone number') + ' *'"
+				required
+				:disabled="isSubmitting"
+				input-class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-neo-sm text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-start"
+			/>
 
 			<!-- Address fields (conditional) -->
 			<template v-if="showAddress">
@@ -243,16 +182,10 @@
 
 <script setup>
 import AddressAutocomplete from "@/components/common/AddressAutocomplete.vue"
+//// Neoffice — the one phone field of the design system, in place of the dial-code selector this window drew itself (§6.23).
+import PhoneField from "@/components/common/PhoneField.vue"
 import { FeatherIcon } from "frappe-ui"
-import {
-	reactive,
-	ref,
-	computed,
-	onMounted,
-	onBeforeUnmount,
-	nextTick,
-	watch,
-} from "vue"
+import { reactive, ref, computed, onMounted } from "vue"
 import { useCustomerDisplayStore } from "@/stores/customerDisplay"
 import { useCountriesStore } from "@/stores/countries"
 
@@ -288,13 +221,11 @@ const form = reactive({
 	country: defaultCountry,
 })
 
-// Phone number with country code
-const selectedCountryCode = ref("")
-const phoneNumber = ref("")
-const showCountryDropdown = ref(false)
-const countrySearchQuery = ref("")
-const dropdownRef = ref(null)
-const countrySearchRef = ref(null)
+//// Neoffice — the phone number is the theme's one field (PhoneField.vue): the selector of dial codes, its search and its flags (fetched
+//// from a CDN) are gone, with the two refs that held the dial code and the digits. form.mobile_no holds the field's number in full ("+41 79 123 45 67").
+const phoneField = ref(null)
+//// Neoffice — the country the field starts in (ISO code of the company's country); "" lets the theme choose, Switzerland (upstream: +33).
+const phoneCountry = ref("")
 
 const isSubmitting = ref(false)
 const error = ref(null)
@@ -306,68 +237,21 @@ const isFormValid = computed(() => {
 		return !!(
 			form.company_name.trim() &&
 			form.email.trim() &&
-			phoneNumber.value.trim()
+			form.mobile_no.trim()
 		)
 	}
 	return !!(
 		form.first_name.trim() &&
 		form.last_name.trim() &&
 		form.email.trim() &&
-		phoneNumber.value.trim()
+		form.mobile_no.trim()
 	)
 })
 
-// Computed for country code display
-const currentCountryCode = computed(() => {
-	const country = countriesStore.countries.find(
-		(c) => c.isd === selectedCountryCode.value,
-	)
-	return country?.code.toLowerCase() || "fr"
-})
-
-const filteredCountries = computed(() => {
-	if (!countrySearchQuery.value) return countriesStore.countries
-
-	const query = countrySearchQuery.value.toLowerCase()
-	return countriesStore.countries.filter(
-		(c) =>
-			c.name.toLowerCase().includes(query) ||
-			c.isd.includes(query) ||
-			c.code.toLowerCase().includes(query),
-	)
-})
-
-// Set country code from country name
+//// Neoffice — the company's country starts the phone field in that country (upstream looked its dial code up, +33 when it found none).
 function setCountryFromName(countryName) {
-	if (!countryName) {
-		selectedCountryCode.value = "+33"
-		return
-	}
-
-	const isd = countriesStore.countryNameToISDMap[countryName]
-	if (isd) {
-		selectedCountryCode.value = isd
-	} else {
-		selectedCountryCode.value = "+33"
-	}
-}
-
-// Country dropdown handlers
-function handleFlagError(e) {
-	e.target.style.display = "none"
-}
-
-function selectCountry(country) {
-	selectedCountryCode.value = country.isd
-	showCountryDropdown.value = false
-	countrySearchQuery.value = ""
-	updateMobileNumber()
-}
-
-function updateMobileNumber() {
-	form.mobile_no = phoneNumber.value
-		? `${selectedCountryCode.value}-${phoneNumber.value}`
-		: ""
+	const country = countriesStore.findCountryByName(countryName)
+	phoneCountry.value = country?.code ? country.code.toLowerCase() : ""
 }
 
 function onAddressSelected(address) {
@@ -379,21 +263,6 @@ function onAddressSelected(address) {
 	if (address.country) form.country = address.country
 }
 
-function handleClickOutside(event) {
-	if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
-		showCountryDropdown.value = false
-		countrySearchQuery.value = ""
-	}
-}
-
-// Watch for dropdown open to focus search
-watch(showCountryDropdown, async (isOpen) => {
-	if (isOpen) {
-		await nextTick()
-		countrySearchRef.value?.focus()
-	}
-})
-
 // Load countries on mount
 onMounted(async () => {
 	await countriesStore.loadCountries()
@@ -401,15 +270,12 @@ onMounted(async () => {
 	if (defaultCountry) {
 		setCountryFromName(defaultCountry)
 	}
-	document.addEventListener("click", handleClickOutside)
-})
-
-onBeforeUnmount(() => {
-	document.removeEventListener("click", handleClickOutside)
 })
 
 async function handleSubmit() {
 	if (!isFormValid.value) return
+	//// Neoffice — a number the field refuses (incomplete, too long, not a number) is not saved: the field says why under itself.
+	if (!phoneField.value?.check()) return
 
 	isSubmitting.value = true
 	error.value = null
@@ -455,7 +321,6 @@ async function handleSubmit() {
 		form.city = ""
 		form.pincode = ""
 		form.country = defaultCountry
-		phoneNumber.value = ""
 
 		// Emit created event
 		emit("created", customer)

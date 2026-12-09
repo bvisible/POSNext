@@ -110,83 +110,17 @@
 							:class="fieldClass"
 						/>
 
-						<!-- //// Neoffice — the dial-code widget itself is upstream's (34469c37, before the fork -->
-						<!-- //// point); ours has no label (the placeholder carries the required mark), the -->
-						<!-- //// Neoffice field look and a +41 default instead of upstream's Egyptian +20 -->
-						<!-- //// (616d4102, 731374c1 2026-03-25). -->
-						<!-- Mobile Number with Country Code Selector -->
-						<div class="flex min-w-0 gap-2">
-							<!-- Country Code Dropdown -->
-							<div class="relative shrink-0" ref="dropdownRef">
-								<button
-									type="button"
-									@click="showCountryDropdown = !showCountryDropdown"
-									:class="[fieldBase, 'flex w-[92px] items-center gap-1.5 ps-2.5 pe-2']"
-								>
-									<img
-										:src="`https://flagcdn.com/h24/${currentCountryCode}.png`"
-										:alt="currentCountryCode"
-										class="h-auto w-5 rounded-sm"
-										@error="handleFlagError"
-									/>
-									<span class="flex-1 text-start">{{ selectedCountryCode || "+41" }}</span>
-									<svg class="h-3 w-3 text-[#968C7C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-									</svg>
-								</button>
-
-								<!-- Country Search Dropdown -->
-								<div
-									v-if="showCountryDropdown"
-									class="absolute start-0 z-50 mt-1 max-h-64 w-72 overflow-hidden rounded-[10px] border border-[#DCD4C7] bg-white shadow-neo-lg"
-								>
-									<div class="sticky top-0 border-b border-[#ECE7DE] bg-white p-2">
-										<input
-											ref="countrySearchRef"
-											v-model="countrySearchQuery"
-											type="text"
-											:placeholder="__('Search country...')"
-											:class="[fieldClass, '!h-9']"
-											@keydown.escape="showCountryDropdown = false"
-										/>
-									</div>
-									<!-- //// Neoffice — a short list (max-h-48) so the dropdown fits above the on-screen -->
-									<!-- //// keyboard of a POS tablet, with a truncated name and a muted dial code so a -->
-									<!-- //// long country name cannot push the code out of the row (616d4102). -->
-									<div class="max-h-48 overflow-y-auto">
-										<button
-											v-for="country in filteredCountries"
-											:key="country.code"
-											type="button"
-											@click="selectCountry(country)"
-											class="flex w-full items-center gap-3 px-3 py-2 text-start transition-colors hover:bg-[#F6F3ED]"
-											:class="{ 'bg-blue-50': selectedCountryCode === country.isd }"
-										>
-											<img
-												:src="`https://flagcdn.com/h24/${country.code.toLowerCase()}.png`"
-												:alt="country.name"
-												class="h-auto w-5 rounded-sm shadow-sm"
-												@error="(e) => (e.target.style.display = 'none')"
-											/>
-											<span class="flex-1 truncate text-base text-[#141414]">{{ country.name }}</span>
-											<span class="text-base text-[#968C7C]">{{ country.isd }}</span>
-										</button>
-										<div v-if="filteredCountries.length === 0" class="px-4 py-6 text-center text-base text-[#968C7C]">
-											{{ __("No countries found") }}
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<!-- Phone Number Input -->
-							<input
-								v-model="phoneNumber"
-								type="tel"
-								:placeholder="__('Phone number') + ' *'"
-								:class="[fieldClass, 'flex-1 text-start']"
-								@input="updateMobileNumber"
-							/>
-						</div>
+						<!-- //// Neoffice — the phone field of the design system (PhoneField.vue, §6.23) replaces the dial-code selector drawn here (upstream's, -->
+						<!-- //// 34469c37, with flags fetched from a CDN): the flag opens the list of countries, Switzerland first, a bad number is refused -->
+						<!-- //// under the field. No label (the placeholder carries the required mark), the Neoffice field look kept. -->
+						<PhoneField
+							ref="phoneField"
+							v-model="customerData.mobile_no"
+							:country="phoneCountry"
+							:placeholder="__('Phone number') + ' *'"
+							:input-class="fieldClass"
+							@country-change="onPhoneCountry"
+						/>
 
 						<!-- //// Neoffice — upstream's labelled frappe-ui <Input> replaced by a plain input with -->
 						<!-- //// a placeholder, like every field of this form (616d4102, 4b36d7be 2026-03-25). -->
@@ -362,6 +296,8 @@
 //// a street and gets street/N°/NPA/city/country filled in. No upstream equivalent
 //// (6ed1256d, 2026-04-02 "add Swiss address autocomplete to customer creation forms").
 import AddressAutocomplete from "@/components/common/AddressAutocomplete.vue"
+//// Neoffice — the one phone field of the design system, in place of the dial-code selector this form drew itself (§6.23).
+import PhoneField from "@/components/common/PhoneField.vue"
 import { usePOSPermissions } from "@/composables/usePermissions"
 import { useToast } from "@/composables/useToast"
 import { useCountriesStore } from "@/stores/countries"
@@ -378,7 +314,7 @@ import { customerGroupIsMissing, preferredCustomerGroup } from "@/utils/customer
 //// Neoffice — frappe-ui's <Input> is no longer imported: the compact form uses plain
 //// inputs with placeholders instead of labelled fields (616d4102, 2026-03-25).
 import { Button, Dialog, createResource } from "frappe-ui"
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onMounted, ref, watch } from "vue"
 
 const log = logger.create("CreateCustomerDialog")
 
@@ -431,14 +367,11 @@ const emit = defineEmits([
 
 const hasPermission = ref(true)
 const checkingPermission = ref(false)
-//// Neoffice — upstream starts with no dial code and falls back to Egypt (+20). The fleet
-//// is Swiss, so +41 is the default everywhere in this file (731374c1, 4b36d7be).
-const selectedCountryCode = ref("+41")
-const phoneNumber = ref("")
-const showCountryDropdown = ref(false)
-const countrySearchQuery = ref("")
-const dropdownRef = ref(null)
-const countrySearchRef = ref(null)
+//// Neoffice — the phone number is the theme's one field (PhoneField.vue): the selector of dial codes, its search and its flags (fetched
+//// from a CDN) are gone, with the two refs that held the dial code and the digits. mobile_no holds the field's number in full ("+41 79 123 45 67"), or what
+//// was stored until the cashier edits it. The field starts in Switzerland, the fleet's country, or the POS Profile's (731374c1, 4b36d7be).
+const phoneField = ref(null)
+const phoneCountry = ref("ch")
 
 //// Neoffice — the fork's own form state: an Individual/Company toggle, and the customer
 //// group / territory held locally instead of inside customerData, so the group can follow
@@ -521,7 +454,7 @@ const isFormValid = computed(() => {
 	// Creating a new customer: keep phone + email required for data quality.
 	return !!(
 		hasName &&
-		phoneNumber.value.trim() &&
+		(customerData.value.mobile_no || "").trim() &&
 		customerData.value.email_id.trim()
 	)
 })
@@ -541,87 +474,42 @@ function onAddressSelected(address) {
 	}
 }
 
-const currentCountryCode = computed(() => {
-	//// Neoffice — Biome reflow, plus the flag fallback: upstream returned "eg" when no dial
-	//// code matches, we return "ch" (458d81a9 formatting, 731374c1 Switzerland default).
-	const country = countriesStore.countries.find(
-		(c) => c.isd === selectedCountryCode.value,
-	)
-	return country?.code.toLowerCase() || "ch"
-})
-
-const filteredCountries = computed(() => {
-	if (!countrySearchQuery.value) return countriesStore.countries
-
-	const query = countrySearchQuery.value.toLowerCase()
-	return countriesStore.countries.filter(
-		//// Neoffice — Biome pass (458d81a9): the predicate was split over three lines and given a
-		//// trailing comma. Same match on name / dial code / ISO code.
-		(c) =>
-			c.name.toLowerCase().includes(query) ||
-			c.isd.includes(query) ||
-			c.code.toLowerCase().includes(query),
-	)
-})
-
 // =============================================================================
 // Country & Territory Methods
 // =============================================================================
 
-const handleFlagError = (e) => (e.target.style.display = "none")
-
-const selectCountry = (country) => {
-	selectedCountryCode.value = country.isd
-	showCountryDropdown.value = false
-	countrySearchQuery.value = ""
-	updateMobileNumber()
-}
-
-const updateMobileNumber = () => {
-	//// Neoffice — Biome pass (458d81a9): the ternary was wrapped. Same "<isd>-<number>" shape.
-	customerData.value.mobile_no = phoneNumber.value
-		? `${selectedCountryCode.value}-${phoneNumber.value}`
-		: ""
-}
-
-const handleClickOutside = (event) => {
-	if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
-		showCountryDropdown.value = false
-		countrySearchQuery.value = ""
-	}
-}
-
-const setCountryFromName = (countryName) => {
+//// Neoffice — the country of the POS Profile starts the phone field in that country and presets the address country, so the cashier does
+//// not set it twice (71619d17, 2026-02-04). Switzerland when the profile has none: upstream fell back on Egypt (+20) (731374c1, 2026-03-25).
+const setCountryFromName = async (countryName) => {
 	if (!countryName) {
-		//// Neoffice — Swiss default: upstream fell back to +20 (Egypt) whenever the country was
-		//// unknown (731374c1, 2026-03-25 "add company name field and default to Switzerland").
-		selectedCountryCode.value = "+41"
+		phoneCountry.value = "ch"
 		return
 	}
 
-	const isd = countriesStore.countryNameToISDMap[countryName]
-	if (isd) {
-		selectedCountryCode.value = isd
-		//// Neoffice — the country picked for the phone also preselects the address country, so
-		//// the cashier does not set it twice (71619d17, 2026-02-04).
+	await countriesStore.loadCountries()
+	const country = countriesStore.findCountryByName(countryName)
+	if (country?.code) {
+		phoneCountry.value = country.code.toLowerCase()
 		// Also preselect country in address field
 		customerData.value.country = countryName
-		log.info(`Set country code to ${isd} and address country to ${countryName}`)
+		log.info(`Set phone country to ${phoneCountry.value} and address country to ${countryName}`)
 	} else {
 		log.warn(`Country "${countryName}" not found`)
-		//// Neoffice — same Swiss default on the not-found branch, +41 instead of +20 (731374c1).
-		selectedCountryCode.value = "+41"
+		phoneCountry.value = "ch"
 	}
+}
+
+//// Neoffice — the country the cashier picks in the phone field is the one the territory follows (the watcher on phoneCountry below).
+const onPhoneCountry = (iso2) => {
+	phoneCountry.value = iso2
 }
 
 /** Auto-set territory based on selected country (exact or fuzzy match) */
 const updateTerritoryFromCountry = () => {
 	if (!territories.value.length) return
 
-	//// Neoffice — Biome pass (458d81a9): the find() call was wrapped. Same lookup.
-	const country = countriesStore.countries.find(
-		(c) => c.isd === selectedCountryCode.value,
-	)
+	//// Neoffice — the country is the one of the phone field (its ISO code), no longer found by its dial code, which several countries share (+1).
+	const country = countriesStore.findCountryByCode(phoneCountry.value)
 	if (!country) return
 
 	// Try exact match first
@@ -805,8 +693,8 @@ const posProfileResource = createResource({
 	onSuccess: (data) => setCountryFromName(data?.country || "Switzerland"),
 	onError: (err) => {
 		log.error("Error loading POS Profile", err)
-		//// Neoffice — Swiss dial-code default on the error path too (+41, not +20) (731374c1).
-		selectedCountryCode.value = "+41"
+		//// Neoffice — Swiss default on the error path too (the field starts in Switzerland, not in upstream's Egypt) (731374c1).
+		phoneCountry.value = "ch"
 	},
 })
 
@@ -997,6 +885,8 @@ const handleCreate = async () => {
 	if (!fullName.value) {
 		return showError(__("Customer Name is required"))
 	}
+	//// Neoffice — a number the field refuses (incomplete, too long, not a number) is not saved: the field says why under itself.
+	if (!phoneField.value?.check()) return
 
 	if (isEditMode.value) {
 		await updateCustomerResource.submit()
@@ -1102,12 +992,11 @@ const resetForm = () => {
 		country: "",
 	})
 	//// Neoffice — reset to the fork's defaults: the type-aware group (Individuel/Commercial)
-	//// and +41, where upstream reset the group to "Individual" and blanked the dial code
+	//// and Switzerland, where upstream reset the group to "Individual" and blanked the dial code
 	//// (53d87890 2026-05-28, 731374c1 2026-03-25).
 	customerGroup.value = preferredGroupFor(customerType.value)
 	territory.value = "All Territories"
-	selectedCountryCode.value = "+41"
-	phoneNumber.value = ""
+	phoneCountry.value = "ch"
 	//// Neoffice — forget the Address loaded for the previous edit, or the next save would
 	//// overwrite someone else's address (4a0dd461, 2026-07-09).
 	editingAddressName.value = null
@@ -1176,17 +1065,9 @@ const applyCustomerDoc = (customer) => {
 	if (customer.customer_group) customerGroup.value = customer.customer_group
 	if (customer.territory) territory.value = customer.territory
 
-	// Handle mobile_no with country code
-	if (customer.mobile_no) {
-		customerData.value.mobile_no = customer.mobile_no
-		if (customer.mobile_no.includes("-")) {
-			const [code, ...rest] = customer.mobile_no.split("-")
-			selectedCountryCode.value = code
-			phoneNumber.value = rest.join("-")
-		} else {
-			phoneNumber.value = customer.mobile_no
-		}
-	}
+	//// Neoffice — the stored number goes to the phone field as it is (any form: "+41-791234567", "079 123 45 67"): the field shows it and
+	//// gives it back unchanged until the cashier edits it. Upstream split it on the dash into a dial code and a number.
+	if (customer.mobile_no) customerData.value.mobile_no = customer.mobile_no
 }
 
 // Fetch the FULL customer doc (+ primary address) so every field is pre-filled.
@@ -1228,28 +1109,10 @@ const loadFullCustomerForEdit = async () => {
 // doc fetch on dialog open then enriches the remaining fields.
 watch(() => props.customer, applyCustomerDoc, { immediate: true })
 
-watch(
-	() => customerData.value.mobile_no,
-	(value) => {
-		if (value?.includes("-")) {
-			const [code, ...rest] = value.split("-")
-			selectedCountryCode.value = code
-			phoneNumber.value = rest.join("-")
-		}
-	//// Neoffice — Biome pass (458d81a9): trailing comma on the watcher callback. No change.
-	},
-)
-
-watch(selectedCountryCode, async () => {
+//// Neoffice — the territory follows the country of the phone field (the profile's at open, or the cashier's pick).
+watch(phoneCountry, async () => {
 	await nextTick()
 	updateTerritoryFromCountry()
-})
-
-watch(showCountryDropdown, async (isOpen) => {
-	if (isOpen) {
-		await nextTick()
-		countrySearchRef.value?.focus()
-	}
 })
 
 watch(
@@ -1276,11 +1139,6 @@ watch(show, (val) => emit("update:modelValue", val))
 
 onMounted(() => {
 	loadDialogData()
-	document.addEventListener("click", handleClickOutside)
-})
-
-onBeforeUnmount(() => {
-	document.removeEventListener("click", handleClickOutside)
 })
 //// Neoffice — upstream ended the file with a <style scoped> block defining .sr-only, which
 //// nothing in the template ever used; the compact rewrite dropped it (616d4102, 2026-03-25).
