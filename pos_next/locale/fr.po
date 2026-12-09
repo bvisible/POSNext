@@ -27110,3 +27110,13 @@ msgstr "{0} n'a pas encore de code PIN d'autorisation. Un administrateur peut en
 #: pos_next/api/invoices.py:1263
 msgid "Returns are not allowed at this till: tick « Returns are allowed » in its settings."
 msgstr "Les retours ne sont pas autorisés à cette caisse : cochez « Les retours sont autorisés » dans ses paramètres."
+
+#: pos_next/api/promotions.py
+#, python-brace-format
+msgid "A coupon with the code {0} already exists"
+msgstr "Un bon avec le code {0} existe déjà"
+
+#: pos_next/api/promotions.py
+#, python-brace-format
+msgid "The maximum discount ({0}) cannot be lower than the minimum purchase ({1})"
+msgstr "Le plafond de remise ({0}) ne peut pas être inférieur à l'achat minimum ({1})"

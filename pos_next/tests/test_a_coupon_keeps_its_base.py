@@ -105,3 +105,26 @@ class TestACouponKeepsItsBase(FrappeTestCase):
 			details = get_coupon_details(coupon.name)
 		self.assertEqual(details["apply_on"], "Net Total")
 		self.assertEqual(details["max_amount"], 7)
+
+	def test_a_refused_coupon_says_why_in_clear_words(self):
+		taken = self._coupon("Grand Total")
+		base = {
+			"coupon_name": "Refused",
+			"coupon_type": "Promotional",
+			"discount_type": "Percentage",
+			"discount_percentage": 10,
+			"company": self.company,
+		}
+		with as_role("sales_manager"):
+			with self.assertRaises(frappe.ValidationError) as same_code:
+				create_coupon(json.dumps({**base, "coupon_code": taken.coupon_code}))
+			with self.assertRaises(frappe.ValidationError) as inverted:
+				create_coupon(json.dumps({**base, "min_amount": 100, "max_amount": 20}))
+			with self.assertRaises(frappe.ValidationError) as updated:
+				update_coupon(json.dumps({"name": taken.name, "min_amount": 100, "max_amount": 20}))
+		self.assertIn("already exists", str(same_code.exception))
+		self.assertNotIn("IntegrityError", str(same_code.exception))
+		for refusal in (inverted, updated):
+			self.assertIn("cannot be lower than the minimum purchase", str(refusal.exception))
+			self.assertNotIn("Min Amt", str(refusal.exception))
+

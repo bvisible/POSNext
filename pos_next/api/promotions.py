@@ -803,6 +803,19 @@ def get_coupon_details(coupon_name: str | None):
 	return data
 
 
+# //// Neoffice — what the manager reads when a coupon is refused before it is stored: the code taken, and the two limits that
+# //// ERPNext keeps in one pair of fields (min_amt / max_amt) and refuses with its own field labels (maintenance#4040).
+def _refuse_a_coupon_that_cannot_be_stored(coupon_code, min_amount, max_amount):
+	if coupon_code and frappe.db.exists("Coupon Code", {"coupon_code": coupon_code}):
+		frappe.throw(_("A coupon with the code {0} already exists").format(coupon_code))
+	if flt(min_amount) and flt(max_amount) and flt(min_amount) > flt(max_amount):
+		frappe.throw(
+			_("The maximum discount ({0}) cannot be lower than the minimum purchase ({1})").format(
+				flt(max_amount), flt(min_amount)
+			)
+		)
+
+
 @frappe.whitelist()
 def create_coupon(data):
 	# //// Neoffice — POS Coupon → ERPNext Coupon Code; see this section's block header (5091779d).
@@ -860,6 +873,8 @@ def create_coupon(data):
 		if flt(data.get("discount_amount")) <= 0:
 			frappe.throw(_("Discount amount must be greater than 0"))
 
+	# //// Neoffice — said in clear words before anything is stored (maintenance#4040)
+	_refuse_a_coupon_that_cannot_be_stored(data.get("coupon_code"), data.get("min_amount"), data.get("max_amount"))
 	# //// Neoffice — upstream's "Gift Card needs a customer" check stood here; see that block header.
 	try:
 		# Generate coupon code if not provided
@@ -981,6 +996,16 @@ def update_coupon(data, coupon_name: str | None = None):
 
 	if not frappe.db.exists("Coupon Code", coupon_name):
 		frappe.throw(_("Coupon {0} not found").format(coupon_name))
+
+	# //// Neoffice — the limits as they will be stored: the ones sent, else the ones the rule has (maintenance#4040)
+	rule = frappe.db.get_value(
+		"Pricing Rule", frappe.db.get_value("Coupon Code", coupon_name, "pricing_rule"), ["min_amt", "max_amt"]
+	) or (0, 0)
+	_refuse_a_coupon_that_cannot_be_stored(
+		None,
+		data["min_amount"] if "min_amount" in data else rule[0],
+		data["max_amount"] if "max_amount" in data else rule[1],
+	)
 
 	try:
 		# //// Neoffice — POS Coupon → ERPNext Coupon Code; see this section's block header (5091779d).
