@@ -596,8 +596,8 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 	Get active gift card coupons available for use.
 
 	Returns gift cards (ERPNext Coupon Code with pos_next_gift_card=1) that are:
-	- Assigned to the customer, OR
-	- Anonymous (no customer assigned)
+	- Assigned to the customer (a card with no customer is never listed: the cashier
+	  types or scans its code, see validate_coupon)
 	- Have remaining balance > 0
 	- Are within validity dates
 	"""
@@ -608,6 +608,14 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 
 	require_till_user()
 	today = getdate(nowdate())
+
+	# //// Neoffice — a gift card with no customer is a bearer instrument: whoever holds its code
+	# //// can spend it, so the till never lists them (the list was an enumeration of every
+	# //// anonymous card's code and balance for any cashier). Only the chosen customer's own
+	# //// cards are listed; with no customer there is no list, and the cashier types or scans
+	# //// the code, which validate_coupon looks up exactly (maintenance#4041).
+	if not customer:
+		return []
 
 	# //// Neoffice — gift cards are ERPNext Coupon Code rows; see the marker above (ce505902).
 	# Build SQL query for ERPNext Coupon Code with gift card custom fields
@@ -632,11 +640,13 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 		WHERE
 			cc.pos_next_gift_card = 1
 			AND (pr.company = %(company)s OR pr.company IS NULL)
-			AND (cc.customer = %(customer)s OR cc.customer IS NULL OR cc.customer = '')
+			-- //// Neoffice — only the chosen customer's own cards (maintenance#4041)
+			AND cc.customer = %(customer)s
 			AND (cc.valid_from IS NULL OR cc.valid_from <= %(today)s)
 			AND (cc.valid_upto IS NULL OR cc.valid_upto >= %(today)s)
 	""",
-		{"company": company, "customer": customer or "", "today": today},
+		# //// Neoffice — no `or ""`: a customer is always given here (maintenance#4041).
+		{"company": company, "customer": customer, "today": today},
 		as_dict=1,
 	)
 

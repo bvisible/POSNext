@@ -432,7 +432,12 @@ watch(
 );
 
 async function loadGiftCards() {
-	if (!props.customer || !props.company) return;
+	//// Neoffice — the list holds only the chosen customer's own cards; with none chosen it is emptied,
+	//// not left on the previous customer's (maintenance#4041).
+	if (!props.customer || !props.company) {
+		giftCards.value = [];
+		return;
+	}
 	try {
 		await giftCardsResource.reload();
 	} catch (error) {
@@ -464,11 +469,9 @@ async function applyCoupon() {
 		return;
 	}
 
-	if (!props.customer) {
-		errorMessage.value = __("Please choose a customer");
-		return;
-	}
-
+	//// Neoffice — no "choose a customer" refusal: a gift card is a bearer card the cashier types or
+	//// scans with no customer chosen, and the server decides (a coupon reserved to a customer is
+	//// refused there when it does not match) (maintenance#4041).
 	applying.value = true;
 	errorMessage.value = "";
 

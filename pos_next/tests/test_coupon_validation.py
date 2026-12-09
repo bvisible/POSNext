@@ -98,35 +98,38 @@ class TestGetActiveCoupons(unittest.TestCase):
 
 		frappe.db.commit()
 
-	def test_get_anonymous_gift_cards(self):
-		"""Test that anonymous gift cards are returned"""
-		cards = get_active_coupons(customer=None, company=self.test_company)
-		codes = [c["coupon_code"] for c in cards]
-
-		self.assertIn(self.gc_anonymous, codes)
+	def test_anonymous_gift_cards_are_not_listed(self):
+		"""A card with no customer is a bearer card: never listed, found by its exact code (#4041)"""
+		self.assertEqual(get_active_coupons(customer=None, company=self.test_company), [])
+		if self.test_customer:
+			codes = [c["coupon_code"] for c in get_active_coupons(customer=self.test_customer, company=self.test_company)]
+			self.assertNotIn(self.gc_anonymous, codes)
+		found = validate_coupon(self.gc_anonymous, customer=None, company=self.test_company)
+		self.assertTrue(found["valid"])
+		self.assertEqual(found["coupon"]["coupon_code"], self.gc_anonymous)
+		self.assertFalse(validate_coupon(self.gc_anonymous[:-2], customer=None, company=self.test_company)["valid"])
 
 	def test_get_customer_gift_cards(self):
-		"""Test that customer-specific gift cards are returned"""
+		"""Only the chosen customer's own cards are listed"""
 		if not self.test_customer:
 			self.skipTest("No test customer available")
 
 		cards = get_active_coupons(customer=self.test_customer, company=self.test_company)
 		codes = [c["coupon_code"] for c in cards]
 
-		# Should include both anonymous and customer-assigned
-		self.assertIn(self.gc_anonymous, codes)
 		self.assertIn(self.gc_customer_assigned, codes)
+		self.assertNotIn(self.gc_anonymous, codes)
 
 	def test_exclude_zero_balance(self):
 		"""Test that gift cards with zero balance are excluded"""
-		cards = get_active_coupons(customer=None, company=self.test_company)
+		cards = get_active_coupons(customer=self.test_customer, company=self.test_company)
 		codes = [c["coupon_code"] for c in cards]
 
 		self.assertNotIn(self.gc_zero_balance, codes)
 
 	def test_returned_fields(self):
 		"""Test that all expected fields are returned"""
-		cards = get_active_coupons(company=self.test_company)
+		cards = get_active_coupons(customer=self.test_customer, company=self.test_company)
 
 		if not cards:
 			self.skipTest("No gift cards returned")
