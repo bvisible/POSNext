@@ -71,15 +71,21 @@ let gone = false;
 
 const isoOf = (country) => String(country || "").toLowerCase();
 
-// A window of the till (a Headless UI dialog) clips what is drawn inside it: its panel hides its overflow and is transformed, which also
-// takes position: fixed hostage. The list of countries is drawn in the fixed layer that holds the window instead (its backdrop, still inside
-// the dialog, so its focus trap keeps the search line reachable). Outside a window: null, the list stays beside the field.
-function layerOfTheWindow(element) {
-	let layer = null;
-	for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
-		if (getComputedStyle(node).position === "fixed") layer = node;
-	}
-	return layer;
+// A window of the till (a Headless UI dialog) clips what is drawn inside it: its panel hides its overflow. The list of countries stays
+// inside the panel (drawn outside it, a click on a country is an outside click and closes the whole window), so the panel lets it
+// overflow for as long as the list is open and takes its own overflow back when the list closes.
+let windowPanel = null;
+let panelOverflow = "";
+function onListOpen() {
+	windowPanel = input.value?.closest('[role="dialog"]') || null;
+	if (!windowPanel) return;
+	panelOverflow = windowPanel.style.overflow;
+	windowPanel.style.overflow = "visible";
+}
+function onListClose() {
+	if (!windowPanel) return;
+	windowPanel.style.overflow = panelOverflow;
+	windowPanel = null;
 }
 
 function judge(show) {
@@ -122,16 +128,18 @@ onMounted(async () => {
 	try {
 		await site.ready();
 		if (gone) return;
-		const phone = window.neoffice?.phone_field?.attach(element, {
-				...(props.country ? { country: isoOf(props.country) } : {}),
-				dropdown_parent: layerOfTheWindow(element),
-			});
+		const phone = window.neoffice?.phone_field?.attach(
+			element,
+			props.country ? { country: isoOf(props.country) } : undefined
+		);
 		if (!phone) {
 			settled.value = true;
 			return;
 		}
 		handle.value = phone;
 		phone.on(onEdit);
+		element.addEventListener("open:countryselector", onListOpen);
+		element.addEventListener("close:countryselector", onListClose);
 		// The validation data comes after the field: a number written before it came is judged when it has.
 		phone.ready?.then(() => !gone && judge(false));
 	} catch (error) {
@@ -142,6 +150,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
 	gone = true;
+	onListClose();
 	handle.value?.destroy();
 	handle.value = null;
 });

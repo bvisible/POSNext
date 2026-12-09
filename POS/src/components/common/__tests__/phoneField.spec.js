@@ -82,7 +82,7 @@ describe("the till's phone field", () => {
 		expect(input.attributes("type")).toBe("tel");
 		expect(attach).toHaveBeenCalledTimes(1);
 		expect(attach.mock.calls[0][0]).toBe(input.element);
-		expect(attach.mock.calls[0][1]).toEqual({ country: "fr", dropdown_parent: null });
+		expect(attach.mock.calls[0][1]).toEqual({ country: "fr" });
 		expect(input.element.value).toBe("+41 79 123 45 67");
 		expect(input.attributes("placeholder")).toBe("Phone number *");
 	});
@@ -194,19 +194,35 @@ describe("the till's phone field", () => {
 		expect(wrapper.find("input").attributes("readonly")).toBeUndefined();
 	});
 
-	it("draws the list of countries in the fixed layer that holds a window, so the window's panel cannot clip it", async () => {
-		// A window of the till: a fixed backdrop, a panel inside it; the field sits in the panel.
-		const backdrop = document.createElement("div");
-		backdrop.style.position = "fixed";
+	it("keeps the list of countries inside the window and lets the window's panel overflow only while the list is open", async () => {
+		// A window of the till: a Headless UI panel (role dialog, overflow hidden) holds the field. The list stays in the panel (a click on
+		// a country outside it would be an outside click and would close the window), so the panel must not clip it while it is open.
 		const panel = document.createElement("div");
+		panel.setAttribute("role", "dialog");
 		panel.style.overflow = "hidden";
-		backdrop.appendChild(panel);
-		document.body.appendChild(backdrop);
+		document.body.appendChild(panel);
 		wrapper = mount(PhoneField, { props: {}, attachTo: panel });
 		await flushPromises();
-		expect(attach.mock.calls[0][1].dropdown_parent).toBe(backdrop);
+		expect(attach.mock.calls[0][1]).toBeUndefined();
+		const input = wrapper.find("input").element;
+		input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
+		expect(panel.style.overflow).toBe("visible");
+		input.dispatchEvent(new CustomEvent("close:countryselector", { bubbles: true }));
+		expect(panel.style.overflow).toBe("hidden");
+		// A window that goes away with its list open gives nothing back to a node that is already gone, and a second close is harmless.
+		input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
 		wrapper.unmount();
 		wrapper = null;
-		backdrop.remove();
+		expect(panel.style.overflow).toBe("hidden");
+		panel.remove();
+	});
+
+	it("does nothing to a page that is not a window when the list opens", async () => {
+		await field();
+		const input = wrapper.find("input").element;
+		expect(() => {
+			input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
+			input.dispatchEvent(new CustomEvent("close:countryselector", { bubbles: true }));
+		}).not.toThrow();
 	});
 });
