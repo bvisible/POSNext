@@ -72,4 +72,21 @@ describe("a percentage coupon takes its own base", () => {
 		await nextTick();
 		expect(cart.grandTotal).toBeCloseTo(55.6, 2);
 	});
+
+	it("leaves an amount the cashier typed over it alone", async () => {
+		const cart = usePOSCartStore();
+		cart.addItem({ ...LINE }, 1);
+		cart.applyDiscountToCart({ ...TEN });
+		// The coupon's own watcher applies it one tick later: let it, before typing over it
+		await new Promise((done) => setTimeout(done));
+		// An amount typed in the discount field of the payment window
+		cart.additionalDiscount = 2;
+		cart.rebuildIncrementalCache();
+		await nextTick();
+		expect(cart.additionalDiscount).toBeCloseTo(2, 2);
+		cart.addItem({ ...LINE }, 1);
+		await nextTick();
+		expect(cart.additionalDiscount).toBeCloseTo(2, 2);
+		expect(cart.grandTotal).toBeCloseTo(109.2, 2);
+	});
 });

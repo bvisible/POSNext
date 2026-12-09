@@ -1224,10 +1224,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// two steps, and an empty cart has nothing to be capped on.
 	//// Neoffice — and a percentage coupon follows the cart both ways, on its own base (VAT included for « Grand Total »):
 	//// the till is its only owner now that the offers engine no longer prices it a second time (maintenance#4038).
+	//// Only while the discount is still the coupon's own figure: an amount the cashier typed over it stays hers.
 	watch([amountDueBeforeAdditionalDiscount, netDueBeforeAdditionalDiscount, () => invoiceItems.value.length], ([due, net, lineCount]) => {
 		if (!lineCount || isLineLevelCoupon(appliedCoupon.value)) return;
 		const promo = appliedCoupon.value;
-		if (promo && !promo.isGiftCard && promo.percentage > 0) {
+		//// Neoffice — an amount typed over the coupon is no longer the coupon's: leave it (maintenance#4038).
+		const stillTheCoupons = Math.abs(additionalDiscount.value - (promo?.amount || 0)) < 0.01;
+		if (promo && !promo.isGiftCard && promo.percentage > 0 && stillTheCoupons) {
 			const base = Math.max(promo.apply_on === "Grand Total" ? due : net, 0);
 			const amount = roundCurrency((base * promo.percentage) / 100);
 			if (amount === additionalDiscount.value) return;

@@ -531,7 +531,7 @@
 													Number(
 														couponDetails.discount_percentage
 													).toFixed(2),
-													couponDetails.apply_on,
+													__(couponDetails.apply_on), //// Neoffice — the base in the till's language (maintenance#4038)
 												])
 											}}
 										</span>
@@ -539,7 +539,7 @@
 											{{
 												__("{0} off {1}", [
 													formatCurrency(couponDetails.discount_amount),
-													couponDetails.apply_on,
+													__(couponDetails.apply_on), //// Neoffice — the base in the till's language (maintenance#4038)
 												])
 											}}
 										</span>
