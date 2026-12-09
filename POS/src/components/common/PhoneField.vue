@@ -139,10 +139,13 @@ onMounted(async () => {
 	try {
 		await site.ready();
 		if (gone) return;
-		const phone = window.neoffice?.phone_field?.attach(
-			element,
-			props.country ? { country: isoOf(props.country) } : undefined
-		);
+		// A window (a Headless UI dialog) makes everything outside its panel inert: on a narrow screen the library draws its full-screen
+		// list on <body>, out of reach of a click. Handed the panel, it draws that list inside it.
+		const options = {};
+		if (props.country) options.country = isoOf(props.country);
+		const panel = element.closest('[role="dialog"]');
+		if (panel) options.fullscreen_parent = panel;
+		const phone = window.neoffice?.phone_field?.attach(element, options);
 		if (!phone) {
 			settled.value = true;
 			return;

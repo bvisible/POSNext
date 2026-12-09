@@ -210,7 +210,7 @@ describe("the till's phone field", () => {
 		document.body.appendChild(layer);
 		wrapper = mount(PhoneField, { props: {}, attachTo: scroller });
 		await flushPromises();
-		expect(attach.mock.calls[0][1]).toBeUndefined();
+		expect(attach.mock.calls[0][1]).toEqual({});
 		const input = wrapper.find("input").element;
 		input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
 		expect(panel.style.overflow).toBe("visible");
@@ -226,6 +226,19 @@ describe("the till's phone field", () => {
 		expect(panel.style.overflow).toBe("hidden");
 		expect(scroller.style.overflow).toBe("auto");
 		layer.remove();
+	});
+
+	it("hands the panel of a window to the field, so a narrow screen draws its full-screen list inside the window and not on the page", async () => {
+		// A Headless UI dialog makes the rest of the page inert: a list on <body> cannot be clicked.
+		const panel = document.createElement("div");
+		panel.setAttribute("role", "dialog");
+		document.body.appendChild(panel);
+		wrapper = mount(PhoneField, { props: { country: "ch" }, attachTo: panel });
+		await flushPromises();
+		expect(attach.mock.calls[0][1]).toEqual({ country: "ch", fullscreen_parent: panel });
+		wrapper.unmount();
+		wrapper = null;
+		panel.remove();
 	});
 
 	it("leaves a field that is in no window alone when its list opens", async () => {
