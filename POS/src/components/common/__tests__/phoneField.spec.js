@@ -194,35 +194,54 @@ describe("the till's phone field", () => {
 		expect(wrapper.find("input").attributes("readonly")).toBeUndefined();
 	});
 
-	it("keeps the list of countries inside the window and lets the window's panel overflow only while the list is open", async () => {
-		// A window of the till: a Headless UI panel (role dialog, overflow hidden) holds the field. The list stays in the panel (a click on
-		// a country outside it would be an outside click and would close the window), so the panel must not clip it while it is open.
+	it("keeps the list of countries inside the window and lets every clipping ancestor overflow only while the list is open", async () => {
+		// A window of the till: a fixed layer (the backdrop, which scrolls), a panel that hides its overflow, a wrapper that scrolls it.
+		// The list stays in the panel (a click on a country outside it would be an outside click and would close the window), so what
+		// clips it must not, while it is open; the fixed layer keeps its own scrolling.
+		const layer = document.createElement("div");
+		layer.style.position = "fixed";
+		layer.style.overflow = "auto";
 		const panel = document.createElement("div");
-		panel.setAttribute("role", "dialog");
 		panel.style.overflow = "hidden";
-		document.body.appendChild(panel);
-		wrapper = mount(PhoneField, { props: {}, attachTo: panel });
+		const scroller = document.createElement("div");
+		scroller.style.overflow = "auto";
+		panel.appendChild(scroller);
+		layer.appendChild(panel);
+		document.body.appendChild(layer);
+		wrapper = mount(PhoneField, { props: {}, attachTo: scroller });
 		await flushPromises();
 		expect(attach.mock.calls[0][1]).toBeUndefined();
 		const input = wrapper.find("input").element;
 		input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
 		expect(panel.style.overflow).toBe("visible");
+		expect(scroller.style.overflow).toBe("visible");
+		expect(layer.style.overflow).toBe("auto");
 		input.dispatchEvent(new CustomEvent("close:countryselector", { bubbles: true }));
 		expect(panel.style.overflow).toBe("hidden");
-		// A window that goes away with its list open gives nothing back to a node that is already gone, and a second close is harmless.
+		expect(scroller.style.overflow).toBe("auto");
+		// A window that goes away with its list open gives its overflow back, and a second close is harmless.
 		input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
 		wrapper.unmount();
 		wrapper = null;
 		expect(panel.style.overflow).toBe("hidden");
-		panel.remove();
+		expect(scroller.style.overflow).toBe("auto");
+		layer.remove();
 	});
 
-	it("does nothing to a page that is not a window when the list opens", async () => {
-		await field();
+	it("leaves a field that is in no window alone when its list opens", async () => {
+		// A page: the field sits in a box that hides its overflow, with no fixed layer above it: nothing is touched.
+		const box = document.createElement("div");
+		box.style.overflow = "hidden";
+		document.body.appendChild(box);
+		wrapper = mount(PhoneField, { props: {}, attachTo: box });
+		await flushPromises();
 		const input = wrapper.find("input").element;
-		expect(() => {
-			input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
-			input.dispatchEvent(new CustomEvent("close:countryselector", { bubbles: true }));
-		}).not.toThrow();
+		input.dispatchEvent(new CustomEvent("open:countryselector", { bubbles: true }));
+		expect(box.style.overflow).toBe("hidden");
+		input.dispatchEvent(new CustomEvent("close:countryselector", { bubbles: true }));
+		expect(box.style.overflow).toBe("hidden");
+		wrapper.unmount();
+		wrapper = null;
+		box.remove();
 	});
 });

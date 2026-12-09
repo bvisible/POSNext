@@ -71,21 +71,32 @@ let gone = false;
 
 const isoOf = (country) => String(country || "").toLowerCase();
 
-// A window of the till (a Headless UI dialog) clips what is drawn inside it: its panel hides its overflow. The list of countries stays
-// inside the panel (drawn outside it, a click on a country is an outside click and closes the whole window), so the panel lets it
-// overflow for as long as the list is open and takes its own overflow back when the list closes.
-let windowPanel = null;
-let panelOverflow = "";
+// A window of the till (a Headless UI dialog, the customer display's modal) clips what is drawn inside it: its panel hides or scrolls its
+// overflow. The list of countries stays inside the panel (drawn outside it, a click on a country is an outside click and closes the whole
+// window), so every ancestor that clips, up to the fixed layer that holds the window, lets it overflow for as long as the list is open
+// and takes its own overflow back when the list closes. A field that is in no window (no fixed layer above it) is left alone.
+let released = [];
 function onListOpen() {
-	windowPanel = input.value?.closest('[role="dialog"]') || null;
-	if (!windowPanel) return;
-	panelOverflow = windowPanel.style.overflow;
-	windowPanel.style.overflow = "visible";
+	onListClose();
+	const clipping = [];
+	let layer = null;
+	for (let node = input.value?.parentElement; node && node !== document.body; node = node.parentElement) {
+		const style = getComputedStyle(node);
+		if (style.position === "fixed") {
+			layer = node;
+			break;
+		}
+		if ([style.overflow, style.overflowX, style.overflowY].some((value) => value && value !== "visible")) clipping.push(node);
+	}
+	if (!layer) return;
+	for (const node of clipping) {
+		released.push([node, node.style.overflow]);
+		node.style.overflow = "visible";
+	}
 }
 function onListClose() {
-	if (!windowPanel) return;
-	windowPanel.style.overflow = panelOverflow;
-	windowPanel = null;
+	for (const [node, overflow] of released) node.style.overflow = overflow;
+	released = [];
 }
 
 function judge(show) {
