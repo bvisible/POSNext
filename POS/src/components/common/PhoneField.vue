@@ -71,6 +71,17 @@ let gone = false;
 
 const isoOf = (country) => String(country || "").toLowerCase();
 
+// A window of the till (a Headless UI dialog) clips what is drawn inside it: its panel hides its overflow and is transformed, which also
+// takes position: fixed hostage. The list of countries is drawn in the fixed layer that holds the window instead (its backdrop, still inside
+// the dialog, so its focus trap keeps the search line reachable). Outside a window: null, the list stays beside the field.
+function layerOfTheWindow(element) {
+	let layer = null;
+	for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+		if (getComputedStyle(node).position === "fixed") layer = node;
+	}
+	return layer;
+}
+
 function judge(show) {
 	const field = handle.value;
 	// A number nobody touched is the stored one, never refused; an unanswered check (null: the validation data is not there yet) neither.
@@ -111,10 +122,10 @@ onMounted(async () => {
 	try {
 		await site.ready();
 		if (gone) return;
-		const phone = window.neoffice?.phone_field?.attach(
-			element,
-			props.country ? { country: isoOf(props.country) } : undefined
-		);
+		const phone = window.neoffice?.phone_field?.attach(element, {
+				...(props.country ? { country: isoOf(props.country) } : {}),
+				dropdown_parent: layerOfTheWindow(element),
+			});
 		if (!phone) {
 			settled.value = true;
 			return;

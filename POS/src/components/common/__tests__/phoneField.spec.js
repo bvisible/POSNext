@@ -82,7 +82,7 @@ describe("the till's phone field", () => {
 		expect(input.attributes("type")).toBe("tel");
 		expect(attach).toHaveBeenCalledTimes(1);
 		expect(attach.mock.calls[0][0]).toBe(input.element);
-		expect(attach.mock.calls[0][1]).toEqual({ country: "fr" });
+		expect(attach.mock.calls[0][1]).toEqual({ country: "fr", dropdown_parent: null });
 		expect(input.element.value).toBe("+41 79 123 45 67");
 		expect(input.attributes("placeholder")).toBe("Phone number *");
 	});
@@ -192,5 +192,21 @@ describe("the till's phone field", () => {
 		release();
 		await flushPromises();
 		expect(wrapper.find("input").attributes("readonly")).toBeUndefined();
+	});
+
+	it("draws the list of countries in the fixed layer that holds a window, so the window's panel cannot clip it", async () => {
+		// A window of the till: a fixed backdrop, a panel inside it; the field sits in the panel.
+		const backdrop = document.createElement("div");
+		backdrop.style.position = "fixed";
+		const panel = document.createElement("div");
+		panel.style.overflow = "hidden";
+		backdrop.appendChild(panel);
+		document.body.appendChild(backdrop);
+		wrapper = mount(PhoneField, { props: {}, attachTo: panel });
+		await flushPromises();
+		expect(attach.mock.calls[0][1].dropdown_parent).toBe(backdrop);
+		wrapper.unmount();
+		wrapper = null;
+		backdrop.remove();
 	});
 });
