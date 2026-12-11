@@ -555,6 +555,11 @@ def _patch_set_missing_item_details(invoice_doc):
 					# //// v15.124.5, a row whose rule is "removed" under ignore_pricing_rule gets the price list's rate
 					# //// back, and an item priced by the till or the restaurant's card (no Item Price) fell to 0.
 					"price_list_rate": flt(item.price_list_rate),
+					# //// Neoffice — the discounted rate too: since ERPNext v15.129.0 a row whose rule is "removed" under
+					# //// ignore_pricing_rule gets its rate back as the price list's, and the restored discount fields were then
+					# //// taken as already applied (a guest's order paid at the price shown was submitted at the full price).
+					# //// To remove when the fleet runs ERPNext v15.129.0 or later everywhere and the restore below is not needed.
+					"rate": flt(item.rate),
 				}
 
 		# Call original method (sets missing fields like warehouse, income_account, etc.)
@@ -573,6 +578,8 @@ def _patch_set_missing_item_details(invoice_doc):
 					# //// without this, a line under an offer fell back to set_missing_item_details' rate (0 with no Item Price).
 					if s["price_list_rate"] > 0:
 						item.price_list_rate = s["price_list_rate"]
+					if s["rate"] > 0:
+						item.rate = s["rate"]
 
 	import types
 
