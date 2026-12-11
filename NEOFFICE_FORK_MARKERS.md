@@ -161,6 +161,11 @@ NeoResto lot 1, the floor alerts (a notice and a sound on the till when a guest 
 the French is Haiku's, except « Voir la table », the product owner's own words. A `.po` cannot carry a comment, so they are recorded here.
 The same lot makes `composables/useOpenTable.js` out of the body of `FloorPlanEditor.vue`'s `selectTable` (marked in place), so that the floor's list and the notice open a table through one function.
 
+The restaurant's home shortcuts (Jérémy, 11.12.2026: the shortcuts of each trade are what it does all day, never an invoice) append 9 entries to the
+end of `fr.po`: the eight words of the five shortcuts declared in `pos_next/restaurant/neoresto.py` (context `Gesture`) and one refusal the
+translator found untranslated; the French is Haiku's. `main.pot` is not regenerated for them: the bench's extractor does not see the entries added
+by hand to it, and a regeneration would lose them. A `.po` cannot carry a comment, so they are recorded here.
+
 The guests' pages in German and Italian (neoffice-maintenance#2192, 2026-11-04): `de.po` and `it.po` are **added files** (no upstream
 equivalent) and carry only what a guest reads: the QR page of a table, the web takeaway order, the sign-in sheet and the refusals those
 endpoints say (177 strings, found by reading `__()` / `_()` in `components/guest/`, `GuestOrder.vue`, `GuestReservation.vue`,

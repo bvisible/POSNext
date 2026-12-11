@@ -59,6 +59,53 @@ SOLD = [["is_pos", "=", 1], ["docstatus", "=", 1], ["is_return", "=", 0]]
 # A till session open now
 OPEN_SESSION = [["docstatus", "=", 1], ["status", "=", "Open"]]
 
+# //// Neoffice — the home's shortcuts of a restaurant's desk (Simple mode's "My space"), the restaurant's own (Jérémy, 11.12.2026:
+# //// « les raccourcis pour les côtés métiers, ça doit être fait partout »): what it does all day, the till, the floor, a reservation, the
+# //// card, and the search; never an invoice or a payment entry, the till cashes in. The theme reads `gesture_specs` as it reads the
+# //// salon's (my_space._catalogue); the tab gestures say the space and the tab they open, `listed` the document the reader must see.
+GESTURES = ["resto_till", "resto_floor", "resto_reservation", "resto_card", "search"]
+GESTURE_SPECS = {
+	"resto_till": {
+		"label": "Cash in",
+		"description": "Open the restaurant till",
+		"icon": "wallet",
+		"route": "/pos?mode=restaurant",
+		"listed": "POS Profile",
+	},
+	"resto_floor": {
+		"label": "The floor",
+		"description": "The tables and who is seated",
+		"icon": "table",
+		"opens": (SPACE, "floor"),
+		"listed": "Restaurant Table",
+	},
+	"resto_reservation": {
+		"label": "Take a reservation",
+		"description": "A name, a time, the guests",
+		"icon": "calendar",
+		"doctype": "Restaurant Reservation",
+	},
+	"resto_card": {
+		"label": "The card",
+		"description": "Dishes, prices and menus",
+		"icon": "restaurant",
+		"opens": (SPACE, "cards"),
+		"listed": "Restaurant Card",
+	},
+}
+
+
+def _words():
+	"""Never called: the words of the gestures above, read by the POT extractor (they are translated when shown)."""
+	_("Cash in", context="Gesture")
+	_("Open the restaurant till", context="Gesture")
+	_("The floor", context="Gesture")
+	_("The tables and who is seated", context="Gesture")
+	_("Take a reservation", context="Gesture")
+	_("A name, a time, the guests", context="Gesture")
+	_("The card", context="Gesture")
+	_("Dishes, prices and menus", context="Gesture")
+
 
 def active():
 	"""The site's switch: off unless `neoresto_active` says 1, the flag the till reads too (mode.neoresto_active)."""
@@ -79,8 +126,9 @@ def business_apps():
 			# //// point of sale are tabs of this space, so the menu of a site that runs NeoResto leaves the point of sale out
 			# //// (the theme's workspace_guard.spaces_replaced_by_business_apps; the company or a reader can show it again).
 			"replaces": [FOLLOWS],
-			# Simple mode's "My space": what a restaurant's desk does most
-			"gestures": ["invoice", "payment", "search"],
+			# Simple mode's "My space": what a restaurant's desk does all day (GESTURES above; GESTURE_SPECS are its own)
+			"gestures": GESTURES,
+			"gesture_specs": GESTURE_SPECS,
 			"active_by_default": 0,
 		}
 	]

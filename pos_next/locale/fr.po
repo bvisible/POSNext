@@ -27120,3 +27120,47 @@ msgstr "Un bon avec le code {0} existe déjà"
 #, python-brace-format
 msgid "The maximum discount ({0}) cannot be lower than the minimum purchase ({1})"
 msgstr "Le plafond de remise ({0}) ne peut pas être inférieur à l'achat minimum ({1})"
+
+#: pos_next/restaurant/neoresto.py:105
+msgctxt "Gesture"
+msgid "A name, a time, the guests"
+msgstr "Un nom, une heure, les couverts"
+
+#: pos_next/restaurant/neoresto.py:100
+msgctxt "Gesture"
+msgid "Cash in"
+msgstr "Encaisser"
+
+#: pos_next/restaurant/neoresto.py:107
+msgctxt "Gesture"
+msgid "Dishes, prices and menus"
+msgstr "Plats, prix et menus"
+
+#: pos_next/restaurant/neoresto.py:101
+msgctxt "Gesture"
+msgid "Open the restaurant till"
+msgstr "Ouvrir la caisse du restaurant"
+
+#: pos_next/restaurant/neoresto.py:104
+msgctxt "Gesture"
+msgid "Take a reservation"
+msgstr "Prendre une réservation"
+
+#: pos_next/restaurant/neoresto.py:106
+msgctxt "Gesture"
+msgid "The card"
+msgstr "La carte"
+
+#: pos_next/api/appointments.py:1778
+msgid "The end of the period is before its start."
+msgstr "La fin de la période précède son début."
+
+#: pos_next/restaurant/neoresto.py:102
+msgctxt "Gesture"
+msgid "The floor"
+msgstr "La salle"
+
+#: pos_next/restaurant/neoresto.py:103
+msgctxt "Gesture"
+msgid "The tables and who is seated"
+msgstr "Les tables et qui est installé"

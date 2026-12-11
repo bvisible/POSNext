@@ -49,7 +49,9 @@ EXPECTED_SPEC = {
 	"follows": "Retail",
 	# The point of sale's tabs are the restaurant's own: the menu of a site that runs NeoResto shows one door
 	"replaces": ["Retail"],
-	"gestures": ["invoice", "payment", "search"],
+	# The restaurant's own shortcuts (11.12.2026): the till, the floor, a reservation, the card; never an invoice
+	"gestures": ["resto_till", "resto_floor", "resto_reservation", "resto_card", "search"],
+	"gesture_specs": neoresto.GESTURE_SPECS,
 	"active_by_default": 0,
 }
 TAB_KEYS = [
@@ -173,6 +175,27 @@ class TestTheDeclaration(FrappeTestCase):
 		with patch.dict(frappe.conf, {"neoresto_active": 1}):
 			self.assertTrue(neoresto.active())
 		self.assertEqual(business_apps(), [EXPECTED_SPEC])
+
+	def test_the_restaurants_home_holds_what_a_restaurant_does_all_day_and_never_an_invoice(self):
+		# Jérémy, 11.12.2026: the shortcuts of each trade are what it does all day; the till cashes in, there is no invoice to make.
+		spec = business_apps()[0]
+		self.assertEqual(spec["gestures"][0], "resto_till")
+		for key in ("invoice", "payment", "quotation", "scan"):
+			self.assertNotIn(key, spec["gestures"])
+		self.assertEqual(len(spec["gestures"]), len(set(spec["gestures"])))
+		for key in spec["gestures"]:
+			if key == "search":
+				continue
+			with self.subTest(gesture=key):
+				gesture = spec["gesture_specs"][key]
+				self.assertTrue(gesture["label"] and gesture["description"])
+				self.assertTrue(gesture.get("route") or gesture.get("opens") or gesture.get("doctype"))
+				if gesture.get("opens"):
+					space, tab = gesture["opens"]
+					self.assertEqual(space, "Resto")
+					self.assertIn(tab, TAB_KEYS, "a shortcut opens a tab that exists")
+					self.assertTrue(gesture.get("listed"), "the tab's document is what the reader must see")
+		self.assertEqual(spec["gesture_specs"]["resto_till"]["route"], "/pos?mode=restaurant")
 
 	def test_a_site_that_does_not_say_so_does_not_run_it(self):
 		with a_site_where_neoresto_is(ABSENT):
