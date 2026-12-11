@@ -10,6 +10,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+from pos_next.db_errors import reraise_if_lock_error
+
 
 def validate(doc, method=None):
 	"""
@@ -345,6 +348,8 @@ def update_coupon_usage_on_submit(doc, method=None):
 
 		update_coupon_code_count(doc.coupon_code, "used")
 	except Exception as e:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(e)
 		frappe.log_error(
 			"Coupon Usage Update Error",
 			f"Invoice: {doc.name}, Coupon: {doc.coupon_code}, Action: used, Error: {str(e)}",

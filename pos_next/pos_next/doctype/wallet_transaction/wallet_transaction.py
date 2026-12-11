@@ -10,6 +10,7 @@ from frappe.utils import flt, today
 # //// Neoffice — get_or_create_wallet is imported where it is called, so that this doctype module
 # //// does not carry it as an attribute of its own.
 from pos_next.utils import cancel_or_undo  # //// Neoffice — #951
+from pos_next.db_errors import reraise_if_lock_error
 
 
 class WalletTransaction(AccountsController):
@@ -402,7 +403,8 @@ def credit_return_to_wallet(return_invoice, amount=None):
 				# //// on_cancel (the reversal entries, the wallet balance) by the time it raises; the caller
 				# //// gets None and the return goes on, so that half cancellation was committed with it.
 				cancel_or_undo(existing_transaction)
-			except Exception:
+			except Exception as exc:
+				reraise_if_lock_error(exc)
 				frappe.log_error(
 					title="Wallet Transaction Recovery Error",
 					message=f"Could not cancel broken WT {existing_transaction.name}: {frappe.get_traceback()}",
@@ -582,6 +584,8 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 					indicator="blue",
 				)
 			except Exception as e:
+				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+				reraise_if_lock_error(e)
 				not_cancelled.append(wt.name)  # //// Neoffice — #951
 				frappe.log_error(
 					title="Wallet Transaction Cancel on Return Error",
@@ -624,6 +628,8 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 					indicator="blue",
 				)
 			except Exception as e:
+				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+				reraise_if_lock_error(e)
 				frappe.log_error(
 					title="Wallet Transaction Reverse on Partial Return Error",
 					message=(

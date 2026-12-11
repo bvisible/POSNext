@@ -69,6 +69,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
+from pos_next.db_errors import reraise_if_lock_error
+
 # //// Neoffice — the day view is read under a name that says what it is (13.11.2026: a software for every trade, nothing named « salon » that a garage or a
 # //// practice would read), and under the old name when the site still declares that one (a lane renames its declaration when it is ready)
 DAY_HOOK = "pos_next_booking_day"
@@ -210,7 +212,9 @@ def _first_answer(hook: str, *args):
 			answer = frappe.get_attr(path)(*args)
 		except REFUSALS:
 			raise
-		except Exception:
+		except Exception as exc:
+			# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+			reraise_if_lock_error(exc)
 			frappe.log_error("The appointments hook failed", f"{path}\n{frappe.get_traceback()}")
 			continue
 		if answer is not None:
@@ -942,7 +946,9 @@ def after_a_sale(booking, invoice: str, pos_profile, offline: bool, date=None) -
 	booking = booking.strip()
 	try:
 		allowed = _may_work(pos_profile, booking, date)
-	except Exception:
+	except Exception as exc:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(exc)
 		frappe.log_error("The appointments hook failed", frappe.get_traceback())
 		return
 	if not allowed:
@@ -951,12 +957,16 @@ def after_a_sale(booking, invoice: str, pos_profile, offline: bool, date=None) -
 	try:
 		if offline:
 			_first_answer(SOLD_HOOK, booking, invoice, pos_profile)
-	except Exception:
+	except Exception as exc:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(exc)
 		frappe.log_error("The appointments hook failed", frappe.get_traceback())
 	try:
 		if frappe.get_hooks(TIME_ACTION_HOOK):
 			_close_the_time(booking, pos_profile)
-	except Exception:
+	except Exception as exc:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(exc)
 		frappe.log_error("The appointments hook failed", frappe.get_traceback())
 
 

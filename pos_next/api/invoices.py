@@ -12,6 +12,11 @@ from erpnext.stock.doctype.batch.batch import get_batch_no, get_batch_qty
 from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
+# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+from pos_next.db_errors import is_lock_error, reraise_if_lock_error
+from pos_next.diagnostics import log_lock_failure
+from pos_next.perf import StepTimer
+
 # ==========================================
 # Constants for field names (avoid typos and enable refactoring)
 # ==========================================
@@ -724,6 +729,8 @@ def _set_payment_accounts(payments, company):
 				else:
 					payment["account"] = account
 		except Exception as e:
+			# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+			reraise_if_lock_error(e)
 			frappe.log_error(
 				f"Failed to get payment account for {mode_of_payment}: {e}",
 				"Payment Account Lookup",
@@ -1376,6 +1383,8 @@ def update_invoice(data):
 	note_asked = notes_module.clean_rank(data.get(notes_module.FIELD)) if isinstance(data, dict) else None
 	note_name_sent = isinstance(data, dict) and notes_module.NAME_FIELD in data
 	note_name_to_store = notes_module.clean_name(data.get(notes_module.NAME_FIELD)) if note_name_sent else None
+	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+	timer = StepTimer("update_invoice")
 	try:
 		data = json.loads(data) if isinstance(data, str) else data
 		data = _strip_server_managed_fields(data)
@@ -1512,6 +1521,9 @@ def update_invoice(data):
 		else:
 			invoice_doc = frappe.get_doc(data)
 
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("build_doc")
+
 		# Important: set before set_missing_values()/pricing/validation paths that may
 		# read linked docs (e.g., Customer) and trigger controller permission checks.
 		invoice_doc.flags.ignore_permissions = True
@@ -1536,7 +1548,9 @@ def update_invoice(data):
 		if pos_profile:
 			try:
 				pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-			except Exception:
+			# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+			except Exception as exc:
+				reraise_if_lock_error(exc)
 				frappe.throw(_("Unable to load POS Profile {0}").format(pos_profile))
 
 			invoice_doc.pos_profile = pos_profile
@@ -1588,6 +1602,8 @@ def update_invoice(data):
 				invoice_doc.customer = cust.name
 				invoice_doc.customer_name = cust.customer_name
 			except Exception as e:
+				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+				reraise_if_lock_error(e)
 				frappe.log_error(f"Failed to create customer {customer_name}: {e}")
 
 		# Customer checks run only after the auto-create above, so a customer typed
@@ -1598,6 +1614,9 @@ def update_invoice(data):
 			if company and invoice_doc.get("payments"):
 				_validate_customer_for_receivable_payments(invoice_doc)
 				_validate_payment_account_not_debit_to(invoice_doc)
+
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("prepare_customer_payments")
 
 		# Disable automatic pricing rules (we handle discounts manually from POS)
 		invoice_doc.ignore_pricing_rule = 1
@@ -1711,6 +1730,9 @@ def update_invoice(data):
 			elif not is_manual_edit:
 				_price_a_hand_discounted_line_like_the_till(item)
 
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("items_loop")
+
 		if doctype == "Sales Invoice":
 			one_time_applied = (
 				frappe.get_all(
@@ -1774,6 +1796,8 @@ def update_invoice(data):
 		#   - tax_category         → sent from frontend or not needed
 		# ========================================================================
 		invoice_doc.set_missing_values(for_validate=True)
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("set_missing_values")
 
 		# //// Neoffice — ERPNext's set_pos_fields(), reached through set_missing_values(), resets
 		# //// ignore_pricing_rule from the POS Profile (0 by default).
@@ -1808,6 +1832,7 @@ def update_invoice(data):
 		_work_the_totals_out_within_the_advances(invoice_doc)
 		# //// debug: add more logging to trace discount persistence — 833ef3d
 
+		timer.mark("calculate_taxes_and_totals")
 		if invoice_doc.grand_total is None:
 			invoice_doc.grand_total = 0.0
 		if invoice_doc.base_grand_total is None:
@@ -1883,6 +1908,9 @@ def update_invoice(data):
 					if errors:
 						frappe.throw(frappe.as_json({"errors": errors}), frappe.ValidationError)
 
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("coupon_and_stock_check")
+
 		# Resolve item-level + invoice-level sales persons into sales_team.
 		# Use only the cashier payload team — never the (possibly rebuilt) doc.sales_team.
 		if doctype == "Sales Invoice":
@@ -1891,6 +1919,8 @@ def update_invoice(data):
 				sales_team_data=data.get("sales_team") if isinstance(data.get("sales_team"), list) else [],
 				pos_profile=pos_profile,
 			)
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("sales_team")
 
 		# Save as draft
 		if doctype == "Sales Invoice":
@@ -1907,6 +1937,8 @@ def update_invoice(data):
 		frappe.flags.ignore_account_permission = True
 		invoice_doc.docstatus = 0
 		invoice_doc.save()
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("save")
 
 		# //// Neoffice — restaurant mode: restaurant_table / kds_status / is_takeaway are Custom
 		# //// Fields of the fork, written with set_value AFTER the save rather than through the
@@ -2080,6 +2112,8 @@ def update_invoice(data):
 					finally:
 						frappe.flags.kitchen_additions = None
 			except Exception as inner_e:
+				# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+				reraise_if_lock_error(inner_e)
 				frappe.log_error("Failed to set item KDS status", str(inner_e))
 
 		# Mark table as Occupied when a restaurant invoice is created/updated
@@ -2092,8 +2126,20 @@ def update_invoice(data):
 			frappe.publish_realtime("kds_update")
 			frappe.publish_realtime("table_update")
 
-		return invoice_doc.as_dict()
-	except Exception:
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		result = invoice_doc.as_dict()
+		timer.finish(invoice=invoice_doc.name, items=len(invoice_doc.items), pos_profile=pos_profile)
+		return result
+	except Exception as exc:
+		timer.finish(status="error")
+		if is_lock_error(exc):
+			existing_draft = bool((locals().get("data") or {}).get("name"))
+			log_lock_failure(
+				exc,
+				"update_invoice:" + ("edit_draft" if existing_draft else "new_draft"),
+				doc=locals().get("invoice_doc"),
+				timer=timer,
+			)
 		frappe.log_error(frappe.get_traceback(), "Update Invoice Error")
 		raise
 
@@ -2162,6 +2208,22 @@ def _restore_kds_unit_counters(lines, kept):
 
 
 PENDING_TIMEOUT_MINUTES = 5  # Pending records older than this are considered stale
+# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+CLIENT_REQUEST_ID_MAX_LENGTH = 140
+
+
+def _clean_client_request_id(value) -> str | None:
+	"""Return a usable idempotency key from the client, or None.
+
+	Only plain, bounded strings are accepted; anything else is ignored so a
+	malformed key can never fail or alter a sale.
+	"""
+	if not isinstance(value, str):
+		return None
+	value = value.strip()
+	if not value or len(value) > CLIENT_REQUEST_ID_MAX_LENGTH:
+		return None
+	return value
 
 
 def _is_pending_expired(modified_time):
@@ -2173,8 +2235,14 @@ def _is_pending_expired(modified_time):
 
 
 def _reuse_sync_record(sync_record_name):
-	"""Reset an existing sync record to Pending status for retry."""
-	sync_doc = frappe.get_doc("Offline Invoice Sync", sync_record_name)
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	"""Reset an existing sync record to Pending status for retry.
+
+	``for_update`` makes this a current read: the record may have been committed by
+	another request after this request's snapshot was taken, and a plain read would
+	then raise DoesNotExistError ("Offline Invoice Sync ... not found").
+	"""
+	sync_doc = frappe.get_doc("Offline Invoice Sync", sync_record_name, for_update=True)
 	sync_doc.status = "Pending"
 	sync_doc.synced_at = None
 	sync_doc.flags.ignore_permissions = True
@@ -2182,21 +2250,150 @@ def _reuse_sync_record(sync_record_name):
 	return {"already_synced": False, "sync_record_name": sync_record_name}
 
 
+# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+SYNC_LOOKUP_ATTEMPTS = 3
+
+
+# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+def _read_sync_record(offline_id, lock=None):
+	"""Read the sync record for a key.
+
+	``lock``: None = plain (snapshot) read; "update" = ``FOR UPDATE``; "share" = shared
+	lock. After our own insert collided with the first request's row, InnoDB leaves a
+	shared lock on that row for this transaction; asking for ``FOR UPDATE`` then makes
+	every waiting retry wait for the others' shared locks (deadlock), while a shared
+	locking read is compatible with them. Both locking forms are current reads, so they
+	see what the first request committed.
+	"""
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	if lock == "share":
+		# frappe.qb has no shared-lock mode, so raw SQL with a bound parameter and two
+		# literal statements (no string building).
+		if frappe.db.db_type == "postgres":
+			rows = frappe.db.sql(
+				"select name, sales_invoice, status, modified from `tabOffline Invoice Sync` "
+				"where offline_id = %s limit 1 for share",
+				(offline_id,),
+				as_dict=True,
+			)
+		else:
+			rows = frappe.db.sql(
+				"select name, sales_invoice, status, modified from `tabOffline Invoice Sync` "
+				"where offline_id = %s limit 1 lock in share mode",
+				(offline_id,),
+				as_dict=True,
+			)
+		return rows[0] if rows else None
+
+	return frappe.db.get_value(
+		"Offline Invoice Sync",
+		{"offline_id": offline_id},
+		["name", "sales_invoice", "status", "modified"],
+		as_dict=True,
+		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+		for_update=lock == "update",
+	)
+
+
+# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
+	"""Decide what to do with a sync record that already exists for this key.
+
+	Every read here is a *current* read (``for_update``). Under REPEATABLE READ a plain
+	read only sees what was committed before this request's first query, so a retry that
+	waited for the first request to commit would not see that request's invoice or
+	sync record and fail with "... not found" or wrongly treat the sale as missing.
+	"""
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	sync_status = existing_sync.get("status")
+	sync_record_name = existing_sync.name
+
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	if sync_status == "Pending":
+		if _is_pending_expired(existing_sync.get("modified")):
+			# Expired pending - allow retry
+			return _reuse_sync_record(sync_record_name)
+		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+		# Active pending - reject with specific error code
+		frappe.throw(
+			_("This invoice is currently being processed. Please wait."),
+			exc=frappe.ValidationError,
+			title="SYNC_IN_PROGRESS",
+		)
+
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	# Failed status - allow retry
+	if sync_status == "Failed":
+		return _reuse_sync_record(sync_record_name)
+
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	# Synced status - verify invoice still valid
+	if sync_status == "Synced" and existing_sync.sales_invoice:
+		invoice = frappe.db.get_value(
+			"Sales Invoice",
+			existing_sync.sales_invoice,
+			[
+				"name",
+				"docstatus",
+				"grand_total",
+				"total",
+				"net_total",
+				"outstanding_amount",
+				"paid_amount",
+				"change_amount",
+			],
+			as_dict=True,
+			for_update=True,
+		)
+		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+		if invoice and invoice.docstatus == 1:
+			return {
+				"already_synced": True,
+				"invoice_data": {
+					"name": invoice.name,
+					"status": invoice.docstatus,
+					"grand_total": invoice.grand_total,
+					"total": invoice.total,
+					"net_total": invoice.net_total,
+					"outstanding_amount": invoice.outstanding_amount or 0,
+					"paid_amount": invoice.paid_amount or 0,
+					"change_amount": invoice.change_amount or 0,
+					"duplicate_prevented": True,
+					"offline_id": offline_id,
+				},
+			}
+
+		# Synced record points to deleted/invalid invoice - allow retry
+		return _reuse_sync_record(sync_record_name)
+
+	# Unknown status or synced without invoice - allow retry
+	return _reuse_sync_record(sync_record_name)
+
+# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+
 def _ensure_offline_uniqueness(offline_id, pos_profile=None, customer=None):
 	"""
-	Ensure offline invoice uniqueness with race condition protection.
+	Ensure invoice uniqueness for a client key (offline_id or client_request_id)
+	with race condition protection.
 
 	Uses a reservation pattern:
-	1. Check if a sync record exists (with row-level lock)
-	2. If synced with valid invoice, return existing invoice
-	3. If synced but invoice deleted/invalid, allow retry
-	4. If pending but expired (>5 min), allow retry
-	5. If pending and active, reject (another request processing)
-	6. If failed, allow retry
-	7. If not exists, create pending reservation
+	1. Read the sync record WITHOUT a lock. A locking read on a key that does not
+	   exist yet takes an InnoDB gap lock, and several requests doing that at once
+	   deadlock on the insert (QueryDeadlockError).
+	2. If it exists, re-read it with a lock: the row exists, so this is a plain
+	   record lock, and it is a current read that sees what the other request
+	   committed.
+	3. If synced with valid invoice, return existing invoice
+	4. If synced but invoice deleted/invalid, allow retry
+	5. If pending but expired (>5 min), allow retry
+	6. If pending and active, reject (another request processing)
+	7. If failed, allow retry
+	8. If not exists, create the pending reservation. The unique index on
+	   offline_id makes a concurrent request wait for the first one and then fail
+	   with DuplicateEntryError, after which step 2 applies.
 
 	Args:
-	    offline_id: The unique offline ID from the client
+	    offline_id: The unique key from the client
 	    pos_profile: POS Profile name
 	    customer: Customer name
 
@@ -2206,83 +2403,40 @@ def _ensure_offline_uniqueness(offline_id, pos_profile=None, customer=None):
 	    - invoice_data (dict): Existing invoice data if already_synced
 	    - sync_record_name (str): Name of the sync record for this attempt
 	"""
-	# Acquire row-level lock to prevent race conditions
-	existing_sync = frappe.db.get_value(
-		"Offline Invoice Sync",
-		{"offline_id": offline_id},
-		["name", "sales_invoice", "status", "modified"],
-		as_dict=True,
-		for_update=True,
+	for _attempt in range(SYNC_LOOKUP_ATTEMPTS):
+		if _read_sync_record(offline_id):
+			existing_sync = _read_sync_record(offline_id, lock="update")
+			if existing_sync:
+				return _resolve_existing_sync(existing_sync, offline_id)
+
+		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+		try:
+			pending_sync = frappe.get_doc(
+				{
+					"doctype": "Offline Invoice Sync",
+					"offline_id": offline_id,
+					"sales_invoice": "",
+					"pos_profile": pos_profile,
+					"customer": customer,
+					"status": "Pending",
+				}
+			)
+			pending_sync.flags.ignore_permissions = True
+			pending_sync.insert()
+			return {"already_synced": False, "sync_record_name": pending_sync.name}
+		except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
+			# Another request created the record (it has committed by now: the insert
+			# waited on it). The unique index on offline_id raises UniqueValidationError
+			# (DuplicateEntryError is only the primary-key case). Read it with a current read.
+			existing_sync = _read_sync_record(offline_id, lock="share")
+			if existing_sync:
+				return _resolve_existing_sync(existing_sync, offline_id)
+
+	frappe.throw(
+		_("This invoice is currently being processed. Please wait."),
+		exc=frappe.ValidationError,
+		title="SYNC_IN_PROGRESS",
 	)
-
-	if existing_sync:
-		sync_status = existing_sync.get("status")
-		sync_record_name = existing_sync.name
-
-		# Handle Pending status
-		if sync_status == "Pending":
-			if _is_pending_expired(existing_sync.get("modified")):
-				# Expired pending - allow retry
-				return _reuse_sync_record(sync_record_name)
-			else:
-				# Active pending - reject with specific error code
-				frappe.throw(
-					_("This invoice is currently being processed. Please wait."),
-					exc=frappe.ValidationError,
-					title="SYNC_IN_PROGRESS",
-				)
-
-		# Handle Failed status - allow retry
-		if sync_status == "Failed":
-			return _reuse_sync_record(sync_record_name)
-
-		# Handle Synced status - verify invoice still valid
-		if sync_status == "Synced" and existing_sync.sales_invoice:
-			if frappe.db.exists("Sales Invoice", existing_sync.sales_invoice):
-				existing_invoice = frappe.get_doc("Sales Invoice", existing_sync.sales_invoice)
-				if existing_invoice.docstatus == 1:
-					return {
-						"already_synced": True,
-						"invoice_data": {
-							"name": existing_invoice.name,
-							"status": existing_invoice.docstatus,
-							"grand_total": existing_invoice.grand_total,
-							"total": existing_invoice.total,
-							"net_total": existing_invoice.net_total,
-							"outstanding_amount": getattr(existing_invoice, "outstanding_amount", 0),
-							"paid_amount": getattr(existing_invoice, "paid_amount", 0),
-							"change_amount": getattr(existing_invoice, "change_amount", 0),
-							"duplicate_prevented": True,
-							"offline_id": offline_id,
-						},
-					}
-
-			# Synced record points to deleted/invalid invoice - allow retry
-			return _reuse_sync_record(sync_record_name)
-
-		# Unknown status or synced without invoice - allow retry
-		return _reuse_sync_record(sync_record_name)
-
-	# No existing record - create pending reservation
-	try:
-		pending_sync = frappe.get_doc(
-			{
-				"doctype": "Offline Invoice Sync",
-				"offline_id": offline_id,
-				"sales_invoice": "",
-				"pos_profile": pos_profile,
-				"customer": customer,
-				"status": "Pending",
-			}
-		)
-		pending_sync.flags.ignore_permissions = True
-		pending_sync.insert()
-
-		return {"already_synced": False, "sync_record_name": pending_sync.name}
-	except frappe.DuplicateEntryError:
-		# Race condition: another request just created the record
-		# Retry the check to get the new record
-		return _ensure_offline_uniqueness(offline_id, pos_profile, customer)
 
 
 # //// Neoffice — added (no upstream equivalent). The till offers a write-off only under its POS Profile's
@@ -2437,6 +2591,8 @@ def _complete_offline_sync(sync_record_name, invoice_name):
 		sync_doc.flags.ignore_permissions = True
 		sync_doc.save()
 	except Exception as error:
+		# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+		reraise_if_lock_error(error)
 		frappe.log_error(
 			title="Offline Sync Completion Error",
 			message=f"Failed to complete sync record {sync_record_name} for invoice {invoice_name}: {error!s}",
@@ -2483,7 +2639,9 @@ def check_offline_invoice_synced(offline_id):
 	    offline_id: The unique offline ID to check
 
 	Returns:
-	    dict with 'synced' (bool) and 'sales_invoice' (str or None)
+	    dict with 'synced' (bool) and 'sales_invoice' (str or None). When the
+	    invoice is submitted and readable by the caller, also 'invoice': its
+	    totals, in the same shape submit_invoice returns.
 	"""
 	# //// Neoffice — whether an offline sale was synced, and its invoice, for the till's offline sync,
 	# //// run by desk accounts: a desk account is required (cash_entry.require_system_user).
@@ -2502,10 +2660,37 @@ def check_offline_invoice_synced(offline_id):
 
 	# Additionally verify the sales invoice still exists and is submitted
 	if result.get("synced") and result.get("sales_invoice"):
-		if frappe.db.exists("Sales Invoice", result["sales_invoice"]):
-			docstatus = frappe.db.get_value("Sales Invoice", result["sales_invoice"], "docstatus")
-			if docstatus == 1:  # Submitted
-				return result
+		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+		invoice_row = frappe.db.get_value(
+			"Sales Invoice",
+			result["sales_invoice"],
+			[
+				"docstatus",
+				"grand_total",
+				"total",
+				"net_total",
+				"outstanding_amount",
+				"paid_amount",
+				"change_amount",
+			],
+			as_dict=True,
+		)
+		if invoice_row and invoice_row.docstatus == 1:  # Submitted
+			# Totals let the client finish a checkout whose response it never
+			# received (submit timed out client-side) without a second request.
+			if frappe.has_permission("Sales Invoice", "read", doc=result["sales_invoice"]):
+				result["invoice"] = {
+					"name": result["sales_invoice"],
+					"status": invoice_row.docstatus,
+					"grand_total": invoice_row.grand_total,
+					"total": invoice_row.total,
+					"net_total": invoice_row.net_total,
+					"outstanding_amount": invoice_row.outstanding_amount,
+					"paid_amount": invoice_row.paid_amount,
+					"change_amount": invoice_row.change_amount,
+					"client_request_id": offline_id,
+				}
+			return result
 
 		# Invoice was deleted or not submitted, clear the sync record
 		return {"synced": False, "sales_invoice": None}
@@ -2520,6 +2705,8 @@ def check_offline_invoice_synced(offline_id):
 @frappe.whitelist(methods=["POST"])
 def submit_invoice(invoice=None, data=None):
 	"""Submit the invoice (Step 2)."""
+	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+	timer = StepTimer("submit_invoice")
 	# Handle different calling conventions
 	if invoice is None:
 		if data:
@@ -2599,19 +2786,40 @@ def submit_invoice(invoice=None, data=None):
 	# update to "synced" after successful submission.
 	# ========================================================================
 	offline_id = invoice.get("offline_id") or data.get("offline_id")
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	# Online checkout sends its own idempotency key so a retry after a client
+	# timeout (the first request may still be running or already committed)
+	# returns the invoice that was created instead of creating a second one.
+	# Kept separate from offline_id: offline_id also relaxes the Sales Person
+	# checks (flags.pos_offline_sync), which an online sale must never get.
+	client_request_id = _clean_client_request_id(
+		data.get("client_request_id") or invoice.get("client_request_id")
+	)
+	dedupe_key = offline_id or client_request_id
 	sync_record_name = None
 
-	if offline_id:
+	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	if dedupe_key:
 		dedup_result = _ensure_offline_uniqueness(
-			offline_id=offline_id, pos_profile=pos_profile, customer=invoice.get("customer")
+			offline_id=dedupe_key,
+			pos_profile=pos_profile,
+			customer=invoice.get("customer"),
 		)
 
 		if dedup_result and dedup_result.get("already_synced"):
 			# Invoice was already synced - return the existing invoice details
-			return dedup_result.get("invoice_data", {})
+			# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+			existing_invoice_data = dedup_result.get("invoice_data", {})
+			if not offline_id:
+				existing_invoice_data.pop("offline_id", None)
+				existing_invoice_data["client_request_id"] = client_request_id
+			return existing_invoice_data
 
 		# Store the sync record name for later update
 		sync_record_name = dedup_result.get("sync_record_name") if dedup_result else None
+
+	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+	timer.mark("parse_and_dedupe")
 
 	# Track whether invoice was successfully submitted
 	invoice_submitted = False
@@ -2658,6 +2866,11 @@ def submit_invoice(invoice=None, data=None):
 		# //// prevent TIP item duplication in submit_invoice — c1bdd80
 		saved_tip_amount = 0
 		if not invoice_name or not frappe.db.exists(doctype, invoice_name):
+			if invoice_name:
+				# The draft the caller refers to is gone (old drafts are cleaned up, or an administrator
+				# removed it). Create it again from the cart: with the stale name still in the payload
+				# update_invoice would try to load a document that no longer exists.
+				invoice = {k: v for k, v in invoice.items() if k not in ("name", "modified", "creation")}
 			# //// Neoffice — a takeaway sale (a sale made offline, replayed) is drafted without its takeaway flag and
 			# //// number, which the document takes right after, before its save and submit: update_invoice commits the
 			# //// draft and tells the kitchen screen, where a takeaway draft is an order to cook. The flag gives the
@@ -2723,6 +2936,8 @@ def submit_invoice(invoice=None, data=None):
 			# Re-add preserved guest payments
 			for gp in guest_payments:
 				invoice_doc.append("payments", gp)
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("load_doc")
 
 		# Keep permission bypass consistent for POS API flow.
 		invoice_doc.flags.ignore_permissions = True
@@ -2755,6 +2970,8 @@ def submit_invoice(invoice=None, data=None):
 							item.branch = pos_profile_doc.branch
 			except Exception as e:
 				# Branch is optional, log and continue
+				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+				reraise_if_lock_error(e)
 				frappe.log_error(
 					f"Failed to set branch from POS Profile {pos_profile}: {e}", "POS Profile Branch"
 				)
@@ -2783,6 +3000,7 @@ def submit_invoice(invoice=None, data=None):
 		# //// hooks (5091779d, 2026-01-13 "refactor: complete Phase 8 cleanup - remove POS Coupon
 		# //// dependency").
 		# Note: Coupon usage tracking is handled by the gift_cards.process_gift_card_on_submit hook
+		timer.mark("prepare_and_sales_team")
 
 		# Auto-set batch numbers for returns
 		_auto_set_return_batches(invoice_doc)
@@ -2805,6 +3023,8 @@ def submit_invoice(invoice=None, data=None):
 						invoice_doc.write_off_amount = write_off_amount
 						invoice_doc.base_write_off_amount = write_off_amount  # Assuming same currency
 				except Exception as e:
+					# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+					reraise_if_lock_error(e)
 					frappe.log_error(
 						f"Failed to apply write-off from POS Profile {pos_profile}: {e}",
 						"POS Write-Off Error",
@@ -2853,6 +3073,8 @@ def submit_invoice(invoice=None, data=None):
 		# _validate_stock_on_invoice checks _should_block internally
 		# (global Stock Settings, POS Settings, and POS Profile flags)
 		_validate_stock_on_invoice(invoice_doc)
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("validate_stock")
 
 		# Allow pure customer-credit POS sales to submit without a payment row (Sales Invoice only).
 		customer_credit_dict = data.get("customer_credit_dict") or invoice.get("customer_credit_dict")
@@ -2975,6 +3197,8 @@ def submit_invoice(invoice=None, data=None):
 		)
 
 		invoice_submitted = True
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("submit")
 		# //// Neoffice — the sale of an appointment is submitted: a sale replayed from an offline till takes the place of the appointment's draft (the reservation deletes
 		# //// the draft and links the sale), and an appointment nobody started is closed as « unmeasured » by the time lane. Never fails the sale, which is booked.
 		if appointment:
@@ -3016,6 +3240,8 @@ def submit_invoice(invoice=None, data=None):
 				)
 				wallet_reversal_ok = True
 			except Exception as wallet_reversal_error:
+				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+				reraise_if_lock_error(wallet_reversal_error)
 				frappe.log_error(
 					title="Wallet Reversal Error",
 					message=(
@@ -3048,6 +3274,8 @@ def submit_invoice(invoice=None, data=None):
 						return_invoice=invoice_doc.name, amount=abs(flt(invoice_doc.grand_total))
 					)
 				except Exception as wallet_credit_error:
+					# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
+					reraise_if_lock_error(wallet_credit_error)
 					frappe.log_error(
 						title="Wallet Credit on Return Error",
 						message=(
@@ -3073,7 +3301,9 @@ def submit_invoice(invoice=None, data=None):
 					_process_psp_refunds_for_return(invoice_doc)
 				else:
 					_link_psp_intents_to_invoice(invoice_doc)
-			except Exception:
+			except Exception as exc:
+				# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+				reraise_if_lock_error(exc)
 				frappe.log_error(
 					"PSP refund/link wiring failed",
 					f"{invoice_doc.name}: {frappe.get_traceback()}",
@@ -3090,6 +3320,8 @@ def submit_invoice(invoice=None, data=None):
 
 				redeem_customer_credit(invoice_doc.name, customer_credit_dict)
 			except Exception as credit_error:
+				# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+				reraise_if_lock_error(credit_error)
 				frappe.log_error(
 					title="Credit Redemption Error",
 					message=f"Invoice: {invoice_doc.name}, Error: {credit_error!s}\n{frappe.get_traceback()}",
@@ -3169,14 +3401,24 @@ def submit_invoice(invoice=None, data=None):
 		# Include offline_id in response for client-side tracking
 		if offline_id:
 			result["offline_id"] = offline_id
+		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+		elif client_request_id:
+			result["client_request_id"] = client_request_id
 
 		# //// Neoffice — what the site did with what the customer had paid online beyond the sale, for the till to say (see _keeps_the_online_surplus_as_a_credit above).
 		if invoice_doc.flags.get("pos_next_online_surplus"):
 			result["online_surplus"] = invoice_doc.flags.pos_next_online_surplus
 
+		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		timer.mark("post_submit")
+		timer.finish(invoice=invoice_doc.name, items=len(invoice_doc.items), pos_profile=pos_profile)
 		return result
 
-	except Exception:
+	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+	except Exception as exc:
+		timer.finish(status="error")
+		if is_lock_error(exc):
+			log_lock_failure(exc, "submit_invoice", doc=locals().get("invoice_doc"), timer=timer)
 		frappe.log_error(frappe.get_traceback(), "Submit Invoice Error")
 		raise
 
@@ -3360,7 +3602,9 @@ def _process_psp_refunds_for_return(invoice_doc):
 				alert=True,
 				indicator="green",
 			)
-		except Exception:
+		except Exception as exc:
+			# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+			reraise_if_lock_error(exc)
 			frappe.log_error(
 				"PSP refund failed",
 				f"return={invoice_doc.name} intent={intent_name}: {frappe.get_traceback()}",
@@ -3464,6 +3708,8 @@ def _create_invoice_from_sales_order(so, payments, pos_profile, invoice_payload,
 		si.save()
 		si.submit()
 	except Exception as e:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(e)
 		frappe.log_error(
 			title="POS SO->SI submit failed",
 			message=f"SO={so.name}, SI={si.name if si.name else '?'}: {str(e)}\n{frappe.get_traceback()}",
@@ -3602,6 +3848,8 @@ def _add_tip_to_invoice(invoice_doc, tip_amount, data, record_amount=None):
 				)
 				tip_record.insert(ignore_permissions=True)
 		except Exception as e:
+			# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+			reraise_if_lock_error(e)
 			frappe.log_error("Tip tracking record creation failed", str(e))
 
 

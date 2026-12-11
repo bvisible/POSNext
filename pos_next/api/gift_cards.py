@@ -23,6 +23,9 @@ Handles:
 import frappe
 from frappe import _
 from frappe.utils import flt, fmt_money, nowdate, add_months, getdate
+
+from pos_next.db_errors import reraise_if_lock_error
+
 import random
 import string
 
@@ -272,6 +275,8 @@ def _create_gift_card(amount, customer, company, source_invoice, settings):
 		}
 
 	except Exception as e:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(e)
 		frappe.log_error(
 			"Gift Card Creation Failed",
 			f"Failed to create gift card for invoice {source_invoice}: {str(e)}"
@@ -788,6 +793,8 @@ def _update_gift_card_balance(coupon_name, new_balance, pricing_rule=None):
 		_the_rule_follows_the_balance(coupon_name, pricing_rule, new_balance)
 
 	except Exception as e:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(e)
 		frappe.log_error(
 			"Gift Card Balance Update Failed",
 			f"Failed to update gift card {coupon_name}: {str(e)}"
@@ -879,6 +886,8 @@ def _process_gift_card_return(return_invoice):
 		_the_rule_follows_the_balance(coupon.name, coupon.pricing_rule, new_balance)
 
 	except Exception as e:
+		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
+		reraise_if_lock_error(e)
 		frappe.log_error(
 			"Gift Card Return Processing Failed",
 			f"Failed to process gift card return for invoice {return_invoice.name}: {str(e)}"

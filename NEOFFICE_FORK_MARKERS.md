@@ -5,6 +5,9 @@ This repository is **Neoffice's fork** of `BrainWise-DEV/POSNext` (Frappe app `p
 - **Upstream**: `BrainWise-DEV/POSNext`. Its releases are tags on `develop`; its `version-15` branch
   stopped on 2026-06-17. We merge release tags; the merge of 2026-10-28 took `develop` itself, at a
   frozen commit.
+- **Last targeted pick from upstream** (2026-12-11, not a merge: no second parent): the checkout and offer fixes of
+  upstream `develop` up to `70089575` (#442, #448, #449, #450 and the cashier rights of #456); the rest of `v3.0.0` is
+  not taken (see *Taken from upstream develop, 2026-12-11*).
 - **Last upstream merge**: upstream `develop` at **`f7c55a30`** (2026-10-28, past the `v2.0.0` tag),
   merged on 2026-10-28 (see *Merged from upstream develop* below). Before it came tag **`v2.0.0`**
   (`e0a52c54`, 2026-09-08), merged on 2026-10-04, and before that `97a4e833` (2026-05-14).
@@ -317,6 +320,50 @@ merge will meet them again. Each line is also marked in the code where it lives.
 | Enter as the "Exact cash" shortcut, the credit sale and the completion of a payment, which do not know that a card or TWINT payment is under way | **upstream's, with our guard on top**: `POS/src/utils/terminalPaymentGuard.js`; `PaymentDialog.vue` refuses the keypad (Enter and digits), `payExactCash`, `confirmCreditSale`, `addCreditAccountPayment`, `completePayment` and `finalizePayment` while a card-present or QR dialog is on screen or a terminal payment is in flight (the terminal's own success path is not blocked); a mapping whose channel has no dialog at the till (the web channels) is refused with a warning instead of opening nothing. Test: `terminalPaymentEnterGuard.spec.js` | Enter pressed during a card or TWINT payment booked the sale as cash (or on account): a payment under way must finish or be cancelled first. |
 | "Sales Person" and "Coupon" lines on the receipt, new in upstream's `pos_next_receipt.json` | taken in that file, labels through `_()`; **not added** to `fixtures/print_format.json`, the receipt in force | The coupon line would also print a gift card's code on the customer's copy. |
 | Service worker served from the site root: `yarn build` copies `sw.js` to `pos_next/www/pos-sw.js` because `POS/src/main.js` registers `/pos-sw.js` with scope `/pos` | **taken as a CI build artefact**: never edited, never marked, and not in the tree until `build-frontend.yml` commits it (its artefact commit stages `pos_next/www/pos-sw.js` next to `pos_next/public/pos` and `pos_next/www/pos.html`); declared in the `Artifact` table above | Without it the installed web app has no service worker; like the rest of the build it is committed, because rebuilding on an instance gets a 4 GB tenant OOM-killed. |
+
+## Taken from upstream develop, 2026-12-11 — a targeted pick, not the v3.0.0 merge
+
+Upstream `develop` is at `v3.0.0` (75 commits past our last merge, 46 conflicts). The tag rewrites `update_invoice` and
+`submit_invoice` (#453, a checkout refactor) and collides with the restaurant, salon, room-charge and offline flows, so it
+is **not merged**: only the fixes below were taken, one by one, each marked in the code with its upstream number. The tree
+at `70089575` (upstream right after #450) is the "theirs" of every file merged by hand.
+
+| Upstream | Here | Why |
+|---|---|---|
+| #448 (`9b56d842`): `client_request_id` as the idempotency key, `StepTimer` instrumentation in `update_invoice` / `submit_invoice`, `perf.py` | **taken**: `perf.py` as upstream's; the key is stored in `Offline Invoice Sync.offline_id` (unique), `_clean_client_request_id`, `_resolve_existing_sync`, `check_offline_invoice_synced` answers with the invoice totals | A retry after a client timeout must find the sale it already made instead of making a second one. |
+| #449 (`a65c5f18`, `2116b2ae`, `f5aa6b85`, `598b8c3c`, `63797ddd`): hardened `_ensure_offline_uniqueness` (3 attempts, plain read then locking current reads), the front gate (`SkipIfBusyMutex`), `retryOnDeadlock`, `checkoutErrors`, timeout recovery, draft reuse, `db_errors.py` (`reraise_if_lock_error`), `diagnostics.py` | **taken**, the front merged by hand into our `useInvoice.js` (our `submit_invoice` payload, the draft created after the key is known); `reraise_if_lock_error` is also put first in **our own** handlers that catch everything (update_invoice KDS status, the PSP refund wiring, credit redemption, `_create_invoice_from_sales_order`, the tip, the wallet hooks, the gift-card hooks, the appointments hook, `wallet_transaction`) | InnoDB rolls the WHOLE transaction back on a deadlock (1213): a handler that swallowed it let the request go on and answer "sold" for a draft invoice with no stock or ledger entries. A wait timeout (1205) loses one statement. |
+| #449: `invoice_doc.save()` before `submit()` removed, and `pos_missing_values_done` (skip the second `set_missing_values` pass in `update_invoice`, with the override in `overrides/sales_invoice.py`) | **not taken** | Our `_require_a_paid_sale`, the room-charge posting and the offers read the saved document; the second pass is what keeps our pricing-rule discounts. Perf only. |
+| #448: POS Coupon usage moved after the submit | **not taken** | Coupons and gift cards are ERPNext's native ones here (the POS Coupon increment is removed); the code it moves does not exist in this fork. |
+| #442 (`d3a0e333`): a line without a valid promotion loses its rule, not only its discount | **taken** in both reset loops of `posCart.js` (Friends & Family does not exist here: only the manual and coupon sources are kept) | A Buy X Get Y line kept `pricing_rules` after its quantity fell under the minimum. |
+| #450 (`7fae3d30`): the promotion check sends the line's warehouse | **taken** | A promotion limited to another warehouse must not lock the line's discount. |
+| #445 (`27dc3b5b`, `ef6395d5`): offer state reset, F&F restored after a promotion ends | **not taken** | 315 lines of the offer pipeline, entangled with Friends & Family (#439, Magento-specific, absent here) and with our rule header discount and package lines. |
+| #456 (`78a00f56`): rights of the cashier role | **taken in part**: the four cashier rows (Batch select; Sales Person select/read/export; Selling Settings select/read/export; Serial No select/read) go to `setup/custom_docperm.json`, which `install.grant_cashier_permissions()` grants; POS Governorate and POS District get the cashier's select and read in their JSON. **Not taken**: the Custom DocPerm fixture, `keep_standard_permissions` (before_migrate), the Role Profile fixture, the `POS User` rows, and the `Customer` role row on Territory | A DocPerm fixture is imported at each migrate whatever the hooks filter says (see `hooks.py`); the `Customer` role is the one portal accounts hold, and its Territory export would widen what a portal account reads. |
+| #453, #439, #451, #452, #454 | **not taken** | #453 is the checkout refactor above; #439 is Magento-specific; the others are CI and test tooling. |
+
+Still open after this pick (the report of 2026-12-11): `submit_invoice` takes the cart from the browser (customer, prices,
+totals, payments), which a hostile client could change at submit; our offline, restaurant, salon and room-charge flows need
+that payload, so it is not bounded here.
+
+Files this pick adds or changes that cannot carry a comment:
+
+| File | Why |
+|---|---|
+| `pos_next/setup/custom_docperm.json` | four `POSNext Cashier` rows added (#456): Batch, Sales Person, Selling Settings, Serial No |
+| `pos_next/pos_next/doctype/pos_governorate/pos_governorate.json` | `POSNext Cashier` select and read (#456); `modified` moved so the doctype sync applies it |
+| `pos_next/pos_next/doctype/pos_district/pos_district.json` | the same (#456) |
+
+| Contract | Rule | Pattern | Why |
+| --- | --- | --- | --- |
+| `pos_next/db_errors.py` | present | `def reraise_if_lock_error` | the guard that keeps a deadlock from being swallowed (#449, 12.2026) |
+| `pos_next/api/invoices.py` | present | `^\s*reraise_if_lock_error\(` | every handler of the checkout that catches everything lets a lock error through (#449, 12.2026) |
+| `pos_next/api/invoices.py` | present | `^\s*invoice_doc\.save\(\)` | the saved document is what our paid-sale check, room posting and offers read: upstream's removal of this save (#449) is not taken |
+| `pos_next/api/invoices.py` | absent | `pos_missing_values_done` | upstream's skip flag for the second `set_missing_values` pass is not taken (it drops our pricing-rule discounts) |
+| `pos_next/overrides/sales_invoice.py` | absent | `pos_missing_values_done` | same |
+| `POS/src/composables/useInvoice.js` | present | `submitRequests\.idFor` | the checkout carries one idempotency key per unchanged cart (#449, 12.2026) |
+| `POS/src/composables/useInvoice.js` | present | `SkipIfBusyMutex` | a second tap on Pay while a sale is in flight is dropped, not queued (#449) |
+| `pos_next/fixtures/*.json` | absent | `"doctype": "Custom DocPerm"` | the cashier's rights are granted by `install.grant_cashier_permissions()`: a Custom DocPerm fixture is imported at every migrate and freezes a doctype on the author's snapshot (#456) |
+| `pos_next/fixtures/*.json` | absent | `"doctype": "Role Profile"` | upstream's cashier Role Profile fixture is not taken (#456) |
+| `pos_next/hooks.py` | absent | `keep_standard_permissions` | upstream's before_migrate copy of the standard rules is not taken: our own grant does it for the doctypes it grants (#456) |
 
 ## Role names — the till manager is `POSNext Manager`, not upstream's `Nexus POS Manager` (09.11.2026)
 

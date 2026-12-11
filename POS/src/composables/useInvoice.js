@@ -10,7 +10,8 @@ import { isOffline, getCachedItem } from "@/utils/offline";
 //// enhance serial number management in POS — 7367119
 import { useSerialNumberStore } from "@/stores/serialNumber";
 import { shiftState } from "@/composables/useShift";
-import { CoalescingMutex } from "@/utils/mutex";
+import { SKIPPED, SkipIfBusyMutex } from "@/utils/mutex";
+import { call } from "@/utils/apiWrapper";
 import { logger } from "@/utils/logger";
 import { roundCurrency } from "@/utils/currency";
 import { preCouponLineDiscount } from "@/utils/couponLines";
@@ -34,15 +35,33 @@ import { authorizationFieldsFor } from "@/utils/offerApproval";
 import { coversPayload } from "@/utils/coverCounts";
 //// Neoffice — the note of a table (.1, .2) the ticket is paid on rides with it, so its draft is found on its own note and never on another (NeoResto lot 1, notes).
 import { notePayload } from "@/utils/tableNotes";
+import { createSubmitRequestTracker, isSubmitTimeoutError } from "@/utils/submitRequestId";
+import { classifyCheckoutError } from "@/utils/checkoutErrors";
+import { retryOnDeadlock } from "@/utils/retryOnDeadlock";
+import { recoverTimedOutSubmit } from "@/utils/submitTimeoutRecovery";
 
 const log = logger.create("Invoice");
 
-// Shared mutex for invoice submission across all useInvoice instances
-// This prevents duplicate invoice creation from rapid clicks or concurrent submissions
-const submitMutex = new CoalescingMutex({
+// Shared gate for invoice submission across all useInvoice instances.
+// A submit that arrives while another is in flight is dropped (returns null), never
+// queued: queuing would re-run it after the first finishes, against an already
+// cleared cart.
+//// Neoffice — upstream #449: the gate drops a second tap instead of queuing it (our CoalescingMutex queued it behind the first)
+const submitGate = new SkipIfBusyMutex({
 	timeout: 60000,
 	name: "InvoiceSubmit",
 });
+
+//// Neoffice — upstream #449: a deadlock is retried without telling the cashier
+function logDeadlockRetry(attempt, error) {
+	const { kind } = classifyCheckoutError(error);
+	log.warn(`Database ${kind} during checkout (attempt ${attempt}); retrying automatically`, {
+		kind,
+	});
+}
+
+// One idempotency key per unchanged checkout payload, shared by all instances.
+const submitRequests = createSubmitRequestTracker();
 
 export function useInvoice() {
 	// Serial Number Store for returning serials when items are removed
@@ -1481,7 +1500,12 @@ export function useInvoice() {
 		 * @param {string|null} deliveryDate - Delivery date for Sales Orders
 		 * @param {number} writeOffAmount - Amount to write off (small remaining balances)
 		 */
-		return await submitMutex.withLock(async () => {
+		// Set once the cashier has been told this attempt timed out: the request may still
+		// finish later, and must then leave the (possibly new) cart and guard alone.
+		//// Neoffice — upstream #449: the gate, the retry and the timeout recovery wrap the whole submit
+		const attempt = { abandoned: false };
+		return await submitGate
+			.run(async () => {
 			// Check if already submitting (belt and suspenders with mutex)
 			if (isSubmitting.value) {
 				log.warn("Invoice submission already in progress, skipping duplicate request");
@@ -1558,19 +1582,7 @@ export function useInvoice() {
 					}));
 				}
 
-				const draftInvoice = await updateInvoiceResource.submit({
-					data: invoiceData,
-				});
-
-				let invoiceDoc = draftInvoice;
-				if (draftInvoice && typeof draftInvoice === "object" && "data" in draftInvoice) {
-					invoiceDoc = draftInvoice.data;
-				}
-
-				if (!invoiceDoc || !invoiceDoc.name) {
-					throw new Error("Failed to create draft invoice - no invoice name returned");
-				}
-
+				//// Neoffice — upstream #449: the draft is created below, once the idempotency key of the whole payload is known
 				const submitData = {
 					change_amount: remainingAmount.value < 0 ? Math.abs(remainingAmount.value) : 0,
 					write_off_amount: writeOffAmount || 0,
@@ -1617,8 +1629,44 @@ export function useInvoice() {
 					submitData.is_credit_sale = 1;
 				}
 
+				//// Neoffice — upstream #448/#449's idempotency key and draft reuse, taken without #453's rewrite of the checkout (see
+				//// "Taken from upstream develop, 2026-12-11" in NEOFFICE_FORK_MARKERS.md). Same payload => same key, so a retry after a client timeout is
+				//// de-duplicated by the server (client_request_id) instead of creating a second invoice.
+				submitData.client_request_id = submitRequests.idFor({
+					invoiceData,
+					submitData: { ...submitData, client_request_id: undefined },
+				});
+
+				// A retry of the SAME unchanged cart (same key) reuses the draft the first attempt
+				// created: no second draft, no second invoice-number lock. If that draft has gone,
+				// or the sale was already completed, the server copes (see submit_invoice).
+				let invoiceDoc = submitRequests.draft();
+				if (invoiceDoc) {
+					log.info("Reusing the draft of the previous attempt", { name: invoiceDoc.name });
+				} else {
+					const draftInvoice = await retryOnDeadlock(
+						() => updateInvoiceResource.submit({ data: invoiceData }),
+						{ onRetry: logDeadlockRetry }
+					);
+
+					invoiceDoc = draftInvoice;
+					if (draftInvoice && typeof draftInvoice === "object" && "data" in draftInvoice) {
+						invoiceDoc = draftInvoice.data;
+					}
+
+					if (!invoiceDoc || !invoiceDoc.name) {
+						throw new Error("Failed to create draft invoice - no invoice name returned");
+					}
+
+					submitRequests.rememberDraft(invoiceDoc);
+				}
+
 				try {
-					const result = await submitInvoiceResource.submit({
+					//// Neoffice — retried automatically when the database reports a deadlock or a wait timeout (upstream #449):
+					//// InnoDB rolled the sale back, so asking again with the same key is safe.
+					const result = await retryOnDeadlock(
+						() =>
+							submitInvoiceResource.submit({
 						//// Neoffice — submit_invoice is handed the ORIGINAL cart payload plus the draft's name, not
 						//// the draft document update_invoice returned. ERPNext lists pricing_rules in
 						//// force_item_fields, so set_missing_item_details() had already wiped the item discounts out
@@ -1629,7 +1677,9 @@ export function useInvoice() {
 						//// Neoffice — a takeaway order's payment carries its flag and number (takeawaySaleFields), its draft not.
 						invoice: { ...invoiceData, name: invoiceDoc.name, ...takeawaySaleFields() },
 						data: submitData,
-					});
+							}),
+						{ onRetry: logDeadlockRetry }
+					);
 
 					// Check if resource has error (frappe-ui pattern)
 					if (submitInvoiceResource.error) {
@@ -1648,7 +1698,11 @@ export function useInvoice() {
 						throw detailedError;
 					}
 
-					resetInvoice();
+					//// Neoffice — a sale whose timeout was already reported to the cashier must not clear a cart that may be a new one (upstream #449).
+					if (!attempt.abandoned) {
+						submitRequests.reset();
+						resetInvoice();
+					}
 					return result;
 					//// add mutex protection to prevent duplicate invoice submissions — cc63317
 				} catch (error) {
@@ -1681,9 +1735,46 @@ export function useInvoice() {
 			} catch (error) {
 				throw error;
 			} finally {
-				isSubmitting.value = false;
+				//// Neoffice — upstream #449: the guard of a timed-out attempt was already released
+				if (!attempt.abandoned) isSubmitting.value = false;
 			}
-		}); // End of submitMutex.withLock
+			})
+			//// Neoffice — upstream #449: a submit that arrives while another is in flight is dropped (null), and a client-side timeout
+			//// is resolved by asking the server whether the sale went through, before the cashier is told anything.
+			.then((outcome) => (outcome === SKIPPED ? null : outcome))
+			.catch(async (error) => {
+				const { kind } = classifyCheckoutError(error);
+				if (kind !== "other") log.warn("Checkout failed", { kind, type: error?.exc_type });
+				if (!isSubmitTimeoutError(error)) throw error;
+
+				// The gate gave up, but the first request keeps running on the server.
+				// Release the guard so the cashier is never stuck, then find out whether
+				// the sale was in fact completed.
+				attempt.abandoned = true;
+				isSubmitting.value = false;
+				const requestId = submitRequests.current();
+				log.warn("Invoice submit timed out client-side; checking the server", {
+					requestId,
+				});
+
+				const recovered = await recoverTimedOutSubmit(requestId, {
+					check: (id) =>
+						call("pos_next.api.invoices.check_offline_invoice_synced", {
+							offline_id: id,
+						}),
+				});
+				if (recovered) {
+					submitRequests.reset();
+					resetInvoice();
+					return recovered;
+				}
+
+				// Not found yet. Retrying is safe: the same key makes the server return
+				// the invoice if it completes, rather than creating a second one.
+				error.timeoutUnresolved = true;
+				error.message = `${error.message}. The sale may still be processing on the server: check Invoice History before retrying. Retrying will not create a duplicate.`;
+				throw error;
+			}); // End of submitGate.run
 	}
 
 	/**
@@ -1751,6 +1842,9 @@ export function useInvoice() {
 	 * If a POS Profile is active and has a default customer, it will be pre-selected.
 	 */
 	function resetInvoice() {
+		//// Neoffice — upstream #449: a cleared or completed cart ends the checkout in progress, so its retry key and its draft
+		//// are never inherited by a later, identical-looking cart.
+		submitRequests.reset();
 		invoiceItems.value = [];
 		payments.value = [];
 		//// Neoffice — the phone's draft dies with the ticket (scanning in the shop)

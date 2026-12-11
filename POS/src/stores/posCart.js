@@ -1945,12 +1945,21 @@ export const usePOSCartStore = defineStore("posCart", () => {
 						//// leaves every applied offer with nothing to apply to, and this loop put the line back at its full price, still « Settled by the package »).
 						if (isFixedRow(item)) return;
 						if (dropPromotionUnderCoupon(item)) return;
-						if (item.pricing_rules && item.pricing_rules.length > 0) {
+						//// Neoffice — upstream #442: drop the rule itself, not only its discount (a Buy X Get Y line kept its pricing_rules after the quantity fell under the minimum), and forget the source of an offer that no longer applies. Friends & Family (upstream #439) does not exist here, so only the manual and coupon sources are kept.
+						if (hasPricingRules(item.pricing_rules)) {
 							item.discount_percentage = 0;
 							item.discount_amount = 0;
 							item.pricing_rules = [];
 							item.is_already_discounted = 0;
 							item.is_accumulative_discount = 0;
+							//// Neoffice — upstream #442: the source of an offer that no longer applies is forgotten
+							if (
+								item.discount_source &&
+								item.discount_source !== "manual_discount" &&
+								item.discount_source !== COUPON_DISCOUNT_SOURCE
+							) {
+								item.discount_source = "";
+							}
 							recalculateItem(item);
 						}
 					});
@@ -3060,11 +3069,22 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					//// Neoffice — the same: a line a package pays is not the offers' to reset (G11, the audit of 18.11).
 					if (isFixedRow(item)) return;
 					if (dropPromotionUnderCoupon(item)) return;
-					if (item.pricing_rules && item.pricing_rules.length > 0) {
+					//// Neoffice — upstream #442, same as the reset above: the rule goes with its discount, and so does the stale offer source.
+					if (hasPricingRules(item.pricing_rules)) {
 						item.discount_percentage = 0;
 						item.discount_amount = 0;
+						//// Neoffice — upstream #442: the rule is dropped with its discount, and the source of an offer that no longer applies is forgotten
+						item.pricing_rules = [];
 						item.is_already_discounted = 0;
 						item.is_accumulative_discount = 0;
+						//// Neoffice — upstream #442: the source of an offer that no longer applies is forgotten
+						if (
+							item.discount_source &&
+							item.discount_source !== "manual_discount" &&
+							item.discount_source !== COUPON_DISCOUNT_SOURCE
+						) {
+							item.discount_source = "";
+						}
 						recalculateItem(item);
 					}
 				});
