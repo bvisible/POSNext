@@ -337,7 +337,7 @@ at `70089575` (upstream right after #450) is the "theirs" of every file merged b
 | #442 (`d3a0e333`): a line without a valid promotion loses its rule, not only its discount | **taken** in both reset loops of `posCart.js` (Friends & Family does not exist here: only the manual and coupon sources are kept) | A Buy X Get Y line kept `pricing_rules` after its quantity fell under the minimum. |
 | #450 (`7fae3d30`): the promotion check sends the line's warehouse | **taken** | A promotion limited to another warehouse must not lock the line's discount. |
 | #445 (`27dc3b5b`, `ef6395d5`): offer state reset, F&F restored after a promotion ends | **not taken** | 315 lines of the offer pipeline, entangled with Friends & Family (#439, Magento-specific, absent here) and with our rule header discount and package lines. |
-| #456 (`78a00f56`): rights of the cashier role | **taken in part**: the four cashier rows (Batch select; Sales Person select/read/export; Selling Settings select/read/export; Serial No select/read) go to `setup/custom_docperm.json`, which `install.grant_cashier_permissions()` grants; POS Governorate and POS District get the cashier's select and read in their JSON. **Not taken**: the Custom DocPerm fixture, `keep_standard_permissions` (before_migrate), the Role Profile fixture, the `POS User` rows, and the `Customer` role row on Territory | A DocPerm fixture is imported at each migrate whatever the hooks filter says (see `hooks.py`); the `Customer` role is the one portal accounts hold, and its Territory export would widen what a portal account reads. |
+| #456 (`78a00f56`): rights of the cashier role | **taken in part**: three cashier rows (Batch select; Selling Settings select/read/export; Serial No select/read) go to `setup/custom_docperm.json`, which `install.grant_cashier_permissions()` grants; POS Governorate and POS District get the cashier's select and read in their JSON. **Not taken**: the Sales Person row (select/read/export: the till reads its sellers by name through `get_sales_persons`, with no right on the doctype, and a test pins that the cashier still cannot list it, neoffice-maintenance#3165; a select right would let her read the commission rates), the Custom DocPerm fixture, `keep_standard_permissions` (before_migrate), the Role Profile fixture, the `POS User` rows, and the `Customer` role row on Territory | A DocPerm fixture is imported at each migrate whatever the hooks filter says (see `hooks.py`); the `Customer` role is the one portal accounts hold, and its Territory export would widen what a portal account reads. |
 | #453, #439, #451, #452, #454 | **not taken** | #453 is the checkout refactor above; #439 is Magento-specific; the others are CI and test tooling. |
 
 Still open after this pick (the report of 2026-12-11): `submit_invoice` takes the cart from the browser (customer, prices,
@@ -348,7 +348,7 @@ Files this pick adds or changes that cannot carry a comment:
 
 | File | Why |
 |---|---|
-| `pos_next/setup/custom_docperm.json` | four `POSNext Cashier` rows added (#456): Batch, Sales Person, Selling Settings, Serial No |
+| `pos_next/setup/custom_docperm.json` | three `POSNext Cashier` rows added (#456): Batch, Selling Settings, Serial No (not Sales Person, see the #456 row above) |
 | `pos_next/pos_next/doctype/pos_governorate/pos_governorate.json` | `POSNext Cashier` select and read (#456); `modified` moved so the doctype sync applies it |
 | `pos_next/pos_next/doctype/pos_district/pos_district.json` | the same (#456) |
 
