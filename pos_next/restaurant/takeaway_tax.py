@@ -10,6 +10,22 @@
 """A takeaway sale takes its restaurant's takeaway tax category, item by item."""
 
 import frappe
+
+
+# //// Neoffice — erpnext v15.129.0 made `get_item_tax_map` ask its caller for a right on the Item Tax Template, which a
+# //// cashier does not have: the VAT of a returned sale, of a takeaway sale and of every item the till loads came back
+# //// "Not permitted" (the loader swallowed it, and the till showed no VAT map). The template named here is the item's
+# //// own or the one of the sale being returned, never a value of the request, so the function erpnext itself calls
+# //// without a check (`_get_item_tax_map`) is the right one. Before v15.129.0 it does not exist and the public function
+# //// asks for nothing: it is used then. To remove when the fleet runs erpnext v15.129.0 or later everywhere.
+def get_item_tax_map(company, item_tax_template, as_json=True):
+	"""The JSON map account -> rate of an Item Tax Template, read for the till and not for a person's right."""
+	try:
+		from erpnext.stock.get_item_details import _get_item_tax_map as item_tax_map
+	except ImportError:
+		from erpnext.stock.get_item_details import get_item_tax_map as item_tax_map
+	return item_tax_map(company, item_tax_template, as_json=as_json)
+
 from frappe.utils import cint, cstr, flt, nowdate
 
 from pos_next.restaurant.mode import effective_restaurant_mode
@@ -125,8 +141,6 @@ def apply_takeaway_tax_category(doc, method=None) -> None:
 	category = takeaway_tax_category(doc.get("pos_profile"))
 	if not category:
 		return
-	from erpnext.stock.get_item_details import get_item_tax_map
-
 	doc.tax_category = category
 	usual_category = till_tax_category(doc.get("pos_profile"))
 	memo = {}
@@ -167,8 +181,6 @@ def copy_taxes_of_the_returned_sale(doc) -> None:
 	"""
 	if not doc.get("return_against"):
 		return
-	from erpnext.stock.get_item_details import get_item_tax_map
-
 	sale = frappe.db.get_value("Sales Invoice", doc.return_against, ["tax_category"], as_dict=True)
 	if not sale:
 		return
@@ -239,8 +251,6 @@ def attach_item_tax_rates(items: list[dict], pos_profile: str | None) -> list[di
 	"""
 	if not items or not pos_profile:
 		return items
-	from erpnext.stock.get_item_details import get_item_tax_map
-
 	company = frappe.get_cached_value("POS Profile", pos_profile, "company")
 	usual_category = till_tax_category(pos_profile)
 	category = takeaway_tax_category(pos_profile)

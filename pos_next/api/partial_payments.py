@@ -437,7 +437,18 @@ def create_payment_entry(
 	# Save and submit with proper error handling
 	try:
 		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
-		from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+		# //// Neoffice — erpnext v15.129.0 made `get_bank_cash_account` ask its caller for the right to select the Company and
+		# //// the Mode of Payment, which a cashier does not have: collecting an unpaid sale failed with a bare PermissionError
+		# //// (neoffice-maintenance#3459 is this very flow). The mode is the one of the payment being made and the account is
+		# //// only used to write the entry, never returned, so the function it calls after the check
+		# //// (`get_mode_of_payment_account`) is used. Before v15.129.0 it does not exist and `get_bank_cash_account` asks for
+		# //// nothing: it is used then. To remove when the fleet runs erpnext v15.129.0 or later everywhere.
+		try:
+			from erpnext.accounts.doctype.sales_invoice.sales_invoice import (
+				get_mode_of_payment_account as get_bank_cash_account,
+			)
+		except ImportError:
+			from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
 
 		if payment_account:
 			if not frappe.db.exists("Account", payment_account):
