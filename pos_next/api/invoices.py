@@ -3981,6 +3981,9 @@ def _rows_by_parent(child_doctype: str, parents: list[str], fields: list[str]) -
 	rows = frappe.get_list(
 		child_doctype,
 		parent_doctype="Sales Invoice",
+		# //// Neoffice — the payments of a page the till's right lists (get_invoices) come with it, as before the merge of upstream v3.0.0 (one raw query, no permission):
+		# //// an account of the till that reads no Sales Invoice gets the rows and their payments, never the lines (_readable_invoice_names)
+		ignore_permissions=True,
 		filters={"parent": ["in", parents]},
 		fields=["parent", *fields],
 		order_by="parent, idx",

@@ -805,6 +805,12 @@ class TestRealLockWaitTimeoutOnSubmitInvoice(_RealLockBase):
 	"""submit_invoice blocked on the Company row that every submit updates."""
 
 	def test_submit_invoice_blocked_on_the_company_row(self):
+		# //// Neoffice — a submit updates the Company row only when Selling Settings keep the company's sales "Each Transaction" (erpnext
+		# //// SalesInvoice.on_submit). ERPNext's setup wizard sets "Daily", which is what a CI site has: the submit then never meets the lock this
+		# //// test holds and no timeout is raised. The test makes the premise it relies on true, and gives the setting back.
+		previous = frappe.db.get_single_value("Selling Settings", "sales_update_frequency")
+		frappe.db.set_single_value("Selling Settings", "sales_update_frequency", "Each Transaction")
+		self.addCleanup(frappe.db.set_single_value, "Selling Settings", "sales_update_frequency", previous)
 		marker, key = "_BENCHC-1205-submit", "pos_online_test-1205-submit"
 		data = build_invoice(self.profile, self.items, 3)
 		data["po_no"] = marker

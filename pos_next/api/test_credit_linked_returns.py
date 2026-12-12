@@ -171,8 +171,12 @@ class TestLinkedReturnCredit(FrappeTestCase):
 		original = self._pos_sale(paid=True, company=company)
 		self._linked_return(original)
 		rows = [{"type": "Invoice", "credit_origin": original.name, "credit_to_redeem": 100}]
-		credit_sales.redeem_customer_credit(self._pos_sale(paid=False, company=company).name, rows)
-
+		# //// Neoffice — redeeming credit is a till endpoint in our fork and these bare invoices have no till (same as the test above: who may redeem is proven by
+		# //// tests/test_till_endpoints_sweep.py): the gate is lifted and the cashier acts. The sales are the scenery, made before. This test only ran on a site
+		# //// that has a company with another currency; when one appeared in CI (12.12.2026) the gate refused it.
+		first, second = (self._pos_sale(paid=False, company=company) for _ in range(2))
 		symbol = frappe.db.get_value("Currency", company.default_currency, "symbol")
-		with self.assertRaisesRegex(frappe.ValidationError, symbol):
-			credit_sales.redeem_customer_credit(self._pos_sale(paid=False, company=company).name, rows)
+		with patch("pos_next.api.cash_entry.require_till_access"), as_role("cashier"):
+			credit_sales.redeem_customer_credit(first.name, rows)
+			with self.assertRaisesRegex(frappe.ValidationError, symbol):
+				credit_sales.redeem_customer_credit(second.name, rows)

@@ -32,6 +32,9 @@ LIST_FIELDS = {
 	"return_against",
 	"payments",
 	"items",
+	# //// Neoffice — the two fields of the till's invoice history preview (the count of dishes of a ticket and its first three), see api/invoices.py get_invoices
+	"items_count",
+	"items_preview",
 }
 
 
@@ -62,6 +65,22 @@ class _HistoryBase(_SubmitPathBase):
 		own.name = "_PNXT_GI_PROFILE"
 		own.insert(ignore_permissions=True)
 		cls.profile = own
+		# //// Neoffice — the sales below are dated up to 3 days back, while the stock the fixtures receive is dated today: ERPNext refuses to sell stock that did not
+		# //// exist yet (NegativeStockError at the sale's posting date, on the clone and in CI). A receipt of the same items dated 10 days back gives the history stock to sell from.
+		frappe.get_doc(
+			{
+				"doctype": "Stock Entry",
+				"stock_entry_type": "Material Receipt",
+				"company": cls.profile.company,
+				"set_posting_time": 1,
+				"posting_date": add_days(nowdate(), -10),
+				"posting_time": "00:00:00",
+				"items": [
+					{"item_code": item.name, "qty": 1000, "basic_rate": 5, "t_warehouse": cls.profile.warehouse}
+					for item in cls.items
+				],
+			}
+		).submit()
 		cls.alpha, cls.beta = _customer("_PNXT GI Alpha"), _customer("_PNXT GI Beta")
 		# oldest to newest
 		cls.a = cls._sale(cls.alpha, days_ago=3, lines=2)
@@ -256,7 +275,10 @@ class TestWhoMayList(_HistoryBase):
 
 		self.assertEqual(self._names(), [self.d, self.c, self.b, self.a])
 
-	def test_a_user_without_sales_invoice_read_is_refused_even_when_assigned_to_the_profile(self):
+	# //// Neoffice — the till's own right decides who lists a till's history (maintenance#2082, cash_entry.require_till_access), as before the merge of upstream v3.0.0, which
+	# //// refuses an account that reads no Sales Invoice (Frappe's permissions decide there): an account of the till's own user table lists the rows of its till and reads no
+	# //// line of an invoice it may not read (see test_invoice_history_preview).
+	def test_a_user_without_sales_invoice_read_lists_the_rows_of_his_till_without_their_lines(self):
 		pos_user = self._user("pos_user_only", ["POS User"])
 		frappe.get_doc(
 			{
@@ -269,16 +291,23 @@ class TestWhoMayList(_HistoryBase):
 		).db_insert()
 		frappe.set_user(pos_user)
 
-		with self.assertRaises(frappe.PermissionError):
-			self._list()
+		# //// Neoffice — the rows are listed, without their lines (see the comment above the test)
+		rows = self._list()
 
-	def test_the_pos_manager_role_alone_has_no_invoice_access(self):
-		# //// Neoffice — the till manager role is `POSNext Manager` here; upstream's name is `Nexus POS Manager` (see NEOFFICE_FORK_MARKERS.md, Role names)
+		self.assertEqual([row["name"] for row in rows], [self.d, self.c, self.b, self.a])
+		self.assertFalse([row for row in rows if row.get("items")])
+
+	# //// Neoffice — the till manager role is `POSNext Manager` here; upstream's name is `Nexus POS Manager` (see NEOFFICE_FORK_MARKERS.md, Role names). A till manager runs every
+	# //// till (require_till_access): he lists its rows. Whether he also reads their lines depends on the invoice permissions the site gives the role (the theme grants some), which
+	# //// _readable_invoice_names answers: only the rows are asserted here.
+	def test_the_pos_manager_role_alone_lists_the_rows(self):
 		manager = self._user("manager_only", ["POSNext Manager"])
 		frappe.set_user(manager)
 
-		with self.assertRaises(frappe.PermissionError):
-			self._list()
+		# //// Neoffice — the rows are listed (see the comment above the test)
+		rows = self._list()
+
+		self.assertEqual([row["name"] for row in rows], [self.d, self.c, self.b, self.a])
 
 
 class TestEndpoint(_HistoryBase):

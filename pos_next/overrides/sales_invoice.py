@@ -105,6 +105,23 @@ class CustomSalesInvoice(SalesInvoice):
 			self._payments_as_erpnext_stores_them()
 		super().validate()
 
+	# //// Neoffice — added method (no upstream equivalent). ERPNext's calculate_taxes_and_totals, for a POS return paid MORE than its total, replaces the payment rows with
+	# //// ONE row of the difference (set_total_amount_to_default_mop: a refund of 15 against a return of 10 becomes a row of 5). Before upstream v3.0.0 that row was refused
+	# //// by ERPNext's own check (a POS return takes negative rows only); v3's sign conversion (_payments_as_erpnext_stores_them) turns it into a refund of 5 instead, and the
+	# //// sale went through with another refund than the cashier's. The refund asked is read before ERPNext replaces the rows and refused, with ERPNext's own message,
+	# //// when it goes beyond the return, whichever sign the client used (test_return_accounting).
+	def calculate_taxes_and_totals(self):
+		refund_asked = 0.0
+		if cint(self.is_pos) and cint(self.is_return):
+			refund_asked = sum(abs(flt(payment.amount)) for payment in self.get("payments") or [])
+		super().calculate_taxes_and_totals()
+		if refund_asked:
+			invoice_total = abs(flt(self.rounded_total or self.grand_total))
+			if refund_asked + abs(flt(self.write_off_amount)) - invoice_total > 1.0 / (
+				10.0 ** (self.precision("grand_total") + 1.0)
+			):
+				frappe.throw(_("Paid amount + Write Off Amount can not be greater than Grand Total"))
+
 	def before_save(self):
 		super().before_save()  # ERPNext sets each payment row's account here
 		# debit_to (set in validate) and the payment accounts are both final now: check what will be posted

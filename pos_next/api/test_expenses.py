@@ -28,6 +28,16 @@ def _raise_runtime_error(message, *args, **kwargs):
 	raise RuntimeError(str(message))
 
 
+# //// Neoffice — added helper (no upstream equivalent). Some tests of this module set ``frappe.local.request`` to a bare namespace (``files`` only) and never restore it.
+# //// The next test then creates its persona's User, a Notification of the site that fires on a User insert renders its template, and Frappe reads
+# //// ``frappe.local.request.path`` (AttributeError, seen in CI on 12.12.2026). The leftover is put aside for the test and given back after it.
+def _forget_a_request_left_behind(test):
+	request = getattr(frappe.local, "request", None)
+	if request is not None and not hasattr(request, "path"):
+		frappe.local.request = None
+		test.addCleanup(setattr, frappe.local, "request", request)
+
+
 class TestPOSExpenses(unittest.TestCase):
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
 	@patch("pos_next.api.expenses.frappe.db.get_value", return_value=0)
@@ -749,6 +759,7 @@ class TestPOSExpenseJournalEntry(FrappeTestCase):
 		super().setUp()
 		# //// Neoffice — the shift's cashier records an expense, never Administrator, whom no right refuses
 		# //// (neoffice-maintenance#2125).
+		_forget_a_request_left_behind(self)
 		self.enterContext(as_role("cashier"))
 
 	def tearDown(self):
@@ -1188,6 +1199,7 @@ class TestOfflineExpenseJournalEntry(FrappeTestCase):
 		super().setUp()
 		# //// Neoffice — the shift's cashier records an expense, never Administrator, whom no right refuses
 		# //// (neoffice-maintenance#2125).
+		_forget_a_request_left_behind(self)
 		self.enterContext(as_role("cashier"))
 
 	def tearDown(self):
