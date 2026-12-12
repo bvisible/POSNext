@@ -44,6 +44,13 @@ class ServedCase(NotesCase):
 		with as_role("cashier", email=TILL):
 			# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
 			invoices.update_invoice(json.dumps(payload))
+			# //// Neoffice — update_invoice gives a line sent with no kitchen status the status Pending (its restore step has always done so), and the payment now reads the
+			# //// draft, not the cart: a line that never left for the kitchen is put back in the draft as another channel leaves it, with no status, before it is paid
+			saved = self.lines_of_the_order(order)
+			if len(saved) == len(statuses):
+				for row, status in zip(saved, statuses, strict=True):
+					if not status:
+						frappe.db.set_value("Sales Invoice Item", row, "kds_status", "", update_modified=False)
 			return invoices.submit_invoice(invoice=json.dumps(payload), data="{}")
 
 	def a_paid_order(self, statuses, **more):
