@@ -255,7 +255,13 @@ class NotesCase(CoversCase):
 			payload["restaurant_note"] = note
 		with as_role("cashier", email=TILL):
 			# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
-			invoices.update_invoice(json.dumps(payload))
+			# //// Neoffice — the draft step of a payment for a draft it NAMES carries the draft's own note (the till sends the cart of the note it pays): the rank and the party's name this payment is tried with
+			# //// (`note`, `restaurant_note_name`) go to submit_invoice alone, which must not read them (test_a_payment_never_rewrites_the_rank_or_the_name_of_the_order). update_invoice is where a note is set.
+			draft_step = dict(payload)
+			if order:
+				draft_step.pop("restaurant_note", None)
+				draft_step.pop("restaurant_note_name", None)
+			invoices.update_invoice(json.dumps(draft_step))
 			return invoices.submit_invoice(invoice=json.dumps(payload), data="{}")
 
 
