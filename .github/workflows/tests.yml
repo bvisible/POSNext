@@ -31,7 +31,9 @@ jobs:
       test_args: ${{ inputs.test_args || '' }}
       # The shared ceiling of 45 cut the suite with no verdict (2026-11-04). It has grown since: 3 002 tests in 80 minutes
       # (06.11), 3 039 in 79 (08.11), and the ceiling of 90 cut it in turn on a slower runner, the job ending at 90 minutes
-      # sharp with the tests still running (09.11, ubuntu-26.04)
-      tests_timeout_minutes: 150
+      # sharp with the tests still running (09.11, ubuntu-26.04). The ceiling of 150 cut it again on 12.12 with four test modules
+      # left: the runner was 1.5 times slower than the one of the run before (modules left as they were took 166 s then 276 s),
+      # and since upstream v3.0.0 the suite is longer. Hosted jobs may run up to 360 minutes.
+      tests_timeout_minutes: 240
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
