@@ -1353,7 +1353,8 @@ def _refuse_a_return_the_till_does_not_take(pos_profile) -> None:
 		)
 
 
-def _require_till_document(payload):
+# //// Neoffice — `a_vanished_draft_is_not_found`: the payment of a draft that no longer exists is answered DoesNotExistError (see the check below)
+def _require_till_document(payload, a_vanished_draft_is_not_found=False):
 	from pos_next.api.cash_entry import require_system_user, require_till_access
 
 	require_system_user()
@@ -1370,6 +1371,22 @@ def _require_till_document(payload):
 	stored_profile = None
 	if name and isinstance(name, str) and frappe.get_meta(doctype).has_field("pos_profile"):
 		stored_profile = frappe.db.get_value(doctype, name, "pos_profile")
+	# //// Neoffice — the till pays a draft by its name alone, and when that draft was deleted since (old drafts are cleaned up) it makes it again from the cart on the
+	# //// DoesNotExistError the answer carries (useInvoice.js). The gate below, which has no till to read from a name that is no more, said « Not permitted »
+	# //// instead, and the cashier could not pay. A name nobody holds is answered as such (a document that exists is gated as before).
+	if (
+		a_vanished_draft_is_not_found
+		and name
+		and not payload.get("items")
+		and not pos_profile
+		and not stored_profile
+		and not frappe.db.exists(doctype, name)
+	):
+		frappe.throw(
+			_("{0} {1} no longer exists. Send the cart again.").format(doctype, name),
+			exc=frappe.DoesNotExistError,
+			title="DRAFT_NOT_FOUND",
+		)
 	require_till_access(pos_profile or stored_profile)
 	if pos_profile and stored_profile and stored_profile != pos_profile:
 		require_till_access(stored_profile)
@@ -2212,8 +2229,9 @@ def _save_draft(data: dict):
 			# //// cart took the rest of the sale out of its transaction (upstream v3.0.0 tests it: "no commit inside submit").
 			if data.get("restaurant_table") or data.get("kds_status"):
 				frappe.db.commit()
-			frappe.publish_realtime("kds_update")
-			frappe.publish_realtime("table_update")
+			# //// Neoffice — after the commit (upstream v3.0.0's checkout announces nothing of a request that is rolled back, and the screens that read the answer find it committed)
+			frappe.publish_realtime("kds_update", after_commit=True)
+			frappe.publish_realtime("table_update", after_commit=True)
 
 		timer.finish(invoice=invoice_doc.name, items=len(invoice_doc.items), pos_profile=pos_profile)
 		return invoice_doc
@@ -2946,7 +2964,7 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 
 	# //// Neoffice — only the till submits (_require_till_document, above update_invoice), checked before the coupon lookup, the draft lookup and the
 	# //// offline reservation below, so a refused call writes nothing.
-	_require_till_document(invoice)
+	_require_till_document(invoice, a_vanished_draft_is_not_found=True)
 	# //// Neoffice — the note a payment is of (NeoResto lot 1, notes): the payload's rank finds the draft of the note again when the till lost its id (below), and is checked before
 	# //// anything is written. A payment never rewrites the rank or the party's name of an order that exists (see the pops below), as it never rewrites the covers.
 	from pos_next.restaurant import covers as covers_module
@@ -2968,19 +2986,31 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 	# //// Neoffice — only a sale has an appointment
 	appointment = appointment if doctype == "Sales Invoice" else None
 	draft_name = invoice.get("name")
+	# //// Neoffice — what a payment carries that is no field of the draft, read BEFORE the payload is reduced to the draft's name (below): a takeaway order's flag and number,
+	# //// which the till sends with the name of its draft (useInvoice.js: paymentFields) and the draft step never carries.
+	payload_takeaway = {key: invoice[key] for key in ("is_takeaway", "takeaway_number") if invoice.get(key)}
+	payload_keys = {}
 	# //// Neoffice — a Sales Order has no POS Profile column (the till's Sales Order path is ours): its till is the payload's.
 	payload_profile = invoice.get("pos_profile")
 	draft = (
 		frappe.db.get_value(
 			doctype,
 			draft_name,
-			["customer", "pos_profile"] if frappe.get_meta(doctype).has_field("pos_profile") else ["customer"],
+			# //// Neoffice — the docstatus of the named document is read too: a sale already submitted that is sent again keeps its retry keys (payload_keys below)
+			["customer", "docstatus", "pos_profile"]
+			if frappe.get_meta(doctype).has_field("pos_profile")
+			else ["customer", "docstatus"],
 			as_dict=True,
 		)
 		if draft_name
 		else None
 	)
 	if draft:
+		# //// Neoffice — a sale ALREADY submitted that is sent again under a key of its own (an offline sale resent, maintenance#2296) is recorded on it under that key, and answered:
+		# //// the keys of the payload are read for it. For a draft still to pay they are not (upstream v3.0.0: the keys come with the data of the payment only, a client cannot name its own).
+		payload_keys = (
+			{key: invoice.get(key) for key in ("offline_id", "client_request_id")} if draft.docstatus == 1 else {}
+		)
 		# A saved draft: the invoice is what the server saved. The client's copy of it, if it sent one, is
 		# not read: fields such as totals, payments, customer or docstatus are the draft's own.
 		invoice = {"doctype": doctype, "name": draft_name}
@@ -3034,14 +3064,16 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 	# Uses a reservation pattern: create a "pending" record first, then
 	# update to "synced" after successful submission.
 	# ========================================================================
-	offline_id = invoice.get("offline_id") or data.get("offline_id")
+	# //// Neoffice — the keys of a submitted sale sent again (payload_keys above), else the data of the payment's own
+	offline_id = payload_keys.get("offline_id") or data.get("offline_id")
 	# Online checkout sends its own idempotency key so a retry after a client
 	# timeout (the first request may still be running or already committed)
 	# returns the invoice that was created instead of creating a second one.
 	# Kept separate from offline_id: offline_id also relaxes the Sales Person
 	# checks (flags.pos_offline_sync), which an online sale must never get.
+	# //// Neoffice — the retry key of a submitted sale sent again, else the payment's own (payload_keys above)
 	client_request_id = _clean_client_request_id(
-		data.get("client_request_id") or invoice.get("client_request_id")
+		data.get("client_request_id") or payload_keys.get("client_request_id")
 	)
 	dedupe_key = offline_id or client_request_id
 	sync_record_name = None
@@ -3093,10 +3125,13 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — Sales Order and Sales Invoice alike are written here with the till's own right (see _save_draft)
 		invoice_doc.flags.ignore_permissions = True
 		frappe.flags.ignore_account_permission = True
-		# //// Neoffice — what a payment carries that is no field of the cart: the takeaway flag and number of a restaurant till (a named draft has them since its own save)
+		# //// Neoffice — what a payment carries that is no field of the cart: the takeaway flag and number of a restaurant till (a named draft has them since its own save).
+		# //// They come with the payment in `data`, or beside the name of the draft in the payload (payload_takeaway): the till sends them there, and upstream v3.0.0 reads nothing
+		# //// of a named draft but its name, so the paid invoice of a takeaway order lost its flag, its number and its takeaway VAT.
 		for key in ("is_takeaway", "takeaway_number"):
-			if data.get(key) and not invoice_doc.get(key):
-				invoice_doc.set(key, data[key])
+			value = data.get(key) or payload_takeaway.get(key)
+			if value and not invoice_doc.get(key):
+				invoice_doc.set(key, value)
 
 		timer.mark("load_doc")
 
@@ -3315,7 +3350,8 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 					"Restaurant Table", restaurant_table, "status", paid_orders.status_after_payment(restaurant_table, invoice_doc.name)
 				)
 			# //// Neoffice — the other tills' floor plans repaint at once, whatever status the table went to (restaurant mode)
-			frappe.publish_realtime("table_update")
+			# //// Neoffice — after the commit, see the kitchen's announcement above
+			frappe.publish_realtime("table_update", after_commit=True)
 		# Handle wallet transaction reversal for returns
 		wallet_reversal_ok = False
 		if invoice_doc.get("is_return") and invoice_doc.get("return_against"):
@@ -4068,8 +4104,12 @@ def get_invoices(
 		else None
 	)
 
+	# //// Neoffice — the till's own right, asked above (require_till_access), decides who lists the rows of a till; upstream v3.0.0 hands the list to the caller's Sales Invoice
+	# //// permissions, so that a cashier of the till with no read right on invoices, or one a User Permission cuts, got a refusal or lost rows of her own till's history. The lines
+	# //// stay the readable invoices' only (_readable_invoice_names below), as before.
 	invoice_list = frappe.get_list(
 		"Sales Invoice",
+		ignore_permissions=True,
 		filters=filters,
 		or_filters=or_filters,
 		fields=[

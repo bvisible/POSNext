@@ -179,7 +179,9 @@ class TestRetryKeyLookup(FrappeTestCase):
 		self.assertIsNone(clean(""))
 		self.assertIsNone(clean(123))
 		self.assertIsNone(clean({"a": 1}))
-		self.assertIsNone(clean("x" * (invoices.CLIENT_REQUEST_ID_MAX_LENGTH + 1)))
+		# //// Neoffice — upstream v3.0.0 REJECTS a too-long key (ignoring it would switch the duplicate protection off for that sale): its answer wins.
+		with self.assertRaises(frappe.ValidationError):
+			clean("x" * (invoices.CLIENT_REQUEST_ID_MAX_LENGTH + 1))
 
 	def test_request_id_lookup_does_not_take_gap_lock(self):
 		with patch.object(frappe.db, "get_value", wraps=frappe.db.get_value) as get_value:

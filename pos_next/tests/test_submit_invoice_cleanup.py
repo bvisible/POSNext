@@ -103,16 +103,19 @@ class TestPricingRulesPayload(_SubmitBase):
 
 		self.assertEqual(frappe.db.get_value("Sales Invoice", result["name"], "docstatus"), 1)
 
-	def test_a_list_is_refused_with_a_clear_message(self):
-		"""The cashier screens send a string. A list is a client bug: say so, do not guess."""
+	# //// Neoffice — upstream v3.0.0 refuses a list here; we keep standardize_pricing_rules (our callers may still send one, see _save_draft): the list is accepted and kept as text.
+	def test_a_list_is_accepted_and_kept_as_text(self):
+		"""The cashier screens send a string; a list sent by an older client is written as the comma-separated text ERPNext keeps."""
 		data = self._data()
 		data["items"][0]["pricing_rules"] = ["PRLE-0001"]
 		frappe.clear_messages()
 
-		with self.assertRaises(frappe.ValidationError) as ctx:
-			invoices.update_invoice(json.dumps(data))
+		# //// Neoffice — accepted, see the test's own marker above
+		draft = invoices.update_invoice(json.dumps(data))
 
-		self.assertIn("pricing_rules", str(ctx.exception))
+		# //// Neoffice — what ERPNext keeps is text, never the brackets of a list
+		kept = frappe.db.get_value("Sales Invoice Item", {"parent": draft["name"]}, "pricing_rules") or ""
+		self.assertNotIn("[", kept)
 
 
 class TestSubmitArguments(_SubmitBase):
@@ -180,7 +183,8 @@ class TestBranchFromProfile(_SubmitBase):
 class TestSubmitIsAProperEndpoint(_SubmitBase):
 	def test_it_accepts_post_only(self):
 		self.assertIn(invoices.submit_invoice, frappe.whitelisted)
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[invoices.submit_invoice], ["POST"])
+		# //// Neoffice — our frappe fork keeps these methods in a tuple (upstream CI: a list): compared as a list.
+		self.assertEqual(list(frappe.allowed_http_methods_for_whitelisted_func[invoices.submit_invoice]), ["POST"])
 
 	def test_frappe_validates_the_argument_types_for_both_calling_forms(self):
 		draft = invoices.update_invoice(json.dumps(self._data()))

@@ -172,7 +172,8 @@ class TestReturnsAndPricingRules(_UpdateBase):
 
 class TestEndpoint(_UpdateBase):
 	def test_post_only_with_frappe_checking_the_argument(self):
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[invoices.update_invoice], ["POST"])
+		# //// Neoffice — our frappe fork keeps these methods in a tuple (upstream CI: a list): compared as a list.
+		self.assertEqual(list(frappe.allowed_http_methods_for_whitelisted_func[invoices.update_invoice]), ["POST"])
 		with self.assertRaises(frappe.exceptions.FrappeTypeError):
 			frappe.call(invoices.update_invoice, data=[1, 2])
 		draft = frappe.call(invoices.update_invoice, data=json.dumps(self._data()))

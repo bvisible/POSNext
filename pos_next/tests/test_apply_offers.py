@@ -245,7 +245,8 @@ class TestCustomerGroup(_OffersBase):
 
 class TestEndpoint(_OffersBase):
 	def test_post_only_and_frappe_checks_the_argument_types(self):
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[invoices.apply_offers], ["POST"])
+		# //// Neoffice — our frappe fork keeps these methods in a tuple (upstream CI: a list): compared as a list.
+		self.assertEqual(list(frappe.allowed_http_methods_for_whitelisted_func[invoices.apply_offers]), ["POST"])
 		with self.assertRaises(frappe.exceptions.FrappeTypeError):
 			frappe.call(invoices.apply_offers, invoice_data=[1, 2])
 		response = frappe.call(invoices.apply_offers, invoice_data=json.dumps(self._cart(ITEM_A)))
@@ -265,6 +266,8 @@ class TestEndpoint(_OffersBase):
 				"additional_discount_percentage",
 				"discount_amount",
 				"apply_discount_on",
+				# //// Neoffice — upstream v3.0.0 adds the invoice-level percentage to the answer
+				"discount_percentage",
 			},
 		)
 

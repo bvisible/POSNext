@@ -13,7 +13,10 @@ import frappe
 
 from pos_next.api import invoices
 from pos_next.tests.invoice_fixtures import build_invoice
-from pos_next.tests.test_invoice_submit_performance import _SubmitPathBase
+from pos_next.tests.test_invoice_submit_performance import (  # //// Neoffice — make_a_coupon: ERPNext Coupon Code documents
+	_SubmitPathBase,
+	make_a_coupon,
+)
 
 SUMMARY_FIELDS = {
 	"name",
@@ -257,19 +260,8 @@ class TestTheClientCannotOverwriteTheDraft(_SlimBase):
 		self.assertEqual(frappe.db.count("Journal Entry"), before)
 
 	def test_a_coupon_named_by_the_client_is_not_counted(self):
-		coupon = frappe.get_doc(
-			{
-				"doctype": "POS Coupon",
-				"coupon_name": "_PNXT slim coupon",
-				"coupon_code": "PNXTSLIMCOUPON",
-				"coupon_type": "Promotional",
-				"company": self.profile.company,
-				"discount_type": "Percentage",
-				"discount_percentage": 5,
-				"apply_on": "Grand Total",
-				"maximum_use": 100,
-			}
-		).insert(ignore_permissions=True)
+		# //// Neoffice — an ERPNext Coupon Code, not upstream's POS Coupon (see make_a_coupon)
+		coupon = make_a_coupon(self, self.profile.company, "_PNXT slim coupon")
 		draft = self._draft()  # saved without a coupon
 
 		self._submit_name(
@@ -278,27 +270,18 @@ class TestTheClientCannotOverwriteTheDraft(_SlimBase):
 			coupon_code=coupon.coupon_code,
 		)
 
-		self.assertEqual(frappe.db.get_value("POS Coupon", coupon.name, "used") or 0, 0)
+		# //// Neoffice — the Coupon Code's own counter
+		self.assertEqual(frappe.db.get_value("Coupon Code", coupon.name, "used") or 0, 0)
 
 	def test_the_coupon_the_draft_was_saved_with_is_counted_once(self):
-		coupon = frappe.get_doc(
-			{
-				"doctype": "POS Coupon",
-				"coupon_name": "_PNXT slim coupon 2",
-				"coupon_code": "PNXTSLIMCOUPON2",
-				"coupon_type": "Promotional",
-				"company": self.profile.company,
-				"discount_type": "Percentage",
-				"discount_percentage": 5,
-				"apply_on": "Grand Total",
-				"maximum_use": 100,
-			}
-		).insert(ignore_permissions=True)
+		# //// Neoffice — an ERPNext Coupon Code, not upstream's POS Coupon (see make_a_coupon)
+		coupon = make_a_coupon(self, self.profile.company, "_PNXT slim coupon 2")
 		draft = self._draft(coupon_code=coupon.coupon_code)
 
 		self._submit_name(draft, {"client_request_id": "pos_online_test-slim-coupon2"})
 
-		self.assertEqual(frappe.db.get_value("POS Coupon", coupon.name, "used"), 1)
+		# //// Neoffice — the Coupon Code's own counter
+		self.assertEqual(frappe.db.get_value("Coupon Code", coupon.name, "used"), 1)
 
 	def test_another_submitted_invoice_cannot_be_reached_by_naming_it(self):
 		done = self._draft()

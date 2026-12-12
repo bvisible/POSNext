@@ -311,8 +311,15 @@ class TestTillWritesNeedTheTill(FrappeTestCase):
 		fx = self.fx
 		frappe.set_user(TILL)
 		draft = invoices.update_invoice(json.dumps(_sale(fx)))
-		self.assertEqual((draft["docstatus"], draft["pos_profile"], draft["owner"]), (0, fx.profile, TILL))
-		done = invoices.submit_invoice(invoice=json.dumps(_sale(fx, name=draft["name"])), data="{}")
+		# //// Neoffice — since upstream v3.0.0 update_invoice answers a summary (name, docstatus, totals): the till and the owner are read from the draft itself.
+		self.assertEqual(draft["docstatus"], 0)
+		self.assertEqual(
+			frappe.db.get_value("Sales Invoice", draft["name"], ["pos_profile", "owner"]), (fx.profile, TILL)
+		)
+		# //// Neoffice — the payment pays the draft by its name (see _save_draft: the payments are saved with it)
+		saved = _sale(fx, name=draft["name"])
+		invoices.update_invoice(json.dumps(saved))
+		done = invoices.submit_invoice(invoice=json.dumps(saved), data="{}")
 		self.assertEqual((done["name"], done["status"]), (draft["name"], 1))
 		self.assertEqual(frappe.db.get_value("Sales Invoice", draft["name"], "docstatus"), 1)
 

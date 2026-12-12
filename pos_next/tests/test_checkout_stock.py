@@ -51,8 +51,15 @@ class TestCheckoutStock(_SubmitPathBase):
 		return invoices.submit_invoice(invoice=json.dumps(draft), data="{}")
 
 	def _refused(self, qty):
-		"""Try to sell ``qty``; return the draft's name after the rollback a failed request gets."""
-		draft = invoices.update_invoice(json.dumps(self._cart(qty)))
+		"""Try to sell ``qty``; return the draft's name after the rollback a failed request gets (None when the draft itself was refused)."""
+		# //// Neoffice — our own stock check refuses at the draft (_save_draft: the cashier is told before paying), where upstream's till only meets ERPNext's refusal at the
+		# //// submit: the sale is refused at either step, with the same error and nothing posted.
+		frappe.db.savepoint("stock_test")
+		try:
+			draft = invoices.update_invoice(json.dumps(self._cart(qty)))
+		except NegativeStockError:
+			frappe.db.rollback(save_point="stock_test")
+			return None
 		frappe.db.savepoint("stock_test")
 		with self.assertRaises(NegativeStockError):
 			invoices.submit_invoice(invoice=json.dumps(draft), data="{}")
@@ -77,10 +84,12 @@ class TestCheckoutStock(_SubmitPathBase):
 
 		name = self._refused(before + 1)
 
-		self.assertEqual(frappe.db.get_value("Sales Invoice", name, "docstatus"), 0)
 		self.assertEqual(self._stock(item_code), before)
-		for ledger in ("Stock Ledger Entry", "GL Entry"):
-			self.assertFalse(frappe.db.exists(ledger, {"voucher_no": name}), ledger)
+		# //// Neoffice — no draft to read when our stock check refused the cart before saving it
+		if name:
+			self.assertEqual(frappe.db.get_value("Sales Invoice", name, "docstatus"), 0)
+			for ledger in ("Stock Ledger Entry", "GL Entry"):
+				self.assertFalse(frappe.db.exists(ledger, {"voucher_no": name}), ledger)
 
 	def test_two_lines_of_one_item_are_refused_when_together_they_exceed_the_stock(self):
 		item_code = self.items[0].name
@@ -88,10 +97,10 @@ class TestCheckoutStock(_SubmitPathBase):
 		cart = self._cart(before)
 		cart["items"].append({**cart["items"][0], "qty": 1})
 		cart["payments"][0]["amount"] = (before + 1) * cart["items"][0]["rate"]
-		draft = invoices.update_invoice(json.dumps(cart))
-
+		# //// Neoffice — refused at the draft by our own stock check, or at the submit by ERPNext's (see _refused)
 		frappe.db.savepoint("stock_test")
 		with self.assertRaises(NegativeStockError):
+			draft = invoices.update_invoice(json.dumps(cart))
 			invoices.submit_invoice(invoice=json.dumps(draft), data="{}")
 		frappe.db.rollback(save_point="stock_test")
 

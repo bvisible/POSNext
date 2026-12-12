@@ -883,7 +883,8 @@ class TestWhatATillWrites(TillCase):
 		payload = _sale(self.fx, doctype="Sales Order", payments=[], delivery_date=nowdate())
 		order = self.as_user(TILL, invoices.update_invoice, json.dumps(payload))
 		self.assertEqual(order["doctype"], "Sales Order")
-		self.assertEqual(order["pos_profile"], self.fx.profile)
+		# //// Neoffice — a Sales Order has no POS Profile column and upstream v3.0.0's answer is a summary (name, docstatus, totals): the till is the one the gate asked for above
+		self.assertEqual(order["docstatus"], 0)
 		again = {**payload, "name": order["name"]}
 		saved = self.as_user(TILL, invoices.update_invoice, json.dumps(again))
 		self.assertEqual(saved["name"], order["name"])

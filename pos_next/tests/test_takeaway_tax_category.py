@@ -405,13 +405,14 @@ class TestTakeawayTaxCategory(TakeawayTill, FrappeTestCase):
 		)
 		frappe.set_user(TILL)
 		try:
-			with patch.object(invoices, "update_invoice", wraps=invoices.update_invoice) as draft:
+			# //// Neoffice — since upstream v3.0.0 a whole cart is drafted by _save_draft inside submit_invoice (it no longer calls update_invoice): the draft step is watched there.
+			with patch.object(invoices, "_save_draft", wraps=invoices._save_draft) as draft:
 				synced = invoices.submit_invoice(
 					data=json.dumps({"invoice": sale, "data": {"sales_team": []}})
 				)
 		finally:
 			frappe.set_user("Administrator")
-		drafted = json.loads(draft.call_args.args[0])
+		drafted = draft.call_args.args[0]
 		self.assertNotIn("is_takeaway", drafted)
 		self.assertNotIn("takeaway_number", drafted)
 		inv = frappe.get_doc("Sales Invoice", synced["name"])

@@ -42,6 +42,8 @@ class ServedCase(NotesCase):
 		if note is not None:
 			payload["restaurant_note"] = note
 		with as_role("cashier", email=TILL):
+			# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
+			invoices.update_invoice(json.dumps(payload))
 			return invoices.submit_invoice(invoice=json.dumps(payload), data="{}")
 
 	def a_paid_order(self, statuses, **more):

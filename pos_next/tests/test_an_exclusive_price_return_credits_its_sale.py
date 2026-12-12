@@ -48,6 +48,8 @@ class TestAnExclusivePriceReturnCreditsItsSale(TakeawayTill, FrappeTestCase):
 				"takeaway_number": "T-2073",
 				"payments": [{"mode_of_payment": self.fx.mode, "amount": total}],
 			}
+			# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
+			invoices.update_invoice(json.dumps(paid))
 			invoices.submit_invoice(invoice=json.dumps(paid), data="{}")
 		finally:
 			frappe.set_user("Administrator")

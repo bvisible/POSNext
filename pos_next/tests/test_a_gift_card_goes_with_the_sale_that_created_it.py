@@ -69,6 +69,8 @@ class TestAGiftCardGoesWithTheSaleThatCreatedIt(TakeawayTill, FrappeTestCase):
 		draft = self.as_the_till(invoices.update_invoice, json.dumps(sale))
 		due = _due(frappe.get_doc("Sales Invoice", draft["name"]))
 		paid = {**sale, "name": draft["name"], "payments": [{"mode_of_payment": self.fx.mode, "amount": due}]}
+		# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
+		self.as_the_till(invoices.update_invoice, json.dumps(paid))
 		done = self.as_the_till(invoices.submit_invoice, invoice=json.dumps(paid), data="{}")
 		return frappe.get_doc("Sales Invoice", done["name"])
 

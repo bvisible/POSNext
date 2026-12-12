@@ -157,8 +157,11 @@ class TestInvoiceSubmitPath(_SubmitPathBase):
 		data["client_request_id"] = "pos_online_test-no-relax"
 		self.assertTrue(sales_persons_enabled(profile.name))
 
-		with self.assertRaises(frappe.ValidationError) as ctx:
-			invoices.update_invoice(json.dumps(data))
+		# //// Neoffice — a person is asked for only where somebody can be chosen (neoffice-maintenance#3109, sales_person_commission.py): a site with no seller to offer asks none,
+		# //// and this test's site has none. A seller is offered here, so that the rule under test (the key never relaxes the check) is the one that answers.
+		with patch("pos_next.api.pos_profile.the_sellers_a_till_offers", return_value=["_PNXT seller"]):
+			with self.assertRaises(frappe.ValidationError) as ctx:
+				invoices.update_invoice(json.dumps(data))
 		self.assertIn("Sales Person", str(ctx.exception))
 
 	def test_malformed_request_ids_are_ignored_and_over_long_ones_rejected(self):
@@ -316,6 +319,42 @@ class CommitCalled(BaseException):
 	"""BaseException so a `except Exception` in the code under test cannot swallow it."""
 
 
+# //// Neoffice — upstream v3.0.0's coupon tests make a POS Coupon; our till counts ERPNext Coupon Code documents (5091779d, 2026-01-13): the coupon of these tests is one of those, made the way
+# //// the coupon screen makes it (promotions.create_coupon, by a sales manager), and counted by ERPNext's own `used`.
+def make_a_coupon(testcase, company, label):
+	import json as _json
+
+	from frappe.tests.roles import as_role
+	from frappe.utils import add_days, nowdate
+
+	from pos_next.api.promotions import create_coupon
+
+	with as_role("sales_manager"):
+		made = create_coupon(
+			_json.dumps(
+				{
+					"coupon_name": label,
+					"coupon_code": frappe.generate_hash(length=10).upper(),
+					"coupon_type": "Promotional",
+					"discount_type": "Percentage",
+					"discount_percentage": 5,
+					"apply_on": "Grand Total",
+					"company": company,
+					"valid_from": add_days(nowdate(), -1),
+				}
+			)
+		)
+
+	def remove():
+		rule = frappe.db.get_value("Coupon Code", made["name"], "pricing_rule")
+		frappe.delete_doc("Coupon Code", made["name"], force=True, ignore_permissions=True)
+		if rule:
+			frappe.delete_doc("Pricing Rule", rule, force=True, ignore_permissions=True)
+
+	testcase.addCleanup(remove)
+	return frappe.db.get_value("Coupon Code", made["name"], ["name", "coupon_code"], as_dict=True)
+
+
 class TestCouponUsageInSubmit(_SubmitPathBase):
 	"""A coupon sale must not commit mid-request or leave the retry key stuck."""
 
@@ -323,6 +362,9 @@ class TestCouponUsageInSubmit(_SubmitPathBase):
 
 	def setUp(self):
 		super().setUp()
+		# //// Neoffice — the coupon the sale uses is an ERPNext Coupon Code (see make_a_coupon); the POS Coupon below is the one `increment_coupon_usage` counts
+		coupon = make_a_coupon(self, self.profile.company, "_PNXT test coupon")
+		self.coupon_name, self.coupon_typed = coupon.name, coupon.coupon_code
 		if not frappe.db.exists("POS Coupon", {"coupon_code": self.COUPON}):
 			frappe.get_doc(
 				{
@@ -339,11 +381,13 @@ class TestCouponUsageInSubmit(_SubmitPathBase):
 			).insert(ignore_permissions=True)
 
 	def _used(self):
-		return frappe.db.get_value("POS Coupon", {"coupon_code": self.COUPON}, "used") or 0
+		# //// Neoffice — the Coupon Code's own counter (see make_a_coupon)
+		return frappe.db.get_value("Coupon Code", self.coupon_name, "used") or 0
 
 	def _coupon_invoice(self, request_id):
 		data = build_invoice(self.profile, self.items, 3)
-		data["coupon_code"] = self.COUPON
+		# //// Neoffice — the code the cashier types (see make_a_coupon)
+		data["coupon_code"] = self.coupon_typed
 		draft = invoices.update_invoice(json.dumps(data))
 		return draft, {"client_request_id": request_id}
 
@@ -367,11 +411,13 @@ class TestCouponUsageInSubmit(_SubmitPathBase):
 	def test_increment_is_atomic_and_commit_free(self):
 		from pos_next.pos_next.doctype.pos_coupon.pos_coupon import increment_coupon_usage
 
-		before = self._used()
+		# //// Neoffice — this one counts the POS Coupon of upstream (kept in the tree); the sale's coupon is a Coupon Code (see _used)
+		before = frappe.db.get_value("POS Coupon", {"coupon_code": self.COUPON}, "used") or 0
 		with patch.object(frappe.db, "commit", side_effect=CommitCalled("commit")):
 			increment_coupon_usage(self.COUPON)
 			increment_coupon_usage(self.COUPON.lower())
-		self.assertEqual(self._used(), before + 2)
+		# //// Neoffice — read from the POS Coupon, as above
+		self.assertEqual(frappe.db.get_value("POS Coupon", {"coupon_code": self.COUPON}, "used"), before + 2)
 
 
 class TestDiagnosticsLoggersReallyWrite(FrappeTestCase):

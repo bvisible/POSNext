@@ -149,17 +149,15 @@ class TestASaleMadeOfflineReplacesTheDraftOfItsAppointment(FrappeTestCase):
 			draft = invoices.update_invoice(json.dumps(_sale(self.fx, items=self.lines(), payments=[])))[
 				"name"
 			]
-			return invoices.submit_invoice(
-				invoice=json.dumps(
-					_sale(
-						self.fx,
-						name=draft,
-						items=self.lines(),
-						payments=[{"mode_of_payment": self.fx.mode, "amount": 143}],
-					)
-				),
-				data=json.dumps(data),
+			paid = _sale(
+				self.fx,
+				name=draft,
+				items=self.lines(),
+				payments=[{"mode_of_payment": self.fx.mode, "amount": 143}],
 			)
+			# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
+			invoices.update_invoice(json.dumps(paid))
+			return invoices.submit_invoice(invoice=json.dumps(paid), data=json.dumps(data))
 		finally:
 			frappe.set_user("Administrator")
 

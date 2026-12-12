@@ -120,7 +120,9 @@ def get_customers(
 				Customer.customer_type,
 				Customer.primary_address,
 				# //// Neoffice — same email-verification fields as `fields` above (upstream v3.0.0 adds them to its get_all call).
-				*[Customer.field(fieldname) for fieldname in EMAIL_VERIFICATION_FIELDS],
+				# //// A column is read by name (getattr), not by Table.field(): the query builder of Frappe 15 has no such method (the name falls to
+				# //// a pseudo column, which is not callable) — the search by words died on every call. Fine on Frappe 16 too.
+				*[getattr(Customer, fieldname) for fieldname in EMAIL_VERIFICATION_FIELDS],
 			)
 			# Re-apply the base filters (customer_group + disabled/modified).
 			if filters.get("customer_group"):

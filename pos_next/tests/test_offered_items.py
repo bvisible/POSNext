@@ -423,9 +423,13 @@ class OfferedTill:
 		sale = self.sale(lines, **changes)
 		saved = self.as_till(invoices.update_invoice, json.dumps(sale))
 		paid = {**sale, "name": saved["name"]}
-		if token:
-			paid["authorization_token"] = token
-		self.as_till(invoices.submit_invoice, invoice=json.dumps(paid), data="{}")
+		# //// Neoffice — since upstream v3.0.0 a payment reads nothing of the draft it names but its name: the authorization token travels in the data of the payment, as the till
+		# //// sends it (useInvoice.js: authorizationFieldsFor).
+		self.as_till(
+			invoices.submit_invoice,
+			invoice=json.dumps(paid),
+			data=json.dumps({"authorization_token": token} if token else {}),
+		)
 		return frappe.get_doc("Sales Invoice", saved["name"])
 
 	def two_paid_one_offered(self):

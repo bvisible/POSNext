@@ -168,6 +168,8 @@ class TestAGiftCardIsTaxedAtItsSaleAndSpentAsADiscount(TakeawayTill, FrappeTestC
 				if (pay_the_rest and due)
 				else [],
 			}
+			# //// Neoffice — since upstream v3.0.0 a payment pays the DRAFT it names and reads no payment from the payload: the till saves the payments in the draft (update_invoice) first, then submits.
+			invoices.update_invoice(json.dumps(paid))
 			done = invoices.submit_invoice(invoice=json.dumps(paid), data="{}")
 		finally:
 			frappe.set_user("Administrator")
