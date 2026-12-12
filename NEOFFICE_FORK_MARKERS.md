@@ -366,6 +366,46 @@ Files this pick adds or changes that cannot carry a comment:
 | `pos_next/api/partial_payments.py` | present | `get_mode_of_payment_account as get_bank_cash_account` | collecting an unpaid sale does not ask the cashier for a right on the Company and the Mode of Payment that erpnext v15.129.0 added to `get_bank_cash_account` (12.2026) |
 | `pos_next/restaurant/takeaway_tax.py` | present | `_get_item_tax_map as item_tax_map` | the VAT map of a returned, takeaway or loaded item does not ask the cashier for a right on the Item Tax Template that erpnext v15.129.0 added to `get_item_tax_map` (12.2026) |
 
+## Deviation from upstream `v3.0.0`, measured on 2026-12-12, and the condition to remove each part
+
+Measured with `git diff d05445f50685 origin/version-15`, leaving out the committed build (`pos_next/public/pos/**`), lock files and
+translations (`.po`, `.pot`, `.mo`):
+
+| | Files | Lines |
+|---|---|---|
+| Added by us, no upstream equivalent | 1 463 | +297 013 |
+| Upstream-owned files we changed | 234 | +27 851 / −4 520 (+27 617 / −4 286 without whitespace: no file differs by whitespace alone) |
+| Upstream files we removed (the BrainWise branding doctype, its monitor task, the footer) | 7 | −1 710 |
+
+The 234 changed files are mostly `POS/src` (109 files, +16 985 / −3 636), `pos_next/pos_next` (doctypes and reports, 48 files, +2 885 / −212),
+`pos_next/api` (29 files, +6 229 / −496) and `pos_next/tests` (11 files, +168 / −66). `git grep -c "//// Neoffice"` finds the reason of each hunk.
+
+**What the merge removed on our side because upstream carries it** (the targeted picks of 2026-12-11 are upstream's own code now):
+the 47 "taken from upstream develop" markers (`api/invoices.py` 45 → 6, `api/wallet.py` 5 → 0, `wallet_transaction.py` 2 → 0,
+`useInvoice.js` 1 → 0); 14 files that carried our pick are byte for byte upstream's (`ItemSelectionDialog.vue`, `perf.py`, `diagnostics.py`,
+`db_errors.py`, `submitTimeoutRecovery.js`, `submitRequestId.js`, `retryOnDeadlock.js`, `mutex.js`, `checkoutErrors.js`, four of their specs and
+`useInvoiceSubmitGate.spec.js`); the five endpoints upstream deleted (`get_invoice_for_return`, `search_invoices_for_return`, `get_draft_invoices`,
+`delete_invoice`, `cleanup_old_drafts`: no live caller left in this repository, nor in our other apps) and their tests. Net effect on the markers: 6 909 → 6 834; 169 fell in 27 files
+(the code under them is upstream's), 94 rose in 50 files (our flows put back on the v3 contract).
+
+**The parts we keep, and when each one goes** (defaults of 2026-12-12; the owner of the product may decide otherwise):
+
+| Part kept | Where | Condition to remove it |
+|---|---|---|
+| `save()` before `submit()` | `api/invoices.py` (contract line above) | the paid-sale check, the room-charge posting and the offers read the draft `update_invoice` already saved, with no second save |
+| A submitted invoice named again is answered with the sale (`duplicate_prevented`, #2296) | `api/invoices.py` | upstream answers a second submit with the sale instead of `DRAFT_NOT_OPEN` |
+| Stock check before ERPNext (box `posa_block_sale_beyond_available_qty`, on by default) and its test fixture | `api/invoices.py`, `tests/invoice_fixtures.py` | ERPNext's `NegativeStockError` at the submit is accepted alone (kept by default, 2026-12-12) |
+| 14 functions upstream removed (`standardize_pricing_rules`, `get_payment_account`, `_set_payment_accounts`, `_validate_*`, `_should_block`, `validate_cart_items`, the stock helpers: about 456 lines) | `api/invoices.py` | `guest_ordering.py`, `shop_scan/control.py`, the stock check and `test_pos_sales_team_resolution.py` no longer call them (`git grep` first) |
+| Customer e-mail verification is upstream's code, but unreachable at our till | `CustomerFormDialog.vue` has no panel for it | our customer window gets the panel, or the fleet gets a Magento Setting (upstream's code taken by default, 2026-12-12) |
+| New settings `print_multiple_sales_persons`, `enable_customer_email_verification` set aside | `till_settings/registry.py` (`NOT_LISTED`) | a screen of ours offers them |
+| #456 taken in part | `setup/custom_docperm.json`, `install.grant_cashier_permissions()` | upstream's cashier rows can be taken without widening what a portal account reads (the Sales Person rows, the `Customer` role on Territory) |
+| `isFixedRow` guard inside `dropOfferDiscountsFromLines` | `POS/src/…` | upstream's offer reset leaves a line a package pays, or an offered row, alone |
+| Refund beyond its return is refused (v3 turns the single refund row back into the payments, so ERPNext's check no longer sees it) | `overrides/sales_invoice.py`, `calculate_taxes_and_totals` | upstream's `submit_invoice` refuses a refund larger than its return by itself |
+| The payments of a history page come with the rows, as before the merge | `api/invoices.py`, `_rows_by_parent` (`ignore_permissions`; the lines still go only through `_readable_invoice_names`) | the roles of the till read Sales Invoice, so upstream's permission-checked read gives the same rows |
+| A whole cart keeps its own retry keys (`offline_id`, `client_request_id`) | `api/invoices.py` | upstream's whole-cart path (offline sync) carries its own retry key |
+| Tests of upstream adapted to our rules (history, expenses, credit-linked returns, the lock test of the performance suite, the paid-table test) | `pos_next/tests/…`, `pos_next/api/test_*.py` (each hunk marked) | the behaviour each one follows is removed |
+| A paid table whose line never went to the kitchen stays occupied until the line is served (12 h at most) | upstream's v3.0.0 behaviour, kept by default on 2026-12-12 (`update_invoice` saves every line as `Pending`, and the payment now reads the draft) | the kitchen status of a line the till never sent is kept empty by `update_invoice`: it changes what the kitchen and pass screens show, so it needs a restaurant journey first |
+
 ## Role names — the till manager is `POSNext Manager`, not upstream's `Nexus POS Manager` (09.11.2026)
 
 Product owner: « c'est quoi ce rôle Nexus ? […] je veux pas de rôle comme ça ». Upstream writes the name in dozens of permission rows (JSON, which cannot carry a marker), in role lists in Python and Vue, in its fixtures and in the translation catalogue. The fork's role is `POSNext Manager`, the twin of `POSNext Cashier` (shown « Responsable POSNext » beside « Caissier POSNext »).
