@@ -364,6 +364,7 @@
 						@click="installTheApp()"
 						class="w-full text-start px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
 					>
+						<!-- //// Neoffice — the icon of the "Install the app" entry: a grey download arrow, hidden from screen readers (the label says it) -->
 						<svg
 							class="w-5 h-5 text-gray-600"
 							fill="none"
@@ -371,6 +372,7 @@
 							viewBox="0 0 24 24"
 							aria-hidden="true"
 						>
+							<!-- //// Neoffice — the download arrow of the "Install the app" entry -->
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -378,6 +380,7 @@
 								d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"
 							/>
 						</svg>
+						<!-- //// Neoffice — the label of the entry that installs the app -->
 						<span>{{ __("Install the app") }}</span>
 					</button>
 				</template>
@@ -4280,10 +4283,12 @@ async function sendCancellationToKitchen() {
 		showError(__("Failed to send order to kitchen"));
 		return false;
 	} finally {
+		//// Neoffice — the send guard is released whatever the cancellation did; this block only shows in the diff because the cancellation sender above is ours
 		isSendingToKitchen = false;
 	}
 }
 
+//// Neoffice — the kitchen status of the order follows its items' own (set by SendToKitchenDialog) before the send
 async function handleItemsSentToKitchen() {
 	// Items already have their kds_status updated by the SendToKitchenDialog
 	// Derive order-level status from item statuses
@@ -4351,17 +4356,17 @@ async function handleSendToKitchen() {
 			invoiceData.name = cartStore.currentDraftId;
 		}
 
-		// Create/update server-side draft invoice via API
+		//// Neoffice — the send to the kitchen creates or updates the server draft through update_invoice (our restaurant flow, see handleSendToKitchen)
 		const result = await call("pos_next.api.invoices.update_invoice", {
 			data: JSON.stringify(invoiceData),
 		});
 
 		if (result?.name) {
-			// Store the server draft ID for future updates
+			//// Neoffice — the draft's name is kept for the next send
 			cartStore.$patch({ currentDraftId: result.name });
 		}
 
-		// Mark changes as sent
+		//// Neoffice — the lines just sent are marked as sent, so that the next send carries only the new ones
 		cartStore.markChangesSent();
 		cartStore.setKdsStatus("Pending");
 

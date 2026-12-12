@@ -1,3 +1,4 @@
+# //// Neoffice — added file (no upstream equivalent): upstream v3.0.0 deleted this test with its own stock check; we keep the check (see NEOFFICE_FORK_MARKERS.md), so we keep the test
 # Copyright (c) 2026, BrainWise and contributors
 # For license information, please see license.txt
 

@@ -152,6 +152,7 @@ class TestSubmitByName(_SlimBase):
 		draft = self._draft()
 		self._submit_name(draft, {"client_request_id": "pos_online_test-slim-a"})
 		before = self._snapshot(draft["name"])
+		# //// Neoffice — the books are counted too: answering a second time must not post a second GL entry
 		gl_before = frappe.db.count("GL Entry", {"voucher_no": draft["name"], "is_cancelled": 0})
 
 		# //// Neoffice — our till answers the sale again instead of refusing it (neoffice-maintenance#2296): a till that lost the answer is told what it would have
@@ -161,8 +162,10 @@ class TestSubmitByName(_SlimBase):
 		self.assertEqual(again["name"], draft["name"])
 		self.assertTrue(again["duplicate_prevented"])
 		self.assertEqual(self._snapshot(draft["name"]), before)
+		# //// Neoffice — same: no second GL entry
 		self.assertEqual(frappe.db.count("GL Entry", {"voucher_no": draft["name"], "is_cancelled": 0}), gl_before)
 		self.assertEqual(frappe.db.get_value("Sales Invoice", draft["name"], "docstatus"), 1)
+		# //// Neoffice — the second attempt is recorded as Synced: our till answered it, it did not refuse it
 		self.assertEqual(
 			frappe.db.get_value("Offline Invoice Sync", {"offline_id": "pos_online_test-slim-b"}, "status"),
 			"Synced",
@@ -307,6 +310,7 @@ class TestTheClientCannotOverwriteTheDraft(_SlimBase):
 			done, {"client_request_id": "pos_online_test-slim-other"}, grand_total=1, customer="X"
 		)
 
+		# //// Neoffice — the sale is answered, not refused (neoffice-maintenance#2296): the answer carries the sale's own name
 		self.assertEqual(answer["name"], done["name"])
 		self.assertEqual(self._snapshot(done["name"]), before)
 

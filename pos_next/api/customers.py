@@ -372,6 +372,7 @@ def create_customer(
 	elevated = False
 	try:
 		try:
+			# //// Neoffice — the cashier's own Contact for this customer, see above
 			elevated = _elevate_primary_contact(customer)
 			customer.insert()
 			if sync_external_customer:

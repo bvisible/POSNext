@@ -668,6 +668,7 @@ def get_coupons(company=None, include_disabled=False, coupon_type=None):
 	require_company(company)
 	kept_to = companies_kept_to()
 
+	# //// Neoffice — the list is read by the SQL below (Coupon Code joined to its Pricing Rule), not by upstream's filters dict
 	today = getdate(nowdate())
 
 	# //// Neoffice — POS Coupon → ERPNext Coupon Code; see this section's block header (5091779d).
@@ -713,6 +714,7 @@ def get_coupons(company=None, include_disabled=False, coupon_type=None):
 	if not reads_gift_cards():
 		from pos_next.api.gift_cards import is_gift_card
 
+		# //// Neoffice — the SQL above replaces the filters, the field list and the get_all that stood here
 		coupons = [coupon for coupon in coupons if not is_gift_card(coupon)]
 
 	# Enrich with status and customer name

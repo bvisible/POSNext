@@ -71,6 +71,7 @@ describe("posDrafts held coupons", () => {
 			line_level: true,
 		});
 		expect(saveDraft.mock.calls.map(([data]) => data.applied_coupon?.code ?? null)).toEqual([
+			//// Neoffice — the held coupon's code is saved with the draft (#4038)
 			"C50",
 			"L10",
 		]); //// Neoffice (#4038)

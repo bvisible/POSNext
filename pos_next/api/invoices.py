@@ -50,28 +50,6 @@ from erpnext.accounts.doctype.pricing_rule.utils import (
 # Helper Functions
 # ==========================================
 
-# ==========================================
-# Constants for field names (avoid typos and enable refactoring)
-# ==========================================
-FIELD_IS_RATE_MANUALLY_EDITED = "is_rate_manually_edited"
-FIELD_ORIGINAL_RATE = "original_rate"
-FIELD_PRICE_LIST_RATE = "price_list_rate"
-FIELD_RATE = "rate"
-FIELD_ITEM_CODE = "item_code"
-FIELD_DISCOUNT_PERCENTAGE = "discount_percentage"
-FIELD_ALLOW_USER_TO_EDIT_RATE = "allow_user_to_edit_rate"
-FIELD_MAX_DISCOUNT_ALLOWED = "max_discount_allowed"
-
-# Doctypes
-DOCTYPE_SALES_INVOICE = "Sales Invoice"
-DOCTYPE_POS_SETTINGS = "POS Settings"
-DOCTYPE_COMMENT = "Comment"
-
-
-# ==========================================
-# Helper Functions
-# ==========================================
-
 
 def calculate_price_list_rate(item_rate, discount_pct, current_price_list_rate):
 	"""
@@ -1756,6 +1734,7 @@ def _save_draft(data: dict):
 
 		# Disable automatic pricing rules (we handle discounts manually from POS)
 		invoice_doc.ignore_pricing_rule = 1
+		# //// Neoffice — the flag form too, so that ERPNext's own recalculation on save leaves the till's manual discounts alone (fea7cddc)
 		invoice_doc.flags.ignore_pricing_rule = True
 
 		# POS Settings are needed only to validate a manually edited rate: read once, on the first one
@@ -1975,6 +1954,7 @@ def _save_draft(data: dict):
 			# Validate coupon exists using ERPNext Coupon Code
 			from pos_next.api.offers import validate_coupon
 
+			# //// Neoffice — offers.validate_coupon (ERPNext Coupon Code, answers {valid, message}), not upstream's check_coupon_code on its own POS Coupon doctype (5091779d)
 			coupon_result = validate_coupon(
 				coupon_code, customer=invoice_doc.customer, company=invoice_doc.company
 			)
@@ -3004,6 +2984,7 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# A saved draft: the invoice is what the server saved. The client's copy of it, if it sent one, is
 		# not read: fields such as totals, payments, customer or docstatus are the draft's own.
 		invoice = {"doctype": doctype, "name": draft_name}
+		# //// Neoffice — a Sales Order draft has no pos_profile field: the payload's stands in (payload_profile); the takeaway fields only come with a whole cart
 		pos_profile, customer = draft.get("pos_profile") or payload_profile, draft.customer
 		takeaway = {}
 	else:
@@ -3333,6 +3314,7 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 				frappe.db.set_value(
 					"Restaurant Table", restaurant_table, "status", paid_orders.status_after_payment(restaurant_table, invoice_doc.name)
 				)
+			# //// Neoffice — the other tills' floor plans repaint at once, whatever status the table went to (restaurant mode)
 			frappe.publish_realtime("table_update")
 		# Handle wallet transaction reversal for returns
 		wallet_reversal_ok = False

@@ -2051,6 +2051,7 @@
 					{{ msg.text }}
 				</p>
 			</div>
+			<!-- //// Neoffice — on a phone the summary rows lay out in three columns; `sm:contents` leaves the wide screens as upstream draws them -->
 			<div class="max-sm:grid max-sm:grid-cols-3 max-sm:gap-x-2 max-sm:mb-1 sm:contents">
 			<!-- Summary Details -->
 			<!-- //// Neoffice — `contents`: the quantity and subtotal rows become cells on a phone -->

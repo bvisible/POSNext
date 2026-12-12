@@ -680,6 +680,7 @@
 							<div
 								class="mt-auto pt-1 flex items-center justify-between gap-1 min-h-target"
 							>
+								<!-- //// Neoffice — the `tile-price` class in a fixed grid (task 13), see the note above -->
 								<p
 									class="min-w-0 truncate leading-tight"
 									:class="fixedGrid ? 'tile-price' : ''"

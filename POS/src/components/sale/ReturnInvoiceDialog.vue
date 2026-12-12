@@ -1689,6 +1689,7 @@ const posSettingsStore = usePOSSettingsStore();
 const returnDiscount = computed(() =>
 	roundCurrency(
 		selectedItems.value.reduce(
+			//// Neoffice — the discount of the returned quantity, per unit (see the note above)
 			(sum, item) => sum + item.return_qty * (item.invoice_discount_per_unit || 0),
 			0
 		)

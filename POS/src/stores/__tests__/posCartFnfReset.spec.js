@@ -370,6 +370,7 @@ describe("F&F discount restoration after promotion applies and qty decreases (de
 		await cart.removeOffer("ORDER_OFFER", {});
 		await settle(cart, seen);
 		expect(cart.appliedOffers).toHaveLength(0);
+		//// Neoffice — the header discount is read through `effectiveHeaderDiscount` (the cart's own plus the rule's)
 		expect(cart.effectiveHeaderDiscount).toBe(0);
 		expect(server.requests.at(-1).method).toBe("fnf_only");
 		expect(isFnfLine(paidLine(cart))).toBe(true);

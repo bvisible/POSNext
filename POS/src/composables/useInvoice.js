@@ -1746,6 +1746,7 @@ export function useInvoice() {
 						retryOnDeadlock(
 							() =>
 								submitInvoiceResource.submit({
+									//// Neoffice — the payment's own fields (takeaway flag and number) ride with the draft's name: the draft step never carries them
 									invoice: { doctype: targetDoctype, name: draft.name, ...paymentFields },
 									data: submitData,
 								}),
@@ -1825,6 +1826,7 @@ export function useInvoice() {
 							error.httpStatus = resourceError.httpStatus;
 							error.messages = resourceError.messages;
 							error.exception = resourceError.exception;
+							//// Neoffice — the `console.log` of the attached messages that stood after this block is gone too (41a70bb7)
 							error.data = resourceError.data;
 						}
 
