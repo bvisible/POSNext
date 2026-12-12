@@ -9,6 +9,7 @@ Promotional Schemes and standalone Pricing Rules.
 """
 
 from dataclasses import asdict, dataclass
+# //// Neoffice — `Dict` and `List` stay imported: our `get_active_coupons` is annotated with them (upstream v3.0.0 dropped the import with its own annotations)
 from typing import Dict, List, Optional
 
 import frappe

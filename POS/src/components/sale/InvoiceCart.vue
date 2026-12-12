@@ -86,10 +86,6 @@
 		<!-- ////     (rounded-neo-*, shadow-neo-*) so the POS looks like the rest of -->
 		<!-- ////     Neoffice and follows the theme from one place (87f168fe, 2026-03-20 -->
 		<!-- ////     "align POS design with Neoffice theme and improve customer display"). -->
-		<!-- //// [F] format only: the fork runs Biome (no semicolons, double quotes, 80 -->
-		<!-- ////     columns) where upstream is Prettier-shaped. A hunk tagged [F] carries -->
-		<!-- ////     no behaviour: at the next upstream merge take their line and re-run -->
-		<!-- ////     `yarn lint` rather than resolving by hand (87f168fe, 3e25c3b6). -->
 		<!-- //// [R] restaurant / table service: upstream POSNext is a retail POS and knows -->
 		<!-- ////     nothing of tables. Neoffice sells the POS to restaurants, so the cart -->
 		<!-- ////     also drives a table, preparation stations and per-item KDS status, item -->
@@ -163,13 +159,29 @@
 								</div>
 								<!-- //// Neoffice — compact cart head, the name and its detail side by side (NeoResto lot 1, product owner, 05.11.2026) -->
 								<div class="min-w-0 flex-1" data-cart-customer-info>
-									<p
-										dir="auto"
-										class="text-xs font-semibold text-gray-900 truncate leading-tight"
-									>
-										<!-- //// Neoffice — customerLabel (see the script) -->
-										{{ customerLabel }}
-									</p>
+									<div class="flex items-center gap-1 min-w-0">
+										<p
+											dir="auto"
+											class="text-xs font-semibold text-gray-900 truncate leading-tight"
+										>
+											<!-- //// Neoffice — customerLabel (see the script) -->
+											{{ customerLabel }}
+										</p>
+										<!-- PN-130: Friends & Family customer badge -->
+										<span
+											v-if="fnfCustomerBadge"
+											:class="[
+												'inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold border flex-shrink-0',
+												fnfCustomerBadge.muted
+													? 'bg-gray-100 text-gray-500 border-gray-200'
+													: 'bg-pink-50 text-pink-700 border-pink-200',
+											]"
+											:title="fnfCustomerBadge.title"
+											data-testid="fnf-customer-badge"
+										>
+											{{ fnfCustomerBadge.text }}
+										</span>
+									</div>
 									<!-- //// Neoffice — [CU] e-mail shown next to the phone: it was already cached and -->
 									<!-- //// never displayed, and business customers are identified by mail (4a0dd461). -->
 									<p
@@ -596,7 +608,10 @@
 								}}</span>
 							</div>
 							<div class="flex-1 min-w-0 pointer-events-none">
-								<p dir="auto" class="text-[11px] font-semibold text-gray-900 truncate">
+								<p
+									dir="auto"
+									class="text-[11px] font-semibold text-gray-900 truncate"
+								>
 									{{ cust.customer_name }}
 								</p>
 								<!-- //// Neoffice — [CU] a search row shows phone, e-mail and a one-line address so -->
@@ -947,9 +962,14 @@
 						class="flex-1 flex items-center gap-1.5 px-2.5 py-2 min-w-0 text-start"
 						:aria-label="__('Coupon')"
 					>
-						<FeatherIcon name="tag" class="w-3.5 h-3.5 text-emerald-700 flex-shrink-0" />
+						<FeatherIcon
+							name="tag"
+							class="w-3.5 h-3.5 text-emerald-700 flex-shrink-0"
+						/>
 						<span class="text-xs font-bold text-emerald-800 truncate" dir="ltr">
-							{{ cartStore.appliedCoupon.code }} −{{ formatCurrency(cartStore.appliedCoupon.amount) }}
+							{{ cartStore.appliedCoupon.code }} −{{
+								formatCurrency(cartStore.appliedCoupon.amount)
+							}}
 						</span>
 					</button>
 					<button
@@ -1335,17 +1355,26 @@
 							>
 								<FeatherIcon name="gift" class="w-3 h-3" />{{ __("Free gift") }}
 							</span>
-							<div dir="auto" class="mt-0.5 text-sm font-semibold text-[#1d2433] leading-snug line-clamp-2">
+							<div
+								dir="auto"
+								class="mt-0.5 text-sm font-semibold text-[#1d2433] leading-snug line-clamp-2"
+							>
 								{{ item.item_name }}
 							</div>
 						</div>
 						<div class="flex-shrink-0 text-end tabular-nums">
-							<div class="text-sm font-bold text-[#0f7a4a]">{{ __("Free of charge") }}</div>
-							<div v-if="giftValue(item) > 0" class="text-xs text-gray-500 line-through">
+							<div class="text-sm font-bold text-[#0f7a4a]">
+								{{ __("Free of charge") }}
+							</div>
+							<div
+								v-if="giftValue(item) > 0"
+								class="text-xs text-gray-500 line-through"
+							>
 								<bdi>{{ formatCurrency(giftValue(item)) }}</bdi>
 							</div>
 							<div class="text-xs text-gray-600 inline-flex items-center gap-1">
-								<bdi>{{ formatQuantity(item.quantity) }}</bdi><span aria-hidden="true">×</span>
+								<bdi>{{ formatQuantity(item.quantity) }}</bdi
+								><span aria-hidden="true">×</span>
 							</div>
 						</div>
 					</div>
@@ -1482,7 +1511,9 @@
 							<div class="flex-1 min-w-0 cart-line-main">
 								<!-- Name and line total; the total wraps under the name below 1100px -->
 								<!-- //// Neoffice — except on a phone (under 640px), where the cart is the whole screen: the total stays at the right of the name, on one row (kitchen test, 01.11). -->
-								<div class="flex flex-row sm:flex-col min-[1100px]:flex-row min-[1100px]:items-start gap-x-2 cart-line-head">
+								<div
+									class="flex flex-row sm:flex-col min-[1100px]:flex-row min-[1100px]:items-start gap-x-2 cart-line-head"
+								>
 									<!-- //// Neoffice — a delivered line is struck through where the cart is drawn by course (isStruck), its name and its total: what is done is crossed out, as on the kitchen's ticket -->
 									<h4
 											dir="auto"
@@ -1498,8 +1529,15 @@
 										<div class="text-base font-bold text-[#1d2433] dark:text-gray-100" :class="isStruck(item) ? 'line-through' : ''">
 											{{ formatCurrency(getLineAmount(item)) }}
 										</div>
-										<div v-if="lineSaving(item) > 0" class="text-xs text-gray-500 line-through">
-											{{ formatCurrency(getLineAmount(item) + lineSaving(item)) }}
+										<div
+											v-if="lineSaving(item) > 0"
+											class="text-xs text-gray-500 line-through"
+										>
+											{{
+												formatCurrency(
+													getLineAmount(item) + lineSaving(item)
+												)
+											}}
 										</div>
 									</div>
 								</div>
@@ -1520,12 +1558,53 @@
 										<bdi>{{ formatQuantity(item.quantity) }}</bdi>
 										<span aria-hidden="true">×</span>
 										<s v-if="getLineStrikePrice(item)" class="text-gray-500"
-											><bdi>{{ formatCurrency(getLineStrikePrice(item)) }}</bdi></s
+											><bdi>{{
+												formatCurrency(getLineStrikePrice(item))
+											}}</bdi></s
 										>
-										<bdi :class="getLineStrikePrice(item) ? 'font-semibold text-[#0f7a4a]' : ''">{{
-											formatCurrency(getLineNetRate(item))
-										}}</bdi>
+										<bdi
+											:class="
+												getLineStrikePrice(item)
+													? 'font-semibold text-[#0f7a4a]'
+													: ''
+											"
+											>{{ formatCurrency(getLineNetRate(item)) }}</bdi
+										>
 									</span>
+									<!-- Discount Badge (hide when same-item free gift is bundled on this line) -->
+									<div
+										v-if="
+											!isGwpItem(item) &&
+											!hasBundledSameItemFree(item) &&
+											item.discount_amount &&
+											item.discount_amount > 0
+										"
+										:class="[
+											'inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold border flex-shrink-0',
+											getLineSourceBadgeClass(item),
+										]"
+										:title="getLineSourceTitle(item)"
+									>
+										<svg
+											class="w-2.5 h-2.5 me-0.5"
+											fill="currentColor"
+											viewBox="0 0 20 20"
+										>
+											<path
+												fill-rule="evenodd"
+												d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z"
+												clip-rule="evenodd"
+											/>
+										</svg>
+										<span v-if="getLineSourceShort(item)" class="me-0.5">{{
+											getLineSourceShort(item)
+										}}</span>
+										{{
+											__("{0}%", [
+												Number(getItemDiscountPercent(item)).toFixed(0),
+											])
+										}}
+									</div>
 									<span
 										v-if="item._bundledFreeQty > 0"
 										class="font-semibold text-emerald-700"
@@ -1541,7 +1620,10 @@
 									<span v-if="item.batch_no" :class="batchExpiryClass(item)">
 										{{ __("Batch {0}", [item.batch_no]) }}
 										<template v-if="batchExpiry(item)">
-											· {{ __("expires {0}", [formatDate(batchExpiry(item))]) }}
+											·
+											{{
+												__("expires {0}", [formatDate(batchExpiry(item))])
+											}}
 										</template>
 									</span>
 									<span
@@ -1673,7 +1755,10 @@
 										<span
 											class="flex items-center h-10 px-2 rounded-md bg-blue-50 border border-blue-200 text-sm font-bold text-blue-700 tabular-nums"
 										>
-											<FeatherIcon name="hash" class="w-3.5 h-3.5 me-0.5" />{{ item.quantity }}
+											<FeatherIcon
+												name="hash"
+												class="w-3.5 h-3.5 me-0.5"
+											/>{{ item.quantity }}
 										</span>
 										<button
 											type="button"
@@ -1764,23 +1849,33 @@
 													: __('Click to change unit')
 											"
 										>
-											{{ item.uom || item.stock_uom || __("Nos", null, "UOM") }}
+											{{
+												item.uom ||
+												item.stock_uom ||
+												__("Nos", null, "UOM")
+											}}
 											<FeatherIcon
 												name="chevron-down"
 												:class="[
 													'w-3.5 h-3.5 transition-transform',
-													openUomDropdown === `${item.item_code}-${item.uom}`
+													openUomDropdown ===
+													`${item.item_code}-${item.uom}`
 														? 'rotate-180'
 														: '',
 												]"
 											/>
 										</button>
 										<div
-											v-if="openUomDropdown === `${item.item_code}-${item.uom}`"
+											v-if="
+												openUomDropdown === `${item.item_code}-${item.uom}`
+											"
 											class="absolute top-full start-0 mt-0.5 bg-white border border-gray-200 rounded-md shadow-xl z-50 min-w-full overflow-hidden"
 										>
 											<button
-												v-for="uom in [item.stock_uom, ...item.item_uoms.map((u) => u.uom)]"
+												v-for="uom in [
+													item.stock_uom,
+													...item.item_uoms.map((u) => u.uom),
+												]"
 												:key="uom"
 												type="button"
 												@click="selectUom(item, uom)"
@@ -1871,7 +1966,11 @@
 											<span class="truncate">{{ savingTitle(item) }}</span>
 										</span>
 										<span class="font-bold tabular-nums flex-shrink-0">
-											{{ __("You save {0}", [formatCurrency(lineSaving(item))]) }}
+											{{
+												__("You save {0}", [
+													formatCurrency(lineSaving(item)),
+												])
+											}}
 										</span>
 									</div>
 									<div
@@ -1883,6 +1982,45 @@
 										{{ savingSource(item) }}
 									</div>
 								</div>
+
+								<!-- PN-130: price breakdown (original − discount = final, labelled by source) -->
+								<div
+									v-if="getLineBreakdownView(item)"
+									class="mt-0.5 flex items-center justify-between gap-1 text-[10px] leading-tight"
+									data-testid="line-price-breakdown"
+								>
+									<span
+										:class="[
+											'font-semibold truncate',
+											getLineSourceTextClass(item),
+										]"
+										>{{ getLineBreakdownView(item).label }}</span
+									>
+									<span class="text-gray-500 whitespace-nowrap" dir="ltr">
+										<span class="line-through">{{
+											formatCurrency(getLineBreakdownView(item).original)
+										}}</span>
+										<span class="mx-0.5">−</span>
+										<span :class="getLineSourceTextClass(item)">{{
+											formatCurrency(getLineBreakdownView(item).discount)
+										}}</span>
+										<span class="mx-0.5">=</span>
+										<strong class="text-gray-800">{{
+											formatCurrency(getLineBreakdownView(item).final)
+										}}</strong>
+									</span>
+								</div>
+								<!-- PN-130: why F&F did / did not apply on this line -->
+								<p
+									v-if="getFnfLineNoteView(item)"
+									:class="[
+										'mt-0.5 text-[10px] leading-snug',
+										fnfToneClass(getFnfLineNoteView(item).tone),
+									]"
+									data-testid="fnf-line-note"
+								>
+									{{ getFnfLineNoteView(item).text }}
+								</p>
 							</div>
 						</div>
 					</div>
@@ -1897,6 +2035,22 @@
 		<!-- //// the subtotal and the tax were three rows of a 600px-high screen; as three cells of one row (the discount, when there is one, keeps a row of its own) they leave -->
 		<!-- //// the lines room to show. The two `contents` wrappers are invisible from 640px up: nothing changes on a desktop. -->
 		<div class="p-1.5 sm:p-2 bg-white border-t border-gray-200 max-sm:shadow-[0_-6px_10px_-8px_rgba(0,0,0,0.18)]">
+			<!-- PN-130: Friends & Family cashier messages (applied / cap / exclusions / comparison) -->
+			<div
+				v-if="fnfCartMessages.length > 0"
+				class="mb-1.5 rounded-md border border-pink-200 bg-pink-50 px-2 py-1 flex flex-col gap-0.5"
+				role="status"
+				aria-live="polite"
+				data-testid="fnf-cart-messages"
+			>
+				<p
+					v-for="msg in fnfCartMessages"
+					:key="msg.key"
+					:class="['text-[10px] sm:text-[11px] leading-snug', fnfToneClass(msg.tone)]"
+				>
+					{{ msg.text }}
+				</p>
+			</div>
 			<div class="max-sm:grid max-sm:grid-cols-3 max-sm:gap-x-2 max-sm:mb-1 sm:contents">
 			<!-- Summary Details -->
 			<!-- //// Neoffice — `contents`: the quantity and subtotal rows become cells on a phone -->
@@ -1926,18 +2080,27 @@
 					class="flex items-center justify-between gap-2 mb-0.5 bg-emerald-50 rounded px-1.5 py-1 -mx-0.5 max-sm:col-span-3 max-sm:order-last"
 				>
 					<div class="flex items-center gap-1.5 min-w-0">
-						<FeatherIcon name="tag" class="w-3.5 h-3.5 text-emerald-700 flex-shrink-0" />
-						<span class="text-xs font-bold text-emerald-800">{{ __("Customer saves") }}</span>
+						<FeatherIcon
+							name="tag"
+							class="w-3.5 h-3.5 text-emerald-700 flex-shrink-0"
+						/>
+						<span class="text-xs font-bold text-emerald-800">{{
+							__("Customer saves")
+						}}</span>
 						<span
 							v-if="cartStore.appliedCoupon"
 							class="inline-flex items-center rounded-full border border-emerald-300 bg-white ps-2 text-[11px] font-bold text-emerald-800 min-w-0"
 						>
-							<span class="truncate" dir="ltr">{{ cartStore.appliedCoupon.code }}</span>
+							<span class="truncate" dir="ltr">{{
+								cartStore.appliedCoupon.code
+							}}</span>
 							<button
 								type="button"
 								@click="cartStore.removeDiscountFromCart()"
 								class="w-7 h-6 flex items-center justify-center hover:text-red-700"
-								:aria-label="__('Remove coupon {0}', [cartStore.appliedCoupon.code])"
+								:aria-label="
+									__('Remove coupon {0}', [cartStore.appliedCoupon.code])
+								"
 							>
 								<FeatherIcon name="x" class="w-3 h-3" />
 							</button>
@@ -1946,6 +2109,18 @@
 					<span class="text-sm font-extrabold text-emerald-700 tabular-nums" dir="ltr">
 						−{{ formatCurrency(displayDiscountAmount) }}
 					</span>
+				</div>
+				<!-- PN-130: discount split by source (F&F vs promotion vs coupon…) -->
+				<div
+					v-for="row in discountBreakdownRows"
+					:key="row.key"
+					class="flex items-center justify-between text-[10px] px-1.5 -mx-0.5 mb-0.5"
+					data-testid="discount-breakdown-row"
+				>
+					<span :class="['font-medium', row.textClass]">{{ row.label }}</span>
+					<span class="font-semibold text-gray-700 text-center min-w-[60px]"
+						>-{{ formatCurrency(row.amount) }}</span
+					>
 				</div>
 
 				<!-- //// Neoffice — the tax is the third cell of that row on a phone -->
@@ -2415,7 +2590,7 @@
 import { promoApi } from "@/utils/promoApi";
 //// Neoffice — [R] the cart reads the restaurant store (table, takeaway, stations)
 //// and [IMG] the colour helper for Items with no photo, neither of which exists
-//// upstream (8aa35c29, 983130d3). [F] the currency import was wrapped by Biome.
+//// upstream (8aa35c29, 983130d3).
 import { usePOSCartStore } from "@/stores/posCart";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 import { usePOSOffersStore } from "@/stores/posOffers";
@@ -2466,6 +2641,18 @@ import {
 	nextRelease,
 	orderEverythingLabel,
 } from "@/utils/serviceFamilies";
+import { useLocale } from "@/composables/useLocale";
+import {
+	buildFnfCartMessages,
+	discountTotalsBySource,
+	fnfLineNote,
+	LINE_SOURCE,
+	lineBreakdown,
+	lineDiscountSource,
+	lineSourceLabel,
+	lineSourceShortLabel,
+	pickLocalizedMessage,
+} from "@/utils/friendsAndFamily";
 import {
 	getDisplayQuantity as getDisplayQuantityForLine,
 	resolvePaidQuantityFromDisplay as resolvePaidQtyForLine,
@@ -2482,8 +2669,7 @@ import { courseGroupLabel, groupCartByCourse, isDeliveredLine, toggleKey } from 
  * ============================================================================
  */
 //// Neoffice — [R] restaurant store added next to the retail ones: it holds the open
-//// table, takeaway state and the station map used by the badges (8aa35c29). [F]
-//// the surrounding lines only lost their semicolons (87f168fe).
+//// table, takeaway state and the station map used by the badges (8aa35c29).
 const cartStore = usePOSCartStore(); // Pinia store for cart state management
 const settingsStore = usePOSSettingsStore(); // Pinia store for POS settings
 const offersStore = usePOSOffersStore(); // Pinia store for offers/promotions
@@ -2659,17 +2845,14 @@ const emit = defineEmits([
 	"close-shift", // () - Close current shift
 	"show-shift-history", // () - Open shift history dialog
 	// "create-sales-order", // () - Create Sales Order // Removed as per instruction
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 ]);
 
 // Cart sort composable (must be after defineProps)
 const {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	cartSortBy,
 	cartSortOrder,
 	showCartSortDropdown,
 	sortedItems,
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	CART_SORT_OPTIONS,
 	CART_SORT_ICONS,
 	toggleCartSortDropdown,
@@ -2678,7 +2861,7 @@ const {
 	getCartSortIconState,
 } = useCartSort(
 	() => props.items,
-	computed(() => settingsStore.cartLifo),
+	computed(() => settingsStore.cartLifo)
 );
 
 /**
@@ -2738,13 +2921,11 @@ watch(
  * ============================================================================
  */
 // Customer search state
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const customerSearch = ref(""); // Current search query
 const customerSearchContainer = ref(null); // Ref to search container for click-outside detection
 const customerSearchFocused = ref(false); // Track if search input is focused
 const customerSearchInputRef = ref(null); // Ref to the native search input element
 // Use Pinia store for allCustomers (shared with CustomerDialog, synced on customer creation)
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const allCustomers = computed(() => customerSearchStore.allCustomers);
 const customersLoaded = computed(() => customerSearchStore.allCustomers.length > 0);
 const selectedIndex = ref(-1); // Keyboard navigation index for search results
@@ -2753,7 +2934,6 @@ const previousCustomer = ref(null); // Store previous customer for restore on bl
 const changingCustomer = ref(false); // Search shown over the selected customer
 
 // Edit item dialog state
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const showEditDialog = ref(false); // Controls edit dialog visibility
 const selectedItem = ref(null); // Item being edited
 //// Neoffice — the cart row behind the copy being edited: the update must reach THAT line, not the first line of the same item and
@@ -2761,11 +2941,9 @@ const selectedItem = ref(null); // Item being edited
 let editedRow = null;
 
 // UOM dropdown state - tracks which item's UOM dropdown is open (by item_code)
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const openUomDropdown = ref(null);
 
 // Cart sort dropdown container (template ref for outside-click detection)
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const cartSortContainer = ref(null);
 
 /**
@@ -2785,14 +2963,12 @@ const cartSortContainer = ref(null);
  */
 // Load customers via the shared Pinia store (if not already loaded)
 if (props.posProfile) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	customerSearchStore.loadAllCustomers(props.posProfile);
 }
 
 // Load offers on component init (uses shared store method to prevent duplicate fetches)
 // ensureOffersFetched handles both online/offline cases and caching
 if (props.posProfile) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	offersStore.ensureOffersFetched(props.posProfile);
 }
 
@@ -2817,10 +2993,8 @@ const giftCardsResource = createResource({
 	},
 	auto: false,
 	onSuccess(data) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		availableGiftCards.value = data?.message || data || [];
 	},
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 });
 
 const customerLpInfo = ref({
@@ -2869,7 +3043,6 @@ watch(
 		if (customerName && props.company && !isOffline()) {
 			giftCardsResource.reload();
 		} else {
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			availableGiftCards.value = [];
 		}
 
@@ -2910,7 +3083,6 @@ watch(
  * Used for the badge on the "Offers" button.
  * @returns {Number} Count of applied offers
  */
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const appliedOfferCount = computed(() => (props.appliedOffers || []).length);
 
 /**
@@ -2918,13 +3090,10 @@ const appliedOfferCount = computed(() => (props.appliedOffers || []).length);
  * Rebuilt when allCustomers changes.
  */
 const customerMap = computed(() => {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const map = new Map();
 	for (const cust of allCustomers.value) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		map.set(cust.name, cust);
 	}
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	return map;
 });
 
@@ -2938,7 +3107,6 @@ const customerMap = computed(() => {
  * @returns {Array} Filtered customer objects matching search query
  */
 const customerResults = computed(() => {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const searchValue = customerSearch.value.trim().toLowerCase();
 
 	// When focused with no/short search term, show frequent customers (top 5)
@@ -2955,10 +3123,8 @@ const customerResults = computed(() => {
 			// 	return frequentCustomers;
 			// }
 			// If no frequent customers, show first 5 from the list
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			return allCustomers.value.slice(0, 10);
 		}
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		return [];
 	}
 
@@ -2985,7 +3151,6 @@ const customerResults = computed(() => {
 
 				return tokens.every((tok) => haystack.includes(tok));
 			})
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			.slice(0, 20)
 	);
 });
@@ -2995,7 +3160,6 @@ const customerResults = computed(() => {
  * Ensures the selection doesn't point to a non-existent result.
  */
 watch(customerResults, () => {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	selectedIndex.value = -1;
 });
 
@@ -3006,10 +3170,8 @@ watch(customerResults, () => {
  */
 const totalQuantity = computed(() => {
 	return props.items.reduce((sum, item) => {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		const qty = item.quantity || 0;
 		// For dedicated free item rows, quantity IS the free qty — don't double-count
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		const freeQty = item.is_free_item ? 0 : item.free_qty || 0;
 		return sum + qty + freeQty;
 	}, 0);
@@ -3032,11 +3194,9 @@ const displaySubtotal = computed(() => {
 	if (cartStore.taxInclusive) {
 		// Tax inclusive: subtotal from store is gross (includes tax)
 		// Display the net amount (before tax) for clarity
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		return props.subtotal - props.taxAmount;
 	}
 	// Tax exclusive: subtotal is already net (before tax)
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	return props.subtotal;
 });
 
@@ -3191,23 +3351,19 @@ function kdsStatusBadgeClass(status) {
  * @param {Event} event - Input event from search field
  */
 function handleSearchInput(event) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	customerSearch.value = event.target.value;
 }
 
 // Track if customer history has been loaded this session
-//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 const customerHistoryLoaded = ref(false);
 
 /**
  * Handle search input focus - shows frequent customers dropdown.
  */
 function handleSearchFocus() {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	customerSearchFocused.value = true;
 	// Load customer history only once per session for faster subsequent focuses
 	if (!customerHistoryLoaded.value) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		customerSearchStore.loadCustomerHistory();
 		customerHistoryLoaded.value = true;
 	}
@@ -3220,7 +3376,6 @@ function handleSearchFocus() {
 function handleSearchBlur() {
 	// Reduced delay - mousedown.prevent handles most cases, this is just for keyboard nav
 	setTimeout(() => {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		customerSearchFocused.value = false;
 		// Nothing typed: keep the selected customer
 		if (!customerSearch.value.trim()) changingCustomer.value = false;
@@ -3249,29 +3404,23 @@ function isPhoneName(name) {
  * @param {KeyboardEvent} event - Keyboard event from search input
  */
 function handleKeydown(event) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	if (customerResults.value.length === 0) return;
 
 	if (event.key === "ArrowDown") {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		event.preventDefault();
 		selectedIndex.value = Math.min(selectedIndex.value + 1, customerResults.value.length - 1);
 	} else if (event.key === "ArrowUp") {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		event.preventDefault();
 		selectedIndex.value = Math.max(selectedIndex.value - 1, -1);
 	} else if (event.key === "Enter") {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		event.preventDefault();
 		if (selectedIndex.value >= 0 && selectedIndex.value < customerResults.value.length) {
 			selectCustomer(customerResults.value[selectedIndex.value]);
 		} else if (customerResults.value.length === 1) {
 			// Auto-select if only one result
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			selectCustomer(customerResults.value[0]);
 		}
 	} else if (event.key === "Escape") {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		customerSearch.value = "";
 		changingCustomer.value = false;
 	}
@@ -3285,7 +3434,6 @@ function handleKeydown(event) {
  */
 function selectCustomer(cust) {
 	// Track selection for frequent customers feature
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	customerSearchStore.trackCustomerSelection(cust.name);
 	emit("select-customer", cust);
 	customerSearch.value = "";
@@ -3314,7 +3462,6 @@ async function clearCustomer() {
 	await nextTick();
 	const searchInput = document.getElementById("cart-customer-search");
 	if (searchInput) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		searchInput.focus();
 	}
 }
@@ -3324,14 +3471,11 @@ async function clearCustomer() {
  * Pre-fills the new customer name with the search query.
  */
 function createNewCustomer() {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const searchValue = customerSearch.value;
 	// Close dropdown immediately
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	customerSearch.value = "";
 	customerSearchFocused.value = false;
 	// Emit event to open customer creation dialog
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	emit("create-customer", searchValue);
 }
 
@@ -3347,13 +3491,11 @@ function createNewCustomer() {
  * @returns {String} 2-letter initials (uppercase)
  */
 function getInitials(name) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	if (!name || !name.trim()) return "?";
 	const parts = name.trim().split(/\s+/).filter(Boolean);
 	if (parts.length === 0) return "?";
 	const first = Array.from(parts[0])[0] || "?";
 	if (parts.length >= 2) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		const second = Array.from(parts[1])[0] || "?";
 		return (first + second).toUpperCase();
 	}
@@ -3430,13 +3572,29 @@ function batchExpiry(item) {
 /** Amber when the batch expires within 30 days */
 function batchExpiryClass(item) {
 	const expiry = batchExpiry(item);
-	return expiry && new Date(expiry) - Date.now() < 30 * 86400000 ? "text-amber-700 font-semibold" : "";
+	return expiry && new Date(expiry) - Date.now() < 30 * 86400000
+		? "text-amber-700 font-semibold"
+		: "";
 }
 
 /** "20% off (Fairy 3 pcs)": the discount and the offer or coupon that gave it */
 // Money the customer keeps on this line, from an offer, a gift or a coupon
 function lineSaving(item) {
 	return Number.parseFloat(item?.discount_amount) || 0;
+}
+
+function isGwpItem(item) {
+	return item?.discount_source === "gwp" || Number.parseFloat(item?.gwp_free_qty) > 0;
+}
+
+function hasBundledSameItemFree(item) {
+	if (item?.is_free_item || item?._isStandaloneFreeRow) {
+		return false;
+	}
+	const bundled = Number.parseFloat(item?._bundledFreeQty) || 0;
+	if (bundled > 0) return true;
+	if ((Number.parseFloat(item?.free_qty) || 0) > 0) return true;
+	return item?.discount_source === "free_item";
 }
 
 function isGiftSaving(item) {
@@ -3534,9 +3692,147 @@ function getItemDiscountPercent(item) {
  * @returns {String} Formatted currency string (e.g., "$1,234.56")
  */
 function formatCurrency(amount) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	return formatCurrencyUtil(Number.parseFloat(amount || 0), props.currency);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Friends & Family (PN-130): badge, line breakdown, cashier messages
+// ─────────────────────────────────────────────────────────────────────────────
+const { locale } = useLocale();
+
+const fnfCustomerBadge = computed(() => {
+	const eligibility = cartStore.fnfEligibility;
+	if (!eligibility?.eligible) return null;
+	const pct = Number(eligibility.discountPercentage || 0);
+	const override = cartStore.fnfCouponOverride;
+	return {
+		text: __("F&F {0}%", [String(Number(pct.toFixed(2)))]),
+		muted: Boolean(override),
+		title: override
+			? __("Coupon {0} applied instead of Friends & Family", [override.code || ""])
+			: pickLocalizedMessage(eligibility.customerMessage, locale.value) ||
+			  __("Friends & Family customer"),
+	};
+});
+
+const fnfCartMessages = computed(() =>
+	buildFnfCartMessages({
+		result: cartStore.fnfResult,
+		eligibility: cartStore.fnfEligibility,
+		couponOverride: cartStore.fnfCouponOverride,
+		locale: locale.value,
+		formatAmount: formatCurrency,
+		hasItems: props.items.length > 0,
+	})
+);
+
+const SOURCE_STYLES = {
+	[LINE_SOURCE.FRIENDS_AND_FAMILY]: {
+		badge: "bg-pink-50 text-pink-700 border-pink-200",
+		text: "text-pink-700",
+	},
+	[LINE_SOURCE.COUPON]: {
+		badge: "bg-purple-50 text-purple-700 border-purple-200",
+		text: "text-purple-700",
+	},
+	[LINE_SOURCE.PROMOTION]: {
+		badge: "bg-gradient-to-r from-red-50 to-orange-50 text-red-700 border-red-200",
+		text: "text-red-600",
+	},
+	[LINE_SOURCE.MANUAL]: {
+		badge: "bg-gradient-to-r from-red-50 to-orange-50 text-red-700 border-red-200",
+		text: "text-gray-600",
+	},
+};
+
+function sourceStyle(item) {
+	return SOURCE_STYLES[lineDiscountSource(item)] || SOURCE_STYLES[LINE_SOURCE.MANUAL];
+}
+
+function getLineSourceBadgeClass(item) {
+	return sourceStyle(item).badge;
+}
+
+function getLineSourceTextClass(item) {
+	return sourceStyle(item).text;
+}
+
+function getLineSourceShort(item) {
+	return lineSourceShortLabel(lineDiscountSource(item));
+}
+
+function getLineSourceTitle(item) {
+	return lineSourceLabel(lineDiscountSource(item));
+}
+
+/** Breakdown for discounted paid lines (free / gift lines keep their own badge). */
+function getLineBreakdownView(item) {
+	if (!item || item.is_free_item || item._isStandaloneFreeRow) return null;
+	if (isGwpItem(item) || hasBundledSameItemFree(item)) return null;
+	const view = lineBreakdown(item);
+	if (
+		view.discount <= 0 ||
+		view.source === LINE_SOURCE.FREE ||
+		view.source === LINE_SOURCE.NONE
+	) {
+		return null;
+	}
+	return { ...view, label: lineSourceLabel(view.source) };
+}
+
+/** F&F reason note, only while the customer is in the program. */
+function getFnfLineNoteView(item) {
+	if (!item || item.is_free_item) return null;
+	if (!cartStore.fnfEligibility?.eligible && !cartStore.fnfResult) return null;
+	if (cartStore.fnfCouponOverride) return null;
+	return fnfLineNote(item, { locale: locale.value });
+}
+
+function fnfToneClass(tone) {
+	switch (tone) {
+		case "success":
+			return "text-pink-800 font-semibold";
+		case "warning":
+			return "text-amber-700 font-medium";
+		case "info":
+			return "text-blue-700";
+		default:
+			return "text-gray-500";
+	}
+}
+
+const discountBreakdownRows = computed(() => {
+	const totals = discountTotalsBySource(props.items);
+	const rows = [];
+	const push = (key, label, amount, textClass) => {
+		if (amount > 0.004) rows.push({ key, label, amount, textClass });
+	};
+	push(
+		LINE_SOURCE.FRIENDS_AND_FAMILY,
+		__("Friends & Family discount"),
+		totals[LINE_SOURCE.FRIENDS_AND_FAMILY],
+		"text-pink-700"
+	);
+	push(
+		LINE_SOURCE.PROMOTION,
+		__("Promotion discount"),
+		totals[LINE_SOURCE.PROMOTION],
+		"text-red-600"
+	);
+	push(LINE_SOURCE.COUPON, __("Coupon discount"), totals[LINE_SOURCE.COUPON], "text-purple-700");
+	push(LINE_SOURCE.MANUAL, __("Manual discount"), totals[LINE_SOURCE.MANUAL], "text-gray-600");
+	const header = Number.parseFloat(cartStore.additionalDiscount) || 0;
+	const coupon = cartStore.appliedCoupon;
+	push(
+		"header",
+		coupon ? __("Coupon {0}", [coupon.code || coupon.name || ""]) : __("Invoice discount"),
+		header,
+		coupon ? "text-purple-700" : "text-gray-600"
+	);
+	// A single unlabelled manual discount needs no breakdown.
+	if (rows.length === 1 && rows[0].key === LINE_SOURCE.MANUAL) return [];
+	return rows;
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Quantity Control Functions
@@ -3553,34 +3849,28 @@ function formatCurrency(amount) {
 function getSmartStep(quantity) {
 	// Check if it's a whole number
 	if (quantity === Math.floor(quantity)) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		return 1;
 	}
 
 	// Round to 4 decimal places to avoid floating point errors
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const rounded = Math.round(quantity * 10000) / 10000;
 
 	// Check if it's a multiple of 0.5
 	if (Math.abs(rounded % 0.5) < 0.0001) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		return 0.5;
 	}
 
 	// Check if it's a multiple of 0.25
 	if (Math.abs(rounded % 0.25) < 0.0001) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		return 0.25;
 	}
 
 	// Check if it's a multiple of 0.1
 	if (Math.abs(rounded % 0.1) < 0.0001) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		return 0.1;
 	}
 
 	// For other decimals, use 0.01 for fine control
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	return 0.01;
 }
 
@@ -3631,7 +3921,6 @@ function decrementQuantity(item) {
 
 	if (newPaidQty <= 0) {
 		// If quantity would be 0 or negative, remove the item
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		//// Neoffice — by row, see setQuantityOf / removeRowOf (NeoResto lot 1, task 22, fix round 1).
 		removeRowOf(item);
 	} else {
@@ -3767,7 +4056,6 @@ function handleQuantityBlur(item, event = null) {
 	// When user leaves the input field, round and validate
 	if (!item.quantity || item.quantity <= 0) {
 		// If quantity is 0 or invalid, remove the item
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		//// Neoffice — by row, see setQuantityOf / removeRowOf (NeoResto lot 1, task 22, fix round 1).
 		removeRowOf(item);
 	} else {
@@ -3789,7 +4077,6 @@ function handleQuantityBlur(item, event = null) {
  * Uses unique key combining item_code + uom to handle same item with different UOMs.
  */
 function toggleUomDropdown(itemCode, uom) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const key = `${itemCode}-${uom}`;
 	openUomDropdown.value = openUomDropdown.value === key ? null : key;
 }
@@ -3805,12 +4092,10 @@ async function selectUom(item, newUom) {
 		return;
 	}
 	if (item.uom === newUom) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		openUomDropdown.value = null;
 		return;
 	}
 
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const currentUom = item.uom || item.stock_uom;
 	//// Neoffice — by row (NeoResto lot 1, task 22, fix round 1): the dish can sit twice in a table's cart, one line sent and one that
 	//// waits, and the unit asked for is the one of the line whose dropdown was opened; the parent's second call gets the same row.
@@ -3953,14 +4238,11 @@ function offeredLineValue(item) {
  */
 async function handleUpdateItem(updatedItem) {
 	// Get the original UOM from selectedItem (before any changes)
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const originalUom = selectedItem.value?.uom || selectedItem.value?.stock_uom;
 	// Use store method to update item, passing original UOM to identify correct item
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	//// Neoffice — by row, see editedRow.
 	await cartStore.updateItemDetails(updatedItem.item_code, updatedItem, originalUom, editedRow);
 	// Also emit for parent component compatibility
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	//// Neoffice — by row, see editedRow: the parent applies the update a second time, to the same line.
 	emit("edit-item", updatedItem, editedRow);
 }
@@ -3970,7 +4252,6 @@ async function handleUpdateItem(updatedItem) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function selectDocType(type) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	cartStore.setTargetDoctype(type);
 }
 
@@ -3983,7 +4264,6 @@ function selectDocType(type) {
  * @param {MouseEvent} event - Click event
  */
 function handleOutsideClick(event) {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	const target = event.target;
 
 	// Close customer search if clicking outside
@@ -3992,13 +4272,11 @@ function handleOutsideClick(event) {
 		target instanceof Node &&
 		!customerSearchContainer.value.contains(target)
 	) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		customerSearch.value = "";
 		changingCustomer.value = false;
 
 		// Restore previous customer if set and no customer selected
 		if (previousCustomer.value && !props.customer) {
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			emit("select-customer", previousCustomer.value);
 			previousCustomer.value = null;
 		}
@@ -4008,10 +4286,8 @@ function handleOutsideClick(event) {
 	if (openUomDropdown.value !== null) {
 		// Check if click is outside all UOM dropdowns
 		const clickedInsideUomDropdown =
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			target instanceof Element && target.closest(".group\\/uom");
 		if (!clickedInsideUomDropdown) {
-			//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 			openUomDropdown.value = null;
 		}
 	}
@@ -4023,7 +4299,6 @@ function handleOutsideClick(event) {
 		target instanceof Node &&
 		!cartSortContainer.value.contains(target)
 	) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		showCartSortDropdown.value = false;
 	}
 }
@@ -4033,10 +4308,8 @@ function handleOutsideClick(event) {
  * Used for click-outside detection on dropdowns.
  */
 onMounted(() => {
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	if (typeof document === "undefined") return;
 	// Use mousedown instead of click to catch events before they are swallowed by other handlers
-	//// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 	document.addEventListener("mousedown", handleOutsideClick);
 });
 

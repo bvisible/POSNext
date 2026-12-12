@@ -27,6 +27,8 @@ vi.mock("@/utils/offline/sync", () => ({
 }))
 vi.mock("@/utils/offline/workerClient", () => ({ offlineWorker: {} }))
 vi.mock("@/utils/qzTray", () => ({ printHTML: vi.fn() }))
+//// Neoffice — printInvoice reads the "several sales persons" setting through the settings store (upstream v3.0.0); the store is not under test here, and loading it pulls the whole frappe-ui.
+vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings: {} }) }))
 
 const { initPrecision } = await import("../currency")
 const { buildReceiptHTML, printProvisionalTicket } = await import(

@@ -18,6 +18,8 @@ vi.mock("frappe-ui", () => ({
 	call,
 	createResource: () => ({ submit: vi.fn(), reload: vi.fn(), fetch: vi.fn() }),
 }))
+//// Neoffice — upstream v3.0.0 posCart calls the server through utils/apiWrapper (CSRF retry), no longer through frappe-ui's call directly.
+vi.mock("@/utils/apiWrapper", () => ({ call }))
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => {
 		Object.assign(toast, { showSuccess: vi.fn(), showError: vi.fn(), showWarning: vi.fn(), showInfo: vi.fn() })

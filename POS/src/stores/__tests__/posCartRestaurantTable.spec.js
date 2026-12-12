@@ -41,8 +41,9 @@ const { usePOSCartStore } = await import("../posCart")
 const burger = { item_code: "BURGER", item_name: "Burger", rate: 20, price_list_rate: 20, uom: "Nos", stock_uom: "Nos", conversion_factor: 1 }
 
 // The table the last submit_invoice call was asked to book the invoice on
+//// Neoffice — upstream v3.0.0 sends the draft's name alone and a sale on no table adds no key, so « none » reads as null here (the table goes with the draft, and with the payment only when there is one).
 const submittedTable = () =>
-	server.sent.filter((call) => call.url.endsWith("submit_invoice")).at(-1).params.invoice.restaurant_table
+	server.sent.filter((call) => call.url.endsWith("submit_invoice")).at(-1).params.invoice.restaurant_table ?? null
 
 describe("a ticket does not inherit the table of the ticket before it", () => {
 	let cart

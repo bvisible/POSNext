@@ -5,19 +5,12 @@
   //// Neoffice — a gift card is sold as an Item priced at zero whose value the cashier types
   //// in, so rate editing has to stay open on a zero-price line even when the POS profile
   //// forbids editing rates and even under a pricing rule (85f05bb9, 2026-01-14 "allow rate
-  //// editing for zero-price items (gift cards)"). Everything else is the Biome pass of
-  //// 458d81a9: at the next merge take upstream's file and re-run the Biome formatter.
+  //// editing for zero-price items (gift cards)").
   //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
   //// allow rate editing for zero-price items (gift cards) — 85f05bb + 458d81a
 -->
 <template>
-	<!-- //// Neoffice — divergence map for this file. Each marker below carries a tag. -->
-	<!-- //// [F] format only: upstream is Prettier-shaped (semicolons, single quotes, -->
-	<!-- ////     long lines); the fork runs Biome (no semicolons, double quotes, 80 -->
-	<!-- ////     columns), so a whole-tree reflow landed with 458d81a9 (2026-03-20 -->
-	<!-- ////     "remove BrainWise branding, add restaurant mode, and code formatting"). -->
-	<!-- ////     A hunk tagged [F] carries no behaviour: at the next upstream merge take -->
-	<!-- ////     their line and re-run `yarn lint` rather than resolving by hand. -->
+	<!-- //// Neoffice — divergence map for this file. The marker below carries a tag. -->
 	<!-- //// [GC] gift cards: Neoffice sells gift cards as Items priced at zero whose -->
 	<!-- ////     value the cashier types in at the till. Upstream locks the Rate field -->
 	<!-- ////     whenever POS Settings forbids rate editing, which made such an Item -->
@@ -323,7 +316,8 @@
 												>
 													<!-- //// Neoffice — the question in the words of what the line is (NeoSalon, lot G1) -->
 													{{ whoLabel(kindOfLine(item)) }}
-													<span class="ms-1 text-xs text-gray-400 font-normal"
+													<span
+														class="ms-1 text-xs text-gray-400 font-normal"
 														>({{ __("Optional") }})</span
 													>
 												</label>
@@ -425,6 +419,84 @@
 												</div>
 											</div>
 
+											<!-- PN-130: Friends & Family line — read-only breakdown -->
+											<div
+												v-if="isFnfItem"
+												class="border-t border-gray-200 pt-4"
+												data-testid="fnf-item-info"
+											>
+												<div
+													class="rounded-lg border border-pink-200 bg-pink-50 p-3 text-xs"
+												>
+													<div
+														class="flex items-center gap-1 font-semibold text-pink-800"
+													>
+														<FeatherIcon name="lock" class="w-3 h-3" />
+														{{
+															__(
+																"Friends & Family discount — set by the program, cannot be changed"
+															)
+														}}
+													</div>
+													<div
+														class="mt-2 grid grid-cols-3 gap-2 text-center"
+													>
+														<div>
+															<div class="text-gray-500">
+																{{ __("Original price") }}
+															</div>
+															<div
+																class="font-semibold text-gray-900"
+															>
+																{{
+																	formatCurrency(
+																		fnfBreakdown.original
+																	)
+																}}
+															</div>
+														</div>
+														<div>
+															<div class="text-gray-500">
+																{{ __("F&F discount") }}
+															</div>
+															<div
+																class="font-semibold text-pink-700"
+															>
+																-{{
+																	formatCurrency(
+																		fnfBreakdown.discount
+																	)
+																}}
+															</div>
+														</div>
+														<div>
+															<div class="text-gray-500">
+																{{ __("Final price") }}
+															</div>
+															<div
+																class="font-semibold text-gray-900"
+															>
+																{{
+																	formatCurrency(
+																		fnfBreakdown.final
+																	)
+																}}
+															</div>
+														</div>
+													</div>
+													<p
+														v-if="localItem && localItem.fnf_capped"
+														class="mt-2 text-amber-700"
+													>
+														{{
+															__(
+																"Friends & Family reduced by the discount limit"
+															)
+														}}
+													</p>
+												</div>
+											</div>
+
 											<!-- Item Discount Section (only if allowed by POS Profile) -->
 											<div
 												v-if="canEditItemDiscount"
@@ -498,10 +570,7 @@
 													v-if="hasPricingRules"
 													class="mt-2 text-xs text-amber-600 flex items-center gap-1"
 												>
-													<FeatherIcon
-														name="lock"
-														class="w-3 h-3"
-													/>
+													<FeatherIcon name="lock" class="w-3 h-3" />
 													<!-- //// Neoffice — the package's words, not a promotion's, on a line a package pays (G11, the audit of 18.11). -->
 													{{ isPaidByPackage ? __("Locked (paid by a package)") : __("Locked (promotional offer)") }}
 												</p>
@@ -511,7 +580,11 @@
 												v-else-if="isItemLevelPromotion"
 												class="border-t border-gray-200 pt-4 text-xs text-amber-700"
 											>
-												{{ __("SKU promotion applied — discount is locked") }}
+												{{
+													__(
+														"SKU promotion applied — discount is locked"
+													)
+												}}
 											</div>
 
 											<!-- //// Neoffice — a package of sessions (NeoSalon lots G11, voie 1): pay the line with a session of a package of its customer (the cart opens the -->
@@ -728,7 +801,6 @@ import { useSerialNumberStore } from "@/stores/serialNumber";
 import { getItemStock } from "@/utils/stockValidator";
 //// Neoffice — the unit select lists the units of the line, built where every cart line's units are (NeoResto lot 1, task 22).
 import { unitsOf, uomChoices } from "@/utils/cartLineUnits";
-//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 import {
 	formatCurrency as formatCurrencyUtil,
 	getCurrencySymbol,
@@ -736,10 +808,8 @@ import {
 } from "@/utils/currency";
 import { call } from "@/utils/apiWrapper";
 import { loadSalesPersonsForProfile } from "@/utils/salesPersonsList";
-import {
-	scaleRateForUomChange,
-	shouldPreserveRateOnUomChange,
-} from "@/utils/uomPricingLock";
+import { isFnfLine, lineBreakdown } from "@/utils/friendsAndFamily";
+import { scaleRateForUomChange, shouldPreserveRateOnUomChange } from "@/utils/uomPricingLock";
 import { Button, FeatherIcon, createResource } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import SelectInput from "@/components/common/SelectInput.vue";
@@ -888,7 +958,7 @@ async function checkItemPromotion(itemCode, qty) {
 			item_code: itemCode,
 			company: company || undefined,
 			qty: quantity,
-			//// Neoffice — upstream #450: a promotion limited to another warehouse must not lock this line's discount
+			// a promotion limited to another warehouse must not lock this line's discount
 			warehouse: localWarehouse.value || undefined,
 		});
 		if (requestId !== promotionCheckRequestId) return;
@@ -931,16 +1001,17 @@ const hasPricingRules = computed(() => {
 	if (isPaidByPackage.value) return true;
 	if (localItem.value.is_free_item) return true;
 	if (itemHasActivePromotion.value) return true;
-	return isItemCoveredByOffer(
-		localItem.value,
-		offersStore.availableOffers,
-		localQuantity.value
-	);
+	return isItemCoveredByOffer(localItem.value, offersStore.availableOffers, localQuantity.value);
 });
 
 const isItemLevelPromotion = computed(() => {
 	return localItem.value?.discount_source === "item_level_promotion";
 });
+
+// PN-130: Friends & Family lines are priced by the program (Settings %), never
+// by the cashier — rate and discount stay read-only.
+const isFnfItem = computed(() => isFnfLine(localItem.value));
+const fnfBreakdown = computed(() => lineBreakdown(props.item || {}));
 
 const canEditItemDiscount = computed(() => {
 	return settingsStore.allowItemDiscount && !isItemLevelPromotion.value;
@@ -949,7 +1020,7 @@ const canEditItemDiscount = computed(() => {
 //// Neoffice — [GC] added: a gift card is an Item with price_list_rate 0 and the
 //// cashier types the value in. Upstream has no such notion, so the flag below is
 //// what lets canEditRate() bypass the POS Settings lock (85f05bb9, 2026-01-14
-//// "allow rate editing for zero-price items (gift cards)"). [F] wrap by 458d81a9.
+//// "allow rate editing for zero-price items (gift cards)").
 // Zero-price items (e.g., gift cards) always allow rate editing
 const isZeroPriceItem = computed(() => {
 	if (!localItem.value) return false;
@@ -964,20 +1035,23 @@ const canEditRate = computed(() => {
 	//// Neoffice — [GC] zero-price wins over the setting: without this line a gift card
 	//// could not be sold at all on a profile where rate editing is off (85f05bb9).
 	if (isZeroPriceItem.value) return true;
-	return settingsStore.allowUserToEditRate && !hasPricingRules.value;
+	return settingsStore.allowUserToEditRate && !hasPricingRules.value && !isFnfItem.value;
 });
 
 // Item discount editing is allowed only if no promotional offer covers this item
 const canEditDiscount = computed(() => {
-	return settingsStore.allowItemDiscount && !hasPricingRules.value;
+	return settingsStore.allowItemDiscount && !hasPricingRules.value && !isFnfItem.value;
 });
 
 // Tooltip message for why rate editing is disabled
 const rateEditDisabledReason = computed(() => {
 	if (!settingsStore.allowUserToEditRate) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 		return __("Rate editing is disabled");
 	}
+	if (isFnfItem.value) {
+		return __("Locked (Friends & Family)");
+	}
+	//// Neoffice — the reason under the rate of a line a package pays (G11, the audit of 18.11).
 	if (isPaidByPackage.value) {
 		return __("Locked (paid by a package)");
 	}
@@ -988,6 +1062,9 @@ const rateEditDisabledReason = computed(() => {
 });
 
 const discountEditDisabledReason = computed(() => {
+	if (isFnfItem.value) {
+		return __("Friends & Family discount — set by the program, cannot be changed");
+	}
 	//// Neoffice — the reason under the discount of a line a package pays (G11, the audit of 18.11).
 	if (isPaidByPackage.value) {
 		return __("Locked (paid by a package)");
@@ -995,7 +1072,6 @@ const discountEditDisabledReason = computed(() => {
 	if (hasPricingRules.value) {
 		return __("Cannot add item discount while a promotional offer applies to this item");
 	}
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	return "";
 });
 
@@ -1011,24 +1087,15 @@ const uomOptions = computed(() => {
 
 const warehouseOptions = computed(() => {
 	if (props.warehouses.length > 0) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 		return props.warehouses.map((w) => ({
 			value: w.name,
-			//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 			label: w.warehouse || w.name,
 		}));
 	}
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
-	return [
-		{
-			value: localWarehouse.value,
-			label: localWarehouse.value || __("Default"),
-		},
-	];
+	return [{ value: localWarehouse.value, label: localWarehouse.value || __("Default") }];
 });
 
 const discountTypeOptions = computed(() => [
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	{ value: "percentage", label: __("Percentage (%)") },
 	{ value: "amount", label: __("Amount") },
 ]);
@@ -1081,7 +1148,6 @@ watch(
 
 			// Initialize serial numbers
 			if (newItem.has_serial_no && newItem.serial_no) {
-				//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 				const serials = newItem.serial_no.split("\n").filter((s) => s.trim());
 				localSerials.value = [...serials];
 				originalSerials.value = [...serials]; // Keep original for cancel
@@ -1096,10 +1162,10 @@ watch(
 
 			// Initialize discount
 			const usesExactPromoDiscount =
-				(newItem.discount_source === "free_item" ||
-					newItem.discount_source === "gwp") &&
+				(newItem.discount_source === "free_item" || newItem.discount_source === "gwp") &&
 				Number(newItem.discount_amount) > 0;
-			if (usesExactPromoDiscount) {
+			if (usesExactPromoDiscount || isFnfLine(newItem)) {
+				// Exact server amount — an F&F capped line has an unrounded %.
 				discountType.value = "amount";
 				discountValue.value = newItem.discount_amount;
 			} else if (newItem.discount_percentage && newItem.discount_percentage > 0) {
@@ -1168,19 +1234,16 @@ function getSmartStep(quantity) {
 	const rounded = Math.round(quantity * 10000) / 10000;
 
 	// Check if it's a multiple of 0.5
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	if (Math.abs(rounded % 0.5) < 0.0001) {
 		return 0.5;
 	}
 
 	// Check if it's a multiple of 0.25
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	if (Math.abs(rounded % 0.25) < 0.0001) {
 		return 0.25;
 	}
 
 	// Check if it's a multiple of 0.1
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	if (Math.abs(rounded % 0.1) < 0.0001) {
 		return 0.1;
 	}
@@ -1215,7 +1278,6 @@ function handleQuantityInput() {
 
 function handleQuantityBlur() {
 	// Validate and fix the quantity when user is done editing (leaves the field)
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	if (!localQuantity.value || localQuantity.value <= 0 || isNaN(localQuantity.value)) {
 		// If invalid, reset to 1
 		localQuantity.value = 1;
@@ -1288,11 +1350,7 @@ async function handleUomChange(newUom) {
 			scaleRateForUomChange(localRate.value, oldConversion, newConversionFactor)
 		);
 		const scaledListRate = roundCurrency(
-			scaleRateForUomChange(
-				originalPriceListRate.value,
-				oldConversion,
-				newConversionFactor
-			)
+			scaleRateForUomChange(originalPriceListRate.value, oldConversion, newConversionFactor)
 		);
 
 		localRate.value = scaledRate;
@@ -1338,7 +1396,7 @@ async function handleUomChange(newUom) {
 async function handleWarehouseChange() {
 	if (!localItem.value || !localWarehouse.value) return;
 
-	//// Neoffice — upstream #450: the rules that apply depend on the warehouse the line is sold from
+	// the rules that apply depend on the warehouse the line is sold from
 	checkItemPromotion(localItem.value.item_code, localQuantity.value);
 
 	isCheckingStock.value = true;
@@ -1349,7 +1407,6 @@ async function handleWarehouseChange() {
 		if (availableStock === 0) {
 			hasStock.value = false;
 			showError(
-				//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 				__('"{0}" is not available in warehouse "{1}". Please select another warehouse.', [
 					localItem.value.item_name,
 					localWarehouse.value,
@@ -1358,7 +1415,6 @@ async function handleWarehouseChange() {
 		} else if (availableStock < localQuantity.value) {
 			hasStock.value = false;
 			showWarning(
-				//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 				__('Only {0} units of "{1}" available in "{2}". Current quantity: {3}', [
 					availableStock,
 					localItem.value.item_name,
@@ -1369,7 +1425,6 @@ async function handleWarehouseChange() {
 		} else {
 			hasStock.value = true;
 			showSuccess(
-				//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 				__('{0} units available in "{1}"', [availableStock, localWarehouse.value])
 			);
 		}
@@ -1389,7 +1444,6 @@ function handleDiscountTypeChange() {
 
 function calculateDiscount() {
 	// Round to currency precision to prevent floating point precision issues (e.g., 10.000000000000002)
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	if (
 		discountValue.value !== null &&
 		discountValue.value !== undefined &&
@@ -1403,7 +1457,6 @@ function calculateDiscount() {
 		if (discountValue.value > 100) {
 			discountValue.value = 100;
 		}
-		//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 		calculatedDiscount.value = roundCurrency(
 			(calculatedSubtotal.value * discountValue.value) / 100
 		);
@@ -1414,7 +1467,6 @@ function calculateDiscount() {
 		}
 		calculatedDiscount.value = roundCurrency(discountValue.value);
 	}
-	//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 	calculatedTotal.value = roundCurrency(calculatedSubtotal.value - calculatedDiscount.value);
 }
 
@@ -1469,7 +1521,6 @@ function updateItem() {
 	if (settingsStore.allowUserToEditRate && isRateManuallyEdited) {
 		// Validate rate is positive
 		if (localRate.value <= 0) {
-			//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 			showError(__("Rate must be greater than zero"));
 			return;
 		}
@@ -1477,7 +1528,6 @@ function updateItem() {
 		// Validate against max discount if rate was reduced
 		const maxDiscount = settingsStore.maxDiscountAllowed;
 		if (maxDiscount > 0 && localRate.value < originalPriceListRate.value) {
-			//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 			const discountPercent =
 				((originalPriceListRate.value - localRate.value) / originalPriceListRate.value) *
 				100;
@@ -1485,7 +1535,6 @@ function updateItem() {
 
 			if (roundedDiscount > maxDiscount) {
 				showError(
-					//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 					__("Rate reduction of {0}% exceeds maximum allowed discount of {1}%", [
 						roundedDiscount.toFixed(2),
 						maxDiscount,
@@ -1499,11 +1548,14 @@ function updateItem() {
 	// ========================================================================
 	// ITEM DISCOUNT VALIDATION — block manual discount when offer is applied
 	// ========================================================================
-	let discountPercentage =
-		discountType.value === "percentage" ? discountValue.value : 0;
+	let discountPercentage = discountType.value === "percentage" ? discountValue.value : 0;
 	let discountAmount = discountType.value === "amount" ? discountValue.value : 0;
 
-	if (hasPricingRules.value) {
+	if (isFnfItem.value) {
+		// Friends & Family: keep the program's discount; the server re-decides it.
+		discountPercentage = Number(localItem.value.discount_percentage) || 0;
+		discountAmount = Number(localItem.value.discount_amount) || 0;
+	} else if (hasPricingRules.value) {
 		// Keep promotional discount values; do not allow manual override
 		discountPercentage = Number(localItem.value.discount_percentage) || 0;
 		discountAmount = Number(localItem.value.discount_amount) || 0;
@@ -1517,9 +1569,7 @@ function updateItem() {
 				? Number(localItem.value.discount_percentage) || 0
 				: 0;
 		const initAmt =
-			discountType.value === "amount"
-				? Number(localItem.value.discount_amount) || 0
-				: 0;
+			discountType.value === "amount" ? Number(localItem.value.discount_amount) || 0 : 0;
 
 		if (attemptedPct !== initPct || attemptedAmt !== initAmt) {
 			showError(
@@ -1543,7 +1593,9 @@ function updateItem() {
 		discount_percentage: discountPercentage,
 		discount_amount: discountAmount,
 		discount_source:
-			(discountPercentage > 0 || discountAmount > 0) && !isItemLevelPromotion.value
+			(discountPercentage > 0 || discountAmount > 0) &&
+			!isItemLevelPromotion.value &&
+			!isFnfItem.value
 				? "manual_discount"
 				: localItem.value.discount_source || "",
 		is_already_discounted:
@@ -1554,9 +1606,7 @@ function updateItem() {
 		is_rate_manually_edited: isRateManuallyEdited ? 1 : 0,
 		original_rate: isRateManuallyEdited ? originalPriceListRate.value : null,
 		sales_person: selectedSp,
-		sales_person_name: selectedSp
-			? selectedSpMeta?.sales_person_name || selectedSp
-			: null,
+		sales_person_name: selectedSp ? selectedSpMeta?.sales_person_name || selectedSp : null,
 		//// Neoffice — the course chosen, when the line can still change it (service families, NeoResto lot 1).
 		service_family: canChangeServiceFamily.value
 			? localServiceFamily.value
@@ -1565,7 +1615,6 @@ function updateItem() {
 
 	// Update serial numbers if item has serials
 	if (localItem.value.has_serial_no) {
-		//// Neoffice — [F] Biome reformat only, no behaviour change (458d81a9); see file map.
 		updatedItem.serial_no = localSerials.value.join("\n");
 		updatedItem.quantity = localSerials.value.length;
 

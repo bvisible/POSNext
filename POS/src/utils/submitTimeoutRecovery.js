@@ -1,4 +1,3 @@
-//// Neoffice — upstream file, taken as is (#449, develop 63797ddd): asks the server after a client timeout whether the sale went through
 import { logger } from "@/utils/logger";
 
 const log = logger.create("SubmitRecovery");

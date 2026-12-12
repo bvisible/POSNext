@@ -37,16 +37,32 @@ class TestPosPageContext(FrappeTestCase):
 			patch.dict(frappe.conf, {"developer_mode": 0}),
 		):
 			update_pos_page_context(context)
-		# //// Neoffice — the page also says whether the site runs NeoResto (test_exposes_whether_neoresto_runs); its
-		# //// value is the site's, so this test names the keys it is about instead of comparing the whole boot.
-		self.assertEqual(
-			{key: context.boot[key] for key in ("posnext_app_flags", "posnext_developer_mode")},
-			{"posnext_app_flags": {"posnext_promotions": 1}, "posnext_developer_mode": 0},
-		)
-		# //// Neoffice — and nothing else is added to the boot.
-		self.assertEqual(
-			set(context.boot), {"posnext_app_flags", "posnext_developer_mode", "posnext_neoresto_active"}
-		)
+		self.assertEqual(context.boot["posnext_app_flags"], {"posnext_promotions": 1})
+		self.assertEqual(context.boot["site_name"], frappe.local.site)
+		self.assertIn("posnext_developer_mode", context.boot)
+		# //// Neoffice — the developer mode is patched to 0 above, and the page also says whether the site runs NeoResto
+		# //// (test_exposes_whether_neoresto_runs); its value is the site's, so the test only checks that the key is there.
+		self.assertEqual(context.boot["posnext_developer_mode"], 0)
+		self.assertIn("posnext_neoresto_active", context.boot)
+
+	def test_logged_in_boot_carries_session_csrf_token(self):
+		# www/pos.py is not deployed (www/ is gitignored); without this the POS
+		# starts with no CSRF token and its first POSTs fail with CSRFTokenError.
+		context = frappe._dict(path="pos")
+		with patch("frappe.sessions.get_csrf_token", return_value="tok-123"):
+			update_pos_page_context(context)
+		self.assertEqual(context.boot["csrf_token"], "tok-123")
+		self.assertTrue(context.no_cache)
+
+	def test_guest_boot_has_no_csrf_token(self):
+		context = frappe._dict(path="pos")
+		user = frappe.session.user
+		frappe.set_user("Guest")
+		try:
+			update_pos_page_context(context)
+		finally:
+			frappe.set_user(user)
+		self.assertNotIn("csrf_token", context.boot)
 
 	def test_exposes_backend_developer_mode(self):
 		for flag in (0, 1):

@@ -354,7 +354,7 @@ class TestTillEndpointsSweep(FrappeTestCase):
 			# No QZ Tray key on a test site: past the gate, signing says so.
 			("sign_message", _past_the_gate(lambda: qz.sign_message("tillsweep"), frappe.ValidationError)),
 			("get_suggested_opening_balance", lambda: shifts.get_suggested_opening_balance(PROFILE)),
-			("cleanup_old_drafts", lambda: invoices.cleanup_old_drafts(PROFILE)),
+			# //// Neoffice — cleanup_old_drafts, get_invoice_for_return and search_invoices_for_return are gone: upstream v3.0.0 deleted them (the till called none of them), 12.12.2026
 			# The invoice history of the till (neoffice-maintenance#2082)
 			("get_invoices", lambda: invoices.get_invoices(PROFILE)),
 			("validate_cart_items", lambda: invoices.validate_cart_items("[]", PROFILE)),
@@ -362,13 +362,11 @@ class TestTillEndpointsSweep(FrappeTestCase):
 			("get_returnable_invoices", lambda: invoices.get_returnable_invoices(5, PROFILE)),
 			("search_invoice_by_number", lambda: invoices.search_invoice_by_number(NONE, PROFILE)),
 			("check_invoice_return_validity", lambda: invoices.check_invoice_return_validity(fx.invoice)),
-			("get_invoice_for_return", lambda: invoices.get_invoice_for_return(fx.invoice)),
 			# The fixture invoice is a draft: past the gate, a return of it is turned down.
 			(
 				"prepare_return_invoice",
 				_past_the_gate(lambda: invoices.prepare_return_invoice(fx.invoice), frappe.ValidationError),
 			),
-			("search_invoices_for_return", lambda: invoices.search_invoices_for_return(invoice_name=NONE)),
 			("get_invoice_email_context", lambda: email.get_invoice_email_context(fx.invoice)),
 			("update_cart_data", lambda: customer_display.update_cart_data(fx.shift, "{}")),
 			("clear_cart_cache", lambda: customer_display.clear_cart_cache(fx.shift)),

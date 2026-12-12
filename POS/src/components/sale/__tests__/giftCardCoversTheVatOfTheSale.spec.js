@@ -31,6 +31,13 @@ vi.mock("frappe-ui", () => ({
 	})),
 	createResource: () => ({ reload: vi.fn() }),
 }))
+//// Neoffice — CouponDialog takes `call` from `@/utils/apiWrapper` (upstream v3.0.0), which our fork routes through utils/frappeRequest.js (maintenance#1975), not through frappe-ui's `call`
+//// that these specs mock: the wrapper is mocked onto the same `call`.
+vi.mock("@/utils/apiWrapper", async () => {
+	const { call } = await import("frappe-ui")
+	return { call }
+})
+
 vi.mock("@/utils/promoApi", () => ({
 	isPromotionsAppInstalled: () => false,
 	promoApi: { getActiveCoupons: () => "x", validateCoupon: () => "x" },

@@ -132,7 +132,6 @@ class TestACashierBoundToACompanyKeepsToIt(FrappeTestCase):
 			for invoice in (with_till, without_till):
 				for gesture in (
 					invoices.check_invoice_return_validity,
-					invoices.get_invoice_for_return,
 					invoices.prepare_return_invoice,
 					email.get_invoice_email_context,
 				):
@@ -145,7 +144,8 @@ class TestACashierBoundToACompanyKeepsToIt(FrappeTestCase):
 		_bind(TILL, self.fx.company)
 
 		with self.as_cashier():
-			self.assertEqual(invoices.get_invoice_for_return(sale)["name"], sale)
+			# //// Neoffice — get_invoice_for_return is gone (upstream v3.0.0 deleted it, 12.12.2026): the invoice is read as a cashier of its company reads it
+			self.assertEqual(invoices.get_invoice(sale)["name"], sale)
 
 	def test_credit_wallet_and_loyalty_of_another_company_are_refused(self):
 		_bind(TILL, OTHER_COMPANY)

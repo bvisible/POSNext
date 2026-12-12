@@ -2508,6 +2508,9 @@ NOT_LISTED = {
 		"cart_lifo": "switched off on purpose by the merge of 28.10.2026: the newest line always comes first",
 		# //// Neoffice — the banner is gone (Daniel, 01.11), so are its seconds: the ticket flashes until the kitchen starts it. The field stays in the doctype, hidden, for the rows already stored.
 		"kitchen_popup_seconds": "no longer used: the banner of the kitchen screen is gone, the ticket flashes until the kitchen starts it",
+		# //// Neoffice — two settings that came with upstream v3.0.0 (merge of 12.12.2026), set aside until somebody asks for them on the till's screen (neoffice-devops, note 492)
+		"enable_customer_email_verification": "the e-mail code of a customer synced from Magento: needs a Magento Setting this fleet does not have",
+		"print_multiple_sales_persons": "read by the front end's printInvoice.js only: the receipt of the till prints no sales person (fixtures/print_format.json)",
 	},
 	POS_PROFILE: {
 		"country": "information only, fetched from the company",

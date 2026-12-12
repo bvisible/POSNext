@@ -40,6 +40,7 @@ POS_SETTINGS_FIELDS = [
 	"enable_appointments",
 	"appointment_price",
 	"silent_print",
+	"print_multiple_sales_persons",
 	"allow_print_draft_invoices",
 	"allow_sales_order",
 	"allow_select_sales_order",
@@ -113,6 +114,7 @@ POS_SETTINGS_FIELDS = [
 	"floor_popup_seconds",
 	"floor_guest_sound",
 	"kitchen_alert_volume",
+	"enable_customer_email_verification",
 ]
 
 # Default POS Settings values
@@ -146,6 +148,7 @@ DEFAULT_POS_SETTINGS = {
 	"enable_appointments": 0,
 	"appointment_price": "Price of the day",
 	"silent_print": 0,
+	"print_multiple_sales_persons": 0,
 	"allow_print_draft_invoices": 0,
 	"allow_sales_order": 0,
 	"allow_select_sales_order": 0,
@@ -213,6 +216,7 @@ DEFAULT_POS_SETTINGS = {
 	"floor_popup_seconds": 0,
 	"floor_guest_sound": "Chime",
 	"kitchen_alert_volume": "Medium",
+	"enable_customer_email_verification": 0,
 }
 
 
@@ -227,3 +231,12 @@ def merge_pos_settings(row=None):
 	if row:
 		settings.update(row)
 	return settings
+
+
+# Customer fields maintained by the email OTP verification flow. Returned by
+# get_customers so the POS offline customer cache carries the verified badge.
+EMAIL_VERIFICATION_FIELDS = [
+	"custom_email_verified",
+	"custom_verified_email",
+	"custom_email_verified_on",
+]

@@ -1454,10 +1454,7 @@
 									]"
 								>
 									{{ formatCurrency(availableWalletBalance) }}
-									<span
-										v-if="walletInfo.balance_points"
-										class="ms-0.5"
-									>
+									<span v-if="walletInfo.balance_points" class="ms-0.5">
 										({{ walletInfo.balance_points }} {{ __("pts") }})
 									</span>
 								</span>
@@ -1554,7 +1551,9 @@
 								>
 									<FeatherIcon
 										name="file-text"
-										:class="isSmallMobile ? 'w-3 h-3' : 'w-4 h-4 lg:w-5 lg:h-5'"
+										:class="
+											isSmallMobile ? 'w-3 h-3' : 'w-4 h-4 lg:w-5 lg:h-5'
+										"
 									/>
 									<span class="truncate max-w-[80px] lg:max-w-none">{{
 										__(acc.account_name || acc.name)
@@ -2073,8 +2072,8 @@
 										isSubmitting || !isSalesPersonValid
 											? 'border-gray-200 text-gray-400 cursor-not-allowed'
 											: creditConfirming
-												? 'border-amber-700 bg-amber-700 text-white'
-												: 'border-amber-600 bg-white text-amber-800 active:bg-amber-50',
+											? 'border-amber-700 bg-amber-700 text-white'
+											: 'border-amber-600 bg-white text-amber-800 active:bg-amber-50',
 										mobileButtonSize.height,
 										mobileButtonSize.text,
 										mobileButtonSize.gap,
@@ -2119,8 +2118,8 @@
 										isSubmitting
 											? __("Processing...")
 											: creditConfirming
-												? __("Tap again to confirm")
-												: __("On Account")
+											? __("Tap again to confirm")
+											: __("On Account")
 									}}</span>
 								</button>
 							</div>
@@ -2252,7 +2251,10 @@
 						</div>
 
 						<!-- Keypad Grid (4 columns) -->
-						<div dir="ltr" :class="['grid grid-cols-4', isCompactMode ? 'gap-1' : 'gap-1.5']">
+						<div
+							dir="ltr"
+							:class="['grid grid-cols-4', isCompactMode ? 'gap-1' : 'gap-1.5']"
+						>
 							<!-- Row 1: 7, 8, 9, Backspace -->
 							<!-- //// Neoffice — feat: align POS design with Neoffice theme and improve customer display (87f168fe, 2026-03-20). -->
 							<button
@@ -2414,7 +2416,9 @@
 								isCashPaymentMethod(exactCashMethod) ? __("Exact cash {0}", [formatCurrency(remainingAmount)])
 								: `${__("Pay with {0}", [exactCashMethod.mode_of_payment])} · ${formatCurrency(remainingAmount)}`
 							}}</span>
-							<kbd class="text-[11px] font-mono bg-blue-600 rounded px-1.5 py-0.5">Enter</kbd>
+							<kbd class="text-[11px] font-mono bg-blue-600 rounded px-1.5 py-0.5"
+								>Enter</kbd
+							>
 						</button>
 						<!-- Complete/Partial Payment Button — Full Width -->
 						<!-- //// Neoffice — the button below is the full-width Complete Payment of 2584aa58, -->
@@ -3524,7 +3528,7 @@ const requiresCustomerForPayment = computed(() => {
 	if (selectedReceivableAccount.value) return true;
 	return paymentEntries.value.some((entry) => {
 		const method = paymentMethods.value.find(
-			(m) => m.mode_of_payment === entry.mode_of_payment,
+			(m) => m.mode_of_payment === entry.mode_of_payment
 		);
 		return isReceivablePaymentMethod(method);
 	});
@@ -3767,8 +3771,6 @@ async function refreshSalesPersons() {
 function onSalesPersonFocus() {
 	salesPersonDropdownOpen.value = true;
 	// If list is empty and not loading, re-fetch as a safety net
-	//// Neoffice — Biome formatter pass: the condition was wrapped over three lines. No
-	//// behaviour change (87f168fe, 2026-03-20, formatting side of the theme commit).
 	if (salesPersons.value.length === 0 && !loadingSalesPersons.value && props.posProfile) {
 		refreshSalesPersons();
 	}
@@ -4231,7 +4233,6 @@ watch(
 		loadPaymentMethods();
 
 		// Fetch sales persons only when: feature is enabled, not already loaded, and not in-flight
-		//// Neoffice — Biome formatter pass: condition wrapped. No behaviour change (87f168fe).
 		if (salesPersonsEnabled && salesPersons.value.length === 0 && !loadingSalesPersons.value) {
 			refreshSalesPersons();
 		}
@@ -4241,8 +4242,6 @@ watch(
 
 // Pre-fetch customer balance when customer changes (before dialog opens)
 // This ensures data is available immediately when dialog opens
-//// Neoffice — Biome formatter pass: the watched array was wrapped. No behaviour change
-//// (87f168fe, 2026-03-20, formatting side of the theme commit).
 watch(
 	() => [props.customer, props.company, props.allowCreditSale, props.allowCustomerCreditPayment],
 	([customer, company, allowCreditSale, allowCustomerCreditPayment]) => {
@@ -4337,8 +4336,6 @@ watch(show, async (newVal) => {
 		}
 
 		if (creditEnabled) {
-			//// Neoffice — Biome formatter pass: the log call was wrapped. No behaviour change
-			//// (87f168fe, 2026-03-20, formatting side of the theme commit).
 			log.debug(
 				"[PaymentDialog] Customer credit/balance refetch triggered, current balance:",
 				customerBalance.value
@@ -4893,7 +4890,7 @@ function switchToNextPaymentMethod(partialAmount) {
 function _upsertPaymentEntry(method, amt) {
 	if (isReceivablePaymentMethod(method) && !hasCustomerForPayment.value) {
 		showWarning(
-			__("Please select a customer before paying with {0}", [method.mode_of_payment]),
+			__("Please select a customer before paying with {0}", [method.mode_of_payment])
 		);
 		return;
 	}
@@ -5130,8 +5127,6 @@ async function addCustomPayment(method, amount) {
 		if (grandTotal > 0 && overpay > 0 && overpay > grandTotal) {
 			const confirmed = await showOverpayConfirm({
 				title: __("Large Overpayment"),
-				//// Neoffice — Biome formatter pass: the message call was wrapped. No behaviour change
-				//// (87f168fe, 2026-03-20, formatting side of the theme commit).
 				message: __("Change due would be {0}. Continue?", [formatCurrency(overpay)]),
 			});
 			if (!confirmed) return;
@@ -5271,7 +5266,11 @@ function confirmCreditSale() {
 function paymentFeatherIcon(method) {
 	if (isCashPaymentMethod(method)) return "dollar-sign";
 	const type = (method?.type || "").toLowerCase();
-	return type === "bank" ? "home" : type === "phone" || type.includes("mobile") ? "smartphone" : "credit-card";
+	return type === "bank"
+		? "home"
+		: type === "phone" || type.includes("mobile")
+		? "smartphone"
+		: "credit-card";
 }
 
 //// Neoffice — « On the room » (hotel restaurant). Whether the till offers it is the hotel app's word (pos_next.api.room_charge.status): nothing is drawn

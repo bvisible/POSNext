@@ -194,6 +194,9 @@ def _owed(doc) -> float:
 def _sale_payload(doc, pos_profile, shift) -> dict:
 	"""The draft as the till of the person who settles would send it to be paid: the draft itself, in that till and that shift."""
 	payload = doc.as_dict(convert_dates_to_str=True)
+	# What the order says of its table (the people seated, its note) is the order's own: a settlement does not rewrite it (update_invoice would read the note's 0 as a rank)
+	for key in ("restaurant_covers", "restaurant_note", "restaurant_note_name"):
+		payload.pop(key, None)
 	payload["pos_profile"] = pos_profile
 	payload["posa_pos_opening_shift"] = shift
 	if frappe.db.has_column("Sales Invoice", "pos_opening_shift"):
@@ -225,8 +228,11 @@ def _submit_sale(doc, issue, pos_profile, restaurant, shift, customer, authoriza
 			row[offered.FIELD] = 1
 			row["discount_percentage"] = 100
 	if authorization_token:
-		payload["authorization_token"] = authorization_token
-	answer = invoices.submit_invoice(invoice=json.dumps(payload, default=str), data=json.dumps(data))
+		data["authorization_token"] = authorization_token
+	# The till's two steps, as the till plays them: the draft is saved with what this settlement says (payments, customer, offered lines), then paid by its name.
+	# (Since upstream v3.0.0 `submit_invoice` reads nothing of a named draft but the draft: the payload no longer travels with the payment.)
+	draft = invoices.update_invoice(json.dumps(payload, default=str))
+	answer = invoices.submit_invoice(invoice=json.dumps(draft, default=str), data=json.dumps(data))
 	return answer["name"] if isinstance(answer, dict) else doc.name
 
 

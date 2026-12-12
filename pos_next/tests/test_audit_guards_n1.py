@@ -1301,16 +1301,10 @@ class TestTheReturnSearch(TillCase):
 	"""Findings 26 and 27."""
 
 	def test_the_search_reads_sales_invoices_alone(self):
+		# //// Neoffice — search_invoices_for_return is gone (upstream v3.0.0 deleted it, 12.12.2026): the return's own check keeps the rule
 		for doctype in ("Delivery Note", "POS Invoice", "User"):
-			with self.subTest(doctype=doctype), self.assertRaises(frappe.PermissionError):
-				self.as_user(TILL, invoices.search_invoices_for_return, doctype=doctype)
 			with self.subTest(doctype=doctype, call="items"), self.assertRaises(frappe.PermissionError):
 				self.as_user(TILL, invoices.validate_return_items, "x", "[]", doctype=doctype)
-
-	def test_the_till_searches_its_invoices(self):
-		sale = self.pay()["name"]
-		found = self.as_user(TILL, invoices.search_invoices_for_return, invoice_name=sale)
-		self.assertEqual([row["name"] for row in found["invoices"]], [sale])
 
 	def names(self, user, call, *args):
 		return {row["name"] for row in self.as_user(user, call, *args)}
@@ -1330,8 +1324,6 @@ class TestTheReturnSearch(TillCase):
 		self.assertNotIn(
 			sale, self.names(KEPT, invoices.search_invoice_by_number, sale, self.fx.other_profile)
 		)
-		found = self.as_user(KEPT, invoices.search_invoices_for_return, invoice_name=sale)
-		self.assertEqual(found["invoices"], [])
 
 	def test_a_user_of_a_till_who_reads_no_invoice_reads_the_invoices_of_his_tills(self):
 		sale = self.pay()["name"]

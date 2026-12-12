@@ -40,7 +40,7 @@ from frappe.tests.utils import FrappeTestCase
 from erpnext.accounts.utils import FiscalYearError, get_fiscal_year
 from frappe.utils import add_days, flt, getdate, nowdate
 
-import pos_next  # noqa: F401 — ensure app hooks load.
+import pos_next
 from pos_next.api.invoices import apply_offers, submit_invoice, update_invoice
 
 ITEM_A = "_PNXT_TEST_ITEM_A"  # Standard Selling: 50
@@ -97,65 +97,44 @@ def _resolve_cost_center(company):
 	)
 
 
+TEST_MODE_OF_PAYMENT = "_PNXT_TEST_CASH"
+
+
 def _resolve_mode_of_payment(company):
-	"""Find a Mode of Payment with an account configured for `company`.
+	"""A plain cash Mode of Payment, with an account for `company`, created by the test itself.
 
-	On a fresh CI test_site, no Mode of Payment Account rows exist by default,
-	so we wire one up for Cash pointing at the company's default cash account.
+	Never one found on the site: whichever mode happens to have an account there may be a wallet
+	(which debits a balance the test never funded) or lack an account for this company.
 	"""
-	# Already-configured mode for this company wins
-	# //// Neoffice — an ENABLED mode only: a real site disables the modes it does not use (Cash included), and a sale
-	# //// paid with a disabled mode is refused by ERPNext ("Mode of Payment Cash is disabled", 14 of the 19 tests).
-	mop_with_account = frappe.db.sql(
-		"""
-		SELECT DISTINCT mpa.parent FROM `tabMode of Payment Account` mpa
-		JOIN `tabMode of Payment` mp ON mp.name = mpa.parent
-		WHERE mpa.company = %s AND mp.enabled = 1 LIMIT 1
-		""",
-		(company,),
-	)
-	if mop_with_account:
-		return mop_with_account[0][0]
-
-	# Wire up Cash → company's default cash account
-	if not frappe.db.exists("Mode of Payment", "Cash"):
+	if not frappe.db.exists("Mode of Payment", TEST_MODE_OF_PAYMENT):
 		frappe.get_doc(
 			{
 				"doctype": "Mode of Payment",
-				"mode_of_payment": "Cash",
+				"mode_of_payment": TEST_MODE_OF_PAYMENT,
 				"type": "Cash",
 				"enabled": 1,
+				"is_wallet_payment": 0,
 			}
 		).insert(ignore_permissions=True)
 
-	default_cash_account = frappe.get_cached_value("Company", company, "default_cash_account")
-	if not default_cash_account:
-		# Find any cash-type account for the company
-		default_cash_account = frappe.db.get_value(
-			"Account",
-			{"company": company, "account_type": "Cash", "is_group": 0},
-			"name",
-			order_by="creation asc",
+	mode = frappe.get_doc("Mode of Payment", TEST_MODE_OF_PAYMENT)
+	if not any(row.company == company for row in mode.accounts):
+		account = (
+			frappe.get_cached_value("Company", company, "default_cash_account")
+			# a cash-type account, else any leaf account of the company
+			or frappe.db.get_value(
+				"Account",
+				{"company": company, "account_type": "Cash", "is_group": 0},
+				"name",
+				order_by="creation asc",
+			)
+			or frappe.db.get_value(
+				"Account", {"company": company, "is_group": 0}, "name", order_by="creation asc"
+			)
 		)
-	if not default_cash_account:
-		# Last resort: any non-group leaf account on the company
-		default_cash_account = frappe.db.get_value(
-			"Account",
-			{"company": company, "is_group": 0},
-			"name",
-			order_by="creation asc",
-		)
-
-	mop_doc = frappe.get_doc("Mode of Payment", "Cash")
-	# //// Neoffice — enabled, and given an account row only when it has none for the company (see above).
-	mop_doc.enabled = 1
-	if not any(row.company == company for row in mop_doc.accounts):
-		mop_doc.append(
-			"accounts",
-			{"company": company, "default_account": default_cash_account},
-		)
-	mop_doc.save(ignore_permissions=True)
-	return "Cash"
+		mode.append("accounts", {"company": company, "default_account": account})
+		mode.save(ignore_permissions=True)
+	return TEST_MODE_OF_PAYMENT
 
 
 def _resolve_item_group():
@@ -262,18 +241,13 @@ def _ensure_test_items(company, warehouse, price_list):
 			or 0
 		)
 		if current < 50:
-			try:
-				make_stock_entry(
-					item_code=item_code,
-					target=warehouse,
-					qty=100,
-					rate=ITEM_PRICES[item_code] / 2,
-					company=company,
-				)
-			except Exception:
-				# Stock entry failure shouldn't abort the test setup; the
-				# individual test will surface the real cause.
-				frappe.db.rollback()
+			make_stock_entry(
+				item_code=item_code,
+				target=warehouse,
+				qty=100,
+				rate=ITEM_PRICES[item_code] / 2,
+				company=company,
+			)
 
 
 def _resolve_customer_group():
@@ -553,10 +527,6 @@ def _submit_invoice(ctx, payload, paid_amount):
 	with as_role(_till_cashier(ctx.pos_profile)):
 		draft = update_invoice(json.dumps(payload))
 		inv_name = draft["name"]
-		# //// Neoffice — the draft read back carries the columns' own empty name, which submit_invoice reads as the till's
-		# //// word (restaurant notes). Its 0 rank is no longer stripped: submit_invoice reads 0 as no note
-		# //// (notes.rank_asked, neoffice-maintenance#2329), and keeping it here proves that path end to end.
-		draft.pop("restaurant_note_name", None)
 
 		# //// Neoffice — submitted by the same cashier.
 		submit_invoice(
@@ -577,23 +547,15 @@ class TestPromotions(FrappeTestCase):
 		# surfaced where they're actually consumed.
 		cls.ctx = _ctx()
 
-	def tearDown(self):
-		"""Disable any test pricing rule created during this test method.
+	def setUp(self):
+		super().setUp()
+		# Each test's rules and invoices are undone after it, so a rule made by one test is never
+		# active in the next (no commit: the framework rolls the class back at the end)
+		frappe.db.savepoint("promotions_test")
 
-		We disable rather than delete so we don't churn Pricing Rule history
-		(disabled rules are skipped by the engine, which is what we want).
-		"""
+	def tearDown(self):
+		frappe.db.rollback(save_point="promotions_test")
 		super().tearDown()
-		for rule_name in frappe.get_all(
-			"Pricing Rule",
-			filters={"title": ["like", "_PNXT_TEST_%"]},
-			pluck="name",
-		):
-			try:
-				frappe.db.set_value("Pricing Rule", rule_name, "disable", 1)
-			except Exception:
-				pass
-		frappe.db.commit()
 
 	# -------------------------------------------------------------------
 	# Main offer types (the 7 from the matrix)
@@ -660,8 +622,9 @@ class TestPromotions(FrappeTestCase):
 		with as_role(_till_cashier(self.ctx.pos_profile)):
 			draft = update_invoice(json.dumps(payload))
 			draft_total = flt(draft["grand_total"])
-			draft_rate = flt(draft["items"][0]["rate"])
-			draft.pop("restaurant_note_name", None)
+			# //// Neoffice — update_invoice answers a summary of the draft (upstream v3.0.0), without its lines: the draft's rate is read
+			# //// from the saved draft. (The draft read back no longer carries the restaurant note fields either, so there is nothing to strip.)
+			draft_rate = flt(frappe.db.get_value("Sales Invoice Item", {"parent": draft["name"], "idx": 1}, "rate"))
 			submit_invoice(
 				invoice=json.dumps(draft, default=str),
 				data=json.dumps({"change_amount": 0, "write_off_amount": 0}),

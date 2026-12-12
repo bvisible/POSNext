@@ -1,4 +1,3 @@
-//// Neoffice — upstream file, taken as is (#449, develop 63797ddd): retries a call that hit a database deadlock
 /**
  * Retry a server call that lost a database deadlock.
  *

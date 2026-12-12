@@ -1,4 +1,3 @@
-# //// Neoffice — upstream file, taken as is (#449, develop 70089575): tells a deadlock or a wait timeout from other errors, and re-raises it
 # Copyright (c) 2026, BrainWise and contributors
 # For license information, please see license.txt
 

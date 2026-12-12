@@ -88,15 +88,16 @@ const SRC = path.resolve(__dirname, "../..")
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor
 
 /**
- * The block of the payment of POSSale.vue that deals with the table that was paid: the `if (restaurantTableName) { … }` that
- * follows the end of the stock refresh, taken out of the source as it is written.
+ * The block of the payment of POSSale.vue that deals with the table that was paid: the `if (restaurantTableName) { … }` of
+ * `processPayment`, taken out of the source as it is written. (It used to be found after the timing probe of the awaited stock
+ * refresh; upstream v3.0.0 starts that refresh without waiting for it, and the probe went with it.)
  */
 function theTableBlockOfAPayment() {
 	const source = readFileSync(POS_SALE, "utf8")
-	const after = source.indexOf('console.timeEnd("[Payment] stockRefresh")')
+	const after = source.indexOf("async function processPayment(")
 	if (after < 0)
 		throw new Error(
-			"the end of the payment's stock refresh is not in POSSale.vue any more",
+			"the payment's own function (processPayment) is not in POSSale.vue any more",
 		)
 	const opening = "if (restaurantTableName) {"
 	const start = source.indexOf(opening, after)

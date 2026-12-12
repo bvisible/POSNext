@@ -7,6 +7,7 @@
 # //// NEOFFICE_FORK_MARKERS.md, "Merged from upstream, 12.2026").
 """A lock error is never swallowed, and a retry with the same key finds its sale."""
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -190,16 +191,14 @@ class TestRetryKeyLookup(FrappeTestCase):
 
 class TestStepTimer(FrappeTestCase):
 	def test_records_steps_and_total(self):
-		frappe.flags.pos_next_collect_perf = True
-		frappe.flags.pos_next_perf_records = []
-		try:
-			timer = StepTimer("unit", pos_profile="P")
-			timer.mark("a")
-			timer.mark("b")
-			total = timer.finish(invoice="X")
-			record = frappe.flags.pos_next_perf_records[-1]
-		finally:
-			frappe.flags.pos_next_collect_perf = False
+		# //// Neoffice — upstream v3.0.0 removed the in-memory collector of the timer (`pos_next_collect_perf`, test-site-only tooling): the record is read from the log line, as upstream's own test does
+		with patch.object(frappe, "logger") as get_logger:
+			with patch.dict(frappe.conf, {"pos_next_perf_log_all": 1}):
+				timer = StepTimer("unit", pos_profile="P")
+				timer.mark("a")
+				timer.mark("b")
+				total = timer.finish(invoice="X")
+		record = json.loads(get_logger.return_value.info.call_args.args[0])
 
 		self.assertEqual(record["op"], "unit")
 		self.assertEqual(set(record["steps_ms"]), {"a", "b"})

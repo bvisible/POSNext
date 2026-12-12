@@ -193,7 +193,6 @@ export class QueuedMutex {
 	}
 }
 
-//// Neoffice — upstream #449: SkipIfBusyMutex, taken as is (develop 63797ddd): a run that finds another in flight is dropped, not queued
 /** Returned by {@link SkipIfBusyMutex#run} when another run is in flight. */
 export const SKIPPED = Symbol("SkipIfBusyMutex.skipped");
 

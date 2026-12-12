@@ -165,7 +165,6 @@ RATE_LIMIT_PER_MINUTE = 20
 # //// Neoffice — by the address nginx accepted: a PIN is guessed here (maintenance#2296).
 @rate_limit_by_peer(key="approver", limit=RATE_LIMIT_PER_MINUTE, seconds=60)
 def request_grant(action: str, approver: str, pin: str, context=None) -> dict:
-
 	# //// Neoffice — it tries an approver's PIN and logs the attempt. Its callers are the till's
 	# //// authorization dialog and cancel_pos_expense, run by desk accounts, so a desk account is
 	# //// required (cash_entry.require_system_user).

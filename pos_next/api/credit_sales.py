@@ -182,7 +182,7 @@ def get_customer_balance(customer: str | None, company: str | None = None):
 	except Exception as e:
 		frappe.log_error(
 			title="Customer Balance Error",
-			message=f"Customer: {customer}, Company: {company}, Error: {str(e)}\n{frappe.get_traceback()}",
+			message=f"Customer: {customer}, Company: {company}, Error: {e!s}\n{frappe.get_traceback()}",
 		)
 		return {"total_outstanding": 0.0, "total_credit": 0.0, "net_balance": 0.0}
 

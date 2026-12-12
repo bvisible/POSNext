@@ -1,18 +1,18 @@
 # Copyright (c) 2025, BrainWise and contributors
 # For license information, please see license.txt
 
-from __future__ import unicode_literals
 
 import json
+import re
+
+# //// Neoffice — kept (upstream v3.0.0 dropped this import): the caches of our own functions below use it.
 from functools import lru_cache
 
 import frappe
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
 from erpnext.stock.doctype.batch.batch import get_batch_no, get_batch_qty
 from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
-# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
 from pos_next.diagnostics import log_lock_failure
 from pos_next.perf import StepTimer
@@ -28,30 +28,44 @@ FIELD_ITEM_CODE = "item_code"
 FIELD_DISCOUNT_PERCENTAGE = "discount_percentage"
 FIELD_ALLOW_USER_TO_EDIT_RATE = "allow_user_to_edit_rate"
 FIELD_MAX_DISCOUNT_ALLOWED = "max_discount_allowed"
-FIELD_DISABLE_ROUNDED_TOTAL = "disable_rounded_total"
-FIELD_ALLOW_NEGATIVE_STOCK = "allow_negative_stock"
 
 # Doctypes
 DOCTYPE_SALES_INVOICE = "Sales Invoice"
 DOCTYPE_POS_SETTINGS = "POS Settings"
-DOCTYPE_POS_PROFILE = "POS Profile"
 DOCTYPE_COMMENT = "Comment"
 
 
-try:
-	from erpnext.accounts.doctype.pricing_rule.pricing_rule import (
-		apply_pricing_rule as erpnext_apply_pricing_rule,
-	)
-	from erpnext.accounts.doctype.pricing_rule.utils import (
-		apply_pricing_rule_on_transaction as erpnext_apply_pricing_rule_on_transaction,
-	)
-	from erpnext.accounts.doctype.pricing_rule.utils import (
-		get_applied_pricing_rules as erpnext_get_applied_pricing_rules,
-	)
-except Exception:  # pragma: no cover - ERPNext not installed in some environments
-	erpnext_apply_pricing_rule = None
-	erpnext_get_applied_pricing_rules = None
-	erpnext_apply_pricing_rule_on_transaction = None
+# //// Neoffice — upstream v3.0.0 imports the pricing-rule helpers plainly, without the `try` our fork put around them: they exist on every ERPNext we run.
+from erpnext.accounts.doctype.pricing_rule.pricing_rule import (
+	apply_pricing_rule as erpnext_apply_pricing_rule,
+)
+from erpnext.accounts.doctype.pricing_rule.utils import (
+	apply_pricing_rule_on_transaction as erpnext_apply_pricing_rule_on_transaction,
+)
+from erpnext.accounts.doctype.pricing_rule.utils import (
+	get_applied_pricing_rules as erpnext_get_applied_pricing_rules,
+)
+
+# ==========================================
+# Helper Functions
+# ==========================================
+
+# ==========================================
+# Constants for field names (avoid typos and enable refactoring)
+# ==========================================
+FIELD_IS_RATE_MANUALLY_EDITED = "is_rate_manually_edited"
+FIELD_ORIGINAL_RATE = "original_rate"
+FIELD_PRICE_LIST_RATE = "price_list_rate"
+FIELD_RATE = "rate"
+FIELD_ITEM_CODE = "item_code"
+FIELD_DISCOUNT_PERCENTAGE = "discount_percentage"
+FIELD_ALLOW_USER_TO_EDIT_RATE = "allow_user_to_edit_rate"
+FIELD_MAX_DISCOUNT_ALLOWED = "max_discount_allowed"
+
+# Doctypes
+DOCTYPE_SALES_INVOICE = "Sales Invoice"
+DOCTYPE_POS_SETTINGS = "POS Settings"
+DOCTYPE_COMMENT = "Comment"
 
 
 # ==========================================
@@ -209,6 +223,7 @@ def log_manual_rate_edit(item, invoice_name, user=None):
 			change_type = "increase"
 
 	# Create audit comment on the invoice
+	# Audit entry written by the system on the cashier's behalf: the cashier needs no Comment permission
 	frappe.get_doc(
 		{
 			"doctype": DOCTYPE_COMMENT,
@@ -229,6 +244,23 @@ def log_manual_rate_edit(item, invoice_name, user=None):
 	).insert(ignore_permissions=True)
 
 
+def _leaf_default(doctype: str, setting: str) -> str | None:
+	"""The Selling Settings default for a Customer Group / Territory, if it is a leaf: ERPNext refuses a
+	group node for a customer. Otherwise the first leaf there is."""
+	default = frappe.db.get_single_value("Selling Settings", setting)
+	if default and not frappe.db.get_value(doctype, default, "is_group"):
+		return default
+	return frappe.db.get_value(doctype, {"is_group": 0}, "name")
+
+
+def _json_arg(value):
+	"""A parameter that arrives as a JSON string, or already parsed; None when it is empty."""
+	if isinstance(value, str):
+		return json.loads(value) if value.strip() else None
+	return value
+
+
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): our callers may still send pricing_rules as a list (see _save_draft).
 def standardize_pricing_rules(items):
 	"""
 	Standardize pricing_rules field on invoice items.
@@ -247,6 +279,7 @@ def standardize_pricing_rules(items):
 		item["pricing_rules"] = _pricing_rule_to_string(pricing_rules)
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): used by standardize_pricing_rules.
 def _pricing_rule_to_string(value):
 	"""
 	Convert pricing_rules value to comma-separated string.
@@ -408,6 +441,7 @@ def _resolve_submit_invoice_level_team(invoice, data, invoice_name=None):
 	return stored if stored is not None else []
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): used by _set_payment_accounts.
 def get_payment_account(mode_of_payment, company):
 	"""
 	Get account for mode of payment.
@@ -744,6 +778,7 @@ def _set_payment_accounts(payments, company):
 			)
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): our tests read it (test_pos_sales_team_resolution) and the draft and the submit call it.
 def _validate_payment_account_not_debit_to(invoice_doc):
 	"""Reject payment modes mapped to the same account as the invoice receivable."""
 	if not invoice_doc.get("payments"):
@@ -792,6 +827,7 @@ def _ensure_invoice_customer(invoice_doc, pos_profile=None):
 	)
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): our tests read it (test_pos_sales_team_resolution) and the draft and the submit call it.
 def _apply_pos_item_accounting_dimensions(invoice_doc):
 	"""Stamp the invoice customer on every Sales Invoice Item row of a POS invoice.
 
@@ -816,6 +852,7 @@ def _apply_pos_item_accounting_dimensions(invoice_doc):
 			item.customer = customer
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): our tests read it (test_pos_sales_team_resolution) and the draft and the submit call it.
 def _validate_customer_for_receivable_payments(invoice_doc):
 	"""Require a customer when any payment mode uses a Receivable account."""
 	if not invoice_doc.get("payments") or invoice_doc.get("customer"):
@@ -845,8 +882,7 @@ def _validate_customer_for_receivable_payments(invoice_doc):
 # ==========================================
 # Stock Validation Functions
 # ==========================================
-
-
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): the till's stock check before the payment (_should_block, ruling 82); test_invoices_stock reads it.
 def _get_available_stock(item):
 	"""Return available stock qty for an item row."""
 	warehouse = item.get("warehouse")
@@ -864,6 +900,7 @@ def _get_available_stock(item):
 	return flt(bin_qty) or 0
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): the till's stock check before the payment (_should_block, ruling 82); test_invoices_stock reads it.
 def _collect_stock_errors(items):
 	"""Return list of items exceeding available stock.
 
@@ -913,6 +950,7 @@ def _collect_stock_errors(items):
 	return errors
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): the till's stock check before the payment (_should_block, ruling 82).
 @lru_cache(maxsize=1)
 def _item_has_allow_negative_stock_field():
 	"""Check whether Item doctype has an allow_negative_stock field."""
@@ -922,6 +960,7 @@ def _item_has_allow_negative_stock_field():
 		return False
 
 
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): the till's stock check before the payment (_should_block, ruling 82); test_invoices_stock reads it.
 def _get_item_negative_stock_allow_set(items):
 	"""Return set of item codes that allow negative stock at Item level."""
 	if not items or not _item_has_allow_negative_stock_field():
@@ -959,6 +998,15 @@ def _should_block(pos_profile):
 	return True if block_sale is None else bool(cint(block_sale))
 
 
+# //// Neoffice — added (no upstream equivalent): the refusal of a sale that goes beyond the stock, with the list the till shows. It is the error ERPNext itself raises for a
+# //// negative stock (NegativeStockError, a ValidationError), so that what reads the refusal (the till, and upstream's own tests of the checkout) reads the same whoever refused it.
+def _refuse_the_sale_beyond_the_stock(errors):
+	from erpnext.stock.stock_ledger import NegativeStockError
+
+	frappe.throw(frappe.as_json({"errors": errors}), NegativeStockError)
+
+
+# //// Neoffice — kept (upstream v3.0.0 deleted this function): the till's stock check before the payment (_should_block, ruling 82).
 def _validate_stock_on_invoice(invoice_doc):
 	"""Validate stock availability before submission."""
 	if invoice_doc.doctype == "Sales Invoice" and not cint(getattr(invoice_doc, "update_stock", 0)):
@@ -976,7 +1024,8 @@ def _validate_stock_on_invoice(invoice_doc):
 
 	# Throw error if stock insufficient and blocking is enabled
 	if errors and _should_block(invoice_doc.pos_profile):
-		frappe.throw(frappe.as_json({"errors": errors}), frappe.ValidationError)
+		# //// Neoffice — refused with ERPNext's own error for a stock below zero, carrying the list of lines the till shows
+		_refuse_the_sale_beyond_the_stock(errors)
 
 
 def _auto_set_return_batches(invoice_doc):
@@ -1095,8 +1144,8 @@ def validate_return_items(original_invoice_name: str | None, return_items, docty
 	"""Ensure that return items do not exceed the quantity from the original invoice.
 	Also validates return time frame based on POS Settings.
 
-	Uses query builder for parameterized queries. Fetches invoice details, original
-	item quantities, and already-returned quantities in 3 queries total.
+	A plain read, for the screen to check a return before it is made. The check that guards the
+	return being saved is ``_validate_return_items(..., lock=True)``.
 	"""
 	# //// Neoffice — the items an invoice sold, for the till (its update_invoice and submit_invoice):
 	# //// only the till's users may call it (cash_entry.require_till_user).
@@ -1110,11 +1159,32 @@ def validate_return_items(original_invoice_name: str | None, return_items, docty
 	from pos_next.api.cash_entry import require_bound_company
 
 	require_bound_company(frappe.db.get_value(doctype, original_invoice_name, "company"))
+	return _validate_return_items(original_invoice_name, return_items, doctype)
+
+
+def _validate_return_items(original_invoice_name, return_items, doctype="Sales Invoice", lock=False):
+	"""Quantity and time-frame checks for a return.
+
+	Uses query builder for parameterized queries. Fetches invoice details, original
+	item quantities, and already-returned quantities in 3 queries total.
+
+	``lock``: serialise returns of one original. Two returns made at the same time both read the
+	quantities returned so far, both find room, and together return more than was sold. With
+	``lock`` the original invoice row is locked first (a second return waits for the first to
+	finish), and the already-returned quantities are then read so that they include every return
+	committed so far: under REPEATABLE READ a plain read would still show the state from before the
+	wait. (A locking read would, but it takes gap locks on the return_against index: two returns of
+	neighbouring invoices then deadlock on their inserts, and the return dialog has no retry.)
+	"""
 	from frappe.query_builder.functions import Abs, Sum
 	from frappe.utils import date_diff, getdate
 
 	if isinstance(return_items, str):
 		return_items = json.loads(return_items)
+
+	if lock:
+		# Lock order for every return: this row, then the rows read below, then the new return.
+		frappe.db.get_value(doctype, original_invoice_name, "name", for_update=True)
 
 	# Fetch invoice pos_profile and posting_date for validation
 	si = frappe.qb.DocType(doctype)
@@ -1159,7 +1229,7 @@ def validate_return_items(original_invoice_name: str | None, return_items, docty
 	ret_si = frappe.qb.DocType(doctype)
 	ret_item = frappe.qb.DocType(f"{doctype} Item")
 
-	returned_qty_data = (
+	returned_qty_query = (
 		frappe.qb.from_(ret_si)
 		.inner_join(ret_item)
 		.on(ret_item.parent == ret_si.name)
@@ -1174,9 +1244,34 @@ def validate_return_items(original_invoice_name: str | None, return_items, docty
 			& (ret_si.is_return == 1)
 		)
 		.groupby(ret_item.item_code, ret_item.sales_invoice_item)
-	).run(as_dict=True)
+	)
+	if lock and frappe.db.db_type == "mariadb":
+		returned_qty_data = _read_committed(returned_qty_query)
+	else:
+		# (Other databases read the latest committed data on every statement, once the row lock is held.)
+		returned_qty_data = returned_qty_query.run(as_dict=True)
 
 	return _check_return_quantities(original_invoice_name, original_items, returned_qty_data, return_items)
+
+
+def _read_committed(query):
+	"""Run a SELECT on a short-lived second connection: it sees everything committed so far.
+
+	Used only after the original invoice row is locked, so no other return of it can commit while
+	this runs. The connection takes no locks and holds none of this request's transaction.
+	"""
+	import pymysql
+
+	sql, params = query.walk()  # frappe's query builder: the statement and its bound values
+	connection = pymysql.connect(
+		**frappe.db.get_connection_settings(), cursorclass=pymysql.cursors.DictCursor, autocommit=True
+	)
+	try:
+		with connection.cursor() as cursor:
+			cursor.execute(sql, params)
+			return [frappe._dict(row) for row in cursor.fetchall()]
+	finally:
+		connection.close()
 
 
 def _check_return_quantities(original_invoice_name, original_items, returned_qty_data, return_items):
@@ -1367,41 +1462,58 @@ def _guest_settled_references(invoice_name):
 # //// from another site wrote with the session of whoever opened it. The till posts (frappe-ui's `call` and
 # //// `createResource`) (maintenance#2296).
 @frappe.whitelist(methods=["POST"])
-def update_invoice(data):
-	"""Create or update invoice draft (Step 1)."""
-	# //// Neoffice — only the till writes (_require_till_document above). The payload is read before the
-	# //// try, so a refusal is not logged as an "Update Invoice Error"; the same parse below is then a
-	# //// no-op.
-	data = json.loads(data) if isinstance(data, str) else data
-	_require_till_document(data)
+def update_invoice(data: str | dict):
+	"""Create or update the invoice draft of a cart (checkout step 1).
+
+	Returns the draft's name and totals only. The client sends just the name to ``submit_invoice``, which
+	loads the draft itself: the whole document is neither useful to the client nor trusted when it comes back.
+	"""
+	cart = _json_arg(data)
+	if not isinstance(cart, dict):
+		frappe.throw(_("Invalid invoice format"))
+	# //// Neoffice — only the till writes (_require_till_document, above): checked before the draft is built, so a refusal is not logged as an "Update Invoice Error".
+	_require_till_document(cart)
+	return _draft_summary(_save_draft(cart))
+
+
+def _draft_summary(invoice_doc) -> dict:
+	return {
+		"name": invoice_doc.name,
+		"doctype": invoice_doc.doctype,
+		"docstatus": invoice_doc.docstatus,
+		"total": invoice_doc.total,
+		"net_total": invoice_doc.net_total,
+		"grand_total": invoice_doc.grand_total,
+		"paid_amount": invoice_doc.get("paid_amount") or 0,
+		"outstanding_amount": invoice_doc.get("outstanding_amount") or 0,
+	}
+
+
+def _save_draft(data: dict):
+	"""Build, validate and save the draft of a cart. Returns the saved document."""
 	# //// Neoffice — the people seated at a table (NeoResto lot 1, covers): the till may send `restaurant_covers` with the order. It is checked here, before the
 	# //// try, like the till's gate: a number nobody can seat (-1, 100, "abc", 2.5) is refused and not logged as an "Update Invoice Error". A payload without the
 	# //// key leaves the stored number alone; one with it stores it (0 or nothing: none), after the save below.
 	from pos_next.restaurant import covers as covers_module
+	from pos_next.restaurant import direct_service
+	from pos_next.restaurant import notes as notes_module
 
 	covers_sent = isinstance(data, dict) and covers_module.FIELD in data
 	covers_to_store = covers_module.clean_covers(data.get(covers_module.FIELD)) if covers_sent else None
 	# //// Neoffice — the notes of a table (NeoResto lot 1, notes): a table may hold several open orders, one per party (.0, .1, .2). The till may send the order's rank
 	# //// (`restaurant_note`, a whole number from 1 to 99) and its party's name (`restaurant_note_name`, absent = leave alone, empty or null = clear). Checked here, before the try, like the
 	# //// covers: a rank nobody can open is refused and not logged as an "Update Invoice Error". Both are written after the save below, never through the document.
-	from pos_next.restaurant import direct_service
-	from pos_next.restaurant import notes as notes_module
-
 	note_asked = notes_module.clean_rank(data.get(notes_module.FIELD)) if isinstance(data, dict) else None
 	note_name_sent = isinstance(data, dict) and notes_module.NAME_FIELD in data
 	note_name_to_store = notes_module.clean_name(data.get(notes_module.NAME_FIELD)) if note_name_sent else None
-	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 	timer = StepTimer("update_invoice")
 	try:
-		data = json.loads(data) if isinstance(data, str) else data
 		data = _strip_server_managed_fields(data)
-		# //// Neoffice — the number of people is written after the save (below), never through the document: it is worked out once, above.
-		# //// `data` is a copy here, so the caller's own payload keeps its key.
-		if isinstance(data, dict):
-			data.pop(covers_module.FIELD, None)
-			# //// Neoffice — and the rank and the party's name of the note, for the same reason (NeoResto lot 1, notes)
-			data.pop(notes_module.FIELD, None)
-			data.pop(notes_module.NAME_FIELD, None)
+		# //// Neoffice — the number of people, the rank and the party's name of the note are written after the save (below), never through the document: they are worked out once, above.
+		# //// `data` is a copy here, so the caller's own payload keeps its keys.
+		data.pop(covers_module.FIELD, None)
+		data.pop(notes_module.FIELD, None)
+		data.pop(notes_module.NAME_FIELD, None)
 
 		pos_profile = data.get("pos_profile")
 		doctype = data.get("doctype", "Sales Invoice")
@@ -1409,7 +1521,21 @@ def update_invoice(data):
 		# Ensure the document type is set
 		data.setdefault("doctype", doctype)
 
-		# Normalize pricing_rules before document creation
+		# The per-cart draft slot: first lock of this request, before anything is read or built. A
+		# repeat of the same cart (a lost answer, a late request) updates the draft it already has
+		# instead of making another one. Always removed from the payload: it is not a field.
+		draft_key = _clean_draft_key(data.pop("draft_key", None))
+		draft_row = None
+		existing_draft = None
+		reused_draft = False
+		if draft_key and doctype == "Sales Invoice" and not data.get("name"):
+			draft_row, existing_draft = _claim_draft_key(draft_key, pos_profile)
+			if existing_draft and _reusable_draft(existing_draft, pos_profile):
+				data["name"] = existing_draft
+				reused_draft = True
+
+		# //// Neoffice — our callers may still send `pricing_rules` as a list (the restaurant settlement, a sale queued offline before the upgrade): it is put in the text
+		# //// ERPNext stores before the check below. Upstream v3.0.0 deleted standardize_pricing_rules and refuses a list.
 		standardize_pricing_rules(data.get("items"))
 
 		# //// Neoffice — restaurant mode: kds_status is a Custom Field the fork adds to Sales
@@ -1417,8 +1543,6 @@ def update_invoice(data):
 		# //// status, so a dish already Preparing / Delivered fell back to Pending on the kitchen
 		# //// screen. The status is read back from BOTH the stored document and the payload before
 		# //// the update (db5f4ead 2026-03-22, hardened by a5c19a43 2026-03-23).
-		# //// robust item kds_status preservation + visual Delivered items — a5c19a4 + 7e3187c (+2 more)
-		# Preserve existing item kds_status before update (restaurant mode)
 		# Build a map of item_code -> kds_status from BOTH DB and frontend data
 		existing_item_kds = {}
 		has_kds_field = frappe.db.has_column("Sales Invoice Item", "kds_status")
@@ -1436,7 +1560,7 @@ def update_invoice(data):
 				if status and status != "Pending":
 					existing_item_kds[item_data.get("item_code")] = status
 
-		# For restaurant tables: find existing draft if name is missing
+		# //// Neoffice — restaurant mode: for restaurant tables, the existing draft is found when the name is missing
 		if not data.get("name"):
 			restaurant_table = data.get("restaurant_table")
 			if restaurant_table:
@@ -1445,16 +1569,18 @@ def update_invoice(data):
 				# //// the same note at the same moment are served one after the other and the second finds the draft the first made.
 				if doctype == "Sales Invoice":
 					notes_module.lock_table(restaurant_table)
-					existing_draft = notes_module.draft_of_note(restaurant_table, note_asked or 1, lock=True)
+					table_draft = notes_module.draft_of_note(restaurant_table, note_asked or 1, lock=True)
 				else:
-					existing_draft = frappe.db.get_value(
+					# //// Neoffice — a Sales Order of the till has no notes: its table holds one open order, the latest saved
+					table_draft = frappe.db.get_value(
 						doctype,
 						{"docstatus": 0, "restaurant_table": restaurant_table},
 						"name",
 						order_by="modified desc",
 					)
-				if existing_draft:
-					data["name"] = existing_draft
+				# //// Neoffice — the table's open note is the draft this save lands on, whatever the till sent as its name
+				if table_draft:
+					data["name"] = table_draft
 
 		# //// Neoffice — the save of a note that already exists may change its rank (or its table): refused, translated, when another open order of the target table holds that
 		# //// rank. A save that leaves the rank and the table as they are is never refused, whatever older data the table holds (NeoResto lot 1, notes).
@@ -1496,54 +1622,55 @@ def update_invoice(data):
 		)
 		service_families.decide_new_lines(data, stored_lines)
 
+		# pricing_rules is the comma-separated text ERPNext stores. Both cashier screens (online and
+		# offline sync) already send it that way: anything else is a client bug, so say so.
+		for row in data.get("items") or []:
+			if not isinstance(row.get("pricing_rules") or "", str):
+				frappe.throw(
+					_("Item {0}: pricing_rules must be text (comma-separated Pricing Rule names).").format(
+						row.get("item_code")
+					)
+				)
+
 		# Create or update invoice
 		if data.get("name"):
-			invoice_doc = frappe.get_doc(doctype, data.get("name"))
-			# //// preserve guest (Wallee) payments when POS updates/submits invoice — 8bf46a2 + 3574de5 (+1 more)
-
+			# for_update when the draft came from the slot: load the latest committed version, not
+			# the snapshot from before the request that made it finished
+			invoice_doc = frappe.get_doc(doctype, data.get("name"), for_update=reused_draft)
 			# //// Neoffice — guest ordering is ours: the customer may already have paid their own
 			# //// order from their phone. invoice_doc.update() replaces the whole `payments` table
 			# //// with the cashier's rows, which silently dropped that payment; the non-POS rows
-			# //// are kept here and put back after the update (8bf46a28, 2026-04-01).
-			# Preserve guest payments (e.g. Wallee) before POS overwrites — Sales Invoice only
-			# (Sales Order has no `payments` child table, accessing it would AttributeError).
+			# //// are kept here and put back after the update (8bf46a28, 2026-04-01). Sales Order
+			# //// has no `payments` child table (accessing it would AttributeError).
 			guest_payments = []
 			if doctype == "Sales Invoice":
 				# //// Neoffice — kept by _guest_payments_to_keep (a phone's payment under a mode the till also pays with; lot 4)
 				guest_payments = _guest_payments_to_keep(invoice_doc, data.get("payments", []))
 
-			# Preserve TIP items (e.g. guest tips via Wallee) before POS overwrites items
+			# //// Neoffice — the TIP items (e.g. a guest's tip paid with Wallee) are kept the same way before the POS overwrites the items
 			saved_tip_items = _extract_tip_items(invoice_doc)
 
 			invoice_doc.update(data)
-			# //// Neoffice — guest payments preserved across update(); see the marker above (8bf46a28).
 
-			# Re-add preserved guest payments
+			# //// Neoffice — guest payments and TIP items put back after update(); see the marker above (8bf46a28).
 			for gp in guest_payments:
 				invoice_doc.append("payments", gp)
-
-			# Re-add preserved TIP items (cumulates with any new TIP the POS may add later)
 			for tip_item in saved_tip_items:
 				invoice_doc.append("items", tip_item)
 		else:
 			invoice_doc = frappe.get_doc(data)
 
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("build_doc")
 
-		# Important: set before set_missing_values()/pricing/validation paths that may
-		# read linked docs (e.g., Customer) and trigger controller permission checks.
+		# //// Neoffice — set before set_missing_values()/pricing/validation paths that may read linked docs (e.g., Customer) and trigger controller permission checks:
+		# //// the till's gate (_require_till_document) is what decides who may write here, as upstream v3.0.0 has the Sales Invoice permissions decide.
 		invoice_doc.flags.ignore_permissions = True
 		frappe.flags.ignore_account_permission = True
-		# Offline-queued sale being synced (see _apply_pos_sales_team)
-		invoice_doc.flags.pos_offline_sync = bool(data.get("offline_id"))
 
 		# //// Neoffice — a Sales Order sold at the POS has no date picker in the till, but ERPNext's
 		# //// validate_delivery_date() rejects an empty delivery_date even on a draft, so the save came
 		# //// back 417 and the cashier was stuck. Default both dates to today
 		# //// (0eb9c8a4, 2026-05-28 "step B: re-apply backend invoices.py (bug E + G fix)").
-		# Default Sales Order dates so a missing UI date picker can't 417 the save.
-		# validate_delivery_date() rejects empty delivery_date even on draft.
 		if invoice_doc.doctype == "Sales Order":
 			today = frappe.utils.nowdate()
 			if not invoice_doc.get("transaction_date"):
@@ -1551,11 +1678,13 @@ def update_invoice(data):
 			if not invoice_doc.get("delivery_date"):
 				invoice_doc.delivery_date = invoice_doc.get("transaction_date") or today
 
+		# Offline-queued sale being synced (see _apply_pos_sales_team)
+		invoice_doc.flags.pos_offline_sync = bool(data.get("offline_id"))
+
 		pos_profile_doc = None
 		if pos_profile:
 			try:
 				pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-			# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 			except Exception as exc:
 				reraise_if_lock_error(exc)
 				frappe.throw(_("Unable to load POS Profile {0}").format(pos_profile))
@@ -1575,80 +1704,62 @@ def update_invoice(data):
 					for item in invoice_doc.get("items", []):
 						item.branch = pos_profile_doc.branch
 
+		# //// Neoffice — the accounts of the modes of payment are set before the save (kept from our code: guest ordering and the shop's scan use _set_payment_accounts too)
 		company = invoice_doc.get("company") or (pos_profile_doc.company if pos_profile_doc else None)
-
 		if company and invoice_doc.get("payments") and doctype == "Sales Invoice":
 			_set_payment_accounts(invoice_doc.payments, company)
 
 		# Validate return items if this is a return invoice
-		if (data.get("is_return") or invoice_doc.get("is_return")) and invoice_doc.get("return_against"):
-			validation = validate_return_items(
+		if invoice_doc.get("is_return") and invoice_doc.get("return_against"):
+			validation = _validate_return_items(
 				invoice_doc.return_against,
 				[d.as_dict() for d in invoice_doc.items],
 				doctype=invoice_doc.doctype,
+				lock=True,
 			)
 			if not validation.get("valid"):
 				frappe.throw(validation.get("message"))
 
-		# Ensure customer exists
+		# A customer typed at the till that does not exist yet is created (a failure is the real
+		# error, not a swallowed one that later reads "customer does not exist")
 		customer_name = invoice_doc.get("customer")
 		if customer_name and not frappe.db.exists("Customer", customer_name):
-			try:
-				cust = frappe.get_doc(
-					{
-						"doctype": "Customer",
-						"customer_name": customer_name,
-						# //// Neoffice — the root "All Customer Groups" is a group, which erpnext 15.123 refuses for a customer.
-						"customer_group": _leaf_customer_group(),
-						"territory": "All Territories",
-						"customer_type": "Individual",
-					}
-				)
-				cust.flags.ignore_permissions = True
-				cust.insert()
-				invoice_doc.customer = cust.name
-				invoice_doc.customer_name = cust.customer_name
-			except Exception as e:
-				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
-				reraise_if_lock_error(e)
-				frappe.log_error(f"Failed to create customer {customer_name}: {e}")
+			customer = frappe.get_doc(
+				{
+					"doctype": "Customer",
+					"customer_name": customer_name,
+					# //// Neoffice — _leaf_customer_group() is the same rule as upstream's _leaf_default, which our tests call by this name
+					"customer_group": _leaf_customer_group(),
+					"territory": _leaf_default("Territory", "territory"),
+					"customer_type": "Individual",
+				}
+			)
+			# //// Neoffice — a till user does not create customers on the desk: the customer typed at the till is created by the till's own gate
+			customer.flags.ignore_permissions = True
+			customer.insert()
+			invoice_doc.customer = customer.name
+			invoice_doc.customer_name = customer.customer_name
 
-		# Customer checks run only after the auto-create above, so a customer typed
-		# at the till (not yet in the system) is created rather than rejected.
+		# The default customer is resolved only after the auto-create above, so a customer typed at the
+		# till (not yet in the system) is created rather than rejected. It must be set before
+		# set_missing_values below, which reads it for debit_to. (The invoice controller validates
+		# and stamps the rows again on save.)
 		if doctype == "Sales Invoice":
 			_ensure_invoice_customer(invoice_doc, pos_profile)
+			# //// Neoffice — the accounting dimensions of the till's items and the checks of a receivable payment (kept: our tests read them, see test_pos_sales_team_resolution)
 			_apply_pos_item_accounting_dimensions(invoice_doc)
 			if company and invoice_doc.get("payments"):
 				_validate_customer_for_receivable_payments(invoice_doc)
 				_validate_payment_account_not_debit_to(invoice_doc)
 
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("prepare_customer_payments")
 
 		# Disable automatic pricing rules (we handle discounts manually from POS)
 		invoice_doc.ignore_pricing_rule = 1
 		invoice_doc.flags.ignore_pricing_rule = True
 
-		# ========================================================================
-		# OPTIMIZATION: Cache POS Settings to avoid repeated DB queries
-		# Fetch all needed settings in a single query at the start
-		# ========================================================================
-		pos_settings_cache = None
-		if pos_profile:
-			pos_settings_cache = frappe.db.get_value(
-				DOCTYPE_POS_SETTINGS,
-				{"pos_profile": pos_profile},
-				[FIELD_ALLOW_USER_TO_EDIT_RATE, FIELD_MAX_DISCOUNT_ALLOWED, FIELD_ALLOW_NEGATIVE_STOCK],
-				as_dict=True,
-			)
-			# disable_rounded_total is on POS Profile, not POS Settings
-			pos_profile_rounded = frappe.db.get_value(
-				DOCTYPE_POS_PROFILE, pos_profile, FIELD_DISABLE_ROUNDED_TOTAL
-			)
-			if pos_settings_cache:
-				pos_settings_cache[FIELD_DISABLE_ROUNDED_TOTAL] = pos_profile_rounded
-			else:
-				pos_settings_cache = {FIELD_DISABLE_ROUNDED_TOTAL: pos_profile_rounded}
+		# POS Settings are needed only to validate a manually edited rate: read once, on the first one
+		manual_edit_settings = None
 
 		# ========================================================================
 		# DISCOUNT CALCULATION - CRITICAL LOGIC
@@ -1662,6 +1773,7 @@ def update_invoice(data):
 		# ========================================================================
 		# Collect applied pricing rule names before we clear item.pricing_rules
 		applied_rule_names_seen = set()
+		manual_edits = []
 		for item in invoice_doc.get("items", []):
 			item_rate = flt(item.rate or 0)
 			discount_pct = flt(item.discount_percentage or 0)
@@ -1673,9 +1785,27 @@ def update_invoice(data):
 				original_rate = flt(item.get(FIELD_ORIGINAL_RATE) or item.get(FIELD_PRICE_LIST_RATE) or 0)
 				if original_rate > 0:
 					item.price_list_rate = original_rate
+				manual_edits.append(
+					{
+						FIELD_ITEM_CODE: item.item_code,
+						"item_name": item.item_name,
+						FIELD_RATE: item_rate,
+						FIELD_ORIGINAL_RATE: original_rate,
+					}
+				)
 
-				# Validate manual rate edit against business rules (uses cached settings)
-				validation = validate_manual_rate_edit(item, pos_profile, pos_settings_cache)
+				# Validate manual rate edit against business rules
+				if manual_edit_settings is None:
+					manual_edit_settings = (
+						frappe.db.get_value(
+							DOCTYPE_POS_SETTINGS,
+							{"pos_profile": pos_profile},
+							[FIELD_ALLOW_USER_TO_EDIT_RATE, FIELD_MAX_DISCOUNT_ALLOWED],
+							as_dict=True,
+						)
+						or {}
+					)
+				validation = validate_manual_rate_edit(item, pos_profile, manual_edit_settings)
 				if not validation.get("valid"):
 					frappe.throw(validation.get("message"))
 			else:
@@ -1720,14 +1850,7 @@ def update_invoice(data):
 			# discount itself is preserved via the discount_percentage /
 			# discount_amount fields we already set above.
 			if item.get("pricing_rules"):
-				if erpnext_get_applied_pricing_rules:
-					applied_rule_names_seen.update(
-						erpnext_get_applied_pricing_rules(item.pricing_rules) or []
-					)
-				else:
-					applied_rule_names_seen.update(
-						r.strip() for r in str(item.pricing_rules).split(",") if r.strip()
-					)
+				applied_rule_names_seen.update(erpnext_get_applied_pricing_rules(item.pricing_rules))
 				# //// Neoffice — the draft keeps the figure the payment will compute for this line, not the rate the till sent
 				# //// (a cent or a few away on a fixed-amount offer, 949.00 against 948.95), see the function (neoffice-maintenance#2081).
 				if not is_manual_edit:
@@ -1737,7 +1860,6 @@ def update_invoice(data):
 			elif not is_manual_edit:
 				_price_a_hand_discounted_line_like_the_till(item)
 
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("items_loop")
 
 		if doctype == "Sales Invoice":
@@ -1756,6 +1878,9 @@ def update_invoice(data):
 			invoice_doc.pos_applied_one_time_rules = (
 				json.dumps(sorted(one_time_applied)) if one_time_applied else ""
 			)
+			# The manual rate edits, for the audit log written when the sale is submitted: kept on the
+			# draft, because the draft is all the submit step is given
+			invoice_doc.pos_manual_rate_edits = json.dumps(manual_edits) if manual_edits else ""
 
 		# Set invoice flags BEFORE calculations
 		if doctype == "Sales Invoice":
@@ -1764,19 +1889,10 @@ def update_invoice(data):
 			if pos_profile_doc and pos_profile_doc.warehouse:
 				invoice_doc.set_warehouse = pos_profile_doc.warehouse
 
-		# ========================================================================
-		# ROUNDING CONFIGURATION
-		# ========================================================================
-		# Load rounding preference from POS Settings (use cached value)
-		# When disabled (0): ERPNext rounds to nearest whole number
-		# When enabled (1): Shows exact amount without rounding
-		# ========================================================================
-		disable_rounded = 1  # Default: disable rounding for POS (show exact amounts)
-
-		if pos_settings_cache and pos_settings_cache.get(FIELD_DISABLE_ROUNDED_TOTAL) is not None:
-			disable_rounded = cint(pos_settings_cache.get(FIELD_DISABLE_ROUNDED_TOTAL))
-
-		invoice_doc.disable_rounded_total = disable_rounded
+		# Rounding follows the POS Profile; with no profile the exact amount is shown (no rounding)
+		invoice_doc.disable_rounded_total = (
+			cint(pos_profile_doc.disable_rounded_total) if pos_profile_doc else 1
+		)
 
 		# ========================================================================
 		# POPULATE MISSING FIELDS — using for_validate=True intentionally
@@ -1794,7 +1910,7 @@ def update_invoice(data):
 		#   set_pos_fields() skips update_multi_mode_option() entirely,
 		#   and only fills in missing fields (debit_to, currency, write_off_account,
 		#   cost_center, etc.) without overwriting values already set.
-		#   Payment accounts are set separately via _set_payment_accounts() below.
+		#   Payment accounts are set by ERPNext's own before_save (set_account_for_mode_of_payment).
 		#
 		# This is safe on all ERPNext versions because POS Next already sets
 		# the fields that for_validate=True skips:
@@ -1803,7 +1919,9 @@ def update_invoice(data):
 		#   - tax_category         → sent from frontend or not needed
 		# ========================================================================
 		invoice_doc.set_missing_values(for_validate=True)
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		# The save() below validates the same, unchanged items: let that validate skip
+		# its repeat of this pass (see CustomSalesInvoice.set_missing_values).
+		invoice_doc.flags.pos_missing_values_done = True
 		timer.mark("set_missing_values")
 
 		# //// Neoffice — ERPNext's set_pos_fields(), reached through set_missing_values(), resets
@@ -1811,13 +1929,6 @@ def update_invoice(data):
 		# //// apply_pricing_rule_on_transaction() then re-ran and replaced the capped discount the
 		# //// till had computed with the rule's full amount — a 500 CHF gift card on a 300 CHF
 		# //// sale, and a validation error (e7535129, 2026-02-19).
-		# //// re-enforce ignore_pricing_rule after set_missing_values() — e753512
-		# Re-enforce ignore_pricing_rule after set_missing_values().
-		# ERPNext's set_pos_fields() (called inside set_missing_values when
-		# for_validate=False) overwrites ignore_pricing_rule with the POS
-		# Profile value (default: 0). We always want to skip pricing-rule
-		# recalculation because the POS frontend has already computed the
-		# correct discounts.
 		invoice_doc.ignore_pricing_rule = 1
 		invoice_doc.flags.ignore_pricing_rule = True
 
@@ -1834,23 +1945,19 @@ def update_invoice(data):
 
 			carry_the_discount_of_the_returned_sale(invoice_doc)
 
-		# Calculate totals and apply discounts (with rounding disabled)
-		# //// Neoffice — within the advances the invoice carries (see _work_the_totals_out_within_the_advances above, voie 4, 19.11.2026)
+		# //// Neoffice — the totals are worked out within the advances the invoice carries (see _work_the_totals_out_within_the_advances above, voie 4, 19.11.2026)
 		_work_the_totals_out_within_the_advances(invoice_doc)
-		# //// debug: add more logging to trace discount persistence — 833ef3d
-
 		timer.mark("calculate_taxes_and_totals")
 		if invoice_doc.grand_total is None:
 			invoice_doc.grand_total = 0.0
 		if invoice_doc.base_grand_total is None:
 			invoice_doc.base_grand_total = 0.0
 
-		# Set accounts for payment methods before saving
+		# //// Neoffice — the accounts of the modes of payment, set before the save (see the call above)
 		_set_payment_accounts(invoice_doc.payments, invoice_doc.company)
 
-		# For return invoices, ensure payments are negative
+		# //// Neoffice — for a return invoice the payments are made negative here, with the paid amount (upstream's CustomSalesInvoice does it again at validate: the same figures)
 		if invoice_doc.get("is_return"):
-			# Return handling is primarily for Sales Invoice
 			if doctype == "Sales Invoice" and invoice_doc.get("payments"):
 				for payment in invoice_doc.payments:
 					payment.amount = -abs(payment.amount)
@@ -1860,15 +1967,14 @@ def update_invoice(data):
 				invoice_doc.paid_amount = flt(sum(p.amount for p in invoice_doc.payments))
 				invoice_doc.base_paid_amount = flt(sum(p.base_amount or 0 for p in invoice_doc.payments))
 
-		# //// complete Phase 8 cleanup - remove POS Coupon dependency — 5091779 + 9bc096d (+1 more)
-		# Validate and track coupon if coupon_code is provided
+		# //// Neoffice — upstream tracks its own POS Coupon doctype (check_coupon_code), which is gone here: a coupon is an ERPNext Coupon Code document whose
+		# //// counter ERPNext maintains from the invoice's native coupon_code link, and gift-card balances are moved by the gift_cards hooks
+		# //// (5091779d, 2026-01-13 "refactor: complete Phase 8 cleanup - remove POS Coupon dependency").
 		coupon_code = data.get("coupon_code")
 		if coupon_code:
-			# //// Neoffice — POS Coupon → ERPNext Coupon Code; see the marker below (5091779d, 9bc096de).
 			# Validate coupon exists using ERPNext Coupon Code
 			from pos_next.api.offers import validate_coupon
 
-			# //// Neoffice — POS Coupon → ERPNext Coupon Code; see the marker below (5091779d, 9bc096de).
 			coupon_result = validate_coupon(
 				coupon_code, customer=invoice_doc.customer, company=invoice_doc.company
 			)
@@ -1883,24 +1989,16 @@ def update_invoice(data):
 
 			# //// Neoffice — the coupon is stored in ERPNext's native `coupon_code` Link field, so
 			# //// the value written has to be the Coupon Code document name, not the case the
-			# //// cashier typed. Upstream tracked coupons in its own POS Coupon doctype, which the
-			# //// ERP ignored; on the native link ERPNext runs its own usage counter at submit /
-			# //// cancel. posa_coupon_code is still filled for the gift-card code that reads it
+			# //// cashier typed. posa_coupon_code is still filled for the gift-card code that reads it
 			# //// (9bc096de, 2026-02-05).
-			# Get the actual Coupon Code document name for the Link field
-			# This ensures proper linking even if the user entered the code in different case
 			coupon_doc_name = coupon_result.get("coupon", {}).get("name") or coupon_code.upper()
-
-			# //// use native ERPNext coupon_code field on Sales Invoice — 9bc096d
-			# Store coupon code on invoice using native ERPNext field (Link to Coupon Code)
-			# This enables native ERPNext coupon tracking (usage counter on submit/cancel)
 			invoice_doc.coupon_code = coupon_doc_name
 			# Also store in legacy field for backwards compatibility with gift cards
 			invoice_doc.posa_coupon_code = coupon_doc_name
 
-		# Validate stock availability before saving draft
-		# is_stock_item may not be set on unsaved doc items (frontend doesn't send it),
-		# so look it up from Item master
+		# //// Neoffice — the stock is checked before the draft is saved, so that the cashier knows before the payment: « Block a sale beyond the stock » of the till's
+		# //// POS Settings means what it says (NeoResto lot 1, task 13, ruling 82; see _should_block). Upstream v3.0.0 leaves the whole check to ERPNext's NegativeStockError
+		# //// at the submit, which stays our backstop. is_stock_item may not be set on unsaved doc items (the till does not send it), so it is looked up from the Item master.
 		if not invoice_doc.get("is_return") and _should_block(pos_profile):
 			item_codes = list({d.item_code for d in invoice_doc.items if d.get("item_code")})
 			if item_codes:
@@ -1913,10 +2011,10 @@ def update_invoice(data):
 				if stock_items:
 					errors = _collect_stock_errors(stock_items)
 					if errors:
-						frappe.throw(frappe.as_json({"errors": errors}), frappe.ValidationError)
+						# //// Neoffice — refused with ERPNext's own error for a stock below zero, carrying the list of lines the till shows
+						_refuse_the_sale_beyond_the_stock(errors)
 
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
-		timer.mark("coupon_and_stock_check")
+		timer.mark("coupon_check")
 
 		# Resolve item-level + invoice-level sales persons into sales_team.
 		# Use only the cashier payload team — never the (possibly rebuilt) doc.sales_team.
@@ -1926,7 +2024,6 @@ def update_invoice(data):
 				sales_team_data=data.get("sales_team") if isinstance(data.get("sales_team"), list) else [],
 				pos_profile=pos_profile,
 			)
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("sales_team")
 
 		# Save as draft
@@ -1936,16 +2033,17 @@ def update_invoice(data):
 		# //// Neoffice — call site of the wrapper documented at _patch_set_missing_item_details
 		# //// above; without it ERPNext strips the POS discount fields during this very save
 		# //// (6a3664ba then 26942a3b, 2026-04-07).
-		# //// wrap set_missing_item_details instead of disabling it — 26942a3 + 6a3664b (+1 more)
-		# Wrap set_missing_item_details to preserve POS discount fields
 		_patch_set_missing_item_details(invoice_doc)
 
-		invoice_doc.flags.ignore_permissions = True
-		frappe.flags.ignore_account_permission = True
 		invoice_doc.docstatus = 0
 		invoice_doc.save()
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("save")
+
+		# Only when the row changes. Rewriting it with the same value would make every request that
+		# waited for the first one (each holds a shared lock on the row) ask for an exclusive lock
+		# on it at once: a lock-upgrade deadlock.
+		if draft_row and invoice_doc.name != existing_draft:
+			_record_draft(draft_row, invoice_doc.name)
 
 		# //// Neoffice — restaurant mode: restaurant_table / kds_status / is_takeaway are Custom
 		# //// Fields of the fork, written with set_value AFTER the save rather than through the
@@ -2129,14 +2227,16 @@ def update_invoice(data):
 			frappe.db.set_value("Restaurant Table", data["restaurant_table"], "status", "Occupied")
 
 		if data.get("restaurant_table") or data.get("kds_status") or has_kds_field:
-			frappe.db.commit()
+			# //// Neoffice — committed only for a restaurant order (a table or a kitchen status in the payload), so that the kitchen's screen finds it. It was also
+			# //// committed for every save on a site that has the kitchen columns, a sale made from a whole cart included: a commit in the middle of the submit of that
+			# //// cart took the rest of the sale out of its transaction (upstream v3.0.0 tests it: "no commit inside submit").
+			if data.get("restaurant_table") or data.get("kds_status"):
+				frappe.db.commit()
 			frappe.publish_realtime("kds_update")
 			frappe.publish_realtime("table_update")
 
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
-		result = invoice_doc.as_dict()
 		timer.finish(invoice=invoice_doc.name, items=len(invoice_doc.items), pos_profile=pos_profile)
-		return result
+		return invoice_doc
 	except Exception as exc:
 		timer.finish(status="error")
 		if is_lock_error(exc):
@@ -2215,21 +2315,36 @@ def _restore_kds_unit_counters(lines, kept):
 
 
 PENDING_TIMEOUT_MINUTES = 5  # Pending records older than this are considered stale
+# The offline_id column holds 140 characters. A checkout key also names the draft-stage rows
+# "<key>:d<n>" (n up to 3 digits), which need 5 more; 134 keeps both inside the column.
+OFFLINE_ID_COLUMN_LENGTH = 140
 # //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
-CLIENT_REQUEST_ID_MAX_LENGTH = 140
+CLIENT_REQUEST_ID_MAX_LENGTH = 134
+# A draft-stage key: "<checkout key>:d<edit number>". The suffix keeps it from ever colliding with a
+# submit row, which is looked up by the bare checkout key.
+DRAFT_KEY_PATTERN = re.compile(r"^.+:d\d{1,3}$")
+# A sync record in any other status (Cancelled: the checkout was settled as "never happened") is final
+REUSABLE_SYNC_STATUSES = ("Pending", "Failed", "Synced")
 
 
 def _clean_client_request_id(value) -> str | None:
 	"""Return a usable idempotency key from the client, or None.
 
-	Only plain, bounded strings are accepted; anything else is ignored so a
-	malformed key can never fail or alter a sale.
+	A value that is not a non-empty string is ignored (no key, no protection, the sale proceeds).
+	A string that is too long is REJECTED: ignoring it would silently switch duplicate protection off
+	for a sale whose retry then creates a second invoice.
 	"""
 	if not isinstance(value, str):
 		return None
 	value = value.strip()
-	if not value or len(value) > CLIENT_REQUEST_ID_MAX_LENGTH:
+	if not value:
 		return None
+	if len(value) > CLIENT_REQUEST_ID_MAX_LENGTH:
+		frappe.throw(
+			_("The checkout key is longer than {0} characters.").format(CLIENT_REQUEST_ID_MAX_LENGTH),
+			exc=frappe.ValidationError,
+			title="INVALID_REQUEST_KEY",
+		)
 	return value
 
 
@@ -2242,7 +2357,6 @@ def _is_pending_expired(modified_time):
 
 
 def _reuse_sync_record(sync_record_name):
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	"""Reset an existing sync record to Pending status for retry.
 
 	``for_update`` makes this a current read: the record may have been committed by
@@ -2250,8 +2364,17 @@ def _reuse_sync_record(sync_record_name):
 	then raise DoesNotExistError ("Offline Invoice Sync ... not found").
 	"""
 	sync_doc = frappe.get_doc("Offline Invoice Sync", sync_record_name, for_update=True)
+	if sync_doc.status not in REUSABLE_SYNC_STATUSES:
+		# Never turn a final record back into Pending: a late request would then record a sale the
+		# cashier was told did not happen.
+		frappe.throw(
+			_("This checkout was cancelled and can no longer be completed. Start a new sale."),
+			exc=frappe.ValidationError,
+			title="SYNC_CANCELLED",
+		)
 	sync_doc.status = "Pending"
 	sync_doc.synced_at = None
+	# Internal checkout bookkeeping, not data the caller asked for: any cashier may leave this trace
 	sync_doc.flags.ignore_permissions = True
 	sync_doc.save()
 	return {"already_synced": False, "sync_record_name": sync_record_name}
@@ -2259,6 +2382,24 @@ def _reuse_sync_record(sync_record_name):
 
 # //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 SYNC_LOOKUP_ATTEMPTS = 3
+
+
+def _clean_draft_key(value) -> str | None:
+	"""Return a usable draft-stage key from the client, or None when there is none.
+
+	Like ``_clean_client_request_id``, a key that is present but malformed is REJECTED, not ignored:
+	ignoring it would silently switch the per-cart draft protection off.
+	"""
+	if not isinstance(value, str) or not value.strip():
+		return None
+	value = value.strip()
+	if len(value) > OFFLINE_ID_COLUMN_LENGTH or not DRAFT_KEY_PATTERN.match(value):
+		frappe.throw(
+			_("The draft key is not valid."),
+			exc=frappe.ValidationError,
+			title="INVALID_REQUEST_KEY",
+		)
+	return value
 
 
 # //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
@@ -2272,7 +2413,6 @@ def _read_sync_record(offline_id, lock=None):
 	locking read is compatible with them. Both locking forms are current reads, so they
 	see what the first request committed.
 	"""
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	if lock == "share":
 		# frappe.qb has no shared-lock mode, so raw SQL with a bound parameter and two
 		# literal statements (no string building).
@@ -2297,7 +2437,6 @@ def _read_sync_record(offline_id, lock=None):
 		{"offline_id": offline_id},
 		["name", "sales_invoice", "status", "modified"],
 		as_dict=True,
-		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 		for_update=lock == "update",
 	)
 
@@ -2311,16 +2450,22 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 	waited for the first request to commit would not see that request's invoice or
 	sync record and fail with "... not found" or wrongly treat the sale as missing.
 	"""
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	sync_status = existing_sync.get("status")
 	sync_record_name = existing_sync.name
 
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
+	if sync_status not in REUSABLE_SYNC_STATUSES:
+		# Cancelled (or any status this code does not know) is final. Falling through to a reset
+		# would let a late request create the invoice anyway.
+		frappe.throw(
+			_("This checkout was cancelled and can no longer be completed. Start a new sale."),
+			exc=frappe.ValidationError,
+			title="SYNC_CANCELLED",
+		)
+
 	if sync_status == "Pending":
 		if _is_pending_expired(existing_sync.get("modified")):
 			# Expired pending - allow retry
 			return _reuse_sync_record(sync_record_name)
-		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 		# Active pending - reject with specific error code
 		frappe.throw(
 			_("This invoice is currently being processed. Please wait."),
@@ -2328,12 +2473,10 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 			title="SYNC_IN_PROGRESS",
 		)
 
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	# Failed status - allow retry
 	if sync_status == "Failed":
 		return _reuse_sync_record(sync_record_name)
 
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	# Synced status - verify invoice still valid
 	if sync_status == "Synced" and existing_sync.sales_invoice:
 		invoice = frappe.db.get_value(
@@ -2352,8 +2495,10 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 			as_dict=True,
 			for_update=True,
 		)
-		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 		if invoice and invoice.docstatus == 1:
+			# The key is the caller's, the invoice behind it may not be: a plain DB read does not
+			# check permissions, so check the one thing being handed back.
+			frappe.has_permission("Sales Invoice", "read", doc=invoice.name, throw=True)
 			return {
 				"already_synced": True,
 				"invoice_data": {
@@ -2373,11 +2518,11 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 		# Synced record points to deleted/invalid invoice - allow retry
 		return _reuse_sync_record(sync_record_name)
 
-	# Unknown status or synced without invoice - allow retry
+	# Synced but without an invoice - allow retry
 	return _reuse_sync_record(sync_record_name)
 
-# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 
+# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 def _ensure_offline_uniqueness(offline_id, pos_profile=None, customer=None):
 	"""
 	Ensure invoice uniqueness for a client key (offline_id or client_request_id)
@@ -2416,7 +2561,6 @@ def _ensure_offline_uniqueness(offline_id, pos_profile=None, customer=None):
 			if existing_sync:
 				return _resolve_existing_sync(existing_sync, offline_id)
 
-		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 		try:
 			pending_sync = frappe.get_doc(
 				{
@@ -2428,6 +2572,7 @@ def _ensure_offline_uniqueness(offline_id, pos_profile=None, customer=None):
 					"status": "Pending",
 				}
 			)
+			# Internal checkout bookkeeping, not data the caller asked for: any cashier may leave this trace
 			pending_sync.flags.ignore_permissions = True
 			pending_sync.insert()
 			return {"already_synced": False, "sync_record_name": pending_sync.name}
@@ -2444,6 +2589,97 @@ def _ensure_offline_uniqueness(offline_id, pos_profile=None, customer=None):
 		exc=frappe.ValidationError,
 		title="SYNC_IN_PROGRESS",
 	)
+
+
+def _claim_draft_key(draft_key, pos_profile=None):
+	"""Take the per-cart draft slot: the row that says "this cart already has draft X".
+
+	Same pattern as ``_ensure_offline_uniqueness`` (plain read first, so no gap lock on a key that
+	does not exist yet; locking read once the row exists; the unique index serialises two requests
+	that insert at once, and the loser reads what the winner committed). It runs BEFORE the invoice
+	is built, so it is the first lock the draft transaction takes (the series row comes later).
+
+	Returns ``(row_name, draft_name)``: the row, and the draft it already points to (or None).
+	"""
+	for _attempt in range(SYNC_LOOKUP_ATTEMPTS):
+		if _read_sync_record(draft_key):
+			existing = _read_sync_record(draft_key, lock="update")
+			if existing:
+				return existing.name, existing.sales_invoice or None
+
+		try:
+			row = frappe.get_doc(
+				{
+					"doctype": "Offline Invoice Sync",
+					"offline_id": draft_key,
+					"sales_invoice": "",
+					"pos_profile": pos_profile,
+					# Not "Pending": the health report would list every draft as awaiting sync
+					"status": "Synced",
+				}
+			)
+			# Internal checkout bookkeeping, not data the caller asked for: any cashier may leave this trace
+			row.flags.ignore_permissions = True
+			row.insert()
+			return row.name, None
+		except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
+			existing = _read_sync_record(draft_key, lock="share")
+			if existing:
+				return existing.name, existing.sales_invoice or None
+
+	frappe.throw(
+		_("This invoice is currently being processed. Please wait."),
+		exc=frappe.ValidationError,
+		title="SYNC_IN_PROGRESS",
+	)
+
+
+def _reusable_draft(draft_name, pos_profile=None):
+	"""The draft a cart's key already points to, if it may be updated again, else None.
+
+	None means the draft is gone (deleted): the cart gets a new one. A draft that
+	was already submitted, or belongs to someone else, is refused: creating another draft would
+	let the same basket be sold twice or reach another cashier's document.
+	"""
+	# A current read (FOR UPDATE): this request may have waited for the one that made the draft, and a
+	# snapshot read would not see what that request committed (it would look "gone" and a second
+	# draft would be made). It also holds the draft against a concurrent update until we save.
+	row = frappe.db.get_value(
+		"Sales Invoice",
+		draft_name,
+		["docstatus", "owner", "pos_profile"],
+		as_dict=True,
+		for_update=True,
+	)
+	if not row:
+		return None
+	if row.docstatus == 1:
+		frappe.throw(
+			_("This checkout was already completed as invoice {0}.").format(draft_name),
+			exc=frappe.ValidationError,
+			title="DRAFT_ALREADY_COMPLETED",
+		)
+	if row.docstatus != 0 or row.owner != frappe.session.user:
+		frappe.throw(
+			_("This draft key belongs to another document."),
+			exc=frappe.ValidationError,
+			title="DRAFT_KEY_CONFLICT",
+		)
+	if pos_profile and row.pos_profile and row.pos_profile != pos_profile:
+		frappe.throw(
+			_("This draft key belongs to another POS Profile."),
+			exc=frappe.ValidationError,
+			title="DRAFT_KEY_CONFLICT",
+		)
+	return draft_name
+
+
+def _record_draft(row_name, draft_name):
+	"""Point the cart's draft row at its draft, in the same transaction as the draft itself."""
+	table = frappe.qb.DocType("Offline Invoice Sync")
+	# A plain UPDATE of our own bookkeeping row (already locked by this request): loading the
+	# document would be a snapshot read, which cannot see a row another request just committed.
+	frappe.qb.update(table).set(table.sales_invoice, draft_name).where(table.name == row_name).run()
 
 
 # //// Neoffice — added (no upstream equivalent). The till offers a write-off only under its POS Profile's
@@ -2561,7 +2797,7 @@ def _require_a_paid_sale(invoice_doc, credit):
 
 # //// Neoffice — added (no upstream equivalent): what submit_invoice answers a document already submitted,
 # //// see there (maintenance#2296).
-def _the_sale_as_submitted(invoice_doc, offline_id=None):
+def _the_sale_as_submitted(invoice_doc, offline_id=None, client_request_id=None):
 	answer = {
 		"name": invoice_doc.name,
 		"doctype": invoice_doc.doctype,
@@ -2576,12 +2812,19 @@ def _the_sale_as_submitted(invoice_doc, offline_id=None):
 	}
 	if offline_id:
 		answer["offline_id"] = offline_id
+	# //// Neoffice — upstream v3.0.0 answers a retry by its checkout key too
+	elif client_request_id:
+		answer["client_request_id"] = client_request_id
 	return answer
 
 
 def _complete_offline_sync(sync_record_name, invoice_name):
 	"""
 	Mark an offline sync record as completed after successful invoice submission.
+
+	Any failure propagates, so the whole request rolls back with the invoice. Swallowing it would
+	commit the submitted invoice next to a Pending record with no invoice; a retry after
+	``PENDING_TIMEOUT_MINUTES`` would then reuse that record and create a second sale.
 
 	Args:
 	    sync_record_name: Name of the Offline Invoice Sync record
@@ -2590,20 +2833,13 @@ def _complete_offline_sync(sync_record_name, invoice_name):
 	if not sync_record_name:
 		return
 
-	try:
-		sync_doc = frappe.get_doc("Offline Invoice Sync", sync_record_name)
-		sync_doc.sales_invoice = invoice_name
-		sync_doc.status = "Synced"
-		sync_doc.synced_at = frappe.utils.now_datetime()
-		sync_doc.flags.ignore_permissions = True
-		sync_doc.save()
-	except Exception as error:
-		# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
-		reraise_if_lock_error(error)
-		frappe.log_error(
-			title="Offline Sync Completion Error",
-			message=f"Failed to complete sync record {sync_record_name} for invoice {invoice_name}: {error!s}",
-		)
+	sync_doc = frappe.get_doc("Offline Invoice Sync", sync_record_name)
+	sync_doc.sales_invoice = invoice_name
+	sync_doc.status = "Synced"
+	sync_doc.synced_at = frappe.utils.now_datetime()
+	# Internal checkout bookkeeping, not data the caller asked for: any cashier may leave this trace
+	sync_doc.flags.ignore_permissions = True
+	sync_doc.save()
 
 
 def _cleanup_failed_sync(sync_record_name):
@@ -2625,6 +2861,7 @@ def _cleanup_failed_sync(sync_record_name):
 		sync_doc = frappe.get_doc("Offline Invoice Sync", sync_record_name)
 		sync_doc.status = "Failed"
 		sync_doc.synced_at = frappe.utils.now_datetime()
+		# Internal checkout bookkeeping, not data the caller asked for: any cashier may leave this trace
 		sync_doc.flags.ignore_permissions = True
 		sync_doc.save()
 	except Exception as error:
@@ -2667,7 +2904,6 @@ def check_offline_invoice_synced(offline_id):
 
 	# Additionally verify the sales invoice still exists and is submitted
 	if result.get("synced") and result.get("sales_invoice"):
-		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 		invoice_row = frappe.db.get_value(
 			"Sales Invoice",
 			result["sales_invoice"],
@@ -2710,55 +2946,30 @@ def check_offline_invoice_synced(offline_id):
 # //// back: the money would go back and the invoice and the intent would not change. The till posts it (useInvoice,
 # //// ReturnInvoiceDialog, offline sync: frappe-ui's createResource and call always post).
 @frappe.whitelist(methods=["POST"])
-def submit_invoice(invoice=None, data=None):
-	"""Submit the invoice (Step 2)."""
-	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = None):
+	"""Submit the invoice (checkout step 2).
+
+	``invoice`` is either the NAME of a draft saved by ``update_invoice`` (``{"doctype", "name"}``: the
+	draft is loaded here and nothing else in the payload is read) or a whole cart (offline sync, returns:
+	the draft is built from it first). ``data``: what the submit adds (the cashier's sales team, write-off,
+	customer credit, the checkout key). Both arrive as JSON.
+	"""
 	timer = StepTimer("submit_invoice")
-	# Handle different calling conventions
-	if invoice is None:
-		if data:
-			# Check if data is a JSON string containing both params
-			data_parsed = json.loads(data) if isinstance(data, str) else data
-
-			# frappe-ui might send all params nested in data
-			if isinstance(data_parsed, dict):
-				if "invoice" in data_parsed:
-					invoice = data_parsed.get("invoice")
-					data = data_parsed.get("data", {})
-				elif "name" in data_parsed or "doctype" in data_parsed:
-					# Data itself might be the invoice
-					invoice = data_parsed
-					data = {}
-				else:
-					frappe.throw(
-						_("Missing invoice parameter. Received data: {0}").format(
-							json.dumps(data_parsed, default=str)
-						)
-					)
-			else:
-				frappe.throw(_("Missing invoice parameter"))
-		else:
-			frappe.throw(_("Both invoice and data parameters are missing"))
-
-	# Parse JSON strings if needed
-	if isinstance(data, str):
-		data = json.loads(data) if data and data != "{}" else {}
-	if isinstance(invoice, str):
-		invoice = json.loads(invoice)
-
-	# Ensure invoice and data are dicts
+	invoice, data = _json_arg(invoice), _json_arg(data)
+	if invoice is None and isinstance(data, dict):
+		# The offline sync (utils/offline/sync.js) sends both parameters nested in ``data``
+		invoice, data = _json_arg(data.get("invoice")), _json_arg(data.get("data"))
 	if not isinstance(invoice, dict):
 		frappe.throw(_("Invalid invoice format"))
-		return  # Never reached, but helps type checker
 	if not isinstance(data, dict):
 		data = {}
 
-	# //// Neoffice — only the till submits (_require_till_document, above update_invoice), checked before
-	# //// the coupon lookup and the offline reservation below, so a refused call writes nothing.
+	# //// Neoffice — only the till submits (_require_till_document, above update_invoice), checked before the coupon lookup, the draft lookup and the
+	# //// offline reservation below, so a refused call writes nothing.
 	_require_till_document(invoice)
-	invoice = _strip_server_managed_fields(invoice)
 	# //// Neoffice — the note a payment is of (NeoResto lot 1, notes): the payload's rank finds the draft of the note again when the till lost its id (below), and is checked before
-	# //// anything is written. A payment never rewrites the rank or the party's name of an order that exists (see the pop below), as it never rewrites the covers.
+	# //// anything is written. A payment never rewrites the rank or the party's name of an order that exists (see the pops below), as it never rewrites the covers.
+	from pos_next.restaurant import covers as covers_module
 	from pos_next.restaurant import direct_service, paid_orders
 	from pos_next.restaurant import notes as notes_module
 
@@ -2767,22 +2978,72 @@ def submit_invoice(invoice=None, data=None):
 	# //// caller sending the draft back instead of the cart saw its payment refused (neoffice-maintenance#2329). update_invoice keeps
 	# //// clean_rank, where the key means "set the rank".
 	note_asked = notes_module.rank_asked(invoice.get(notes_module.FIELD))
+	# //// Neoffice — the sale of an appointment of a salon (NeoSalon, lot G4): the till names the appointment (`appointment`, in the sale a replayed offline sale
+	# //// carries, or in the data of an online payment). It is no field of the invoice: it is read and removed here, and used once the sale is submitted (below).
+	appointment = invoice.pop("appointment", None) or data.get("appointment")
+	# The day the appointment is on (the agenda's day it was taken from): the right to close it is read in that day's view
+	appointment_date = invoice.pop("appointment_date", None) or data.get("appointment_date")
 
-	# //// Neoffice — the POS posts the coupon CODE, but `coupon_code` is a Link that
-	# //// holds the document NAME. `update_invoice` (the draft step) already resolved
-	# //// it; this path did not, so paying a gift card whose name differs from its code
-	# //// failed at submit on LinkValidationError. See resolve_coupon_document_name for
-	# //// why this cannot be a document hook (2026-09-22).
-	if invoice.get("coupon_code"):
-		from pos_next.api.sales_invoice_hooks import resolve_coupon_document_name
-
-		invoice["coupon_code"] = resolve_coupon_document_name(invoice["coupon_code"])
-
-	pos_profile = invoice.get("pos_profile")
 	doctype = invoice.get("doctype", "Sales Invoice")
+	# //// Neoffice — only a sale has an appointment
+	appointment = appointment if doctype == "Sales Invoice" else None
+	draft_name = invoice.get("name")
+	# //// Neoffice — a Sales Order has no POS Profile column (the till's Sales Order path is ours): its till is the payload's.
+	payload_profile = invoice.get("pos_profile")
+	draft = (
+		frappe.db.get_value(
+			doctype,
+			draft_name,
+			["customer", "pos_profile"] if frappe.get_meta(doctype).has_field("pos_profile") else ["customer"],
+			as_dict=True,
+		)
+		if draft_name
+		else None
+	)
+	if draft:
+		# A saved draft: the invoice is what the server saved. The client's copy of it, if it sent one, is
+		# not read: fields such as totals, payments, customer or docstatus are the draft's own.
+		invoice = {"doctype": doctype, "name": draft_name}
+		pos_profile, customer = draft.get("pos_profile") or payload_profile, draft.customer
+		takeaway = {}
+	else:
+		if draft_name and not invoice.get("items"):
+			# A bare draft name, and no such draft (it was deleted): there is nothing to build from
+			frappe.throw(
+				_("{0} {1} no longer exists. Send the cart again.").format(doctype, draft_name),
+				exc=frappe.DoesNotExistError,
+				title="DRAFT_NOT_FOUND",
+			)
+		# A cart, possibly naming a draft that is gone: it is built from the cart
+		invoice = {
+			k: v
+			for k, v in _strip_server_managed_fields(invoice).items()
+			if k not in ("name", "modified", "creation")
+		}
+		pos_profile, customer = invoice.get("pos_profile"), invoice.get("customer")
+		# //// Neoffice — the POS posts the coupon CODE, but `coupon_code` is a Link that holds the document NAME. `update_invoice` (the draft step) already
+		# //// resolves it; a cart built here must too, or paying a gift card whose name differs from its code fails at submit on LinkValidationError.
+		# //// See resolve_coupon_document_name for why this cannot be a document hook (2026-09-22).
+		if invoice.get("coupon_code"):
+			from pos_next.api.sales_invoice_hooks import resolve_coupon_document_name
 
-	# Normalize pricing_rules before processing
-	standardize_pricing_rules(invoice.get("items"))
+			invoice["coupon_code"] = resolve_coupon_document_name(invoice["coupon_code"])
+		# //// Neoffice — a takeaway sale (a sale made offline, replayed) is drafted without its takeaway flag and number, which the document takes right after,
+		# //// before its save and submit: the draft is committed and told to the kitchen screen, where a takeaway draft is an order to cook. The flag gives the
+		# //// paid invoice its takeaway tax category (pos_next.restaurant.takeaway_tax; NeoResto lot 1, task 11).
+		takeaway = {key: invoice.pop(key) for key in ("is_takeaway", "takeaway_number") if key in invoice}
+		# //// Neoffice — the rank of the note a payment is of is the payload's, 0 meaning none (see note_asked above); the draft this cart lands on keeps its covers and
+		# //// the party's name: a payment never rewrites them.
+		invoice.pop(notes_module.FIELD, None)
+		if note_asked:
+			invoice[notes_module.FIELD] = note_asked
+		if (
+			doctype == "Sales Invoice"
+			and invoice.get("restaurant_table")
+			and notes_module.draft_of_note(invoice["restaurant_table"], note_asked or 1)
+		):
+			invoice.pop(covers_module.FIELD, None)
+			invoice.pop(notes_module.NAME_FIELD, None)
 
 	# ========================================================================
 	# OFFLINE INVOICE DEDUPLICATION
@@ -2793,7 +3054,6 @@ def submit_invoice(invoice=None, data=None):
 	# update to "synced" after successful submission.
 	# ========================================================================
 	offline_id = invoice.get("offline_id") or data.get("offline_id")
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	# Online checkout sends its own idempotency key so a retry after a client
 	# timeout (the first request may still be running or already committed)
 	# returns the invoice that was created instead of creating a second one.
@@ -2805,17 +3065,15 @@ def submit_invoice(invoice=None, data=None):
 	dedupe_key = offline_id or client_request_id
 	sync_record_name = None
 
-	# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 	if dedupe_key:
 		dedup_result = _ensure_offline_uniqueness(
 			offline_id=dedupe_key,
 			pos_profile=pos_profile,
-			customer=invoice.get("customer"),
+			customer=customer,
 		)
 
 		if dedup_result and dedup_result.get("already_synced"):
 			# Invoice was already synced - return the existing invoice details
-			# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
 			existing_invoice_data = dedup_result.get("invoice_data", {})
 			if not offline_id:
 				existing_invoice_data.pop("offline_id", None)
@@ -2825,138 +3083,54 @@ def submit_invoice(invoice=None, data=None):
 		# Store the sync record name for later update
 		sync_record_name = dedup_result.get("sync_record_name") if dedup_result else None
 
-	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 	timer.mark("parse_and_dedupe")
 
 	# Track whether invoice was successfully submitted
 	invoice_submitted = False
 
 	try:
-		invoice_name = invoice.get("name")
-		# //// Neoffice — the sale of an appointment of a salon (NeoSalon, lot G4): the till names the appointment (`appointment`, in the sale a replayed offline sale
-		# //// carries, or in the data of an online payment). It is no field of the invoice: it is read and removed here, and used once the sale is submitted (below).
-		appointment = invoice.pop("appointment", None) or data.get("appointment")
-		appointment = appointment if doctype == "Sales Invoice" else None
-		# The day the appointment is on (the agenda's day it was taken from): the right to close it is read in that day's view
-		appointment_date = invoice.pop("appointment_date", None) or data.get("appointment_date")
-		# //// Neoffice — restaurant mode: on a split payment the till can lose the draft id it
-		# //// held, and submitting then created a SECOND invoice for the same table. The open
-		# //// draft is found again from restaurant_table before anything is created (b65018d9,
-		# //// 2026-04-01; the same guard went into update_invoice with 7e3187c4).
-		# //// POS submit finds existing draft for restaurant table (prevents duplic… — b65018d + 7e3187c (+2 more)
-		restaurant_table = invoice.get("restaurant_table")
-		# Find existing draft for restaurant table if name was lost
-
-		# For restaurant tables: find existing draft if currentDraftId was lost
-		if not invoice_name or not frappe.db.exists(doctype, invoice_name):
-			restaurant_table = invoice.get("restaurant_table")
-			if restaurant_table:
-				# //// Neoffice — the draft of the note paid, not any draft of the table (NeoResto lot 1, notes): the other notes of the table stay open
-				if doctype == "Sales Invoice":
-					existing_draft = notes_module.draft_of_note(restaurant_table, note_asked or 1)
-				else:
-					existing_draft = frappe.db.get_value(
-						doctype,
-						{"docstatus": 0, "restaurant_table": restaurant_table},
-						"name",
-						order_by="modified desc",
-					)
-				if existing_draft:
-					invoice_name = existing_draft
-					invoice["name"] = existing_draft
-
-		# Get or create invoice
-		# //// Neoffice — tips are ours (restaurant module): the TIP line lives on the invoice but
-		# //// not in the cart, so re-sending the cart used to append a second one. The amount
-		# //// already on the document is remembered here and handed to _add_tip_to_invoice, which
-		# //// cumulates into a single TIP line (c1bdd807, after 3574de52, 2026-04-01).
-		# //// prevent TIP item duplication in submit_invoice — c1bdd80
-		saved_tip_amount = 0
-		if not invoice_name or not frappe.db.exists(doctype, invoice_name):
-			if invoice_name:
-				# The draft the caller refers to is gone (old drafts are cleaned up, or an administrator
-				# removed it). Create it again from the cart: with the stale name still in the payload
-				# update_invoice would try to load a document that no longer exists.
-				invoice = {k: v for k, v in invoice.items() if k not in ("name", "modified", "creation")}
-			# //// Neoffice — a takeaway sale (a sale made offline, replayed) is drafted without its takeaway flag and
-			# //// number, which the document takes right after, before its save and submit: update_invoice commits the
-			# //// draft and tells the kitchen screen, where a takeaway draft is an order to cook. The flag gives the
-			# //// paid invoice its takeaway tax category (pos_next.restaurant.takeaway_tax; NeoResto lot 1, task 11).
-			takeaway = {key: invoice.pop(key) for key in ("is_takeaway", "takeaway_number") if key in invoice}
-			created = update_invoice(json.dumps(invoice))
-			if not created or not isinstance(created, dict):
-				frappe.throw(_("Failed to create invoice draft"))
-			invoice_name = created.get("name")
-			if not invoice_name:
-				frappe.throw(_("Failed to get invoice name from draft"))
-			invoice_doc = frappe.get_doc(doctype, invoice_name)
-			# //// Neoffice — the takeaway flag and number of the sale, on the document only (see above).
-			invoice_doc.update(takeaway)
-		else:
-			invoice_doc = frappe.get_doc(doctype, invoice_name)
-
+		if draft:
+			invoice_doc = frappe.get_doc(doctype, draft_name)
 			# //// Neoffice — a submitted document is answered, never written again (maintenance#2296).
 			# //// Nothing looked at its docstatus: the save below ran as an update after submit with
 			# //// permissions off, so a till user moved the ledger accounts of a sale booked long ago, and a
 			# //// replayed return refunded its PSP payment again, each time on another customer's payment
 			# //// once the original was refunded. A till that lost the answer (a retry, an offline sale
 			# //// resent under a new id) gets what it would have been told, and nothing runs twice. A
-			# //// cancelled document is refused.
+			# //// cancelled document is refused. Upstream v3.0.0 refuses a submitted one with DRAFT_NOT_OPEN.
 			if invoice_doc.docstatus == 2:
 				frappe.throw(_("Not permitted"))
 			if invoice_doc.docstatus == 1:
 				invoice_submitted = True
 				_complete_offline_sync(sync_record_name, invoice_doc.name)
-				return _the_sale_as_submitted(invoice_doc, offline_id)
+				return _the_sale_as_submitted(invoice_doc, offline_id, client_request_id)
+		else:
+			invoice_doc = _save_draft(invoice)
+			# //// Neoffice — the takeaway flag and number of the sale, on the document only (see above).
+			invoice_doc.update(takeaway)
 
-			# //// Neoffice — no upstream equivalent: guest ordering (ours) pays the very invoice the
-			# //// cashier has open, and invoice_doc.update() replaces the whole `payments` table with
-			# //// what the POS sent — dropping a payment the guest already made, so money was taken and
-			# //// the invoice stayed unpaid. Snapshot those rows, re-append them after the update
-			# //// (8bf46a28 2026-04-01; the Sales Order guard is 0eb9c8a4 2026-05-28). The re-append
-			# //// loop below and the mirror of this block in update_invoice are the same change.
-			# Preserve guest payments (e.g. Wallee) before POS overwrites the payments array.
-			# Sales Order has no `payments` child table → accessing it would AttributeError.
-			guest_payments = []
-			if doctype == "Sales Invoice":
-				# //// Neoffice — kept by _guest_payments_to_keep (a phone's payment under a mode the till also pays with; lot 4)
-				guest_payments = _guest_payments_to_keep(invoice_doc, invoice.get("payments", []))
-
-			# Preserve TIP items (e.g. guest tips via Wallee) before POS overwrites items
-			saved_tip_amount = sum(
-				flt(t.get("rate", 0)) * flt(t.get("qty", 1)) for t in _extract_tip_items(invoice_doc)
-			)
-
-			# //// Neoffice — the people seated at the table are the order's, kept by its save and by `restaurant.set_table_covers`: a payment's payload never rewrites
-			# //// them, so the number survives to the submitted invoice whatever the payload says of it (NeoResto lot 1, covers).
-			invoice.pop("restaurant_covers", None)
-			# //// Neoffice — nor the rank and the party's name of its note (NeoResto lot 1, notes)
-			invoice.pop(notes_module.FIELD, None)
-			invoice.pop(notes_module.NAME_FIELD, None)
-
-			existing_customer = invoice_doc.customer
-			invoice_doc.update(invoice)
-			if not invoice_doc.get("customer") and existing_customer:
-				invoice_doc.customer = existing_customer
-
-			# //// Neoffice — guest payments re-appended after update(); see the marker above (8bf46a28).
-			# Re-add preserved guest payments
-			for gp in guest_payments:
-				invoice_doc.append("payments", gp)
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
-		timer.mark("load_doc")
-
-		# Keep permission bypass consistent for POS API flow.
+		# //// Neoffice — Sales Order and Sales Invoice alike are written here with the till's own right (see _save_draft)
 		invoice_doc.flags.ignore_permissions = True
 		frappe.flags.ignore_account_permission = True
+		# //// Neoffice — what a payment carries that is no field of the cart: the takeaway flag and number of a restaurant till (a named draft has them since its own save)
+		for key in ("is_takeaway", "takeaway_number"):
+			if data.get(key) and not invoice_doc.get(key):
+				invoice_doc.set(key, data[key])
+
+		timer.mark("load_doc")
+
 		# Offline-queued sale being synced (see _apply_pos_sales_team)
 		invoice_doc.flags.pos_offline_sync = bool(offline_id)
 
-		# Ensure update_stock is set for Sales Invoice
 		if doctype == "Sales Invoice":
 			invoice_doc.update_stock = 1
+			# //// Neoffice — the customer, the accounting dimensions of the items, the accounts of the modes of payment and their checks, as before the save of the draft (see _save_draft)
 			_ensure_invoice_customer(invoice_doc, pos_profile)
 			_apply_pos_item_accounting_dimensions(invoice_doc)
+			if hasattr(invoice_doc, "payments"):
+				_set_payment_accounts(invoice_doc.payments, invoice_doc.company)
+				_validate_customer_for_receivable_payments(invoice_doc)
+				_validate_payment_account_not_debit_to(invoice_doc)
 
 		# For return invoices, set update_outstanding_for_self = 0
 		# This ensures the GL entry's against_voucher points to the original invoice,
@@ -2964,30 +3138,6 @@ def submit_invoice(invoice=None, data=None):
 		# sets its status to "Credit Note Issued"
 		if invoice_doc.get("is_return") and invoice_doc.get("return_against"):
 			invoice_doc.update_outstanding_for_self = 0
-
-		# Copy accounting dimensions from POS Profile if not already set
-		if pos_profile and not invoice_doc.get("branch"):
-			try:
-				pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-				if hasattr(pos_profile_doc, "branch") and pos_profile_doc.branch:
-					invoice_doc.branch = pos_profile_doc.branch
-					# Also set branch on all items for GL entries
-					for item in invoice_doc.get("items", []):
-						if not item.get("branch"):
-							item.branch = pos_profile_doc.branch
-			except Exception as e:
-				# Branch is optional, log and continue
-				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
-				reraise_if_lock_error(e)
-				frappe.log_error(
-					f"Failed to set branch from POS Profile {pos_profile}: {e}", "POS Profile Branch"
-				)
-
-		# Set accounts for all payment methods before saving
-		if doctype == "Sales Invoice" and hasattr(invoice_doc, "payments"):
-			_set_payment_accounts(invoice_doc.payments, invoice_doc.company)
-			_validate_customer_for_receivable_payments(invoice_doc)
-			_validate_payment_account_not_debit_to(invoice_doc)
 
 		# Resolve item-level + invoice-level sales persons into sales_team.
 		# Prefer cashier team from submit ``data``; offline uses invoice.sales_team
@@ -3001,45 +3151,28 @@ def submit_invoice(invoice=None, data=None):
 				pos_profile=pos_profile,
 			)
 
-		# //// Neoffice — upstream incremented its own POS Coupon usage counter here. That doctype is
-		# //// gone: coupons are ERPNext Coupon Code documents whose counter ERPNext maintains from the
-		# //// invoice's native coupon_code link, and gift-card balances are moved by the gift_cards
-		# //// hooks (5091779d, 2026-01-13 "refactor: complete Phase 8 cleanup - remove POS Coupon
-		# //// dependency").
-		# Note: Coupon usage tracking is handled by the gift_cards.process_gift_card_on_submit hook
 		timer.mark("prepare_and_sales_team")
 
 		# Auto-set batch numbers for returns
 		_auto_set_return_batches(invoice_doc)
 
-		# Handle write-off amount if provided
-		write_off_amount = flt(data.get("write_off_amount") or invoice.get("write_off_amount") or 0)
-		if write_off_amount > 0 and doctype == "Sales Invoice":
-			# Get write-off account and cost center from POS Profile
-			if pos_profile:
-				try:
-					pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-					write_off_account = pos_profile_doc.write_off_account
-					write_off_cost_center = pos_profile_doc.write_off_cost_center
+		# Write-off: the amount the cashier lets go, capped by the POS Profile. ERPNext derives the
+		# base amount itself when it calculates the totals.
+		write_off_amount = flt(data.get("write_off_amount") or invoice.get("write_off_amount"))
+		if write_off_amount > 0 and doctype == "Sales Invoice" and pos_profile:
+			profile = frappe.get_cached_doc("POS Profile", pos_profile)
+			write_off_limit = flt(profile.write_off_limit)
+			if write_off_limit > 0 and write_off_amount > write_off_limit:
+				frappe.throw(
+					_("Write-off amount {0} exceeds limit {1}").format(write_off_amount, write_off_limit)
+				)
+			if profile.write_off_account:
+				invoice_doc.write_off_account = profile.write_off_account
+				invoice_doc.write_off_cost_center = profile.write_off_cost_center
+				invoice_doc.write_off_amount = write_off_amount
 
-					# //// Neoffice — the limit is read below, outside this `try` (maintenance#2296).
-					# Set write-off fields on invoice
-					if write_off_account:
-						invoice_doc.write_off_account = write_off_account
-						invoice_doc.write_off_cost_center = write_off_cost_center
-						invoice_doc.write_off_amount = write_off_amount
-						invoice_doc.base_write_off_amount = write_off_amount  # Assuming same currency
-				except Exception as e:
-					# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
-					reraise_if_lock_error(e)
-					frappe.log_error(
-						f"Failed to apply write-off from POS Profile {pos_profile}: {e}",
-						"POS Write-Off Error",
-					)
-
-		# //// Neoffice — the limit is read on the document, outside the `try` above, which swallowed its
-		# //// refusal: the amount was already on the document from the payload, or from the draft, and the
-		# //// sale was submitted with it (maintenance#2296).
+		# //// Neoffice — the limit is read on the document too: the amount may already be on it, from the draft, with no write-off in this call, and
+		# //// the sale was submitted with it (maintenance#2296).
 		if doctype == "Sales Invoice":
 			_require_write_off_within_the_limit(invoice_doc)
 
@@ -3048,8 +3181,6 @@ def submit_invoice(invoice=None, data=None):
 		# //// redemption account and cost center) are filled from what the cashier accepted on
 		# //// screen. When the points cover the whole sale the payment rows are cleared, or an
 		# //// empty default mode fails validation (104959e6 and 146da2fb, 2026-03-19).
-		# //// native loyalty points redemption in POS payment dialog — 104959e + 146da2f (+3 more)
-		# Handle loyalty points redemption
 		loyalty_data = data.get("loyalty") or invoice.get("loyalty") or {}
 		if loyalty_data and flt(loyalty_data.get("loyalty_amount")):
 			invoice_doc.redeem_loyalty_points = 1
@@ -3068,31 +3199,30 @@ def submit_invoice(invoice=None, data=None):
 			) >= _grand_total_as_saved(invoice_doc):
 				invoice_doc.payments = []
 
-		# Handle tip amount — add TIP line item if tip > 0
-		# Include any previously saved guest tips that were lost during update()
+		# //// Neoffice — the tip: a TIP line item is added when the cashier's tip is above 0. The guest tips the draft
+		# //// already holds (kept through update(), _extract_tip_items) are cumulated into the same single TIP line
+		# //// (c1bdd807, after 3574de52, 2026-04-01).
+		saved_tip_amount = sum(
+			flt(tip.get("rate", 0)) * flt(tip.get("qty", 1)) for tip in _extract_tip_items(invoice_doc)
+		)
 		pos_tip = flt(data.get("tip_amount") or 0)
 		total_tip = pos_tip + saved_tip_amount
 		if total_tip > 0:
 			# Total tip for invoice item, POS-only tip for Restaurant Tip record
 			_add_tip_to_invoice(invoice_doc, total_tip, data, record_amount=pos_tip)
 
-		# Validate stock availability before submission
-		# _validate_stock_on_invoice checks _should_block internally
-		# (global Stock Settings, POS Settings, and POS Profile flags)
+		# //// Neoffice — the stock again before the submit (see _should_block): the lines of the document as it will be booked
 		_validate_stock_on_invoice(invoice_doc)
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("validate_stock")
 
-		# Allow pure customer-credit POS sales to submit without a payment row (Sales Invoice only).
+		# Allow pure customer-credit POS sales to submit without a payment row.
 		customer_credit_dict = data.get("customer_credit_dict") or invoice.get("customer_credit_dict")
 		redeemed_customer_credit = data.get("redeemed_customer_credit") or invoice.get(
 			"redeemed_customer_credit"
 		)
-		# //// Neoffice — doctype guard added: Sales Order has no `payments` child table, so reading it
-		# //// on the Sales Order path raised AttributeError and killed the submit
-		# //// (0eb9c8a4, 2026-05-28 "step B: re-apply backend invoices.py (bug E + G fix)").
 		# //// Neoffice — the credit the rows name, not the till's number (_credit_named_by): the flag let a
 		# //// sale past ERPNext's payment check on a number alone, with nothing to redeem (maintenance#2296).
+		# //// Sales Order has no `payments` child table: the doctype guard (0eb9c8a4, 2026-05-28).
 		credit_named = _credit_named_by(customer_credit_dict) if redeemed_customer_credit else 0
 		if doctype == "Sales Invoice" and credit_named and not invoice_doc.payments:
 			invoice_doc.flags.pos_next_redeemed_customer_credit = credit_named
@@ -3130,51 +3260,27 @@ def submit_invoice(invoice=None, data=None):
 				frappe.throw(_("Customer is required for credit sales"), title=_("Customer Required"))
 			invoice_doc.flags.pos_next_credit_sale = 1
 
-		# Save before submit
-		# //// Neoffice — ERPNext's set_pos_fields() (called from set_missing_values) resets
-		# //// ignore_pricing_rule from the POS Profile, default 0, so apply_pricing_rule_on_transaction()
-		# //// ran on save and overwrote the discount the POS had already computed AND capped: a CHF 500
-		# //// gift card was re-applied in full to a CHF 300 sale and the save failed validation.
-		# //// Re-set the flag after set_missing_values (e7535129, 2026-02-19).
-		# Re-enforce ignore_pricing_rule so that save() -> validate() does not
-		# call apply_pricing_rule_on_transaction() and overwrite the discount
-		# amount that the POS frontend has already computed and capped.
+		# //// Neoffice — upstream v3.0.0 has no separate save() here: submit() runs the same validate and writes the same fields in one pass. Ours keeps one, because
+		# //// what a payment adds (a tip line, loyalty points, a write-off, the sale of a room, a line for the advances it is covered by) changes the totals, and the
+		# //// checks below (_require_a_paid_sale, the room's bill) read the totals of a save.
+		# //// ERPNext's set_pos_fields() (called from set_missing_values) resets ignore_pricing_rule from the POS Profile, default 0, so
+		# //// apply_pricing_rule_on_transaction() ran on save and overwrote the discount the POS had already computed AND capped: a CHF 500
+		# //// gift card was re-applied in full to a CHF 300 sale and the save failed validation. Re-set the flag (e7535129, 2026-02-19).
 		invoice_doc.ignore_pricing_rule = 1
 		invoice_doc.flags.ignore_pricing_rule = True
-		invoice_doc.flags.ignore_permissions = True
-		frappe.flags.ignore_account_permission = True
 		if doctype == "Sales Invoice":
 			_ensure_invoice_customer(invoice_doc, pos_profile)
 			_apply_pos_item_accounting_dimensions(invoice_doc)
-
-		# //// Neoffice — ERPNext's set_missing_item_details() lists `pricing_rules` in
-		# //// force_item_fields and overwrites it, which makes calculate_item_values() skip the discount
-		# //// while ignore_pricing_rule=1 — the GL entries were posted at the undiscounted amount.
-		# //// Disabling the method outright left required fields unset (warehouse, income_account), so
-		# //// we wrap it and save/restore the discount fields around the original call
-		# //// (6a3664ba then 26942a3b, 2026-04-07; earlier attempts e56289c8 / fea7cddc, 2026-04-06).
-		# Prevent ERPNext from overwriting discount fields during save/submit.
-		# ERPNext's set_missing_item_details() lists 'pricing_rules' in
-		# Wrap set_missing_item_details to preserve POS discount fields
-		# ERPNext's force_item_fields always overwrites pricing_rules, which
-		# causes calculate_item_values() to skip discounts when ignore_pricing_rule=1.
+		# //// Neoffice — ERPNext's set_missing_item_details() lists `pricing_rules` in force_item_fields and overwrites it, which makes calculate_item_values()
+		# //// skip the discount while ignore_pricing_rule=1: the wrapper saves and restores the discount fields around it (6a3664ba then 26942a3b, 2026-04-07).
 		_patch_set_missing_item_details(invoice_doc)
 		# //// Neoffice — a sale its advances cover gets its line of nothing (_a_line_for_a_sale_its_advances_cover above, voie 4, 19.11.2026).
 		if doctype == "Sales Invoice":
 			_a_line_for_a_sale_its_advances_cover(invoice_doc, pos_profile)
-
-		import time as _time
-
-		_t0 = _time.time()
 		invoice_doc.save()
-		# //// Neoffice — timing probes around save / submit. Submitting is the slowest thing a
-		# //// till does and cashiers reported frozen screens; logging the split between save and
-		# //// submit is what tells a slow instance from a slow network (2584aa58, 2026-03-24).
-		# //// UX improvements - Complete Payment full-width, Pay on Account as disc… — 2584aa5
-		_t1 = _time.time()
+		timer.mark("prepare_submit")
 
-		# //// Neoffice — refused here, before the submit, with the totals of the save (_require_a_paid_sale,
-		# //// maintenance#2296).
+		# //// Neoffice — refused here, before the submit, with the totals of the save (_require_a_paid_sale, maintenance#2296).
 		if doctype == "Sales Invoice":
 			_require_a_paid_sale(invoice_doc, credit_named)
 
@@ -3197,32 +3303,27 @@ def submit_invoice(invoice=None, data=None):
 
 		# Submit invoice
 		invoice_doc.submit()
-		# //// Neoffice — save/submit timing probe; see the marker above (2584aa58, 2026-03-24).
-		_t2 = _time.time()
-		frappe.logger().info(
-			f"submit_invoice perf: save={_t1-_t0:.2f}s submit={_t2-_t1:.2f}s total={_t2-_t0:.2f}s invoice={invoice_doc.name}"
-		)
-
 		invoice_submitted = True
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 		timer.mark("submit")
+
+		# //// Neoffice — upstream counts the use of its own POS Coupon doctype here. That doctype is gone: coupons are ERPNext Coupon Code documents whose
+		# //// counter ERPNext maintains from the invoice's native coupon_code link, and gift-card balances are moved by the gift_cards hooks
+		# //// (5091779d, 2026-01-13 "refactor: complete Phase 8 cleanup - remove POS Coupon dependency").
+
 		# //// Neoffice — the sale of an appointment is submitted: a sale replayed from an offline till takes the place of the appointment's draft (the reservation deletes
 		# //// the draft and links the sale), and an appointment nobody started is closed as « unmeasured » by the time lane. Never fails the sale, which is booked.
 		if appointment:
 			from pos_next.api import appointments as appointments_module
 
-			# //// Neoffice — see the block marker above: appointment_date carried through
 			appointments_module.after_a_sale(
 				appointment, invoice_doc.name, pos_profile, bool(offline_id), appointment_date
 			)
-		# //// release restaurant table to Empty in backend submit_invoice (not only… — 58e39d8 + df6270e
 
 		# //// Neoffice — restaurant mode: the table is released by the SERVER once the invoice is
 		# //// submitted. Doing it in the browser only left tables stuck Occupied whenever the till
 		# //// crashed, went offline or was simply closed; the realtime event repaints the floor
 		# //// plan (58e39d88, 2026-03-24; df6270eb 2026-03-29 sends it to Cleaning rather than
 		# //// Empty).
-		# Set restaurant table to Cleaning after successful submission
 		restaurant_table = frappe.db.get_value("Sales Invoice", invoice_doc.name, "restaurant_table")
 		if restaurant_table and frappe.db.exists("Restaurant Table", restaurant_table):
 			# //// Neoffice — paying one note of a table leaves it Occupied while another note of it is open; the last one paid sends it to Cleaning (NeoResto lot 1, notes)
@@ -3233,7 +3334,6 @@ def submit_invoice(invoice=None, data=None):
 					"Restaurant Table", restaurant_table, "status", paid_orders.status_after_payment(restaurant_table, invoice_doc.name)
 				)
 			frappe.publish_realtime("table_update")
-
 		# Handle wallet transaction reversal for returns
 		wallet_reversal_ok = False
 		if invoice_doc.get("is_return") and invoice_doc.get("return_against"):
@@ -3247,7 +3347,6 @@ def submit_invoice(invoice=None, data=None):
 				)
 				wallet_reversal_ok = True
 			except Exception as wallet_reversal_error:
-				# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 				reraise_if_lock_error(wallet_reversal_error)
 				frappe.log_error(
 					title="Wallet Reversal Error",
@@ -3281,7 +3380,6 @@ def submit_invoice(invoice=None, data=None):
 						return_invoice=invoice_doc.name, amount=abs(flt(invoice_doc.grand_total))
 					)
 				except Exception as wallet_credit_error:
-					# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 					reraise_if_lock_error(wallet_credit_error)
 					frappe.log_error(
 						title="Wallet Credit on Return Error",
@@ -3327,31 +3425,17 @@ def submit_invoice(invoice=None, data=None):
 
 				redeem_customer_credit(invoice_doc.name, customer_credit_dict)
 			except Exception as credit_error:
-				# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
-				reraise_if_lock_error(credit_error)
 				frappe.log_error(
 					title="Credit Redemption Error",
 					message=f"Invoice: {invoice_doc.name}, Error: {credit_error!s}\n{frappe.get_traceback()}",
 				)
 				raise
 
-		# Log manual rate edits for audit trail (only after successful submission)
+		# Log manual rate edits for audit trail (only after successful submission). They were recorded on
+		# the draft when it was saved, from the cart that was validated then.
 		if doctype == DOCTYPE_SALES_INVOICE:
-			incoming_items = invoice.get("items") or []
-			for item in incoming_items:
-				if cint(item.get(FIELD_IS_RATE_MANUALLY_EDITED)):
-					log_manual_rate_edit(
-						{
-							FIELD_ITEM_CODE: item.get(FIELD_ITEM_CODE),
-							"item_name": item.get("item_name"),
-							FIELD_RATE: flt(item.get(FIELD_RATE)),
-							FIELD_ORIGINAL_RATE: flt(
-								item.get(FIELD_ORIGINAL_RATE) or item.get(FIELD_PRICE_LIST_RATE)
-							),
-							FIELD_IS_RATE_MANUALLY_EDITED: 1,
-						},
-						invoice_doc.name,
-					)
+			for edit in json.loads(invoice_doc.get("pos_manual_rate_edits") or "[]"):
+				log_manual_rate_edit({**edit, FIELD_IS_RATE_MANUALLY_EDITED: 1}, invoice_doc.name)
 
 		# //// Neoffice — ▼▼▼ upstream simply submitted the Sales Order and stopped there, so the
 		# //// money never reached the books (see the comment below for the mechanism). We materialize
@@ -3405,23 +3489,21 @@ def submit_invoice(invoice=None, data=None):
 			}
 
 		# //// Neoffice — ▲▲▲ end of the Sales-Order-paid-at-POS invoice creation.
-		# Include offline_id in response for client-side tracking
-		if offline_id:
-			result["offline_id"] = offline_id
-		# //// Neoffice — upstream #448/#449: idempotency by client_request_id, hardened sync-record lookup (manifest, "Taken from upstream develop, 2026-12-11")
-		elif client_request_id:
-			result["client_request_id"] = client_request_id
 
 		# //// Neoffice — what the site did with what the customer had paid online beyond the sale, for the till to say (see _keeps_the_online_surplus_as_a_credit above).
 		if invoice_doc.flags.get("pos_next_online_surplus"):
 			result["online_surplus"] = invoice_doc.flags.pos_next_online_surplus
 
-		# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
+		# Include offline_id in response for client-side tracking
+		if offline_id:
+			result["offline_id"] = offline_id
+		elif client_request_id:
+			result["client_request_id"] = client_request_id
+
 		timer.mark("post_submit")
 		timer.finish(invoice=invoice_doc.name, items=len(invoice_doc.items), pos_profile=pos_profile)
 		return result
 
-	# //// Neoffice — upstream #448: step timing of the checkout (manifest, "Taken from upstream develop, 2026-12-11")
 	except Exception as exc:
 		timer.finish(status="error")
 		if is_lock_error(exc):
@@ -3865,32 +3947,28 @@ def _add_tip_to_invoice(invoice_doc, tip_amount, data, record_amount=None):
 # ==========================================
 
 
-@frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def get_invoice(invoice_name: str | None):
-	"""
-	Get a single invoice with all details for POS.
-
-	Args:
-		invoice_name: Sales Invoice name
-
-	Returns:
-		Complete invoice document with items and payments
-	"""
-	if not invoice_name:
-		frappe.throw(_("Invoice name is required"))
-
-	if not frappe.db.exists("Sales Invoice", invoice_name):
-		frappe.throw(_("Invoice {0} does not exist").format(invoice_name))
-
-	# Check permissions
-	if not frappe.has_permission("Sales Invoice", "read", invoice_name):
-		frappe.throw(_("You don't have permission to view this invoice"))
-
-	# Get invoice document
+@frappe.whitelist(methods=["GET", "POST"])
+def get_invoice(invoice_name: str):
+	"""A Sales Invoice with its items and payments, for the POS."""
 	invoice = frappe.get_doc("Sales Invoice", invoice_name)
-
+	invoice.check_permission("read")
 	return invoice.as_dict()
+
+
+def _rows_by_parent(child_doctype: str, parents: list[str], fields: list[str]) -> dict[str, list[dict]]:
+	"""The child rows of these Sales Invoices, grouped by invoice, in one query."""
+	rows = frappe.get_list(
+		child_doctype,
+		parent_doctype="Sales Invoice",
+		filters={"parent": ["in", parents]},
+		fields=["parent", *fields],
+		order_by="parent, idx",
+		limit_page_length=0,
+	)
+	grouped: dict[str, list[dict]] = {}
+	for row in rows:
+		grouped.setdefault(row.pop("parent"), []).append(row)
+	return grouped
 
 
 # //// Neoffice — added constant (no upstream equivalent): lines of a ticket the invoice history previews.
@@ -3968,218 +4046,98 @@ def _is_a_dish(line, tip_item):
 	return not line.is_internal_item and not (tip_item and line.item_code == tip_item)
 
 
-@frappe.whitelist()
-def get_invoices(pos_profile: str, search=None, limit: int = 20, offset=0, from_date=None, to_date=None, include_items=False, docstatus=None, start: int = 0) -> list:
-	"""
-	Get paginated, server-side filtered list of invoices for a POS Profile.
+@frappe.whitelist(methods=["GET", "POST"])
+def get_invoices(
+	pos_profile: str,
+	search: str | None = None,
+	limit: int = 20,
+	offset: int = 0,
+	from_date: str | None = None,
+	to_date: str | None = None,
+	docstatus: int | list[int] | None = None,
+) -> list[dict]:
+	"""A page of the POS invoices of a POS Profile, newest first, each with its payments and items.
 
-	Args:
-		pos_profile: POS Profile name
-		search: Optional search term matched against invoice name or customer_name
-		limit: Page size (default 20)
-		offset: Number of records to skip for pagination (default 0)
-		from_date: Optional start date filter (YYYY-MM-DD)
-		to_date: Optional end date filter (YYYY-MM-DD)
-		limit: Maximum number of invoices to return (default 100)
-		start: Offset for pagination (default 0)
-
-	Returns:
-		List of invoice dicts with basic fields (no per-invoice item loading)
-		//// Neoffice — the line above was never true: each row has always carried its payments and its lines
-		(``items``). The lines now come for the whole page in one query, and each row also carries
-		``items_count`` (the number of dishes of the ticket: its lines but the restaurant's tip line and the
-		internal items) and ``items_preview`` (its first three dishes, ``{item_name, qty, uom}``, ``uom`` being the
-		line's unit only when it is not the item's own), for the till's invoice history. A user who may not read
-		an invoice gets no line of it.
+	``search`` matches the invoice name, customer or customer name. ``docstatus`` is one status or a list
+	(default: everything but cancelled). ``limit`` is kept between 1 and 100. What the caller may see is
+	decided by their Sales Invoice permissions.
 	"""
 	if not pos_profile:
 		frappe.throw(_("POS Profile is required"))
 
-	limit = cint(limit) or 100
-	start = cint(start) or 0
-
 	# //// Neoffice — the one rule of the till's reads, as its neighbours have it (neoffice-maintenance#2082): a desk account, then the
-	# //// till's own user table or a role that reads sales invoices, and the User Permissions. This function kept the inline check.
+	# //// till's own user table or a role that reads sales invoices, and the User Permissions. Upstream leaves it to the Sales Invoice permissions alone.
 	from pos_next.api.cash_entry import require_till_access
 
 	require_till_access(pos_profile)
 
-	# Clamp page size securely: minimum 1, maximum 100
-	limit = max(1, min(cint(limit) or 20, 100))
-	offset = max(0, cint(offset) or 0)
-
-	# Build WHERE conditions and params
-	conditions = [
-		"pos_profile = %(pos_profile)s",
-		"is_pos = 1",
-	]
-	params = {"pos_profile": pos_profile, "limit": limit, "offset": offset}
-
-	if docstatus is not None:
-		if isinstance(docstatus, (list, tuple)):
-			docstatus_list = [cint(d) for d in docstatus]
-			conditions.append(f"docstatus IN ({','.join(map(str, docstatus_list))})")
-		else:
-			conditions.append("docstatus = %(docstatus)s")
-			params["docstatus"] = cint(docstatus)
+	filters = [["pos_profile", "=", pos_profile], ["is_pos", "=", 1]]
+	if docstatus is None:
+		filters.append(["docstatus", "<", 2])
 	else:
-		conditions.append("docstatus < 2")
-
-	if search:
-		conditions.append(
-			"(name LIKE %(search)s OR customer_name LIKE %(search)s OR customer LIKE %(search)s)"
-		)
-		params["search"] = f"%{cstr(search)}%"
-
+		filters.append(["docstatus", "in", docstatus if isinstance(docstatus, list) else [docstatus]])
 	if from_date:
-		conditions.append("posting_date >= %(from_date)s")
-		params["from_date"] = from_date
-
+		filters.append(["posting_date", ">=", from_date])
 	if to_date:
-		conditions.append("posting_date <= %(to_date)s")
-		params["to_date"] = to_date
-
-	where_clause = " AND ".join(conditions)
-	params["limit"] = limit
-	params["offset"] = offset
-
-	invoices = frappe.db.sql(
-		f"""
-		SELECT
-			name,
-			customer,
-			customer_name,
-			posting_date,
-			posting_time,
-			grand_total,
-			paid_amount,
-			outstanding_amount,
-			status,
-			docstatus,
-			is_return,
-			return_against
-		FROM
-			`tabSales Invoice`
-		WHERE
-			{where_clause}
-		ORDER BY
-			posting_date DESC,
-			posting_time DESC
-		LIMIT %(limit)s
-		OFFSET %(offset)s
-	""",
-		params,
-		as_dict=True,
+		filters.append(["posting_date", "<=", to_date])
+	or_filters = (
+		[[field, "like", f"%{search}%"] for field in ("name", "customer_name", "customer")]
+		if search
+		else None
 	)
 
-	invoice_names = [invoice.name for invoice in invoices]
-	payments_by_invoice = {}
-	if invoice_names:
-		payments = frappe.db.sql(
-			"""
-			SELECT
-				parent,
-				mode_of_payment,
-				amount
-			FROM
-				`tabSales Invoice Payment`
-			WHERE
-				parent IN %(invoice_names)s
-			ORDER BY
-				parent,
-				idx
-		""",
-			{"invoice_names": tuple(invoice_names)},
-			as_dict=True,
-		)
-
-		for payment in payments:
-			payments_by_invoice.setdefault(payment.parent, []).append(
-				{
-					"mode_of_payment": payment.mode_of_payment,
-					"amount": payment.amount,
-				}
-			)
-
-	# //// Neoffice — upstream read the lines of each invoice in a query of its own (one query per row: 20 for
-	# //// the history dialog, 100 for the offline preload) and handed them to whoever could list the invoice.
-	# //// The lines of the whole page now come in ONE query, only for the invoices the user may read, and each row
-	# //// also says how many dishes its ticket has and shows the first three, for the invoice history dialog.
-	lines_by_invoice = _ticket_lines(_readable_invoice_names(invoice_names))
-	tip_item = _tip_item_of(pos_profile) if lines_by_invoice else None
-	for invoice in invoices:
-		invoice.payments = payments_by_invoice.get(invoice.name, [])
-		# //// Neoffice — this invoice's lines, taken from the page's one query above (none when unreadable).
-		lines = lines_by_invoice.get(invoice.name, [])
-		# Load items for each invoice for filtering purposes
-		invoice.items = [
-			{key: line[key] for key in ("item_code", "item_name", "qty", "rate", "amount")} for line in lines
-		]
-		# The preview and its count speak of the dishes only; `items` above keeps every line
-		dishes = [line for line in lines if _is_a_dish(line, tip_item)]
-		invoice.items_count = len(dishes)
-		invoice.items_preview = [
-			{
-				"item_name": line.item_name or line.item_code,
-				"qty": line.qty,
-				# The unit only when it is not the item's own, as the cart says it
-				"uom": line.uom if line.uom and line.uom != line.stock_uom else None,
-			}
-			for line in dishes[:INVOICE_PREVIEW_LINES]
-		]
-
-	return invoices
-
-
-# ==========================================
-# Draft Invoice Management
-# ==========================================
-
-
-@frappe.whitelist()
-def get_draft_invoices(pos_opening_shift, doctype="Sales Invoice"):
-	"""Get all draft invoices for a POS opening shift."""
-	filters = {
-		"docstatus": 0,
-	}
-
-	# Add pos_opening_shift filter if the field exists
-	if frappe.db.has_column(doctype, "pos_opening_shift"):
-		filters["pos_opening_shift"] = pos_opening_shift
-
-	# Performance: Get all invoice names first
-	invoices_list = frappe.get_list(
-		doctype,
+	invoice_list = frappe.get_list(
+		"Sales Invoice",
 		filters=filters,
-		fields=["name"],
-		limit_page_length=0,
-		order_by="modified desc",
+		or_filters=or_filters,
+		fields=[
+			"name",
+			"customer",
+			"customer_name",
+			"posting_date",
+			"posting_time",
+			"grand_total",
+			"paid_amount",
+			"outstanding_amount",
+			"status",
+			"docstatus",
+			"is_return",
+			"return_against",
+		],
+		# name last: invoices with the same date and time keep one order, so pages neither repeat nor skip
+		order_by="posting_date desc, posting_time desc, name desc",
+		limit_start=max(0, offset),
+		limit_page_length=max(1, min(limit, 100)),
 	)
 
-	# Performance: Batch load all documents at once using get_cached_doc
-	# This leverages Frappe's internal caching and is faster than individual queries
-	data = []
-	for invoice in invoices_list:
-		data.append(frappe.get_cached_doc(doctype, invoice["name"]))
+	if invoice_list:
+		names = [invoice.name for invoice in invoice_list]
+		payments = _rows_by_parent("Sales Invoice Payment", names, ["mode_of_payment", "amount"])
+		# //// Neoffice — upstream reads the lines of the page with a query of their own, for the lines alone. The till's invoice history also wants, for each
+		# //// invoice, how many dishes its ticket has and the first three: both come from ONE query for the whole page, only for the invoices the user may read.
+		lines_by_invoice = _ticket_lines(_readable_invoice_names(names))
+		tip_item = _tip_item_of(pos_profile) if lines_by_invoice else None
+		for invoice in invoice_list:
+			invoice.payments = payments.get(invoice.name, [])
+			# //// Neoffice — this invoice's lines, taken from the page's one query above (none when unreadable).
+			lines = lines_by_invoice.get(invoice.name, [])
+			invoice.items = [
+				{key: line[key] for key in ("item_code", "item_name", "qty", "rate", "amount")} for line in lines
+			]
+			# The preview and its count speak of the dishes only; `items` above keeps every line
+			dishes = [line for line in lines if _is_a_dish(line, tip_item)]
+			invoice.items_count = len(dishes)
+			invoice.items_preview = [
+				{
+					"item_name": line.item_name or line.item_code,
+					"qty": line.qty,
+					# The unit only when it is not the item's own, as the cart says it
+					"uom": line.uom if line.uom and line.uom != line.stock_uom else None,
+				}
+				for line in dishes[:INVOICE_PREVIEW_LINES]
+			]
 
-	return data
-
-
-@frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def delete_invoice(invoice: str | None):
-	"""Delete draft invoice."""
-	doctype = "Sales Invoice"
-
-	if not frappe.db.exists(doctype, invoice):
-		frappe.throw(_("Invoice {0} does not exist").format(invoice))
-
-	# Check if it's a draft
-	if frappe.db.get_value(doctype, invoice, "docstatus") != 0:
-		frappe.throw(_("Cannot delete submitted invoice {0}").format(invoice))
-
-	frappe.delete_doc(doctype, invoice, force=1)
-	return _("Invoice {0} Deleted").format(invoice)
+	return invoice_list
 
 
 # //// Neoffice — added function (no upstream equivalent). The drafts kept on purpose, as the filters
@@ -4200,67 +4158,6 @@ def _kept_draft_exclusions():
 		column: condition
 		for column, condition in exclusions.items()
 		if frappe.db.has_column("Sales Invoice", column)
-	}
-
-
-@frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def cleanup_old_drafts(pos_profile: str | None = None, max_age_hours=48):
-	"""
-	Clean up old draft invoices to prevent stock reservation issues.
-	Deletes drafts older than max_age_hours (default 24 hours).
-	"""
-	# //// Neoffice — it deletes the till's old POS drafts, for the till (useInvoice, after every sale):
-	# //// only the till's users may call it (cash_entry.require_till_user).
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user(pos_profile)
-
-	doctype = "Sales Invoice"
-	# //// Neoffice — the cutoff is read on the site's clock, the time zone `modified` is written in.
-	# //// datetime.now() read the server's: on a UTC server under a Zurich site one hour became two, and
-	# //// on a server ahead of its site it reached drafts only minutes old.
-	cutoff_time = frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=-int(max_age_hours))
-
-	filters = {
-		"docstatus": 0,  # Draft only
-		"is_pos": 1,  # Only POS Sales Invoices
-		"modified": ["<", cutoff_time.strftime("%Y-%m-%d %H:%M:%S")],
-		# //// Neoffice — the till calls this after every sale: only what the caller's own till made and
-		# //// left goes, the caller's drafts saved at a till shift (the till always sends its shift; a
-		# //// desk draft or a guest's order is saved without one), none of them a draft kept on purpose
-		# //// (_kept_draft_exclusions).
-		"owner": frappe.session.user,
-		"posa_pos_opening_shift": ["is", "set"],
-		**_kept_draft_exclusions(),
-	}
-
-	# Optionally filter by POS profile
-	if pos_profile:
-		filters["pos_profile"] = pos_profile
-
-	# Get old drafts
-	old_drafts = frappe.get_all(
-		doctype,
-		filters=filters,
-		fields=["name", "modified"],
-		limit_page_length=100,  # Safety limit
-	)
-
-	deleted_count = 0
-	for draft in old_drafts:
-		try:
-			frappe.delete_doc(doctype, draft["name"], force=True, ignore_permissions=True)
-			deleted_count += 1
-		except Exception as e:
-			frappe.log_error(
-				f"Failed to delete draft {draft['name']}: {e!s}",
-				"Draft Cleanup Error",
-			)
-
-	return {
-		"deleted": deleted_count,
-		"message": f"Cleaned up {deleted_count} old draft invoices",
 	}
 
 
@@ -4552,94 +4449,6 @@ def check_invoice_return_validity(invoice_name):
 				}
 
 	return {"valid": True}
-
-
-@frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def get_invoice_for_return(invoice_name: str | None):
-	"""Get invoice with return tracking - calculates remaining qty for each item.
-	Also validates return validity period based on POS Settings.
-
-	Returns the full invoice document with each item's qty adjusted to show
-	only the remaining returnable quantity (original qty minus already returned).
-	"""
-	# //// Neoffice — a whole invoice: one of the till's endpoints (nothing in the app calls it), so
-	# //// whoever may work at the invoice's till passes (cash_entry.require_document_till).
-	from pos_next.api.cash_entry import require_document_till
-
-	require_document_till("Sales Invoice", invoice_name)
-	from frappe.query_builder.functions import Abs, Coalesce, Sum
-	from frappe.utils import date_diff, getdate
-
-	# Validate invoice exists and get fields needed for return period check
-	si = frappe.qb.DocType("Sales Invoice")
-	invoice_check = (
-		frappe.qb.from_(si).select(si.pos_profile, si.posting_date).where(si.name == invoice_name)
-	).run(as_dict=True)
-
-	if not invoice_check:
-		frappe.throw(_("Invoice {0} does not exist").format(invoice_name))
-
-	invoice_info = invoice_check[0]
-
-	# Check return validity period from POS Settings
-	if invoice_info.pos_profile:
-		return_validity_days = cint(
-			frappe.db.get_value(
-				"POS Settings", {"pos_profile": invoice_info.pos_profile}, "return_validity_days"
-			)
-			or 0
-		)
-
-		if return_validity_days > 0:
-			days_since_invoice = date_diff(getdate(nowdate()), getdate(invoice_info.posting_date))
-			if days_since_invoice > return_validity_days:
-				frappe.throw(
-					_(
-						"Return period has expired. Invoice {0} was created {1} days ago. "
-						"Returns are only allowed within {2} days of purchase."
-					).format(invoice_name, days_since_invoice, return_validity_days)
-				)
-
-	# Aggregate quantities already returned from previous return invoices.
-	# Uses COALESCE to match by sales_invoice_item (row ID) first, then item_code as fallback.
-	ret_si = frappe.qb.DocType("Sales Invoice")
-	ret_item = frappe.qb.DocType("Sales Invoice Item")
-
-	returned_qty_results = (
-		frappe.qb.from_(ret_si)
-		.inner_join(ret_item)
-		.on(ret_item.parent == ret_si.name)
-		.select(
-			Coalesce(ret_item.sales_invoice_item, ret_item.item_code).as_("key_field"),
-			Sum(Abs(ret_item.qty)).as_("returned_qty"),
-		)
-		.where((ret_si.return_against == invoice_name) & (ret_si.docstatus == 1) & (ret_si.is_return == 1))
-		.groupby(Coalesce(ret_item.sales_invoice_item, ret_item.item_code))
-	).run(as_dict=True)
-
-	returned_qty = {row["key_field"]: flt(row["returned_qty"]) for row in returned_qty_results}
-
-	# Get the full invoice document (needed for complete response)
-	invoice = frappe.get_doc("Sales Invoice", invoice_name)
-	invoice_dict = invoice.as_dict()
-
-	# Calculate remaining quantities
-	updated_items = []
-	for item in invoice_dict.get("items", []):
-		# Check how much has been returned using the item's name (row ID)
-		already_returned = returned_qty.get(item.name, 0)
-		remaining_qty = flt(item.qty) - already_returned
-
-		if remaining_qty > 0:
-			item_copy = item.copy()
-			item_copy["original_qty"] = item.qty
-			item_copy["qty"] = remaining_qty
-			item_copy["already_returned"] = already_returned
-			updated_items.append(item_copy)
-
-	invoice_dict["items"] = updated_items
-	return invoice_dict
 
 
 def _parse_item_wise_tax_detail(raw_detail):
@@ -5049,240 +4858,6 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 	return return_dict
 
 
-@frappe.whitelist()
-def search_invoices_for_return(
-	invoice_name=None,
-	company=None,
-	customer_name=None,
-	customer_id=None,
-	mobile_no=None,
-	from_date=None,
-	to_date=None,
-	min_amount=None,
-	max_amount=None,
-	page=1,
-	doctype="Sales Invoice",
-):
-	"""Search for invoices that can be returned with pagination.
-
-	Supports filtering by:
-	- invoice_name: Partial match on invoice number
-	- company: Exact match
-	- customer_name, customer_id, mobile_no: Partial match (OR condition)
-	- from_date, to_date: Date range
-	- min_amount, max_amount: Amount range
-
-	Returns invoices with their items adjusted to show remaining returnable quantities.
-	"""
-	# //// Neoffice — invoices searched by customer, phone or amount: one of the till's endpoints (nothing
-	# //// in the app calls it), so only the till's users may call it (cash_entry.require_till_user).
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user()
-	# //// Neoffice — see _require_returnable_doctype
-	_require_returnable_doctype(doctype)
-	from frappe.query_builder.functions import Abs, Count, Sum
-
-	page = cint(page) or 1
-	page_length = 100
-	start = (page - 1) * page_length
-
-	# Build main invoice query
-	si = frappe.qb.DocType(doctype)
-
-	# Start building the query
-	query = (
-		frappe.qb.from_(si)
-		.select(si.name, si.customer, si.customer_name, si.posting_date, si.grand_total, si.status)
-		.where((si.docstatus == 1) & (si.is_return == 0))
-		.orderby(si.posting_date, order=frappe.qb.desc)
-		.orderby(si.name, order=frappe.qb.desc)
-		.limit(page_length)
-		.offset(start)
-	)
-
-	# Add company filter
-	if company:
-		query = query.where(si.company == company)
-
-	# Add invoice name filter
-	if invoice_name:
-		query = query.where(si.name.like(f"%{invoice_name}%"))
-
-	# Add date range filters
-	if from_date and to_date:
-		query = query.where(si.posting_date.between(from_date, to_date))
-	elif from_date:
-		query = query.where(si.posting_date >= from_date)
-	elif to_date:
-		query = query.where(si.posting_date <= to_date)
-
-	# Add amount filters
-	if min_amount and max_amount:
-		query = query.where(si.grand_total.between(float(min_amount), float(max_amount)))
-	elif min_amount:
-		query = query.where(si.grand_total >= float(min_amount))
-	elif max_amount:
-		query = query.where(si.grand_total <= float(max_amount))
-
-	# Search customers matching any of the provided criteria (OR logic)
-	if customer_name or customer_id or mobile_no:
-		cust = frappe.qb.DocType("Customer")
-		cust_query = frappe.qb.from_(cust).select(cust.name).limit(100)
-
-		# Build OR conditions for customer search
-		cust_conditions = []
-		if customer_name:
-			cust_conditions.append(cust.customer_name.like(f"%{customer_name}%"))
-		if customer_id:
-			cust_conditions.append(cust.name.like(f"%{customer_id}%"))
-		if mobile_no:
-			cust_conditions.append(cust.mobile_no.like(f"%{mobile_no}%"))
-
-		# Combine with OR
-		if cust_conditions:
-			combined_condition = cust_conditions[0]
-			for cond in cust_conditions[1:]:
-				combined_condition = combined_condition | cond
-			cust_query = cust_query.where(combined_condition)
-
-		customers = cust_query.run(as_dict=True)
-		customer_ids = [c.name for c in customers]
-
-		if customer_ids:
-			query = query.where(si.customer.isin(customer_ids))
-		else:
-			return {"invoices": [], "has_more": False}
-
-	# Execute main query
-	# //// Neoffice — see _within_the_reach_of_the_till
-	invoices_list = _within_the_reach_of_the_till(query, si).run(as_dict=True)
-
-	if not invoices_list:
-		return {"invoices": [], "has_more": False}
-
-	invoice_names = [inv["name"] for inv in invoices_list]
-
-	# Count total matching invoices for pagination
-	count_query = (
-		frappe.qb.from_(si)
-		.select(Count(si.name).as_("total"))
-		.where((si.docstatus == 1) & (si.is_return == 0))
-	)
-
-	# Re-apply the same filters for count
-	if company:
-		count_query = count_query.where(si.company == company)
-	if invoice_name:
-		count_query = count_query.where(si.name.like(f"%{invoice_name}%"))
-	if from_date and to_date:
-		count_query = count_query.where(si.posting_date.between(from_date, to_date))
-	elif from_date:
-		count_query = count_query.where(si.posting_date >= from_date)
-	elif to_date:
-		count_query = count_query.where(si.posting_date <= to_date)
-	if min_amount and max_amount:
-		count_query = count_query.where(si.grand_total.between(float(min_amount), float(max_amount)))
-	elif min_amount:
-		count_query = count_query.where(si.grand_total >= float(min_amount))
-	elif max_amount:
-		count_query = count_query.where(si.grand_total <= float(max_amount))
-	if customer_name or customer_id or mobile_no:
-		if customer_ids:
-			count_query = count_query.where(si.customer.isin(customer_ids))
-
-	# //// Neoffice — see _within_the_reach_of_the_till
-	count_result = _within_the_reach_of_the_till(count_query, si).run(as_dict=True)
-	total_count = count_result[0].total if count_result else 0
-
-	# Batch fetch returned quantities for all invoices in current page
-	ret_si = frappe.qb.DocType(doctype)
-	ret_item = frappe.qb.DocType(f"{doctype} Item")
-
-	returned_qty_results = (
-		frappe.qb.from_(ret_si)
-		.inner_join(ret_item)
-		.on(ret_item.parent == ret_si.name)
-		.select(
-			ret_si.return_against.as_("invoice_name"),
-			ret_item.item_code,
-			Sum(Abs(ret_item.qty)).as_("returned_qty"),
-		)
-		.where(
-			(ret_si.return_against.isin(invoice_names)) & (ret_si.docstatus == 1) & (ret_si.is_return == 1)
-		)
-		.groupby(ret_si.return_against, ret_item.item_code)
-	).run(as_dict=True)
-
-	# Build a map of invoice_name -> {item_code: returned_qty}
-	returned_qty_map = {}
-	for row in returned_qty_results:
-		inv_name = row["invoice_name"]
-		if inv_name not in returned_qty_map:
-			returned_qty_map[inv_name] = {}
-		returned_qty_map[inv_name][row["item_code"]] = flt(row["returned_qty"])
-
-	# Batch fetch all items for invoices in current page
-	si_item = frappe.qb.DocType(f"{doctype} Item")
-	all_items = (
-		frappe.qb.from_(si_item)
-		.select(
-			si_item.parent,
-			si_item.name,
-			si_item.item_code,
-			si_item.item_name,
-			si_item.qty,
-			si_item.rate,
-			si_item.amount,
-			si_item.stock_qty,
-			si_item.uom,
-			si_item.warehouse,
-		)
-		.where(si_item.parent.isin(invoice_names))
-		.orderby(si_item.idx)
-	).run(as_dict=True)
-
-	# Group items by parent invoice
-	items_by_invoice = {}
-	for item in all_items:
-		parent = item["parent"]
-		if parent not in items_by_invoice:
-			items_by_invoice[parent] = []
-		items_by_invoice[parent].append(item)
-
-	# Process and return results
-	data = []
-	for invoice in invoices_list:
-		inv_name = invoice["name"]
-		returned_qty = returned_qty_map.get(inv_name, {})
-		items = items_by_invoice.get(inv_name, [])
-
-		# Calculate remaining quantities
-		filtered_items = []
-		for item in items:
-			already_returned = returned_qty.get(item["item_code"], 0)
-			remaining_qty = flt(item["qty"]) - already_returned
-
-			if remaining_qty > 0:
-				new_item = item.copy()
-				new_item["qty"] = remaining_qty
-				new_item["amount"] = remaining_qty * flt(item["rate"])
-				if item.get("stock_qty") and item.get("qty"):
-					new_item["stock_qty"] = flt(item["stock_qty"]) / flt(item["qty"]) * remaining_qty
-				filtered_items.append(frappe._dict(new_item))
-
-		# Only include invoices with returnable items
-		if filtered_items or not returned_qty:
-			invoice_data = frappe._dict(invoice)
-			invoice_data["items"] = filtered_items if filtered_items else items
-			data.append(invoice_data)
-
-	# Check if there are more results
-	has_more = (start + page_length) < total_count
-
-	return {"invoices": data, "has_more": has_more}
-
-
 # ==========================================
 # Legacy/Helper Functions
 # ==========================================
@@ -5311,7 +4886,7 @@ def _evaluate_transaction_offers(
 
 	Returns {"free_items": dict keyed by (item_code, rule_name), "applied_rules": set}.
 	"""
-	if not erpnext_apply_pricing_rule_on_transaction or not pricing_items:
+	if not pricing_items:
 		return {"free_items": {}, "applied_rules": set()}
 
 	total_qty = sum(flt(it.qty) for it in pricing_items)
@@ -5484,450 +5059,407 @@ def _customer_group_the_engine_knows(customer_group):
 
 # permission-check: ok prices the cart the caller sends
 # //// Neoffice — invoice_data type is now explicit (str | dict) to match get_cached_doc's contract (08667542 "fix(security): apply_offers says what its payload is").
-@frappe.whitelist()
-def apply_offers(invoice_data: str | dict, selected_offers=None):
-	"""Calculate and apply promotional offers using ERPNext Pricing Rules.
+@frappe.whitelist(methods=["POST"])
+def apply_offers(invoice_data: str | dict, selected_offers: str | list | None = None):
+	"""Calculate promotional offers for a cart with ERPNext's Pricing Rule engine. Nothing is saved.
 
-	Args:
-	        invoice_data (str | dict): Sales Invoice payload used for offer evaluation.
-	        selected_offers (str | list | None): Optional collection of Pricing Rule names.
-	                When provided, results are filtered to only include these rules.
-	                ERPNext handles all conflict resolution based on priority.
+	``invoice_data``: the cart (JSON). ``selected_offers``: optional Pricing Rule names (a JSON list, or a
+	single name); when given, only those rules are considered. ERPNext resolves conflicts by priority.
 	"""
-	# //// Neoffice — the till's reads answer to their caller (neoffice-maintenance#1971). Before the try below, whose handler turns every
-	# //// exception into "Error applying offers": a refusal in it would be swallowed. The till is named by the payload when it names one;
-	# //// otherwise a desk account that works at some till. The guest's and the shop's pricing call this as the system.
-	till = invoice_data
-	if isinstance(till, str):
-		try:
-			till = json.loads(till or "{}")
-		except ValueError:
-			till = {}
+	# //// Neoffice — the till's reads answer to their caller (neoffice-maintenance#1971): a refusal comes before anything is read. The till is
+	# //// named by the payload when it names one; otherwise a desk account that works at some till. The guest's and the shop's pricing call this as the system.
+	till = _json_arg(invoice_data)
 	till = till.get("pos_profile") if isinstance(till, dict) else None
 	from pos_next.api.cash_entry import require_till_user
 
 	require_till_user(till if isinstance(till, str) else None)
 
-	try:
-		if isinstance(invoice_data, str):
-			invoice_data = json.loads(invoice_data or "{}")
+	invoice = frappe._dict(_json_arg(invoice_data) or {})
+	items = invoice.get("items") or []
 
-		invoice = frappe._dict(invoice_data or {})
-		items = invoice.get("items") or []
+	if isinstance(selected_offers, str):
+		try:
+			selected_offers = json.loads(selected_offers)
+		except ValueError:
+			selected_offers = [selected_offers]  # a single rule name, not JSON
+	selected_offer_names = {cstr(name) for name in selected_offers or [] if cstr(name)}
 
-		if isinstance(selected_offers, str):
-			try:
-				selected_offers = json.loads(selected_offers)
-			except ValueError:
-				selected_offers = [selected_offers]
+	if not items:
+		return {"items": []}
 
-		if isinstance(selected_offers, list | tuple | set):
-			selected_offer_names = {cstr(name) for name in selected_offers if cstr(name)}
-		else:
-			selected_offer_names = set()
+	# //// Neoffice — a till is named by a text: a dict would be a filter of `get_cached_doc` (maintenance#2296).
+	if not isinstance(invoice.get("pos_profile"), str):
+		return {"items": items}
 
-		if not items:
-			return {"items": []}
+	if not invoice.get("pos_profile"):
+		return {"items": items}
 
-		# //// Neoffice — a till is named by a text: a dict would be a filter of `get_cached_doc`
-		# //// (maintenance#2296).
-		if not isinstance(invoice.get("pos_profile"), str):
-			return {"items": items}
+	profile = frappe.get_cached_doc("POS Profile", invoice.get("pos_profile"))
 
-		if not invoice.get("pos_profile") or not erpnext_apply_pricing_rule:
-			# Either no POS profile supplied or ERPNext promotional engine unavailable
-			return {"items": items}
+	# Respect POS Profile's ignore_pricing_rule setting
+	if profile.ignore_pricing_rule:
+		return {"items": items}
 
-		profile = frappe.get_cached_doc("POS Profile", invoice.get("pos_profile"))
+	# Batch fetch all item details in a single query (reduces N queries to 1)
+	item_codes = list({item.get("item_code") for item in items if item.get("item_code")})
+	item_details_map = {}
+	if item_codes:
+		item_records = frappe.get_all(
+			"Item",
+			filters={"name": ["in", item_codes]},
+			fields=["name", "item_name", "item_group", "brand", "stock_uom"],
+		)
+		item_details_map = {r.name: r for r in item_records}
 
-		# Respect POS Profile's ignore_pricing_rule setting
-		if profile.ignore_pricing_rule:
-			return {"items": items}
+	pricing_items = []
+	index_map = []
+	prepared_items = [frappe._dict(row) for row in items]
 
-		# Batch fetch all item details in a single query (reduces N queries to 1)
-		item_codes = list({item.get("item_code") for item in items if item.get("item_code")})
-		item_details_map = {}
-		if item_codes:
-			item_records = frappe.get_all(
-				"Item",
-				filters={"name": ["in", item_codes]},
-				fields=["name", "item_name", "item_group", "brand", "stock_uom"],
+	for idx, item in enumerate(prepared_items):
+		item_code = item.get("item_code")
+		qty = flt(item.get("qty") or item.get("quantity") or 0)
+
+		if not item_code or qty <= 0:
+			continue
+
+		# Use batch-fetched item details
+		cached = item_details_map.get(item_code)
+
+		conversion_factor = flt(item.get("conversion_factor") or 1) or 1
+		price_list_rate = flt(item.get("price_list_rate") or item.get("rate") or 0)
+
+		pricing_items.append(
+			frappe._dict(
+				{
+					"doctype": "Sales Invoice Item",
+					"name": item.get("name") or f"POS-{idx}",
+					"item_code": item_code,
+					"item_name": (cached.item_name if cached else item.get("item_name")),
+					"item_group": (cached.item_group if cached else item.get("item_group")),
+					"brand": (cached.brand if cached else item.get("brand")),
+					"qty": qty,
+					"stock_qty": qty * conversion_factor,
+					"conversion_factor": conversion_factor,
+					"uom": item.get("uom") or item.get("stock_uom") or (cached.stock_uom if cached else None),
+					"stock_uom": item.get("stock_uom") or (cached.stock_uom if cached else None),
+					"price_list_rate": price_list_rate,
+					"base_price_list_rate": price_list_rate,
+					"rate": flt(item.get("rate") or price_list_rate),
+					"base_rate": flt(item.get("rate") or price_list_rate),
+					"discount_percentage": 0,
+					"discount_amount": 0,
+					"warehouse": item.get("warehouse") or profile.warehouse,
+					"parenttype": invoice.get("doctype") or "Sales Invoice",
+				}
 			)
-			item_details_map = {r.name: r for r in item_records}
+		)
+		index_map.append(idx)
 
-		pricing_items = []
-		index_map = []
-		prepared_items = [frappe._dict(row) for row in items]
+		# Clear previously applied promotional metadata if the
+		# current quantity can no longer satisfy the rule.
+		item.discount_percentage = 0
+		item.discount_amount = 0
+		item.pricing_rules = []
+		item.applied_promotional_schemes = []
 
-		for idx, item in enumerate(prepared_items):
-			item_code = item.get("item_code")
-			qty = flt(item.get("qty") or item.get("quantity") or 0)
+	if not pricing_items:
+		return {"items": items}
 
-			if not item_code or qty <= 0:
+	company_currency = frappe.get_cached_value("Company", profile.company, "default_currency")
+
+	# Get customer details if customer is provided
+	customer = invoice.get("customer")
+	customer_group = invoice.get("customer_group")
+	territory = invoice.get("territory")
+
+	if customer and not customer_group:
+		customer_data = frappe.get_cached_value(
+			"Customer", customer, ["customer_group", "territory"], as_dict=1
+		)
+		if customer_data:
+			customer_group = customer_data.get("customer_group")
+			territory = territory or customer_data.get("territory")
+
+	# //// Neoffice — a group the site does not have is no group (neoffice-maintenance#3187). Upstream priced a sale with no customer in the group named « All Customer Groups »: the
+	# //// name of the root on an English site. The engine refuses a group that does not exist (« Invalid <name> »), so a till whose site has its root named otherwise
+	# //// (« Tous les Groupes Client ») answered 417 to every sale with no customer. The default is the root of the site's own tree, whatever it is called.
+	# //// A group or a territory the payload names and the site does not have is read the same way: as none. Remove if upstream stops naming the root.
+	customer_group = _customer_group_the_engine_knows(customer_group)
+	if territory and not frappe.db.exists("Territory", territory):
+		territory = None
+
+	pricing_args = frappe._dict(
+		{
+			"doctype": invoice.get("doctype") or "Sales Invoice",
+			"name": invoice.get("name") or "POS-INVOICE",
+			"is_pos": 1,
+			"company": profile.company,
+			"transaction_date": invoice.get("posting_date") or nowdate(),
+			"posting_date": invoice.get("posting_date") or nowdate(),
+			"currency": invoice.get("currency") or profile.get("currency") or company_currency,
+			"conversion_rate": flt(invoice.get("conversion_rate") or 1) or 1,
+			"plc_conversion_rate": flt(invoice.get("plc_conversion_rate") or 1) or 1,
+			"price_list": invoice.get("price_list") or profile.get("selling_price_list"),
+			"customer": customer,
+			"customer_group": customer_group,
+			"territory": territory,
+			"items": pricing_items,
+		}
+	)
+
+	# Call ERPNext pricing engine - it handles all conflicts based on priority
+	#
+	# Why we pass pricing_args twice:
+	# - 1st param (args): ERPNext extracts and pops 'items' from this, then processes each item individually
+	# - 2nd param (doc): Used by 'mixed_conditions' pricing rules to access the FULL items list
+	#                    for quantity accumulation across different items in the same group
+	#
+	# Example: A rule "Buy 2 from Demo Item Group, get 10% off" with mixed_conditions=1
+	# needs to see ALL items (1 Book + 1 Camera) to know total qty=2, not just each item's qty=1
+	#
+	# See: erpnext/accounts/doctype/pricing_rule/utils.py -> get_qty_and_rate_for_mixed_conditions()
+	pricing_results = erpnext_apply_pricing_rule(pricing_args, doc=pricing_args) or []
+
+	if not pricing_results:
+		return {"items": items}
+
+	raw_rule_names = set()
+	for result in pricing_results:
+		if not result:
+			continue
+		raw_rule_names.update(erpnext_get_applied_pricing_rules(result.get("pricing_rules")))
+
+	# Build a map of applicable pricing rules from the ERPNext engine results.
+	#
+	# ERPNext has two types of pricing rules:
+	#
+	# 1. Promotional Scheme Rules (promotional_scheme is set):
+	#    - Created automatically when a Promotional Scheme is saved
+	#    - The scheme acts as a "template" that generates one or more Pricing Rules
+	#    - Example: "Summer Sale" scheme creates "PRLE-0001", "PRLE-0002" rules
+	#
+	# 2. Standalone Pricing Rules (promotional_scheme is empty):
+	#    - Created directly as Pricing Rule documents
+	#    - Not linked to any Promotional Scheme
+	#    - Example: A direct "10% off Item X" rule created in Pricing Rule doctype
+	#
+	# We include BOTH types for POS, but exclude coupon_code_based rules
+	# (those require explicit coupon entry and are handled separately).
+	#
+	# Walk-in / default customer can't be tracked one-time, so one-time
+	# rules never apply to anonymous sales (see the loop below).
+	default_customer = profile.get("customer")
+
+	rule_map = {}
+	if raw_rule_names:
+		# One query for every rule of these this customer already redeemed (not one per rule). By the
+		# customer and pricing_rule fields, as every other reader does: the record's name is an
+		# autoname detail.
+		redeemed = set()
+		if customer and customer != default_customer:
+			redeemed = set(
+				frappe.get_all(
+					"One Time Customer Offer Usage",
+					filters={"customer": customer, "pricing_rule": ["in", list(raw_rule_names)]},
+					pluck="pricing_rule",
+				)
+			)
+		rule_records = frappe.get_all(
+			"Pricing Rule",
+			filters={"name": ["in", list(raw_rule_names)]},
+			fields=[
+				"name",
+				"promotional_scheme",
+				"coupon_code_based",
+				"one_time_per_customer",
+				"promotional_scheme_id",
+				"price_or_product_discount",
+			],
+		)
+		for record in rule_records:
+			# Skip coupon-based rules (require explicit coupon code entry)
+			if record.coupon_code_based:
 				continue
 
-			# Use batch-fetched item details
-			cached = item_details_map.get(item_code)
+			# One-time-per-customer rules: skip for anonymous sales and for
+			# customers who have already redeemed this rule. Dropping the rule
+			# here keeps its discount out of the per-item loop below (which only
+			# applies rules present in rule_map), mirroring the coupon skip above.
+			if record.one_time_per_customer:
+				if not customer or customer == default_customer:
+					continue
+				if record.name in redeemed:
+					continue
 
-			conversion_factor = flt(item.get("conversion_factor") or 1) or 1
-			price_list_rate = flt(item.get("price_list_rate") or item.get("rate") or 0)
+			# Include both promotional scheme rules and standalone pricing rules
+			rule_map[record.name] = record
 
-			pricing_items.append(
-				frappe._dict(
-					{
-						"doctype": "Sales Invoice Item",
-						"name": item.get("name") or f"POS-{idx}",
-						"item_code": item_code,
-						"item_name": (cached.item_name if cached else item.get("item_name")),
-						"item_group": (cached.item_group if cached else item.get("item_group")),
-						"brand": (cached.brand if cached else item.get("brand")),
-						"qty": qty,
-						"stock_qty": qty * conversion_factor,
-						"conversion_factor": conversion_factor,
-						"uom": item.get("uom")
-						or item.get("stock_uom")
-						or (cached.stock_uom if cached else None),
-						"stock_uom": item.get("stock_uom") or (cached.stock_uom if cached else None),
-						"price_list_rate": price_list_rate,
-						"base_price_list_rate": price_list_rate,
-						"rate": flt(item.get("rate") or price_list_rate),
-						"base_rate": flt(item.get("rate") or price_list_rate),
-						"discount_percentage": 0,
-						"discount_amount": 0,
-						"warehouse": item.get("warehouse") or profile.warehouse,
-						"parenttype": invoice.get("doctype") or "Sales Invoice",
-					}
-				)
-			)
-			index_map.append(idx)
+	# Top up rule_map with transaction-scoped rules. The per-item engine
+	# never surfaces apply_on="Transaction" rules, so without this they
+	# would be dropped at the `if not rule_map: return` check below.
+	# ERPNext's own SQL inside apply_pricing_rule_on_transaction handles
+	# date/currency/pos_only filtering, so a broad superset is sufficient.
+	txn_rule_records = frappe.get_all(
+		"Pricing Rule",
+		filters={
+			"disable": 0,
+			"apply_on": "Transaction",
+			"company": profile.company,
+			"selling": 1,
+			"coupon_code_based": 0,
+		},
+		fields=[
+			"name",
+			"promotional_scheme",
+			"coupon_code_based",
+			"promotional_scheme_id",
+			"price_or_product_discount",
+		],
+	)
+	for record in txn_rule_records:
+		rule_map.setdefault(record.name, record)
 
-			# Clear previously applied promotional metadata if the
-			# current quantity can no longer satisfy the rule.
-			item.discount_percentage = 0
-			item.discount_amount = 0
-			item.pricing_rules = []
-			item.applied_promotional_schemes = []
+	if selected_offer_names:
+		# Restrict available rules to the ones explicitly selected from the UI.
+		rule_map = {name: details for name, details in rule_map.items() if name in selected_offer_names}
 
-		if not pricing_items:
-			return {"items": items}
+	if not rule_map:
+		return {"items": items}
 
-		company_currency = frappe.get_cached_value("Company", profile.company, "default_currency")
+	applied_rules = set()
+	# Deduplicate free items using a dict keyed by (item_code, pricing_rule).
+	# ERPNext's apply_pricing_rule() returns one result per cart item and for
+	# mixed_conditions rules attaches the same free_item_data to every matching
+	# item's result. ERPNext's own apply_pricing_rule_for_free_items() deduplicates
+	# the same way: {(item_code, pricing_rules): data for data in free_item_data}.
+	free_items_map = {}
 
-		# Get customer details if customer is provided
-		customer = invoice.get("customer")
-		customer_group = invoice.get("customer_group")
-		territory = invoice.get("territory")
+	for result, item_index in zip(pricing_results, index_map, strict=False):
+		if not result:
+			continue
 
-		if customer and not customer_group:
-			# Fetch customer_group from customer
-			try:
-				customer_data = frappe.get_cached_value(
-					"Customer", customer, ["customer_group", "territory"], as_dict=1
-				)
-				if customer_data:
-					customer_group = customer_data.get("customer_group")
-					if not territory:
-						territory = customer_data.get("territory")
-			except Exception as e:
-				# Customer lookup failed, will use defaults
-				frappe.log_error(f"Failed to fetch customer data for {customer}: {e}", "Customer Data Lookup")
+		applicable_rule_names = [
+			name
+			for name in erpnext_get_applied_pricing_rules(result.get("pricing_rules"))
+			if name in rule_map
+		]
 
-		# //// Neoffice — a group the site does not have is no group (neoffice-maintenance#3187). Upstream priced a sale with no customer in the group named « All Customer Groups »: the
-		# //// name of the root on an English site. The engine refuses a group that does not exist (« Invalid <name> »), so a till whose site has its root named otherwise
-		# //// (« Tous les Groupes Client ») answered 417 to every sale with no customer. The default is the root of the site's own tree, whatever it is called.
-		# //// A group or a territory the payload names and the site does not have is read the same way: as none. Remove if upstream stops naming the root.
-		customer_group = _customer_group_the_engine_knows(customer_group)
-		if territory and not frappe.db.exists("Territory", territory):
-			territory = None
+		if not applicable_rule_names:
+			continue
 
-		pricing_args = frappe._dict(
+		applied_rules.update(applicable_rule_names)
+
+		item_doc = prepared_items[item_index]
+		qty = flt(item_doc.get("qty") or item_doc.get("quantity") or 0)
+		price_list_rate = flt(
+			result.get("price_list_rate") or item_doc.get("price_list_rate") or item_doc.get("rate") or 0
+		)
+
+		# Get discount from result or fetch from pricing rule
+		discount_percentage = flt(result.get("discount_percentage") or 0)
+		per_unit_discount = flt(result.get("discount_amount") or 0)
+
+		# If ERPNext didn't calculate discount (validate_applied_rule=1),
+		# we need to fetch and apply it manually
+		if not discount_percentage and not per_unit_discount and applicable_rule_names:
+			for rule_name in applicable_rule_names:
+				rule_doc = rule_map.get(rule_name)
+				if not rule_doc:
+					continue
+
+				# Fetch full pricing rule to get discount values
+				full_rule = frappe.get_cached_doc("Pricing Rule", rule_name)
+
+				if full_rule.rate_or_discount == "Discount Percentage" and full_rule.discount_percentage:
+					discount_percentage += flt(full_rule.discount_percentage)
+				elif full_rule.rate_or_discount == "Discount Amount" and full_rule.discount_amount:
+					per_unit_discount += flt(full_rule.discount_amount)
+				elif full_rule.rate_or_discount == "Rate" and full_rule.rate:
+					# Apply fixed rate
+					price_list_rate = flt(full_rule.rate)
+
+		line_discount_amount = 0
+		if discount_percentage and qty and price_list_rate:
+			line_discount_amount = price_list_rate * qty * discount_percentage / 100
+		elif per_unit_discount and qty:
+			line_discount_amount = per_unit_discount * qty
+		else:
+			line_discount_amount = per_unit_discount
+
+		if not discount_percentage and line_discount_amount and qty and price_list_rate:
+			base_amount = price_list_rate * qty
+			if base_amount:
+				discount_percentage = (line_discount_amount / base_amount) * 100
+
+		item_doc.discount_percentage = discount_percentage
+		item_doc.discount_amount = line_discount_amount
+		item_doc.price_list_rate = price_list_rate
+		item_doc.rate = flt(item_doc.get("rate") or price_list_rate)
+		# ERPNext expects pricing_rules as comma-separated string, not a list
+		item_doc.pricing_rules = ",".join(applicable_rule_names) if applicable_rule_names else ""
+
+		item_doc.applied_promotional_schemes = list(
 			{
-				"doctype": invoice.get("doctype") or "Sales Invoice",
-				"name": invoice.get("name") or "POS-INVOICE",
-				"is_pos": 1,
-				"company": profile.company,
-				"transaction_date": invoice.get("posting_date") or nowdate(),
-				"posting_date": invoice.get("posting_date") or nowdate(),
-				"currency": invoice.get("currency") or profile.get("currency") or company_currency,
-				"conversion_rate": flt(invoice.get("conversion_rate") or 1) or 1,
-				"plc_conversion_rate": flt(invoice.get("plc_conversion_rate") or 1) or 1,
-				"price_list": invoice.get("price_list") or profile.get("selling_price_list"),
-				"customer": customer,
-				"customer_group": customer_group,
-				"territory": territory,
-				"items": pricing_items,
+				rule_map[name].promotional_scheme
+				for name in applicable_rule_names
+				if rule_map[name].promotional_scheme
 			}
 		)
 
-		# Call ERPNext pricing engine - it handles all conflicts based on priority
-		#
-		# Why we pass pricing_args twice:
-		# - 1st param (args): ERPNext extracts and pops 'items' from this, then processes each item individually
-		# - 2nd param (doc): Used by 'mixed_conditions' pricing rules to access the FULL items list
-		#                    for quantity accumulation across different items in the same group
-		#
-		# Example: A rule "Buy 2 from Demo Item Group, get 10% off" with mixed_conditions=1
-		# needs to see ALL items (1 Book + 1 Camera) to know total qty=2, not just each item's qty=1
-		#
-		# See: erpnext/accounts/doctype/pricing_rule/utils.py -> get_qty_and_rate_for_mixed_conditions()
-		pricing_results = erpnext_apply_pricing_rule(pricing_args, doc=pricing_args) or []
-
-		if not pricing_results:
-			return {"items": items}
-
-		raw_rule_names = set()
-		for result in pricing_results:
-			if not result:
+		for free_item in result.get("free_item_data") or []:
+			rule_name = free_item.get("pricing_rules")
+			if not rule_name or rule_name not in rule_map:
 				continue
-			rules = []
-			if erpnext_get_applied_pricing_rules:
-				rules = erpnext_get_applied_pricing_rules(result.get("pricing_rules"))
-			else:
-				raw_rules = result.get("pricing_rules") or []
-				if isinstance(raw_rules, str):
-					if raw_rules.startswith("["):
-						rules = json.loads(raw_rules)
-					else:
-						rules = [r.strip() for r in raw_rules.split(",") if r.strip()]
-				elif isinstance(raw_rules, list | tuple | set):
-					rules = list(raw_rules)
-			raw_rule_names.update(rules)
+			free_item_doc = frappe._dict(free_item)
+			free_item_doc.applied_promotional_scheme = rule_map[rule_name].promotional_scheme
+			free_items_map[(free_item.get("item_code"), rule_name)] = free_item_doc
 
-		# Build a map of applicable pricing rules from the ERPNext engine results.
-		#
-		# ERPNext has two types of pricing rules:
-		#
-		# 1. Promotional Scheme Rules (promotional_scheme is set):
-		#    - Created automatically when a Promotional Scheme is saved
-		#    - The scheme acts as a "template" that generates one or more Pricing Rules
-		#    - Example: "Summer Sale" scheme creates "PRLE-0001", "PRLE-0002" rules
-		#
-		# 2. Standalone Pricing Rules (promotional_scheme is empty):
-		#    - Created directly as Pricing Rule documents
-		#    - Not linked to any Promotional Scheme
-		#    - Example: A direct "10% off Item X" rule created in Pricing Rule doctype
-		#
-		# We include BOTH types for POS, but exclude coupon_code_based rules
-		# (those require explicit coupon entry and are handled separately).
-		#
-		# Walk-in / default customer can't be tracked one-time, so one-time
-		# rules never apply to anonymous sales (see the loop below).
-		default_customer = profile.get("customer")
+	# Evaluate apply_on="Transaction" rules through ERPNext's separate
+	# transaction-level engine. The per-item engine above does not see
+	# them, so without this step "Entire Transaction" promotional schemes
+	# (free product based on cart total) would never apply.
+	txn_result = _evaluate_transaction_offers(
+		invoice,
+		profile,
+		pricing_items,
+		customer,
+		customer_group,
+		territory,
+		invoice.get("posting_date") or nowdate(),
+		pricing_args.currency,
+		pricing_args.price_list,
+		rule_map,
+		selected_offer_names,
+	)
+	# Per-item results win on collisions because they already carry full
+	# discount metadata from the per-item engine result.
+	for key, free_item_doc in txn_result.get("free_items", {}).items():
+		free_items_map.setdefault(key, free_item_doc)
+	applied_rules.update(txn_result.get("applied_rules", set()))
 
-		rule_map = {}
-		if raw_rule_names:
-			rule_records = frappe.get_all(
-				"Pricing Rule",
-				filters={"name": ["in", list(raw_rule_names)]},
-				fields=[
-					"name",
-					"promotional_scheme",
-					"coupon_code_based",
-					"one_time_per_customer",
-					"promotional_scheme_id",
-					"price_or_product_discount",
-				],
-			)
-			for record in rule_records:
-				# Skip coupon-based rules (require explicit coupon code entry)
-				if record.coupon_code_based:
-					continue
+	# Surface every rule ERPNext stamped on a line so the frontend tracks it.
+	for prepared_item in prepared_items:
+		for pr_name in erpnext_get_applied_pricing_rules(prepared_item.get("pricing_rules")):
+			if pr_name in rule_map:
+				applied_rules.add(pr_name)
 
-				# One-time-per-customer rules: skip for anonymous sales and for
-				# customers who have already redeemed this rule. Dropping the rule
-				# here keeps its discount out of the per-item loop below (which only
-				# applies rules present in rule_map), mirroring the coupon skip above.
-				if record.one_time_per_customer:
-					if not customer or customer == default_customer:
-						continue
-					if frappe.db.exists("One Time Customer Offer Usage", f"{customer}::{record.name}"):
-						continue
-
-				# Include both promotional scheme rules and standalone pricing rules
-				rule_map[record.name] = record
-
-		# Top up rule_map with transaction-scoped rules. The per-item engine
-		# never surfaces apply_on="Transaction" rules, so without this they
-		# would be dropped at the `if not rule_map: return` check below.
-		# ERPNext's own SQL inside apply_pricing_rule_on_transaction handles
-		# date/currency/pos_only filtering, so a broad superset is sufficient.
-		if erpnext_apply_pricing_rule_on_transaction:
-			txn_rule_records = frappe.get_all(
-				"Pricing Rule",
-				filters={
-					"disable": 0,
-					"apply_on": "Transaction",
-					"company": profile.company,
-					"selling": 1,
-					"coupon_code_based": 0,
-				},
-				fields=[
-					"name",
-					"promotional_scheme",
-					"coupon_code_based",
-					"promotional_scheme_id",
-					"price_or_product_discount",
-				],
-			)
-			for record in txn_rule_records:
-				rule_map.setdefault(record.name, record)
-
-		if selected_offer_names:
-			# Restrict available rules to the ones explicitly selected from the UI.
-			rule_map = {name: details for name, details in rule_map.items() if name in selected_offer_names}
-
-		if not rule_map:
-			return {"items": items}
-
-		applied_rules = set()
-		# Deduplicate free items using a dict keyed by (item_code, pricing_rule).
-		# ERPNext's apply_pricing_rule() returns one result per cart item and for
-		# mixed_conditions rules attaches the same free_item_data to every matching
-		# item's result. ERPNext's own apply_pricing_rule_for_free_items() deduplicates
-		# the same way: {(item_code, pricing_rules): data for data in free_item_data}.
-		free_items_map = {}
-
-		for result, item_index in zip(pricing_results, index_map, strict=False):
-			if not result:
-				continue
-
-			if erpnext_get_applied_pricing_rules:
-				rule_names = erpnext_get_applied_pricing_rules(result.get("pricing_rules"))
-			else:
-				raw_rules = result.get("pricing_rules") or []
-				if isinstance(raw_rules, str):
-					if raw_rules.startswith("["):
-						rule_names = json.loads(raw_rules)
-					else:
-						rule_names = [r.strip() for r in raw_rules.split(",") if r.strip()]
-				elif isinstance(raw_rules, list | tuple | set):
-					rule_names = list(raw_rules)
-				else:
-					rule_names = []
-
-			applicable_rule_names = [name for name in rule_names or [] if name in rule_map]
-
-			if not applicable_rule_names:
-				continue
-
-			applied_rules.update(applicable_rule_names)
-
-			item_doc = prepared_items[item_index]
-			qty = flt(item_doc.get("qty") or item_doc.get("quantity") or 0)
-			price_list_rate = flt(
-				result.get("price_list_rate") or item_doc.get("price_list_rate") or item_doc.get("rate") or 0
-			)
-
-			# Get discount from result or fetch from pricing rule
-			discount_percentage = flt(result.get("discount_percentage") or 0)
-			per_unit_discount = flt(result.get("discount_amount") or 0)
-
-			# If ERPNext didn't calculate discount (validate_applied_rule=1),
-			# we need to fetch and apply it manually
-			if not discount_percentage and not per_unit_discount and applicable_rule_names:
-				for rule_name in applicable_rule_names:
-					rule_doc = rule_map.get(rule_name)
-					if not rule_doc:
-						continue
-
-					# Fetch full pricing rule to get discount values
-					full_rule = frappe.get_cached_doc("Pricing Rule", rule_name)
-
-					if full_rule.rate_or_discount == "Discount Percentage" and full_rule.discount_percentage:
-						discount_percentage += flt(full_rule.discount_percentage)
-					elif full_rule.rate_or_discount == "Discount Amount" and full_rule.discount_amount:
-						per_unit_discount += flt(full_rule.discount_amount)
-					elif full_rule.rate_or_discount == "Rate" and full_rule.rate:
-						# Apply fixed rate
-						price_list_rate = flt(full_rule.rate)
-
-			line_discount_amount = 0
-			if discount_percentage and qty and price_list_rate:
-				line_discount_amount = price_list_rate * qty * discount_percentage / 100
-			elif per_unit_discount and qty:
-				line_discount_amount = per_unit_discount * qty
-			else:
-				line_discount_amount = per_unit_discount
-
-			if not discount_percentage and line_discount_amount and qty and price_list_rate:
-				base_amount = price_list_rate * qty
-				if base_amount:
-					discount_percentage = (line_discount_amount / base_amount) * 100
-
-			item_doc.discount_percentage = discount_percentage
-			item_doc.discount_amount = line_discount_amount
-			item_doc.price_list_rate = price_list_rate
-			item_doc.rate = flt(item_doc.get("rate") or price_list_rate)
-			# ERPNext expects pricing_rules as comma-separated string, not a list
-			item_doc.pricing_rules = ",".join(applicable_rule_names) if applicable_rule_names else ""
-
-			item_doc.applied_promotional_schemes = list(
-				{
-					rule_map[name].promotional_scheme
-					for name in applicable_rule_names
-					if rule_map[name].promotional_scheme
-				}
-			)
-
-			for free_item in result.get("free_item_data") or []:
-				rule_name = free_item.get("pricing_rules")
-				if not rule_name or rule_name not in rule_map:
-					continue
-				free_item_doc = frappe._dict(free_item)
-				free_item_doc.applied_promotional_scheme = rule_map[rule_name].promotional_scheme
-				free_items_map[(free_item.get("item_code"), rule_name)] = free_item_doc
-
-		# Evaluate apply_on="Transaction" rules through ERPNext's separate
-		# transaction-level engine. The per-item engine above does not see
-		# them, so without this step "Entire Transaction" promotional schemes
-		# (free product based on cart total) would never apply.
-		txn_result = _evaluate_transaction_offers(
-			invoice,
-			profile,
-			pricing_items,
-			customer,
-			customer_group,
-			territory,
-			invoice.get("posting_date") or nowdate(),
-			pricing_args.currency,
-			pricing_args.price_list,
-			rule_map,
-			selected_offer_names,
-		)
-		# Per-item results win on collisions because they already carry full
-		# discount metadata from the per-item engine result.
-		for key, free_item_doc in txn_result.get("free_items", {}).items():
-			free_items_map.setdefault(key, free_item_doc)
-		applied_rules.update(txn_result.get("applied_rules", set()))
-
-		# Surface every rule ERPNext stamped on a line so the frontend tracks it.
-		if erpnext_get_applied_pricing_rules:
-			for prepared_item in prepared_items:
-				if not prepared_item.get("pricing_rules"):
-					continue
-				for pr_name in erpnext_get_applied_pricing_rules(prepared_item.get("pricing_rules")):
-					if pr_name in rule_map:
-						applied_rules.add(pr_name)
-
-		# //// Neoffice — the three keys below are additive: apply_offers now also returns the
-		# //// transaction-scope header discount next to the free items (648eeb9d, 2026-07-09).
-		# //// surface the transaction-level header discount to the cart — feature b
-		return {
-			"items": [dict(item) for item in prepared_items],
-			# Free rows carry the item image so gifts not already in the cart show it
-			"free_items": [
-				dict(item, image=item.get("image") or frappe.get_cached_value("Item", item.item_code, "image"))
-				for item in free_items_map.values()
-			],
-			"applied_pricing_rules": sorted(applied_rules),
-			# //// Neoffice — one of the three additive keys; see the marker above (648eeb9d). The fourth,
-			# //// additional_discount_percentage, is upstream v2.0.0's name for the same percentage.
-			# Transaction-scope (apply_on=Transaction) header discount, if any.
-			"discount_amount": flt(txn_result.get("discount_amount") or 0),
-			"discount_percentage": flt(txn_result.get("discount_percentage") or 0),
-			"additional_discount_percentage": flt(txn_result.get("additional_discount_percentage") or 0),
-			"apply_discount_on": txn_result.get("apply_discount_on"),
-		}
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Apply Offers Error")
-		frappe.throw(_("Error applying offers: {0}").format(str(e)))
+	return {
+		"items": [dict(item) for item in prepared_items],
+		# Free rows carry the item image so gifts not already in the cart show it
+		"free_items": [
+			dict(item, image=item.get("image") or frappe.get_cached_value("Item", item.item_code, "image"))
+			for item in free_items_map.values()
+		],
+		"applied_pricing_rules": sorted(applied_rules),
+		# Header-level (transaction-scope) discount surfaced from
+		# _evaluate_transaction_offers. Frontend should apply these to the
+		# invoice header (additionalDiscount + apply_discount_on) when
+		# present. Both fields are zero when no transaction-level Price
+		# rule fired.
+		"additional_discount_percentage": flt(txn_result.get("additional_discount_percentage") or 0),
+		"discount_amount": flt(txn_result.get("discount_amount") or 0),
+		# //// Neoffice — the percentage the till reads next to the amount (648eeb9d, 2026-07-09: transaction-level header discount surfaced from apply_offers);
+		# //// `additional_discount_percentage` above is upstream's name for the same figure.
+		"discount_percentage": flt(txn_result.get("discount_percentage") or 0),
+		"apply_discount_on": txn_result.get("apply_discount_on"),
+	}

@@ -229,8 +229,10 @@ def put_on_room(invoice, reservation, expected_modified=None) -> dict:
 		frappe.throw(status["reason"] or _("Putting a meal on a room is not available on this site."))
 
 	payload = settlement._sale_payload(doc, pos_profile, shift)
+	# The till's two steps, as the till plays them: the draft is saved, then paid by its name (`submit_invoice` reads nothing of a named draft but the draft)
+	draft = invoices.update_invoice(json.dumps(payload, default=str))
 	answer = invoices.submit_invoice(
-		invoice=json.dumps(payload, default=str),
+		invoice=json.dumps(draft, default=str),
 		data=json.dumps({"room_charge": {"reservation": reservation}}),
 	)
 	name = answer["name"] if isinstance(answer, dict) else doc.name

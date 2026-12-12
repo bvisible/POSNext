@@ -74,6 +74,7 @@ declare module 'vue' {
     EditItemDialog: typeof import('./src/components/sale/EditItemDialog.vue')['default']
     //// Neoffice — e-mailing the invoice as a PDF from the success dialog; absent upstream (4239ea8d).
     EmailInvoiceDialog: typeof import('./src/components/sale/EmailInvoiceDialog.vue')['default']
+    EmailVerificationPanel: typeof import('./src/components/sale/EmailVerificationPanel.vue')['default']
     //// Neoffice — the end-of-day report's print dialog: the cashier picks a QZ Tray printer or the
     //// browser print dialog, or prints later, at shift closing and from the shift history. Upstream
     //// prints the report silently to the one printer saved in the settings (5024c1cd, 2026-10-06;
@@ -192,6 +193,7 @@ declare module 'vue' {
     TipsPanel: typeof import('./src/components/restaurant/TipsPanel.vue')['default']
     Toast: typeof import('./src/components/common/Toast.vue')['default']
     TranslatedHTML: typeof import('./src/components/common/TranslatedHTML.vue')['default']
+    UnsettledCheckoutBanner: typeof import('./src/components/sale/UnsettledCheckoutBanner.vue')['default']
     UserMenu: typeof import('./src/components/common/UserMenu.vue')['default']
     WarehouseAvailabilityDialog: typeof import('./src/components/sale/WarehouseAvailabilityDialog.vue')['default']
     //// Neoffice — the preparation-workflow editor (Bar -> Kitchen -> Runner step chain).

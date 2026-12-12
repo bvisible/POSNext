@@ -1,4 +1,3 @@
-//// Neoffice — upstream spec, taken as is (#449, develop 63797ddd)
 import { describe, expect, it, vi } from "vitest";
 import { isDeadlockError, retryOnDeadlock } from "../retryOnDeadlock";
 

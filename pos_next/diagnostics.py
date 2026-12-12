@@ -1,4 +1,3 @@
-# //// Neoffice — upstream file, taken as is (#449, develop 70089575): logs what a lock error was waiting on, without values
 # Copyright (c) 2026, BrainWise and contributors
 # For license information, please see license.txt
 

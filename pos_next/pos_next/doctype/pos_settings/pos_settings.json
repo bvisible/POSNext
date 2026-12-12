@@ -57,6 +57,8 @@
   "closing_withdrawal_template",
   "eod_email_recipients",
   "eod_email_auto",
+  "section_break_customer_email_verification",
+  "enable_customer_email_verification",
   "section_break_general",
   "allow_user_to_edit_additional_discount",
   "allow_user_to_edit_item_discount",
@@ -121,6 +123,7 @@
   "section_break_printing",
   "allow_print_last_invoice",
   "silent_print",
+  "print_multiple_sales_persons",
   "section_break_delivery",
   "use_delivery_charges",
   "auto_set_delivery_charges",
@@ -983,6 +986,13 @@
    "label": "Enable Silent Print"
   },
   {
+   "default": "0",
+   "description": "Print all sales persons on the receipt when an invoice has more than one. When off, receipts with multiple sales persons do not show them (a single sales person always prints).",
+   "fieldname": "print_multiple_sales_persons",
+   "fieldtype": "Check",
+   "label": "Print Multiple Sales Persons"
+  },
+  {
    "collapsible": 1,
    "fieldname": "section_break_delivery",
    "fieldtype": "Section Break",
@@ -1113,11 +1123,23 @@
    "fieldtype": "Table",
    "label": "Barcode Rules",
    "options": "POS Barcode Rules"
+  },
+  {
+   "fieldname": "section_break_customer_email_verification",
+   "fieldtype": "Section Break",
+   "label": "Customer Email Verification"
+  },
+  {
+   "default": "0",
+   "description": "Show the 'Verify email' (OTP) action in the customer dialog. Requires a Magento-synced customer and a configured Magento Setting. Informational badge only.",
+   "fieldname": "enable_customer_email_verification",
+   "fieldtype": "Check",
+   "label": "Enable Customer Email Verification"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-01 18:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",

@@ -10,7 +10,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 from pos_next.db_errors import reraise_if_lock_error
 from pos_next.integrations.registry import (
 	get_external_loyalty_balance,
@@ -183,7 +182,6 @@ def process_loyalty_to_wallet(doc, method=None):
 		)
 
 	except Exception as e:
-		# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 		reraise_if_lock_error(e)
 		frappe.log_error(
 			title="Loyalty to Wallet Conversion Error",
@@ -201,7 +199,9 @@ def get_wallet_amount_from_payments(payments):
 
 	wallet_modes = _get_wallet_payment_modes()
 	for payment in payments:
-		mode_of_payment = payment.get("mode_of_payment") if isinstance(payment, dict) else payment.mode_of_payment
+		mode_of_payment = (
+			payment.get("mode_of_payment") if isinstance(payment, dict) else payment.mode_of_payment
+		)
 		if not mode_of_payment:
 			continue
 
@@ -271,7 +271,6 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None, po
 		try:
 			balance = get_external_loyalty_balance(customer)
 			return flt(balance.get("balance_iqd")) if balance else 0.0
-		# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 		except Exception as exc:
 			reraise_if_lock_error(exc)
 			frappe.log_error(frappe.get_traceback(), "Magento LP Balance Error")
@@ -302,7 +301,6 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None, po
 
 		return available_balance if available_balance > 0 else 0.0
 
-	# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 	except Exception as exc:
 		reraise_if_lock_error(exc)
 		frappe.log_error(frappe.get_traceback(), "Wallet Balance Error")
@@ -384,7 +382,6 @@ def create_wallet_on_customer_insert(doc, method=None):
 
 	try:
 		get_or_create_wallet(doc.name, company, pos_settings=pos_settings)
-	# //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 	except Exception as exc:
 		reraise_if_lock_error(exc)
 		# //// Neoffice — the title first, short and fixed (140 characters at most), the customer's name and the traceback in the message:
@@ -639,9 +636,7 @@ def get_wallet_info(customer: str | None, company: str | None, pos_profile=None)
 	if wallet:
 		result["wallet_exists"] = True
 		result["wallet_name"] = wallet.name
-		result["wallet_balance"] = get_customer_wallet_balance(
-			customer, company, pos_profile=pos_profile
-		)
+		result["wallet_balance"] = get_customer_wallet_balance(customer, company, pos_profile=pos_profile)
 	elif result["auto_create"]:
 		# Auto-create wallet for customer if enabled
 		try:

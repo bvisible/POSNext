@@ -13,7 +13,8 @@ import { shiftState } from "@/composables/useShift";
 import { SKIPPED, SkipIfBusyMutex } from "@/utils/mutex";
 import { call } from "@/utils/apiWrapper";
 import { logger } from "@/utils/logger";
-import { roundCurrency } from "@/utils/currency";
+import { formatCurrency, roundCurrency } from "@/utils/currency";
+import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
 //// Neoffice — ERPNext's own computation of the invoice's taxes and totals, which the cart shows (Ruling 70).
 import { getPrecision } from "@/utils/currency";
@@ -35,8 +36,14 @@ import { authorizationFieldsFor } from "@/utils/offerApproval";
 import { coversPayload } from "@/utils/coverCounts";
 //// Neoffice — the note of a table (.1, .2) the ticket is paid on rides with it, so its draft is found on its own note and never on another (NeoResto lot 1, notes).
 import { notePayload } from "@/utils/tableNotes";
-import { createSubmitRequestTracker, isSubmitTimeoutError } from "@/utils/submitRequestId";
-import { classifyCheckoutError } from "@/utils/checkoutErrors";
+import { checkoutAttempts } from "@/utils/checkoutAttempts";
+import { checkoutGuardName, currentUserId } from "@/utils/checkoutTabGuard";
+import {
+	checkoutKeyPayload,
+	createSubmitRequestTracker,
+	isSubmitTimeoutError,
+} from "@/utils/submitRequestId";
+import { classifyCheckoutError, isSyncInProgress } from "@/utils/checkoutErrors";
 import { retryOnDeadlock } from "@/utils/retryOnDeadlock";
 import { recoverTimedOutSubmit } from "@/utils/submitTimeoutRecovery";
 
@@ -46,13 +53,11 @@ const log = logger.create("Invoice");
 // A submit that arrives while another is in flight is dropped (returns null), never
 // queued: queuing would re-run it after the first finishes, against an already
 // cleared cart.
-//// Neoffice — upstream #449: the gate drops a second tap instead of queuing it (our CoalescingMutex queued it behind the first)
 const submitGate = new SkipIfBusyMutex({
 	timeout: 60000,
 	name: "InvoiceSubmit",
 });
 
-//// Neoffice — upstream #449: a deadlock is retried without telling the cashier
 function logDeadlockRetry(attempt, error) {
 	const { kind } = classifyCheckoutError(error);
 	log.warn(`Database ${kind} during checkout (attempt ${attempt}); retrying automatically`, {
@@ -159,6 +164,9 @@ export function useInvoice() {
 		},
 	});
 
+	//// Neoffice — upstream v3.0.0 deleted this resource and `validateStock` below (its checkout no longer asks the server for a
+	//// stock check). Ours keeps both: the server's `validate_cart_items` stays, with the till's stock block (`_should_block`) that
+	//// refuses a payment the stock cannot cover. Remove with `validate_cart_items` if the stock block goes.
 	const validateCartItemsResource = createResource({
 		url: "pos_next.api.invoices.validate_cart_items",
 		makeParams({ items, pos_profile }) {
@@ -260,8 +268,6 @@ export function useInvoice() {
 		},
 		auto: false,
 	});
-
-	//// Neoffice — the `cleanupDraftsResource` that stood here is gone: the cart no longer purges the cashier's drafts in silence (see clearCart; NeoResto lot 1, 08.11.2026).
 
 	// ========================================================================
 	// COMPUTED TOTALS - IMPORTANT: Subtotal uses price_list_rate (original price)
@@ -1078,7 +1084,12 @@ export function useInvoice() {
 			(!(item.discount_percentage > 0) ||
 				item.discount_percentage === item._derived_discount_percentage);
 		let discountAmount = 0;
-		if (!amountMode && item.discount_percentage > 0) {
+		// Friends & Family (PN-130): the server's line amount is authoritative —
+		// a capped line carries an unrounded %, so recomputing would drift.
+		const fnfAmount = isManuallyEdited ? null : fnfLockedDiscountAmount(item, baseAmount);
+		if (fnfAmount !== null) {
+			discountAmount = fnfAmount;
+		} else if (!amountMode && item.discount_percentage > 0) {
 			discountAmount = roundCurrency((baseAmount * item.discount_percentage) / 100);
 			item.discount_mode = "percentage";
 			//// Neoffice — no amount was asked for: a percentage is (see the requested amount below).
@@ -1190,7 +1201,9 @@ export function useInvoice() {
 	 */
 	function formatItemsForSubmission(items) {
 		const isAppliedCouponLine = (item) =>
-			item.discount_source === "coupon" && item.coupon_code && item.coupon_code === couponCode.value;
+			item.discount_source === "coupon" &&
+			item.coupon_code &&
+			item.coupon_code === couponCode.value;
 		const mapRow = (item) => ({
 			item_code: item.item_code,
 			item_name: item.item_name,
@@ -1231,7 +1244,10 @@ export function useInvoice() {
 			// Lines discounted by a line-level coupon; posnext_promotions re-checks them on validate.
 			posnext_coupon_code: isAppliedCouponLine(item) ? item.coupon_code : null,
 			posnext_coupon_discount: isAppliedCouponLine(item)
-				? Math.max(roundCurrency((item.discount_amount || 0) - preCouponLineDiscount(item)), 0)
+				? Math.max(
+						roundCurrency((item.discount_amount || 0) - preCouponLineDiscount(item)),
+						0
+				  )
 				: 0,
 			sales_person: item.sales_person || null,
 		});
@@ -1308,6 +1324,7 @@ export function useInvoice() {
 		}
 	}
 
+	//// Neoffice — kept with `validateCartItemsResource` (see its note): upstream v3.0.0 deleted it.
 	async function validateStock() {
 		/**
 		 * Validate stock availability before submission
@@ -1462,6 +1479,32 @@ export function useInvoice() {
 		return isTakeaway.value ? { is_takeaway: 1, takeaway_number: takeawayNumber.value || null } : {};
 	}
 
+	/**
+	 * The server answered "this sale already exists" (or the recovery check found it). If the cart
+	 * was edited after an attempt under this key, that sale may be a different basket than the one
+	 * on screen. Returns the error to show when the totals disagree, otherwise null.
+	 */
+	function mismatchWithExistingSale(existing) {
+		if (!submitRequests.edited()) return null;
+		const existingTotal = Number(existing?.grand_total);
+		if (!Number.isFinite(existingTotal)) return null;
+		const cartTotal = grandTotal.value;
+		if (Math.abs(roundCurrency(existingTotal) - roundCurrency(cartTotal)) < 0.005) {
+			log.warn("An edited cart matched the earlier sale by total", { name: existing.name });
+			return null;
+		}
+		const error = new Error(
+			`Invoice ${existing.name} (total ${formatCurrency(
+				existingTotal
+			)}) was already created from an earlier attempt of this sale, but the cart now totals ${formatCurrency(
+				cartTotal
+			)}. Check Invoice History. If that invoice is correct, clear the cart. If it is not, cancel it there and press pay again.`
+		);
+		error.duplicateMismatch = true;
+		error.existingInvoice = existing.name;
+		return error;
+	}
+
 	async function submitInvoice(
 		targetDoctype = "Sales Invoice",
 		deliveryDate = null,
@@ -1502,277 +1545,357 @@ export function useInvoice() {
 		 */
 		// Set once the cashier has been told this attempt timed out: the request may still
 		// finish later, and must then leave the (possibly new) cart and guard alone.
-		//// Neoffice — upstream #449: the gate, the retry and the timeout recovery wrap the whole submit
-		const attempt = { abandoned: false };
+		const attempt = { abandoned: false, key: null, summary: null };
 		return await submitGate
 			.run(async () => {
-			// Check if already submitting (belt and suspenders with mutex)
-			if (isSubmitting.value) {
-				log.warn("Invoice submission already in progress, skipping duplicate request");
-				return null;
-			}
-
-			isSubmitting.value = true;
-
-			try {
-				// Step 1: Create invoice draft
-				// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
-				const rawItems = toRaw(invoiceItems.value);
-				const rawPayments = toRaw(payments.value);
-				const rawSalesTeam = toRaw(salesTeam.value);
-				const { invoicePayments, redeemedCustomerCredit, customerCreditDict } =
-					buildCustomerCreditPayload(rawPayments);
-
-				const invoiceData = {
-					doctype: targetDoctype,
-					pos_profile: posProfile.value,
-					posa_pos_opening_shift: posOpeningShift.value,
-					customer: resolveCustomerName(),
-					//// Neoffice — restaurant_table was only ever set by update_invoice (Valider), never by
-					//// the submit payload, so the backend could not release the table and it stayed Occupied
-					//// after the ticket was paid (45435e47, 2026-03-24 "pass restaurant_table to
-					//// submit_invoice via useInvoice").
-					restaurant_table: restaurantTable.value?.name || null,
-					//// Neoffice — the covers of the table (NeoResto lot 1): the key only when a number is set, never an invalid value
-					...coversPayload(restaurantCovers.value),
-					//// Neoffice — the note being paid (NeoResto lot 1, notes): the key only when the table has several notes or the note is not the first, so a table with one note is saved exactly as before
-					...notePayload({ table: restaurantTable.value, rank: restaurantNote.value, notes: restaurantNotes.value }),
-					items: formatItemsForSubmission(rawItems),
-					payments: invoicePayments,
-					//// Neoffice — same effective header discount as the draft payload above: a
-					//// transaction-rule discount has to reach the submitted document too, and the field is
-					//// discount_amount, not additional_discount_amount (b657e65f, 2026-01-30; 44ea4e9a).
-					// Document-level discount for coupons and gift cards
-					discount_amount: effectiveHeaderDiscount.value || 0,
-					coupon_code: couponCode.value,
-					//// Neoffice — same persisted gift-card amount and upper-cased native Coupon Code as the
-					//// draft payload above (56877dce, 2026-01-14).
-					posa_coupon_code: couponCode.value ? couponCode.value.toUpperCase() : null,
-					posa_gift_card_amount_used: additionalDiscount.value || 0,
-					//// Neoffice — what the discount applies to, the basis the till computed the totals on (Ruling 70).
-					apply_discount_on: applyDiscountOn.value,
-					is_pos: 1,
-					update_stock: 1, // Critical: Ensures stock is updated
-				};
-
-				// "Pay on Receivable Account": route the invoice's debit_to to a chosen AR
-				if (receivableAccount) {
-					invoiceData.receivable_account = receivableAccount;
+				// Check if already submitting (belt and suspenders with mutex)
+				if (isSubmitting.value) {
+					log.warn("Invoice submission already in progress, skipping duplicate request");
+					return null;
 				}
 
-				//// Neoffice — a phone's cart is sold as the draft it already is (see shopCartInvoice)
-				if (shopCartInvoice.value && targetDoctype === "Sales Invoice") {
-					invoiceData.name = shopCartInvoice.value;
-				}
-
-				//// Neoffice — a POS "Sales Order" submitted without a delivery date failed ERPNext's
-				//// mandatory-date validation in front of the customer. Both dates now default to today
-				//// (b6dd7f10, 2026-05-28 "reapply bug A/B/E fixes").
-				if (targetDoctype === "Sales Order") {
-					const today = new Date().toISOString().split("T")[0];
-					invoiceData.delivery_date = deliveryDate || today;
-					invoiceData.transaction_date = today;
-				}
-
-				// Add sales_team if provided
-				if (rawSalesTeam && rawSalesTeam.length > 0) {
-					invoiceData.sales_team = rawSalesTeam.map((member) => ({
-						sales_person: member.sales_person,
-						allocated_percentage: member.allocated_percentage || 0,
-					}));
-				}
-
-				//// Neoffice — upstream #449: the draft is created below, once the idempotency key of the whole payload is known
-				const submitData = {
-					change_amount: remainingAmount.value < 0 ? Math.abs(remainingAmount.value) : 0,
-					write_off_amount: writeOffAmount || 0,
-					//// Neoffice — loyalty redemption and the restaurant tip travel with the submit call.
-					//// Upstream carries neither here, so points redeemed in the payment dialog and a tip
-					//// typed on the terminal were silently dropped (104959e6, 2026-03-19 native loyalty
-					//// redemption; e9d1622a, 2026-03-23 tip_amount through the full payment chain).
-					loyalty: loyaltyData || null,
-					tip_amount: tipAmount || 0,
-					// Pass cashier invoice-level team explicitly — never rely on the
-					// draft's rebuilt sales_team (item-level SPs aggregated in).
-					sales_team:
-						rawSalesTeam && rawSalesTeam.length > 0
-							? rawSalesTeam.map((member) => ({
-									sales_person: member.sales_person,
-									allocated_percentage: member.allocated_percentage || 0,
-								}))
-							: [],
-				};
-
-				//// Neoffice — the appointment this payment collects (see the parameter above)
-				if (appointment) {
-					submitData.appointment = appointment;
-					if (appointmentDate) submitData.appointment_date = appointmentDate;
-				}
-
-				if (redeemedCustomerCredit > 0 && customerCreditDict.length > 0) {
-					submitData.redeemed_customer_credit = redeemedCustomerCredit;
-					submitData.customer_credit_dict = customerCreditDict;
-				}
-				//// Neoffice — the manager's approval of the offered rows rides with the payment, where a rule asks for one
-				//// (task 24): the server's gate spends it on this invoice (before_submit).
-				Object.assign(submitData, authorizationFieldsFor(rawItems));
-				if (isCreditSale && invoicePayments.length === 0) {
-					submitData.is_credit_sale = 1;
-				}
-				//// Neoffice — see the parameter above (voie 4, 19.11.2026)
-				if (keepOnlineSurplusAsCredit) {
-					submitData.keep_online_surplus_as_credit = 1;
-				}
-				//// Neoffice — see the parameter above: a room is a credit sale (no payment row) whose customer the hotel app sets
-				if (roomCharge?.reservation) {
-					submitData.room_charge = { reservation: roomCharge.reservation };
-					submitData.is_credit_sale = 1;
-				}
-
-				//// Neoffice — upstream #448/#449's idempotency key and draft reuse, taken without #453's rewrite of the checkout (see
-				//// "Taken from upstream develop, 2026-12-11" in NEOFFICE_FORK_MARKERS.md). Same payload => same key, so a retry after a client timeout is
-				//// de-duplicated by the server (client_request_id) instead of creating a second invoice.
-				submitData.client_request_id = submitRequests.idFor({
-					invoiceData,
-					submitData: { ...submitData, client_request_id: undefined },
-				});
-
-				// A retry of the SAME unchanged cart (same key) reuses the draft the first attempt
-				// created: no second draft, no second invoice-number lock. If that draft has gone,
-				// or the sale was already completed, the server copes (see submit_invoice).
-				let invoiceDoc = submitRequests.draft();
-				if (invoiceDoc) {
-					log.info("Reusing the draft of the previous attempt", { name: invoiceDoc.name });
-				} else {
-					const draftInvoice = await retryOnDeadlock(
-						() => updateInvoiceResource.submit({ data: invoiceData }),
-						{ onRetry: logDeadlockRetry }
-					);
-
-					invoiceDoc = draftInvoice;
-					if (draftInvoice && typeof draftInvoice === "object" && "data" in draftInvoice) {
-						invoiceDoc = draftInvoice.data;
-					}
-
-					if (!invoiceDoc || !invoiceDoc.name) {
-						throw new Error("Failed to create draft invoice - no invoice name returned");
-					}
-
-					submitRequests.rememberDraft(invoiceDoc);
-				}
+				isSubmitting.value = true;
 
 				try {
-					//// Neoffice — retried automatically when the database reports a deadlock or a wait timeout (upstream #449):
-					//// InnoDB rolled the sale back, so asking again with the same key is safe.
-					const result = await retryOnDeadlock(
-						() =>
-							submitInvoiceResource.submit({
-						//// Neoffice — submit_invoice is handed the ORIGINAL cart payload plus the draft's name, not
-						//// the draft document update_invoice returned. ERPNext lists pricing_rules in
-						//// force_item_fields, so set_missing_item_details() had already wiped the item discounts out
-						//// of that draft and a submitted invoice lost every pricing-rule reduction (e62e69e5,
-						//// 2026-04-06 "preserve pricing rule discounts on submitted invoices"; the backend re-patches
-						//// the discount fields after submit).
-						//// preserve pricing rule discounts on submitted invoices — e62e69e
-						//// Neoffice — a takeaway order's payment carries its flag and number (takeawaySaleFields), its draft not.
-						invoice: { ...invoiceData, name: invoiceDoc.name, ...takeawaySaleFields() },
-						data: submitData,
-							}),
-						{ onRetry: logDeadlockRetry }
+					// Step 1: Create invoice draft
+					// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
+					const rawItems = toRaw(invoiceItems.value);
+					const rawPayments = toRaw(payments.value);
+					const rawSalesTeam = toRaw(salesTeam.value);
+					const { invoicePayments, redeemedCustomerCredit, customerCreditDict } =
+						buildCustomerCreditPayload(rawPayments);
+
+					const invoiceData = {
+						doctype: targetDoctype,
+						pos_profile: posProfile.value,
+						posa_pos_opening_shift: posOpeningShift.value,
+						customer: resolveCustomerName(),
+						//// Neoffice — restaurant_table was only ever set by update_invoice (Valider), never by
+						//// the submit payload, so the backend could not release the table and it stayed Occupied
+						//// after the ticket was paid (45435e47, 2026-03-24 "pass restaurant_table to
+						//// submit_invoice via useInvoice").
+						restaurant_table: restaurantTable.value?.name || null,
+						//// Neoffice — the covers of the table (NeoResto lot 1): the key only when a number is set, never an invalid value
+						...coversPayload(restaurantCovers.value),
+						//// Neoffice — the note being paid (NeoResto lot 1, notes): the key only when the table has several notes or the note is not the first, so a table with one note is saved exactly as before
+						...notePayload({ table: restaurantTable.value, rank: restaurantNote.value, notes: restaurantNotes.value }),
+						items: formatItemsForSubmission(rawItems),
+						payments: invoicePayments,
+						//// Neoffice — same effective header discount as the draft payload above: a
+						//// transaction-rule discount has to reach the submitted document too, and the field is
+						//// discount_amount, not additional_discount_amount (b657e65f, 2026-01-30; 44ea4e9a).
+						// Document-level discount for coupons and gift cards
+						discount_amount: effectiveHeaderDiscount.value || 0,
+						coupon_code: couponCode.value,
+						//// Neoffice — same persisted gift-card amount and upper-cased native Coupon Code as the
+						//// draft payload above (56877dce, 2026-01-14).
+						posa_coupon_code: couponCode.value ? couponCode.value.toUpperCase() : null,
+						posa_gift_card_amount_used: additionalDiscount.value || 0,
+						//// Neoffice — what the discount applies to, the basis the till computed the totals on (Ruling 70).
+						apply_discount_on: applyDiscountOn.value,
+						is_pos: 1,
+						update_stock: 1, // Critical: Ensures stock is updated
+					};
+
+					// "Pay on Receivable Account": route the invoice's debit_to to a chosen AR
+					if (receivableAccount) {
+						invoiceData.receivable_account = receivableAccount;
+					}
+
+					//// Neoffice — a phone's cart is sold as the draft it already is (see shopCartInvoice)
+					if (shopCartInvoice.value && targetDoctype === "Sales Invoice") {
+						invoiceData.name = shopCartInvoice.value;
+					}
+
+					//// Neoffice — a POS "Sales Order" submitted without a delivery date failed ERPNext's
+					//// mandatory-date validation in front of the customer. Both dates now default to today
+					//// (b6dd7f10, 2026-05-28 "reapply bug A/B/E fixes").
+					if (targetDoctype === "Sales Order") {
+						const today = new Date().toISOString().split("T")[0];
+						invoiceData.delivery_date = deliveryDate || today;
+						invoiceData.transaction_date = today;
+					}
+
+					// Add sales_team if provided
+					if (rawSalesTeam && rawSalesTeam.length > 0) {
+						invoiceData.sales_team = rawSalesTeam.map((member) => ({
+							sales_person: member.sales_person,
+							allocated_percentage: member.allocated_percentage || 0,
+						}));
+					}
+
+					const submitData = {
+						change_amount:
+							remainingAmount.value < 0 ? Math.abs(remainingAmount.value) : 0,
+						write_off_amount: writeOffAmount || 0,
+						//// Neoffice — loyalty redemption and the restaurant tip travel with the submit call.
+						//// Upstream carries neither here, so points redeemed in the payment dialog and a tip
+						//// typed on the terminal were silently dropped (104959e6, 2026-03-19 native loyalty
+						//// redemption; e9d1622a, 2026-03-23 tip_amount through the full payment chain).
+						loyalty: loyaltyData || null,
+						tip_amount: tipAmount || 0,
+						// Pass cashier invoice-level team explicitly — never rely on the
+						// draft's rebuilt sales_team (item-level SPs aggregated in).
+						sales_team:
+							rawSalesTeam && rawSalesTeam.length > 0
+								? rawSalesTeam.map((member) => ({
+										sales_person: member.sales_person,
+										allocated_percentage: member.allocated_percentage || 0,
+								  }))
+								: [],
+					};
+
+					//// Neoffice — the appointment this payment collects (see the parameter above)
+					if (appointment) {
+						submitData.appointment = appointment;
+						if (appointmentDate) submitData.appointment_date = appointmentDate;
+					}
+
+					if (redeemedCustomerCredit > 0 && customerCreditDict.length > 0) {
+						submitData.redeemed_customer_credit = redeemedCustomerCredit;
+						submitData.customer_credit_dict = customerCreditDict;
+					}
+					//// Neoffice — the manager's approval of the offered rows rides with the payment, where a rule asks for one
+					//// (task 24): the server's gate spends it on this invoice (before_submit).
+					Object.assign(submitData, authorizationFieldsFor(rawItems));
+					if (isCreditSale && invoicePayments.length === 0) {
+						submitData.is_credit_sale = 1;
+					}
+					//// Neoffice — see the parameter above (voie 4, 19.11.2026)
+					if (keepOnlineSurplusAsCredit) {
+						submitData.keep_online_surplus_as_credit = 1;
+					}
+					//// Neoffice — see the parameter above: a room is a credit sale (no payment row) whose customer the hotel app sets
+					if (roomCharge?.reservation) {
+						submitData.room_charge = { reservation: roomCharge.reservation };
+						submitData.is_credit_sale = 1;
+					}
+
+					// Same payload => same key, so a retry after a client timeout is
+					// de-duplicated by the server instead of creating a second invoice.
+					submitData.client_request_id = submitRequests.idFor(
+						checkoutKeyPayload(invoiceData, submitData)
 					);
+					attempt.key = submitData.client_request_id;
+					// Not part of the fingerprint above: it is derived from it. The server uses it to
+					// give this cart one draft, however many times the request arrives.
+					invoiceData.draft_key = submitRequests.draftKey();
+					attempt.summary = {
+						posProfile: posProfile.value,
+						total: grandTotal.value,
+						itemCount: rawItems.length,
+						customer: resolveCustomerName(),
+						doctype: targetDoctype,
+						guardName: checkoutGuardName({
+							posProfile: posProfile.value,
+							user: currentUserId(),
+							shift: posOpeningShift.value,
+						}),
+					};
+					// Written BEFORE the request: if this tab dies mid-sale, the next page still
+					// knows which key to ask the server about. While this tab (or any live tab)
+					// holds the checkout slot the banner leaves it alone.
+					checkoutAttempts.record({
+						key: attempt.key,
+						...attempt.summary,
+						inFlight: true,
+					});
 
-					// Check if resource has error (frappe-ui pattern)
-					if (submitInvoiceResource.error) {
-						const resourceError = submitInvoiceResource.error;
-						console.error("Submit invoice resource error:", resourceError);
-
-						// Create a detailed error object
-						const detailedError = new Error(
-							resourceError.message || "Invoice submission failed"
+					// The draft of this cart: its name and totals come back, never the document. Each press of
+					// Pay on the same unchanged cart (same key) reuses the draft of the first attempt: no second
+					// draft, no second invoice-number lock.
+					const createDraft = async () => {
+						const draftInvoice = await retryOnDeadlock(
+							() => updateInvoiceResource.submit({ data: invoiceData }),
+							{ onRetry: logDeadlockRetry }
 						);
-						detailedError.exc_type = resourceError.exc_type;
-						detailedError._server_messages = resourceError._server_messages;
-						detailedError.httpStatus = resourceError.httpStatus;
-						detailedError.messages = resourceError.messages;
 
-						throw detailedError;
+						const draft =
+							draftInvoice &&
+							typeof draftInvoice === "object" &&
+							"data" in draftInvoice
+								? draftInvoice.data
+								: draftInvoice;
+						if (!draft || !draft.name) {
+							throw new Error(
+								"Failed to create draft invoice - no invoice name returned"
+							);
+						}
+
+						submitRequests.rememberDraft(draft);
+						return draft;
+					};
+
+					//// Neoffice — what a payment adds to the name of its draft, kept where our server code reads it: the table and the covers, the note being
+					//// paid (its rank finds the note's draft again if the till lost its name), the coupon code, and a takeaway order's flag and
+					//// number, which the draft step never carries (takeawaySaleFields: a takeaway draft is a kitchen ticket, and the payment's own
+					//// draft would show as a second order). A key is there only when it has a value, so a plain sale sends the name alone, as
+					//// upstream does (e62e69e5's ORIGINAL cart payload is no longer sent: the draft is what the server saved).
+					const paymentFields = {
+						...(invoiceData.restaurant_table ? { restaurant_table: invoiceData.restaurant_table } : {}),
+						...coversPayload(restaurantCovers.value),
+						...(invoiceData.restaurant_note === undefined
+							? {}
+							: { restaurant_note: invoiceData.restaurant_note }),
+						...(invoiceData.coupon_code ? { coupon_code: invoiceData.coupon_code } : {}),
+						...takeawaySaleFields(),
+					};
+
+					// The server loads the draft by name: that name is all it is sent
+					const submitDraft = (draft) =>
+						retryOnDeadlock(
+							() =>
+								submitInvoiceResource.submit({
+									invoice: { doctype: targetDoctype, name: draft.name, ...paymentFields },
+									data: submitData,
+								}),
+							{ onRetry: logDeadlockRetry }
+						);
+
+					let invoiceDoc = submitRequests.draft();
+					const reusedDraft = Boolean(invoiceDoc);
+					if (reusedDraft) {
+						log.info("Reusing the draft of the previous attempt", {
+							name: invoiceDoc.name,
+						});
+					} else {
+						invoiceDoc = await createDraft();
 					}
 
-					//// Neoffice — a sale whose timeout was already reported to the cashier must not clear a cart that may be a new one (upstream #449).
-					if (!attempt.abandoned) {
-						submitRequests.reset();
-						resetInvoice();
+					try {
+						let result;
+						try {
+							result = await submitDraft(invoiceDoc);
+						} catch (error) {
+							// A remembered draft may have been deleted since:
+							// make it again from the cart, once, and submit that, under the same key
+							const type = error?.exc_type || submitInvoiceResource.error?.exc_type;
+							if (!reusedDraft || type !== "DoesNotExistError") throw error;
+							log.warn("The remembered draft is gone; creating it again", {
+								name: invoiceDoc.name,
+							});
+							invoiceDoc = await createDraft();
+							result = await submitDraft(invoiceDoc);
+						}
+
+						// Check if resource has error (frappe-ui pattern)
+						if (submitInvoiceResource.error) {
+							const resourceError = submitInvoiceResource.error;
+							console.error("Submit invoice resource error:", resourceError);
+
+							// Create a detailed error object
+							const detailedError = new Error(
+								resourceError.message || "Invoice submission failed"
+							);
+							detailedError.exc_type = resourceError.exc_type;
+							detailedError._server_messages = resourceError._server_messages;
+							detailedError.httpStatus = resourceError.httpStatus;
+							detailedError.messages = resourceError.messages;
+
+							throw detailedError;
+						}
+
+						// The sale exists, whether or not this screen still waits for it: an earlier
+						// attempt with this key that was left "unknown" is now settled.
+						checkoutAttempts.settle(attempt.key);
+						// "Duplicate prevented" after the cart was edited: that sale may be a different
+						// basket. Keep the cart and the key; the cashier decides.
+						if (result?.duplicate_prevented) {
+							const mismatch = mismatchWithExistingSale(result);
+							if (mismatch) throw mismatch;
+						}
+						if (!attempt.abandoned) {
+							submitRequests.reset();
+							resetInvoice({ refreshCustomer: false });
+						}
+						return result;
+					} catch (error) {
+						// If resource has error data, extract and attach it
+						if (submitInvoiceResource.error) {
+							//// Neoffice — the debug dump of the whole resource error (exc_type, _server_messages,
+							//// every key, the stringified messages) is not written here: it was removed on PR #96 review
+							//// feedback, and only the properties re-attached to the thrown error remain, so the caller
+							//// still gets the server message (41a70bb7, 2026-01-14 "address PR #96 review feedback" —
+							//// "Remove debug console.log/trace statements from useInvoice.js"). Upstream still logs it.
+							const resourceError = submitInvoiceResource.error;
+
+							// Attach all resource error properties to the error
+							error.exc_type = resourceError.exc_type || error.exc_type;
+							error._server_messages = resourceError._server_messages;
+							error.httpStatus = resourceError.httpStatus;
+							error.messages = resourceError.messages;
+							error.exception = resourceError.exception;
+							error.data = resourceError.data;
+						}
+
+						throw error;
 					}
-					return result;
-					//// add mutex protection to prevent duplicate invoice submissions — cc63317
 				} catch (error) {
-					// If resource has error data, extract and attach it
-					if (submitInvoiceResource.error) {
-						//// Neoffice — the debug dump of the whole resource error (exc_type, _server_messages,
-						//// every key, the stringified messages) was removed here on PR #96 review feedback; only
-						//// the properties re-attached to the thrown error remain, so the caller still gets the
-						//// server message (41a70bb7, 2026-01-14 "address PR #96 review feedback").
-						//// Neoffice — (continues the note above) what was removed here is debug output only: the error
-						//// object handed back to the caller keeps every property upstream attached, so the server
-						//// message still reaches the cashier (41a70bb7, 2026-01-14 "address PR #96 review feedback" —
-						//// "Remove debug console.log/trace statements from useInvoice.js").
-						const resourceError = submitInvoiceResource.error;
-
-						// Attach all resource error properties to the error
-						error.exc_type = resourceError.exc_type || error.exc_type;
-						error._server_messages = resourceError._server_messages;
-						error.httpStatus = resourceError.httpStatus;
-						error.messages = resourceError.messages;
-						error.exception = resourceError.exception;
-						//// Neoffice — same debug-log removal (41a70bb7): the post-attach console.log is gone.
-						error.data = resourceError.data;
-					}
-
+					//// Neoffice — same debug-log removal (41a70bb7): the outer catch rethrows without logging first.
 					throw error;
+				} finally {
+					if (!attempt.abandoned) isSubmitting.value = false;
 				}
-				//// Neoffice — same debug-log removal (41a70bb7): the outer catch rethrows without
-				//// logging first.
-			} catch (error) {
-				throw error;
-			} finally {
-				//// Neoffice — upstream #449: the guard of a timed-out attempt was already released
-				if (!attempt.abandoned) isSubmitting.value = false;
-			}
 			})
-			//// Neoffice — upstream #449: a submit that arrives while another is in flight is dropped (null), and a client-side timeout
-			//// is resolved by asking the server whether the sale went through, before the cashier is told anything.
 			.then((outcome) => (outcome === SKIPPED ? null : outcome))
 			.catch(async (error) => {
-				const { kind } = classifyCheckoutError(error);
+				const { kind, outcome } = classifyCheckoutError(error);
 				if (kind !== "other") log.warn("Checkout failed", { kind, type: error?.exc_type });
-				if (!isSubmitTimeoutError(error)) throw error;
+				// Only an UNKNOWN outcome needs the server asked. A server error with an exception
+				// type was rolled back (nothing to recover); an error raised by this screen never
+				// reached the server.
+				if (outcome !== "unknown") {
+					// A refusal that carries an exception type means this request did not commit,
+					// except "still being processed": then the FIRST request may yet commit.
+					if (outcome === "rolled_back" && !isSyncInProgress(error)) {
+						checkoutAttempts.settle(attempt.key);
+					}
+					throw error;
+				}
 
-				// The gate gave up, but the first request keeps running on the server.
-				// Release the guard so the cashier is never stuck, then find out whether
-				// the sale was in fact completed.
-				attempt.abandoned = true;
-				isSubmitting.value = false;
-				const requestId = submitRequests.current();
-				log.warn("Invoice submit timed out client-side; checking the server", {
-					requestId,
-				});
+				const timedOut = isSubmitTimeoutError(error);
+				if (timedOut) {
+					// The gate gave up, but the first request keeps running on the server.
+					// Release the guard so the cashier is never stuck.
+					attempt.abandoned = true;
+					isSubmitting.value = false;
+				}
+				const requestId = attempt.key || submitRequests.current();
+				log.warn("Checkout outcome unknown; checking the server", { requestId, kind });
 
-				const recovered = await recoverTimedOutSubmit(requestId, {
-					check: (id) =>
-						call("pos_next.api.invoices.check_offline_invoice_synced", {
-							offline_id: id,
-						}),
-				});
+				// Offline, the server cannot be asked. The key stays, so a retry is still safe.
+				const recovered = isOffline()
+					? null
+					: await recoverTimedOutSubmit(requestId, {
+							check: (id) =>
+								call("pos_next.api.invoices.check_offline_invoice_synced", {
+									offline_id: id,
+								}),
+					  });
 				if (recovered) {
+					checkoutAttempts.settle(requestId);
+					const mismatch = mismatchWithExistingSale(recovered);
+					if (mismatch) throw mismatch;
 					submitRequests.reset();
-					resetInvoice();
+					resetInvoice({ refreshCustomer: false });
 					return recovered;
 				}
 
-				// Not found yet. Retrying is safe: the same key makes the server return
-				// the invoice if it completes, rather than creating a second one.
-				error.timeoutUnresolved = true;
-				error.message = `${error.message}. The sale may still be processing on the server: check Invoice History before retrying. Retrying will not create a duplicate.`;
+				// Not found (yet). Pressing pay again with the SAME cart is safe: the same key makes
+				// the server return the invoice if it completes, rather than creating a second one.
+				// An edited cart is a different sale and is not covered by that promise.
+				error.outcomeUnknown = true;
+				if (timedOut) error.timeoutUnresolved = true;
+				// Remember it beyond this page: a reload or a restart must not lose the fact that this
+				// sale may exist. Never waits for the browser's storage and never fails the checkout.
+				if (requestId && attempt.summary) {
+					checkoutAttempts.record({
+						key: requestId,
+						...attempt.summary,
+						inFlight: false,
+					});
+				}
+				error.message = `${error.message}. The sale may still be processing on the server: check Invoice History before retrying. Pressing pay again with the same cart will not create a duplicate.`;
 				throw error;
 			}); // End of submitGate.run
 	}
@@ -1841,9 +1964,13 @@ export function useInvoice() {
 	 * Resets the invoice to a clean state.
 	 * If a POS Profile is active and has a default customer, it will be pre-selected.
 	 */
-	function resetInvoice() {
-		//// Neoffice — upstream #449: a cleared or completed cart ends the checkout in progress, so its retry key and its draft
-		//// are never inherited by a later, identical-looking cart.
+	/**
+	 * @param {{ refreshCustomer?: boolean }} [options] A completed sale passes false: the screen
+	 *   clears the cart right after, which reloads the default customer once.
+	 */
+	function resetInvoice({ refreshCustomer = true } = {}) {
+		// A cleared or completed cart ends the checkout in progress: its retry key and its draft must
+		// not be inherited by a later, identical-looking cart.
 		submitRequests.reset();
 		invoiceItems.value = [];
 		payments.value = [];
@@ -1864,7 +1991,7 @@ export function useInvoice() {
 		_cachedTotalPaid.value = 0;
 
 		// Set default customer from POS Profile if available
-		setDefaultCustomer();
+		if (refreshCustomer) setDefaultCustomer();
 	}
 
 	/**
@@ -1875,6 +2002,9 @@ export function useInvoice() {
 	 *   Default true restores serials for abandoned / cleared carts.
 	 */
 	async function clearCart({ returnSerials = true } = {}) {
+		// A cleared cart ends the checkout in progress: its key and draft must not be inherited by a
+		// later cart that happens to look the same.
+		submitRequests.reset();
 		// Return serials only when the cart is abandoned — not after a successful sale
 		if (returnSerials) {
 			for (const item of invoiceItems.value) {
@@ -1902,9 +2032,6 @@ export function useInvoice() {
 
 		// Set default customer from POS Profile if available
 		setDefaultCustomer();
-
-		//// Neoffice — upstream deleted here, in the background and in silence, the cashier's own drafts an hour old (cleanup_old_drafts). A draft is something to do something with (the
-		//// product owner, 08.11.2026): the till lists them at the closing of the shift (get_loose_drafts) and the cashier deletes the ones he does not want.
 	}
 
 	async function loadTaxRules(profileName, posSettings = null) {
@@ -2086,6 +2213,7 @@ export function useInvoice() {
 		addPayment,
 		removePayment,
 		updatePayment,
+		//// Neoffice — see validateCartItemsResource (upstream v3.0.0 no longer exports it).
 		validateStock,
 		saveDraft,
 		submitInvoice,
@@ -2102,6 +2230,7 @@ export function useInvoice() {
 		// Resources
 		updateInvoiceResource,
 		submitInvoiceResource,
+		//// Neoffice — see validateCartItemsResource.
 		validateCartItemsResource,
 		applyOffersResource,
 		getItemDetailsResource,

@@ -1,15 +1,3 @@
-<!--
-  BVISIBLE-FORK divergence markers vs upstream BrainWise-DEV/POSNext.
-  Each line corresponds to a logical block of fork-specific change in this file.
-  Grep the sha7 to find the originating commit via `git log`.
-  //// Neoffice — nothing behavioural in this file. Its only divergence from upstream
-  //// is the Biome reformat that 458d81a9 (2026-03-20, "remove BrainWise branding,
-  //// add restaurant mode, and code formatting") ran over the whole POS source.
-  //// Here: a re-indented closer and a constructor call wrapped over three lines.
-  //// At the next upstream merge take upstream's file as is and re-run the Biome
-  //// formatter over it, rather than resolving these hunks by hand.
-  //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
--->
 <template>
 	<Dialog v-model="showDialog" :options="{ title: __('Create Return Invoice'), size: '5xl' }">
 		<template #body-content>
@@ -246,7 +234,10 @@
 									<p class="text-xs text-gray-600 mt-1 text-start">
 										<span dir="auto">{{ invoice.customer_name }}</span>
 										<span v-if="invoice.contact_mobile" class="text-gray-400">
-											• <span dir="ltr">{{ invoice.contact_mobile }}</span></span
+											•
+											<span dir="ltr">{{
+												invoice.contact_mobile
+											}}</span></span
 										>
 									</p>
 									<p class="text-xs text-gray-500 text-start">
@@ -323,7 +314,9 @@
 								<p class="text-xs text-gray-500 text-center">
 									{{
 										invoiceListFilter.trim()
-											? __("Try a different search term or check the invoice number")
+											? __(
+													"Try a different search term or check the invoice number"
+											  )
 											: __("Type an invoice number to search all invoices")
 									}}
 								</p>
@@ -1243,6 +1236,7 @@ import { getInvoiceStatusColor } from "@/utils/invoice";
 //// Neoffice — every piece highlightSearchMatch writes into v-html is escaped (see there).
 import { escapeHtml } from "@/utils/menuQrSheet";
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
+import { createSubmitRequestTracker, existingSaleMismatch } from "@/utils/submitRequestId";
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 
 const { showSuccess, showError, showWarning } = useToast();
@@ -1250,6 +1244,9 @@ const { isOffline } = useOfflineStatus();
 const { requireAuthorization } = useAuthorization();
 const authorizationToken = ref(null);
 const awaitingAuthorization = ref(false);
+// One key per return in progress: pressing "Create return" again (a double press, or a retry after
+// no answer) is answered with the return already made, never a second one.
+const returnRequests = createSubmitRequestTracker();
 
 // ============================================
 // Constants (hoisted for performance)
@@ -1532,26 +1529,28 @@ const createReturnResource = createResource({
 			})),
 			// Flag to indicate return amount should be added to customer credit balance
 			add_to_customer_balance: addToCustomerCredit.value,
-			// Payment amounts are negative for refunds
+			// A refund is sent as the positive amount handed back; the invoice controller stores it with the return's sign
 			// If addToCustomerCredit is true, send empty payments array so outstanding stays negative
 			// This negative outstanding becomes customer credit balance
 			payments: addToCustomerCredit.value
 				? []
 				: refundPayments.value.map((payment) => ({
 						mode_of_payment: payment.mode_of_payment,
-						amount: -Math.abs(payment.amount),
-						//// Neoffice — indentation only: the Biome pass of 458d81a9 (2026-03-20) re-indented this
-						//// closer from four tabs + two spaces to five tabs. `git blame -w` hides whitespace, which
-						//// is why the line still credits its upstream author. No behaviour change.
+						amount: Math.abs(payment.amount),
 				  })),
 			remarks: returnReason.value || __("Return against {0}", [originalInvoice.value?.name]),
 			authorization_token: authorizationToken.value,
 		};
 
+		// The key identifies the return itself. The authorization grant is new on every attempt and
+		// is not part of it.
+		const { authorization_token: _grant, ...returnPayload } = invoiceData;
+		const requestId = returnRequests.idFor(returnPayload);
+
 		// Return in the correct format: invoice as JSON string
 		return {
 			invoice: JSON.stringify(invoiceData),
-			data: JSON.stringify({}),
+			data: JSON.stringify({ client_request_id: requestId }),
 		};
 	},
 	auto: false,
@@ -1563,8 +1562,20 @@ const createReturnResource = createResource({
 		return data;
 	},
 	onSuccess(data) {
-		submitError.value = "";
 		isSubmitting.value = false;
+		// An edited return that meets the earlier one made under the same key: do not report this
+		// one as done when the other is a different return.
+		if (existingSaleMismatch(data, returnTotal.value, returnRequests.edited())) {
+			const message = __(
+				"Return {0} was already created from an earlier attempt, with a different total. Check Invoice History before creating another return.",
+				[data.name]
+			);
+			submitError.value = message;
+			openErrorDialog(message);
+			return;
+		}
+		submitError.value = "";
+		returnRequests.reset();
 		emit("return-created", data);
 
 		// Reload the invoice list to remove fully returned invoices
@@ -2090,7 +2101,9 @@ function decrementReturnQuantity(item) {
 }
 
 async function handleCreateReturn() {
-	if (!canCreateReturn.value || isSubmitting.value) return;
+	// awaitingAuthorization: a second press while the manager's approval is open would start a
+	// second approval and a second return
+	if (!canCreateReturn.value || isSubmitting.value || awaitingAuthorization.value) return;
 	if (!hasOpenShift.value) {
 		const message = __("Open a shift before creating a return invoice.");
 		submitError.value = message;
@@ -2145,7 +2158,8 @@ async function handleCreateReturn() {
 					{
 						pos_profile: props.posProfile,
 						return_against: returnAgainst,
-						customer: preparedReturnDoc.value?.customer || originalInvoice.value?.customer,
+						customer:
+							preparedReturnDoc.value?.customer || originalInvoice.value?.customer,
 						amount: returnTotal.value,
 					},
 					{ force: true }
@@ -2184,6 +2198,7 @@ async function submitReturnOnce() {
 }
 
 function resetForm() {
+	returnRequests.reset(); // a new return, a new key
 	// Reset invoice and return document state
 	originalInvoice.value = null;
 	preparedReturnDoc.value = null;
@@ -2216,8 +2231,6 @@ function resetForm() {
 }
 
 // Date formatter instance (reused for performance)
-//// Neoffice — Biome pass (458d81a9): the constructor call was wrapped over three lines.
-//// DEFAULT_LOCALE and DATE_FORMAT_OPTIONS are unchanged.
 const dateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, DATE_FORMAT_OPTIONS);
 
 function formatDate(dateStr) {

@@ -270,7 +270,8 @@ def _make_customer(customer_name, address, mobile_no, pos_profile):
 		company=company or frappe.defaults.get_defaults().get("company"),
 		pos_profile=pos_profile,
 	)
-	return made["name"]
+	# //// Neoffice — upstream v3.0.0 lets an optional app answer that the customer exists already (`{"already_exists": True, "existing_customer": {...}}`): that customer is the one
+	return (made.get("existing_customer") or made)["name"]
 
 
 def _tie_contact(customer, user, address, customer_name, mobile_no):

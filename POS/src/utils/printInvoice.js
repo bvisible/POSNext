@@ -11,6 +11,7 @@ import { offlineWorker } from "@/utils/offline/workerClient";
 import { printHTML as qzPrintHTML } from "@/utils/qzTray";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered line prints 0.00 and « Offert » under it.
 import { OFFER_CONTEXT, isOfferedRow } from "@/utils/offeredRows";
+import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
 const log = logger.create("PrintInvoice");
@@ -31,9 +32,20 @@ function formatCurrency(amount) {
 	return formatCurrencyNumber(Number.parseFloat(amount || 0) || 0);
 }
 
+/** POS Settings flag (default OFF): print sales persons when an invoice has several. */
+function shouldPrintMultipleSalesPersons() {
+	try {
+		return Boolean(usePOSSettingsStore().settings?.print_multiple_sales_persons);
+	} catch (err) {
+		log.warn("Could not read print_multiple_sales_persons setting:", err);
+		return false;
+	}
+}
+
 function getSalesPersonNames(invoiceData) {
 	const salesTeam = invoiceData.sales_team;
 	if (!Array.isArray(salesTeam) || salesTeam.length === 0) return "";
+	if (salesTeam.length > 1 && !shouldPrintMultipleSalesPersons()) return "";
 	return salesTeam
 		.map((row) => row.sales_person_name || row.sales_person)
 		.filter(Boolean)
@@ -192,6 +204,11 @@ export function buildReceiptHTML(invoiceData) {
 				((item.discount_percentage && Number.parseFloat(item.discount_percentage) > 0) ||
 					(item.discount_amount && Number.parseFloat(item.discount_amount) > 0));
 			const isFree = item.is_free_item;
+			// PN-130: name the Friends & Family discount on the receipt.
+			const isFnf =
+				item.discount_source === "friends_and_family" ||
+				item.posnext_discount_source === "friends_and_family";
+			const discountLabel = isFnf ? __("Friends & Family discount") : "Discount";
 			const qty = item.quantity || item.qty || 0;
 			const displayRate = item.price_list_rate || item.rate || 0;
 			//// Neoffice — an offered row charges nothing (task 24).
@@ -205,7 +222,7 @@ export function buildReceiptHTML(invoiceData) {
 							</div>
 							${
 								hasDiscount
-									? `<div class="item-discount"><span>Discount ${
+									? `<div class="item-discount"><span>${discountLabel} ${
 											item.discount_percentage
 												? `(${Number(item.discount_percentage).toFixed(
 														2
@@ -251,14 +268,14 @@ export function buildReceiptHTML(invoiceData) {
 				<div class="invoice-info">
 					<div><span>${__("Invoice #:")}</span><span><strong>${escapeHtml(invoiceData.name) /* //// Neoffice — escaped: see the import */}</strong></span></div>
 					<div><span>${__("Date:")}</span><span>${
-						invoiceData.posting_date && !invoiceData.posting_time
-							? formatDate(invoiceData.posting_date)
-							: formatDateTime(
-									invoiceData.posting_date
-										? `${invoiceData.posting_date} ${invoiceData.posting_time}`
-										: Date.now()
-								)
-					}</span></div>
+		invoiceData.posting_date && !invoiceData.posting_time
+			? formatDate(invoiceData.posting_date)
+			: formatDateTime(
+					invoiceData.posting_date
+						? `${invoiceData.posting_date} ${invoiceData.posting_time}`
+						: Date.now()
+			  )
+	}</span></div>
 					${
 						invoiceData.customer_name || invoiceData.customer
 							? `<div><span>${__("Customer:")}</span><span>${escapeHtml(invoiceData.customer_name || invoiceData.customer) /* //// Neoffice — escaped: see the import */}</span></div>`
@@ -266,7 +283,9 @@ export function buildReceiptHTML(invoiceData) {
 					}
 					${
 						salesPersonNames
-							? `<div><span>${__("Sales Person:")}</span><span>${escapeHtml(salesPersonNames) /* //// Neoffice — escaped: see the import */}</span></div>`
+							? `<div><span>${__(
+									"Sales Person"
+							  )}:</span><span>${escapeHtml(salesPersonNames) /* //// Neoffice — escaped: see the import */}</span></div>`
 							: ""
 					}
 					${
@@ -433,6 +452,27 @@ async function resolvePrintSettings(posProfile, printFormat, letterhead) {
 // ============================================================================
 
 /**
+ * Open the server-rendered receipt (/printview) in a new window; false when the browser blocked it.
+ * The server renders it from the invoice name alone, so no invoice data has to be loaded first.
+ */
+function openPrintView(doctype, name, printFormat, letterhead) {
+	const params = new URLSearchParams({
+		doctype: doctype || "Sales Invoice",
+		name,
+		format: printFormat || DEFAULT_PRINT_FORMAT,
+		no_letterhead: letterhead ? 0 : 1,
+		//// Neoffice — no `_lang: "en"` (upstream forces English): an address that names its language wins over the
+		//// document's, the customer's and the print format's, so a French till printed an English receipt. The desk
+		//// decides without it — the document's language, its customer's, the format's own, else the cashier's
+		//// (neoffice-maintenance#1133). Upstream moved the address into `openPrintView`, which both print paths now share.
+		trigger_print: 1,
+		_t: Date.now(),
+	});
+	if (letterhead) params.append("letterhead", letterhead);
+	return Boolean(window.open(`/printview?${params}`, "_blank", "width=800,height=600"));
+}
+
+/**
  * Open Frappe's /printview in a new browser window.
  * The page includes trigger_print=1 so the OS print dialog appears automatically.
  * Falls back to the hardcoded receipt template if the popup is blocked.
@@ -456,26 +496,7 @@ export async function printInvoice(invoiceData, printFormat = null, letterhead =
 			);
 		}
 
-		const doctype = invoiceData.doctype || "Sales Invoice";
-		const format = printFormat || DEFAULT_PRINT_FORMAT;
-
-		const params = new URLSearchParams({
-			doctype,
-			name: invoiceData.name,
-			format,
-			no_letterhead: letterhead ? 0 : 1,
-			//// Neoffice — no `_lang: "en"` (upstream forced English): an address that names its language wins over the
-			//// document's, the customer's and the print format's, so a French till printed an English receipt. The desk
-			//// decides without it — the document's language, its customer's, the format's own, else the cashier's
-			//// (neoffice-maintenance#1133).
-			trigger_print: 1,
-			_t: Date.now(),
-		});
-		if (letterhead) params.append("letterhead", letterhead);
-
-		//// Neoffice — same Biome formatter pass (458d81a9): window.open() reflowed onto four lines.
-		const printWindow = window.open(`/printview?${params}`, "_blank", "width=800,height=600");
-		if (!printWindow) {
+		if (!openPrintView(invoiceData.doctype, invoiceData.name, printFormat, letterhead)) {
 			throw new Error("Popup blocked — check your browser settings.");
 		}
 		return true;
@@ -505,6 +526,12 @@ export async function printInvoiceByName(invoiceName, printFormat = null, letter
 		}
 		const settings = await resolvePrintSettings(localDoc.pos_profile, printFormat, letterhead);
 		return printInvoice(localDoc, settings.printFormat, settings.letterhead);
+	}
+	// The caller already knows the print format (the loaded POS Profile): the receipt needs no
+	// invoice fetch and no profile fetch. If the browser blocks the window, fall through to the
+	// fetched document, which the fallback receipt needs.
+	if (printFormat && openPrintView("Sales Invoice", invoiceName, printFormat, letterhead)) {
+		return true;
 	}
 	const invoiceDoc = await call("pos_next.api.invoices.get_invoice", {
 		invoice_name: invoiceName,
