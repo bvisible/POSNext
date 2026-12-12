@@ -3064,16 +3064,19 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 	# Uses a reservation pattern: create a "pending" record first, then
 	# update to "synced" after successful submission.
 	# ========================================================================
-	# //// Neoffice — the keys of a submitted sale sent again (payload_keys above), else the data of the payment's own
-	offline_id = payload_keys.get("offline_id") or data.get("offline_id")
+	# //// Neoffice — the keys of a submitted sale sent again (payload_keys above), else those of the whole cart (an offline sale: the key rides in the cart, `invoice`
+	# //// is then the cart built above; for a named draft it is only {doctype, name}, so a draft never reads a key from its payload), else the data of the payment's own
+	offline_id = payload_keys.get("offline_id") or invoice.get("offline_id") or data.get("offline_id")
 	# Online checkout sends its own idempotency key so a retry after a client
 	# timeout (the first request may still be running or already committed)
 	# returns the invoice that was created instead of creating a second one.
 	# Kept separate from offline_id: offline_id also relaxes the Sales Person
 	# checks (flags.pos_offline_sync), which an online sale must never get.
-	# //// Neoffice — the retry key of a submitted sale sent again, else the payment's own (payload_keys above)
+	# //// Neoffice — the retry key of a whole cart or of a submitted sale sent again, else the payment's own (payload_keys above)
 	client_request_id = _clean_client_request_id(
-		data.get("client_request_id") or payload_keys.get("client_request_id")
+		data.get("client_request_id")
+		or payload_keys.get("client_request_id")
+		or invoice.get("client_request_id")
 	)
 	dedupe_key = offline_id or client_request_id
 	sync_record_name = None
