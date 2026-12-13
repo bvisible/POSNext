@@ -170,11 +170,19 @@ describe("the card editor's section of a product", () => {
 		expect(wrapper.find("[data-test=portions-made]").exists()).toBe(false)
 	})
 
-	it("counts it at once when the box is ticked", async () => {
+	it("does not count it when the box is ticked: it says it changed, and counts it when the panel saves", async () => {
 		const wrapper = await mountSection(answer())
+		call.mockClear()
 		call.mockResolvedValue(answer({ counted: true }))
 
 		await wrapper.get("[data-test=portions-counted]").setValue(true)
+		await flushPromises()
+
+		expect(call).not.toHaveBeenCalled()
+		expect(wrapper.emitted("changed")).toEqual([[true]])
+		expect(wrapper.find("[data-test=portions-made]").exists()).toBe(true)
+
+		expect(await wrapper.vm.saveCounted()).toBe(true)
 		await flushPromises()
 
 		expect(call).toHaveBeenLastCalledWith("pos_next.api.portions.set_portions", {
@@ -182,8 +190,53 @@ describe("the card editor's section of a product", () => {
 			counted: 1,
 			made: undefined,
 		})
-		expect(wrapper.find("[data-test=portions-made]").exists()).toBe(true)
+		expect(wrapper.emitted("changed")).toEqual([[true], [false]])
 		expect(wrapper.get("[data-test=portions-left]").text()).toContain("nothing limits")
+	})
+
+	it("stops counting a product when the box is unticked and the panel saves", async () => {
+		const wrapper = await mountSection(answer({ counted: true, made: 20, left: 16 }))
+		call.mockClear()
+		call.mockResolvedValue(answer())
+
+		await wrapper.get("[data-test=portions-counted]").setValue(false)
+		await flushPromises()
+
+		expect(call).not.toHaveBeenCalled()
+		expect(wrapper.emitted("changed")).toEqual([[true]])
+		expect(wrapper.find("[data-test=portions-made]").exists()).toBe(false)
+
+		await wrapper.vm.saveCounted()
+		await flushPromises()
+
+		expect(call).toHaveBeenLastCalledWith("pos_next.api.portions.set_portions", {
+			item: "SOUP",
+			counted: 0,
+			made: undefined,
+		})
+	})
+
+	it("says nothing changed when the box goes back to where it was", async () => {
+		const wrapper = await mountSection(answer({ counted: true }))
+
+		await wrapper.get("[data-test=portions-counted]").setValue(false)
+		await wrapper.get("[data-test=portions-counted]").setValue(true)
+
+		expect(wrapper.emitted("changed")).toEqual([[true], [false]])
+	})
+
+	it("tells the panel when the server refused, and shows what is saved", async () => {
+		const wrapper = await mountSection(answer())
+		await wrapper.get("[data-test=portions-counted]").setValue(true)
+		call.mockReset()
+		call.mockRejectedValueOnce(new Error("no right"))
+		call.mockResolvedValueOnce(answer())
+
+		expect(await wrapper.vm.saveCounted()).toBe(false)
+		await flushPromises()
+
+		expect(toast.showError).toHaveBeenCalled()
+		expect(wrapper.find("[data-test=portions-counted]").element.checked).toBe(false)
 	})
 
 	it("sets the portions made today and says what is left", async () => {

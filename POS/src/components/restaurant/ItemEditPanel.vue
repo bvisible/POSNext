@@ -223,7 +223,12 @@
 			</div>
 
 			<!-- //// Neoffice — the portions the kitchen makes of this product (NeoResto lot 1, Daniel, 02.11.2026) -->
-			<ItemPortionsSection v-if="can.manage_cards" :item-code="itemCode" />
+			<ItemPortionsSection
+				v-if="can.manage_cards"
+				ref="portionsRef"
+				:item-code="itemCode"
+				@changed="portionsChanged = $event"
+			/>
 
 			<!-- Production Options: for whoever manages the option groups -->
 			<div v-if="can.manage_options && originalData.all_option_groups?.length">
@@ -393,10 +398,15 @@ const badgeGroups = computed(() =>
 	].filter((g) => g.badges.length > 0),
 )
 
+//// Neoffice — ticking or unticking « Count the portions » is a change of the panel, saved with the others (product owner, 13.12.2026: « ça ne propose pas d'enregistrer »)
+const portionsRef = ref(null)
+const portionsChanged = ref(false)
+
 const hasChanges = computed(() => {
 	if (!originalEditSnapshot.value) return false
 	const snap = originalEditSnapshot.value
 	return (
+		portionsChanged.value ||
 		editData.value.globalPrice !== snap.globalPrice ||
 		editData.value.cardPrice !== snap.cardPrice ||
 		editData.value.description !== snap.description ||
@@ -626,6 +636,12 @@ async function doSave(confirmations) {
 				scope: activeScope,
 				card_name: props.cardName,
 			})
+		}
+
+		// 6. The portions: whether the kitchen counts the dish (the quantity made today is set by its own button)
+		if (portionsChanged.value) {
+			const saved = await portionsRef.value?.saveCounted?.()
+			if (saved === false) throw new Error("The portions could not be saved")
 		}
 
 		showSuccess(__("Item updated"))
