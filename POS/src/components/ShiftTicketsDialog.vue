@@ -80,10 +80,14 @@
 					>
 						<span class="font-medium text-gray-900">
 							{{ count === 1 ? __("1 ticket") : __("{0} tickets", [count]) }} ·
-							{{ formatCurrency(summary.total) }}
+							<!-- With a payment mode picked, the figure in front is what that mode took (a ticket paid in two modes counts only its part): the one to hold against the terminal's own total -->
+							<template v-if="mode">
+								{{ mode }} {{ formatCurrency(summary.byMode[mode] || 0) }}
+							</template>
+							<template v-else>{{ formatCurrency(summary.total) }}</template>
 						</span>
 						<span class="flex flex-wrap gap-x-3 text-gray-700">
-							<span v-for="(amount, name) in summary.byMode" :key="name">
+							<span v-for="(amount, name) in otherModes" :key="name">
 								{{ name }}
 								<span class="font-semibold tabular-nums">{{
 									formatCurrency(amount)
@@ -270,6 +274,12 @@ const shown = computed(() =>
 		: []
 );
 const summary = computed(() => summarize(shown.value));
+// The other payment modes of the list, once one is picked: what the same tickets took in the other modes
+const otherModes = computed(() =>
+	Object.fromEntries(
+		Object.entries(summary.value.byMode).filter(([name]) => name !== mode.value)
+	)
+);
 const count = computed(() => shown.value.length);
 
 function chipClass(active) {

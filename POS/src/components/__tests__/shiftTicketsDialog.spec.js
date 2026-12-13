@@ -155,6 +155,22 @@ describe("the tickets of a session", () => {
 		expect(rows(wrapper)).toHaveLength(3);
 	});
 
+	it("leads with what the picked mode took when a ticket was paid in two modes, the other mode coming after", async () => {
+		const split = ticket("INV-4", "14:32", ana, [
+			{ mode_of_payment: "Card", amount: 40 },
+			{ mode_of_payment: "Cash", amount: 20 },
+		]);
+		const wrapper = await open(listing({ tickets: [split, ...listing().tickets] }));
+
+		await chip(wrapper, "Card").trigger("click");
+
+		const summary = wrapper.find(".bg-gray-100").text();
+		// 3 tickets paid with a card: 40 + 45.50 + 12 = 97.50 (not their total of 117.50)
+		expect(summary).toContain("3 tickets · Card CHF 97.50");
+		expect(summary).toContain("Cash CHF 20.00");
+		expect(summary).not.toContain("CHF 117.50");
+	});
+
 	it("filters by cashier when several people sold, and a mode and a search narrow it further", async () => {
 		const wrapper = await open(listing());
 
