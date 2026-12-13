@@ -64,10 +64,12 @@ export async function printEODReport(closingShiftName, printer = "") {
 //// `iframe.contentWindow.print()` rather than the iframe, and the tab is what hands the sheet to Mopria or the system's
 //// print service. The tab is opened before the report is fetched, while the tap still counts for the popup blocker.
 //// Not checked on a tablet yet.
+//// Neoffice — the sheet is read by the caller (`getHtml`): the closing's report, or the X ticket of the open shift (14.12.2026).
 async function printOnPaper(getHtml) {
 	const tab = isAndroidBrowser() ? window.open("", "_blank") : null;
 	let html;
 	try {
+		//// Neoffice — see above: not always the closing report any more.
 		html = await getHtml();
 	} catch (err) {
 		tab?.close();
