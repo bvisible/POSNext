@@ -28,6 +28,14 @@ class POSOpeningShift(Document):
 	def on_submit(self):
 		self.set_status(update=True)
 
+	# //// Neoffice — upstream sets the status on validate and on submit only, and Frappe runs no validate on a cancel: a
+	# //// cancelled opening shift kept the status « Open », so the list showed it open while the form said « Cancelled ».
+	# //// The till never took it for an open shift (it filters on docstatus = 1), only the list and its filters were wrong.
+	# //// The same change grants « Admin » the right to delete in this doctype's permissions (pos_opening_shift.json): a
+	# //// cancelled shift could only be deleted by System Manager, which no client account holds.
+	def on_cancel(self):
+		self.set_status(update=True)
+
 	def set_status(self, update=False):
 		"""Set the status of the opening shift"""
 		if self.docstatus == 0:

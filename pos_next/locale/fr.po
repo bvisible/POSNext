@@ -2050,21 +2050,21 @@ msgstr "Fermer (réapparaît à la prochaine session)"
 
 #: POS/src/components/ShiftClosingDialog.vue:2
 msgid "Close POS Shift"
-msgstr "Fermer la session POS"
+msgstr "Clôturer la session POS"
 
 #: POS/src/components/ShiftClosingDialog.vue:673
 #: POS/src/components/sale/InvoiceCart.vue:708 POS/src/pages/Home.vue:98
 #: POS/src/pages/POSSale.vue:220
 msgid "Close Shift"
-msgstr "Fermer la session"
+msgstr "Clôturer la session"
 
 #: POS/src/pages/Home.vue:214 POS/src/pages/POSSale.vue:1181
 msgid "Close Shift & Sign Out"
-msgstr "Fermer la session et se déconnecter"
+msgstr "Clôturer la session et se déconnecter"
 
 #: POS/src/components/sale/InvoiceCart.vue:688
 msgid "Close current shift"
-msgstr "Fermer la session actuelle"
+msgstr "Clôturer la session actuelle"
 
 #: POS/src/pages/POSSale.vue:1155
 msgid "Close your shift first to save all transactions properly"
@@ -2092,7 +2092,7 @@ msgstr "Montant de clôture"
 
 #: POS/src/components/ShiftClosingDialog.vue:673
 msgid "Closing Shift..."
-msgstr "Fermeture de la session..."
+msgstr "Clôture de la session..."
 
 #. Label of a Link field in DocType 'POS Settings'
 #: POS/src/components/settings/POSSettings.vue:564
@@ -3877,7 +3877,7 @@ msgstr "Erreur"
 
 #: POS/src/components/ShiftClosingDialog.vue:612
 msgid "Error Closing Shift"
-msgstr "Erreur lors de la fermeture de la session"
+msgstr "Erreur lors de la clôture de la session"
 
 #: pos_next/pos_next/report/offline_sync_and_system_health_report/offline_sync_and_system_health_report.py:79
 msgid "Error Message"
@@ -13228,11 +13228,11 @@ msgstr "✓ Connexion réussie : {0}"
 
 #: POS/src/components/ShiftClosingDialog.vue:324
 msgid "✓ Shift Closed"
-msgstr "✓ Session fermée"
+msgstr "✓ Session clôturée"
 
 #: POS/src/components/ShiftClosingDialog.vue:661
 msgid "✓ Shift closed successfully"
-msgstr "✓ Session fermée avec succès"
+msgstr "✓ Session clôturée avec succès"
 
 #: POS/src/pages/Home.vue:156
 msgid "✗ Connection failed: {0}"
