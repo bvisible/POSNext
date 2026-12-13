@@ -10,6 +10,7 @@ option (kept by the design, printed or not) and the PDF itself.
 
 import json
 import re
+from unittest.mock import patch
 from urllib.parse import quote
 
 import frappe
@@ -20,7 +21,6 @@ from pos_next.api import menu_pdf
 from pos_next.restaurant import menu_qr
 from pos_next.tests.test_public_menu import PREFIX, PublicMenuFixtures
 
-PORTAL = "menu-qr-portal@yopmail.com"
 CAPTION = "Scan to see the menu"
 
 
@@ -45,7 +45,10 @@ class TestTheCodeIsTheAddress(FrappeTestCase):
 
 		# A view box, in modules: without one an image does not scale when it is given a size
 		self.assertRegex(svg, r'viewBox="0 0 (\d+) \1"')
-		self.assertNotIn("width=", svg)
+		# ... and no fixed size on the drawing itself (its background rectangle has one, in modules)
+		root = re.match(r"<svg[^>]*>", svg).group(0)
+		self.assertNotIn("width=", root)
+		self.assertNotIn("height=", root)
 
 	def test_the_image_is_a_data_address_the_pdf_engine_needs_no_file_for(self):
 		self.assertTrue(
@@ -222,15 +225,19 @@ class TestTheSheetOfTheCard(PublicMenuFixtures, FrappeTestCase):
 		with a_site_where_neoresto_is(0):
 			self.assertIn("off", menu_pdf.get_menu_qr_blocker(self.card))
 
-	def test_a_portal_account_is_refused(self):
-		if frappe.db.exists("User", PORTAL):
-			frappe.delete_doc("User", PORTAL, ignore_permissions=True, force=True)
-		self.insert("User", email=PORTAL, first_name="Portal", send_welcome_email=0)
-		frappe.db.set_value("User", PORTAL, "user_type", "Website User")
-		frappe.clear_cache(user=PORTAL)
-		frappe.set_user(PORTAL)
+	def test_a_visitor_is_refused(self):
+		frappe.set_user("Guest")
 
 		with self.assertRaises(frappe.PermissionError):
 			menu_pdf.generate_menu_qr_pdf(self.card)
 		with self.assertRaises(frappe.PermissionError):
 			menu_pdf.get_menu_qr_blocker(self.card)
+
+	def test_an_account_that_is_not_a_desk_account_is_refused_whatever_its_roles(self):
+		# A portal account is told apart by the one rule of the app (`is_desk_account`). No user is made for it: creating
+		# one runs the hooks of every installed app, and this test is about our rule
+		with patch("pos_next.api.cash_entry.is_desk_account", return_value=False):
+			with self.assertRaises(frappe.PermissionError):
+				menu_pdf.generate_menu_qr_pdf(self.card)
+			with self.assertRaises(frappe.PermissionError):
+				menu_pdf.get_menu_qr_blocker(self.card)
