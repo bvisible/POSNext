@@ -64,6 +64,60 @@
 					<p v-if="!recap.shifts.length" class="py-6 text-center text-gray-500">
 						{{ __("No session is open on this till.") }}
 					</p>
+					<!-- The day so far in one table, as the X recap prints it: a row per person, a column per mode of payment -->
+					<div
+						v-if="recap.table && recap.shifts.length"
+						class="overflow-x-auto rounded-lg border border-gray-200 bg-white"
+					>
+						<table class="w-full text-xs">
+							<thead>
+								<tr class="text-gray-500">
+									<th
+										v-for="column in recap.table.columns"
+										:key="column.label"
+										class="px-2 py-1.5 font-medium uppercase tracking-wide"
+										:class="column.numeric ? 'text-end' : 'text-start'"
+									>
+										{{ column.label }}
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr
+									v-for="row in recap.table.rows"
+									:key="row[0]"
+									class="border-t border-gray-100"
+								>
+									<td
+										v-for="(value, index) in row"
+										:key="index"
+										class="px-2 py-1.5"
+										:class="
+											recap.table.columns[index].numeric
+												? 'text-end tabular-nums'
+												: ''
+										"
+									>
+										{{ value }}
+									</td>
+								</tr>
+								<tr class="border-t-2 border-gray-900 font-semibold">
+									<td
+										v-for="(value, index) in recap.table.total"
+										:key="index"
+										class="px-2 py-1.5"
+										:class="
+											recap.table.columns[index].numeric
+												? 'text-end tabular-nums'
+												: ''
+										"
+									>
+										{{ value }}
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 					<div
 						v-for="shift in recap.shifts"
 						:key="shift.opening_shift"
@@ -101,13 +155,13 @@
 						</div>
 						<p v-if="shift.waiting_bills" class="mt-1 text-xs text-yellow-700">
 							{{
-								__("{0} printed bills not paid yet: the closing submits them", [
+								__("Printed bills not paid yet, submitted by the closing: {0}", [
 									shift.waiting_bills,
 								])
 							}}
 						</p>
 						<p v-if="shift.open_drafts" class="mt-1 text-xs text-yellow-700">
-							{{ __("{0} unfinished orders stay open", [shift.open_drafts]) }}
+							{{ __("Unfinished orders left open: {0}", [shift.open_drafts]) }}
 						</p>
 
 						<div class="mt-2 flex flex-col gap-1.5">
@@ -167,7 +221,7 @@
 						class="flex items-center justify-between rounded-lg bg-gray-100 px-3 py-2"
 					>
 						<div class="text-sm text-gray-700">
-							{{ __("{0} sessions", [recap.totals.sessions]) }} ·
+							{{ __("{0} open sessions", [recap.totals.sessions]) }} ·
 							{{ __("{0} invoices", [recap.totals.invoices]) }}
 						</div>
 						<div class="text-end">
@@ -186,10 +240,30 @@
 
 		<template #actions>
 			<div class="flex w-full items-center justify-between gap-2">
-				<Button variant="subtle" :disabled="closing" @click="finish">
-					{{ result ? __("Close") : __("Cancel") }}
+				<div class="flex items-center gap-2">
+					<Button variant="subtle" :disabled="closing" @click="finish">
+						{{ result ? __("Close") : __("Cancel") }}
+					</Button>
+					<!-- The X recap: every session so far on one sheet, before anything is closed -->
+					<Button
+						v-if="!result && recap?.shifts.length"
+						variant="subtle"
+						:title="__('Prints every open session so far, without closing any')"
+						:disabled="closing"
+						@click="showRecapPrint = true"
+					>
+						{{ __("X recap") }}
+					</Button>
+				</div>
+				<Button
+					v-if="result?.closed.length"
+					variant="solid"
+					theme="blue"
+					@click="showRecapPrint = true"
+				>
+					{{ __("Print the recap") }}
 				</Button>
-				<div v-if="!result && recap?.shifts.length" class="flex items-center gap-3">
+				<div v-else-if="!result && recap?.shifts.length" class="flex items-center gap-3">
 					<span
 						v-if="!everyoneCounted"
 						class="text-xs font-medium text-yellow-600 md:text-sm"
@@ -209,6 +283,11 @@
 			</div>
 		</template>
 	</Dialog>
+	<EodPrintDialog
+		v-model="showRecapPrint"
+		:recap="recapToPrint"
+		@done="showSuccess(__('Recap printed'))"
+	/>
 </template>
 
 <script setup>
@@ -217,6 +296,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { useToast } from "../composables/useToast";
 import { call } from "@/utils/apiWrapper";
+import EodPrintDialog from "./EodPrintDialog.vue";
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -227,7 +307,7 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "done"]);
 
 const { formatCurrency } = useFormatters();
-const { showError } = useToast();
+const { showError, showSuccess } = useToast();
 
 const open = computed({
 	get: () => props.modelValue,
@@ -241,6 +321,12 @@ const closing = ref(false);
 const result = ref(null);
 // {opening shift: {payment mode: the text typed}}: a text, so an empty field is told from a counted zero.
 const counted = reactive({});
+// The recap sheet: of the sessions still open (X) before the closing, of the closings after it.
+const showRecapPrint = ref(false);
+const recapToPrint = computed(() => ({
+	posProfile: props.posProfile,
+	closingShifts: result.value ? result.value.closed.map((row) => row.closing_shift) : [],
+}));
 
 function unwrap(response) {
 	return response?.message ?? response;

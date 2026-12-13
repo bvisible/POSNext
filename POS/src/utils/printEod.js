@@ -118,6 +118,34 @@ export async function printXReport(openingShift, printer = EOD_BROWSER_PRINTER) 
 	await printOnPaper(() => fetchXReportHTML(openingShift));
 }
 
+//// Neoffice — the recap of the whole till (14.12.2026): one sheet for every session, person by person. `recap` is { posProfile,
+//// closingShifts }: the closings of the sessions closed together, or none for the X recap of the sessions still open.
+/**
+ * Print the recap of the whole till.
+ * @param {{posProfile: string, closingShifts?: string[]}} recap
+ * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, anything else for the A4 sheet
+ */
+export async function printRecap(recap, printer = EOD_BROWSER_PRINTER) {
+	const params = {
+		pos_profile: recap.posProfile,
+		closing_shifts: JSON.stringify(recap.closingShifts || []),
+	};
+	if (printer === EOD_TILL_PRINTER) {
+		await call("pos_next.api.open_shifts.print_recap_on_till_printer", params);
+		return;
+	}
+	await printOnPaper(async () => {
+		const result = await call("pos_next.api.open_shifts.get_recap_html", params);
+		const html = result?.html || result?.message?.html;
+		if (!html) throw new Error("Failed to get the recap from the server");
+		return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body>${html}</body>
+</html>`;
+	});
+}
+
 async function fetchXReportHTML(openingShift) {
 	const result = await call("pos_next.api.eod_report.get_x_report_html", { opening_shift: openingShift });
 	const html = result?.html || result?.message?.html;

@@ -6,14 +6,15 @@
 <!-- //// normal printer as an A4 sheet through the browser (a tablet hands it to Mopria or the system's print service). -->
 <!-- //// It also prints the X ticket (14.12.2026): given the open shift and no closing, the same choices of printer without the QZ Tray -->
 <!-- //// ones, and no PDF or e-mail, the shift being still open. -->
+<!-- //// It also prints the recap of the whole till (14.12.2026): given `recap`, the same choices, no PDF or e-mail either. -->
 <template>
-	<Dialog
-		v-model="open"
-		:options="{ title: isX ? __('Print the X ticket') : __('Print the end-of-day report'), size: 'md' }"
-	>
+	<Dialog v-model="open" :options="{ title: dialogTitle, size: 'md' }">
 		<template #body-content>
 			<div class="flex flex-col gap-3">
-				<p v-if="isX" class="text-sm text-gray-600">
+				<p v-if="isRecap" class="text-sm text-gray-600">
+					{{ recapHint }}
+				</p>
+				<p v-else-if="isX" class="text-sm text-gray-600">
 					{{
 						__(
 							"The X ticket shows the shift so far. The shift stays open: nothing is closed and nothing is counted."
@@ -40,7 +41,7 @@
 						<option :value="BROWSER">
 							{{ __("Normal printer, A4 sheet (print dialog)") }}
 						</option>
-						<option v-for="name in isX ? [] : printers" :key="name" :value="name">
+						<option v-for="name in noReport ? [] : printers" :key="name" :value="name">
 							{{ name }}
 						</option>
 					</select>
@@ -50,7 +51,7 @@
 				</p>
 				<p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
 				<!-- PDF: download, or send by e-mail (recipients set in the POS settings) -->
-				<div v-if="!isX" class="flex flex-col gap-2 border-t border-gray-200 pt-3">
+				<div v-if="!noReport" class="flex flex-col gap-2 border-t border-gray-200 pt-3">
 					<span class="text-sm font-medium text-gray-700">{{
 						__("Or keep it as a PDF")
 					}}</span>
@@ -86,7 +87,7 @@
 		<template #actions>
 			<div class="flex justify-end gap-2 w-full">
 				<Button variant="subtle" :disabled="printing" @click="later">
-					{{ isX ? __("Cancel") : __("Print later") }}
+					{{ noReport ? __("Cancel") : __("Print later") }}
 				</Button>
 				<Button variant="solid" theme="blue" :loading="printing" @click="print">
 					{{ __("Print") }}
@@ -105,6 +106,7 @@ import {
 	getSavedEodPrinter,
 	printEODReport,
 	printXReport,
+	printRecap,
 	saveEodPrinter,
 } from "../utils/printEod";
 import { call } from "@/utils/apiWrapper";
@@ -122,8 +124,34 @@ const props = defineProps({
 	closingShiftName: { type: String, default: "" },
 	//// Neoffice — the open shift whose X ticket is printed (14.12.2026): given with no closing shift, the dialog prints that.
 	openingShift: { type: String, default: "" },
+	//// Neoffice — the recap of the whole till (14.12.2026): { posProfile, closingShifts }, no closing shifts meaning the X recap of
+	//// the sessions still open.
+	recap: { type: Object, default: null },
 });
-const isX = computed(() => Boolean(props.openingShift) && !props.closingShiftName);
+const isRecap = computed(() => Boolean(props.recap));
+const isX = computed(
+	() => !isRecap.value && Boolean(props.openingShift) && !props.closingShiftName
+);
+// An X ticket and a recap have neither a PDF to mail nor a QZ Tray printer to look for
+const noReport = computed(() => isX.value || isRecap.value);
+const recapIsX = computed(() => isRecap.value && !props.recap.closingShifts?.length);
+const dialogTitle = computed(() => {
+	if (isRecap.value) {
+		return recapIsX.value
+			? __("Print the X recap of all sessions")
+			: __("Print the recap of all sessions");
+	}
+	return isX.value ? __("Print the X ticket") : __("Print the end-of-day report");
+});
+const recapHint = computed(() =>
+	recapIsX.value
+		? __(
+				"The X recap shows every open session so far, person by person. The sessions stay open: nothing is closed and nothing is counted."
+		  )
+		: __(
+				"The recap shows every session closed together, person by person, with the totals of the till."
+		  )
+);
 // "done": the report was sent; "later": the cashier chose not to print now.
 const emit = defineEmits(["update:modelValue", "done", "later"]);
 
@@ -157,8 +185,7 @@ watch(
 		errorMessage.value = "";
 		emailMessage.value = "";
 		selectedPrinter.value = tillPrinter.value ? TILL : BROWSER;
-		// The X ticket has neither a PDF to mail nor a QZ Tray printer to look for
-		if (isX.value) return;
+		if (noReport.value) return;
 		loadEmailDefaults();
 		loadingPrinters.value = true;
 		try {
@@ -209,11 +236,13 @@ async function sendEmail() {
 }
 
 async function print() {
-	if (!props.closingShiftName && !isX.value) return;
+	if (!props.closingShiftName && !noReport.value) return;
 	printing.value = true;
 	errorMessage.value = "";
 	try {
-		if (isX.value) {
+		if (isRecap.value) {
+			await printRecap(props.recap, selectedPrinter.value);
+		} else if (isX.value) {
 			await printXReport(props.openingShift, selectedPrinter.value);
 		} else {
 			await printEODReport(props.closingShiftName, selectedPrinter.value);

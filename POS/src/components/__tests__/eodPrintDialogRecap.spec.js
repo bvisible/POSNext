@@ -1,0 +1,129 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The print dialog of the end-of-day report also prints the recap of the whole till
+ * //// (14.12.2026): given `recap` it offers the till's own printer and an A4 sheet, no QZ Tray printer, no PDF and no e-mail, says whether
+ * //// the sessions are still open (X recap) or closed, and sends the recap through printRecap.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
+});
+
+const callMock = vi.hoisted(() => vi.fn());
+const printEODReport = vi.hoisted(() => vi.fn());
+const printXReport = vi.hoisted(() => vi.fn());
+const printRecap = vi.hoisted(() => vi.fn());
+const findPrinters = vi.hoisted(() => vi.fn());
+const store = vi.hoisted(() => ({ receiptPrinter: null }));
+
+vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
+vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
+vi.mock("../../utils/qzTray", () => ({ findPrinters }));
+vi.mock("../../utils/printEod", async () => {
+	const actual = await vi.importActual("../../utils/printEod");
+	return { ...actual, printEODReport, printXReport, printRecap };
+});
+vi.mock("frappe-ui", () => ({
+	Button: defineComponent({
+		emits: ["click"],
+		setup:
+			(_, { slots, emit }) =>
+			() =>
+				h("button", { onClick: () => emit("click") }, slots.default?.()),
+	}),
+	Dialog: defineComponent({
+		props: ["modelValue", "options"],
+		setup:
+			(props, { slots }) =>
+			() =>
+				h("div", { "data-title": props.options?.title }, [
+					slots["body-content"]?.(),
+					slots.actions?.(),
+				]),
+	}),
+}));
+
+const { default: EodPrintDialog } = await import("../EodPrintDialog.vue");
+
+afterEach(() => {
+	vi.clearAllMocks();
+	store.receiptPrinter = null;
+});
+
+async function openRecap(closingShifts = []) {
+	findPrinters.mockResolvedValue(["Office QZ printer"]);
+	const wrapper = mount(EodPrintDialog, {
+		props: { modelValue: true, recap: { posProfile: "Till", closingShifts } },
+		global: { mocks: { __: globalThis.__ } },
+	});
+	await flushPromises();
+	return wrapper;
+}
+
+describe("the recap of the whole till in the print dialog", () => {
+	it("offers the till's printer first and an A4 sheet, no QZ Tray printer, no PDF, no e-mail", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
+		const wrapper = await openRecap();
+
+		expect(wrapper.findAll("option").map((option) => option.text())).toEqual([
+			"Till receipt printer (Star kitchen)",
+			"Normal printer, A4 sheet (print dialog)",
+		]);
+		expect(findPrinters).not.toHaveBeenCalled();
+		expect(wrapper.text()).not.toContain("Send by e-mail");
+		expect(wrapper.text()).not.toContain("Download the PDF");
+		expect(callMock).not.toHaveBeenCalled();
+	});
+
+	it("says the sessions are still open for the X recap, and closed together for the recap", async () => {
+		const x = await openRecap();
+		expect(x.find("[data-title]").attributes("data-title")).toBe(
+			"Print the X recap of all sessions"
+		);
+		expect(x.text()).toContain("The sessions stay open");
+
+		const closed = await openRecap(["CLO-1"]);
+		expect(closed.find("[data-title]").attributes("data-title")).toBe(
+			"Print the recap of all sessions"
+		);
+		expect(closed.text()).toContain("every session closed together");
+	});
+
+	it("prints the recap of the till on the chosen printer and says it is done", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
+		printRecap.mockResolvedValue();
+		const wrapper = await openRecap(["CLO-1", "CLO-2"]);
+
+		await wrapper
+			.findAll("button")
+			.find((button) => button.text() === "Print")
+			.trigger("click");
+		await flushPromises();
+
+		expect(printRecap).toHaveBeenCalledWith(
+			{ posProfile: "Till", closingShifts: ["CLO-1", "CLO-2"] },
+			"__till__"
+		);
+		expect(printEODReport).not.toHaveBeenCalled();
+		expect(printXReport).not.toHaveBeenCalled();
+		expect(wrapper.emitted("done")).toHaveLength(1);
+	});
+
+	it("says it when the recap did not print, and does not say done", async () => {
+		printRecap.mockRejectedValue(new Error("no printer"));
+		const wrapper = await openRecap();
+
+		await wrapper
+			.findAll("button")
+			.find((button) => button.text() === "Print")
+			.trigger("click");
+		await flushPromises();
+
+		expect(wrapper.text()).toContain("did not print");
+		expect(wrapper.emitted("done")).toBeUndefined();
+	});
+});

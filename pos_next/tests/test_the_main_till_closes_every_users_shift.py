@@ -9,9 +9,12 @@ and closes their own shift only.
 """
 
 import json
+import sys
+import types
 from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.tests.utils import FrappeTestCase
 
 from pos_next.api import open_shifts, shifts
@@ -173,3 +176,197 @@ class TestTheMainTillClosesEveryUsersShift(FrappeTestCase):
 		again = self._close_all(counted={})
 
 		self.assertEqual(again, {"closed": [], "failed": []})
+
+
+class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
+	"""One recap for the whole till (14.12.2026): the X recap while the sessions are open, the recap of the closings after them, person by
+	person with the totals of the till, on the till's receipt printer or an A4 sheet. A till manager's sheet: it shows everyone's money."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		no_commit = patch.object(frappe.local.db, "commit")
+		no_commit.start()
+		self.addCleanup(no_commit.stop)
+		_user(TILL, [CASHIER_ROLE], "System User")
+		_user(OTHER_TILL, [CASHIER_ROLE], "System User")
+		_user(DESK, [CASHIER_ROLE], "System User")
+		_user(MANAGER, [MANAGER_ROLE], "System User")
+		self.till = _till()
+		self.shift = _open(TILL, self.till)
+		self.other_shift = _open(OTHER_TILL, self.till)
+		self.cash = self.till.mode
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _close_all(self, first=25, second=20):
+		counted = {self.shift: {self.cash: first}, self.other_shift: {self.cash: second}}
+		return _as(MANAGER, open_shifts.close_open_shifts, PROFILE, json.dumps(counted))
+
+	def _closings(self, result):
+		return [row["closing_shift"] for row in result["closed"]]
+
+	def _names(self):
+		return {frappe.db.get_value("User", user, "full_name") or user for user in (TILL, OTHER_TILL)}
+
+	def _words(self, report):
+		return [
+			row.get("label") or row.get("text") for section in report["sections"] for row in section["rows"]
+		] + [section["title"] for section in report["sections"]]
+
+	# ------------------------------------------------------------------------------------------------ the X recap
+	def test_the_x_recap_says_every_open_session_and_closes_nothing(self):
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE)
+		words = self._words(report)
+
+		self.assertEqual(report["title"], _("X RECAP OF ALL SESSIONS (NOT CLOSED)"))
+		for name in self._names():
+			with self.subTest(name=name):
+				self.assertIn(name, words)
+		self.assertIn(_("Expected"), words)
+		for said in ("Counted", "Difference", "Total Counted", "Short / Over"):
+			with self.subTest(said=said):
+				self.assertNotIn(_(said), words)
+		self.assertIn(_("The sessions are still open: nothing was closed."), report["footer"])
+		self.assertEqual(self._status(self.shift), "Open")
+		self.assertEqual(self._status(self.other_shift), "Open")
+
+	def test_the_x_recap_adds_up_the_whole_till(self):
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE)
+
+		final = next(s for s in report["sections"] if s["title"] == _("Final Summary"))
+		self.assertEqual(final["rows"][0], {"label": _("Total Expected"), "value": "40.00", "bold": True})
+		payments = next(s for s in report["sections"] if s["title"] == _("Payments"))
+		self.assertIn({"label": _("Expected"), "value": "40.00"}, payments["rows"])
+
+	# ------------------------------------------------------------------------------------------------ the recap of the closings
+	def test_the_recap_of_the_closings_says_the_count_and_the_difference_of_each_person(self):
+		closings = self._closings(self._close_all(first=25, second=20))
+
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
+		words = self._words(report)
+
+		self.assertEqual(report["title"], _("RECAP OF ALL SESSIONS"))
+		for said in ("Counted", "Difference", "Total Counted", "Short / Over"):
+			with self.subTest(said=said):
+				self.assertIn(_(said), words)
+		final = next(s for s in report["sections"] if s["title"] == _("Final Summary"))
+		self.assertEqual(
+			final["rows"],
+			[
+				{"label": _("Total Expected"), "value": "40.00"},
+				{"label": _("Total Counted"), "value": "45.00"},
+				{"label": _("Short / Over"), "value": "5.00", "bold": True},
+			],
+		)
+		self.assertNotIn(_("The sessions are still open: nothing was closed."), report["footer"])
+
+	def test_each_person_has_their_own_block(self):
+		closings = self._closings(self._close_all(first=25, second=20))
+
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
+
+		titles = [section["title"] for section in report["sections"]]
+		for name in self._names():
+			with self.subTest(name=name):
+				self.assertIn(name, titles)
+
+	def test_the_closings_of_another_till_are_not_in_this_recap(self):
+		closings = self._closings(self._close_all())
+		frappe.db.set_value("POS Closing Shift", closings[0], "pos_profile", "Another till")
+
+		with self.assertRaises(frappe.PermissionError):
+			_as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
+
+	# ------------------------------------------------------------------------------------------------ the sheet and the roll
+	def test_the_a4_sheet_says_the_same_names(self):
+		closings = self._closings(self._close_all())
+
+		html = _as(MANAGER, open_shifts.get_recap_html, PROFILE, json.dumps(closings))["html"]
+
+		self.assertIn(_("RECAP OF ALL SESSIONS"), html)
+		self.assertIn("size: A4", html)
+		for name in self._names():
+			with self.subTest(name=name):
+				self.assertIn(name, html)
+
+	def test_the_roll_gets_the_recap_for_the_till_it_was_worked_at(self):
+		closings = self._closings(self._close_all())
+		queued = []
+		module = types.ModuleType("cloudprnt.report_ticket")
+		module.print_report = lambda *args, **kwargs: queued.append((args, kwargs)) or {"success": True}
+		with patch.dict(
+			sys.modules, {"cloudprnt": types.ModuleType("cloudprnt"), "cloudprnt.report_ticket": module}
+		):
+			_as(MANAGER, open_shifts.print_recap_on_till_printer, PROFILE, json.dumps(closings))
+			_as(MANAGER, open_shifts.print_recap_on_till_printer, PROFILE)
+
+		(closed_args, _closed_kwargs), (x_args, _x_kwargs) = queued
+		self.assertEqual(closed_args[0]["title"], _("RECAP OF ALL SESSIONS"))
+		self.assertEqual(closed_args[1], PROFILE)
+		self.assertEqual(x_args[0]["title"], _("X RECAP OF ALL SESSIONS (NOT CLOSED)"))
+		self.assertEqual(x_args[1], PROFILE)
+
+	def test_a_cashier_does_not_get_the_sheet_of_everyone_s_money(self):
+		for user in (TILL, DESK):
+			with self.subTest(user=user):
+				with self.assertRaises(frappe.PermissionError):
+					_as(user, open_shifts.get_recap_report, PROFILE)
+				with self.assertRaises(frappe.PermissionError):
+					_as(user, open_shifts.get_recap_html, PROFILE)
+				with self.assertRaises(frappe.PermissionError):
+					_as(user, open_shifts.print_recap_on_till_printer, PROFILE)
+
+	def _status(self, shift):
+		return frappe.db.get_value("POS Opening Shift", shift, "status")
+
+	# ------------------------------------------------------------------------------------------------ the recap as a table
+	def test_the_x_recap_is_a_table_with_a_row_per_person_and_a_total(self):
+		table = _as(MANAGER, open_shifts.get_recap_report, PROFILE)["table"]
+
+		labels = [column["label"] for column in table["columns"]]
+		self.assertEqual(labels[:4], [_("Person"), _("Tickets"), _("Sales"), _("Average ticket")])
+		self.assertEqual(labels[-3:], [_("Tips"), _("Expected drawer"), _("Status")])
+		self.assertNotIn(_("Difference"), labels)
+		self.assertEqual({row[0] for row in table["rows"]}, self._names())
+		for row in table["rows"]:
+			self.assertEqual(len(row), len(labels))
+			self.assertEqual(row[-1], _("Session open"))
+		# Each drawer holds the 20 it opened with; nothing was sold, so nothing came in by the mode
+		drawer = labels.index(_("Expected drawer"))
+		self.assertEqual([row[drawer] for row in table["rows"]], ["20.00", "20.00"])
+		self.assertEqual(table["total"][0], _("Total"))
+		self.assertEqual(table["total"][drawer], "40.00")
+		cash = labels.index(self.cash)
+		self.assertEqual(table["total"][cash], "0.00")
+
+	def test_the_recap_of_the_closings_says_each_persons_difference(self):
+		closings = self._closings(self._close_all(first=25, second=20))
+
+		table = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))["table"]
+
+		labels = [column["label"] for column in table["columns"]]
+		difference = labels.index(_("Difference"))
+		by_name = {row[0]: row for row in table["rows"]}
+		self.assertEqual(
+			sorted(row[difference] for row in by_name.values()),
+			["0.00", "5.00"],
+		)
+		self.assertEqual(table["total"][difference], "5.00")
+		self.assertTrue(all(row[-1] == _("Session closed") for row in table["rows"]))
+
+	def test_the_a4_sheet_draws_the_table_before_the_detail(self):
+		html = _as(MANAGER, open_shifts.get_recap_html, PROFILE)["html"]
+
+		self.assertIn('<table class="recap-table">', html)
+		self.assertLess(html.index('<table class="recap-table">'), html.index(_("Detail by person")))
+		self.assertIn(_("Expected drawer"), html)
+
+	def test_the_screen_gets_the_same_table_as_the_sheet(self):
+		on_screen = _as(MANAGER, open_shifts.get_open_shifts_recap, PROFILE)["table"]
+		on_the_sheet = _as(MANAGER, open_shifts.get_recap_report, PROFILE)["table"]
+
+		self.assertEqual(on_screen["columns"], on_the_sheet["columns"])
+		self.assertEqual(sorted(on_screen["rows"]), sorted(on_the_sheet["rows"]))
+		self.assertEqual(on_screen["total"], on_the_sheet["total"])

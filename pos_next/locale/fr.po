@@ -27785,16 +27785,6 @@ msgid "this device"
 msgstr "cet appareil"
 
 #: POS/src/components/AllShiftsClosingDialog.vue
-#, python-brace-format
-msgid "{0} printed bills not paid yet: the closing submits them"
-msgstr "{0} additions imprimées pas encore payées : la clôture les valide"
-
-#: POS/src/components/AllShiftsClosingDialog.vue
-#, python-brace-format
-msgid "{0} unfinished orders stay open"
-msgstr "{0} commandes non terminées restent ouvertes"
-
-#: POS/src/components/AllShiftsClosingDialog.vue
 msgid "No session is open on this till."
 msgstr "Aucune session n'est ouverte sur cette caisse."
 
@@ -27922,3 +27912,110 @@ msgstr "Les jours et les heures où le menu est servi, et le nombre minimum de c
 #, python-brace-format
 msgid "{0} is not an hour of the day: write it like 19:00."
 msgstr "{0} n'est pas une heure valable : écrivez-la au format 19:00."
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "Printed bills not paid yet, submitted by the closing: {0}"
+msgstr "Additions imprimées pas encore payées, validées par la clôture : {0}"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "Unfinished orders left open: {0}"
+msgstr "Commandes non terminées laissées ouvertes : {0}"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "{0} open sessions"
+msgstr "{0} sessions ouvertes"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "X recap"
+msgstr "Récapitulatif X"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Prints every open session so far, without closing any"
+msgstr "Imprime toutes les sessions ouvertes jusqu'ici, sans en clôturer aucune"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Print the recap"
+msgstr "Imprimer le récapitulatif"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Recap printed"
+msgstr "Récapitulatif imprimé"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Print the X recap of all sessions"
+msgstr "Imprimer le récapitulatif X de toutes les sessions"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Print the recap of all sessions"
+msgstr "Imprimer le récapitulatif de toutes les sessions"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The X recap shows every open session so far, person by person. The sessions stay open: nothing is closed and nothing is counted."
+msgstr "Le récapitulatif X présente chaque session ouverte jusqu'ici, personne par personne. Les sessions restent ouvertes : rien n'est clôturé ni compté."
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The recap shows every session closed together, person by person, with the totals of the till."
+msgstr "Le récapitulatif présente toutes les sessions clôturées ensemble, personne par personne, avec les totaux de la caisse."
+
+#: pos_next/api/open_shifts.py
+msgid "X RECAP OF ALL SESSIONS (NOT CLOSED)"
+msgstr "RÉCAPITULATIF X DE TOUTES LES SESSIONS (NON CLÔTURÉES)"
+
+#: pos_next/api/open_shifts.py
+msgid "RECAP OF ALL SESSIONS"
+msgstr "RÉCAPITULATIF DE TOUTES LES SESSIONS"
+
+#: pos_next/api/open_shifts.py
+msgid "The sessions are still open: nothing was closed."
+msgstr "Les sessions restent ouvertes : rien n'a été clôturé."
+
+#: pos_next/api/open_shifts.py
+msgid "Sessions"
+msgstr "Sessions"
+
+#: pos_next/api/open_shifts.py
+msgid "Opened"
+msgstr "Ouverte le"
+
+#: pos_next/api/open_shifts.py
+msgid "Profile"
+msgstr "Profil"
+
+#: pos_next/api/open_shifts.py
+msgid "Counted"
+msgstr "Compté"
+
+#: pos_next/api/open_shifts.py
+msgid "Person"
+msgstr "Personne"
+
+#: pos_next/api/open_shifts.py
+msgid "Tickets"
+msgstr "Tickets"
+
+#: pos_next/api/open_shifts.py
+msgid "Average ticket"
+msgstr "Ticket moyen"
+
+#: pos_next/api/open_shifts.py
+msgid "Expected drawer"
+msgstr "Tiroir attendu"
+
+#: pos_next/api/open_shifts.py
+msgid "Session open"
+msgstr "Ouverte"
+
+#: pos_next/api/open_shifts.py
+msgid "Session closed"
+msgstr "Clôturée"
+
+#: pos_next/api/open_shifts.py
+msgid "Detail by person"
+msgstr "Détail par personne"
+
+#: pos_next/api/open_shifts.py
+msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Expected drawer is the cash the drawer should hold, the opening float included."
+msgstr "Les ventes et le ticket moyen ne comprennent pas les pourboires. Les colonnes des modes de paiement montrent ce qui est entré par chaque mode, pourboires compris. Le tiroir attendu est le liquide que le tiroir doit contenir, fonds de caisse d'ouverture compris."

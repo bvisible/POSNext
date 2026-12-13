@@ -18,7 +18,19 @@ const callMock = vi.hoisted(() => vi.fn());
 const showError = vi.hoisted(() => vi.fn());
 
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
-vi.mock("../../composables/useToast", () => ({ useToast: () => ({ showError }) }));
+vi.mock("../../composables/useToast", () => ({
+	useToast: () => ({ showError, showSuccess: vi.fn() }),
+}));
+// The print dialog has its own spec: here it only shows what it was asked to print.
+vi.mock("../EodPrintDialog.vue", () => ({
+	default: defineComponent({
+		props: ["modelValue", "recap"],
+		setup: (props) => () =>
+			props.modelValue
+				? h("div", { "data-recap": JSON.stringify(props.recap) }, "recap sheet")
+				: null,
+	}),
+}));
 vi.mock("../../composables/useFormatters", () => ({
 	useFormatters: () => ({ formatCurrency: (value) => `CHF ${Number(value).toFixed(2)}` }),
 }));
@@ -215,5 +227,86 @@ describe("the main till's closing of every session", () => {
 
 		const empty = await open(recap());
 		expect(empty.text()).toContain("No session is open on this till.");
+	});
+
+	it("prints the X recap of the open sessions before anything is closed", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+
+		await button(wrapper, "X recap").trigger("click");
+
+		const sheet = wrapper.find("[data-recap]");
+		expect(JSON.parse(sheet.attributes("data-recap"))).toEqual({
+			posProfile: "Till",
+			closingShifts: [],
+		});
+		// Nothing was closed by asking for it
+		expect(callMock).not.toHaveBeenCalledWith(
+			"pos_next.api.open_shifts.close_open_shifts",
+			expect.anything()
+		);
+	});
+
+	it("prints the recap of the closings made together, once they are made", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		await typeAll(wrapper, ["160", "60", "160", "60"]);
+		callMock.mockResolvedValue({
+			message: {
+				closed: [
+					{
+						opening_shift: "OS-1",
+						closing_shift: "CLO-1",
+						full_name: "Ana",
+						grand_total: 120,
+						difference: 0,
+					},
+					{
+						opening_shift: "OS-2",
+						closing_shift: "CLO-2",
+						full_name: "Bob",
+						grand_total: 120,
+						difference: 0,
+					},
+				],
+				failed: [],
+			},
+		});
+		await button(wrapper, "Close 2 sessions").trigger("click");
+		await flushPromises();
+
+		expect(button(wrapper, "X recap")).toBeUndefined();
+		await button(wrapper, "Print the recap").trigger("click");
+
+		const sheet = wrapper.find("[data-recap]");
+		expect(JSON.parse(sheet.attributes("data-recap"))).toEqual({
+			posProfile: "Till",
+			closingShifts: ["CLO-1", "CLO-2"],
+		});
+	});
+
+	it("shows the day so far as one table, a row per person and the total of the till", async () => {
+		const withTable = recap(shift("OS-1", "Ana"), shift("OS-2", "Bob"));
+		withTable.table = {
+			columns: [
+				{ label: "Person" },
+				{ label: "Sales", numeric: true },
+				{ label: "Expected drawer", numeric: true },
+			],
+			rows: [
+				["Ana", "53.00", "80.00"],
+				["Bob", "30.00", "44.00"],
+			],
+			total: ["Total", "83.00", "124.00"],
+		};
+		const wrapper = await open(withTable);
+
+		const rows = wrapper
+			.findAll("table tr")
+			.map((tr) => tr.findAll("th,td").map((cell) => cell.text()));
+		expect(rows).toEqual([
+			["Person", "Sales", "Expected drawer"],
+			["Ana", "53.00", "80.00"],
+			["Bob", "30.00", "44.00"],
+			["Total", "83.00", "124.00"],
+		]);
 	});
 });
