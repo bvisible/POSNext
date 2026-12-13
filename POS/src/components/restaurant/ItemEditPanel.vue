@@ -284,11 +284,12 @@
 						<img
 							v-if="badge.icon"
 							:src="getBadgeIconUrl(badge.icon)"
-							:alt="badge.badge_name"
+							:alt="badgeLabel(badge)"
 							class="w-3 h-3 flex-shrink-0"
 							:style="editData.badges.has(badge.name) ? { filter: 'brightness(0) invert(1)' } : {}"
 						/>
-						<span class="truncate">{{ badge.badge_name }}</span>
+						<!-- //// Neoffice — the badge in the language of the till (utils/badgeLabel.js): the seeded names are English data -->
+						<span class="truncate">{{ badgeLabel(badge) }}</span>
 					</button>
 				</div>
 			</div>
@@ -317,6 +318,7 @@ import { ref, computed, watch, onMounted } from "vue"
 import { call } from "@/utils/apiWrapper"
 import { useToast } from "@/composables/useToast"
 import { useBadges } from "@/composables/useBadges"
+import { badgeLabel } from "@/utils/badgeLabel"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { ITEM_COLOR_PALETTE } from "@/utils/itemColors"

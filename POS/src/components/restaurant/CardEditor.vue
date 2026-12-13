@@ -274,7 +274,7 @@
 														:key="badge.badge_name"
 														class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
 														:style="{ backgroundColor: badge.color || '#9ca3af' }"
-														:title="badge.badge_name"
+														:title="badgeLabel(badge)"
 													>
 														<img
 															v-if="badge.icon"
@@ -440,6 +440,7 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import CreateItemDialog from "@/components/restaurant/CreateItemDialog.vue"
 import ItemEditPanel from "@/components/restaurant/ItemEditPanel.vue"
 import MenuDesignerDialog from "@/components/restaurant/MenuDesignerDialog.vue"
+import { badgeLabel } from "@/utils/badgeLabel"
 import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
 import { tintOf } from "@/utils/ticketFamilies"
