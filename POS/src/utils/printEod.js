@@ -1,6 +1,7 @@
 //// Neoffice — now also imports browserPrintDoc, used below for the browser-print-dialog
 //// choice (5024c1cd, maintenance#1235).
-import { browserPrintDoc, silentPrintDoc } from "./printInvoice";
+import { call } from "@/utils/apiWrapper";
+import { silentPrintDoc } from "./printInvoice";
 
 const EOD_PRINT_FORMAT = "POS Next EOD Report";
 
@@ -9,6 +10,11 @@ const EOD_PRINT_FORMAT = "POS Next EOD Report";
 //// prints later from the shift history (neoffice-maintenance#1235).
 /** Value of the printer menu meaning "browser print dialog" (not a QZ Tray printer name). */
 export const EOD_BROWSER_PRINTER = "__browser__";
+
+//// Neoffice — the report on the till's own receipt printer, the Star CloudPRNT one (the server queues it, the printer
+//// fetches it): no QZ Tray and no browser needed, so it works from a tablet.
+/** Value of the printer menu meaning "the till's own receipt printer" (not a QZ Tray printer name). */
+export const EOD_TILL_PRINTER = "__till__";
 
 const EOD_PRINTER_STORAGE_KEY = "pos_eod_printer";
 
@@ -31,13 +37,86 @@ export function saveEodPrinter(value) {
 /**
  * Print a POS Closing Shift end-of-day report.
  * @param {string} closingShiftName
- * @param {string} [printer] - a QZ Tray printer name, or EOD_BROWSER_PRINTER for the
- *   browser dialog. Empty falls back to the QZ Tray printer saved in the POS settings.
+ * @param {string} [printer] - a QZ Tray printer name, EOD_BROWSER_PRINTER for the browser dialog
+ *   (A4 sheet) or EOD_TILL_PRINTER for the till's receipt printer. Empty falls back to the QZ Tray
+ *   printer saved in the POS settings.
  */
 export async function printEODReport(closingShiftName, printer = "") {
+	if (printer === EOD_TILL_PRINTER) {
+		await call("pos_next.api.eod_report.print_on_till_printer", {
+			closing_shift: closingShiftName,
+		});
+		return;
+	}
 	if (printer === EOD_BROWSER_PRINTER) {
-		await browserPrintDoc("POS Closing Shift", closingShiftName, EOD_PRINT_FORMAT);
+		await printOnPaper(closingShiftName);
 		return;
 	}
 	await silentPrintDoc("POS Closing Shift", closingShiftName, EOD_PRINT_FORMAT, printer);
+}
+
+//// Neoffice — the report through the browser's own print dialog, on a normal printer: the print format lays it out for an
+//// A4 sheet when the request says `paper=a4`, where the shared browserPrintDoc (printInvoice.js) sends no such parameter and
+//// prints the roll's 80 mm column. It lives here and not in printInvoice.js so that this upstream file stays as it is.
+//// On an Android tablet the print goes through a tab of its own: Chrome for Android prints the whole till page for
+//// `iframe.contentWindow.print()` rather than the iframe, and the tab is what hands the sheet to Mopria or the system's
+//// print service. The tab is opened before the report is fetched, while the tap still counts for the popup blocker.
+//// Not checked on a tablet yet.
+async function printOnPaper(closingShiftName) {
+	const tab = isAndroidBrowser() ? window.open("", "_blank") : null;
+	let html;
+	try {
+		html = await fetchReportHTML(closingShiftName);
+	} catch (err) {
+		tab?.close();
+		throw err;
+	}
+	if (tab) {
+		tab.document.open();
+		tab.document.write(html);
+		tab.document.close();
+		tab.focus();
+		// The sheet needs a moment to lay out before the system's print dialog takes it.
+		setTimeout(() => tab.print(), 300);
+		return;
+	}
+	await new Promise((resolve, reject) => {
+		const frame = document.createElement("iframe");
+		frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+		frame.onload = () => {
+			try {
+				frame.contentWindow.focus();
+				frame.contentWindow.print();
+				resolve();
+			} catch (err) {
+				reject(err);
+			} finally {
+				setTimeout(() => frame.remove(), 60_000);
+			}
+		};
+		frame.srcdoc = html;
+		document.body.appendChild(frame);
+	});
+}
+
+async function fetchReportHTML(closingShiftName) {
+	const result = await call("frappe.www.printview.get_html_and_style", {
+		doc: "POS Closing Shift",
+		name: closingShiftName,
+		print_format: EOD_PRINT_FORMAT,
+		no_letterhead: 1,
+		paper: "a4",
+	});
+	const html = result?.html || result?.message?.html;
+	const style = result?.style || result?.message?.style || "";
+	if (!html) throw new Error("Failed to get print HTML from server");
+	return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><style>${style}</style></head>
+<body>${html}</body>
+</html>`;
+}
+
+function isAndroidBrowser() {
+	return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "");
 }
