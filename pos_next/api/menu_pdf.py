@@ -14,12 +14,13 @@ from frappe import _
 from frappe.utils import cint, cstr
 from markupsafe import escape
 
-from pos_next.restaurant import permissions, scope
+from pos_next.restaurant import menu_qr, permissions, scope
 
 # What a card's design may hold and override: the fields of a Menu Design Template the templates print, and the option
 # groups to print. Anything else a card or a caller sends is ignored (NeoResto lot 1, task 3; maintenance#2002).
 DESIGN_SELECTS = ("style_theme", "paper_format", "price_alignment")
-DESIGN_CHECKS = ("show_descriptions", "show_allergens", "show_options", "show_images")
+# `show_menu_qr`: the QR code of the restaurant's public menu, at the foot of the card (printed only where the menu is public)
+DESIGN_CHECKS = ("show_descriptions", "show_allergens", "show_options", "show_images", "show_menu_qr")
 # A number: its lowest, its highest, and what it is when not given
 DESIGN_NUMBERS = {
 	"columns": (1, 3, 1),
@@ -252,6 +253,9 @@ def get_menu_preview_data(card_name: str | None, template_name: str | None = Non
 		"company_name": company_name,
 		"chili_uri": chili_uri,
 		"option_groups": sorted(option_groups),
+		# The code of the restaurant's public menu, None where the menu is not public: the card prints it when the design
+		# asks for it, and the designer says why the option does nothing where it is None
+		"menu_qr": menu_qr.printable(restaurant),
 	}
 
 
@@ -285,6 +289,7 @@ def _combined(card_names, template_name):
 		"company_logo": first_data.get("company_logo", ""),
 		"company_name": first_data.get("company_name", ""),
 		"chili_uri": first_data.get("chili_uri", ""),
+		"menu_qr": first_data.get("menu_qr"),
 	}
 
 
@@ -394,6 +399,50 @@ def generate_multi_card_pdf(card_names, template_name=None, overrides=None, pape
 	frappe.local.response.filename = f"menu_{card_display_name}.pdf"
 	frappe.local.response.filecontent = pdf_bytes
 	frappe.local.response.type = "download"
+
+
+@frappe.whitelist()
+def get_menu_qr_blocker(card_name):
+	"""The sentence that says what to set before the card's QR can be printed, or None when it can: the card form asks it
+	first, so that a person is told in a window and not left on a page of raw error."""
+	_require_cards(card_name)
+	return menu_qr.why_it_cannot_be_printed(
+		card_name, scope.restaurant_of_record("Restaurant Card", card_name)
+	)
+
+
+@frappe.whitelist()
+def generate_menu_qr_pdf(card_name):
+	"""The sheet to stand on the tables: the QR code of the restaurant's public menu, as an A4 PDF.
+
+	It is printed from the card that is the restaurant's guest menu (the button of the card's form); from any other it
+	says what to set first, since the code opens the guest menu and not the card in front of the person.
+	"""
+	_require_cards(card_name)
+	restaurant = scope.restaurant_of_record("Restaurant Card", card_name)
+	reason = menu_qr.why_it_cannot_be_printed(card_name, restaurant)
+	if reason:
+		frappe.throw(reason, title=_("The menu QR cannot be printed yet"))
+
+	from pos_next.api import public_menu
+
+	name, logo, company = frappe.db.get_value(
+		"Restaurant", restaurant, ["restaurant_name", "logo", "company"]
+	)
+	company_logo = frappe.db.get_value("Company", company, "company_logo") if company else ""
+	# A logo the PDF engine fetches from the site, so a path of the site is made an address; only a public file goes in
+	logo = public_menu._public_file(logo) or public_menu._public_file(company_logo)
+	if logo.startswith("/"):
+		logo = f"{frappe.utils.get_url()}{logo}"
+
+	url = menu_qr.menu_url(restaurant)
+	html = menu_qr.sheet_html(name or restaurant, logo, url, menu_qr.qr_image(url))
+	pdf_bytes = _html_to_pdf(html, {"paper_format": "A4 Portrait"})
+
+	frappe.local.response.filename = f"menu_qr_{restaurant.replace(' ', '_')}.pdf"
+	frappe.local.response.filecontent = pdf_bytes
+	# Opened in the browser's own viewer, from which any printer (a tablet's included) is chosen
+	frappe.local.response.type = "pdf"
 
 
 def _html_to_pdf(html_content, template):

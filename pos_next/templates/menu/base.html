@@ -139,10 +139,21 @@
 	</header>
 {%- endmacro -%}
 
-{%- macro render_footer(design) -%}
-	{%- if design.footer_text -%}
+{#- //// Neoffice — the foot of the card also carries the QR code of the restaurant's public menu when the design asks for
+    it (`show_menu_qr`) and the menu is public (`menu_qr` is None otherwise): the guest reads the card on paper and scans
+    to see it on the phone. The image is a `data:` address; the engine fetches nothing for it. -#}
+{%- macro render_footer(design, menu_qr) -%}
+	{%- if design.footer_text or (design.show_menu_qr and menu_qr) -%}
 		<footer class="menu-footer">
-			<p class="footer-text">{{ design.footer_text }}</p>
+			{%- if design.footer_text -%}
+				<p class="footer-text">{{ design.footer_text }}</p>
+			{%- endif -%}
+			{%- if design.show_menu_qr and menu_qr -%}
+				<div class="menu-qr">
+					<img class="menu-qr-code" src="{{ menu_qr.image }}" alt="">
+					<p class="menu-qr-caption">{{ _("Scan to see the menu") }}</p>
+				</div>
+			{%- endif -%}
 		</footer>
 	{%- endif -%}
 {%- endmacro -%}
@@ -476,6 +487,22 @@
 			color: {{ design.color_secondary | default('#666666') }};
 		}
 
+		/* The QR code of the public menu, kept whole on one page */
+		.menu-qr {
+			margin-top: 5mm;
+			page-break-inside: avoid;
+		}
+
+		.menu-qr-code {
+			width: 30mm;
+			height: 30mm;
+		}
+
+		.menu-qr-caption {
+			margin: 1mm 0 0;
+			font-size: 8pt;
+		}
+
 		{% block styles %}{% endblock %}
 
 		/* Custom CSS override */
@@ -498,7 +525,7 @@
 	</div>
 
 	{% block footer %}
-		{{ render_footer(design) }}
+		{{ render_footer(design, menu_qr) }}
 	{% endblock %}
 </body>
 </html>

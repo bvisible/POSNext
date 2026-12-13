@@ -23,6 +23,7 @@
 		"column_break_display2",
 		"show_options",
 		"show_images",
+		"show_menu_qr",
 		"section_break_colors",
 		"color_primary",
 		"color_secondary",
@@ -144,6 +145,13 @@
 			"label": "Show Item Images"
 		},
 		{
+			"default": "0",
+			"description": "A QR code at the foot of the card that opens the restaurant's public menu on the guest's phone. Printed only where the restaurant's public menu is on.",
+			"fieldname": "show_menu_qr",
+			"fieldtype": "Check",
+			"label": "Show the menu QR"
+		},
+		{
 			"fieldname": "section_break_colors",
 			"fieldtype": "Section Break",
 			"label": "Colors"
@@ -196,7 +204,7 @@
 		}
 	],
 	"links": [],
-	"modified": "2026-10-29 23:00:00.000000",
+	"modified": "2026-12-13 17:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Pos Next",
 	"name": "Menu Design Template",

@@ -27176,3 +27176,30 @@ msgstr "Imprimante normale, feuille A4 (fenêtre d'impression)"
 #: pos_next/api/eod_report.py
 msgid "The till has no receipt printer to print the report on"
 msgstr "Cette caisse n'a pas d'imprimante de tickets sur laquelle imprimer le rapport"
+
+msgid "The public menu of {0} is off. Tick « Public menu (QR) » in the restaurant's settings, then print the QR again."
+msgstr "La carte publique de {0} est désactivée. Cochez « Carte publique (QR) » dans les réglages du restaurant, puis imprimez à nouveau le QR."
+
+msgid "{0} has no guest menu yet. Choose this card as « Guest Menu » in the restaurant's settings, then print the QR again."
+msgstr "{0} n'a pas encore de menu invité. Choisissez cette carte comme « Menu invité » dans les réglages du restaurant, puis imprimez à nouveau le QR."
+
+msgid "This card is not the guest menu of {0}: the QR opens {1}. Choose this card as « Guest Menu » in the restaurant's settings, then print the QR again."
+msgstr "Cette carte n'est pas le menu invité de {0} : le QR ouvre {1}. Choisissez cette carte comme « Menu invité » dans les réglages du restaurant, puis imprimez à nouveau le QR."
+
+msgid "This card is not published: it must be active and within its dates for guests to see it."
+msgstr "Cette carte n'est pas publiée : elle doit être active et dans ses dates pour que les invités la voient."
+
+msgid "The menu QR cannot be printed yet"
+msgstr "Le QR de la carte ne peut pas encore être imprimé"
+
+msgid "Show the menu QR"
+msgstr "Afficher le QR de la carte"
+
+msgid "A QR code at the foot of the card that opens the restaurant's public menu on the guest's phone. Printed only where the restaurant's public menu is on."
+msgstr "Un QR code en bas de la carte qui ouvre la carte publique du restaurant sur le téléphone de l'invité. Imprimé seulement si la carte publique est activée."
+
+msgid "Menu QR code"
+msgstr "QR code de la carte"
+
+msgid "The public menu is off, so no QR code is printed. Tick « Public menu (QR) » in the restaurant's settings."
+msgstr "La carte publique est désactivée, donc aucun QR code n'est imprimé. Cochez « Carte publique (QR) » dans les réglages du restaurant."
