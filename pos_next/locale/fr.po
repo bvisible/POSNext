@@ -27631,3 +27631,121 @@ msgstr "Imprime la session jusqu'ici, sans la clôturer"
 #: POS/src/components/ShiftClosingDialog.vue
 msgid "X ticket printed"
 msgstr "Ticket X imprimé"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:570
+#: pos_next/public/pos/assets/POSSale-B07Ww8zi.js:2
+msgid "A choice in each course, the dishes of the day."
+msgstr "Un choix dans chaque catégorie, les plats du jour."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:562
+#: pos_next/public/pos/assets/POSSale-B07Ww8zi.js:2
+msgid "A guest cannot take more dishes than a course holds."
+msgstr "Un convive ne peut pas prendre plus de plats que la catégorie n'en contient."
+
+#: pos_next/restaurant/menu_edit.py:280
+#, python-brace-format
+msgid "A guest cannot take more dishes than {0} offers (at most {1})."
+msgstr "Un convive ne peut pas prendre plus de plats que {0} n'en propose (au maximum {1})."
+
+#. Description of the 'Menu of the card' (Check) field in DocType 'Restaurant
+#. Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:54
+msgid "A menu of the card is sold at one price per guest, with services served to everyone or chosen by each guest, and has its own page at the till. Off: a menu of the day (a choice in each course, the dishes of the day)."
+msgstr "Un menu de la carte se vend à un prix par convive, avec des catégories servies à tous ou choisies par chaque convive, et possède sa propre page à la caisse. Désactivé : Menu du jour (un choix dans chaque catégorie, les plats du jour)."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:338
+msgid "Add a second dish to let each guest choose."
+msgstr "Ajoutez un second plat pour que chaque convive puisse choisir."
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:157
+#, python-brace-format
+msgid "Add {0} menus"
+msgstr "Ajouter {0} menus"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:109
+#, python-brace-format
+msgid "choose {0}"
+msgstr "choisir {0}"
+
+#. Label of a Int field in DocType 'Restaurant Menu Course'
+#: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json:54
+msgid "Dishes to choose"
+msgstr "Plats à choisir"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:343
+msgid "Each guest takes"
+msgstr "Chaque convive prend"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:348
+msgid "Fewer dishes"
+msgstr "Moins de plats"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:38
+msgid "Fewer guests"
+msgstr "Moins de convives"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:88
+#, python-brace-format
+msgid "Guest {0}"
+msgstr "Convive {0}"
+
+#. Description of the 'Dishes to choose' (Int) field in DocType 'Restaurant
+#. Menu Course'
+#: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json:51
+msgid "How many dishes each guest takes in this course. A course with one dish is served to everyone."
+msgstr "Nombre de plats que chaque convive prend dans cette catégorie. Une catégorie avec un seul plat est servie à tous."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:177
+#: POS/src/components/restaurant/MenuEditorDialog.vue:180
+msgid "Kind of menu"
+msgstr "Type de menu"
+
+#. Label of a Check field in DocType 'Restaurant Menu'
+#: POS/src/components/restaurant/MenuEditorDialog.vue:574
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:57
+#: pos_next/public/pos/assets/POSSale-B07Ww8zi.js:2
+msgid "Menu of the card"
+msgstr "Menu de la carte"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:363
+msgid "More dishes"
+msgstr "Plus de plats"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:51
+msgid "More guests"
+msgstr "Plus de convives"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:369
+#, python-brace-format
+msgid "of {0} dishes"
+msgstr "sur {0} plats"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:576
+#: pos_next/public/pos/assets/POSSale-B07Ww8zi.js:2
+msgid "One price per guest: a course is served to everyone or each guest chooses."
+msgstr "Un prix par convive : une catégorie est servie à tous ou chaque convive choisit."
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:26
+#: POS/src/pages/POSSale.vue:949
+#: pos_next/public/pos/assets/POSSale-B07Ww8zi.js:74
+msgid "per guest"
+msgstr "par convive"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:71
+msgid "Same choice for everyone"
+msgstr "Même choix pour tous"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:340
+#: POS/src/components/sale/MenuSelectionDialog.vue:106
+msgid "Served to everyone"
+msgstr "Servi à tous"
+
+#: pos_next/restaurant/menu_edit.py:276
+#, python-brace-format
+msgid "The dishes to choose in {0} is a whole number, one or more."
+msgstr "Le nombre de plats à choisir dans {0} doit être un nombre entier, égal ou supérieur à 1."
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:58
+#, python-brace-format
+msgid "{0} seated at the table"
+msgstr "{0} à table"
