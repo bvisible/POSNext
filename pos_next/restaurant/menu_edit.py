@@ -40,11 +40,46 @@ DESCRIPTION_LENGTH = 500
 FOUND_AT_MOST = 15
 WEEK = (1, 2, 3, 4, 5, 6, 7)
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_HOUR = re.compile(r"^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$")
+MOST_GUESTS = 99
+# What a menu says about when it is served, and the columns that hold it (a site not migrated yet has none).
+# The two hours are text (« 19:00 »), not a Time field: Frappe fills every Time field of a new document with the hour of its creation,
+# so a menu with no hours would be served only for the minute it was made in.
+SERVED_COLUMNS = ("served_days", "served_from", "served_to", "min_guests")
 
 
 def _menu_fields(*fields) -> list[str]:
-	"""The fields of a menu to read; the kind is left out on a site that has not migrated yet (it has no column and every menu is of the day)."""
-	return [*fields, *(["is_card_menu"] if frappe.db.has_column(DOCTYPE, "is_card_menu") else [])]
+	"""The fields of a menu to read; the kind and the days, hours and guests are left out on a site that has not migrated yet (it has
+	no column: every menu is of the day, served every day at every hour to any number of guests)."""
+	extra = ["is_card_menu", *SERVED_COLUMNS]
+	return [*fields, *(field for field in extra if frappe.db.has_column(DOCTYPE, field))]
+
+
+def hour_text(value) -> str:
+	"""« 19:00 » for an hour the table keeps (a time, a length since midnight, or text), « » for none."""
+	if value in (None, ""):
+		return ""
+	if isinstance(value, datetime.timedelta):
+		minutes = int(value.total_seconds() // 60) % (24 * 60)
+	elif isinstance(value, datetime.time):
+		minutes = value.hour * 60 + value.minute
+	else:
+		match = _HOUR.match(str(value).strip())
+		if not match:
+			return ""
+		minutes = int(match.group(1)) * 60 + int(match.group(2))
+	return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def served(menu) -> dict:
+	"""When a menu is served, as the till and the editor read it: its days (ISO, Monday = 1, none = every day), the hour it starts
+	and the hour it ends (« 19:00 », « » for none) and the fewest guests (0 = any number)."""
+	return {
+		"days": parse_days(menu.get("served_days")),
+		"served_from": hour_text(menu.get("served_from")),
+		"served_to": hour_text(menu.get("served_to")),
+		"min_guests": cint(menu.get("min_guests")),
+	}
 
 
 def _course_fields(*fields) -> list[str]:
@@ -150,10 +185,12 @@ def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> 
 		DOCTYPE,
 		filters=filters,
 		or_filters=scope.restaurant_or_filters(restaurant),
-		fields=["name", "menu_name", "price", "description", "available_from", "available_to"],
+		fields=_menu_fields("name", "menu_name", "price", "description", "available_from", "available_to"),
 		order_by="menu_name asc",
 		limit_page_length=0,
 	)
+	# A menu served on certain days only is on the printed card on those days (the hours are the till's: a card is printed for the day)
+	menus = [menu for menu in menus if runs_on(menu.get("served_days"), weekday())]
 	return [
 		{
 			"menu_name": menu["menu_name"],
@@ -195,6 +232,7 @@ def _shape(menu, rows) -> dict:
 		"description": menu.get("description") or "",
 		"is_active": cint(menu["is_active"]),
 		"is_card_menu": cint(menu.get("is_card_menu")),
+		**served(menu),
 		"available_from": str(menu["available_from"]) if menu.get("available_from") else None,
 		"available_to": str(menu["available_to"]) if menu.get("available_to") else None,
 		"courses": _grouped(rows),
@@ -326,6 +364,31 @@ def _checked_courses(courses) -> list[dict]:
 	return checked
 
 
+def _hour(value, label: str) -> str:
+	"""An hour of the day as « 19:00 » (what the editor sends; seconds are cut), « » for none; one nobody has is refused."""
+	if value in (None, ""):
+		return ""
+	match = _HOUR.match(str(value).strip())
+	if not match or int(match.group(1)) > 23 or int(match.group(2)) > 59:
+		frappe.throw(_("{0} is not an hour of the day: write it like 19:00.").format(label))
+	return hour_text(value)
+
+
+def _guests(value) -> int:
+	"""The fewest guests of a menu: 0 for any number (one guest is no minimum), else two to 99; no other number is taken."""
+	if value in (None, ""):
+		return 0
+	try:
+		number = float(value)
+	except (TypeError, ValueError):
+		number = math.nan
+	if not math.isfinite(number) or number != int(number) or number < 0:
+		frappe.throw(_("The fewest guests is a whole number of guests."))
+	if number > MOST_GUESTS:
+		frappe.throw(_("A menu cannot ask for more than {0} guests.").format(MOST_GUESTS))
+	return int(number) if number >= 2 else 0
+
+
 def _checked(menu: dict, restaurant: str | None) -> dict:
 	name = _name(menu.get("menu_name"))
 	if not name:
@@ -341,6 +404,10 @@ def _checked(menu: dict, restaurant: str | None) -> dict:
 	available_to = _date(menu.get("available_to"), _("Until"))
 	if available_from and available_to and available_from > available_to:
 		frappe.throw(_("The menu cannot end before it starts."))
+	served_from = _hour(menu.get("served_from"), _("The start of the service"))
+	served_to = _hour(menu.get("served_to"), _("The end of the service"))
+	if served_from and served_from == served_to:
+		frappe.throw(_("The service cannot start and end at the same hour."))
 	courses = _checked_courses(menu.get("courses") or [])
 	active = cint(menu.get("is_active"))
 	if active and not courses:
@@ -351,6 +418,10 @@ def _checked(menu: dict, restaurant: str | None) -> dict:
 		"description": str(menu.get("description") or "").strip()[:DESCRIPTION_LENGTH],
 		"is_active": 1 if active else 0,
 		"is_card_menu": 1 if cint(menu.get("is_card_menu")) else 0,
+		"served_days": store_days(menu.get("days")),
+		"served_from": served_from or None,
+		"served_to": served_to or None,
+		"min_guests": _guests(menu.get("min_guests")),
 		"available_from": available_from,
 		"available_to": available_to,
 		"courses": courses,
@@ -411,6 +482,10 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 		"description",
 		"is_active",
 		"is_card_menu",
+		"served_days",
+		"served_from",
+		"served_to",
+		"min_guests",
 		"available_from",
 		"available_to",
 	):

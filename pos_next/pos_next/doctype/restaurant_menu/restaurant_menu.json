@@ -13,6 +13,11 @@
   "is_active",
   "available_from",
   "available_to",
+  "section_break_served",
+  "served_days",
+  "served_from",
+  "served_to",
+  "min_guests",
   "section_break_courses",
   "courses"
  ],
@@ -74,6 +79,39 @@
    "label": "Available To"
   },
   {
+   "collapsible": 1,
+   "description": "When the menu is served and by how many guests at least. Left empty, the menu is served every day, at every hour, to any number of guests.",
+   "fieldname": "section_break_served",
+   "fieldtype": "Section Break",
+   "label": "When it is served"
+  },
+  {
+   "description": "The days of the week the menu is served, Monday = 1 (for example 5,6,7). Empty: every day.",
+   "fieldname": "served_days",
+   "fieldtype": "Data",
+   "label": "Days"
+  },
+  {
+   "description": "The hour the service of the menu starts, written like 19:00. With an end earlier than the start, the service goes on after midnight.",
+   "fieldname": "served_from",
+   "fieldtype": "Data",
+   "label": "Served From",
+   "length": 5
+  },
+  {
+   "description": "The hour the service of the menu ends, written like 22:00.",
+   "fieldname": "served_to",
+   "fieldtype": "Data",
+   "label": "Served Until",
+   "length": 5
+  },
+  {
+   "description": "The fewest guests the menu is taken by. The till warns with fewer, and still lets the order through. Empty: any number.",
+   "fieldname": "min_guests",
+   "fieldtype": "Int",
+   "label": "Fewest Guests"
+  },
+  {
    "fieldname": "section_break_courses",
    "fieldtype": "Section Break",
    "label": "Meal Courses"
@@ -86,7 +124,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-13 21:00:00.000000",
+ "modified": "2026-12-13 22:10:00.000000",
  "module": "POS Next",
  "name": "Restaurant Menu",
  "naming_rule": "By fieldname",

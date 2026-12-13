@@ -3197,6 +3197,9 @@ def get_active_menus(restaurant=None):
 
 		menu["courses"] = sorted(grouped.values(), key=lambda x: x["sort_order"])
 		menu["is_card_menu"] = cint(menu.get("is_card_menu"))
+		# //// Neoffice — when the menu is served and by how many guests at least (gastro menus, layer 2): the till shows the menu with its own clock
+		menu.update(menu_edit.served(menu))
+		menu.pop("served_days", None)
 		result.append(menu)
 
 	return result

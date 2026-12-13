@@ -903,7 +903,7 @@
 												<span>{{ __("All Items") }}</span>
 											</button>
 											<button
-												v-if="restaurantStore.activeMenus.length > 0"
+												v-if="restaurantStore.servedMenus.length > 0"
 												:class="[
 													'flex items-center px-2 sm:px-3 py-1.5 sm:py-2 rounded-neo-sm text-[10px] sm:text-xs font-medium whitespace-nowrap transition-[background-color,border-color] duration-75 touch-manipulation snap-start flex-shrink-0',
 													'bg-blue-50 text-blue-600 border-2 border-blue-500 shadow-neo',
@@ -920,7 +920,7 @@
 											class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
 										>
 											<div
-												v-for="menu in restaurantStore.activeMenus"
+												v-for="menu in restaurantStore.servedMenus"
 												:key="menu.name"
 												@click="menuSelectionRef?.open(menu)"
 												class="cursor-pointer rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:shadow-md transition-all p-4 bg-white"
@@ -948,10 +948,18 @@
 													<!-- //// Neoffice — a menu of the card is one price for each guest (gastro menus, layer 1, 13.12.2026) -->
 													<template v-if="menu.is_card_menu"> · {{ __("per guest") }}</template>
 												</div>
+												<!-- //// Neoffice — when the menu is served and by how many guests at least (gastro menus, layer 2, 13.12.2026) -->
+												<div
+													v-if="servedLine(menu)"
+													data-test="menu-served-line"
+													class="mt-0.5 text-[10px] text-gray-400"
+												>
+													{{ servedLine(menu) }}
+												</div>
 											</div>
 										</div>
 										<div
-											v-if="restaurantStore.activeMenus.length === 0"
+											v-if="restaurantStore.servedMenus.length === 0"
 											class="flex items-center justify-center h-40"
 										>
 											<p class="text-gray-500 text-sm">
@@ -2437,6 +2445,8 @@ import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 import ItemModifiersDialog from "@/components/sale/ItemModifiersDialog.vue";
 import PriceEntryDialog from "@/components/sale/PriceEntryDialog.vue";
 import MenuSelectionDialog from "@/components/sale/MenuSelectionDialog.vue";
+//// Neoffice — when a menu is served (gastro menus, layer 2, 13.12.2026)
+import { servedWords } from "@/utils/menuServed";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 //// Neoffice — the day's appointments of a salon, in the middle column where the items are (NeoSalon, step 2, lot G4; added files).
 import SalonAgenda from "@/components/sale/SalonAgenda.vue";
@@ -2818,7 +2828,7 @@ const cardViewMode = ref("grid");
 //// Neoffice — the menus of the card to sell now are lifted out of its rows (buttons at the left of the families, utils/cardGroups.js `liftMenus`): the rows left feed the chips and the grid. A menu is on sale
 //// when the till knows it as active (the same list a click on it opens from), so a menu switched off or out of its dates has no button instead of a tile that did nothing (product owner, 13.12.2026)
 const cardMenusLifted = computed(() =>
-	liftMenus(selectedCardItems.value, (row) => restaurantStore.activeMenus.some((menu) => menu.name === row.menu))
+	liftMenus(selectedCardItems.value, (row) => restaurantStore.servedMenus.some((menu) => menu.name === row.menu))
 );
 const cardMenuRows = computed(() => cardMenusLifted.value.menus);
 const cardCategories = computed(() => categoriesOfCard(cardMenusLifted.value.rows));
@@ -3018,6 +3028,15 @@ function handleCardItemClick(cardItem) {
 			}
 		});
 	}
+}
+
+//// Neoffice — the days, the hours and the fewest guests a menu says about itself, in one line under its price (gastro menus, layer 2, 13.12.2026)
+function servedLine(menu) {
+	const names = [__("Mon"), __("Tue"), __("Wed"), __("Thu"), __("Fri"), __("Sat"), __("Sun")];
+	const { days, hours } = servedWords(menu, names);
+	return [days, hours, menu.min_guests > 1 ? __("from {0} guests", [menu.min_guests]) : ""]
+		.filter(Boolean)
+		.join(" · ");
 }
 
 function handleCardMenuClick(cardItem) {

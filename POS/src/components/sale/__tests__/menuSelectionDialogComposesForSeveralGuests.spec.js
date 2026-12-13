@@ -162,3 +162,43 @@ describe("the window of a menu", () => {
 		expect(addButton(wrapper).attributes("disabled")).toBeDefined();
 	});
 });
+
+// //// Neoffice — layer 2 of the gastro menus (13.12.2026): a menu may ask for a fewest number of guests; the window says so and never blocks.
+describe("a menu that asks for a fewest number of guests", () => {
+	const FOR_TWO = { ...CARD_MENU, min_guests: 2 };
+	const warningOf = (wrapper) => wrapper.find('[data-test="menu-few-guests"]');
+
+	it("warns when fewer guests take it, as a status line, and still lets the waiter add it", async () => {
+		const wrapper = await opened(FOR_TWO);
+		expect(warningOf(wrapper).text()).toBe("This menu is for 2 guests or more.");
+		expect(warningOf(wrapper).attributes("role")).toBe("status");
+		await dishButton(wrapper, "Selle").trigger("click");
+		await dishButton(wrapper, "Vacherin").trigger("click");
+		await dishButton(wrapper, "Poire").trigger("click");
+		expect(addButton(wrapper).attributes("disabled")).toBeUndefined();
+	});
+
+	it("says nothing once enough guests are seated, and says it again when one leaves", async () => {
+		const wrapper = await opened(FOR_TWO, { covers: 2 });
+		expect(warningOf(wrapper).exists()).toBe(false);
+		await field(wrapper, "guests-less").trigger("click");
+		expect(warningOf(wrapper).exists()).toBe(true);
+		await field(wrapper, "guests-more").trigger("click");
+		expect(warningOf(wrapper).exists()).toBe(false);
+	});
+
+	it("never warns about a menu with no fewest number (none, or one), and warns about any kind of menu that has one", async () => {
+		expect(warningOf(await opened(CARD_MENU)).exists()).toBe(false);
+		expect(warningOf(await opened({ ...CARD_MENU, min_guests: 1 })).exists()).toBe(false);
+		expect(warningOf(await opened({ ...DAY_MENU, min_guests: 4 })).text()).toBe(
+			"This menu is for 4 guests or more."
+		);
+	});
+
+	it("keeps its warning readable in the dark theme", async () => {
+		const wrapper = await opened(FOR_TWO);
+		const classes = warningOf(wrapper).classes();
+		expect(classes.some((name) => name.startsWith("dark:bg-"))).toBe(true);
+		expect(classes.some((name) => name.startsWith("dark:text-"))).toBe(true);
+	});
+});

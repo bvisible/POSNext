@@ -6,6 +6,8 @@ export const WEEK = [1, 2, 3, 4, 5, 6, 7];
 export const MOST_COURSES = 8;
 // The server refuses a dearer menu (menu_edit.MOST_PRICE): a typed 99999999999999999999 is a slip, said here before the save
 export const MOST_PRICE = 100000;
+// The server refuses a menu that asks for more guests than a table holds (menu_edit.MOST_GUESTS)
+export const MOST_GUESTS = 99;
 
 /** A menu as the editor holds it: the server's shape, without what is only the server's. */
 export function draftOf(menu) {
@@ -19,6 +21,12 @@ export function draftOf(menu) {
 		is_active: menu ? !!menu.is_active : true,
 		// Of the card (one price per guest, a page of its own at the till) or of the day (a choice in each course, the dishes of the day)
 		is_card_menu: !!menu?.is_card_menu,
+		// When the menu is served (days of the week, Monday = 1; hours as « 19:00 ») and the fewest guests: none of them is every day,
+		// every hour, any number of guests
+		days: [...(menu?.days || [])],
+		served_from: menu?.served_from || "",
+		served_to: menu?.served_to || "",
+		min_guests: menu?.min_guests || "",
 		available_from: menu?.available_from || "",
 		available_to: menu?.available_to || "",
 		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
@@ -45,6 +53,10 @@ export function payloadOf(draft) {
 		description: draft.description.trim(),
 		is_active: draft.is_active ? 1 : 0,
 		is_card_menu: draft.is_card_menu ? 1 : 0,
+		days: normalDays(draft.days),
+		served_from: draft.served_from || "",
+		served_to: draft.served_to || "",
+		min_guests: Number(draft.min_guests) || 0,
 		available_from: draft.available_from || null,
 		available_to: draft.available_to || null,
 		on_card: draft.on_card ? 1 : 0,
@@ -123,6 +135,13 @@ export function setChoose(course, value) {
 	return course.choose;
 }
 
+/** Whether what is typed for the fewest guests is none, or a whole number of guests a table can hold. */
+function guestsAreFine(value) {
+	if (value === "" || value === null || value === undefined) return true;
+	const number = Number(value);
+	return Number.isInteger(number) && number >= 0 && number <= MOST_GUESTS;
+}
+
 /** The first thing that keeps the draft from being saved, as a code the window words; null when it may be saved. */
 export function problemOf(draft) {
 	if (!draft.menu_name.trim()) return "name";
@@ -130,6 +149,8 @@ export function problemOf(draft) {
 	if (Number(draft.price) > MOST_PRICE) return "price-high";
 	if (draft.available_from && draft.available_to && draft.available_from > draft.available_to)
 		return "dates";
+	if (draft.served_from && draft.served_from === draft.served_to) return "hours-same";
+	if (!guestsAreFine(draft.min_guests)) return "guests";
 	const seen = new Set();
 	for (const course of draft.courses) {
 		const name = course.course_name.trim().toLowerCase();

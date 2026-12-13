@@ -243,6 +243,96 @@
 					>
 						{{ __("Leave the dates empty: the menu has no limit.") }}
 					</p>
+					<!-- //// Neoffice — when the menu is served and by how many guests at least (layer 2 of the gastro menus, 13.12.2026): empty is every day, every hour, any number of guests -->
+					<div class="mt-3" data-test="menu-served">
+						<span
+							class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+							>{{ __("Served on") }}</span
+						>
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<div
+								class="flex items-center gap-1"
+								role="group"
+								:aria-label="__('Days of the week')"
+							>
+								<button
+									v-for="day in WEEK"
+									:key="day"
+									type="button"
+									:data-test="`menu-day-${day}`"
+									:aria-pressed="draft.days.includes(day)"
+									:title="dayLabel(day)"
+									:class="[
+										'h-8 min-w-[34px] rounded-[8px] border px-1 text-[12px] font-bold touch-manipulation',
+										draft.days.includes(day)
+											? 'border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink'
+											: 'border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white text-[#524B41] dark:text-ds-sand-300 hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]',
+									]"
+									@click="draft.days = toggleDay(draft.days, day)"
+								>
+									{{ dayLabel(day) }}
+								</button>
+							</div>
+							<span
+								data-test="menu-days-label"
+								class="text-[12px] text-[#524B41] dark:text-ds-sand-300"
+								>{{ daysLabel(draft.days) }}</span
+							>
+						</div>
+						<div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+							<label class="block">
+								<span
+									class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+									>{{ __("From hour") }}</span
+								>
+								<input
+									v-model="draft.served_from"
+									data-test="menu-served-from"
+									type="time"
+									class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
+								/>
+							</label>
+							<label class="block">
+								<span
+									class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+									>{{ __("Until hour") }}</span
+								>
+								<input
+									v-model="draft.served_to"
+									data-test="menu-served-to"
+									type="time"
+									class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
+								/>
+							</label>
+							<label class="block">
+								<span
+									class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+									>{{ __("Fewest guests") }}</span
+								>
+								<input
+									v-model="draft.min_guests"
+									data-test="menu-min-guests"
+									type="number"
+									min="0"
+									:max="MOST_GUESTS"
+									step="1"
+									inputmode="numeric"
+									:placeholder="__('Any number')"
+									class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
+								/>
+							</label>
+						</div>
+						<p
+							class="m-0 mt-1 text-[13px] leading-snug text-[#524B41] dark:text-ds-sand-300"
+						>
+							{{
+								__(
+									"Leave the days and the hours empty: the menu is served every day, at every hour. With fewer guests than the minimum, the till warns and still lets the order through."
+								)
+							}}
+						</p>
+					</div>
+
 					<!-- //// Neoffice — a menu reaches the till only by a row of a card: the card being edited holds it, or does not -->
 					<label
 						v-if="card"
@@ -516,6 +606,7 @@ import { call } from "@/utils/apiWrapper";
 import { parseError } from "@/utils/errorHandler";
 import {
 	MOST_COURSES,
+	MOST_GUESTS,
 	MOST_PRICE,
 	WEEK,
 	addCourse,
@@ -556,6 +647,8 @@ const PROBLEMS = {
 	price: () => __("Give the menu a price."),
 	"price-high": () => __("A menu costs {0} at most.", [MOST_PRICE]),
 	dates: () => __("The menu cannot end before it starts."),
+	"hours-same": () => __("The service cannot start and end at the same hour."),
+	guests: () => __("The fewest guests is a whole number, up to {0}.", [MOST_GUESTS]),
 	"course-name": () => __("Name each course."),
 	"course-twice": () => __("Two courses have the same name."),
 	"course-empty": () => __("Each course needs a dish."),

@@ -258,3 +258,77 @@ describe("a menu of the card and the dishes a guest takes in a course", () => {
 		expect(problemOf(draft)).toBe("choose-high");
 	});
 });
+
+describe("when a menu is served and by how many guests at least", () => {
+	it("is every day, at every hour, to any number of guests unless the menu says otherwise", () => {
+		const draft = draftOf(MENU);
+		expect(draft.days).toEqual([]);
+		expect(draft.served_from).toBe("");
+		expect(draft.served_to).toBe("");
+		expect(draft.min_guests).toBe("");
+		const sent = payloadOf(draft);
+		expect(sent.days).toEqual([]);
+		expect(sent.served_from).toBe("");
+		expect(sent.served_to).toBe("");
+		expect(sent.min_guests).toBe(0);
+	});
+
+	it("is read from the menu and sent as the server takes it", () => {
+		const draft = draftOf({
+			...MENU,
+			days: [7, 5, 6],
+			served_from: "19:00",
+			served_to: "22:00",
+			min_guests: 2,
+		});
+		expect(draft.days).toEqual([7, 5, 6]);
+		const sent = payloadOf(draft);
+		expect(sent.days).toEqual([5, 6, 7]);
+		expect(sent.served_from).toBe("19:00");
+		expect(sent.served_to).toBe("22:00");
+		expect(sent.min_guests).toBe(2);
+	});
+
+	it("sends seven days as none, and a minimum typed as text as a number", () => {
+		const draft = draftOf(MENU);
+		draft.days = [1, 2, 3, 4, 5, 6, 7];
+		draft.min_guests = "3";
+		const sent = payloadOf(draft);
+		expect(sent.days).toEqual([]);
+		expect(sent.min_guests).toBe(3);
+	});
+
+	it("is changed when a day, an hour or the minimum is", () => {
+		const day = draftOf(MENU);
+		day.days = toggleDay(day.days, 5);
+		expect(isChanged(day, MENU)).toBe(true);
+		const hour = draftOf(MENU);
+		hour.served_from = "19:00";
+		expect(isChanged(hour, MENU)).toBe(true);
+		const guests = draftOf(MENU);
+		guests.min_guests = 2;
+		expect(isChanged(guests, MENU)).toBe(true);
+		expect(isChanged(draftOf(MENU), MENU)).toBe(false);
+	});
+
+	it("is refused when the service starts when it ends, or the minimum is no number of guests", () => {
+		const same = draftOf(MENU);
+		same.served_from = "19:00";
+		same.served_to = "19:00";
+		expect(problemOf(same)).toBe("hours-same");
+		const late = draftOf(MENU);
+		late.served_from = "20:00";
+		late.served_to = "02:00";
+		expect(problemOf(late)).toBeNull();
+		for (const bad of ["many", 2.5, -1, 100]) {
+			const draft = draftOf(MENU);
+			draft.min_guests = bad;
+			expect(problemOf(draft), String(bad)).toBe("guests");
+		}
+		for (const fine of ["", 0, 1, 2, "3", 99]) {
+			const draft = draftOf(MENU);
+			draft.min_guests = fine;
+			expect(problemOf(draft), String(fine)).toBeNull();
+		}
+	});
+});

@@ -327,6 +327,64 @@ describe("the menus window", () => {
 		expect(wrapper.find('[data-test="course-choose"]').exists()).toBe(false);
 	});
 
+	it("serves a menu every day at every hour unless its days, hours and fewest guests are set, and sends them", async () => {
+		await open();
+		expect(field("menu-days-label").text()).toBe("Every day");
+		expect(field("menu-served-from").element.value).toBe("");
+		expect(field("menu-min-guests").element.value).toBe("");
+
+		await field("menu-day-5").trigger("click");
+		await field("menu-day-6").trigger("click");
+		expect(field("menu-day-5").attributes("aria-pressed")).toBe("true");
+		expect(field("menu-days-label").text()).toBe("Fri Sat");
+		await field("menu-served-from").setValue("19:00");
+		await field("menu-served-to").setValue("22:00");
+		await field("menu-min-guests").setValue("2");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+
+		await field("menu-save").trigger("click");
+		await flushPromises();
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params
+			.menu;
+		expect(sent.days).toEqual([5, 6]);
+		expect(sent.served_from).toBe("19:00");
+		expect(sent.served_to).toBe("22:00");
+		expect(sent.min_guests).toBe(2);
+	});
+
+	it("reads the days, the hours and the fewest guests of a menu that is written", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
+			menus: [
+				{
+					...WEEK_MENU,
+					days: [5, 6, 7],
+					served_from: "19:00",
+					served_to: "22:00",
+					min_guests: 2,
+				},
+			],
+			today: 1,
+		};
+		await open();
+		expect(field("menu-day-6").attributes("aria-pressed")).toBe("true");
+		expect(field("menu-day-1").attributes("aria-pressed")).toBe("false");
+		expect(field("menu-served-from").element.value).toBe("19:00");
+		expect(field("menu-served-to").element.value).toBe("22:00");
+		expect(field("menu-min-guests").element.value).toBe("2");
+	});
+
+	it("says why a service that starts when it ends, or a minimum that is no number of guests, cannot be saved", async () => {
+		await open();
+		await field("menu-served-from").setValue("19:00");
+		await field("menu-served-to").setValue("19:00");
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+		expect(field("menu-problem").text()).toContain("same hour");
+		await field("menu-served-to").setValue("22:00");
+		await field("menu-min-guests").setValue("500");
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+		expect(field("menu-problem").text()).toContain("99");
+	});
+
 	it("says it is closed", async () => {
 		await open();
 		await field("menu-close").trigger("click");

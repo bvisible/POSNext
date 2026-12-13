@@ -18,6 +18,8 @@ import { call } from "../utils/apiWrapper"
 import { setGroupFamilies } from "../utils/serviceFamilies"
 //// Neoffice — the restaurant's service rhythm (NeoResto lot 1, Daniel, 01.11): the room calls each course, or the kitchen prepares ahead
 import { rhythmOf } from "../utils/serviceRhythm"
+//// Neoffice — the menus the till sells now: a menu served on certain days or hours (gastro menus, layer 2, 13.12.2026)
+import { isServedAt } from "../utils/menuServed"
 //// Neoffice — how many beepers the restaurant owns (NeoResto, beepers layer 1)
 import {
 	BEEPER_MODE_NONE,
@@ -89,6 +91,12 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	const stationGroupsMap = ref({})
 	const modifierGroups = ref([])
 	const activeMenus = ref([])
+	//// Neoffice — the clock the menus served on certain days or hours are judged by (the till's own), read again at each fetch and at each
+	//// passage of the minute-by-minute status check: no timer of its own
+	const servedClock = ref(Date.now())
+	const servedMenus = computed(() =>
+		activeMenus.value.filter((menu) => isServedAt(menu, new Date(servedClock.value))),
+	)
 	const takeawayOrders = ref([])
 	const restaurantSettings = ref({
 		restaurant: null,
@@ -502,6 +510,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 				ofTheRestaurant(),
 			)
 			if (res) activeMenus.value = res
+			servedClock.value = Date.now()
 		} catch (error) {
 			log.error("Failed to fetch active menus:", error)
 		}
@@ -685,6 +694,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 
 	async function fetchRestaurantStatus() {
 		if (!isEnabled.value) return
+		servedClock.value = Date.now()
 		try {
 			const previousSlot = restaurantStatus.value.currentSlot
 			const res = await call(
@@ -910,6 +920,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		stationGroupsMap,
 		modifierGroups,
 		activeMenus,
+		servedMenus,
 		activeCards,
 		hiddenCards,
 		openedCards,

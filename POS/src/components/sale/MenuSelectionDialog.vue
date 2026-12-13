@@ -58,6 +58,16 @@
 					<span v-if="covers" class="text-xs text-gray-500">{{ __("{0} seated at the table", [covers]) }}</span>
 				</div>
 
+				<!-- //// Neoffice — a menu asked for a fewest number of guests (layer 2, 13.12.2026): the window says so and never blocks -->
+				<p
+					v-if="fewGuests"
+					role="status"
+					data-test="menu-few-guests"
+					class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+				>
+					{{ __("This menu is for {0} guests or more.", [fewGuests.min]) }}
+				</p>
+
 				<!-- The same choice for everyone, or one tab per guest -->
 				<div v-if="menu && state.guests > 1" class="mb-4 flex flex-wrap items-center gap-2">
 					<label class="mr-2 flex items-center gap-2 text-sm font-medium text-gray-700">
@@ -182,6 +192,8 @@ import {
 	togglePick,
 	totalOf,
 } from "@/utils/menuCompose"
+//// Neoffice — the fewest guests a menu is meant for (layer 2 of the gastro menus, 13.12.2026)
+import { fewGuestsFor } from "@/utils/menuServed"
 
 const props = defineProps({
 	//// Neoffice — the portions left of a dish (null: nothing limits it) and whether a sold-out dish is refused (NeoResto lot 1, Daniel, 02.11.2026)
@@ -228,6 +240,8 @@ const allSelected = computed(
 )
 const guestIsMissing = (guest) => missing.value.some((entry) => entry.guest === guest)
 const total = computed(() => (menu.value ? totalOf(menu.value, state.value) : 0))
+// A menu asked for a fewest number of guests: said when fewer take it, never a reason to refuse
+const fewGuests = computed(() => (menu.value ? fewGuestsFor(menu.value, state.value.guests) : null))
 
 function pick(course, item) {
 	if (!menu.value || greyedOut(item)) return

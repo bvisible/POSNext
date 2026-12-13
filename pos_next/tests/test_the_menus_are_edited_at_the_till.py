@@ -42,6 +42,10 @@ MONDAY, TUESDAY, SUNDAY = 1, 2, 7
 class MenuEditCase(FrappeTestCase):
 	def setUp(self):
 		super().setUp()
+		# Cleanups run last in, first out: this one is registered before the rollback so that it runs after it. A user whose permissions
+		# a test changed keeps them in the cache once the rollback has taken them from the table, and the next test would act under them.
+		self.cached_users = []
+		self.addCleanup(lambda: [frappe.clear_cache(user=user) for user in self.cached_users])
 		self.addCleanup(frappe.db.rollback)
 		self.company = frappe.db.get_value("Company", {}, "name")
 		if not self.company:
@@ -533,6 +537,7 @@ class TestAManagerKeptToOneCompany(MenuEditCase):
 		other = self.a_restaurant("_Test ME Other company restaurant", company=other_company)
 		with as_role("client_admin"):
 			user = frappe.session.user
+			self.cached_users.append(user)
 			frappe.get_doc(
 				{
 					"doctype": "User Permission",
