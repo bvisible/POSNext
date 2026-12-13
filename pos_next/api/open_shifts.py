@@ -357,7 +357,7 @@ def build_recap_report(docs, is_x, pos_profile):
 
 	totals = [
 		{"label": _("Profile"), "value": pos_profile},
-		{"label": _("Sessions"), "value": str(len(docs))},
+		{"label": _("Sessions on this till"), "value": str(len(docs))},
 		{"label": _("Invoice Count"), "value": str(invoices)},
 		{"label": _("Grand Total"), "value": _figure(grand_total), "bold": True},
 	]
@@ -373,7 +373,7 @@ def build_recap_report(docs, is_x, pos_profile):
 	sections = [{"title": _("Sales Totals"), "rows": totals, "in_table": True}]
 
 	for doc, figures in people:
-		rows = [{"label": _("Opened"), "value": format_datetime(doc.period_start_date)}]
+		rows = [{"label": _("Session opened at"), "value": format_datetime(doc.period_start_date)}]
 		if not is_x:
 			rows.append({"label": _("Closing Shift"), "value": doc.name})
 		rows += [

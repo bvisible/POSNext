@@ -27973,12 +27973,12 @@ msgid "The sessions are still open: nothing was closed."
 msgstr "Les sessions restent ouvertes : rien n'a été clôturé."
 
 #: pos_next/api/open_shifts.py
-msgid "Sessions"
-msgstr "Sessions"
+msgid "Sessions on this till"
+msgstr "Sessions sur cette caisse"
 
 #: pos_next/api/open_shifts.py
-msgid "Opened"
-msgstr "Ouverte le"
+msgid "Session opened at"
+msgstr "Session ouverte le"
 
 #: pos_next/api/open_shifts.py
 msgid "Profile"
