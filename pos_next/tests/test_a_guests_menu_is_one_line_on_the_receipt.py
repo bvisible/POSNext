@@ -10,13 +10,8 @@ from pathlib import Path
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-FORMAT = (
-	Path(__file__).resolve().parents[1]
-	/ "pos_next"
-	/ "print_format"
-	/ "pos_next_receipt"
-	/ "pos_next_receipt.json"
-)
+# The receipt the till prints is the "Neopos Receipt" of the fixtures (the format of the module folder is the upstream copy, which is not loaded)
+FORMAT = Path(__file__).resolve().parents[1] / "fixtures" / "print_format.json"
 
 
 def _line(code, name, rate, group="", qty=1, discount=0):
@@ -36,7 +31,11 @@ def _line(code, name, rate, group="", qty=1, discount=0):
 
 
 def _render(items):
-	html = json.loads(FORMAT.read_text(encoding="utf-8"))["html"]
+	html = next(
+		format_["html"]
+		for format_ in json.loads(FORMAT.read_text(encoding="utf-8"))
+		if format_["name"] == "Neopos Receipt"
+	)
 	# A real invoice: its `items` is the list of its lines, where a plain dict would answer with its own method
 	doc = frappe.new_doc("Sales Invoice")
 	doc.name = "ACC-SINV-TEST"
