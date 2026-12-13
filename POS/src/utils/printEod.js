@@ -51,7 +51,7 @@ export async function printEODReport(closingShiftName, printer = "") {
 	}
 	if (printer === EOD_BROWSER_PRINTER) {
 		//// Neoffice — the browser dialog goes through `printOnPaper` (an A4 sheet, defined below) instead of upstream's `browserPrintDoc`, which prints the roll's 80 mm column.
-		await printOnPaper(closingShiftName);
+		await printOnPaper(() => fetchReportHTML(closingShiftName));
 		return;
 	}
 	await silentPrintDoc("POS Closing Shift", closingShiftName, EOD_PRINT_FORMAT, printer);
@@ -64,11 +64,11 @@ export async function printEODReport(closingShiftName, printer = "") {
 //// `iframe.contentWindow.print()` rather than the iframe, and the tab is what hands the sheet to Mopria or the system's
 //// print service. The tab is opened before the report is fetched, while the tap still counts for the popup blocker.
 //// Not checked on a tablet yet.
-async function printOnPaper(closingShiftName) {
+async function printOnPaper(getHtml) {
 	const tab = isAndroidBrowser() ? window.open("", "_blank") : null;
 	let html;
 	try {
-		html = await fetchReportHTML(closingShiftName);
+		html = await getHtml();
 	} catch (err) {
 		tab?.close();
 		throw err;
@@ -99,6 +99,32 @@ async function printOnPaper(closingShiftName) {
 		frame.srcdoc = html;
 		document.body.appendChild(frame);
 	});
+}
+
+//// Neoffice — the X ticket (14.12.2026): the shift so far, printed before the closing and closing nothing. It goes to the till's own
+//// receipt printer, or to an A4 sheet through the browser; there is no closing yet, so it is named by its open shift, not by a closing.
+/**
+ * Print the X ticket of an open shift.
+ * @param {string} openingShift - the POS Opening Shift still open
+ * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, anything else for the A4 sheet
+ */
+export async function printXReport(openingShift, printer = EOD_BROWSER_PRINTER) {
+	if (printer === EOD_TILL_PRINTER) {
+		await call("pos_next.api.eod_report.print_x_on_till_printer", { opening_shift: openingShift });
+		return;
+	}
+	await printOnPaper(() => fetchXReportHTML(openingShift));
+}
+
+async function fetchXReportHTML(openingShift) {
+	const result = await call("pos_next.api.eod_report.get_x_report_html", { opening_shift: openingShift });
+	const html = result?.html || result?.message?.html;
+	if (!html) throw new Error("Failed to get the X ticket from the server");
+	return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body>${html}</body>
+</html>`;
 }
 
 async function fetchReportHTML(closingShiftName) {

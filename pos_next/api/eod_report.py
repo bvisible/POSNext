@@ -2,11 +2,12 @@
 # //// report. Here the report is also kept as a PDF attached to the POS Closing Shift, and can
 # //// be sent by e-mail, so it can be found and forwarded without a printer
 # //// (neoffice-maintenance#1235).
+import json
 from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import flt, format_datetime, now_datetime, validate_email_address
+from frappe.utils import cint, flt, format_datetime, now_datetime, validate_email_address
 
 EOD_PRINT_FORMAT = "POS Next EOD Report"
 
@@ -219,6 +220,67 @@ def print_on_till_printer(closing_shift: str):
 	)
 
 
+# //// Neoffice — added (no upstream equivalent). The X ticket (14.12.2026): the shift so far, printed before the closing that
+# //// the Z ticket (the closing's own report) is. It is read from the figures of an OPEN shift the way the closing dialog reads
+# //// them, and writes nothing: no closing is made, the shift stays open, and the printed drafts are left as they are.
+# //// A till that hides the expected amounts (the blind count) shows them to a till manager only.
+def _the_shift_so_far(opening_shift):
+	"""The closing of an open shift as it would be made now, not saved, flagged as an X report."""
+	from pos_next.api.cash_entry import is_till_manager
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
+		closing_figures_of_opening,
+		require_shift_access,
+	)
+
+	opening = require_shift_access(opening_shift)
+	if opening.docstatus != 1 or opening.status != "Open" or opening.pos_closing_shift:
+		frappe.throw(_("Selected POS Opening Shift should be open."), title=_("Invalid Opening Entry"))
+	blind = frappe.db.get_value(
+		"POS Settings", {"pos_profile": opening.pos_profile, "enabled": 1}, "hide_expected_amount"
+	)
+	if cint(blind) and not is_till_manager():
+		frappe.throw(
+			_("This till hides the expected amounts: ask a till manager for the X ticket."),
+			frappe.PermissionError,
+		)
+	stored = frappe.get_doc("POS Opening Shift", opening_shift)
+	figures = closing_figures_of_opening(
+		json.loads(json.dumps(stored.as_dict(), default=str)), submit_printed=False
+	)
+	doc = frappe.get_doc({**figures, "doctype": "POS Closing Shift"})
+	doc.flags.is_x_report = True
+	# A bill printed and not yet paid is no sale yet: the closing would submit it, the X ticket leaves it where it is and says so.
+	doc.flags.waiting_bills = frappe.db.count(
+		"Sales Invoice", {"posa_pos_opening_shift": opening_shift, "docstatus": 0, "posa_is_printed": 1}
+	)
+	return doc
+
+
+@frappe.whitelist()
+def print_x_on_till_printer(opening_shift: str):
+	"""Queue the X ticket of an open shift on the CloudPRNT receipt printer of its till."""
+	doc = _the_shift_so_far(opening_shift)
+	try:
+		from cloudprnt.report_ticket import print_report
+	except ImportError:
+		frappe.throw(_("The till has no receipt printer to print the report on"), frappe.ValidationError)
+	return print_report(
+		build_ticket_report(doc),
+		doc.pos_profile,
+		reference_doctype="POS Opening Shift",
+		reference_name=opening_shift,
+	)
+
+
+@frappe.whitelist()
+def get_x_report_html(opening_shift: str):
+	"""The X ticket of an open shift laid out on an A4 sheet by the print format of the end-of-day report."""
+	doc = _the_shift_so_far(opening_shift)
+	print_format = frappe.get_doc("Print Format", EOD_PRINT_FORMAT)
+	with _on_a4():
+		return {"html": frappe.render_template(print_format.html, {"doc": doc, "no_letterhead": 1})}
+
+
 def _figure(value):
 	return f"{flt(value):.2f}"
 
@@ -235,12 +297,16 @@ def has_a_float(payment) -> bool:
 
 def build_ticket_report(doc):
 	"""The end-of-day report of a POS Closing Shift as the title, the sections and the foot the receipt printer lays out
-	(cloudprnt.report_ticket). It says what the print format "POS Next EOD Report" says, section for section."""
+	(cloudprnt.report_ticket). It says what the print format "POS Next EOD Report" says, section for section.
+
+	//// Neoffice — an X report (the shift so far, see _the_shift_so_far) has no closing yet: no closing name, no closing time,
+	//// nothing counted, so no difference either; it says the expected amounts and that nothing was closed."""
 	from pos_next.closing_figures import get_closing_figures
 	from pos_next.offered import get_offered_line
 	from pos_next.paid_online import get_paid_online
 	from pos_next.pos_next.utils.pos_closing_print import get_items_sold
 
+	is_x = bool(doc.flags.get("is_x_report"))
 	items_sold = get_items_sold(doc)
 	figures = get_closing_figures(doc)
 	taxes = doc.get("taxes") or []
@@ -260,18 +326,19 @@ def build_ticket_report(doc):
 	if address:
 		header.append(f"{address.address_line1 or ''}, {address.pincode or ''} {address.city or ''}")
 
-	sections = [
-		{
-			"title": _("Session"),
-			"rows": [
-				{"label": _("Profile"), "value": doc.pos_profile},
-				{"label": _("Cashier"), "value": doc.user},
-				{"label": _("Opened"), "value": format_datetime(doc.period_start_date)},
-				{"label": _("Closed"), "value": format_datetime(doc.period_end_date)},
-				{"label": _("Closing Shift"), "value": doc.name},
-			],
-		}
+	session_rows = [
+		{"label": _("Profile"), "value": doc.pos_profile},
+		{"label": _("Cashier"), "value": doc.user},
+		{"label": _("Opened"), "value": format_datetime(doc.period_start_date)},
 	]
+	if is_x:
+		session_rows.append({"label": _("Opening Shift"), "value": doc.pos_opening_shift})
+	else:
+		session_rows += [
+			{"label": _("Closed"), "value": format_datetime(doc.period_end_date)},
+			{"label": _("Closing Shift"), "value": doc.name},
+		]
+	sections = [{"title": _("Session"), "rows": session_rows}]
 
 	totals = [
 		{"label": _("Invoice Count"), "value": str(len(doc.get("pos_transactions") or []))},
@@ -288,6 +355,10 @@ def build_ticket_report(doc):
 	offered_line = get_offered_line(doc)
 	if offered_line:
 		totals.append({"text": offered_line})
+	if is_x and doc.flags.get("waiting_bills"):
+		totals.append(
+			{"text": _("Bills printed, not paid yet (not counted): {0}").format(doc.flags.waiting_bills)}
+		)
 	sections.append({"title": _("Sales Totals"), "rows": totals})
 
 	item_rows = []
@@ -315,11 +386,12 @@ def build_ticket_report(doc):
 		# //// Neoffice — an opening amount is a drawer's float: said for cash, and for any mode that was given one (13.12.2026).
 		if has_a_float(payment):
 			payment_rows.append({"label": _("Opening"), "value": _figure(payment.opening_amount)})
-		payment_rows += [
-			{"label": _("Expected"), "value": _figure(payment.expected_amount)},
-			{"label": _("Counted"), "value": _figure(payment.closing_amount)},
-			{"label": _("Difference"), "value": _figure(difference) + tag},
-		]
+		payment_rows.append({"label": _("Expected"), "value": _figure(payment.expected_amount)})
+		if not is_x:
+			payment_rows += [
+				{"label": _("Counted"), "value": _figure(payment.closing_amount)},
+				{"label": _("Difference"), "value": _figure(difference) + tag},
+			]
 		if figures.tips_by_mode.get(payment.mode_of_payment):
 			payment_rows.append(
 				{"label": _("of which tips"), "value": _figure(figures.tips_by_mode[payment.mode_of_payment])}
@@ -357,22 +429,35 @@ def build_ticket_report(doc):
 		]
 		sections.append({"title": _("Cash Movements"), "rows": movement_rows})
 
-	sections.append(
-		{
-			"title": _("Final Summary"),
-			"rows": [
-				{"label": _("Total Expected"), "value": _figure(total_expected)},
-				{"label": _("Total Counted"), "value": _figure(total_counted)},
-				{"label": _("Short / Over"), "value": _figure(total_counted - total_expected), "bold": True},
-			],
-		}
-	)
+	if is_x:
+		sections.append(
+			{
+				"title": _("Final Summary"),
+				"rows": [{"label": _("Total Expected"), "value": _figure(total_expected), "bold": True}],
+			}
+		)
+	else:
+		sections.append(
+			{
+				"title": _("Final Summary"),
+				"rows": [
+					{"label": _("Total Expected"), "value": _figure(total_expected)},
+					{"label": _("Total Counted"), "value": _figure(total_counted)},
+					{
+						"label": _("Short / Over"),
+						"value": _figure(total_counted - total_expected),
+						"bold": True,
+					},
+				],
+			}
+		)
 
 	return {
-		"title": _("END-OF-DAY REPORT"),
+		"title": _("X REPORT (SHIFT NOT CLOSED)") if is_x else _("END-OF-DAY REPORT"),
 		"lines": header,
 		"sections": sections,
 		"footer": [
+			*([_("The shift is still open: nothing was closed.")] if is_x else []),
 			f"{_('Printed at')} {format_datetime(now_datetime())}",
 			f"{_('Printed by')} {frappe.session.user}",
 			"Neopos",

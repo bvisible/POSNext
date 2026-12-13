@@ -27587,3 +27587,47 @@ msgstr "Ticket moyen (sans pourboires) : {0}"
 #: POS/src/utils/closingFigures.js
 msgid "Tips in the total, to hand out: {0}"
 msgstr "Pourboires compris dans le total, à distribuer : {0}"
+
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "X REPORT (SHIFT NOT CLOSED)"
+msgstr "TICKET X (SESSION NON CLÔTURÉE)"
+
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "Opening Shift"
+msgstr "Ouverture de session"
+
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "Bills printed, not paid yet (not counted): {0}"
+msgstr "Additions imprimées, pas encore payées (non comptées) : {0}"
+
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "The shift is still open: nothing was closed."
+msgstr "La session est toujours ouverte : rien n'a été clôturé."
+
+#: pos_next/api/eod_report.py
+msgid "This till hides the expected amounts: ask a till manager for the X ticket."
+msgstr "Cette caisse masque les montants attendus : demandez au responsable de caisse le ticket X."
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Print the X ticket"
+msgstr "Imprimer le ticket X"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The X ticket shows the shift so far. The shift stays open: nothing is closed and nothing is counted."
+msgstr "Le ticket X affiche la session jusqu'ici. La session reste ouverte : rien n'est clôturé ni compté."
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "X ticket"
+msgstr "Ticket X"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Prints the shift so far, without closing it"
+msgstr "Imprime la session jusqu'ici, sans la clôturer"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "X ticket printed"
+msgstr "Ticket X imprimé"

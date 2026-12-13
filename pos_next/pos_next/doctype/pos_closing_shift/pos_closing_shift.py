@@ -497,6 +497,12 @@ def get_pos_invoices(pos_opening_shift, doctype=None):
 		use_pos_invoice = False
 		doctype = "POS Invoice" if use_pos_invoice else "Sales Invoice"
 	submit_printed_invoices(pos_opening_shift, doctype)
+	return submitted_invoices_of(pos_opening_shift, doctype)
+
+
+# //// Neoffice — added function (no upstream equivalent). The submitted invoices of a shift, read as they stand: no gate, and the printed
+# //// drafts are left as they are. get_pos_invoices above submits them first; the X ticket (the shift so far) must not.
+def submitted_invoices_of(pos_opening_shift, doctype):
 	cond = " and ifnull(consolidated_invoice,'') = ''" if doctype == "POS Invoice" else ""
 	data = frappe.db.sql(
 		f"""
@@ -775,11 +781,19 @@ def make_closing_shift_from_opening(opening_shift: str | None):
 	# //// shift the payload names and describes, before anything is read or submitted; the printed drafts
 	# //// then go with permissions off, like the close's own writes (on_submit).
 	require_shift_payload_access(opening_shift)
+	return closing_figures_of_opening(opening_shift)
+
+
+# //// Neoffice — added function (no upstream equivalent). The body of make_closing_shift_from_opening, apart from its gate: the
+# //// X ticket (the shift so far, printed before the closing) reads the same figures and must close nothing, so it leaves the
+# //// printed drafts as they are (`submit_printed=False`) where the closing submits them. The caller has checked the access.
+def closing_figures_of_opening(opening_shift, submit_printed=True):
 	doctype = "Sales Invoice"
 	invoice_field = "sales_invoice"
 
 	# //// Neoffice — ignore_permissions: the printed drafts go like the close's own writes (see above).
-	submit_printed_invoices(opening_shift.get("name"), doctype, ignore_permissions=True)
+	if submit_printed:
+		submit_printed_invoices(opening_shift.get("name"), doctype, ignore_permissions=True)
 
 	# Initialize closing shift document
 	closing_shift = frappe.new_doc("POS Closing Shift")
@@ -833,7 +847,12 @@ def make_closing_shift_from_opening(opening_shift: str | None):
 		)
 
 	# Process invoices
-	invoices = get_pos_invoices(opening_shift.get("name"), doctype)
+	# //// Neoffice — the X ticket reads the invoices as they stand (see submitted_invoices_of): get_pos_invoices submits the printed drafts.
+	invoices = (
+		get_pos_invoices(opening_shift.get("name"), doctype)
+		if submit_printed
+		else submitted_invoices_of(opening_shift.get("name"), doctype)
+	)
 	# //// Neoffice — the guests' payments of the shift's sales, read once for all (maintenance#2485, pos_next.paid_online).
 	online_references = guest_settled_references([invoice.get("name") for invoice in invoices])
 	for invoice in invoices:

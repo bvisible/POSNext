@@ -4,11 +4,23 @@
 <!-- //// later; the same dialog serves the shift history (neoffice-maintenance#1235). -->
 <!-- //// It also offers the till's own Star receipt printer (the first choice when the till has one), and the -->
 <!-- //// normal printer as an A4 sheet through the browser (a tablet hands it to Mopria or the system's print service). -->
+<!-- //// It also prints the X ticket (14.12.2026): given the open shift and no closing, the same choices of printer without the QZ Tray -->
+<!-- //// ones, and no PDF or e-mail, the shift being still open. -->
 <template>
-	<Dialog v-model="open" :options="{ title: __('Print the end-of-day report'), size: 'md' }">
+	<Dialog
+		v-model="open"
+		:options="{ title: isX ? __('Print the X ticket') : __('Print the end-of-day report'), size: 'md' }"
+	>
 		<template #body-content>
 			<div class="flex flex-col gap-3">
-				<p class="text-sm text-gray-600">
+				<p v-if="isX" class="text-sm text-gray-600">
+					{{
+						__(
+							"The X ticket shows the shift so far. The shift stays open: nothing is closed and nothing is counted."
+						)
+					}}
+				</p>
+				<p v-else class="text-sm text-gray-600">
 					{{
 						__(
 							"Choose where to print the report. You can also print it later from the shift history."
@@ -28,7 +40,7 @@
 						<option :value="BROWSER">
 							{{ __("Normal printer, A4 sheet (print dialog)") }}
 						</option>
-						<option v-for="name in printers" :key="name" :value="name">
+						<option v-for="name in isX ? [] : printers" :key="name" :value="name">
 							{{ name }}
 						</option>
 					</select>
@@ -38,7 +50,7 @@
 				</p>
 				<p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
 				<!-- PDF: download, or send by e-mail (recipients set in the POS settings) -->
-				<div class="flex flex-col gap-2 border-t border-gray-200 pt-3">
+				<div v-if="!isX" class="flex flex-col gap-2 border-t border-gray-200 pt-3">
 					<span class="text-sm font-medium text-gray-700">{{
 						__("Or keep it as a PDF")
 					}}</span>
@@ -74,7 +86,7 @@
 		<template #actions>
 			<div class="flex justify-end gap-2 w-full">
 				<Button variant="subtle" :disabled="printing" @click="later">
-					{{ __("Print later") }}
+					{{ isX ? __("Cancel") : __("Print later") }}
 				</Button>
 				<Button variant="solid" theme="blue" :loading="printing" @click="print">
 					{{ __("Print") }}
@@ -92,6 +104,7 @@ import {
 	EOD_TILL_PRINTER,
 	getSavedEodPrinter,
 	printEODReport,
+	printXReport,
 	saveEodPrinter,
 } from "../utils/printEod";
 import { call } from "@/utils/apiWrapper";
@@ -107,7 +120,10 @@ const tillPrinter = computed(() => useCloudPrntStore().receiptPrinter);
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
 	closingShiftName: { type: String, default: "" },
+	//// Neoffice — the open shift whose X ticket is printed (14.12.2026): given with no closing shift, the dialog prints that.
+	openingShift: { type: String, default: "" },
 });
+const isX = computed(() => Boolean(props.openingShift) && !props.closingShiftName);
 // "done": the report was sent; "later": the cashier chose not to print now.
 const emit = defineEmits(["update:modelValue", "done", "later"]);
 
@@ -141,6 +157,8 @@ watch(
 		errorMessage.value = "";
 		emailMessage.value = "";
 		selectedPrinter.value = tillPrinter.value ? TILL : BROWSER;
+		// The X ticket has neither a PDF to mail nor a QZ Tray printer to look for
+		if (isX.value) return;
 		loadEmailDefaults();
 		loadingPrinters.value = true;
 		try {
@@ -191,12 +209,16 @@ async function sendEmail() {
 }
 
 async function print() {
-	if (!props.closingShiftName) return;
+	if (!props.closingShiftName && !isX.value) return;
 	printing.value = true;
 	errorMessage.value = "";
 	try {
-		await printEODReport(props.closingShiftName, selectedPrinter.value);
-		saveEodPrinter(selectedPrinter.value);
+		if (isX.value) {
+			await printXReport(props.openingShift, selectedPrinter.value);
+		} else {
+			await printEODReport(props.closingShiftName, selectedPrinter.value);
+			saveEodPrinter(selectedPrinter.value);
+		}
 		open.value = false;
 		emit("done");
 	} catch (err) {

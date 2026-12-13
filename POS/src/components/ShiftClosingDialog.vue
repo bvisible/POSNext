@@ -1630,14 +1630,25 @@
 			>
 				<!-- Left side - Cancel/Close button -->
 				<!-- //// Neoffice — also disabled while isClosing so the cashier can't dismiss the dialog mid-close (5024c1cd, maintenance#1235). -->
-				<Button
-					variant="subtle"
-					@click="closeDialog"
-					:disabled="submitResource.loading || isClosing"
-					class="order-2 sm:order-1"
-				>
-					{{ showSuccessReport ? __("Close") : __("Cancel") }}
-				</Button>
+				<!-- //// Neoffice — and the X ticket beside it (14.12.2026): the shift so far on paper, before the closing; it closes nothing. -->
+				<div class="flex items-center gap-2 order-2 sm:order-1">
+					<Button
+						variant="subtle"
+						@click="closeDialog"
+						:disabled="submitResource.loading || isClosing"
+					>
+						{{ showSuccessReport ? __("Close") : __("Cancel") }}
+					</Button>
+					<Button
+						v-if="canAskForX"
+						variant="subtle"
+						:title="__('Prints the shift so far, without closing it')"
+						:disabled="submitResource.loading || isClosing"
+						@click="showXPrint = true"
+					>
+						{{ __("X ticket") }}
+					</Button>
+				</div>
 
 				<div
 					class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 order-1 sm:order-2"
@@ -1712,6 +1723,12 @@
 		@done="onEodPrinted"
 		@later="onEodLater"
 	/>
+	<!-- //// Neoffice — the X ticket of the open shift (14.12.2026): the same dialog with no closing, so it prints the shift so far. -->
+	<EodPrintDialog
+		v-model="showXPrint"
+		:opening-shift="openingShift"
+		@done="showSuccess(__('X ticket printed'))"
+	/>
 </template>
 
 <script setup>
@@ -1722,6 +1739,8 @@ import { useShift, shiftState } from "../composables/useShift";
 import { useFormatters } from "../composables/useFormatters";
 import { useToast } from "../composables/useToast";
 import { usePOSSettingsStore } from "../stores/posSettings";
+//// Neoffice — the rights the server tells the till of: who may have the X ticket on a till that hides the expected amounts.
+import { useRestaurantStore } from "../stores/restaurant";
 //// Neoffice — the TranslatedHTML import that stood here is gone. Its only user was the
 //// per-method "Expected:" hint, whose msgid was HTML-entity-encoded and never resolved,
 //// so the label stayed English on a French till; it is a plain __('Expected') label now
@@ -1788,6 +1807,16 @@ const errorMessage = ref(""); // User-friendly error message
 const isClosing = ref(false);
 const closedShiftName = ref("");
 const showEodPrint = ref(false);
+//// Neoffice — the X ticket (14.12.2026): offered while the shift is open and its figures are shown, or to a till manager where the
+//// expected amounts are hidden from the cashier (the server refuses anyone else, see eod_report._the_shift_so_far).
+const showXPrint = ref(false);
+const restaurantStore = useRestaurantStore();
+const canAskForX = computed(
+	() =>
+		!showSuccessReport.value &&
+		Boolean(closingData.value) &&
+		(!hideExpectedAmount.value || Boolean(restaurantStore.can?.manage_till_settings)),
+);
 const showIdleWarning = ref(false);
 //// Neoffice — how much cash the cashier takes out of the drawer at closing. Upstream has no
 //// withdrawal at all: the count is the count. Ours books a Journal Entry from the template
