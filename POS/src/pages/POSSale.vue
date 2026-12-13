@@ -687,6 +687,14 @@
 										:selected="selectedCardCategory"
 										@select="selectedCardCategory = $event"
 									>
+										<!-- //// Neoffice — the menus to sell now are buttons at the left of the families, not a group of tiles that took a line for one article (product owner, 13.12.2026) -->
+										<template #before>
+											<CardMenuButtons
+												:menus="cardMenuRows"
+												:format-price="formatCurrency"
+												@pick="handleCardMenuClick"
+											/>
+										</template>
 										<template #aside>
 											<CardSearchBar v-model:query="cardSearchQuery" v-model:view="cardViewMode" />
 										</template>
@@ -2440,6 +2448,7 @@ import { useSeeFloorNotice } from "@/composables/useSeeFloorNotice";
 import RestaurantCardTabs from "@/components/restaurant/RestaurantCardTabs.vue";
 //// Neoffice — the families of the open card as buttons, and its search with the grid / list switch (NeoResto lot 1, 03.11.2026).
 import CardFamilyChips from "@/components/restaurant/CardFamilyChips.vue";
+import CardMenuButtons from "@/components/restaurant/CardMenuButtons.vue";
 import CardSearchBar from "@/components/restaurant/CardSearchBar.vue";
 import CardPickerDialog from "@/components/restaurant/CardPickerDialog.vue";
 import AddPortionsDialog from "@/components/restaurant/AddPortionsDialog.vue"; //// Neoffice — adds portions to a counted product (NeoResto lot 1, Daniel, 02.11.2026)
@@ -2482,7 +2491,7 @@ import PhoneOrderScreen from "@/components/restaurant/phone/PhoneOrderScreen.vue
 import PhoneOptionsSheet from "@/components/restaurant/phone/PhoneOptionsSheet.vue";
 import { PHONE_MAX_WIDTH, phoneOrderShown as tillShowsPhoneOrder } from "@/utils/phoneCard";
 //// Neoffice — sub-category grouping helpers for the card's rows (7830619 "feat(restaurant): a card has sub-categories, the editor's rows say what they hold, and the item panel gives its family's colour back").
-import { categoriesOfCard, groupsOfCard, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
+import { categoriesOfCard, groupsOfCard, liftMenus, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
 //// Neoffice — what the options of a line loaded from a server draft add to its price (task 27, fix round 1).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
@@ -2781,7 +2790,13 @@ const cardSearchQuery = ref("");
 const cardViewMode = ref("grid");
 //// Neoffice — a card has two levels (NeoResto lot 1, product owner, 03.11.2026): its categories, and under each its sub-categories (utils/cardGroups.js); the chips choose a category,
 //// then one of its sub-categories
-const cardCategories = computed(() => categoriesOfCard(selectedCardItems.value));
+//// Neoffice — the menus of the card to sell now are lifted out of its rows (buttons at the left of the families, utils/cardGroups.js `liftMenus`): the rows left feed the chips and the grid. A menu is on sale
+//// when the till knows it as active (the same list a click on it opens from), so a menu switched off or out of its dates has no button instead of a tile that did nothing (product owner, 13.12.2026)
+const cardMenusLifted = computed(() =>
+	liftMenus(selectedCardItems.value, (row) => restaurantStore.activeMenus.some((menu) => menu.name === row.menu))
+);
+const cardMenuRows = computed(() => cardMenusLifted.value.menus);
+const cardCategories = computed(() => categoriesOfCard(cardMenusLifted.value.rows));
 const selectedCardSub = ref(null);
 const cardSubcategories = computed(() => subcategoriesOf(cardItemGroups.value, selectedCardCategory.value));
 watch(selectedCardCategory, () => {
@@ -2795,7 +2810,7 @@ const filteredCardGroups = computed(() =>
 		query: cardSearchQuery.value,
 	})
 );
-const cardItemGroups = computed(() => groupsOfCard(selectedCardItems.value));
+const cardItemGroups = computed(() => groupsOfCard(cardMenusLifted.value.rows));
 //// Neoffice — shownCards, not activeCards: a card opened by hand is a card of the row (NeoResto lot 1, task 25).
 const selectedCardItems = computed(() => {
 	if (!selectedCard.value) return [];

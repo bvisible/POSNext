@@ -1,0 +1,49 @@
+<template>
+	<!-- //// Neoffice — added file (no upstream equivalent). The menus of the open card as buttons at the left of its families (product owner, 13.12.2026: « ça prend une ligne pour 1 article, -->
+	<!-- //// peut-être le bouton pour choisir le menu, tout à gauche, qui disparaît s'il n'y a pas de menu actif »). A menu is a formula at a fixed price, not a family of dishes: one button, -->
+	<!-- //// the fork and knife of its tile, its name and its price; a click asks the customer's choices (`pick`). No menu to sell now, no button, and no separator. -->
+	<template v-if="menus.length > 0">
+		<button
+			v-for="row in menus"
+			:key="row.menu"
+			type="button"
+			data-test="card-menu-button"
+			class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm border border-amber-500 bg-white px-2 py-1.5 text-[10px] font-medium text-gray-900 transition-[background-color,border-color] duration-75 touch-manipulation hover:bg-amber-50 active:bg-amber-100 sm:px-3 sm:py-2 sm:text-xs"
+			@click="emit('pick', row)"
+		>
+			<svg
+				class="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
+				fill="currentColor"
+				viewBox="0 0 24 24"
+				aria-hidden="true"
+			>
+				<path
+					d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"
+				/>
+			</svg>
+			<span data-test="card-menu-name">{{
+				row.menu_name || row.item_name || row.label
+			}}</span>
+			<span class="font-semibold text-amber-600" data-test="card-menu-price">{{
+				formatPrice(row.price || row.default_price || 0)
+			}}</span>
+		</button>
+		<span
+			class="h-5 w-px flex-shrink-0 bg-gray-200"
+			data-test="card-menu-separator"
+			aria-hidden="true"
+		/>
+	</template>
+</template>
+
+<script setup>
+/**
+ * The menu rows of the card to sell now (`liftMenus` of utils/cardGroups.js says which) and the till's way of writing a price.
+ * It says which menu was picked (`pick`, with its row).
+ */
+defineProps({
+	menus: { type: Array, default: () => [] },
+	formatPrice: { type: Function, default: (value) => String(value) },
+});
+const emit = defineEmits(["pick"]);
+</script>

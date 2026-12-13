@@ -80,3 +80,39 @@ export function visibleGroups(groups, { category = null, subcategory = null, que
 		}))
 		.filter((group) => group.items.length > 0)
 }
+
+/**
+ * The menus of a card (formulas at a fixed price) stand apart from its dishes: a button at the left of the families, not a group of tiles that took a line for one article
+ * (product owner, 13.12.2026: « ça prend une ligne pour 1 article »). `isOpen(row)` says whether the menu of a row can be sold now (it is active and within its dates), which is also
+ * whether a click on it opens anything: a menu that cannot be sold is not shown at all. A category left with nothing but menus goes with them, its chip too.
+ * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
+ * @returns {{ menus: Array<Object>, rows: Array<Object> }} the menu rows to show as buttons (one per menu), and the rows left for the chips and the grid, in order
+ */
+export function liftMenus(rows, isOpen = () => true) {
+	const list = rows || []
+	const seen = new Set()
+	const menus = []
+	for (const row of list) {
+		if (row.item_type !== "Menu" || seen.has(row.menu) || !isOpen(row)) continue
+		seen.add(row.menu)
+		menus.push(row)
+	}
+	// A segment is a category row with the rows under it (the rows before the first category make a segment with no head)
+	const segments = [{ head: null, rows: [] }]
+	for (const row of list) {
+		if (row.item_type === "Category") segments.push({ head: row, rows: [] })
+		else segments[segments.length - 1].rows.push(row)
+	}
+	const kept = []
+	segments.forEach((segment, index) => {
+		const dishes = segment.rows.filter((row) => row.item_type !== "Menu")
+		const heldOnlyMenus = segment.head && segment.rows.length > 0 && dishes.length === 0
+		// A category whose sub-categories follow keeps its head: they stand under it
+		const next = segments[index + 1]
+		const hasSubcategories = !!next?.head && !!Number(next.head.is_subcategory) && !Number(segment.head?.is_subcategory)
+		if (heldOnlyMenus && !hasSubcategories) return
+		if (segment.head) kept.push(segment.head)
+		kept.push(...dishes)
+	})
+	return { menus, rows: kept }
+}

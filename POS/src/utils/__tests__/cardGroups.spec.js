@@ -3,7 +3,7 @@
  * //// the groups the till lays out, the two rows of chips (categories, then the sub-categories of the one chosen), and what a choice or a search keeps.
  */
 import { describe, expect, it } from "vitest"
-import { categoriesOfCard, colorOfGroup, groupsOfCard, subcategoriesOf, visibleGroups } from "../cardGroups"
+import { categoriesOfCard, colorOfGroup, groupsOfCard, liftMenus, subcategoriesOf, visibleGroups } from "../cardGroups"
 
 const category = (label, extra = {}) => ({ item_type: "Category", label, ...extra })
 const sub = (label) => category(label, { is_subcategory: 1 })
@@ -109,5 +109,88 @@ describe("what the till draws", () => {
 
 	it("is nothing for a category that is not on the card", () => {
 		expect(visibleGroups(groups, { category: "Cheese" })).toEqual([])
+	})
+})
+
+const menu = (name, extra = {}) => ({
+	item_type: "Menu",
+	menu: name,
+	menu_name: name,
+	default_price: 36,
+	...extra,
+})
+
+describe("the menus lifted out of a card", () => {
+	it("leave the category that held only them, its chip too, and are listed once each", () => {
+		const rows = [
+			category("Menu of the day"),
+			menu("Lunch"),
+			category("Starters"),
+			dish("Soup"),
+			category("Specials"),
+			menu("Lunch"),
+		]
+
+		const { menus, rows: left } = liftMenus(rows)
+
+		expect(menus.map((m) => m.menu)).toEqual(["Lunch"])
+		expect(categoriesOfCard(left)).toEqual(["Starters"])
+		expect(groupsOfCard(left).map((g) => [g.category, g.items.length])).toEqual([
+			["Starters", 1],
+		])
+	})
+
+	it("keep a category that holds dishes too, without the menu", () => {
+		const rows = [category("Mains"), dish("Burger"), menu("Lunch"), dish("Steak")]
+
+		const { menus, rows: left } = liftMenus(rows)
+
+		expect(menus).toHaveLength(1)
+		expect(groupsOfCard(left).map((g) => [g.category, g.items.map((i) => i.item)])).toEqual([
+			["Mains", ["Burger", "Steak"]],
+		])
+	})
+
+	it("show only the menus the till can sell now, and drop the others with their category", () => {
+		const rows = [
+			category("Menu of the day"),
+			menu("Lunch"),
+			menu("Evening"),
+			category("Starters"),
+			dish("Soup"),
+		]
+
+		const { menus, rows: left } = liftMenus(rows, (row) => row.menu === "Evening")
+
+		expect(menus.map((m) => m.menu)).toEqual(["Evening"])
+		expect(categoriesOfCard(left)).toEqual(["Starters"])
+	})
+
+	it("leave nothing of a card with no menu on sale: no button, the card as it was", () => {
+		const { menus, rows: left } = liftMenus(CARD, () => false)
+
+		expect(menus).toEqual([])
+		expect(left).toEqual(CARD)
+	})
+
+	it("keep an empty category of the card as the editor left it, since no menu was in it", () => {
+		const rows = [category("Empty"), category("Starters"), dish("Soup")]
+
+		expect(categoriesOfCard(liftMenus(rows).rows)).toEqual(["Empty", "Starters"])
+	})
+
+	it("keep the head of a category whose sub-categories follow, so they stay under it", () => {
+		const rows = [category("Menus"), menu("Lunch"), sub("Kids"), dish("Nuggets")]
+
+		const { rows: left } = liftMenus(rows)
+
+		expect(groupsOfCard(left).map((g) => [g.category, g.subcategory ?? null])).toEqual([
+			["Menus", null],
+			["Menus", "Kids"],
+		])
+	})
+
+	it("handle a card without rows", () => {
+		expect(liftMenus(undefined)).toEqual({ menus: [], rows: [] })
 	})
 })

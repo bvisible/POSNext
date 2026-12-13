@@ -5,17 +5,20 @@
 	<!-- //// then the sub-categories of the category chosen (`level="sub"`, which keeps its colour dot). -->
 	<!-- //// Neoffice — the `aside` slot is where the search and the grid / list switch stand, at the end of the row of the families (NeoResto lot 1, product owner, 03.11.2026): side by side where the pane is wide enough, the search under the families where it is not -->
 	<div
-		v-if="chips.length > 0 || $slots.aside"
+		v-if="chips.length > 0 || $slots.aside || $slots.before"
 		class="px-1.5 sm:px-3 py-1.5 bg-white border-b border-gray-200"
 		:data-card-chips="level"
 		v-bind="level === 'sub' ? { 'data-card-subchips': '' } : {}"
 	>
 		<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
 			<div
-				v-if="chips.length > 0"
+				v-if="chips.length > 0 || $slots.before"
 				class="flex min-w-0 flex-[1_1_320px] items-center gap-1 sm:gap-2 overflow-x-auto py-1 -my-1 scrollbar-hide [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			>
+				<!-- //// Neoffice — the menus to sell stand at the very left of the row, before « All » (product owner, 13.12.2026): they were a group of tiles that took a line for one article -->
+				<slot name="before" />
 				<button
+					v-if="chips.length > 0"
 					type="button"
 					data-chip="all"
 					:aria-pressed="!selected"
