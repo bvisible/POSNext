@@ -1,0 +1,276 @@
+# //// Neoffice — added file (no upstream equivalent). The menus (formulas at a fixed price) of a restaurant edited at the till: the
+# //// price, the dates, on or off, the courses and their dishes, and the days of the week each dish is offered (a menu of the day set up
+# //// once for the whole week). Asked on 13.12.2026 by the person at the till: « modifier le menu depuis la caisse », then « un menu par
+# //// jour configuré pour la semaine ». Nora composes menus by talking (menu_plan.py); this is the same document, edited by hand.
+"""The menus of a restaurant, read and written by the till's managers.
+
+A `Restaurant Menu` is a name, a price, optional dates and its courses (« Entrée », « Plat », « Dessert »). Each course holds one dish
+or several among which the guest chooses; each dish may carry the days of the week it is offered (`days`, « 1,2,3 » for Monday to
+Wednesday; ISO numbering, Monday = 1; empty = every day). A menu whose dishes change from day to day is set up once and shows the
+dishes of the day at the till (`get_active_menus`) and on the printed card.
+
+What it never does: write a menu of another restaurant, take a menu away (it is switched off: card rows and invoices still name it),
+put a dish that is not for sale in a course, or give a menu a price of zero.
+"""
+
+import re
+
+import frappe
+from frappe import _
+from frappe.utils import cint, flt, getdate, today
+
+from pos_next.restaurant import permissions, scope
+
+DOCTYPE = "Restaurant Menu"
+COURSE_DOCTYPE = "Restaurant Menu Course"
+MOST_COURSES = 8
+MOST_DISHES_IN_A_COURSE = 30
+NAME_LENGTH = 140
+DESCRIPTION_LENGTH = 500
+FOUND_AT_MOST = 15
+WEEK = (1, 2, 3, 4, 5, 6, 7)
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def weekday(day=None) -> int:
+	"""The ISO number of a day of the week (Monday = 1): today's unless a date is given."""
+	return getdate(day or today()).isoweekday()
+
+
+def parse_days(value) -> list[int]:
+	"""The days a dish is offered, from what the document stores (« 1,3,5 ») or a list; [] means every day."""
+	if isinstance(value, list | tuple | set):
+		parts = list(value)
+	else:
+		parts = str(value or "").replace(";", ",").split(",")
+	found = set()
+	for part in parts:
+		try:
+			number = int(str(part).strip())
+		except ValueError:
+			continue
+		if number in WEEK:
+			found.add(number)
+	# Seven days is every day: the same thing, stored the same way
+	return [] if len(found) == len(WEEK) else sorted(found)
+
+
+def store_days(value) -> str:
+	return ",".join(str(day) for day in parse_days(value))
+
+
+def runs_on(value, day: int) -> bool:
+	"""Whether a dish whose days are `value` is offered on the weekday `day`."""
+	days = parse_days(value)
+	return not days or day in days
+
+
+def _grouped(rows) -> list[dict]:
+	courses: dict[str, dict] = {}
+	for row in rows:
+		course = courses.setdefault(
+			row["course_name"],
+			{"course_name": row["course_name"], "sort_order": row.get("sort_order") or 0, "items": []},
+		)
+		course["items"].append(
+			{"item": row["item"], "item_name": row.get("item_name"), "days": parse_days(row.get("days"))}
+		)
+	return sorted(courses.values(), key=lambda course: course["sort_order"])
+
+
+def _course_rows(menu_names: list[str]) -> dict[str, list[dict]]:
+	if not menu_names:
+		return {}
+	rows = frappe.get_all(
+		COURSE_DOCTYPE,
+		filters={"parent": ["in", menu_names], "parenttype": DOCTYPE},
+		fields=["parent", "course_name", "item", "item_name", "sort_order", "days"],
+		order_by="sort_order, idx",
+		limit_page_length=0,
+	)
+	by_menu: dict[str, list[dict]] = {}
+	for row in rows:
+		by_menu.setdefault(row["parent"], []).append(row)
+	return by_menu
+
+
+def _shape(menu, rows) -> dict:
+	return {
+		"name": menu["name"],
+		"menu_name": menu["menu_name"],
+		"price": flt(menu["price"]),
+		"description": menu.get("description") or "",
+		"is_active": cint(menu["is_active"]),
+		"available_from": str(menu["available_from"]) if menu.get("available_from") else None,
+		"available_to": str(menu["available_to"]) if menu.get("available_to") else None,
+		"courses": _grouped(rows),
+	}
+
+
+def read_for_edit(restaurant: str | None) -> dict:
+	"""Every menu of the restaurant, on or off, with its courses and the days of each dish; and the weekday of today."""
+	permissions.require(DOCTYPE, "write")
+	permissions.require_not_kept_out(restaurant)
+	menus = frappe.get_all(
+		DOCTYPE,
+		or_filters=scope.restaurant_or_filters(restaurant),
+		fields=["name", "menu_name", "price", "description", "is_active", "available_from", "available_to"],
+		order_by="is_active desc, menu_name asc",
+		limit_page_length=0,
+	)
+	rows = _course_rows([menu["name"] for menu in menus])
+	return {
+		"menus": [_shape(menu, rows.get(menu["name"], [])) for menu in menus],
+		"today": weekday(),
+		"most_courses": MOST_COURSES,
+	}
+
+
+def _name(value) -> str:
+	return " ".join(str(value or "").split())[:NAME_LENGTH]
+
+
+def _date(value, label):
+	if value in (None, ""):
+		return None
+	text = str(value).strip()
+	if not _DATE.match(text):
+		frappe.throw(_("{0}: a date is written 2026-12-24.").format(label))
+	return text
+
+
+def _checked_courses(courses) -> list[dict]:
+	"""The courses of a menu as the till sent them, checked: a name each, at least a dish each, dishes that are for sale."""
+	if not isinstance(courses, list):
+		frappe.throw(_("The courses of a menu are a list."))
+	if len(courses) > MOST_COURSES:
+		frappe.throw(_("A menu has {0} courses at most.").format(MOST_COURSES))
+	seen_courses, checked = set(), []
+	for course in courses:
+		name = _name(course.get("course_name"))
+		if not name:
+			frappe.throw(_("Name each course of the menu."))
+		if name.casefold() in seen_courses:
+			frappe.throw(_("The course {0} is there twice.").format(name))
+		seen_courses.add(name.casefold())
+		dishes = course.get("items") or []
+		if not dishes:
+			frappe.throw(_("The course {0} has no dish.").format(name))
+		if len(dishes) > MOST_DISHES_IN_A_COURSE:
+			frappe.throw(_("A course has {0} dishes at most.").format(MOST_DISHES_IN_A_COURSE))
+		seen_dishes, rows = set(), []
+		for dish in dishes:
+			code = dish.get("item")
+			if not code or not isinstance(code, str):
+				frappe.throw(_("A dish of {0} has no article.").format(name))
+			if code in seen_dishes:
+				frappe.throw(
+					_("The dish {0} is there twice in {1}.").format(dish.get("item_name") or code, name)
+				)
+			seen_dishes.add(code)
+			sold = frappe.db.get_value("Item", code, ["disabled", "is_sales_item", "item_name"], as_dict=True)
+			if not sold:
+				frappe.throw(_("The article {0} does not exist.").format(code), frappe.DoesNotExistError)
+			if sold.disabled or not sold.is_sales_item:
+				frappe.throw(_("The article {0} is not for sale.").format(sold.item_name or code))
+			rows.append({"item": code, "item_name": sold.item_name, "days": store_days(dish.get("days"))})
+		checked.append({"course_name": name, "items": rows})
+	return checked
+
+
+def _checked(menu: dict, restaurant: str | None) -> dict:
+	name = _name(menu.get("menu_name"))
+	if not name:
+		frappe.throw(_("Name the menu."))
+	price = flt(menu.get("price"))
+	if price <= 0:
+		frappe.throw(_("The price of {0} must be more than zero.").format(name))
+	available_from = _date(menu.get("available_from"), _("From"))
+	available_to = _date(menu.get("available_to"), _("Until"))
+	if available_from and available_to and available_from > available_to:
+		frappe.throw(_("The menu cannot end before it starts."))
+	courses = _checked_courses(menu.get("courses") or [])
+	active = cint(menu.get("is_active"))
+	if active and not courses:
+		frappe.throw(_("Add a course with its dishes before the menu is switched on."))
+	return {
+		"menu_name": name,
+		"price": price,
+		"description": str(menu.get("description") or "").strip()[:DESCRIPTION_LENGTH],
+		"is_active": 1 if active else 0,
+		"available_from": available_from,
+		"available_to": available_to,
+		"courses": courses,
+	}
+
+
+def _rows(courses: list[dict]) -> list[dict]:
+	rows = []
+	for index, course in enumerate(courses, start=1):
+		for position, dish in enumerate(course["items"]):
+			rows.append(
+				{
+					"course_name": course["course_name"],
+					"item": dish["item"],
+					"item_name": dish["item_name"],
+					"days": dish["days"],
+					"sort_order": index * 10 + position,
+				}
+			)
+	return rows
+
+
+def save(menu: dict, restaurant: str | None) -> dict:
+	"""Write a menu: a new one (no `name`) or the one named, of this restaurant. All of its courses are as sent."""
+	if not isinstance(menu, dict):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	name = menu.get("name")
+	permissions.require(DOCTYPE, "write" if name else "create", name if name else None)
+	permissions.require_not_kept_out(restaurant)
+	checked = _checked(menu, restaurant)
+	if name:
+		if not frappe.db.exists(DOCTYPE, name):
+			frappe.throw(_("The menu {0} does not exist.").format(name), frappe.DoesNotExistError)
+		if scope.restaurant_of_record(DOCTYPE, name) != restaurant:
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
+		doc = frappe.get_doc(DOCTYPE, name)
+		# The name of a menu is its key (the document is named by it): it is not changed by a save
+		if checked["menu_name"] != doc.menu_name:
+			frappe.throw(_("A menu keeps its name: create another menu to use another name."))
+	else:
+		# The name is the key of the menu for the whole site, whatever the restaurant
+		if frappe.db.exists(DOCTYPE, checked["menu_name"]):
+			frappe.throw(_("A menu is already called {0}.").format(checked["menu_name"]))
+		doc = frappe.new_doc(DOCTYPE)
+		doc.restaurant = restaurant
+	for field in ("menu_name", "price", "description", "is_active", "available_from", "available_to"):
+		doc.set(field, checked[field])
+	doc.set("courses", _rows(checked["courses"]))
+	doc.insert() if doc.is_new() else doc.save()
+	rows = _course_rows([doc.name])
+	return {
+		"name": doc.name,
+		"created": not name,
+		"menu": _shape(doc.as_dict(), rows.get(doc.name, [])),
+	}
+
+
+def find_dishes(text: str, restaurant: str | None) -> list[dict]:
+	"""The articles for sale whose name holds `text`, for the dish a manager adds to a course (never an internal article)."""
+	permissions.require(DOCTYPE, "write")
+	permissions.require_not_kept_out(restaurant)
+	text = " ".join(str(text or "").split())
+	if len(text) < 2:
+		return []
+	filters = [["disabled", "=", 0], ["is_sales_item", "=", 1]]
+	if frappe.get_meta("Item").has_field("is_internal_item"):
+		# An internal article is hidden from the lists of whoever is not an administrator: `!= 1` also keeps the ones with no value
+		filters.append(["is_internal_item", "!=", 1])
+	return frappe.get_all(
+		"Item",
+		filters=filters,
+		or_filters=[["item_name", "like", f"%{text}%"], ["name", "like", f"%{text}%"]],
+		fields=["name as item", "item_name", "item_group", "standard_rate"],
+		order_by="item_name asc",
+		limit_page_length=FOUND_AT_MOST,
+	)

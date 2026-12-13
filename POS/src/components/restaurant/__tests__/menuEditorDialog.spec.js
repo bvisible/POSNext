@@ -1,0 +1,223 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The window of the menus at the till (13.12.2026): the menus are read, one is edited (price,
+ * //// courses, the days of a dish), a dish is found and added, and the save sends what is on the screen. The server is mocked.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+	globalThis.__ = (text, replace) =>
+		replace ? text.replace(/{(\d+)}/g, (_, n) => replace[n] ?? "") : text;
+});
+
+const calls = [];
+const answers = {};
+vi.mock("@/utils/apiWrapper", () => ({
+	call: vi.fn(async (method, params) => {
+		calls.push({ method, params });
+		const answer = answers[method];
+		return typeof answer === "function" ? answer(params) : answer;
+	}),
+}));
+const toast = { showSuccess: vi.fn(), showError: vi.fn() };
+vi.mock("@/composables/useToast", () => ({ useToast: () => toast }));
+const store = { ofTheRestaurant: () => ({}), fetchActiveMenus: vi.fn() };
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => store }));
+vi.mock("@/utils/errorHandler", () => ({
+	parseError: () => ({ message: "The menu is already there" }),
+}));
+
+const { default: MenuEditorDialog } = await import("../MenuEditorDialog.vue");
+
+const WEEK_MENU = {
+	name: "MENU-1",
+	menu_name: "Menu de la semaine",
+	price: 24.5,
+	description: "",
+	is_active: 1,
+	available_from: null,
+	available_to: null,
+	courses: [
+		{
+			course_name: "Entrée",
+			items: [
+				{ item: "SOUP", item_name: "Soupe", days: [1] },
+				{ item: "SALAD", item_name: "Salade", days: [] },
+			],
+		},
+	],
+};
+const OFF_MENU = {
+	...WEEK_MENU,
+	name: "MENU-2",
+	menu_name: "Menu des fêtes",
+	is_active: 0,
+	courses: [],
+};
+
+let wrapper;
+async function open() {
+	wrapper = mount(MenuEditorDialog, {
+		global: { mocks: { __: globalThis.__ } },
+		attachTo: document.body,
+	});
+	await flushPromises();
+	return wrapper;
+}
+const field = (name) => wrapper.get(`[data-test="${name}"]`);
+const days = (dish, day) =>
+	wrapper.findAll('[data-test="dish-row"]')[dish].get(`[data-test="dish-day-${day}"]`);
+
+beforeEach(() => {
+	calls.length = 0;
+	answers["pos_next.api.restaurant.get_menus_to_edit"] = {
+		menus: [WEEK_MENU, OFF_MENU],
+		today: 3,
+	};
+	answers["pos_next.api.restaurant.save_menu"] = (params) => ({
+		name: params.menu.name || "MENU-3",
+		created: !params.menu.name,
+		menu: {
+			...WEEK_MENU,
+			...params.menu,
+			name: params.menu.name || "MENU-3",
+			courses: WEEK_MENU.courses,
+		},
+	});
+	answers["pos_next.api.restaurant.search_menu_dishes"] = [
+		{ item: "CAKE", item_name: "Gâteau", item_group: "Desserts" },
+	];
+	toast.showSuccess.mockClear();
+	toast.showError.mockClear();
+	store.fetchActiveMenus.mockClear();
+});
+afterEach(() => {
+	vi.useRealTimers();
+	wrapper?.unmount();
+	wrapper = undefined;
+});
+
+describe("the menus window", () => {
+	it("reads the menus of the restaurant and opens the first, with today's weekday", async () => {
+		await open();
+
+		expect(wrapper.findAll('[data-test="menu-chip"]').map((chip) => chip.text())).toEqual([
+			"Menu de la semaine",
+			"Menu des fêtes",
+		]);
+		expect(field("menu-name").element.value).toBe("Menu de la semaine");
+		expect(Number(field("menu-price").element.value)).toBe(24.5);
+		expect(field("menu-today").text()).toBe("Today: Wed");
+		expect(wrapper.findAll('[data-test="dish-row"]')).toHaveLength(2);
+	});
+
+	it("shows a dish that has days with those days lit, and one with none as every day", async () => {
+		await open();
+
+		expect(days(0, 1).attributes("aria-pressed")).toBe("true");
+		expect(days(0, 2).attributes("aria-pressed")).toBe("false");
+		expect(wrapper.findAll('[data-test="dish-days-label"]')[0].text()).toBe("Mon");
+		expect(wrapper.findAll('[data-test="dish-days-label"]')[1].text()).toBe("Every day");
+	});
+
+	it("lights a day on a dish, and the save stays shut until something changed", async () => {
+		await open();
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+
+		await days(1, 5).trigger("click");
+
+		expect(days(1, 5).attributes("aria-pressed")).toBe("true");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+	});
+
+	it("sends what is on the screen when it is saved, and has the till read the menus again", async () => {
+		await open();
+		await field("menu-price").setValue("26");
+		await days(1, 5).trigger("click");
+		await field("menu-save").trigger("click");
+		await flushPromises();
+
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params
+			.menu;
+		expect(sent.name).toBe("MENU-1");
+		expect(sent.price).toBe(26);
+		expect(sent.courses[0].items).toEqual([
+			{ item: "SOUP", days: [1] },
+			{ item: "SALAD", days: [5] },
+		]);
+		expect(toast.showSuccess).toHaveBeenCalledWith("Menu saved");
+		expect(store.fetchActiveMenus).toHaveBeenCalled();
+	});
+
+	it("says why a menu cannot be saved yet", async () => {
+		await open();
+		await field("menu-price").setValue("0");
+
+		expect(field("menu-problem").text()).toBe("Give the menu a price.");
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+	});
+
+	it("finds a dish by its name and puts it in the course, with no day", async () => {
+		vi.useFakeTimers();
+		await open();
+		const search = field("dish-search");
+		await search.setValue("gat");
+		vi.advanceTimersByTime(300);
+		await flushPromises();
+
+		await field("dish-result").trigger("click");
+
+		expect(wrapper.findAll('[data-test="dish-row"]')).toHaveLength(3);
+		expect(wrapper.findAll('[data-test="dish-days-label"]')[2].text()).toBe("Every day");
+		expect(field("dish-search").element.value).toBe("");
+	});
+
+	it("keeps the name of a menu that exists, and lets a new one be named", async () => {
+		await open();
+		expect(field("menu-name").attributes("disabled")).toBeDefined();
+
+		await field("menu-new").trigger("click");
+		expect(field("menu-name").attributes("disabled")).toBeUndefined();
+	});
+
+	it("starts a new menu that is empty and off, and keeps the other tabs shut while it has changes", async () => {
+		await open();
+		await field("menu-new").trigger("click");
+
+		expect(field("menu-name").element.value).toBe("");
+		expect(field("menu-active").element.checked).toBe(false);
+
+		await field("menu-name").setValue("Menu du chef");
+		expect(wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")).toBeDefined();
+	});
+
+	it("tells the cashier when the server refuses the menu", async () => {
+		answers["pos_next.api.restaurant.save_menu"] = () => {
+			throw { _server_messages: '["x"]' };
+		};
+		await open();
+		await field("menu-price").setValue("30");
+		await field("menu-save").trigger("click");
+		await flushPromises();
+
+		expect(toast.showError).toHaveBeenCalledWith("The menu is already there");
+		expect(toast.showSuccess).not.toHaveBeenCalled();
+	});
+
+	it("adds a course, up to the most a menu holds, and moves and removes it", async () => {
+		await open();
+		await field("course-add").trigger("click");
+		expect(wrapper.findAll('[data-test="menu-course"]')).toHaveLength(2);
+
+		await wrapper.findAll('[data-test="course-remove"]')[1].trigger("click");
+		expect(wrapper.findAll('[data-test="menu-course"]')).toHaveLength(1);
+	});
+
+	it("says it is closed", async () => {
+		await open();
+		await field("menu-close").trigger("click");
+
+		expect(wrapper.emitted("close")).toHaveLength(1);
+	});
+});

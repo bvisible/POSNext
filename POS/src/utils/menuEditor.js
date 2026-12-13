@@ -1,0 +1,120 @@
+//// Neoffice — added file (no upstream equivalent). The rules of the menu editor of the till (13.12.2026): what a draft menu is, how the days
+//// of a dish are toggled, and what must be settled before a menu may be saved. The server checks the same things (menu_edit.py); this is
+//// the quick answer on the screen. A dish with no day is offered every day; the seven days are the same thing (the server stores them as none).
+
+export const WEEK = [1, 2, 3, 4, 5, 6, 7];
+export const MOST_COURSES = 8;
+
+/** A menu as the editor holds it: the server's shape, without what is only the server's. */
+export function draftOf(menu) {
+	return {
+		name: menu?.name || null,
+		menu_name: menu?.menu_name || "",
+		price: menu?.price ?? "",
+		description: menu?.description || "",
+		is_active: menu ? !!menu.is_active : false,
+		available_from: menu?.available_from || "",
+		available_to: menu?.available_to || "",
+		courses: (menu?.courses || []).map((course) => ({
+			course_name: course.course_name,
+			items: course.items.map((dish) => ({
+				item: dish.item,
+				item_name: dish.item_name || dish.item,
+				days: [...(dish.days || [])],
+			})),
+		})),
+	};
+}
+
+/** What the server is sent: the draft, with its courses in the order on the screen. */
+export function payloadOf(draft) {
+	return {
+		name: draft.name || undefined,
+		menu_name: draft.menu_name.trim(),
+		price: Number(draft.price),
+		description: draft.description.trim(),
+		is_active: draft.is_active ? 1 : 0,
+		available_from: draft.available_from || null,
+		available_to: draft.available_to || null,
+		courses: draft.courses.map((course) => ({
+			course_name: course.course_name.trim(),
+			items: course.items.map((dish) => ({ item: dish.item, days: normalDays(dish.days) })),
+		})),
+	};
+}
+
+/** The days a dish names, sorted; the seven days (or none) are every day, which is written as none. */
+export function normalDays(days) {
+	const kept = [...new Set((days || []).filter((day) => WEEK.includes(day)))].sort(
+		(a, b) => a - b
+	);
+	return kept.length === WEEK.length ? [] : kept;
+}
+
+export function offeredEveryDay(days) {
+	return normalDays(days).length === 0;
+}
+
+export function offeredOn(days, day) {
+	return offeredEveryDay(days) || normalDays(days).includes(day);
+}
+
+/** A day lit or put out on a dish; the list stays as the cashier made it until the menu is saved (seven lit days read « every day »). */
+export function toggleDay(days, day) {
+	const now = days || [];
+	return (now.includes(day) ? now.filter((d) => d !== day) : [...now, day]).sort(
+		(a, b) => a - b
+	);
+}
+
+export function addCourse(draft) {
+	if (draft.courses.length >= MOST_COURSES) return false;
+	draft.courses.push({ course_name: "", items: [] });
+	return true;
+}
+
+export function removeCourse(draft, index) {
+	draft.courses.splice(index, 1);
+}
+
+export function moveCourse(draft, index, step) {
+	const target = index + step;
+	if (target < 0 || target >= draft.courses.length) return false;
+	const [course] = draft.courses.splice(index, 1);
+	draft.courses.splice(target, 0, course);
+	return true;
+}
+
+/** A dish put in a course: once only. */
+export function addDish(course, dish) {
+	if (course.items.some((row) => row.item === dish.item)) return false;
+	course.items.push({ item: dish.item, item_name: dish.item_name || dish.item, days: [] });
+	return true;
+}
+
+export function removeDish(course, index) {
+	course.items.splice(index, 1);
+}
+
+/** The first thing that keeps the draft from being saved, as a code the window words; null when it may be saved. */
+export function problemOf(draft) {
+	if (!draft.menu_name.trim()) return "name";
+	if (!(Number(draft.price) > 0)) return "price";
+	if (draft.available_from && draft.available_to && draft.available_from > draft.available_to)
+		return "dates";
+	const seen = new Set();
+	for (const course of draft.courses) {
+		const name = course.course_name.trim().toLowerCase();
+		if (!name) return "course-name";
+		if (seen.has(name)) return "course-twice";
+		seen.add(name);
+		if (course.items.length === 0) return "course-empty";
+	}
+	if (draft.is_active && draft.courses.length === 0) return "no-course";
+	return null;
+}
+
+/** Whether the draft differs from the menu as it was read (or from nothing, for a new menu). */
+export function isChanged(draft, saved) {
+	return JSON.stringify(payloadOf(draft)) !== JSON.stringify(payloadOf(draftOf(saved)));
+}

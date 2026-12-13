@@ -69,6 +69,13 @@
 							</button>
 						</div>
 
+						<!-- //// Neoffice — the menus (formulas at a fixed price) are edited from here, by whoever may write them (product owner, 13.12.2026) -->
+						<div v-if="restaurantStore.can?.manage_menus && !showNewCard" class="rounded-lg p-2 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">
+							<button data-test="open-menu-editor" @click="showMenuEditor = true" class="text-sm font-medium text-gray-700 flex items-center gap-1 w-full justify-center">
+								{{ __("Edit the menus") }}
+							</button>
+						</div>
+
 						<!-- Separator -->
 						<div class="border-t border-gray-200 pt-2 mt-2">
 							<span class="text-xs font-bold text-gray-400 uppercase tracking-wider px-1">{{ __("Always available") }}</span>
@@ -345,6 +352,9 @@
 		</div>
 	</Transition>
 
+	<!-- //// Neoffice — the menus of the restaurant, edited at the till (product owner, 13.12.2026) -->
+	<MenuEditorDialog v-if="showMenuEditor" @close="showMenuEditor = false" />
+
 	<!-- Menu Designer Dialog -->
 	<MenuDesignerDialog
 		v-if="showDesigner"
@@ -440,6 +450,8 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import CreateItemDialog from "@/components/restaurant/CreateItemDialog.vue"
 import ItemEditPanel from "@/components/restaurant/ItemEditPanel.vue"
 import MenuDesignerDialog from "@/components/restaurant/MenuDesignerDialog.vue"
+//// Neoffice — the menus edited at the till (13.12.2026)
+import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue"
 import { badgeLabel } from "@/utils/badgeLabel"
 import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
@@ -509,6 +521,8 @@ const selectedBadgeItemIdx = ref(null)
 
 // Designer dialog state
 const showDesigner = ref(false)
+//// Neoffice — the window of the menus, opened from the card editor's list
+const showMenuEditor = ref(false)
 
 // Auto-select first card when dialog opens
 watch(show, (val) => {

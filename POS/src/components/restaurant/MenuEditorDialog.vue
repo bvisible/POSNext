@@ -1,0 +1,574 @@
+<template>
+	<!-- //// Neoffice — added file (no upstream equivalent). The menus (formulas at a fixed price) edited at the till, from the card editor
+	     (product owner, 13.12.2026: « modifier le menu depuis la caisse », « un menu par jour configuré pour la semaine »). A drawer at the right, like
+	     the other wide windows: the menus as tabs, the fields of the one open (name, price, on or off, dates), its courses and their dishes, and for each
+	     dish the days of the week it is offered (no day lit: every day), so that a menu of the day is set up once for the week and the till shows the
+	     dishes of today. One scroll for the window; the ink button saves. A menu is never deleted here: it is switched off (card rows and invoices name it). -->
+	<div
+		data-test="menu-editor"
+		role="dialog"
+		aria-modal="true"
+		:aria-label="__('Menus')"
+		class="fixed inset-0 z-[320] flex justify-end bg-black/40"
+		@click.self="close"
+		@keydown.esc.stop="close"
+	>
+		<div
+			class="flex h-full w-full max-w-[760px] flex-col bg-[#FFFDF8] shadow-xl sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[16px]"
+		>
+			<div class="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-4">
+				<div class="min-w-0">
+					<p
+						class="m-0 text-[13px] font-bold uppercase leading-snug tracking-wide text-[#524B41]"
+					>
+						{{ __("Restaurant Cards") }}
+					</p>
+					<h2 class="m-0 text-[20px] font-bold leading-tight text-[#141414]">
+						{{ __("Menus") }}
+					</h2>
+					<p
+						data-test="menu-today"
+						class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41]"
+					>
+						{{ __("Today: {0}", [dayLabel(today)]) }}
+					</p>
+				</div>
+				<button
+					type="button"
+					data-test="menu-close"
+					class="h-9 w-9 shrink-0 rounded-[10px] text-[#524B41] hover:bg-black/5"
+					:aria-label="__('Close')"
+					@click="close"
+				>
+					<svg
+						class="mx-auto h-5 w-5"
+						fill="none"
+						stroke="currentColor"
+						viewBox="0 0 24 24"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M6 18L18 6M6 6l12 12"
+						/>
+					</svg>
+				</button>
+			</div>
+
+			<!-- The menus as tabs: a menu that is off carries a grey dot; the tabs wait while a draft has changes -->
+			<div
+				class="flex shrink-0 flex-wrap items-center gap-2 border-b border-black/10 px-5 pb-3"
+			>
+				<button
+					v-for="menu in menus"
+					:key="menu.name"
+					type="button"
+					data-test="menu-chip"
+					:data-selected="draft.name === menu.name || null"
+					:disabled="changed && draft.name !== menu.name"
+					:title="
+						changed && draft.name !== menu.name
+							? __('Save or cancel your changes first')
+							: menu.menu_name
+					"
+					:class="[
+						'inline-flex h-9 max-w-[220px] items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40',
+						draft.name === menu.name
+							? 'border-[#141414] bg-[#141414] text-[#FFFDF8]'
+							: 'border-black/15 bg-white text-[#141414] hover:bg-black/5',
+					]"
+					@click="select(menu)"
+				>
+					<span
+						:class="[
+							'h-2 w-2 shrink-0 rounded-full',
+							menu.is_active ? 'bg-[#F55D1A]' : 'bg-gray-300',
+						]"
+						aria-hidden="true"
+					/>
+					<span class="truncate">{{ menu.menu_name }}</span>
+				</button>
+				<button
+					type="button"
+					data-test="menu-new"
+					:disabled="changed && !isNew"
+					class="inline-flex h-9 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium text-[#141414] touch-manipulation hover:bg-black/5 disabled:opacity-40"
+					@click="startNew"
+				>
+					+ {{ __("New menu") }}
+				</button>
+			</div>
+
+			<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+				<p v-if="loading" class="m-0 text-[14px] text-[#524B41]">{{ __("Loading...") }}</p>
+				<p
+					v-else-if="loadFailed"
+					data-test="menu-load-failed"
+					class="m-0 text-[14px] text-red-700"
+				>
+					{{ __("Failed to load the menus") }}
+				</p>
+				<p
+					v-else-if="menus.length === 0 && !isNew"
+					data-test="menu-none"
+					class="m-0 text-[14px] text-[#524B41]"
+				>
+					{{ __("No menu yet. Create the first one.") }}
+				</p>
+
+				<template v-else>
+					<div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
+						<label class="block">
+							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
+								__("Name")
+							}}</span>
+							<input
+								v-model="draft.menu_name"
+								data-test="menu-name"
+								maxlength="140"
+								:disabled="!isNew"
+								:title="
+									isNew
+										? ''
+										: __(
+												'A menu keeps its name: create another menu to use another name.'
+										  )
+								"
+								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px] disabled:bg-black/5 disabled:text-[#524B41]"
+							/>
+						</label>
+						<label class="block">
+							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
+								__("Price")
+							}}</span>
+							<input
+								v-model="draft.price"
+								data-test="menu-price"
+								type="number"
+								min="0"
+								step="0.05"
+								inputmode="decimal"
+								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px] tabular-nums"
+							/>
+						</label>
+					</div>
+
+					<label class="mt-3 block">
+						<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
+							__("Description")
+						}}</span>
+						<input
+							v-model="draft.description"
+							data-test="menu-description"
+							maxlength="500"
+							class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px]"
+						/>
+					</label>
+
+					<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+						<label
+							class="flex items-center gap-2 pt-5 text-[15px] font-medium text-[#141414]"
+						>
+							<input
+								v-model="draft.is_active"
+								data-test="menu-active"
+								type="checkbox"
+								class="h-5 w-5"
+							/>
+							{{ __("Offered at the till") }}
+						</label>
+						<label class="block">
+							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
+								__("From")
+							}}</span>
+							<input
+								v-model="draft.available_from"
+								data-test="menu-from"
+								type="date"
+								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px]"
+							/>
+						</label>
+						<label class="block">
+							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
+								__("Until")
+							}}</span>
+							<input
+								v-model="draft.available_to"
+								data-test="menu-until"
+								type="date"
+								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px]"
+							/>
+						</label>
+					</div>
+					<p class="m-0 mt-1 text-[13px] leading-snug text-[#524B41]">
+						{{ __("Leave the dates empty: the menu has no limit.") }}
+					</p>
+
+					<h3 class="m-0 mt-5 text-[16px] font-bold text-[#141414]">
+						{{ __("Courses and dishes") }}
+					</h3>
+					<p class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41]">
+						{{
+							__(
+								"Light the days a dish is offered. No day lit: the dish is offered every day."
+							)
+						}}
+					</p>
+
+					<div
+						v-for="(course, index) in draft.courses"
+						:key="index"
+						data-test="menu-course"
+						class="mt-3 rounded-[12px] border border-black/10 bg-white p-3"
+					>
+						<div class="flex items-center gap-2">
+							<span
+								class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141414] text-[12px] font-bold text-[#FFFDF8]"
+								>{{ index + 1 }}</span
+							>
+							<input
+								v-model="course.course_name"
+								data-test="course-name"
+								maxlength="140"
+								:placeholder="__('Course name (Starter, Main, Dessert)')"
+								class="h-9 min-w-0 flex-1 rounded-[10px] border border-black/15 bg-white px-3 text-[15px] font-medium"
+							/>
+							<button
+								type="button"
+								data-test="course-up"
+								:disabled="index === 0"
+								:aria-label="__('Move up')"
+								:title="__('Move up')"
+								class="h-9 w-9 rounded-[10px] text-[#524B41] hover:bg-black/5 disabled:opacity-30"
+								@click="moveCourse(draft, index, -1)"
+							>
+								↑
+							</button>
+							<button
+								type="button"
+								data-test="course-down"
+								:disabled="index === draft.courses.length - 1"
+								:aria-label="__('Move down')"
+								:title="__('Move down')"
+								class="h-9 w-9 rounded-[10px] text-[#524B41] hover:bg-black/5 disabled:opacity-30"
+								@click="moveCourse(draft, index, 1)"
+							>
+								↓
+							</button>
+							<button
+								type="button"
+								data-test="course-remove"
+								:aria-label="__('Remove the course')"
+								:title="__('Remove the course')"
+								class="h-9 w-9 rounded-[10px] text-red-700 hover:bg-red-50"
+								@click="removeCourse(draft, index)"
+							>
+								✕
+							</button>
+						</div>
+
+						<div
+							v-for="(dish, dishIndex) in course.items"
+							:key="dish.item"
+							data-test="dish-row"
+							class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-black/5 pt-2"
+						>
+							<span
+								class="min-w-[140px] flex-1 truncate text-[15px] text-[#141414]"
+								:title="dish.item_name"
+								>{{ dish.item_name }}</span
+							>
+							<div
+								class="flex items-center gap-1"
+								role="group"
+								:aria-label="__('Days of the week')"
+							>
+								<button
+									v-for="day in WEEK"
+									:key="day"
+									type="button"
+									:data-test="`dish-day-${day}`"
+									:aria-pressed="dish.days.includes(day)"
+									:title="dayLabel(day)"
+									:class="[
+										'h-8 min-w-[34px] rounded-[8px] border px-1 text-[12px] font-bold touch-manipulation',
+										dish.days.includes(day)
+											? 'border-[#141414] bg-[#141414] text-[#FFFDF8]'
+											: 'border-black/15 bg-white text-[#524B41] hover:bg-black/5',
+										day === today && !dish.days.includes(day)
+											? 'ring-1 ring-[#F55D1A]'
+											: '',
+									]"
+									@click="dish.days = toggleDay(dish.days, day)"
+								>
+									{{ dayLabel(day) }}
+								</button>
+							</div>
+							<span
+								data-test="dish-days-label"
+								class="w-[92px] text-[12px] text-[#524B41]"
+								>{{ daysLabel(dish.days) }}</span
+							>
+							<button
+								type="button"
+								data-test="dish-remove"
+								:aria-label="__('Remove the dish')"
+								:title="__('Remove the dish')"
+								class="h-8 w-8 rounded-[8px] text-red-700 hover:bg-red-50"
+								@click="removeDish(course, dishIndex)"
+							>
+								✕
+							</button>
+						</div>
+
+						<div class="relative mt-2">
+							<input
+								v-model="finder.text[index]"
+								data-test="dish-search"
+								:placeholder="__('Add a dish: type its name')"
+								class="h-9 w-full rounded-[10px] border border-dashed border-black/30 bg-white px-3 text-[14px]"
+								@focus="finder.course = index"
+								@input="search(index)"
+							/>
+							<div
+								v-if="finder.course === index && finder.results.length > 0"
+								data-test="dish-results"
+								class="absolute inset-x-0 top-full z-10 mt-1 rounded-[10px] border border-black/15 bg-white shadow-lg"
+							>
+								<button
+									v-for="found in finder.results"
+									:key="found.item"
+									type="button"
+									data-test="dish-result"
+									class="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[14px] hover:bg-black/5"
+									@click="pickDish(course, index, found)"
+								>
+									<span class="truncate">{{ found.item_name }}</span>
+									<span class="shrink-0 text-[12px] text-[#524B41]">{{
+										found.item_group
+									}}</span>
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<button
+						type="button"
+						data-test="course-add"
+						:disabled="draft.courses.length >= MOST_COURSES"
+						class="mt-3 inline-flex h-9 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium text-[#141414] touch-manipulation hover:bg-black/5 disabled:opacity-40"
+						@click="addCourse(draft)"
+					>
+						+ {{ __("Add a course") }}
+					</button>
+				</template>
+			</div>
+
+			<div
+				class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black/10 px-5 py-3"
+			>
+				<p
+					v-if="problem && changed"
+					data-test="menu-problem"
+					class="m-0 min-w-0 flex-1 text-[13px] leading-snug text-red-700"
+				>
+					{{ problemText }}
+				</p>
+				<span v-else class="flex-1" />
+				<div class="flex shrink-0 items-center gap-2">
+					<button
+						v-if="changed"
+						type="button"
+						data-test="menu-cancel"
+						class="h-10 rounded-[10px] border border-black/15 bg-white px-4 text-[15px] font-medium text-[#141414] hover:bg-black/5"
+						@click="cancelChanges"
+					>
+						{{ __("Cancel changes") }}
+					</button>
+					<button
+						type="button"
+						data-test="menu-save"
+						:disabled="!changed || !!problem || saving"
+						class="h-10 rounded-[10px] bg-[#141414] px-5 text-[15px] font-bold text-[#FFFDF8] disabled:opacity-40"
+						@click="save"
+					>
+						{{ __("Save") }}
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</template>
+
+<script setup>
+/**
+ * The menus of the restaurant, edited at the till (see menu_edit.py for the rules the server holds to).
+ * Emits `saved` after a menu is written, so that the till's menu buttons read the menus again, and `close`.
+ */
+import { computed, onMounted, reactive, ref } from "vue";
+import { useToast } from "@/composables/useToast";
+import { useRestaurantStore } from "@/stores/restaurant";
+import { call } from "@/utils/apiWrapper";
+import { parseError } from "@/utils/errorHandler";
+import {
+	MOST_COURSES,
+	WEEK,
+	addCourse,
+	addDish,
+	draftOf,
+	isChanged,
+	moveCourse,
+	normalDays,
+	payloadOf,
+	problemOf,
+	removeCourse,
+	removeDish,
+	toggleDay,
+} from "@/utils/menuEditor";
+
+const emit = defineEmits(["close", "saved"]);
+const restaurantStore = useRestaurantStore();
+const { showSuccess, showError } = useToast();
+
+const loading = ref(true);
+const loadFailed = ref(false);
+const saving = ref(false);
+const menus = ref([]);
+const today = ref(1);
+// The menu open on the screen, as the cashier is changing it, and as the server has it (null for a menu not written yet)
+const draft = ref(draftOf(null));
+const saved = ref(null);
+const isNew = computed(() => !draft.value.name);
+
+const changed = computed(() => isChanged(draft.value, saved.value));
+const problem = computed(() => problemOf(draft.value));
+const PROBLEMS = {
+	name: () => __("Name the menu."),
+	price: () => __("Give the menu a price."),
+	dates: () => __("The menu cannot end before it starts."),
+	"course-name": () => __("Name each course."),
+	"course-twice": () => __("Two courses have the same name."),
+	"course-empty": () => __("Each course needs a dish."),
+	"no-course": () => __("Add a course with its dishes before the menu is switched on."),
+};
+const problemText = computed(() => (problem.value ? PROBLEMS[problem.value]() : ""));
+
+// The initials of the week come with the translations (Monday first, as the server counts)
+const DAY_LABELS = {
+	1: () => __("Mon"),
+	2: () => __("Tue"),
+	3: () => __("Wed"),
+	4: () => __("Thu"),
+	5: () => __("Fri"),
+	6: () => __("Sat"),
+	7: () => __("Sun"),
+};
+const dayLabel = (day) => DAY_LABELS[day]();
+function daysLabel(days) {
+	const kept = normalDays(days);
+	return kept.length === 0 ? __("Every day") : kept.map(dayLabel).join(" ");
+}
+
+function select(menu) {
+	saved.value = menu;
+	draft.value = draftOf(menu);
+	finder.course = -1;
+}
+
+function startNew() {
+	saved.value = null;
+	draft.value = draftOf(null);
+	finder.course = -1;
+}
+
+function cancelChanges() {
+	if (saved.value) select(saved.value);
+	else if (menus.value.length) select(menus.value[0]);
+	else startNew();
+}
+
+async function load() {
+	loading.value = true;
+	loadFailed.value = false;
+	try {
+		const answer = await call(
+			"pos_next.api.restaurant.get_menus_to_edit",
+			restaurantStore.ofTheRestaurant()
+		);
+		menus.value = answer.menus || [];
+		today.value = answer.today || 1;
+		if (menus.value.length) select(menus.value[0]);
+		else startNew();
+	} catch {
+		loadFailed.value = true;
+	} finally {
+		loading.value = false;
+	}
+}
+
+async function save() {
+	if (!changed.value || problem.value || saving.value) return;
+	saving.value = true;
+	try {
+		const answer = await call("pos_next.api.restaurant.save_menu", {
+			menu: payloadOf(draft.value),
+			...restaurantStore.ofTheRestaurant(),
+		});
+		const index = menus.value.findIndex((menu) => menu.name === answer.menu.name);
+		if (index >= 0) menus.value.splice(index, 1, answer.menu);
+		else menus.value.push(answer.menu);
+		select(answer.menu);
+		showSuccess(__("Menu saved"));
+		// The till's buttons read the menus again: a price or a dish changed here shows on the next order
+		restaurantStore.fetchActiveMenus?.();
+		emit("saved", answer.menu);
+	} catch (error) {
+		const told = error?._server_messages || error?.messages?.length;
+		showError((told && parseError(error).message) || __("Failed to save the menu"));
+	} finally {
+		saving.value = false;
+	}
+}
+
+function close() {
+	if (saving.value) return;
+	if (changed.value && !window.confirm(__("Close without saving your changes?"))) return;
+	emit("close");
+}
+
+// The dish a manager adds to a course: the articles for sale whose name holds the letters typed
+const finder = reactive({ course: -1, text: {}, results: [] });
+let searchTimer = null;
+function search(index) {
+	finder.course = index;
+	clearTimeout(searchTimer);
+	const text = (finder.text[index] || "").trim();
+	if (text.length < 2) {
+		finder.results = [];
+		return;
+	}
+	searchTimer = setTimeout(async () => {
+		try {
+			const found = await call("pos_next.api.restaurant.search_menu_dishes", {
+				text,
+				...restaurantStore.ofTheRestaurant(),
+			});
+			// Only the answer to what is typed now
+			if (finder.course === index && (finder.text[index] || "").trim() === text) {
+				finder.results = (found || []).slice(0, 6);
+			}
+		} catch {
+			finder.results = [];
+		}
+	}, 250);
+}
+
+function pickDish(course, index, found) {
+	addDish(course, found);
+	finder.text[index] = "";
+	finder.results = [];
+}
+
+onMounted(load);
+</script>

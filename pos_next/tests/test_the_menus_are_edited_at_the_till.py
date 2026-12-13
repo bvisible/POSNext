@@ -1,0 +1,394 @@
+# //// Neoffice — added file (no upstream equivalent).
+"""The menus (formulas at a fixed price) edited at the till, and the days of the week of each dish (13.12.2026).
+
+A restaurant manager changes a menu from the till: its price, its dates, on or off, its courses and their dishes, and for each dish the days
+of the week it is offered (a menu of the day set up once for the whole week). The suite pins:
+
+- the days (« 1,3,5 », Monday = 1): what is read from the document, what is stored, seven days being every day;
+- the save: a new menu and an existing one, courses and days written as sent, and read back as the editor reads them;
+- what the save refuses and writes nothing for: no name, a price of zero, a bad or reversed date, a menu on with no course, a course with
+  no dish or twice, a dish twice or not for sale or unknown, a name already taken, a menu of another restaurant;
+- who may: a manager, never the cashier of the till;
+- the till's menus: only the dishes of today, a menu none of whose dishes is for today is not sold today, a dish with no days is always there;
+- the search of the dish a manager adds, and that Nora's composing of a menu leaves the days of its dishes alone.
+
+The suite builds everything it needs and rolls back.
+"""
+
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.roles import as_role
+from frappe.tests.utils import FrappeTestCase
+
+from pos_next.api import restaurant as till
+from pos_next.pos_next.doctype.restaurant.restaurant import Restaurant
+from pos_next.restaurant import menu_edit, menu_plan
+from pos_next.restaurant.settings import default_restaurant
+from pos_next.tests.test_service_families import a_group, an_item, the_root
+
+ROOT = "_Test ME Food"
+MAINS = "_Test ME Plats"
+SOUP = "_Test ME Soupe du lundi"
+SALAD = "_Test ME Salade du mardi"
+ROAST = "_Test ME Roti tous les jours"
+CAKE = "_Test ME Gateau"
+MENU = "_Test ME Menu du jour"
+NEW_MENU = "_Test ME Menu de la semaine"
+MONDAY, TUESDAY, SUNDAY = 1, 2, 7
+
+
+class MenuEditCase(FrappeTestCase):
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.db.rollback)
+		self.company = frappe.db.get_value("Company", {}, "name")
+		if not self.company:
+			self.skipTest("The site has no company")
+		self.restaurant = default_restaurant() or self.a_restaurant("_Test ME Restaurant")
+		self.root = a_group(ROOT, the_root(), is_group=1)
+		self.mains = a_group(MAINS, self.root, family="Main")
+		self.soup = an_item(SOUP, self.mains, self.company)
+		self.salad = an_item(SALAD, self.mains, self.company)
+		self.roast = an_item(ROAST, self.mains, self.company)
+		self.cake = an_item(CAKE, self.mains, self.company)
+
+	def a_restaurant(self, name):
+		for method in ("_ensure_tip_account", "_ensure_tip_item"):
+			patcher = patch.object(Restaurant, method)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		doc = frappe.get_doc({"doctype": "Restaurant", "restaurant_name": name, "company": self.company})
+		return doc.insert(ignore_permissions=True).name
+
+	def menu(self, **more):
+		"""A menu of the week as the editor sends it: a soup on Mondays, a salad on Tuesdays, a roast always, a cake with no choice."""
+		return {
+			"menu_name": NEW_MENU,
+			"price": 24.5,
+			"description": "Soup or salad, then the roast",
+			"is_active": 1,
+			"courses": [
+				{
+					"course_name": "Starter",
+					"items": [
+						{"item": self.soup, "days": [MONDAY]},
+						{"item": self.salad, "days": [TUESDAY]},
+					],
+				},
+				{"course_name": "Main", "items": [{"item": self.roast, "days": []}]},
+			],
+			**more,
+		}
+
+	def save(self, menu=None, restaurant=None):
+		with as_role("client_admin"):
+			return till.save_menu(menu or self.menu(), restaurant=restaurant or self.restaurant)
+
+	def read(self, restaurant=None):
+		with as_role("client_admin"):
+			return till.get_menus_to_edit(restaurant=restaurant or self.restaurant)
+
+	def count(self):
+		return frappe.db.count("Restaurant Menu")
+
+	def refused(self, message_part, menu, exception=frappe.ValidationError):
+		before = self.count()
+		with self.assertRaises(exception) as caught:
+			self.save(menu)
+		self.assertIn(message_part, str(caught.exception))
+		self.assertEqual(self.count(), before, "a refused menu writes nothing")
+
+
+class TestTheDaysOfTheWeek(FrappeTestCase):
+	def test_days_are_read_from_what_the_document_stores(self):
+		self.assertEqual(menu_edit.parse_days("1,3,5"), [1, 3, 5])
+		self.assertEqual(menu_edit.parse_days(" 5 , 1 ;3"), [1, 3, 5])
+		self.assertEqual(menu_edit.parse_days([7, 1]), [1, 7])
+
+	def test_a_word_nobody_knows_is_no_day_and_every_day_when_nothing_is_left(self):
+		self.assertEqual(menu_edit.parse_days("0,8,x,-1,2"), [2])
+		self.assertEqual(menu_edit.parse_days("x,9"), [])
+		self.assertEqual(menu_edit.parse_days(None), [])
+		self.assertEqual(menu_edit.parse_days(""), [])
+
+	def test_seven_days_are_every_day_and_are_stored_as_such(self):
+		self.assertEqual(menu_edit.parse_days("1,2,3,4,5,6,7"), [])
+		self.assertEqual(menu_edit.store_days([7, 6, 5, 4, 3, 2, 1]), "")
+		self.assertEqual(menu_edit.store_days([5, 1, 1]), "1,5")
+
+	def test_a_dish_runs_on_its_days_and_every_day_when_it_names_none(self):
+		self.assertTrue(menu_edit.runs_on("", 4))
+		self.assertTrue(menu_edit.runs_on(None, 4))
+		self.assertTrue(menu_edit.runs_on("1,4", 4))
+		self.assertFalse(menu_edit.runs_on("1,4", 5))
+
+	def test_the_weekday_of_a_date_is_iso_monday_first(self):
+		self.assertEqual(menu_edit.weekday("2026-12-14"), MONDAY)
+		self.assertEqual(menu_edit.weekday("2026-12-13"), SUNDAY)
+
+
+class TestSavingAMenu(MenuEditCase):
+	def test_a_new_menu_is_written_with_its_courses_and_days(self):
+		answer = self.save()
+		self.assertTrue(answer["created"])
+		doc = frappe.get_doc("Restaurant Menu", answer["name"])
+		self.assertEqual((doc.menu_name, doc.price, doc.is_active), (NEW_MENU, 24.5, 1))
+		self.assertEqual(doc.restaurant, self.restaurant)
+		rows = [(row.course_name, row.item, row.days or "", row.sort_order) for row in doc.courses]
+		self.assertEqual(
+			rows,
+			[
+				("Starter", self.soup, "1", 10),
+				("Starter", self.salad, "2", 11),
+				("Main", self.roast, "", 20),
+			],
+		)
+
+	def test_the_editor_reads_the_menu_back_as_it_was_written(self):
+		name = self.save()["name"]
+		menus = {menu["name"]: menu for menu in self.read()["menus"]}
+		menu = menus[name]
+		self.assertEqual([course["course_name"] for course in menu["courses"]], ["Starter", "Main"])
+		starter = menu["courses"][0]["items"]
+		self.assertEqual(
+			[(dish["item"], dish["days"]) for dish in starter], [(self.soup, [1]), (self.salad, [2])]
+		)
+		self.assertEqual(menu["courses"][1]["items"][0]["days"], [])
+		self.assertEqual(menu["price"], 24.5)
+
+	def test_the_editor_reads_today_s_weekday_and_the_menus_that_are_off(self):
+		off = self.save(self.menu(is_active=0))["name"]
+		answer = self.read()
+		self.assertIn(answer["today"], range(1, 8))
+		self.assertEqual({menu["name"]: menu["is_active"] for menu in answer["menus"]}[off], 0)
+
+	def test_an_existing_menu_is_rewritten_as_sent(self):
+		name = self.save()["name"]
+		edited = self.menu(name=name, price=26)
+		edited["courses"] = [{"course_name": "Dessert", "items": [{"item": self.cake, "days": [5, 6]}]}]
+		answer = self.save(edited)
+		self.assertFalse(answer["created"])
+		doc = frappe.get_doc("Restaurant Menu", name)
+		self.assertEqual((doc.menu_name, doc.price), (NEW_MENU, 26))
+		self.assertEqual(
+			[(row.course_name, row.item, row.days) for row in doc.courses], [("Dessert", self.cake, "5,6")]
+		)
+
+	def test_a_menu_with_dates_keeps_them(self):
+		name = self.save(self.menu(available_from="2026-12-14", available_to="2026-12-18"))["name"]
+		doc = frappe.get_doc("Restaurant Menu", name)
+		self.assertEqual((str(doc.available_from), str(doc.available_to)), ("2026-12-14", "2026-12-18"))
+
+	def test_a_menu_that_is_off_may_have_no_course_yet(self):
+		answer = self.save(self.menu(is_active=0, courses=[]))
+		self.assertEqual(frappe.get_doc("Restaurant Menu", answer["name"]).courses, [])
+
+	def test_the_save_takes_the_menu_as_the_till_sends_it_in_json(self):
+		import json
+
+		with as_role("client_admin"):
+			answer = till.save_menu(json.dumps(self.menu()), restaurant=self.restaurant)
+		self.assertTrue(answer["created"])
+
+
+class TestWhatTheSaveRefuses(MenuEditCase):
+	def test_no_name(self):
+		self.refused("Name the menu", self.menu(menu_name="  "))
+
+	def test_a_price_of_zero_or_less(self):
+		self.refused("more than zero", self.menu(price=0))
+		self.refused("more than zero", self.menu(price=-3))
+
+	def test_a_date_that_is_not_a_date_and_dates_in_the_wrong_order(self):
+		self.refused("2026-12-24", self.menu(available_from="24.12.2026"))
+		self.refused("cannot end before", self.menu(available_from="2026-12-18", available_to="2026-12-14"))
+
+	def test_a_menu_that_is_on_with_no_course(self):
+		self.refused("before the menu is switched on", self.menu(courses=[]))
+
+	def test_a_course_with_no_dish(self):
+		self.refused("has no dish", self.menu(courses=[{"course_name": "Starter", "items": []}]))
+
+	def test_a_course_without_a_name_and_a_course_twice(self):
+		self.refused(
+			"Name each course", self.menu(courses=[{"course_name": " ", "items": [{"item": self.soup}]}])
+		)
+		twice = [
+			{"course_name": "Starter", "items": [{"item": self.soup}]},
+			{"course_name": "starter", "items": [{"item": self.salad}]},
+		]
+		self.refused("there twice", self.menu(courses=twice))
+
+	def test_more_courses_than_a_menu_holds(self):
+		courses = [
+			{"course_name": f"Course {n}", "items": [{"item": self.soup}]}
+			for n in range(menu_edit.MOST_COURSES + 1)
+		]
+		self.refused("courses at most", self.menu(courses=courses))
+
+	def test_a_dish_twice_in_a_course(self):
+		twice = [{"course_name": "Starter", "items": [{"item": self.soup}, {"item": self.soup}]}]
+		self.refused("there twice", self.menu(courses=twice))
+
+	def test_an_article_that_is_not_for_sale_or_not_there(self):
+		frappe.db.set_value("Item", self.cake, "disabled", 1)
+		self.refused(
+			"not for sale", self.menu(courses=[{"course_name": "Dessert", "items": [{"item": self.cake}]}])
+		)
+		self.refused(
+			"does not exist",
+			self.menu(courses=[{"course_name": "Dessert", "items": [{"item": "_Test ME nothing"}]}]),
+			frappe.DoesNotExistError,
+		)
+
+	def test_a_name_another_menu_already_has(self):
+		self.save()
+		self.refused("already called", self.menu())
+
+	def test_a_name_is_one_for_the_whole_site_whatever_the_restaurant(self):
+		# The document is named by it: two restaurants cannot both have a « Menu du jour »
+		other = self.a_restaurant("_Test ME Other restaurant")
+		self.save()
+		with self.assertRaises(frappe.ValidationError) as caught:
+			self.save(self.menu(), restaurant=other)
+		self.assertIn("already called", str(caught.exception))
+
+	def test_a_menu_keeps_its_name(self):
+		name = self.save()["name"]
+		with self.assertRaises(frappe.ValidationError) as caught:
+			self.save(self.menu(name=name, menu_name="_Test ME Another name"))
+		self.assertIn("keeps its name", str(caught.exception))
+		self.assertEqual(frappe.db.get_value("Restaurant Menu", name, "menu_name"), NEW_MENU)
+
+	def test_a_menu_of_another_restaurant_is_not_written(self):
+		other = self.a_restaurant("_Test ME Other restaurant")
+		name = self.save(self.menu(), restaurant=other)["name"]
+		with self.assertRaises(frappe.PermissionError):
+			self.save(self.menu(name=name, price=99), restaurant=self.restaurant)
+		self.assertNotEqual(frappe.db.get_value("Restaurant Menu", name, "price"), 99)
+
+	def test_a_menu_that_is_gone(self):
+		with self.assertRaises(frappe.DoesNotExistError):
+			self.save(self.menu(name="_Test ME gone"))
+
+	def test_what_is_no_menu(self):
+		for nonsense in ("not json", None, 12):
+			with self.subTest(nonsense), self.assertRaises(frappe.PermissionError), as_role("client_admin"):
+				till.save_menu(nonsense, restaurant=self.restaurant)
+
+
+class TestWhoMayEditMenus(MenuEditCase):
+	def test_the_cashier_of_the_till_edits_nothing(self):
+		with as_role("cashier"):
+			with self.assertRaises(frappe.PermissionError):
+				till.get_menus_to_edit(restaurant=self.restaurant)
+			with self.assertRaises(frappe.PermissionError):
+				till.save_menu(self.menu(), restaurant=self.restaurant)
+			with self.assertRaises(frappe.PermissionError):
+				till.search_menu_dishes("Soupe", restaurant=self.restaurant)
+
+	def test_the_till_tells_a_manager_he_may_and_a_cashier_he_may_not(self):
+		from pos_next.restaurant import permissions
+
+		with as_role("client_admin"):
+			self.assertTrue(permissions.rights_of_the_user()["manage_menus"])
+		with as_role("cashier"):
+			self.assertFalse(permissions.rights_of_the_user()["manage_menus"])
+
+
+class TestTheMenusOfTheDay(MenuEditCase):
+	def dishes(self, day):
+		"""The dishes the till offers on a weekday, by course, for the menu of the suite."""
+		with patch.object(menu_edit, "weekday", return_value=day), as_role("client_admin"):
+			menus = till.get_active_menus(restaurant=self.restaurant)
+		shown = [menu for menu in menus if menu["menu_name"] == NEW_MENU]
+		if not shown:
+			return None
+		return {
+			course["course_name"]: [dish["item"] for dish in course["items"]]
+			for course in shown[0]["courses"]
+		}
+
+	def test_monday_offers_the_soup_and_tuesday_the_salad(self):
+		self.save()
+		self.assertEqual(self.dishes(MONDAY), {"Starter": [self.soup], "Main": [self.roast]})
+		self.assertEqual(self.dishes(TUESDAY), {"Starter": [self.salad], "Main": [self.roast]})
+
+	def test_a_course_with_no_dish_today_is_not_offered(self):
+		self.save()
+		self.assertEqual(self.dishes(3), {"Main": [self.roast]})
+
+	def test_a_menu_none_of_whose_dishes_is_for_today_is_not_sold(self):
+		menu = self.menu(
+			courses=[{"course_name": "Starter", "items": [{"item": self.soup, "days": [MONDAY]}]}]
+		)
+		self.save(menu)
+		self.assertIsNotNone(self.dishes(MONDAY))
+		self.assertIsNone(self.dishes(TUESDAY))
+
+	def test_a_dish_with_no_days_is_there_every_day(self):
+		self.save()
+		for day in range(1, 8):
+			with self.subTest(day=day):
+				self.assertIn(self.roast, self.dishes(day)["Main"])
+
+	def test_a_menu_that_is_off_is_not_sold_whatever_the_day(self):
+		self.save(self.menu(is_active=0))
+		self.assertIsNone(self.dishes(MONDAY))
+
+
+class TestSearchingADish(MenuEditCase):
+	def find(self, text):
+		with as_role("client_admin"):
+			return till.search_menu_dishes(text, restaurant=self.restaurant)
+
+	def test_the_articles_for_sale_whose_name_holds_the_text(self):
+		found = {row["item"] for row in self.find("Soupe du lundi")}
+		self.assertIn(self.soup, found)
+		self.assertNotIn(self.salad, found)
+
+	def test_one_letter_asks_nothing(self):
+		self.assertEqual(self.find("S"), [])
+		self.assertEqual(self.find(None), [])
+
+	def test_an_article_that_is_off_is_not_offered(self):
+		frappe.db.set_value("Item", self.soup, "disabled", 1)
+		self.assertNotIn(self.soup, {row["item"] for row in self.find("Soupe du lundi")})
+
+	def test_an_article_that_is_not_for_sale_is_not_offered(self):
+		frappe.db.set_value("Item", self.soup, "is_sales_item", 0)
+		self.assertNotIn(self.soup, {row["item"] for row in self.find("Soupe du lundi")})
+
+	def test_an_internal_article_is_not_offered_where_the_site_knows_them(self):
+		if not frappe.get_meta("Item").has_field("is_internal_item"):
+			self.skipTest("The site has no internal articles")
+		frappe.db.set_value("Item", self.soup, "is_internal_item", 1)
+		self.assertNotIn(self.soup, {row["item"] for row in self.find("Soupe du lundi")})
+
+	def test_no_more_than_fifteen_answers(self):
+		self.assertLessEqual(len(self.find("_Test ME")), menu_edit.FOUND_AT_MOST)
+
+
+class TestComposingByTalkingKeepsTheDays(MenuEditCase):
+	def test_a_dish_added_by_talking_leaves_the_days_of_the_others(self):
+		name = self.save()["name"]
+		existing = menu_plan._existing_menu(NEW_MENU)
+		self.assertEqual(existing["name"], name)
+		checked = {
+			"existing": existing,
+			"menu": {
+				"courses": [
+					{
+						"name": "Starter",
+						"choices": [{"status": "matched", "item": self.cake, "said": "gateau"}],
+					}
+				]
+			},
+		}
+		rows = menu_plan._courses_rows(checked, {})
+		days = {(row["course_name"], row["item"]): row["days"] for row in rows}
+		self.assertEqual(days[("Starter", self.soup)], "1")
+		self.assertEqual(days[("Starter", self.salad)], "2")
+		self.assertEqual(days[("Starter", self.cake)], "")
+		self.assertEqual(days[("Main", self.roast)], "")

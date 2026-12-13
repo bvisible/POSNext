@@ -19,6 +19,7 @@ from frappe.utils import cint, flt
 # //// Neoffice — and `figures`: the overview of the restaurant's space is told when the service changes what it counts (neoffice-maintenance#2163)
 # //// Neoffice — and `covers`: the number of people seated at a table, and the portions of each course its order holds (NeoResto lot 1, covers)
 # //// Neoffice — and `notes`: the several open orders (.0, .1, .2) a table may hold, one per party (NeoResto lot 1, notes)
+# //// Neoffice — and `menu_edit`: the menus edited at the till, and the weekday of the dishes of a menu (13.12.2026)
 from pos_next.restaurant import (
 	call_seen,
 	devices,
@@ -27,6 +28,7 @@ from pos_next.restaurant import (
 	guests_left,
 	item_units,
 	kitchen_alerts,
+	menu_edit,
 	open_orders,
 	paid_orders,
 	permissions,
@@ -3161,6 +3163,7 @@ def get_active_menus(restaurant=None):
 	)
 
 	current_date = today()
+	weekday_today = menu_edit.weekday()
 	# The menus shown, each with the courses it has
 	shown = []
 	for menu in menus:
@@ -3174,10 +3177,15 @@ def get_active_menus(restaurant=None):
 		courses = frappe.get_all(
 			"Restaurant Menu Course",
 			filters={"parent": menu.name},
-			fields=["course_name", "item", "item_name", "sort_order"],
+			fields=["course_name", "item", "item_name", "sort_order", "days"],
 			order_by="sort_order, idx"
 		)
-		shown.append((menu, courses))
+		# //// Neoffice — a dish carries the days of the week it is offered (menu of the day set up for the week, asked 13.12.2026):
+		# //// the till shows the dishes of today. A menu all of whose dishes are for other days is not sold today.
+		offered = [course for course in courses if menu_edit.runs_on(course.get("days"), weekday_today)]
+		if courses and not offered:
+			continue
+		shown.append((menu, offered))
 
 	# The units of the items of all the menus shown, read together (two queries for the call, not one per menu): a line made
 	# from a course item is in the unit of its item (task 22)
@@ -3198,6 +3206,33 @@ def get_active_menus(restaurant=None):
 		result.append(menu)
 
 	return result
+
+
+# //// Neoffice — the menus edited at the till (13.12.2026): read with their courses and the days of each dish, written whole, and the
+# //// articles a manager can put in a course. The rules live in pos_next/restaurant/menu_edit.py.
+@frappe.whitelist()
+def get_menus_to_edit(restaurant=None):
+	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's)."""
+	return menu_edit.read_for_edit(restaurant or scope.current_restaurant())
+
+
+@frappe.whitelist(methods=["POST"])
+def save_menu(menu, restaurant=None):
+	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's)."""
+	import json
+
+	if isinstance(menu, str):
+		try:
+			menu = json.loads(menu)
+		except ValueError:
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return menu_edit.save(menu, restaurant or scope.current_restaurant())
+
+
+@frappe.whitelist()
+def search_menu_dishes(text=None, restaurant=None):
+	"""The articles for sale whose name holds the text: what a manager may add to a course of a menu."""
+	return menu_edit.find_dishes(text, restaurant or scope.current_restaurant())
 
 
 @frappe.whitelist()

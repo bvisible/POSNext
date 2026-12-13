@@ -118,7 +118,8 @@ def _existing_menu(name: str):
 			courses: dict[str, list[dict]] = {}
 			for course in doc.get("courses") or []:
 				courses.setdefault(course.course_name, []).append(
-					{"item": course.item, "item_name": course.item_name}
+					# //// Neoffice — the days of the week of a dish are kept when a menu is edited by talking (13.12.2026)
+					{"item": course.item, "item_name": course.item_name, "days": course.get("days") or ""}
 				)
 			return {
 				"doc": doc,
@@ -359,6 +360,12 @@ def _courses_rows(checked: dict, made: dict) -> list[dict]:
 		name: [c["item"] for c in rows] for name, rows in (existing["courses"] if existing else {}).items()
 	}
 	order = list(courses)
+	# //// Neoffice — what the owner said changes the dishes of a menu, never the days a dish stays on (set at the till, 13.12.2026)
+	days_of = {
+		(name, row["item"]): row.get("days") or ""
+		for name, rows in (existing["courses"] if existing else {}).items()
+		for row in rows
+	}
 	for course in checked["menu"].get("courses") or []:
 		key = next((c for c in courses if _fold(c) == _fold(course.get("name"))), None)
 		if key is None:
@@ -381,6 +388,7 @@ def _courses_rows(checked: dict, made: dict) -> list[dict]:
 					"course_name": key,
 					"item": code,
 					"item_name": frappe.db.get_value("Item", code, "item_name"),
+					"days": days_of.get((key, code), ""),
 					"sort_order": index * 10 + k,
 				}
 			)

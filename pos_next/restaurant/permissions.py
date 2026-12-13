@@ -65,6 +65,8 @@ RIGHTS = {
 	# `mark_table_available` and `free_cleaning_tables`, and what the floor plan's menu shows its table items by
 	"set_table_status": ("Restaurant Table", "write"),
 	"manage_cards": ("Restaurant Card", "write"),
+	# //// Neoffice — the menus (formulas) are edited at the till by whoever may write them (13.12.2026)
+	"manage_menus": ("Restaurant Menu", "write"),
 	"manage_options": ("Product Option Group", "write"),
 	"manage_workflows": ("Preparation Workflow", "write"),
 	"manage_settings": ("Restaurant", "write"),

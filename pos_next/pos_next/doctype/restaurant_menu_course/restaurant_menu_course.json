@@ -6,7 +6,8 @@
   "course_name",
   "item",
   "item_name",
-  "sort_order"
+  "sort_order",
+  "days"
  ],
  "fields": [
   {
@@ -37,6 +38,12 @@
    "fieldname": "sort_order",
    "fieldtype": "Int",
    "label": "Sort Order"
+  },
+  {
+   "description": "The days of the week this dish is offered, from 1 (Monday) to 7 (Sunday), separated by commas. Empty: every day.",
+   "fieldname": "days",
+   "fieldtype": "Data",
+   "label": "Days of the week"
   }
  ],
  "istable": 1,

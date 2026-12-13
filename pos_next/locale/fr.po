@@ -27311,3 +27311,208 @@ msgstr "Sur un bouton"
 msgctxt "Beepers"
 msgid "When a table is opened"
 msgstr "À l'ouverture d'une table"
+
+#: pos_next/restaurant/menu_edit.py
+msgid "A course has {0} dishes at most."
+msgstr "Une catégorie compte {0} plats au maximum."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "A dish of {0} has no article."
+msgstr "Un plat de {0} n'a pas d'article."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "A menu has {0} courses at most."
+msgstr "Un menu compte {0} catégories au maximum."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "A menu is already called {0}."
+msgstr "Un menu porte déjà le nom {0}."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Add a course"
+msgstr "Ajouter une catégorie"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+#: pos_next/restaurant/menu_edit.py
+msgid "Add a course with its dishes before the menu is switched on."
+msgstr "Ajouter une catégorie avec ses plats avant d'activer le menu."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Add a dish: type its name"
+msgstr "Ajouter un plat : saisir son nom"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Cancel changes"
+msgstr "Annuler les modifications"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Close without saving your changes?"
+msgstr "Fermer sans enregistrer les modifications ?"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Course name (Starter, Main, Dessert)"
+msgstr "Nom de la catégorie (Entrée, Plat principal, Dessert)"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Courses and dishes"
+msgstr "Catégories et plats"
+
+#: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Days of the week"
+msgstr "Jours de la semaine"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Each course needs a dish."
+msgstr "Chaque catégorie doit avoir un plat."
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Edit the menus"
+msgstr "Modifier les menus"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Every day"
+msgstr "Tous les jours"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Failed to load the menus"
+msgstr "Échec du chargement des menus"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Failed to save the menu"
+msgstr "Échec de l'enregistrement du menu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Fri"
+msgstr "Ven"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Give the menu a price."
+msgstr "Indiquer un prix pour le menu."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Leave the dates empty: the menu has no limit."
+msgstr "Laisser les dates vides : le menu n'a pas de limite."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Light the days a dish is offered. No day lit: the dish is offered every day."
+msgstr "Activer les jours où le plat est proposé. Aucun jour activé : le plat est proposé tous les jours."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu saved"
+msgstr "Menu enregistré"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Mon"
+msgstr "Lun"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Move down"
+msgstr "Descendre"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Move up"
+msgstr "Monter"
+
+#: pos_next/restaurant/menu_edit.py
+msgid "Name each course of the menu."
+msgstr "Nommer chaque catégorie du menu."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Name each course."
+msgstr "Nommer chaque catégorie."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "New menu"
+msgstr "Nouveau menu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "No menu yet. Create the first one."
+msgstr "Aucun menu pour l'instant. Créer le premier."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Offered at the till"
+msgstr "Proposé à la caisse"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Remove the course"
+msgstr "Supprimer la catégorie"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Remove the dish"
+msgstr "Supprimer le plat"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Sat"
+msgstr "Sam"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Save or cancel your changes first"
+msgstr "Enregistrer ou annuler les modifications d'abord"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Sun"
+msgstr "Dim"
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The article {0} is not for sale."
+msgstr "L'article {0} n'est pas à vendre."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The course {0} has no dish."
+msgstr "La catégorie {0} n'a aucun plat."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The course {0} is there twice."
+msgstr "La catégorie {0} figure deux fois."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The courses of a menu are a list."
+msgstr "Les catégories d'un menu forment une liste."
+
+#: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json
+msgid "The days of the week this dish is offered, from 1 (Monday) to 7 (Sunday), separated by commas. Empty: every day."
+msgstr "Les jours de la semaine où ce plat est proposé, de 1 (lundi) à 7 (dimanche), séparés par des virgules. Vide : tous les jours."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The dish {0} is there twice in {1}."
+msgstr "Le plat {0} figure deux fois dans {1}."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+#: pos_next/restaurant/menu_edit.py
+msgid "The menu cannot end before it starts."
+msgstr "Le menu ne peut pas se terminer avant de commencer."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The menu {0} does not exist."
+msgstr "Le menu {0} n'existe pas."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Thu"
+msgstr "Jeu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Today: {0}"
+msgstr "Aujourd'hui : {0}"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Tue"
+msgstr "Mar"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Two courses have the same name."
+msgstr "Deux catégories portent le même nom."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+#: pos_next/restaurant/menu_edit.py
+msgid "Until"
+msgstr "Jusqu'au"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Wed"
+msgstr "Mer"
+
+#: pos_next/restaurant/menu_edit.py
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "A menu keeps its name: create another menu to use another name."
+msgstr "Un menu conserve son nom : pour utiliser un autre nom, créer un autre menu."
