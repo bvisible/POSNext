@@ -41,6 +41,26 @@ vi.mock("frappe-ui", () => ({
 
 const { default: ShiftTicketsDialog } = await import("../ShiftTicketsDialog.vue");
 
+// The correction window has its own spec: here it only shows what it was given and answers with a result
+const CorrectionStub = defineComponent({
+	props: ["modelValue", "ticket", "modes"],
+	emits: ["update:modelValue", "corrected"],
+	setup(props, { emit }) {
+		return () =>
+			h("div", { "data-correction": props.modelValue ? props.ticket?.name : "" }, [
+				h(
+					"button",
+					{
+						"data-finish": true,
+						onClick: () =>
+							emit("corrected", { cancelled: "INV-2", corrected: "INV-2-1" }),
+					},
+					"finish"
+				),
+			]);
+	},
+});
+
 afterEach(() => vi.clearAllMocks());
 
 const ana = { user: "ana@example.test", cashier: "Ana Keller" };
@@ -81,7 +101,10 @@ async function open(data, props = {}) {
 	callMock.mockResolvedValue({ message: data });
 	const wrapper = mount(ShiftTicketsDialog, {
 		props: { modelValue: true, posProfile: "Till", ...props },
-		global: { mocks: { __: globalThis.__ } },
+		global: {
+			mocks: { __: globalThis.__ },
+			stubs: { TicketCorrectionDialog: CorrectionStub },
+		},
 	});
 	await flushPromises();
 	return wrapper;
@@ -250,5 +273,80 @@ describe("the tickets of a session", () => {
 		);
 		const one = await open(listing());
 		expect(one.find("[data-title]").attributes("data-title")).toBe("Tickets of the session");
+	});
+});
+
+describe("correcting a ticket", () => {
+	// What the server gives a till manager: the way to correct, and for each ticket whether it can be and why not
+	const asManager = (overrides = {}) => {
+		const base = listing();
+		return listing({
+			can_correct: true,
+			correct_modes: ["Cash", "Card"],
+			tickets: base.tickets.map((t) => ({
+				...t,
+				correctable: t.name !== "INV-3",
+				why_not:
+					t.name === "INV-3" ? "This ticket was paid through a payment provider." : "",
+			})),
+			...overrides,
+		});
+	};
+	const correctButtons = (wrapper) => wrapper.findAll("tbody button");
+	const correctionOf = (wrapper) =>
+		wrapper.find("[data-correction]").attributes("data-correction");
+
+	it("offers nothing to a cashier: no column, no button, no window", async () => {
+		const wrapper = await open(listing({ can_correct: false, correct_modes: [] }));
+
+		expect(correctButtons(wrapper)).toHaveLength(0);
+		expect(wrapper.find("[data-correction]").exists()).toBe(false);
+	});
+
+	it("gives a till manager a button on every ticket", async () => {
+		const wrapper = await open(asManager());
+
+		expect(correctButtons(wrapper).map((b) => b.text())).toEqual([
+			"Correct",
+			"Correct",
+			"Correct",
+		]);
+	});
+
+	it("opens the correction of the ticket whose button was tapped, with the modes it may be moved to", async () => {
+		const wrapper = await open(asManager());
+		expect(correctionOf(wrapper)).toBe("");
+
+		await correctButtons(wrapper)[1].trigger("click");
+
+		expect(correctionOf(wrapper)).toBe("INV-2");
+		expect(wrapper.findComponent(CorrectionStub).props("modes")).toEqual(["Cash", "Card"]);
+	});
+
+	it("says why a ticket cannot be corrected, and opens nothing", async () => {
+		const wrapper = await open(asManager());
+
+		await correctButtons(wrapper)[0].trigger("click");
+
+		expect(wrapper.text()).toContain("This ticket was paid through a payment provider.");
+		expect(correctionOf(wrapper)).toBe("");
+		expect(correctButtons(wrapper)[0].attributes("aria-disabled")).toBe("true");
+		expect(correctButtons(wrapper)[0].attributes("title")).toBe(
+			"This ticket was paid through a payment provider."
+		);
+	});
+
+	it("reads the list again after a correction, keeps the search, and says what was done", async () => {
+		const wrapper = await open(asManager());
+		await search(wrapper, "12:0");
+		await correctButtons(wrapper)[0].trigger("click");
+		callMock.mockClear();
+
+		await wrapper.find("[data-finish]").trigger("click");
+		await flushPromises();
+
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(wrapper.text()).toContain("Ticket INV-2 was cancelled and sold again as INV-2-1.");
+		expect(wrapper.find("input[type=search]").element.value).toBe("12:0");
 	});
 });

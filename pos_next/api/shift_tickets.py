@@ -110,9 +110,13 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 	A payment row is the money that stayed in the drawer or on the terminal: the change given back is taken off the cash row, as the
 	closing takes it off, and a guest's payment made online is marked ``online`` (the closing does not count it).
 	"""
+	from pos_next.api.cash_entry import is_till_manager
+	from pos_next.api.ticket_correction import ordinary_modes, refusals_for_the_list
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
 
 	sessions = _sessions(pos_profile, opening_shifts)
+	# Only a till manager corrects a ticket: the others are not offered the way to, and are not told why a ticket could not be
+	can_correct = bool(is_till_manager())
 	result = {
 		"pos_profile": pos_profile,
 		"sessions": sessions,
@@ -120,6 +124,8 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 		"truncated": False,
 		"modes": [],
 		"cashiers": [],
+		"can_correct": can_correct,
+		"correct_modes": ordinary_modes(pos_profile) if can_correct else [],
 	}
 	if not sessions:
 		return result
@@ -209,6 +215,16 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 			)
 	# The modes that took the most money first: the one to look into is usually among the first
 	result["modes"] = [mode for mode, _total in sorted(by_mode.items(), key=lambda item: (-item[1], item[0]))]
+	# What a till manager is offered next to each ticket: the correction, or the reason it is not possible (the rule is the correction's own)
+	refused = {}
+	if can_correct:
+		open_shifts = [session["opening_shift"] for session in sessions if session["open"]]
+		refused = refusals_for_the_list(
+			pos_profile, [ticket["name"] for ticket in result["tickets"]], open_shifts
+		)
+	for ticket in result["tickets"]:
+		ticket["correctable"] = bool(can_correct and ticket["name"] not in refused)
+		ticket["why_not"] = refused.get(ticket["name"], "")
 	sellers = {ticket["user"] for ticket in result["tickets"]}
 	# One entry per person, whatever the number of their sessions
 	result["cashiers"] = list(

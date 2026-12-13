@@ -2,7 +2,8 @@
   //// Neoffice — added file (no upstream equivalent). The tickets of a session, to search and to filter (14.12.2026): when what a payment
   //// mode holds is not what was counted (a card terminal that is not wired to the till, a mode chosen by mistake), the ticket is found
   //// here by its time, its amount or its number, and the list is narrowed to one payment mode and one cashier. A till manager lists
-  //// every session of the till (`openingShifts`), a cashier their own.
+  //// every session of the till (`openingShifts`), a cashier their own. A till manager also corrects how a ticket was paid from here: the ticket is
+  //// cancelled and sold again with the right payment modes (TicketCorrectionDialog); the list says why a ticket cannot be.
 -->
 <template>
 	<Dialog
@@ -102,6 +103,22 @@
 						</span>
 					</div>
 
+					<!-- What the last correction did, or why a ticket cannot be corrected -->
+					<p
+						v-if="done"
+						class="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800"
+						role="status"
+					>
+						{{ done }}
+					</p>
+					<p
+						v-if="whyNot"
+						class="rounded-lg bg-yellow-50 px-3 py-2 text-sm text-yellow-800"
+						role="status"
+					>
+						{{ whyNot }}
+					</p>
+
 					<p v-if="!data.tickets.length" class="py-6 text-center text-gray-500">
 						{{ __("No ticket in this session yet.") }}
 					</p>
@@ -137,6 +154,9 @@
 									</th>
 									<th class="px-3 py-2 text-end font-medium">
 										{{ __("Total") }}
+									</th>
+									<th v-if="data.can_correct" class="px-3 py-2 font-medium">
+										<span class="sr-only">{{ __("Action") }}</span>
 									</th>
 								</tr>
 							</thead>
@@ -210,6 +230,26 @@
 											{{ formatCurrency(ticket.tips) }}
 										</span>
 									</td>
+									<td
+										v-if="data.can_correct"
+										class="whitespace-nowrap px-3 py-2 text-end"
+									>
+										<!-- A ticket that cannot be corrected keeps its button, muted: a tap says why -->
+										<button
+											type="button"
+											class="rounded-lg border px-2.5 py-1 text-sm"
+											:class="
+												ticket.correctable
+													? 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'
+													: 'border-gray-200 bg-gray-50 text-gray-400'
+											"
+											:aria-disabled="!ticket.correctable"
+											:title="ticket.correctable ? '' : ticket.why_not"
+											@click="correct(ticket)"
+										>
+											{{ __("Correct") }}
+										</button>
+									</td>
 								</tr>
 							</tbody>
 						</table>
@@ -231,6 +271,15 @@
 			</div>
 		</template>
 	</Dialog>
+
+	<!-- A till manager's correction of how the ticket in hand was paid -->
+	<TicketCorrectionDialog
+		v-if="data?.can_correct"
+		v-model="showCorrection"
+		:ticket="picked"
+		:modes="data.correct_modes || []"
+		@corrected="onCorrected"
+	/>
 </template>
 
 <script setup>
@@ -239,6 +288,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { call } from "@/utils/apiWrapper";
 import { filterTickets, summarize } from "@/utils/shiftTickets";
+import TicketCorrectionDialog from "./TicketCorrectionDialog.vue";
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -262,6 +312,11 @@ const term = ref("");
 const mode = ref("");
 const user = ref("");
 const searchBox = ref(null);
+// The correction of a ticket: the ticket in hand, what the last one did, and why a ticket was refused when it was tapped
+const showCorrection = ref(false);
+const picked = ref(null);
+const done = ref("");
+const whyNot = ref("");
 
 const multiple = computed(() => props.openingShifts.length > 1);
 const shown = computed(() =>
@@ -295,13 +350,37 @@ function unwrap(response) {
 	return response?.message ?? response;
 }
 
-async function load() {
+function correct(ticket) {
+	done.value = "";
+	whyNot.value = "";
+	if (!ticket.correctable) {
+		whyNot.value = ticket.why_not;
+		return;
+	}
+	picked.value = ticket;
+	showCorrection.value = true;
+}
+
+// The list is read again, the search and the filters kept: the person goes on with the next ticket
+async function onCorrected(result) {
+	done.value = __("Ticket {0} was cancelled and sold again as {1}.", [
+		result.cancelled,
+		result.corrected,
+	]);
+	await load(true);
+}
+
+async function load(keepFilters = false) {
 	loading.value = true;
 	loadError.value = "";
-	data.value = null;
-	term.value = "";
-	mode.value = "";
-	user.value = "";
+	if (!keepFilters) {
+		data.value = null;
+		term.value = "";
+		mode.value = "";
+		user.value = "";
+		done.value = "";
+		whyNot.value = "";
+	}
 	try {
 		data.value = unwrap(
 			await call("pos_next.api.shift_tickets.get_shift_tickets", {
@@ -319,7 +398,7 @@ async function load() {
 		loading.value = false;
 	}
 	await nextTick();
-	searchBox.value?.focus();
+	if (!keepFilters) searchBox.value?.focus();
 }
 
 watch(

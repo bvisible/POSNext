@@ -28036,6 +28036,130 @@ msgstr "Liste des tickets de ces sessions, avec recherche"
 msgid "This till hides the expected amounts: ask a till manager for the list of tickets."
 msgstr "Cette caisse masque les montants attendus : demandez à un responsable de caisse la liste des tickets."
 
+#: pos_next/api/ticket_correction.py
+msgid "The session of this ticket is closed: only the tickets of an open session can be corrected."
+msgstr "La session de ce ticket est clôturée : seuls les tickets d'une session ouverte peuvent être corrigés."
+
+#: pos_next/api/ticket_correction.py
+msgid "This ticket is a return: a return is not corrected."
+msgstr "Ce ticket est un retour : un retour ne se corrige pas."
+
+#: pos_next/api/ticket_correction.py
+msgid "A return was made against this ticket: it cannot be corrected."
+msgstr "Un retour a été fait sur ce ticket : il ne peut pas être corrigé."
+
+#: pos_next/api/ticket_correction.py
+msgid "This ticket was paid through a payment provider: refund it with a return, then sell it again."
+msgstr "Ce ticket a été payé par un prestataire de paiement : remboursez-le par un retour, puis revendez-le."
+
+#: pos_next/api/ticket_correction.py
+msgid "This ticket used a coupon, a gift card, loyalty points or a customer balance: it cannot be corrected."
+msgstr "Ce ticket a utilisé un coupon, une carte cadeau, des points de fidélité ou un solde client : il ne peut pas être corrigé."
+
+#: pos_next/api/ticket_correction.py
+msgid "This ticket is not paid in full."
+msgstr "Ce ticket n'est pas entièrement payé."
+
+#: pos_next/api/ticket_correction.py
+msgid "A tip of this ticket was already handed out."
+msgstr "Un pourboire de ce ticket a déjà été remis."
+
+#: pos_next/api/ticket_correction.py
+msgid "Another order is open at the table of this ticket."
+msgstr "Une autre commande est ouverte à la table de ce ticket."
+
+#: pos_next/api/ticket_correction.py
+msgid "Say how the ticket was paid."
+msgstr "Indiquez comment le ticket a été payé."
+
+#: pos_next/api/ticket_correction.py
+msgid "{0} cannot be chosen to correct a ticket."
+msgstr "{0} ne peut pas être choisi pour corriger un ticket."
+
+#: pos_next/api/ticket_correction.py
+msgid "The amount of a payment must be above zero."
+msgstr "Le montant d'un paiement doit être supérieur à zéro."
+
+#: pos_next/api/ticket_correction.py
+msgid "The payments add up to {0}, and the ticket was paid {1}."
+msgstr "Les paiements totalisent {0}, et le ticket a été payé {1}."
+
+#: pos_next/api/ticket_correction.py
+msgid "Nothing to correct: the payments are the ones of the ticket."
+msgstr "Rien à corriger : les paiements sont ceux du ticket."
+
+#: pos_next/api/ticket_correction.py
+msgid "Only a till manager can correct a ticket."
+msgstr "Seul un responsable de caisse peut corriger un ticket."
+
+#: pos_next/api/ticket_correction.py
+msgid "Say why the ticket is corrected."
+msgstr "Indiquez pourquoi le ticket est corrigé."
+
+#: pos_next/api/ticket_correction.py
+msgid "Cancelled by {0} to correct its payments: {1}. Sold again as {2}."
+msgstr "Annulé par {0} pour corriger ses paiements : {1}. Revendu comme {2}."
+
+#: pos_next/api/ticket_correction.py
+msgid "Sold again by {0} in place of {1}, paid with {2}: {3}."
+msgstr "Revendu par {0} à la place de {1}, payé avec {2} : {3}."
+
+#: pos_next/api/ticket_correction.py
+msgid "The ticket could not be sold again as it was: nothing was changed."
+msgstr "Le ticket n'a pas pu être revendu tel quel : rien n'a été modifié."
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Correct how a ticket was paid"
+msgstr "Corriger le paiement d'un ticket"
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Ticket {0} of {1} is cancelled and sold again, the same, with the payments below. Nobody is refunded: a ticket paid through a payment provider is refunded with a return instead."
+msgstr "Le ticket {0} de {1} est annulé et revendu à l'identique, avec les paiements ci-dessous. Personne n'est remboursé : un ticket payé par un prestataire de paiement est remboursé par un retour à la place."
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Payment mode"
+msgstr "Mode de paiement"
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Add a payment"
+msgstr "Ajouter un paiement"
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Ticket paid {0}."
+msgstr "Ticket payé {0}."
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Ticket paid {0}: {1} still to place."
+msgstr "Ticket payé {0} : il reste {1} à régler."
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Ticket paid {0}: {1} too much."
+msgstr "Ticket payé {0} : {1} de trop."
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Why is it corrected?"
+msgstr "Pourquoi le ticket est-il corrigé ?"
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "For example: chosen by mistake on the card terminal"
+msgstr "Par exemple : choisi par erreur sur le terminal de carte"
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Cancel the ticket and sell it again"
+msgstr "Annuler le ticket et le revendre"
+
+#: POS/src/components/TicketCorrectionDialog.vue
+msgid "Unable to correct the ticket. Please try again."
+msgstr "Impossible de corriger le ticket. Veuillez réessayer."
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Correct"
+msgstr "Corriger"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Ticket {0} was cancelled and sold again as {1}."
+msgstr "Le ticket {0} a été annulé et revendu comme {1}."
+
 #: pos_next/api/open_shifts.py
 msgid "Profile"
 msgstr "Profil"
