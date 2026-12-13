@@ -8,10 +8,12 @@ import json
 import os
 from unittest.mock import patch
 
+# //// Neoffice — the imports of the tests below (upstream's stub test imported nothing).
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
 
+# //// Neoffice — the tests of the two changes made to this doctype replace upstream's empty test class (see the note at the top of the file).
 class TestPOSOpeningShift(FrappeTestCase):
 	def _shift(self, docstatus, closing=None):
 		shift = frappe.new_doc("POS Opening Shift")

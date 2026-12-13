@@ -1740,6 +1740,7 @@ export function useInvoice() {
 					const paymentFields = {
 						...(invoiceData.restaurant_table ? { restaurant_table: invoiceData.restaurant_table } : {}),
 						...coversPayload(restaurantCovers.value),
+						//// Neoffice — and the beeper handed to the guest, sent with the table and the covers (NeoResto, beepers layer 1).
 						...beeperPayload(restaurantBeeper.value),
 						...(invoiceData.restaurant_note === undefined
 							? {}

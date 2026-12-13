@@ -45,6 +45,7 @@
 			style="max-height: calc(100vh - 5rem); max-height: calc(100dvh - 5rem)"
 		>
 			<!-- User Info Header -->
+			<!-- //// Neoffice — the user band keeps its height: the dropdown is a column capped to the screen, and only the band of entries below it scrolls. -->
 			<div class="flex-none px-4 py-3 border-b border-gray-100 flex items-center">
 				<Avatar
 					:image="profileImage"
@@ -66,12 +67,15 @@
 				class="flex-none border-b border-gray-100 py-1"
 			>
 				<slot name="additional-actions"></slot>
+				<!-- //// Neoffice — the Logout button now sits in the top band, right under the user and beside « Close shift » (upstream puts it last). -->
 				<button
 					v-if="showLogout"
 					@click="handleLogout"
 					class="w-full text-start px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
 				>
+					<!-- //// Neoffice — the Logout icon is upstream's, moved up with its button. -->
 					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<!-- //// Neoffice — upstream's Logout icon path, moved up with its button. -->
 						<path
 							stroke-linecap="round"
 							stroke-linejoin="round"
@@ -106,12 +110,14 @@
 				<div>
 					<hr class="my-2 border-gray-100" />
 					<div class="px-4 py-2 flex items-center gap-3">
+						<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 						<svg
 							class="w-5 h-5 text-gray-500"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -119,6 +125,7 @@
 								d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
 							/>
 						</svg>
+						<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 						<span class="flex-1 text-sm text-gray-700">{{ __("Appearance") }}</span>
 						<div class="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5">
 							<button
@@ -149,21 +156,26 @@
 							</button>
 						</div>
 					</div>
+				<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 				</div>
 
+				<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 				<!-- Language Switcher -->
 				<div>
 					<hr class="my-2 border-gray-100" />
+					<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 					<button
 						@click.stop="showLanguageDropdown = !showLanguageDropdown"
 						class="w-full text-start px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
 					>
+						<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 						<svg
 							class="w-5 h-5 text-gray-500"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -171,6 +183,7 @@
 								d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"
 							/>
 						</svg>
+						<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 						<span class="flex-1">{{ __("Language") }}</span>
 						<div class="flex items-center gap-2">
 							<img
@@ -194,6 +207,7 @@
 							</svg>
 						</div>
 					</button>
+					<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 
 					<!-- Language Dropdown -->
 					<div v-if="showLanguageDropdown" class="bg-gray-50 border-t border-gray-100">
@@ -229,6 +243,7 @@
 						</button>
 					</div>
 				</div>
+			<!-- //// Neoffice — closes the scrolling band opened above: upstream's dropdown had no band, its entries sat directly in the dropdown. -->
 			</div>
 		</div>
 	</div>

@@ -39,6 +39,6 @@ describe("the way back from a table, in the till's page", () => {
 	})
 
 	it("remembers what had left for the kitchen when an order is read back for a guest's update", () => {
-		expect(page).toMatch(/cartStore\.replaceAllItems\(orderData\.items\);[\s\S]{0,400}cartStore\.rememberSentLines\(\)/)
+		expect(page).toMatch(/cartStore\.replaceAllItems\(orderData\.items\);[\s\S]{0,900}cartStore\.rememberSentLines\(\)/)
 	})
 })

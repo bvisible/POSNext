@@ -2832,6 +2832,7 @@ const filteredCardGroups = computed(() =>
 		query: cardSearchQuery.value,
 	})
 );
+//// Neoffice — the items of the card come from the card with its menus lifted (the menu buttons at the left of the families, `liftMenus`), not from the raw rows of the selected card.
 const cardItemGroups = computed(() => groupsOfCard(cardMenusLifted.value.rows));
 //// Neoffice — shownCards, not activeCards: a card opened by hand is a card of the row (NeoResto lot 1, task 25).
 const selectedCardItems = computed(() => {

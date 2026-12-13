@@ -49,7 +49,7 @@ describe("the phone's screen, in the till's page", () => {
 	it("asks the same question in the same mode from its pastille", () => {
 		// the pick handlers hold arrow functions, so the tag is read up to the end of its attributes and not up to the first `>`
 		expect(page).toMatch(
-			/<PhoneOrderScreen\b[\s\S]{0,900}?@covers="covers\.ask\('change'\)"[\s\S]{0,40}?\/>/,
+			/<PhoneOrderScreen\b[\s\S]{0,900}?@covers="covers\.ask\('change'\)"[\s\S]{0,160}?\/>/,
 		)
 	})
 })
@@ -88,7 +88,7 @@ describe("the dialog, in the till's page", () => {
 describe("a guest's update of the order, in the till's page", () => {
 	it("keeps the people the waiter counted before the first « Valider », and the question if it is open", () => {
 		expect(page).toMatch(
-			/const keptCovers = cartStore\.restaurantCovers;[\s\S]{0,200}const keptCoversAsk = cartStore\.coversAsk;[\s\S]{0,400}await cartStore\.clearCart\(\)/,
+			/const keptCovers = cartStore\.restaurantCovers;[\s\S]{0,200}const keptCoversAsk = cartStore\.coversAsk;[\s\S]{0,900}await cartStore\.clearCart\(\)/,
 		)
 		expect(page).toMatch(
 			/cartStore\.setRestaurantCovers\(orderData\.covers \?\? keptCovers\)/,

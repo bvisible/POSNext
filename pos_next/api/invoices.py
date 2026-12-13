@@ -2081,6 +2081,7 @@ def _save_draft(data: dict):
 			or data.get("kds_status")
 			or data.get("is_takeaway")
 			or store_covers
+			# //// Neoffice — and the beeper handed to the guest (NeoResto, beepers layer 1), written in the same update as the table and the covers.
 			or store_beeper
 			or store_note
 			or store_note_name

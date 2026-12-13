@@ -42,6 +42,7 @@ export function saveEodPrinter(value) {
  *   printer saved in the POS settings.
  */
 export async function printEODReport(closingShiftName, printer = "") {
+	//// Neoffice — the till's own receipt printer (the Star CloudPRNT one): the server queues the report and nothing runs on this device; see EOD_TILL_PRINTER above.
 	if (printer === EOD_TILL_PRINTER) {
 		await call("pos_next.api.eod_report.print_on_till_printer", {
 			closing_shift: closingShiftName,
@@ -49,6 +50,7 @@ export async function printEODReport(closingShiftName, printer = "") {
 		return;
 	}
 	if (printer === EOD_BROWSER_PRINTER) {
+		//// Neoffice — the browser dialog goes through `printOnPaper` (an A4 sheet, defined below) instead of upstream's `browserPrintDoc`, which prints the roll's 80 mm column.
 		await printOnPaper(closingShiftName);
 		return;
 	}
