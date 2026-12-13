@@ -83,7 +83,8 @@
 								</h3>
 								<p class="text-sm text-gray-500">{{ selectedProfile?.company }}</p>
 							</div>
-							<Button variant="subtle" @click="step = 1">{{
+							<!-- //// Neoffice — « Change Profile » goes back to the choice of till, which a user who may use one till only never saw (see initDialog): nothing to change, so the button is not offered. Upstream offered it every time. -->
+							<Button v-if="!hasOnlyOneProfile" variant="subtle" @click="step = 1">{{
 								__("Change Profile")
 							}}</Button>
 						</div>

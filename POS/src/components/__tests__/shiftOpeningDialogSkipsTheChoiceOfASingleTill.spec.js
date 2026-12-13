@@ -110,8 +110,19 @@ describe("the shift opening dialog with one till, or several", () => {
 			.map((resource) => resource.options.url);
 		expect(urls).toContain("pos_next.api.shifts.get_opening_dialog_data");
 		expect(urls).toContain("pos_next.api.shifts.get_suggested_opening_balance");
-		// There is no choice of till to go back to
+		// There is no choice of till to go back to: neither the Back button nor « Change Profile »
 		expect(wrapper.text()).not.toContain("Back");
+		expect(wrapper.text()).not.toContain("Change Profile");
+	});
+
+	it("still offers to change the till once the user picked one of several", async () => {
+		server.profiles = [TILL, OTHER_TILL];
+		const state = await open();
+		state.selectedProfile = TILL;
+		state.step = 2;
+		await flushPromises();
+
+		expect(wrapper.text()).toContain("Change Profile");
 	});
 
 	it("asks which till when the user may use several", async () => {
