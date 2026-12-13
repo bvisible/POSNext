@@ -61,16 +61,20 @@
 				</button>
 			</div>
 
-			<!-- Global Price: the ERP's price list, for whoever may change it there (the server checks it again) -->
+			<!-- Item price: the ERP's price list, for whoever may change it there (the server checks it again).
+			     Written « Item price in Management » (product owner, 13.12.2026: « affiche prix de l'article dans gestion »): it is the
+			     price the Product Management screen shows; the explanation is a tooltip, not a permanent line -->
 			<div v-if="canEditGlobalPrice">
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Global Price') }}</label>
+				<label
+					class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
+					:title="__('The ERP price list, the same as in Product Management: it applies to every card that serves this item')"
+				>{{ __('Item price in Management') }}</label>
 				<input
 					v-model.number="editData.globalPrice"
 					type="number"
 					step="0.01"
 					class="w-full px-2.5 py-1.5 border rounded-lg text-sm text-right mt-1 focus:ring-2 focus:ring-blue-400 focus:outline-none"
 				/>
-				<p class="text-[9px] text-gray-400 mt-0.5">{{ __("Changes the price list in ERPNext") }}</p>
 			</div>
 
 			<!-- Card Price -->
@@ -99,11 +103,11 @@
 						class="px-1.5 py-0.5 text-[9px] font-medium rounded border border-blue-200 hover:bg-blue-50 text-blue-600 transition-colors ml-auto"
 						type="button"
 					>
-						{{ __("= Global") }}
+						{{ __("= Item price") }}
 					</button>
 				</div>
 				<p v-if="editData.cardPrice !== editData.globalPrice" class="text-[9px] text-amber-600 mt-0.5">
-					{{ __("Local override (differs from global)") }}
+					{{ __("Differs from the item price") }}
 				</p>
 			</div>
 

@@ -90,10 +90,21 @@ describe("the item panel saves what the user may change", () => {
 		const wrapper = await panel(RESTAURANT_MANAGER)
 
 		expect(wrapper.find("textarea").exists()).toBe(false)
-		expect(wrapper.text()).not.toContain("Global Price")
+		expect(wrapper.text()).not.toContain("Item price in Management")
 		expect(wrapper.text()).not.toContain("Display Color")
 		expect(wrapper.text()).toContain("Card Price")
 		expect(wrapper.text()).toContain("Product Options")
+	})
+
+	it("names the ERP price « Item price in Management » for whoever may change it, with its explanation as a tooltip", async () => {
+		const wrapper = await panel({ ...RESTAURANT_MANAGER, edit_items: true, edit_prices: true })
+
+		const label = wrapper.findAll("label").find((l) => l.text() === "Item price in Management")
+		expect(label).toBeTruthy()
+		expect(label.attributes("title")).toContain("Product Management")
+		expect(wrapper.text()).not.toContain("Global")
+		expect(wrapper.text()).not.toContain("Changes the price list in ERPNext")
+		expect(wrapper.text()).toContain("= Item price")
 	})
 
 	it("saves his card price and badges without touching the item sheet", async () => {

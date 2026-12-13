@@ -172,10 +172,6 @@ msgstr "<span class=\"h4\"><b>Rapports &amp; Configuration</b></span>"
 msgid "<span class=\"h4\"><b>Your Shortcuts</b></span>"
 msgstr "<span class=\"h4\"><b>Vos raccourcis</b></span>"
 
-#: POS/src/components/restaurant/ItemEditPanel.vue:94
-msgid "= Global"
-msgstr "= Global"
-
 #: pos_next/api/guest_ordering.py:1154
 msgid "A customer account is required for takeaway orders."
 msgstr "Un compte client est requis pour les commandes à emporter."
@@ -1843,10 +1839,6 @@ msgstr "Changer de vendeur"
 #: POS/src/utils/printInvoice.js:314
 msgid "Change:"
 msgstr "Monnaie :"
-
-#: POS/src/components/restaurant/ItemEditPanel.vue:65
-msgid "Changes the price list in ERPNext"
-msgstr "Modifie la liste de prix dans ERPNext"
 
 #. Label of a Select field in DocType 'Restaurant Reservation'
 #: POS/src/components/restaurant/ReservationForm.vue:81
@@ -4894,10 +4886,6 @@ msgstr "Produit offert"
 msgid "Given Quantity"
 msgstr "Quantité offerte"
 
-#: POS/src/components/restaurant/ItemEditPanel.vue:58
-msgid "Global Price"
-msgstr "Prix global"
-
 #: POS/src/components/sale/ItemsSelector.vue:415
 #: POS/src/components/sale/ItemsSelector.vue:626
 msgid "Go to first page"
@@ -5925,10 +5913,6 @@ msgstr "Chargement de {0}..."
 #: POS/src/pages/TakeawayOrder.vue:9
 msgid "Loading..."
 msgstr "Chargement..."
-
-#: POS/src/components/restaurant/ItemEditPanel.vue:98
-msgid "Local override (differs from global)"
-msgstr "Valeur locale (différente du global)"
 
 #. Label of a Section Break field in DocType 'POS Settings'
 #: pos_next/pos_next/doctype/pos_settings/pos_settings.json
@@ -11950,10 +11934,6 @@ msgstr "Jusqu'au {0}"
 msgid "Update"
 msgstr "Mettre à jour"
 
-#: POS/src/components/restaurant/ItemSaveConfirmDialog.vue:121
-msgid "Update Global Price"
-msgstr "Mettre à jour le prix global"
-
 #: POS/src/components/sale/EditItemDialog.vue:272
 msgid "Update Item"
 msgstr "Mettre à jour l'article"
@@ -12575,14 +12555,6 @@ msgstr ""
 #: POS/src/pages/POSSale.vue:2626
 msgid "You can now start making sales"
 msgstr "Vous pouvez maintenant commencer à faire des ventes"
-
-#: POS/src/components/restaurant/ItemSaveConfirmDialog.vue:8
-msgid ""
-"You changed the global price. Do you also want to update the price on all "
-"other cards that use this item?"
-msgstr ""
-"Vous avez changé le prix global. Souhaitez-vous aussi mettre à jour le prix "
-"sur toutes les autres cartes utilisant cet article ?"
 
 #: pos_next/api/credit_sales.py:720 pos_next/api/invoices.py:1982
 #: pos_next/api/partial_payments.py:527 pos_next/api/partial_payments.py:603
@@ -27203,3 +27175,27 @@ msgstr "QR code de la carte"
 
 msgid "The public menu is off, so no QR code is printed. Tick « Public menu (QR) » in the restaurant's settings."
 msgstr "La carte publique est désactivée, donc aucun QR code n'est imprimé. Cochez « Carte publique (QR) » dans les réglages du restaurant."
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Item price in Management"
+msgstr "Prix de l'article dans Gestion"
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "The ERP price list, the same as in Product Management: it applies to every card that serves this item"
+msgstr "Liste de prix ERP, identique à celle de Gestion des produits : elle s'applique à toutes les cartes qui proposent cet article."
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "= Item price"
+msgstr "= Prix de l'article"
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Differs from the item price"
+msgstr "Diffère du prix de l'article"
+
+#: POS/src/components/restaurant/ItemSaveConfirmDialog.vue
+msgid "Update the item price"
+msgstr "Mettre à jour le prix de l'article"
+
+#: POS/src/components/restaurant/ItemSaveConfirmDialog.vue
+msgid "You changed the item price. Do you also want to update the price on all other cards that use this item?"
+msgstr "Vous avez modifié le prix de l'article. Voulez-vous aussi mettre à jour le prix sur toutes les autres cartes qui utilisent cet article ?"

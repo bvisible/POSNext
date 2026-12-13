@@ -11,7 +11,7 @@
 				<!-- Global price changed -->
 				<template v-if="mode === 'price'">
 					<p class="text-sm text-gray-600">
-						{{ __("You changed the global price. Do you also want to update the price on all other cards that use this item?") }}
+						{{ __("You changed the item price. Do you also want to update the price on all other cards that use this item?") }}
 					</p>
 					<div class="space-y-2">
 						<button
@@ -124,7 +124,7 @@ const show = computed({
 })
 
 const dialogTitle = computed(() => {
-	if (props.mode === "price") return __("Update Global Price")
+	if (props.mode === "price") return __("Update the item price")
 	return props.isDisabling ? __("Disable Item") : __("Enable Item")
 })
 </script>
