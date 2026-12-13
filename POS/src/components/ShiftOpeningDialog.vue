@@ -235,6 +235,7 @@
 
 		<template #actions>
 			<div class="flex justify-between w-full">
+				<!-- //// Neoffice — the Back button is not offered to a user who may use one till only: the dialog opens straight on that till's opening balances (see initDialog), so there is no choice step to go back to. Upstream offered it from the second step on. -->
 				<Button
 					v-if="step > 1 && step !== 3 && !hasOnlyOneProfile"
 					variant="subtle"
