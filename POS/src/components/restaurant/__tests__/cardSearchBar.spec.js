@@ -58,6 +58,21 @@ describe("the search of the card", () => {
 		expect(field().exists()).toBe(false);
 	});
 
+	it("puts the cursor in the field on a click, also when the pointer's arrival opened it just before", async () => {
+		wrapper = mount(CardSearchBar, {
+			props: { query: "", view: "grid" },
+			global: { mocks: { __: globalThis.__ } },
+			attachTo: document.body,
+		});
+		await wrapper.get('[data-test="card-search"]').trigger("mouseenter");
+		expect(document.activeElement).not.toBe(field().element);
+
+		await wrapper.get('[data-test="card-search"]').trigger("click");
+		await wrapper.vm.$nextTick();
+
+		expect(document.activeElement).toBe(field().element);
+	});
+
 	it("opens over the row, not in it: the field is drawn on top of the families, at the right of its slot", async () => {
 		bar();
 

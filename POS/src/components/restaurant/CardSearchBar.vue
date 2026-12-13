@@ -10,6 +10,7 @@
 			data-test="card-search"
 			@mouseenter="open = true"
 			@mouseleave="onLeave"
+			@click="onSlotClick"
 		>
 			<button
 				v-if="!expanded"
@@ -23,7 +24,6 @@
 						? 'border-2 border-amber-500 bg-amber-100 text-amber-800'
 						: 'border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100'
 				"
-				@click="openAndFocus"
 			>
 				<svg
 					class="h-3.5 w-3.5 sm:h-4 sm:w-4"
@@ -171,6 +171,12 @@ async function openAndFocus() {
 	open.value = true;
 	await nextTick();
 	input.value?.focus();
+}
+
+// A click or a tap anywhere on the slot puts the cursor in the field, also when the pointer's arrival opened it a moment before: the
+// magnifier was swapped for the field under the finger, and the click then lands on the slot and not on the button it began on
+async function onSlotClick() {
+	if (!focused.value) await openAndFocus();
 }
 
 // The pointer leaving closes the field unless the person is typing in it
