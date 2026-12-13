@@ -36,7 +36,11 @@ def menu_url(restaurant: str) -> str:
 
 
 def qr_svg(url: str) -> str:
-	"""The QR code of an address as an SVG: one path of the dark modules, in a view box measured in modules."""
+	"""The QR code of an address as an SVG: one path of the dark modules, in a view box measured in modules.
+
+	The drawing carries a square size of its own (ten units a module): the PDF engine (an old WebKit) stretches an SVG image that
+	has none to the shape of its box, and a code stretched is a code nobody can scan. The page's CSS gives the size it is printed at.
+	"""
 	import pyqrcode
 
 	matrix = pyqrcode.create(url, error="M").code
@@ -53,7 +57,7 @@ def qr_svg(url: str) -> str:
 				x += 1
 			runs.append(f"M{start + QUIET_ZONE_MODULES} {y + QUIET_ZONE_MODULES}h{x - start}v1h-{x - start}z")
 	return (
-		f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" shape-rendering="crispEdges">'
+		f'<svg xmlns="http://www.w3.org/2000/svg" width="{size * 10}" height="{size * 10}" viewBox="0 0 {size} {size}" shape-rendering="crispEdges">'
 		f'<rect width="{size}" height="{size}" fill="{PAPER}"/>'
 		f'<path fill="{INK}" d="{"".join(runs)}"/></svg>'
 	)

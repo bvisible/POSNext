@@ -40,15 +40,16 @@ class TestTheCodeIsTheAddress(FrappeTestCase):
 
 		self.assertEqual(modules_drawn(menu_qr.qr_svg(url)), pyqrcode.create(url, error="M").code)
 
-	def test_the_drawing_scales_to_any_size(self):
+	def test_the_drawing_scales_to_any_size_and_stays_square(self):
 		svg = menu_qr.qr_svg("https://example.test/pos/menu/A")
 
-		# A view box, in modules: without one an image does not scale when it is given a size
-		self.assertRegex(svg, r'viewBox="0 0 (\d+) \1"')
-		# ... and no fixed size on the drawing itself (its background rectangle has one, in modules)
+		# A view box, in modules: the page's CSS gives the size it is printed at
+		modules = int(re.search(r'viewBox="0 0 (\d+) \1"', svg).group(1))
+		# ... and a square size of its own: the PDF engine stretches an SVG image that has none to the shape of its box, and a
+		# code stretched cannot be scanned (seen on a printed sheet, 13.12.2026)
 		root = re.match(r"<svg[^>]*>", svg).group(0)
-		self.assertNotIn("width=", root)
-		self.assertNotIn("height=", root)
+		self.assertIn(f'width="{modules * 10}"', root)
+		self.assertIn(f'height="{modules * 10}"', root)
 
 	def test_the_image_is_a_data_address_the_pdf_engine_needs_no_file_for(self):
 		self.assertTrue(
