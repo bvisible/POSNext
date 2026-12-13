@@ -52,7 +52,8 @@ describe("the search of the card", () => {
 
 		await wrapper.get('[data-test="card-search"]').trigger("mouseenter");
 		expect(field().exists()).toBe(true);
-		expect(toggle().exists()).toBe(false);
+		// The magnifier does not move out from under the pointer that opened the field
+		expect(toggle().exists()).toBe(true);
 
 		await wrapper.get('[data-test="card-search"]').trigger("mouseleave");
 		expect(field().exists()).toBe(false);
@@ -67,7 +68,7 @@ describe("the search of the card", () => {
 		await wrapper.get('[data-test="card-search"]').trigger("mouseenter");
 		expect(document.activeElement).not.toBe(field().element);
 
-		await wrapper.get('[data-test="card-search"]').trigger("click");
+		await toggle().trigger("click");
 		await wrapper.vm.$nextTick();
 
 		expect(document.activeElement).toBe(field().element);

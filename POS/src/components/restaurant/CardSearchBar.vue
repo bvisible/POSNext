@@ -12,60 +12,19 @@
 			@mouseleave="onLeave"
 			@click="onSlotClick"
 		>
-			<button
-				v-if="!expanded"
-				type="button"
-				data-test="card-search-toggle"
-				:aria-label="__('Search in card...')"
-				:title="query || __('Search in card...')"
-				class="relative flex h-full w-full touch-manipulation items-center justify-center rounded-neo-sm text-gray-600 transition-[background-color,border-color] duration-75"
-				:class="
-					query
-						? 'border-2 border-amber-500 bg-amber-100 text-amber-800'
-						: 'border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100'
-				"
-			>
-				<svg
-					class="h-3.5 w-3.5 sm:h-4 sm:w-4"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-					/>
-				</svg>
-			</button>
+			<!-- The field opens to the left of the magnifier and over the row; the magnifier never leaves its place, so the pointer or the finger that opened it is still on it when the click lands -->
 			<div
-				v-else
+				v-if="expanded"
 				class="absolute end-0 top-0 z-20 flex h-full w-60 max-w-[70vw] items-center rounded-neo-sm border border-amber-500 bg-white shadow-lg"
 				data-test="card-search-open"
 			>
-				<svg
-					class="pointer-events-none absolute start-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 sm:start-3 sm:h-4 sm:w-4"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-					/>
-				</svg>
 				<input
 					ref="input"
 					:value="query"
 					type="text"
 					data-test="card-search-input"
 					:placeholder="__('Search in card...')"
-					class="h-full w-full rounded-neo-sm border-0 bg-transparent px-2 ps-7 pe-7 text-[11px] focus:outline-none focus:ring-0 sm:px-3 sm:ps-10 sm:pe-8 sm:text-xs"
+					class="h-full w-full rounded-neo-sm border-0 bg-transparent ps-2 pe-14 text-[11px] focus:outline-none focus:ring-0 sm:ps-3 sm:pe-16 sm:text-xs"
 					@input="emit('update:query', $event.target.value)"
 					@focus="focused = true"
 					@blur="onBlur"
@@ -77,9 +36,9 @@
 					type="button"
 					data-test="card-search-clear"
 					:aria-label="__('Clear')"
-					class="absolute end-1 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"
+					class="absolute end-8 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700 sm:end-9"
 					@mousedown.prevent
-					@click="clear"
+					@click.stop="clear"
 				>
 					<svg
 						class="h-3.5 w-3.5"
@@ -97,6 +56,36 @@
 					</svg>
 				</button>
 			</div>
+			<button
+				type="button"
+				data-test="card-search-toggle"
+				:aria-label="__('Search in card...')"
+				:title="query || __('Search in card...')"
+				class="relative z-30 flex h-full w-full touch-manipulation items-center justify-center rounded-neo-sm text-gray-600 transition-[background-color,border-color] duration-75"
+				:class="
+					expanded
+						? 'border border-transparent bg-transparent'
+						: query
+						? 'border-2 border-amber-500 bg-amber-100 text-amber-800'
+						: 'border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100'
+				"
+				@mousedown.prevent
+			>
+				<svg
+					class="h-3.5 w-3.5 sm:h-4 sm:w-4"
+					fill="none"
+					stroke="currentColor"
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+				>
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+					/>
+				</svg>
+			</button>
 		</div>
 		<div
 			class="flex flex-shrink-0 items-center gap-0.5 rounded-neo-sm bg-gray-100 p-0.5"
@@ -173,8 +162,7 @@ async function openAndFocus() {
 	input.value?.focus();
 }
 
-// A click or a tap anywhere on the slot puts the cursor in the field, also when the pointer's arrival opened it a moment before: the
-// magnifier was swapped for the field under the finger, and the click then lands on the slot and not on the button it began on
+// A click or a tap anywhere on the slot puts the cursor in the field, also when the pointer's arrival opened it a moment before
 async function onSlotClick() {
 	if (!focused.value) await openAndFocus();
 }
