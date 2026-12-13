@@ -631,9 +631,12 @@
 									"
 									:covers="cartStore.restaurantCovers"
 									:seats="Number(cartStore.restaurantTable?.capacity) || null"
+									:beeper="cartStore.restaurantBeeper"
+									:show-beeper="beeper.enabled.value"
 									@qr="handleQRButtonClick"
 									@back="closeTable"
 									@covers="covers.ask('change')"
+									@beeper="beeper.ask('change')"
 									:can-add-note="notes.showAddGroup.value"
 									@add-note="notes.add"
 								>
@@ -1202,6 +1205,7 @@
 						@note-add="notes.add"
 						@note-rename="notes.askName"
 						@covers="covers.ask('change')"
+						@beeper="beeper.ask('change')"
 					/>
 				</div>
 			</div>
@@ -2169,6 +2173,20 @@
 			@cancel="covers.cancel"
 		/>
 
+		<!-- //// Neoffice — « Which beeper? » (NeoResto, beepers layer 1): asked by itself when a table (or the counter) is opened empty and the restaurant hands out beepers, after « How many people? », and from the pastille of the header. The wait for the server is the dialog's `busy`. -->
+		<BeeperDialog
+			v-if="beeper.asking.value"
+			:table="beeperTable"
+			:mode="beeper.mode.value"
+			:choices="beeper.choices.value"
+			:current="cartStore.restaurantBeeper"
+			:busy="beeper.busy.value"
+			@confirm="beeper.confirm"
+			@give-back="beeper.giveBack"
+			@later="beeper.later"
+			@cancel="beeper.cancel"
+		/>
+
 		<!-- //// Neoffice — the lines not sent when another group of the table is tapped (« Move the 3 new lines to .2? ») and the name of a group (NeoResto lot 1, notes). Mounted once, above the phone's screen like the question about the people. -->
 		<MoveLinesDialog
 			v-if="notes.moveAsk.value"
@@ -2569,6 +2587,9 @@ import LeaveTableDialog from "@/components/restaurant/LeaveTableDialog.vue";
 import { useLeaveTable } from "@/composables/useLeaveTable";
 //// Neoffice — the number of people at the table: the question, its dialog and the counter of portions per course (NeoResto lot 1, covers).
 import CoversDialog from "@/components/restaurant/CoversDialog.vue";
+//// Neoffice — « Which beeper? » and its question (NeoResto, beepers layer 1)
+import BeeperDialog from "@/components/restaurant/BeeperDialog.vue";
+import { useBeeper } from "@/composables/useBeeper";
 import CoverCounter from "@/components/restaurant/CoverCounter.vue";
 import { useCovers } from "@/composables/useCovers";
 //// Neoffice — on a phone, an order left brings the waiter back to the tables (product owner, 05.11.2026).
@@ -3373,6 +3394,9 @@ onMounted(async () => {
 					//// Neoffice — the people the waiter counted before the first « Valider » live in the cart only, and a guest who orders from the QR code creates the order without them: they are kept (and so is the question about them, if it is open) across the rebuild (NeoResto lot 1, covers).
 					const keptCovers = cartStore.restaurantCovers;
 					const keptCoversAsk = cartStore.coversAsk;
+					//// Neoffice — and the beeper handed to the guest, kept the same way (NeoResto, beepers layer 1).
+					const keptBeeper = cartStore.restaurantBeeper;
+					const keptBeeperAsk = cartStore.beeperAsk;
 					//// Neoffice — the group the waiter is on survives the rebuild when the server does not name one (NeoResto lot 1, notes).
 					const keptNote = cartStore.restaurantNote;
 					// Direct replacement — bypasses addItem dedup logic entirely
@@ -3382,6 +3406,8 @@ onMounted(async () => {
 					//// Neoffice — the number the server holds wins; an order with none keeps the waiter's (NeoResto lot 1, covers).
 					cartStore.setRestaurantCovers(orderData.covers ?? keptCovers);
 					cartStore.coversAsk = keptCoversAsk;
+					cartStore.setRestaurantBeeper(orderData.beeper ?? keptBeeper);
+					cartStore.beeperAsk = keptBeeperAsk;
 					//// Neoffice — the order read back is what the kitchen has now: a removal is measured against it (NeoResto lot 1, 03.11.2026).
 					cartStore.rememberSentLines();
 					//// Neoffice — the group read back, its name and the groups the table has now (NeoResto lot 1, notes).
@@ -4235,6 +4261,15 @@ function handleLoadServerDraft(order) {
 const covers = useCovers();
 //// Neoffice — the table the covers' question and the group's name are about, as the header says it (a phone's dimmed header is hidden by the dialog's scrim; product owner, 05.11.2026).
 const dialogTable = computed(() => (cartStore.restaurantTable ? notes.label.value || cartStore.restaurantTable.table_name || "" : ""));
+//// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the question and its window; an order opened empty asks by itself, through useOpenTable, after « How many people? » when both are asked.
+const beeper = useBeeper();
+const beeperTable = computed(() => (cartStore.isTakeaway ? cartStore.takeawayNumber || "" : dialogTable.value));
+watch(
+	() => cartStore.coversAsk,
+	(asked) => {
+		if (asked === null) beeper.releaseAfterCovers();
+	},
+);
 //// Neoffice — on a phone, an order left (sent, called, paid, put back) brings the waiter back to the tables, not onto the empty cart (product owner, 05.11.2026).
 useReturnToTables({ cart: cartStore, ui: uiStore, isPhone: phoneLayout });
 //// Neoffice — the groups of the table (.1, .2) in front of the waiter: the label of the table, the pills, and the gestures that switch, add and name a group (NeoResto lot 1, notes). Taken once, for the header, the phone and the dialogs.

@@ -34,6 +34,8 @@ import { withoutFixedRows } from "@/utils/packageRows";
 import { authorizationFieldsFor } from "@/utils/offerApproval";
 //// Neoffice — the covers of a table ride with the ticket to submit_invoice, only when a number is set (NeoResto lot 1, covers).
 import { coversPayload } from "@/utils/coverCounts";
+//// Neoffice — the beeper handed to the guest rides with the ticket, as the covers do (NeoResto, beepers layer 1)
+import { beeperPayload } from "@/utils/beeperNumbers";
 //// Neoffice — the note of a table (.1, .2) the ticket is paid on rides with it, so its draft is found on its own note and never on another (NeoResto lot 1, notes).
 import { notePayload } from "@/utils/tableNotes";
 import { checkoutAttempts } from "@/utils/checkoutAttempts";
@@ -91,6 +93,8 @@ export function useInvoice() {
 	//// Neoffice — how many people are seated at the table of this ticket (NeoResto lot 1, covers): the number rides with the ticket to submit_invoice, as the table does, so the paid invoice keeps it.
 	//// Null for a ticket with no number (counter sale, takeaway, table whose waiter did not say).
 	const restaurantCovers = ref(null);
+	//// Neoffice — the number of the beeper handed to the guest of this ticket (NeoResto, beepers layer 1): rides with the ticket to update_invoice / submit_invoice like the covers. Null for none.
+	const restaurantBeeper = ref(null);
 	//// Neoffice — the note of the table this ticket is (NeoResto lot 1, notes): its rank, its name and the notes the server told of the table. The payment saves the ticket's draft first, WITHOUT its name, and finds it by the table and the
 	//// rank: without the rank a second note would be paid onto the first one's draft. posCart owns the setters and the reset.
 	const restaurantNote = ref(1);
@@ -1577,6 +1581,8 @@ export function useInvoice() {
 						restaurant_table: restaurantTable.value?.name || null,
 						//// Neoffice — the covers of the table (NeoResto lot 1): the key only when a number is set, never an invalid value
 						...coversPayload(restaurantCovers.value),
+						//// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the key only when a number is set
+						...beeperPayload(restaurantBeeper.value),
 						//// Neoffice — the note being paid (NeoResto lot 1, notes): the key only when the table has several notes or the note is not the first, so a table with one note is saved exactly as before
 						...notePayload({ table: restaurantTable.value, rank: restaurantNote.value, notes: restaurantNotes.value }),
 						items: formatItemsForSubmission(rawItems),
@@ -1734,6 +1740,7 @@ export function useInvoice() {
 					const paymentFields = {
 						...(invoiceData.restaurant_table ? { restaurant_table: invoiceData.restaurant_table } : {}),
 						...coversPayload(restaurantCovers.value),
+						...beeperPayload(restaurantBeeper.value),
 						...(invoiceData.restaurant_note === undefined
 							? {}
 							: { restaurant_note: invoiceData.restaurant_note }),
@@ -2155,6 +2162,8 @@ export function useInvoice() {
 		restaurantTable,
 		//// Neoffice — the covers of the table, exposed so posCart owns the setter and the reset (NeoResto lot 1)
 		restaurantCovers,
+		//// Neoffice — the beeper of the ticket, exposed so posCart owns the setter and the reset (NeoResto, beepers layer 1)
+		restaurantBeeper,
 		//// Neoffice — the note of the table, exposed so posCart owns the setters and the reset (NeoResto lot 1, notes)
 		restaurantNote,
 		restaurantNoteName,

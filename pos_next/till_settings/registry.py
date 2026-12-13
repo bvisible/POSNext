@@ -410,6 +410,33 @@ SETTINGS = (
 		till=RESTAURANT_TILL,
 		applies=APPLIES_RESTAURANT,
 	),
+	# //// Neoffice — the beepers (NeoResto, layer 1, asked on 28.10.2026): whether the till gives an order the number of a beeper handed to the guest, and how many beepers
+	# //// the restaurant owns. Fields of the Restaurant, so the restaurant's own choice; off by default, so nothing changes for a restaurant that does not tick it (pos_next.restaurant.beepers).
+	Setting(
+		"use_beepers",
+		"tables",
+		_lt("Use beepers"),
+		_lt(
+			"On: the till lets the waiter give an order the number of a beeper handed to the guest, at the counter or at a table,"
+			" and shows which beepers are free. Off: nothing is asked."
+		),
+		"check",
+		doctype=RESTAURANT,
+		till=RESTAURANT_TILL,
+		applies=APPLIES_RESTAURANT,
+	),
+	Setting(
+		"beeper_count",
+		"tables",
+		_lt("Number of beepers"),
+		_lt("How many beepers the restaurant owns, numbered from 1. The till offers the numbers that are not in a guest's hand."),
+		"int",
+		doctype=RESTAURANT,
+		till=RESTAURANT_TILL,
+		min=1,
+		max=99,
+		applies=APPLIES_RESTAURANT,
+	),
 	# //// Neoffice — the forgotten tables (NeoResto lot 1, the product owner, 08.11.2026: « le serveur a oublié de fermer la table »): after how many minutes a table where everything is served
 	# //// and nothing has moved is marked « Cash in? » on the floor plan. A field of the Restaurant, so the restaurant's own choice; 0 switches the reminder off.
 	Setting(

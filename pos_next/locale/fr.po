@@ -27199,3 +27199,91 @@ msgstr "Mettre à jour le prix de l'article"
 #: POS/src/components/restaurant/ItemSaveConfirmDialog.vue
 msgid "You changed the item price. Do you also want to update the price on all other cards that use this item?"
 msgstr "Vous avez modifié le prix de l'article. Voulez-vous aussi mettre à jour le prix sur toutes les autres cartes qui utilisent cet article ?"
+
+#: pos_next/restaurant/beepers.py
+msgid "The number of a beeper must be a whole number from 1 to {0}"
+msgstr "Le numéro d'un bipeur doit être un nombre entier de 1 à {0}"
+
+#: pos_next/restaurant/beepers.py
+msgid "This restaurant does not use beepers"
+msgstr "Ce restaurant n'utilise pas de bipeurs"
+
+#: pos_next/restaurant/beepers.py
+msgid "This restaurant has {0} beepers: number {1} does not exist"
+msgstr "Ce restaurant a {0} bipeurs : le numéro {1} n'existe pas"
+
+#: pos_next/restaurant/beepers.py
+msgid "Beeper {0} is already with another order"
+msgstr "Le bipeur {0} est déjà attribué à une autre commande"
+
+#: pos_next/api/restaurant.py
+msgid "Only an open order has a beeper"
+msgstr "Seule une commande ouverte a un bipeur"
+
+#: pos_next/api/restaurant.py
+msgid "The beeper cannot be saved yet: this site has to be updated first"
+msgstr "Le bipeur ne peut pas encore être enregistré : ce site doit d'abord être mis à jour"
+
+#: pos_next/till_settings/registry.py
+msgid "Use beepers"
+msgstr "Utiliser des bipeurs"
+
+#: pos_next/till_settings/registry.py
+msgid "Number of beepers"
+msgstr "Nombre de bipeurs"
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "Beepers"
+msgstr "Bipeurs"
+
+#: POS/src/components/restaurant/BeeperDialog.vue
+msgid "Which beeper?"
+msgstr "Quel bipeur ?"
+
+#: POS/src/components/restaurant/BeeperDialog.vue
+msgid "Every beeper is with an order"
+msgstr "Tous les bipeurs sont attribués à une commande"
+
+#: POS/src/components/restaurant/BeeperDialog.vue
+msgid "With another order"
+msgstr "Avec une autre commande"
+
+#: POS/src/components/restaurant/BeeperDialog.vue
+msgid "Beeper {0}"
+msgstr "Bipeur {0}"
+
+#: POS/src/components/restaurant/BeeperDialog.vue
+msgid "Beeper returned"
+msgstr "Bipeur rendu"
+
+#: POS/src/components/restaurant/BeeperDialog.vue
+msgid "Later"
+msgstr "Plus tard"
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgid "Change the beeper"
+msgstr "Changer de bipeur"
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgid "Give a beeper"
+msgstr "Remettre un bipeur"
+
+#: POS/src/composables/useBeeper.js
+msgid "Failed to save the beeper"
+msgstr "Échec de l'enregistrement du bipeur"
+
+#: pos_next/till_settings/registry.py
+msgid "On: the till lets the waiter give an order the number of a beeper handed to the guest, at the counter or at a table, and shows which beepers are free. Off: nothing is asked."
+msgstr "Activé : la caisse permet au serveur de donner à une commande le numéro d'un bipeur remis au client, au comptoir ou à une table, et affiche les bipeurs libres. Désactivé : rien n'est demandé."
+
+#: pos_next/till_settings/registry.py
+msgid "How many beepers the restaurant owns, numbered from 1. The till offers the numbers that are not in a guest's hand."
+msgstr "Le nombre de bipeurs possédés par le restaurant, numérotés à partir de 1. La caisse propose les numéros qui ne sont pas entre les mains d'un client."
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "On: the till lets the waiter give an order the number of a beeper handed to the guest (at the counter or at a table), and shows which beepers are free. Off: nothing is asked."
+msgstr "Activé : la caisse permet au serveur de donner à une commande le numéro d'un bipeur remis au client (au comptoir ou à une table), et affiche les bipeurs libres. Désactivé : rien n'est demandé."
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "How many beepers the restaurant owns, numbered from 1 (at most 99)."
+msgstr "Le nombre de bipeurs possédés par le restaurant, numérotés à partir de 1 (99 au maximum)."

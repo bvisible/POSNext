@@ -40,6 +40,8 @@ import { isOfferedRow } from "@/utils/offeredRows";
 import { isFixedRow, isPackageRow } from "@/utils/packageRows";
 //// Neoffice — the covers of a table: a valid number or none, and what the order payload carries for it (NeoResto lot 1, covers).
 import { coversPayload, normalizeCovers } from "@/utils/coverCounts";
+//// Neoffice — the beeper handed to the guest of the order (NeoResto, beepers layer 1)
+import { beeperPayload, normalizeBeeper } from "@/utils/beeperNumbers";
 //// Neoffice — the notes of a table (.1, .2): the rank, the name and the payload keys, in one pure module (NeoResto lot 1, notes).
 import { cleanNoteName, effectiveRank, normalizeNotes, notePayload, withPendingNote } from "@/utils/tableNotes";
 //// Neoffice — added import. CHF has no coin below 0.05, so the cart computes a rounded grand
@@ -208,6 +210,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		restaurantTable: baseRestaurantTable,
 		//// Neoffice — the covers of the table are useInvoice's ref, exposed below as the store's own, as the takeaway flag is: submit_invoice reads the number from there (NeoResto lot 1, covers).
 		restaurantCovers,
+		//// Neoffice — the beeper handed to the guest is useInvoice's ref too, exposed below as the store's own (NeoResto, beepers layer 1).
+		restaurantBeeper,
 		//// Neoffice — the note of the table (rank, name, the server's notes) are useInvoice's refs too: the payment saves its draft on the right note (NeoResto lot 1, notes).
 		restaurantNote,
 		restaurantNoteName,
@@ -728,6 +732,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// Neoffice — the number of people belongs to the table that is gone, and so does the question asked about it (NeoResto lot 1, covers): the next table starts with none.
 		restaurantCovers.value = null;
 		coversAsk.value = null;
+		//// Neoffice — and the beeper belongs to the guest that is gone, and so does the question about it (NeoResto, beepers layer 1).
+		restaurantBeeper.value = null;
+		beeperAsk.value = null;
 		//// Neoffice — and so does the note: the next table opens on its first note, with no name, and the question about moving lines or naming a group dies with the table (NeoResto lot 1, notes).
 		restaurantNote.value = 1;
 		restaurantNoteName.value = "";
@@ -778,6 +785,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// Neoffice — the question « How many people? » is open on this table: "open" (asked by itself when the table was opened empty), "change" (asked from the header), null (not asked). It lives with the table so that
 	//// clearing the cart closes it (NeoResto lot 1, covers; composables/useCovers).
 	const coversAsk = ref(null);
+	//// Neoffice — the question « Which beeper? » is open on this order: "open" (asked by itself when a table was opened empty), "change" (asked from the header), "wait" (it is the next question, behind
+	//// « How many people? »), null (not asked). It lives with the order so that clearing the cart closes it (NeoResto, beepers layer 1; composables/useBeeper).
+	const beeperAsk = ref(null);
 	//// Neoffice — the question about a note of the table (NeoResto lot 1, notes; composables/useTableNotes): { kind: "move", to, count } asks whether the lines not sent follow the waiter to another note, { kind: "name", rank }
 	//// asks the name of a note, null is no question. It lives with the table so that clearing the cart closes it.
 	const noteAsk = ref(null);
@@ -832,6 +842,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// Neoffice — how many people are seated at the table (NeoResto lot 1, covers): a whole number from 1 to 99, null for none. Anything else is no number, and is stored as none, so that a payload never carries an invalid value.
 	function setRestaurantCovers(covers) {
 		restaurantCovers.value = normalizeCovers(covers);
+	}
+
+	//// Neoffice — the number of the beeper handed to the guest (NeoResto, beepers layer 1): a whole number from 1 to 99, null for none. Anything else is no number, and is stored as none, so that a payload never carries an invalid one.
+	function setRestaurantBeeper(beeper) {
+		restaurantBeeper.value = normalizeBeeper(beeper);
 	}
 
 	//// Neoffice — the note of the table in front of the waiter (NeoResto lot 1, notes): its rank (1 for none), its name, and the notes the server told of the table. A new note exists only here, in the cart, until its first « Valider »:
@@ -1529,6 +1544,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			restaurant_table: restaurantTable.value?.name,
 			//// Neoffice — the covers of the table (NeoResto lot 1): every « Valider » carries the number, so the order keeps it; the key is left out when none is set
 			...coversPayload(restaurantCovers.value),
+			//// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): every « Valider » carries it, so the order keeps it; the key is left out when none is set
+			...beeperPayload(restaurantBeeper.value),
 			//// Neoffice — the note of the table (NeoResto lot 1, notes): the rank when the table has several notes or the note is not the first, so the order lands on its own note; its name too while the note has no order yet.
 			//// A table with its one first note is saved exactly as before.
 			...notePayload({
@@ -3826,6 +3843,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		restaurantCovers,
 		coversAsk,
 		setRestaurantCovers,
+		//// Neoffice — the beeper handed to the guest, the question about it, and the setter (NeoResto, beepers layer 1)
+		restaurantBeeper,
+		beeperAsk,
+		setRestaurantBeeper,
 		//// Neoffice — the note of the table (.1, .2), its name, the notes the table has and the question asked about them (NeoResto lot 1, notes)
 		restaurantNote,
 		restaurantNoteName,

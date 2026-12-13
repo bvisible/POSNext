@@ -1495,6 +1495,12 @@ def _save_draft(data: dict):
 
 	covers_sent = isinstance(data, dict) and covers_module.FIELD in data
 	covers_to_store = covers_module.clean_covers(data.get(covers_module.FIELD)) if covers_sent else None
+	# //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the till may send `restaurant_beeper` with the order, checked here like the covers (a number nobody owns
+	# //// is refused before the try). A payload without the key leaves the stored number alone; one with it stores it (0 or nothing: none), after the save below, once the restaurant has agreed.
+	from pos_next.restaurant import beepers as beepers_module
+
+	beeper_sent = isinstance(data, dict) and beepers_module.FIELD in data
+	beeper_to_store = beepers_module.clean(data.get(beepers_module.FIELD)) if beeper_sent else None
 	# //// Neoffice — the notes of a table (NeoResto lot 1, notes): a table may hold several open orders, one per party (.0, .1, .2). The till may send the order's rank
 	# //// (`restaurant_note`, a whole number from 1 to 99) and its party's name (`restaurant_note_name`, absent = leave alone, empty or null = clear). Checked here, before the try, like the
 	# //// covers: a rank nobody can open is refused and not logged as an "Update Invoice Error". Both are written after the save below, never through the document.
@@ -1507,6 +1513,7 @@ def _save_draft(data: dict):
 		# //// Neoffice — the number of people, the rank and the party's name of the note are written after the save (below), never through the document: they are worked out once, above.
 		# //// `data` is a copy here, so the caller's own payload keeps its keys.
 		data.pop(covers_module.FIELD, None)
+		data.pop(beepers_module.FIELD, None)
 		data.pop(notes_module.FIELD, None)
 		data.pop(notes_module.NAME_FIELD, None)
 
@@ -2053,6 +2060,17 @@ def _save_draft(data: dict):
 		# //// Neoffice — and the people seated at the table (NeoResto lot 1, covers), in the same write, when the payload carried the key: a number, or none (0 or nothing)
 		# //// to take it away. A Sales Order has no such field, and a site not migrated yet has no column: nothing to write there.
 		store_covers = covers_sent and doctype == "Sales Invoice" and covers_module.has_covers_column()
+		# //// Neoffice — and the beeper handed to the guest (NeoResto, beepers layer 1), in the same write, when the payload carried the key. A Sales Order has no such field, and a site not
+		# //// migrated yet has no column. A number is checked against the restaurant of the order's till: one it does not own, or one another open order holds, is refused (nothing is written).
+		store_beeper = beeper_sent and doctype == "Sales Invoice" and beepers_module.has_column()
+		if store_beeper and beeper_to_store:
+			from pos_next.restaurant import settings as restaurant_config
+
+			beepers_module.ensure_free(
+				restaurant_config.restaurant_for_profile(invoice_doc.get("pos_profile")),
+				beeper_to_store,
+				invoice_doc.name,
+			)
 		# //// Neoffice — and the note of the order (NeoResto lot 1, notes), in the same write: the rank of a draft made at a table (the payload's, else 1) or sent with the save of one that
 		# //// exists, and the party's name when the payload carried the key. A Sales Order has no such field, and a site not migrated yet has no column.
 		can_store_notes = doctype == "Sales Invoice" and bool(note_table) and notes_module.has_columns()
@@ -2063,6 +2081,7 @@ def _save_draft(data: dict):
 			or data.get("kds_status")
 			or data.get("is_takeaway")
 			or store_covers
+			or store_beeper
 			or store_note
 			or store_note_name
 		):
@@ -2079,6 +2098,9 @@ def _save_draft(data: dict):
 			if store_covers:
 				# An Int column is NOT NULL: none is stored as 0 and read back as None
 				update_data[covers_module.FIELD] = covers_to_store or 0
+			# //// Neoffice — the beeper (NeoResto, beepers layer 1): none is stored as 0 and read back as None, like the covers
+			if store_beeper:
+				update_data[beepers_module.FIELD] = beeper_to_store or 0
 			# //// Neoffice — the rank and the party's name of the note (NeoResto lot 1, notes); an empty name is stored '' and read back as None
 			if store_note:
 				update_data[notes_module.FIELD] = note_asked or 1

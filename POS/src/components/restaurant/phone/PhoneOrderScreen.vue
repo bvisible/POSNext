@@ -88,6 +88,33 @@
 							<span v-if="hasCovers" data-covers-value class="tabular-nums">{{ coversText }}</span>
 							<span v-else data-covers-empty aria-hidden="true">&ndash;</span>
 						</button>
+						<!-- //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): « 12 » with a bell, or a dash while none was given; only when the restaurant hands out beepers, on a table and on a takeaway ticket. A press asks the number (the page opens the window). -->
+						<button
+							v-if="restaurantStore.useBeepers"
+							type="button"
+							data-beeper
+							class="min-h-[44px] min-w-[44px] shrink-0 px-2.5 flex items-center justify-center gap-1.5 rounded-[10px] border border-[#FFFDF8]/40 text-[14px] font-semibold text-[#FFFDF8] active:bg-[#FFFDF8]/20"
+							:aria-label="hasBeeper ? __('Change the beeper') : __('Give a beeper')"
+							:title="hasBeeper ? __('Change the beeper') : __('Give a beeper')"
+							@click="emit('beeper')"
+						>
+							<svg
+								width="18"
+								height="18"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+								<path d="M13.73 21a2 2 0 0 1-3.46 0" />
+							</svg>
+							<span v-if="hasBeeper" data-beeper-value class="tabular-nums">{{ beeperNumber }}</span>
+							<span v-else data-beeper-empty aria-hidden="true">&ndash;</span>
+						</button>
 						<!-- //// Neoffice — « ＋ Group » (NeoResto lot 1, notes): opens a second group at a table that has one note. Icon only on the phone, where the header is narrow; from two notes on the row of pills has its own ＋. -->
 						<button
 							v-if="notes.showAddGroup.value"
@@ -280,6 +307,7 @@ import CardButtonGrid from "./CardButtonGrid.vue"
 //// Neoffice — the people seated at the table and the counter of portions per course (NeoResto lot 1, covers)
 import CoverCounter from "@/components/restaurant/CoverCounter.vue"
 import { courseChips, normalizeCovers } from "@/utils/coverCounts"
+import { normalizeBeeper } from "@/utils/beeperNumbers"
 //// Neoffice — the groups of the table (.1, .2): the row of pills, and what the cart says of them (NeoResto lot 1, notes)
 import TableNotePills from "@/components/restaurant/TableNotePills.vue"
 import { useTableNotePills } from "@/composables/useTableNotePills"
@@ -306,6 +334,8 @@ const emit = defineEmits([
 	"options",
 	"open-order",
 	"covers",
+	//// Neoffice — "beeper": the pastille of the beeper was pressed (NeoResto, beepers layer 1)
+	"beeper",
 	//// Neoffice — a pill of the table's groups was tapped, the ＋ pressed, a group's name asked (NeoResto lot 1, notes)
 	"note-select",
 	"note-add",
@@ -406,6 +436,9 @@ const orderName = computed(() =>
 //// Neoffice — the people at the table, « 3 / 4 » with the seats when known (NeoResto lot 1, covers)
 const coversCount = computed(() => normalizeCovers(cartStore.restaurantCovers))
 const hasCovers = computed(() => coversCount.value !== null)
+//// Neoffice — the beeper handed to the guest, shown when it is a valid number (NeoResto, beepers layer 1)
+const beeperNumber = computed(() => normalizeBeeper(cartStore.restaurantBeeper))
+const hasBeeper = computed(() => beeperNumber.value !== null)
 const seats = computed(() => Number(cartStore.restaurantTable?.capacity) || 0)
 const coversText = computed(() =>
 	seats.value > 0

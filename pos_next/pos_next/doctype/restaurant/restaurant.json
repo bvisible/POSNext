@@ -20,6 +20,9 @@
   "service_rhythm",
   "section_covers",
   "ask_covers_on_open",
+  "section_beepers",
+  "use_beepers",
+  "beeper_count",
   "section_cash_in",
   "remind_to_cash_in_minutes",
   "ask_if_guests_left_minutes",
@@ -158,6 +161,26 @@
    "fieldname": "ask_covers_on_open",
    "fieldtype": "Check",
    "label": "Ask how many people when opening a table"
+  },
+  {
+   "fieldname": "section_beepers",
+   "fieldtype": "Section Break",
+   "label": "Beepers"
+  },
+  {
+   "default": "0",
+   "description": "On: the till lets the waiter give an order the number of a beeper handed to the guest (at the counter or at a table), and shows which beepers are free. Off: nothing is asked.",
+   "fieldname": "use_beepers",
+   "fieldtype": "Check",
+   "label": "Use beepers"
+  },
+  {
+   "default": "20",
+   "depends_on": "use_beepers",
+   "description": "How many beepers the restaurant owns, numbered from 1 (at most 99).",
+   "fieldname": "beeper_count",
+   "fieldtype": "Int",
+   "label": "Number of beepers"
   },
   {
    "fieldname": "section_cash_in",
@@ -486,7 +509,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-10 21:00:00.000000",
+ "modified": "2026-12-13 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant",

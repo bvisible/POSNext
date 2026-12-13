@@ -35,6 +35,7 @@ from pos_next.restaurant import (
 	service_families,
 	tickets,
 )
+from pos_next.restaurant import beepers as beepers_module
 from pos_next.restaurant import covers as covers_module
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
@@ -407,6 +408,77 @@ def set_table_covers(invoice, covers):
 	frappe.publish_realtime("kds_update")
 	frappe.publish_realtime("table_update")
 	return {"covers": number}
+
+
+# //// Neoffice — added function (no upstream equivalent). The beepers of the caller's restaurant (NeoResto, beepers layer 1): whether it uses them, how many it owns,
+# //// and which are in a guest's hand (`taken`, number to order) or free (`free`). What the till's beeper window offers; read only.
+@frappe.whitelist()
+def get_beepers(pos_profile: str | None = None):
+	"""The beepers of the restaurant the caller works for: `{"enabled", "count", "taken": {number: order}, "free": [numbers]}`.
+
+	A restaurant that does not use beepers answers `enabled: False` and nothing else of use (no numbers). Refused: whoever may not see the
+	floor of the restaurant (the rule of the floor plan: a visitor, a portal account, a user kept to another restaurant).
+	"""
+	restaurant = scope.current_restaurant(pos_profile if isinstance(pos_profile, str) else None)
+	permissions.require_floor_access(restaurant)
+	settings = restaurant_config.get_restaurant_settings(restaurant)
+	if not beepers_module.enabled(settings):
+		return {"enabled": False, "count": 0, "taken": {}, "free": []}
+	held = beepers_module.taken(restaurant)
+	return {
+		"enabled": True,
+		"count": beepers_module.count(settings),
+		"taken": {str(number): order for number, order in held.items()},
+		"free": beepers_module.free(restaurant, settings),
+	}
+
+
+# //// Neoffice — added function (no upstream equivalent). The beeper handed to the guest of an open order, changed from the header (NeoResto, beepers layer 1). The number lives on the open
+# //// order (`restaurant_beeper`) and is written by the till's save when the order is validated; this is the way to change it on an order that exists, without saving the whole cart.
+# //// POST only, a write of the waiter's till: the rule of `set_table_covers` (the order's till, the order's restaurant, the caller's own till), but a counter order is an order too.
+@frappe.whitelist(methods=["POST"])
+def set_order_beeper(invoice, beeper):
+	"""Give the open order the number of the beeper handed to the guest (0 or nothing: the beeper came back), and tell the screens.
+
+	`beeper` is a whole number from 0 to 99 (a number or the text of one); 0, nothing or an empty text takes the beeper away.
+	Answers `{"beeper": n}` with the number stored (None when none). The order's own modification time is left alone.
+
+	Refused: whoever may not work at the order's till, a restaurant that is not the caller's, an invoice that is submitted, a restaurant
+	that uses no beepers, a number the restaurant does not own, and a number another open order of the restaurant holds.
+	"""
+	from pos_next.api.cash_entry import require_document_till
+
+	require_document_till("Sales Invoice", invoice)
+	# A body that is not a name (a JSON list or dict would be read by the query as a filter) names no invoice
+	if not isinstance(invoice, str):
+		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
+	order = frappe.db.get_value("Sales Invoice", invoice, ["name", "docstatus", "pos_profile"], as_dict=True)
+	if not order:
+		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
+	if order.docstatus != 0:
+		frappe.throw(_("Only an open order has a beeper"))
+
+	restaurant = restaurant_config.restaurant_for_profile(order.pos_profile)
+	permissions.require_restaurant(restaurant)
+	# The caller's own till, when he has one open, is that of this restaurant
+	profile = scope.current_profile()
+	if profile and scope.current_restaurant(profile) != restaurant:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	number = beepers_module.clean(beeper)
+	if not beepers_module.has_column():
+		frappe.throw(_("The beeper cannot be saved yet: this site has to be updated first"))
+	beepers_module.ensure_free(restaurant, number, order.name)
+
+	# A save of the till locks the lines of the order before it reads the order, and writes it back whole: waiting for that lock means
+	# this number is written after the save, not lost under it (the same lock `set_table_covers` takes)
+	service_families.stored_lines(order.name, lock=True)
+	# An Int column is NOT NULL: none is stored as 0 and read back as None (`beepers.read`)
+	frappe.db.set_value("Sales Invoice", order.name, beepers_module.FIELD, number or 0, update_modified=False)
+	frappe.db.commit()
+	frappe.publish_realtime("kds_update")
+	frappe.publish_realtime("table_update")
+	return {"beeper": number}
 
 
 # //// Neoffice — added function (no upstream equivalent). The name of the party of a note, changed from the table's header (NeoResto lot 1, notes). A table may hold several open
@@ -1383,6 +1455,8 @@ def get_table_order(table_name: str, note=None):
 			"tip_total": 0,
 			"is_new": True,
 			"covers": None,
+			# //// Neoffice — a new order holds no beeper yet (NeoResto, beepers layer 1)
+			"beeper": None,
 			**_notes_part(open_notes, rank, None),
 		}
 
@@ -1391,6 +1465,8 @@ def get_table_order(table_name: str, note=None):
 	tickets.stamp([order], scope.restaurant_of_record("Restaurant Table", table_name))
 	# //// Neoffice — the number of people seated at the table (NeoResto lot 1, covers): int, None when nobody said how many
 	covers_module.stamp([order])
+	# //// Neoffice — the beeper handed to the guest of this order (NeoResto, beepers layer 1): int, None when none
+	beepers_module.stamp([order])
 	# //// Neoffice — which note this is and the table's other open notes (NeoResto lot 1, notes)
 	order["is_new"] = False
 	order.update(
@@ -2285,6 +2361,8 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 				"paid_amount",
 				*tickets.order_fields(),
 				*covers_module.order_fields(),
+				# //// Neoffice — and the beeper handed to the guest (NeoResto, beepers layer 1)
+				*beepers_module.order_fields(),
 				*notes_module.order_fields(),
 			],
 		)
@@ -2359,6 +2437,8 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 			),
 			# //// Neoffice — the people seated at the table: int, None when nobody said how many (NeoResto lot 1, covers)
 			"covers": cint(order.get(covers_module.FIELD)) or None,
+			# //// Neoffice — the beeper handed to the guest: int, None when none (NeoResto, beepers layer 1)
+			"beeper": cint(order.get(beepers_module.FIELD)) or None,
 			# //// Neoffice — which note this is and the table's other open notes (NeoResto lot 1, notes)
 			**_notes_part(
 				open_notes, notes_module.effective_rank(order.get(notes_module.FIELD)), order.get(notes_module.NAME_FIELD) or None
@@ -2375,6 +2455,8 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 		"is_new": True,
 		# //// Neoffice — nobody is seated yet: the same shape as a draft that comes back (NeoResto lot 1, covers)
 		"covers": None,
+		# //// Neoffice — and no beeper handed yet (NeoResto, beepers layer 1)
+		"beeper": None,
 		# //// Neoffice — the note this empty order will be: the one asked for, else the first of a table that has none (NeoResto lot 1, notes)
 		**_notes_part(open_notes, rank or 1, None),
 	}
@@ -3169,6 +3251,9 @@ def get_restaurant_settings(restaurant=None):
 		"grey_out_sold_out": settings.get("grey_out_sold_out") in (None, 1, True, "1"),
 		# //// Neoffice — whether the till asks how many people are seated the first time a table is opened, the restaurant's choice (NeoResto lot 1, covers); on unless it switched it off
 		"ask_covers_on_open": covers_module.asks_on_open(settings),
+		# //// Neoffice — whether the restaurant hands out beepers (off unless it ticked it) and how many it owns (NeoResto, beepers layer 1)
+		"use_beepers": int(beepers_module.enabled(settings)),
+		"beeper_count": beepers_module.count(settings),
 		# //// Neoffice — the minutes after which a served, quiet table is marked « Cash in? » on the floor plan, the restaurant's choice (the product owner, 08.11.2026); 45 unless it says otherwise, 0 for never
 		"remind_to_cash_in_minutes": open_orders.reminder_minutes(settings.name),
 		# //// Neoffice — the minutes after which a table waiting to be cleaned is marked « Guests left? », the restaurant's choice (the product owner, 08.11.2026); 30 unless it says otherwise, 0 for never

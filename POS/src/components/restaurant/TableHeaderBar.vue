@@ -57,6 +57,20 @@
 				<span v-if="hasCovers" data-test="covers-chip-value" class="tabular-nums">{{ coversText }}</span>
 				<span v-else data-test="covers-chip-empty" aria-hidden="true">&ndash;</span>
 			</button>
+			<!-- //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): « 12 » with a bell icon, or a dash while none was given; only when the restaurant hands out beepers. It is on a table AND on a takeaway ticket (the counter); a press asks the number (the page opens the window). -->
+			<button
+				v-if="showBeeper"
+				type="button"
+				data-test="beeper-chip"
+				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-[10px] border border-[#DCD4C7] bg-white px-2.5 text-sm font-semibold text-[#141414] transition-colors hover:bg-[#F6F3ED] active:bg-[#ECE7DE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141414]"
+				:title="hasBeeper ? __('Change the beeper') : __('Give a beeper')"
+				:aria-label="hasBeeper ? __('Change the beeper') : __('Give a beeper')"
+				@click="emit('beeper')"
+			>
+				<FeatherIcon name="bell" class="h-4 w-4 flex-shrink-0" />
+				<span v-if="hasBeeper" data-test="beeper-chip-value" class="tabular-nums">{{ beeper }}</span>
+				<span v-else data-test="beeper-chip-empty" aria-hidden="true">&ndash;</span>
+			</button>
 			<!-- //// Neoffice — « ＋ Group » (NeoResto lot 1, notes): the discreet button of a table with ONE note, which opens a second group (.2) at the same table. From two notes on the row of pills under the bar has its own ＋ and this one is gone. A dashed outline, so that it asks for less attention than the people pastille beside it. -->
 			<button
 				v-if="canAddNote && !isTakeaway"
@@ -146,6 +160,8 @@ import { FeatherIcon } from "frappe-ui"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 //// Neoffice — the people seated at the table must be a valid count to be shown (NeoResto lot 1, covers)
 import { normalizeCovers } from "@/utils/coverCounts"
+//// Neoffice — the beeper handed to the guest must be a valid number to be shown (NeoResto, beepers layer 1)
+import { normalizeBeeper } from "@/utils/beeperNumbers"
 
 // //// Neoffice — the width from which the name, the buttons of the cards and QR / Back share one line: the name and the status (about 250 px), the people pastille beside them (about 80 px), the cards with their « ⋯ » (about 310 px), QR and Back (about 180 px)
 const WIDE_FROM = 900
@@ -177,13 +193,18 @@ const props = defineProps({
 	//// Neoffice — the people seated at the table and the seats it has, null when unknown (NeoResto lot 1, covers)
 	covers: { type: Number, default: null },
 	seats: { type: Number, default: null },
+	//// Neoffice — the number of the beeper handed to the guest, null when none, and whether the restaurant hands out beepers at all (NeoResto, beepers layer 1)
+	beeper: { type: Number, default: null },
+	showBeeper: { type: Boolean, default: false },
 	//// Neoffice — whether « ＋ Group » is offered: a table with one note whose order exists (NeoResto lot 1, notes)
 	canAddNote: { type: Boolean, default: false },
 })
 
 //// Neoffice — "add-note": « ＋ Group » was pressed (NeoResto lot 1, notes)
-const emit = defineEmits(["qr", "back", "covers", "add-note"])
+const emit = defineEmits(["qr", "back", "covers", "beeper", "add-note"])
 
+//// Neoffice — the beeper is shown when it is a valid number (NeoResto, beepers layer 1)
+const hasBeeper = computed(() => normalizeBeeper(props.beeper) !== null)
 //// Neoffice — « 3 / 4 » when the table's seats are known, « 3 » when they are not
 const hasCovers = computed(() => normalizeCovers(props.covers) !== null)
 const coversText = computed(() =>

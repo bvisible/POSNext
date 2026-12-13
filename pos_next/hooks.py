@@ -183,6 +183,8 @@ _custom_field_names = [
 	# //// Neoffice — the people seated at a table (NeoResto lot 1, covers): kept on the table's open order and told to the kitchen's screens and ticket.
 	# //// Shipped by the fixture file; listed so that an export does not drop it.
 	"Sales Invoice-restaurant_covers",
+	# //// Neoffice — the beeper handed to the guest of an order (NeoResto, beepers layer 1): kept on the open order. Shipped by the fixture file; listed so that an export does not drop it.
+	"Sales Invoice-restaurant_beeper",
 	# //// Neoffice — the notes of a table (NeoResto lot 1, notes): the rank of an order on its table (.1, .2, .3) and the optional name of its party. A note is a
 	# //// draft Sales Invoice on a table, and a table may hold several. Shipped by the fixture file; listed so that an export does not drop them.
 	"Sales Invoice-restaurant_note",

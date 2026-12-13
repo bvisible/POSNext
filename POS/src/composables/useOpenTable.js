@@ -7,6 +7,8 @@ import { usePOSShiftStore } from "@/stores/posShift"
 import { call } from "@/utils/apiWrapper"
 //// Neoffice — a table opened empty asks how many people are seated, whoever opened it: the plan's tile, the list, the notice of a guest's order (NeoResto lot 1, covers)
 import { useCovers } from "@/composables/useCovers"
+//// Neoffice — the beeper handed to the guest of an order opened empty is asked after the people seated (NeoResto, beepers layer 1)
+import { useBeeper } from "@/composables/useBeeper"
 //// Neoffice — what the options of a line loaded from the table's draft add to its price (NeoResto lot 1, task 27).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice"
 // « Offert » (NeoResto lot 1, task 24): what an offered row of a table's draft keeps when the table is opened
@@ -54,6 +56,7 @@ export function useOpenTable() {
 	const cartStore = usePOSCartStore()
 	const shiftStore = usePOSShiftStore()
 	const covers = useCovers()
+	const beeper = useBeeper()
 
 	//// Neoffice — a table that has no order yet (`is_new`) asks how many people are seated when the restaurant asks it (the question is the cart's `coversAsk`, the page mounts its dialog): the answer of this function
 	//// is the same, it only says whether the table was opened, and the waiter can dismiss the question and order at once. A table that has an order comes back with the number it holds (NeoResto lot 1, covers).
@@ -131,6 +134,8 @@ export function useOpenTable() {
 				})
 				//// Neoffice — the people the order holds (null when nobody said), so that the header and the counter show them again (NeoResto lot 1, covers)
 				cartStore.setRestaurantCovers(res.covers ?? null)
+				//// Neoffice — and the beeper handed to the guest (null when none), so that the header shows it again (NeoResto, beepers layer 1)
+				cartStore.setRestaurantBeeper(res.beeper ?? null)
 				//// Neoffice — the customer as a customer the till picked is (his record's name and his name): the cart's header names him,
 				//// a code on a site that numbers its customers was no name, and a bare string read as no name at all (neoffice-maintenance#2163)
 				if (res.customer) cartStore.setCustomer(customerOfTheOrder(res))
@@ -145,6 +150,14 @@ export function useOpenTable() {
 					covers.askOnOpen()
 				} catch (e) {
 					console.error("[Covers] Failed to ask the number of people:", e)
+				}
+			}
+			//// Neoffice — an order with no beeper yet asks which beeper was handed to the guest (when the restaurant hands out beepers), at a table of direct service (the counter) as well, behind « How many people? » when that one is asked. Asking is a courtesy too (NeoResto, beepers layer 1).
+			if (res?.is_new || !res?.name) {
+				try {
+					beeper.askOnOpen()
+				} catch (e) {
+					console.error("[Beeper] Failed to ask the beeper:", e)
 				}
 			}
 			return true
