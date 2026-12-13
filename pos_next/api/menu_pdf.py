@@ -266,7 +266,7 @@ def get_menu_preview_data(card_name: str | None, template_name: str | None = Non
 		"menu_qr": menu_qr.printable(restaurant),
 		# //// Neoffice — the menus sold today, with their dishes of today: the card prints them when the design asks for it
 		# //// (`show_daily_menu`; always read, since the designer turns the option on and off over the card's data)
-		"daily_menus": menu_edit.menus_of_the_day(restaurant),
+		"daily_menus": menu_edit.menus_of_the_day(restaurant, [card_name]),
 	}
 
 
@@ -284,9 +284,15 @@ def get_design_templates():
 
 def _combined(card_names, template_name):
 	"""The data of several cards printed as one menu: their categories, under the first card's design."""
-	all_categories = []
+	all_categories, daily_menus, seen_menus = [], [], set()
 	for name in card_names:
-		all_categories.extend(get_menu_preview_data(name, template_name)["categories"])
+		data = get_menu_preview_data(name, template_name)
+		all_categories.extend(data["categories"])
+		# The menus of the day are those of each card printed, none twice
+		for menu in data.get("daily_menus", []):
+			if menu["menu_name"] not in seen_menus:
+				seen_menus.add(menu["menu_name"])
+				daily_menus.append(menu)
 	first_data = get_menu_preview_data(card_names[0], template_name)
 	return {
 		"card": {"card_name": " + ".join(card_names), "description": "", "image": ""},
@@ -301,7 +307,7 @@ def _combined(card_names, template_name):
 		"company_name": first_data.get("company_name", ""),
 		"chili_uri": first_data.get("chili_uri", ""),
 		"menu_qr": first_data.get("menu_qr"),
-		"daily_menus": first_data.get("daily_menus", []),
+		"daily_menus": daily_menus,
 	}
 
 

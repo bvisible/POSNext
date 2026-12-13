@@ -35,6 +35,7 @@ ROAST = "_Test ME Roti tous les jours"
 CAKE = "_Test ME Gateau"
 MENU = "_Test ME Menu du jour"
 NEW_MENU = "_Test ME Menu de la semaine"
+SECOND_MENU = "_Test ME Menu du soir"
 MONDAY, TUESDAY, SUNDAY = 1, 2, 7
 
 
@@ -53,12 +54,14 @@ class MenuEditCase(FrappeTestCase):
 		self.roast = an_item(ROAST, self.mains, self.company)
 		self.cake = an_item(CAKE, self.mains, self.company)
 
-	def a_restaurant(self, name):
+	def a_restaurant(self, name, company=None):
 		for method in ("_ensure_tip_account", "_ensure_tip_item"):
 			patcher = patch.object(Restaurant, method)
 			patcher.start()
 			self.addCleanup(patcher.stop)
-		doc = frappe.get_doc({"doctype": "Restaurant", "restaurant_name": name, "company": self.company})
+		doc = frappe.get_doc(
+			{"doctype": "Restaurant", "restaurant_name": name, "company": company or self.company}
+		)
 		return doc.insert(ignore_permissions=True).name
 
 	def menu(self, **more):
@@ -485,3 +488,82 @@ class TestComposingByTalkingKeepsTheDays(MenuEditCase):
 		self.assertEqual(days[("Starter", self.salad)], "2")
 		self.assertEqual(days[("Starter", self.cake)], "")
 		self.assertEqual(days[("Main", self.roast)], "")
+
+
+class TestWhatTheEditorAnswersWithARefusalNotAnError(MenuEditCase):
+	"""What a tester sent the endpoints (13.12.2026): each of these was an HTTP 500 and an Error Log row; each is a 417 in words."""
+
+	def test_a_price_that_is_no_number_or_that_the_table_cannot_keep(self):
+		for price in ("nan", float("nan"), "inf", float("inf"), -float("inf"), 1e30, "99999999999999999999"):
+			with self.subTest(price=price):
+				self.refused("price", self.menu(price=price))
+
+	def test_a_price_is_kept_to_the_cent_so_that_every_screen_shows_the_same(self):
+		name = self.save(self.menu(price=5.555))["name"]
+		kept = frappe.db.get_value("Restaurant Menu", name, "price")
+		self.assertEqual(kept, round(kept, 2))
+		self.assertEqual(kept, 5.56)
+
+	def test_a_date_that_does_not_exist(self):
+		for day in ("2026-13-45", "2026-02-30", "0000-00-00"):
+			with self.subTest(day=day):
+				self.refused("2026-12-24", self.menu(available_from=day))
+				self.refused("2026-12-24", self.menu(available_to=day))
+
+	def test_a_name_longer_than_the_table_keeps_is_refused_not_cut(self):
+		self.refused("characters at most", self.menu(menu_name="M" * 141))
+		self.refused(
+			"characters at most",
+			self.menu(courses=[{"course_name": "C" * 141, "items": [{"item": self.soup}]}]),
+		)
+
+	def test_courses_and_dishes_that_are_not_records(self):
+		self.refused("course", self.menu(courses=["x"]))
+		self.refused("course", self.menu(courses=[None]))
+		self.refused("dishes", self.menu(courses=[{"course_name": "Main", "items": ["x"]}]))
+		self.refused("dishes", self.menu(courses=[{"course_name": "Main", "items": "roast"}]))
+
+
+class TestAManagerKeptToOneCompany(MenuEditCase):
+	def test_he_reaches_no_restaurant_of_another_company(self):
+		other_company = frappe.db.get_value("Company", {"name": ["!=", self.company]}, "name")
+		if not other_company:
+			self.skipTest("The site has one company only")
+		mine = self.a_restaurant("_Test ME Own company restaurant")
+		other = self.a_restaurant("_Test ME Other company restaurant", company=other_company)
+		with as_role("client_admin"):
+			user = frappe.session.user
+			frappe.get_doc(
+				{
+					"doctype": "User Permission",
+					"user": user,
+					"allow": "Company",
+					"for_value": self.company,
+					"apply_to_all_doctypes": 1,
+				}
+			).insert(ignore_permissions=True)
+			frappe.clear_cache(user=user)
+			# His own company's restaurant answers
+			self.assertEqual(till.get_menus_to_edit(restaurant=mine)["menus"], [])
+			self.assertIsInstance(till.search_menu_dishes("Soupe", restaurant=mine), list)
+			# Another company's restaurant: refused, and nothing written
+			before = self.count()
+			with self.assertRaises(frappe.PermissionError):
+				till.get_menus_to_edit(restaurant=other)
+			with self.assertRaises(frappe.PermissionError):
+				till.search_menu_dishes("Soupe", restaurant=other)
+			with self.assertRaises(frappe.PermissionError):
+				till.save_menu(self.menu(), restaurant=other)
+			self.assertEqual(self.count(), before)
+
+
+class TestTheHeadingOfTheMenusOnACard(MenuEditCase):
+	def test_a_second_menu_goes_under_the_heading_the_first_one_made(self):
+		card = self.a_card()
+		self.save(self.menu(on_card=1), card=card)
+		self.save(self.menu(menu_name=SECOND_MENU, on_card=1), card=card)
+		headings = frappe.get_all(
+			"Restaurant Card Item", filters={"parent": card, "item_type": "Category"}, pluck="label"
+		)
+		self.assertEqual([label for label in headings if "menu" in label.lower()], ["Menus"], headings)
+		self.assertEqual(sorted(self.menu_rows_of(card)), sorted([NEW_MENU, SECOND_MENU]))

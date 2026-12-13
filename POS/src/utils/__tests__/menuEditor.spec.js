@@ -73,13 +73,13 @@ describe("a draft menu", () => {
 		expect(MENU.courses[0].items[0].days).toEqual([1]);
 	});
 
-	it("starts empty and off for a new menu", () => {
+	it("starts empty and on for a new menu (the till offers what its manager just made)", () => {
 		const draft = draftOf(null);
 		expect(draft).toMatchObject({
 			name: null,
 			menu_name: "",
 			price: "",
-			is_active: false,
+			is_active: true,
 			courses: [],
 		});
 	});
@@ -176,6 +176,9 @@ describe("what keeps a menu from being saved", () => {
 		expect(problem((d) => (d.menu_name = "  "))).toBe("name");
 		expect(problem((d) => (d.price = 0))).toBe("price");
 		expect(problem((d) => (d.price = ""))).toBe("price");
+		expect(problem((d) => (d.price = 100000.01))).toBe("price-high");
+		expect(problem((d) => (d.price = "99999999999999999999"))).toBe("price-high");
+		expect(problem((d) => (d.price = 100000))).toBeNull();
 		expect(
 			problem((d) => {
 				d.available_from = "2026-12-18";

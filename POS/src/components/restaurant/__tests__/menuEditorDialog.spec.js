@@ -182,12 +182,12 @@ describe("the menus window", () => {
 		expect(field("menu-name").attributes("disabled")).toBeUndefined();
 	});
 
-	it("starts a new menu that is empty and off, and keeps the other tabs shut while it has changes", async () => {
+	it("starts a new menu that is empty and on, and keeps the other tabs shut while it has changes", async () => {
 		await open();
 		await field("menu-new").trigger("click");
 
 		expect(field("menu-name").element.value).toBe("");
-		expect(field("menu-active").element.checked).toBe(false);
+		expect(field("menu-active").element.checked).toBe(true);
 
 		await field("menu-name").setValue("Menu du chef");
 		expect(wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")).toBeDefined();
@@ -277,5 +277,39 @@ describe("the menus window", () => {
 		await field("menu-close").trigger("click");
 
 		expect(wrapper.emitted("close")).toHaveLength(1);
+	});
+
+	// A tester saw the drawer in dark mode: the cream panel stayed, the white boxes turned dark and the dish names disappeared (13.12.2026).
+	// Each light colour of the drawer has the design system's dark one beside it, as the other pieces of the till do.
+	it("gives every light colour of the drawer its dark one", async () => {
+		await open();
+		const classOf = (element) => (element.getAttribute("class") || "").split(/\s+/);
+		const lacking = [];
+		const pairs = [
+			["bg-[#FFFDF8]", "dark:bg-[#14161b]"],
+			["text-[#524B41]", "dark:text-ds-sand-300"],
+			["text-[#141414]", "dark:text-ds-paper"],
+			["border-black/15", "dark:border-[rgba(255,251,245,0.14)]"],
+			["border-black/10", "dark:border-[rgba(255,251,245,0.14)]"],
+			["border-black/30", "dark:border-[rgba(255,251,245,0.24)]"],
+			["bg-[#141414]", "dark:bg-ds-paper"],
+			["text-[#FFFDF8]", "dark:text-ds-ink"],
+			["text-red-700", "dark:text-ds-danger"],
+			["hover:bg-black/5", "dark:hover:bg-[rgba(255,251,245,0.10)]"],
+			["hover:bg-red-50", "dark:hover:bg-[rgba(255,99,105,0.14)]"],
+		];
+		for (const element of wrapper.element.querySelectorAll("[class]")) {
+			const names = classOf(element);
+			for (const [light, dark] of pairs) {
+				if (names.includes(light) && !names.includes(dark))
+					lacking.push(`${light} -> ${dark}`);
+			}
+		}
+		expect(lacking).toEqual([]);
+
+		// The text that has no colour of its own (a dish name) takes the panel's: ink on cream, paper on dark
+		const panel = wrapper.find('[role="dialog"] > div').classes();
+		expect(panel).toContain("text-[#141414]");
+		expect(panel).toContain("dark:text-ds-paper");
 	});
 });

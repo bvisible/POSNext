@@ -4,6 +4,8 @@
 
 export const WEEK = [1, 2, 3, 4, 5, 6, 7];
 export const MOST_COURSES = 8;
+// The server refuses a dearer menu (menu_edit.MOST_PRICE): a typed 99999999999999999999 is a slip, said here before the save
+export const MOST_PRICE = 100000;
 
 /** A menu as the editor holds it: the server's shape, without what is only the server's. */
 export function draftOf(menu) {
@@ -12,7 +14,9 @@ export function draftOf(menu) {
 		menu_name: menu?.menu_name || "",
 		price: menu?.price ?? "",
 		description: menu?.description || "",
-		is_active: menu ? !!menu.is_active : false,
+		// A new menu starts on: « Proposé à la caisse » is what the manager expects of a menu he creates (the tester found a saved menu
+		// the till did not offer). The server still refuses a menu that is on with no course, so it waits for its first dish.
+		is_active: menu ? !!menu.is_active : true,
 		available_from: menu?.available_from || "",
 		available_to: menu?.available_to || "",
 		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
@@ -103,6 +107,7 @@ export function removeDish(course, index) {
 export function problemOf(draft) {
 	if (!draft.menu_name.trim()) return "name";
 	if (!(Number(draft.price) > 0)) return "price";
+	if (Number(draft.price) > MOST_PRICE) return "price-high";
 	if (draft.available_from && draft.available_to && draft.available_from > draft.available_to)
 		return "dates";
 	const seen = new Set();

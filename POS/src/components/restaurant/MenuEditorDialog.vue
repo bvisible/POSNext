@@ -14,21 +14,23 @@
 		@keydown.esc.stop="close"
 	>
 		<div
-			class="flex h-full w-full max-w-[760px] flex-col bg-[#FFFDF8] shadow-xl sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[16px]"
+			class="flex h-full w-full max-w-[760px] flex-col bg-[#FFFDF8] dark:bg-[#14161b] text-[#141414] dark:text-ds-paper shadow-xl sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[16px]"
 		>
 			<div class="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-4">
 				<div class="min-w-0">
 					<p
-						class="m-0 text-[13px] font-bold uppercase leading-snug tracking-wide text-[#524B41]"
+						class="m-0 text-[13px] font-bold uppercase leading-snug tracking-wide text-[#524B41] dark:text-ds-sand-300"
 					>
 						{{ __("Restaurant Cards") }}
 					</p>
-					<h2 class="m-0 text-[20px] font-bold leading-tight text-[#141414]">
+					<h2
+						class="m-0 text-[20px] font-bold leading-tight text-[#141414] dark:text-ds-paper"
+					>
 						{{ __("Menus") }}
 					</h2>
 					<p
 						data-test="menu-today"
-						class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41]"
+						class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41] dark:text-ds-sand-300"
 					>
 						{{ __("Today: {0}", [dayLabel(today)]) }}
 					</p>
@@ -36,7 +38,7 @@
 				<button
 					type="button"
 					data-test="menu-close"
-					class="h-9 w-9 shrink-0 rounded-[10px] text-[#524B41] hover:bg-black/5"
+					class="h-9 w-9 shrink-0 rounded-[10px] text-[#524B41] dark:text-ds-sand-300 hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]"
 					:aria-label="__('Close')"
 					@click="close"
 				>
@@ -58,7 +60,7 @@
 
 			<!-- The menus as tabs: a menu that is off carries a grey dot; the tabs wait while a draft has changes -->
 			<div
-				class="flex shrink-0 flex-wrap items-center gap-2 border-b border-black/10 px-5 pb-3"
+				class="flex shrink-0 flex-nowrap items-center gap-2 overflow-x-auto border-b border-black/10 dark:border-[rgba(255,251,245,0.14)] px-5 pb-3"
 			>
 				<button
 					v-for="menu in menus"
@@ -73,10 +75,10 @@
 							: menu.menu_name
 					"
 					:class="[
-						'inline-flex h-9 max-w-[220px] items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40',
+						'inline-flex h-9 max-w-[220px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40',
 						draft.name === menu.name
-							? 'border-[#141414] bg-[#141414] text-[#FFFDF8]'
-							: 'border-black/15 bg-white text-[#141414] hover:bg-black/5',
+							? 'border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink'
+							: 'border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white text-[#141414] dark:text-ds-paper hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]',
 					]"
 					@click="select(menu)"
 				>
@@ -93,7 +95,7 @@
 					type="button"
 					data-test="menu-new"
 					:disabled="changed && !isNew"
-					class="inline-flex h-9 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium text-[#141414] touch-manipulation hover:bg-black/5 disabled:opacity-40"
+					class="inline-flex h-9 shrink-0 items-center rounded-[10px] border border-dashed border-black/30 dark:border-[rgba(255,251,245,0.24)] px-3 text-[14px] font-medium text-[#141414] dark:text-ds-paper touch-manipulation hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)] disabled:opacity-40"
 					@click="startNew"
 				>
 					+ {{ __("New menu") }}
@@ -101,18 +103,20 @@
 			</div>
 
 			<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-				<p v-if="loading" class="m-0 text-[14px] text-[#524B41]">{{ __("Loading...") }}</p>
+				<p v-if="loading" class="m-0 text-[14px] text-[#524B41] dark:text-ds-sand-300">
+					{{ __("Loading...") }}
+				</p>
 				<p
 					v-else-if="loadFailed"
 					data-test="menu-load-failed"
-					class="m-0 text-[14px] text-red-700"
+					class="m-0 text-[14px] text-red-700 dark:text-ds-danger"
 				>
 					{{ __("Failed to load the menus") }}
 				</p>
 				<p
 					v-else-if="menus.length === 0 && !isNew"
 					data-test="menu-none"
-					class="m-0 text-[14px] text-[#524B41]"
+					class="m-0 text-[14px] text-[#524B41] dark:text-ds-sand-300"
 				>
 					{{ __("No menu yet. Create the first one.") }}
 				</p>
@@ -120,9 +124,10 @@
 				<template v-else>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
 						<label class="block">
-							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
-								__("Name")
-							}}</span>
+							<span
+								class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+								>{{ __("Name") }}</span
+							>
 							<input
 								v-model="draft.menu_name"
 								data-test="menu-name"
@@ -135,13 +140,14 @@
 												'A menu keeps its name: create another menu to use another name.'
 										  )
 								"
-								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px] disabled:bg-black/5 disabled:text-[#524B41]"
+								class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px] disabled:bg-black/5 disabled:text-[#524B41] dark:disabled:bg-[rgba(255,251,245,0.10)] dark:disabled:text-ds-sand-300"
 							/>
 						</label>
 						<label class="block">
-							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
-								__("Price")
-							}}</span>
+							<span
+								class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+								>{{ __("Price") }}</span
+							>
 							<input
 								v-model="draft.price"
 								data-test="menu-price"
@@ -149,26 +155,27 @@
 								min="0"
 								step="0.05"
 								inputmode="decimal"
-								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px] tabular-nums"
+								class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px] tabular-nums"
 							/>
 						</label>
 					</div>
 
 					<label class="mt-3 block">
-						<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
-							__("Description")
-						}}</span>
+						<span
+							class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+							>{{ __("Description") }}</span
+						>
 						<input
 							v-model="draft.description"
 							data-test="menu-description"
 							maxlength="500"
-							class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px]"
+							class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
 						/>
 					</label>
 
 					<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<label
-							class="flex items-center gap-2 pt-5 text-[15px] font-medium text-[#141414]"
+							class="flex items-center gap-2 pt-5 text-[15px] font-medium text-[#141414] dark:text-ds-paper"
 						>
 							<input
 								v-model="draft.is_active"
@@ -179,35 +186,39 @@
 							{{ __("Offered at the till") }}
 						</label>
 						<label class="block">
-							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
-								__("From")
-							}}</span>
+							<span
+								class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+								>{{ __("From") }}</span
+							>
 							<input
 								v-model="draft.available_from"
 								data-test="menu-from"
 								type="date"
-								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px]"
+								class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
 							/>
 						</label>
 						<label class="block">
-							<span class="mb-1 block text-[13px] font-bold text-[#524B41]">{{
-								__("Until")
-							}}</span>
+							<span
+								class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+								>{{ __("Until") }}</span
+							>
 							<input
 								v-model="draft.available_to"
 								data-test="menu-until"
 								type="date"
-								class="h-10 w-full rounded-[10px] border border-black/15 bg-white px-3 text-[15px]"
+								class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
 							/>
 						</label>
 					</div>
-					<p class="m-0 mt-1 text-[13px] leading-snug text-[#524B41]">
+					<p
+						class="m-0 mt-1 text-[13px] leading-snug text-[#524B41] dark:text-ds-sand-300"
+					>
 						{{ __("Leave the dates empty: the menu has no limit.") }}
 					</p>
 					<!-- //// Neoffice — a menu reaches the till only by a row of a card: the card being edited holds it, or does not -->
 					<label
 						v-if="card"
-						class="mt-3 flex items-center gap-2 text-[15px] font-medium text-[#141414]"
+						class="mt-3 flex items-center gap-2 text-[15px] font-medium text-[#141414] dark:text-ds-paper"
 						:title="
 							onCardAlready
 								? __('To take a menu off the card, remove its row in the card.')
@@ -224,10 +235,12 @@
 						{{ __("On the card {0}", [card]) }}
 					</label>
 
-					<h3 class="m-0 mt-5 text-[16px] font-bold text-[#141414]">
+					<h3 class="m-0 mt-5 text-[16px] font-bold text-[#141414] dark:text-ds-paper">
 						{{ __("Courses and dishes") }}
 					</h3>
-					<p class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41]">
+					<p
+						class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41] dark:text-ds-sand-300"
+					>
 						{{
 							__(
 								"Light the days a dish is offered. No day lit: the dish is offered every day."
@@ -239,11 +252,11 @@
 						v-for="(course, index) in draft.courses"
 						:key="index"
 						data-test="menu-course"
-						class="mt-3 rounded-[12px] border border-black/10 bg-white p-3"
+						class="mt-3 rounded-[12px] border border-black/10 dark:border-[rgba(255,251,245,0.14)] bg-white p-3"
 					>
 						<div class="flex items-center gap-2">
 							<span
-								class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141414] text-[12px] font-bold text-[#FFFDF8]"
+								class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#141414] dark:bg-ds-paper text-[12px] font-bold text-[#FFFDF8] dark:text-ds-ink"
 								>{{ index + 1 }}</span
 							>
 							<input
@@ -251,7 +264,7 @@
 								data-test="course-name"
 								maxlength="140"
 								:placeholder="__('Course name (Starter, Main, Dessert)')"
-								class="h-9 min-w-0 flex-1 rounded-[10px] border border-black/15 bg-white px-3 text-[15px] font-medium"
+								class="h-9 min-w-0 flex-1 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px] font-medium"
 							/>
 							<button
 								type="button"
@@ -259,7 +272,7 @@
 								:disabled="index === 0"
 								:aria-label="__('Move up')"
 								:title="__('Move up')"
-								class="h-9 w-9 rounded-[10px] text-[#524B41] hover:bg-black/5 disabled:opacity-30"
+								class="h-9 w-9 rounded-[10px] text-[#524B41] dark:text-ds-sand-300 hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)] disabled:opacity-30"
 								@click="moveCourse(draft, index, -1)"
 							>
 								↑
@@ -270,7 +283,7 @@
 								:disabled="index === draft.courses.length - 1"
 								:aria-label="__('Move down')"
 								:title="__('Move down')"
-								class="h-9 w-9 rounded-[10px] text-[#524B41] hover:bg-black/5 disabled:opacity-30"
+								class="h-9 w-9 rounded-[10px] text-[#524B41] dark:text-ds-sand-300 hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)] disabled:opacity-30"
 								@click="moveCourse(draft, index, 1)"
 							>
 								↓
@@ -280,7 +293,7 @@
 								data-test="course-remove"
 								:aria-label="__('Remove the course')"
 								:title="__('Remove the course')"
-								class="h-9 w-9 rounded-[10px] text-red-700 hover:bg-red-50"
+								class="h-9 w-9 rounded-[10px] text-red-700 dark:text-ds-danger hover:bg-red-50 dark:hover:bg-[rgba(255,99,105,0.14)]"
 								@click="removeCourse(draft, index)"
 							>
 								✕
@@ -291,10 +304,10 @@
 							v-for="(dish, dishIndex) in course.items"
 							:key="dish.item"
 							data-test="dish-row"
-							class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-black/5 pt-2"
+							class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-black/5 dark:border-[rgba(255,251,245,0.14)] pt-2"
 						>
 							<span
-								class="min-w-[140px] flex-1 truncate text-[15px] text-[#141414]"
+								class="min-w-[140px] flex-1 truncate text-[15px] text-[#141414] dark:text-ds-paper"
 								:title="dish.item_name"
 								>{{ dish.item_name }}</span
 							>
@@ -313,8 +326,8 @@
 									:class="[
 										'h-8 min-w-[34px] rounded-[8px] border px-1 text-[12px] font-bold touch-manipulation',
 										dish.days.includes(day)
-											? 'border-[#141414] bg-[#141414] text-[#FFFDF8]'
-											: 'border-black/15 bg-white text-[#524B41] hover:bg-black/5',
+											? 'border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink'
+											: 'border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white text-[#524B41] dark:text-ds-sand-300 hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]',
 										day === today && !dish.days.includes(day)
 											? 'ring-1 ring-[#F55D1A]'
 											: '',
@@ -326,7 +339,7 @@
 							</div>
 							<span
 								data-test="dish-days-label"
-								class="w-[92px] text-[12px] text-[#524B41]"
+								class="w-[92px] text-[12px] text-[#524B41] dark:text-ds-sand-300"
 								>{{ daysLabel(dish.days) }}</span
 							>
 							<button
@@ -334,7 +347,7 @@
 								data-test="dish-remove"
 								:aria-label="__('Remove the dish')"
 								:title="__('Remove the dish')"
-								class="h-8 w-8 rounded-[8px] text-red-700 hover:bg-red-50"
+								class="h-8 w-8 rounded-[8px] text-red-700 dark:text-ds-danger hover:bg-red-50 dark:hover:bg-[rgba(255,99,105,0.14)]"
 								@click="removeDish(course, dishIndex)"
 							>
 								✕
@@ -346,27 +359,28 @@
 								v-model="finder.text[index]"
 								data-test="dish-search"
 								:placeholder="__('Add a dish: type its name')"
-								class="h-9 w-full rounded-[10px] border border-dashed border-black/30 bg-white px-3 text-[14px]"
+								class="h-9 w-full rounded-[10px] border border-dashed border-black/30 dark:border-[rgba(255,251,245,0.24)] bg-white px-3 text-[14px]"
 								@focus="finder.course = index"
 								@input="search(index)"
 							/>
 							<div
 								v-if="finder.course === index && finder.results.length > 0"
 								data-test="dish-results"
-								class="absolute inset-x-0 top-full z-10 mt-1 rounded-[10px] border border-black/15 bg-white shadow-lg"
+								class="absolute inset-x-0 top-full z-10 mt-1 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white shadow-lg"
 							>
 								<button
 									v-for="found in finder.results"
 									:key="found.item"
 									type="button"
 									data-test="dish-result"
-									class="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[14px] hover:bg-black/5"
+									class="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[14px] hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]"
 									@click="pickDish(course, index, found)"
 								>
 									<span class="truncate">{{ found.item_name }}</span>
-									<span class="shrink-0 text-[12px] text-[#524B41]">{{
-										found.item_group
-									}}</span>
+									<span
+										class="shrink-0 text-[12px] text-[#524B41] dark:text-ds-sand-300"
+										>{{ found.item_group }}</span
+									>
 								</button>
 							</div>
 						</div>
@@ -376,7 +390,7 @@
 						type="button"
 						data-test="course-add"
 						:disabled="draft.courses.length >= MOST_COURSES"
-						class="mt-3 inline-flex h-9 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium text-[#141414] touch-manipulation hover:bg-black/5 disabled:opacity-40"
+						class="mt-3 inline-flex h-9 items-center rounded-[10px] border border-dashed border-black/30 dark:border-[rgba(255,251,245,0.24)] px-3 text-[14px] font-medium text-[#141414] dark:text-ds-paper touch-manipulation hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)] disabled:opacity-40"
 						@click="addCourse(draft)"
 					>
 						+ {{ __("Add a course") }}
@@ -385,12 +399,12 @@
 			</div>
 
 			<div
-				class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black/10 px-5 py-3"
+				class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black/10 dark:border-[rgba(255,251,245,0.14)] px-5 py-3"
 			>
 				<p
 					v-if="problem && changed"
 					data-test="menu-problem"
-					class="m-0 min-w-0 flex-1 text-[13px] leading-snug text-red-700"
+					class="m-0 min-w-0 flex-1 text-[13px] leading-snug text-red-700 dark:text-ds-danger"
 				>
 					{{ problemText }}
 				</p>
@@ -400,7 +414,7 @@
 						v-if="changed"
 						type="button"
 						data-test="menu-cancel"
-						class="h-10 rounded-[10px] border border-black/15 bg-white px-4 text-[15px] font-medium text-[#141414] hover:bg-black/5"
+						class="h-10 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-4 text-[15px] font-medium text-[#141414] dark:text-ds-paper hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]"
 						@click="cancelChanges"
 					>
 						{{ __("Cancel changes") }}
@@ -409,7 +423,7 @@
 						type="button"
 						data-test="menu-save"
 						:disabled="!changed || !!problem || saving"
-						class="h-10 rounded-[10px] bg-[#141414] px-5 text-[15px] font-bold text-[#FFFDF8] disabled:opacity-40"
+						class="h-10 rounded-[10px] bg-[#141414] dark:bg-ds-paper px-5 text-[15px] font-bold text-[#FFFDF8] dark:text-ds-ink disabled:opacity-40"
 						@click="save"
 					>
 						{{ __("Save") }}
@@ -432,6 +446,7 @@ import { call } from "@/utils/apiWrapper";
 import { parseError } from "@/utils/errorHandler";
 import {
 	MOST_COURSES,
+	MOST_PRICE,
 	WEEK,
 	addCourse,
 	addDish,
@@ -468,6 +483,7 @@ const problem = computed(() => problemOf(draft.value));
 const PROBLEMS = {
 	name: () => __("Name the menu."),
 	price: () => __("Give the menu a price."),
+	"price-high": () => __("A menu costs {0} at most.", [MOST_PRICE]),
 	dates: () => __("The menu cannot end before it starts."),
 	"course-name": () => __("Name each course."),
 	"course-twice": () => __("Two courses have the same name."),

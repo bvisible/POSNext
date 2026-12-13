@@ -32,7 +32,8 @@ MOST_CHOICES = 12
 CANDIDATES = 4
 NAME_LENGTH = 140
 # The heading of a card under which its menus stand: the demo menu of a restaurant calls it « Menu du jour »; any heading with the word « menu »
-HEADING_WORD = "menu"
+# The heading it looks for, and the one it makes (« Menus »): both forms, or a second menu made a second heading
+HEADING_WORDS = ("menu", "menus")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 RESOLVED = ("matched", "present", "to_create", "remove")
 
@@ -438,7 +439,7 @@ def _place_on_card(menu_name: str, card_name: str) -> bool:
 			for position, row in enumerate(sequence)
 			if row.item_type == "Category"
 			and not cint(row.is_subcategory)
-			and HEADING_WORD in _fold(row.label).split()
+			and any(word in HEADING_WORDS for word in _fold(row.label).split())
 		),
 		None,
 	)

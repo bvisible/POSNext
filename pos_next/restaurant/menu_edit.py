@@ -13,6 +13,8 @@ What it never does: write a menu of another restaurant, take a menu away (it is 
 put a dish that is not for sale in a course, or give a menu a price of zero.
 """
 
+import datetime
+import math
 import re
 
 import frappe
@@ -28,6 +30,8 @@ CARD_ROW = "Restaurant Card Item"
 MOST_COURSES = 8
 MOST_DISHES_IN_A_COURSE = 30
 NAME_LENGTH = 140
+# No menu costs more than this: a typed 99999999999999999999 is a slip, and the table could not keep it
+MOST_PRICE = 100000
 DESCRIPTION_LENGTH = 500
 FOUND_AT_MOST = 15
 WEEK = (1, 2, 3, 4, 5, 6, 7)
@@ -108,11 +112,22 @@ def offered_today(menus: list) -> list[tuple]:
 	return shown
 
 
-def menus_of_the_day(restaurant: str | None) -> list[dict]:
-	"""The menus sold today as the printed card shows them: name, price, description, and each course with its dishes of today."""
+def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> list[dict]:
+	"""The menus sold today as the printed card shows them: name, price, description, and each course with its dishes of today.
+
+	With the cards being printed, only the menus those cards hold (a "Menu" row): a menu reaches the till by a card row, and the
+	printed card follows the same rule, so « Sur la carte » means the same thing on paper. Without cards: every menu of the restaurant."""
+	filters = {"is_active": 1}
+	if cards is not None:
+		held = frappe.get_all(
+			CARD_ROW,
+			filters={"parent": ["in", list(cards) or [""]], "parenttype": CARD, "item_type": "Menu"},
+			pluck="menu",
+		)
+		filters["name"] = ["in", [name for name in held if name] or [""]]
 	menus = frappe.get_all(
 		DOCTYPE,
-		filters={"is_active": 1},
+		filters=filters,
 		or_filters=scope.restaurant_or_filters(restaurant),
 		fields=["name", "menu_name", "price", "description", "available_from", "available_to"],
 		order_by="menu_name asc",
@@ -184,6 +199,8 @@ def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
 	"Menu" row of a card."""
 	permissions.require(DOCTYPE, "write")
 	permissions.require_not_kept_out(restaurant)
+	# The rights on the restaurant itself, which the company's User Permission cuts: a manager kept to one company reaches no restaurant of another
+	permissions.require_restaurant(restaurant)
 	card = _card_of_the_restaurant(card, restaurant)
 	menus = frappe.get_all(
 		DOCTYPE,
@@ -201,14 +218,24 @@ def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
 
 
 def _name(value) -> str:
-	return " ".join(str(value or "").split())[:NAME_LENGTH]
+	"""A name as the table keeps it: its words joined by one space. One that is too long is refused, not cut (two long names would
+	be cut to the same name)."""
+	name = " ".join(str(value or "").split())
+	if len(name) > NAME_LENGTH:
+		frappe.throw(_("A name is {0} characters at most.").format(NAME_LENGTH))
+	return name
 
 
 def _date(value, label):
 	if value in (None, ""):
 		return None
 	text = str(value).strip()
-	if not _DATE.match(text):
+	try:
+		# The shape is not enough: 2026-13-45 and 2026-02-30 are written like a date and are none
+		if not _DATE.match(text):
+			raise ValueError(text)
+		datetime.date.fromisoformat(text)
+	except ValueError:
 		frappe.throw(_("{0}: a date is written 2026-12-24.").format(label))
 	return text
 
@@ -221,6 +248,8 @@ def _checked_courses(courses) -> list[dict]:
 		frappe.throw(_("A menu has {0} courses at most.").format(MOST_COURSES))
 	seen_courses, checked = set(), []
 	for course in courses:
+		if not isinstance(course, dict):
+			frappe.throw(_("Each course of a menu is a record with its name and its dishes."))
 		name = _name(course.get("course_name"))
 		if not name:
 			frappe.throw(_("Name each course of the menu."))
@@ -228,6 +257,8 @@ def _checked_courses(courses) -> list[dict]:
 			frappe.throw(_("The course {0} is there twice.").format(name))
 		seen_courses.add(name.casefold())
 		dishes = course.get("items") or []
+		if not isinstance(dishes, list) or not all(isinstance(dish, dict) for dish in dishes):
+			frappe.throw(_("The dishes of {0} are a list of records.").format(name))
 		if not dishes:
 			frappe.throw(_("The course {0} has no dish.").format(name))
 		if len(dishes) > MOST_DISHES_IN_A_COURSE:
@@ -257,8 +288,12 @@ def _checked(menu: dict, restaurant: str | None) -> dict:
 	if not name:
 		frappe.throw(_("Name the menu."))
 	price = flt(menu.get("price"))
-	if price <= 0:
+	# `nan` and `inf` pass every comparison and break the insert; a price is kept to the cent, which is how every screen shows it
+	if not math.isfinite(price) or flt(price, 2) <= 0:
 		frappe.throw(_("The price of {0} must be more than zero.").format(name))
+	if price > MOST_PRICE:
+		frappe.throw(_("The price of {0} cannot be more than {1}.").format(name, MOST_PRICE))
+	price = flt(price, 2)
 	available_from = _date(menu.get("available_from"), _("From"))
 	available_to = _date(menu.get("available_to"), _("Until"))
 	if available_from and available_to and available_from > available_to:
@@ -304,6 +339,7 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 	name = menu.get("name")
 	permissions.require(DOCTYPE, "write" if name else "create", name if name else None)
 	permissions.require_not_kept_out(restaurant)
+	permissions.require_restaurant(restaurant)
 	card = _card_of_the_restaurant(card, restaurant)
 	place = bool(card and cint(menu.get("on_card")))
 	if place:
@@ -342,6 +378,7 @@ def find_dishes(text: str, restaurant: str | None) -> list[dict]:
 	"""The articles for sale whose name holds `text`, for the dish a manager adds to a course (never an internal article)."""
 	permissions.require(DOCTYPE, "write")
 	permissions.require_not_kept_out(restaurant)
+	permissions.require_restaurant(restaurant)
 	text = " ".join(str(text or "").split())
 	if len(text) < 2:
 		return []

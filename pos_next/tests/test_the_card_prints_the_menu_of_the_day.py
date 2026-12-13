@@ -28,8 +28,15 @@ class TheMenuOfTheDayCase(PublicMenuFixtures, FrappeTestCase):
 		self.roast = self.make_item("Roast every day")
 		self.card = self.a_card_with([{"item_type": "Item", "item": self.roast}])
 
-	def a_menu(self, name="_Test Day Menu", **values):
-		"""A menu of the restaurant: a soup on Mondays and a salad on Sundays as the starter, a roast every day as the main."""
+	def put_on(self, card, menu_name):
+		"""A "Menu" row of the card: the only way a menu reaches the till, and the printed card."""
+		doc = frappe.get_doc("Restaurant Card", card)
+		doc.append("items", {"item_type": "Menu", "menu": menu_name})
+		doc.save(ignore_permissions=True)
+
+	def a_menu(self, name="_Test Day Menu", on_card=True, **values):
+		"""A menu of the restaurant, on the card of the test unless `on_card` is False: a soup on Mondays and a salad on Sundays as the
+		starter, a roast every day as the main."""
 		doc = frappe.get_doc(
 			{
 				"doctype": "Restaurant Menu",
@@ -46,7 +53,10 @@ class TheMenuOfTheDayCase(PublicMenuFixtures, FrappeTestCase):
 				**values,
 			}
 		)
-		return doc.insert(ignore_permissions=True)
+		doc.insert(ignore_permissions=True)
+		if on_card:
+			self.put_on(self.card, doc.name)
+		return doc
 
 	def on(self, day):
 		return patch.object(menu_edit, "weekday", return_value=day)
@@ -154,14 +164,27 @@ class TestTheOptionAndTheCard(TheMenuOfTheDayCase):
 		self.assertIn("Fish &amp; Chips", html)
 		self.assertNotIn("Fish & Chips", html)
 
-	def test_several_cards_printed_as_one_carry_it_too(self):
+	def test_several_cards_printed_as_one_carry_the_menus_of_each_and_none_twice(self):
 		self.a_menu()
 		second = self.make_card(
 			self.restaurant, "Second", [{"item_type": "Item", "item": self.make_item("Other dish")}]
 		)
+		self.a_menu("_Test Second Menu", on_card=False)
+		self.put_on(second, "_Test Second Menu")
+		self.put_on(second, "_Test Day Menu")
 		with self.on(MONDAY):
 			combined = menu_pdf._combined([self.card, second], None)
-		self.assertEqual([m["menu_name"] for m in combined["daily_menus"]], ["_Test Day Menu"])
+		self.assertEqual(
+			[m["menu_name"] for m in combined["daily_menus"]], ["_Test Day Menu", "_Test Second Menu"]
+		)
+
+	def test_a_menu_that_is_not_on_the_card_is_not_printed_on_it(self):
+		self.a_menu("_Test Elsewhere Menu", on_card=False)
+		with self.on(MONDAY):
+			data = menu_pdf.get_menu_preview_data(self.card)
+			html = self.html(show_daily_menu=1)
+		self.assertEqual(data["daily_menus"], [])
+		self.assertNotIn("_Test Elsewhere Menu", html)
 
 	def test_the_pdf_of_the_card_is_made_with_the_menu(self):
 		self.a_menu()
