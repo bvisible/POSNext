@@ -566,3 +566,88 @@ class TestWhatTheTillReads(BeepersCase):
 		self.assertTrue(opened["is_new"])
 		self.assertIn("beeper", opened)
 		self.assertIsNone(opened["beeper"])
+
+
+class TestWhatTheKitchenScreensRead(BeepersCase):
+	"""The kitchen, the pass and the takeaway screen name the beeper on each order's card: the number the kitchen calls when it leaves."""
+
+	def kitchen(self):
+		with self.waiter():
+			return {row["name"]: row for row in restaurant_api.get_kds_orders(restaurant=self.a)}
+
+	def at_the_pass(self, order):
+		frappe.db.set_value(
+			"Sales Invoice Item",
+			{"parent": order},
+			{"preparation_station": self.station_a, "kds_status": "Ready"},
+			update_modified=False,
+		)
+		with self.waiter():
+			return {row["name"]: row for row in restaurant_api.get_runner_orders(restaurant=self.a)}
+
+	def takeaway(self):
+		with self.waiter():
+			return {row["name"]: row for row in restaurant_api.get_takeaway_orders(restaurant=self.a)}
+
+	def test_the_kitchen_card_of_a_table_carries_its_beeper(self):
+		self.uses_beepers(6)
+		order = self.save(restaurant_table=self.table_a, restaurant_beeper=4)
+
+		self.assertEqual(self.kitchen()[order]["beeper"], 4)
+
+	def test_an_order_without_a_beeper_says_none_in_the_same_shape(self):
+		order = self.save(restaurant_table=self.table_a)
+
+		card = self.kitchen()[order]
+
+		self.assertIn("beeper", card)
+		self.assertIsNone(card["beeper"])
+
+	def test_each_card_carries_the_beeper_of_its_own_order(self):
+		self.uses_beepers(6)
+		one = self.save(restaurant_table=self.table_a, restaurant_beeper=2)
+		two = self.save(restaurant_table=self.table_a2, restaurant_beeper=5)
+		three = self.save(restaurant_table=self.make_table(self.a, self.room_a, table_name="T3"))
+
+		cards = self.kitchen()
+
+		self.assertEqual((cards[one]["beeper"], cards[two]["beeper"], cards[three]["beeper"]), (2, 5, None))
+
+	def test_a_list_of_cards_reads_the_beepers_once_not_once_per_card(self):
+		self.uses_beepers(6)
+		for table, number in ((self.table_a, 1), (self.table_a2, 2)):
+			self.save(restaurant_table=table, restaurant_beeper=number)
+
+		with patch.object(beepers, "read", wraps=beepers.read) as read, self.waiter():
+			cards = restaurant_api.get_kds_orders(restaurant=self.a)
+
+		self.assertEqual(len(cards), 2)
+		read.assert_called_once()
+
+	def test_the_pass_card_carries_it_too(self):
+		self.uses_beepers(6)
+		order = self.save(restaurant_table=self.table_a, restaurant_beeper=3)
+
+		self.assertEqual(self.at_the_pass(order)[order]["beeper"], 3)
+
+	def test_the_takeaway_screen_carries_it_too(self):
+		self.uses_beepers(6)
+		order = self.save(is_takeaway=1, takeaway_number="T-001", restaurant_beeper=6)
+
+		self.assertEqual(self.takeaway()[order]["beeper"], 6)
+
+	def test_a_beeper_given_back_is_no_beeper_on_the_card(self):
+		self.uses_beepers(6)
+		order = self.save(restaurant_table=self.table_a, restaurant_beeper=4)
+		with self.waiter():
+			restaurant_api.set_order_beeper(order, 0)
+
+		self.assertIsNone(self.kitchen()[order]["beeper"])
+
+	def test_an_order_paid_but_still_at_the_kitchen_keeps_its_beeper_on_the_card(self):
+		# The number is the guest's until the dishes leave: paying frees it for the next guest, it does not take it off the kitchen's card
+		self.uses_beepers(6)
+		order = self.save(restaurant_table=self.table_a, restaurant_beeper=4)
+		frappe.db.set_value("Sales Invoice", order, "docstatus", 1, update_modified=False)
+
+		self.assertEqual(beepers.read([order]), {order: 4})

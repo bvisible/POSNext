@@ -76,6 +76,8 @@
 						<div>
 							<!-- //// Neoffice — the ticket number the restaurant gave the order (task 38b, ruling 122), then the takeaway number it has had until now; never the invoice's name: a draft takes it in an order nobody chose -->
 							<span class="font-bold text-sm">{{ ticketLabel(order) }}</span>
+							<!-- //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the number the counter calls when the order is ready -->
+							<BeeperChip :beeper="order.beeper" class="ml-2 text-sm" />
 							<span v-if="order.customer_name" class="ml-2 text-xs opacity-75">{{ order.customer_name }}</span>
 						</div>
 						<span class="text-xs font-medium px-2 py-0.5 rounded-full"
@@ -125,6 +127,8 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { initSocket } from "@/socket"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
 import { formatTicketNo } from "@/utils/ticketNumber"
+//// Neoffice — the beeper handed to the guest, beside the order's number (NeoResto, beepers layer 1)
+import BeeperChip from "@/components/restaurant/BeeperChip.vue"
 //// Neoffice — takeaway amounts in the site's number format (formatCurrency below).
 import { formatCurrencyNumber } from "@/utils/currency"
 

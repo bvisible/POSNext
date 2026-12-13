@@ -63,6 +63,8 @@
 						<svg class="h-[0.95em] w-[0.95em] flex-none self-center" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
 						<span>{{ coversLabel }}</span>
 					</span>
+					<!-- //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the kitchen calls that number when the order leaves, so it stands beside the table's name, for a takeaway too (a counter order is the one that carries one) -->
+					<BeeperChip :beeper="order.beeper" :class="[TICKET_FRAME.number, KITCHEN_FRAME.number]" />
 					<span v-if="ticketNumber" data-test="ticket-number" class="text-gray-500 font-medium tabular-nums" :class="[TICKET_FRAME.number, KITCHEN_FRAME.number]">
 						{{ order.is_takeaway ? "· " : "" }}{{ ticketNumber }}
 					</span>
@@ -442,6 +444,8 @@ import { kitchenActionLabel, kitchenStatusLabel } from "@/utils/kitchenStatus"
 //// Neoffice — the room's short code on the header's line (task 38a-1)
 import { roomCode } from "@/utils/kitchenRoomCode"
 import { formatTicketNo } from "@/utils/ticketNumber"
+//// Neoffice — the beeper handed to the guest, beside the table's name (NeoResto, beepers layer 1)
+import BeeperChip from "@/components/restaurant/BeeperChip.vue"
 //// Neoffice — the three kinds of text of a dish: options, remark, allergy (task 38a-1, ruling 123)
 import { allergyWordsOf } from "@/utils/kitchenTextKinds"
 import { FULLSCREEN_FRAME, KITCHEN_FRAME, TICKET_FRAME } from "@/utils/ticketLayout"

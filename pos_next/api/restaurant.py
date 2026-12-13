@@ -1586,6 +1586,8 @@ def get_kds_orders(station=None, restaurant=None):
 	orders = scope.keep_orders_of(orders, restaurant)
 	# The ticket number of each order (NeoResto lot 1, task 38b): what the kitchen's card reads aloud, never the invoice's name
 	tickets.stamp(orders, restaurant)
+	# //// Neoffice — the beeper handed to the guest, read on the card: the kitchen calls that number when the order leaves (NeoResto beepers, layer 1)
+	beepers_module.stamp(orders)
 	table_names = {o.get("restaurant_table") for o in orders if o.get("restaurant_table")}
 	tables = {}
 	if table_names:
@@ -3965,6 +3967,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	# What the runner's card reads aloud besides the table (NeoResto lot 1, task 38b): the ticket number and its digits, and the
 	# code of the room, never the invoice's name (which stays in the row for the calls the screen makes)
 	tickets.stamp(result, restaurant)
+	# //// Neoffice — the beeper of the order, read on the pass's card (NeoResto beepers, layer 1)
+	beepers_module.stamp(result)
 	area_codes = room_code.codes_of_areas(order["area"] for order in result)
 	for order in result:
 		order["area_code"] = area_codes.get(order["area"], "")
@@ -4156,6 +4160,8 @@ def get_takeaway_orders(restaurant=None):
 	kept = scope.keep_orders_of(raw_orders, restaurant)
 	# The ticket number of each order (NeoResto lot 1, task 38b), beside the takeaway number it has had until now
 	tickets.stamp(kept, restaurant)
+	# //// Neoffice — the beeper of the order, read on the takeaway screen's card (NeoResto beepers, layer 1)
+	beepers_module.stamp(kept)
 	for order in kept:
 		# A takeaway order sits in no room: its code is EMP (NeoResto lot 1, task 38b)
 		order["area_code"] = room_code.TAKEAWAY_CODE

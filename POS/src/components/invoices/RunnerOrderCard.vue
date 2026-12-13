@@ -52,6 +52,8 @@
 							<svg class="h-[0.95em] w-[0.95em] flex-none self-center" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
 							<span>{{ coversLabel }}</span>
 						</span>
+						<!-- //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the number the pass calls when the order is ready, beside the table's name; a station's card gathers dishes of several tables, so it has none -->
+						<BeeperChip v-if="viewMode !== 'station'" :beeper="card.beeper" :class="[TICKET_FRAME.number, KITCHEN_FRAME.number]" />
 						<!-- //// Neoffice — dark mode (task 46): the till's dark remap of `.text-gray-500` is `!important` (index.css), so no plain `dark:` colour reaches it; `[&&]` doubles the selector so that this variant outranks it. -->
 						<span v-if="numberText" data-test="ticket-number" class="font-medium tabular-nums text-gray-500 dark:[&&]:!text-gray-300" :class="[TICKET_FRAME.number, KITCHEN_FRAME.number]">
 							{{ numberText }}
@@ -207,6 +209,8 @@ import { FULLSCREEN_FRAME, KITCHEN_FRAME, TICKET_FRAME } from "@/utils/ticketLay
 import { onDark } from "@/utils/stationColors"
 //// Neoffice — the card is the kitchen's anatomy (task 38a-2, ruling 130): the room's short code, the button's words, the dish's texts, the « +N lines » hint
 import { roomCode } from "@/utils/kitchenRoomCode"
+//// Neoffice — the beeper handed to the guest, beside the table's name (NeoResto, beepers layer 1)
+import BeeperChip from "@/components/restaurant/BeeperChip.vue"
 import { kitchenActionLabel, kitchenStatusLabel } from "@/utils/kitchenStatus"
 //// Neoffice — five seconds to take back a « Deliver » (task 38a-2, ruling 112)
 import { offerUndo } from "@/composables/useUndoToast"
