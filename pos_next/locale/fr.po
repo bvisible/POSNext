@@ -27810,3 +27810,115 @@ msgstr "Toutes les sessions"
 #: POS/src/components/ShiftClosingDialog.vue
 msgid "Count and close every session open on this till"
 msgstr "Compte et clôture chaque session ouverte sur cette caisse"
+
+#: pos_next/restaurant/menu_edit.py:388
+#, python-brace-format
+msgid "A menu cannot ask for more than {0} guests."
+msgstr "Un menu ne peut pas demander plus de {0} convives."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:320
+msgid "Any number"
+msgstr "Nombre quelconque"
+
+#. Label of a Int field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:112
+msgid "Fewest Guests"
+msgstr "Convives minimum"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:310
+msgid "Fewest guests"
+msgstr "Convives minimum"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:286
+msgid "From hour"
+msgstr "Heure de début"
+
+#: POS/src/pages/POSSale.vue:3037
+#, python-brace-format
+msgid "from {0} guests"
+msgstr "dès {0} convives"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:329
+msgid "Leave the days and the hours empty: the menu is served every day, at every hour. With fewer guests than the minimum, the till warns and still lets the order through."
+msgstr "Laissez les jours et les heures vides : le menu est servi tous les jours, à toute heure. Avec moins de convives que le minimum, la caisse vous avertit et laisse quand même passer la commande."
+
+#. Label of a Data field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:98
+msgid "Served From"
+msgstr "Servi dès"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:250
+msgid "Served on"
+msgstr "Servi le"
+
+#. Label of a Data field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:105
+msgid "Served Until"
+msgstr "Servi jusqu'à"
+
+#. Description of the 'Days' (Data) field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:89
+msgid "The days of the week the menu is served, Monday = 1 (for example 5,6,7). Empty: every day."
+msgstr "Les jours de la semaine où le menu est servi, lundi = 1 (par exemple 5,6,7). Vide : tous les jours."
+
+#: pos_next/restaurant/menu_edit.py:408
+msgid "The end of the service"
+msgstr "La fin du service"
+
+#: pos_next/restaurant/menu_edit.py:386
+msgid "The fewest guests is a whole number of guests."
+msgstr "Le nombre minimum de convives doit être un nombre entier."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:651
+#, python-brace-format
+msgid "The fewest guests is a whole number, up to {0}."
+msgstr "Le nombre minimum de convives doit être un nombre entier, jusqu'à {0}."
+
+#. Description of the 'Fewest Guests' (Int) field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:109
+msgid "The fewest guests the menu is taken by. The till warns with fewer, and still lets the order through. Empty: any number."
+msgstr "Le nombre minimum de convives pour lequel le menu est proposé. En dessous, la caisse avertit et laisse quand même passer la commande. Vide : nombre quelconque."
+
+#. Description of the 'Served Until' (Data) field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:102
+msgid "The hour the service of the menu ends, written like 22:00."
+msgstr "L'heure de fin du service du menu, au format 22:00."
+
+#. Description of the 'Served From' (Data) field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:95
+msgid "The hour the service of the menu starts, written like 19:00. With an end earlier than the start, the service goes on after midnight."
+msgstr "L'heure de début du service du menu, au format 19:00. Si la fin est antérieure au début, le service se poursuit après minuit."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:650
+#: pos_next/restaurant/menu_edit.py:410
+msgid "The service cannot start and end at the same hour."
+msgstr "Le service ne peut pas commencer et se terminer à la même heure."
+
+#: pos_next/restaurant/menu_edit.py:407
+msgid "The start of the service"
+msgstr "Le début du service"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:68
+#, python-brace-format
+msgid "This menu is for {0} guests or more."
+msgstr "Ce menu est prévu pour {0} convives ou plus."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:298
+msgid "Until hour"
+msgstr "Heure de fin"
+
+#. Label of a Section Break field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:86
+msgid "When it is served"
+msgstr "Quand il est servi"
+
+#. Description of the 'When it is served' (Section Break) field in DocType
+#. 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:83
+msgid "When the menu is served and by how many guests at least. Left empty, the menu is served every day, at every hour, to any number of guests."
+msgstr "Les jours et les heures où le menu est servi, et le nombre minimum de convives. Laissé vide, le menu est servi tous les jours, à toute heure, quel que soit le nombre de convives."
+
+#: pos_next/restaurant/menu_edit.py:373
+#, python-brace-format
+msgid "{0} is not an hour of the day: write it like 19:00."
+msgstr "{0} n'est pas une heure valable : écrivez-la au format 19:00."
