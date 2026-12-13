@@ -33,13 +33,21 @@ def _file_name(closing_shift):
 
 
 def _require_closing_shift_access(closing_shift):
-	"""Same gate as the till's money endpoints: a desk account that may work at this till."""
-	from pos_next.api.cash_entry import require_till_access
+	"""Same gate as the till's money endpoints: a desk account that may work at this till.
 
-	pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")
-	if pos_profile is None and not frappe.db.exists("POS Closing Shift", closing_shift):
+	//// Neoffice — and the rule of the shift itself (pos_closing_shift.require_shift_access): a till manager reads the report
+	//// of any closing, a cashier the one of their own closing. Until 13.12.2026 any cashier who may use the till read, printed
+	//// and e-mailed the closing of a colleague, and a cashier assigned to no till passed too (« as every cashier does »).
+	"""
+	from pos_next.api.cash_entry import is_till_manager, require_system_user, require_till_access
+
+	require_system_user()
+	closing = frappe.db.get_value("POS Closing Shift", closing_shift, ["pos_profile", "user"], as_dict=True)
+	if not closing:
 		frappe.throw(_("Closing shift not found"), frappe.DoesNotExistError)
-	require_till_access(pos_profile)
+	if not is_till_manager() and closing.user != frappe.session.user:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	require_till_access(closing.pos_profile)
 
 
 def _parse_recipients(recipients):
@@ -53,14 +61,17 @@ def _parse_recipients(recipients):
 def _send(closing_shift, recipients, message=None):
 	"""Send the report through Frappe's Communication, so it shows on the shift's timeline."""
 	company = frappe.db.get_value("POS Closing Shift", closing_shift, "company") or ""
-	from frappe.core.doctype.communication.email import make
+	# //// Neoffice — Frappe's make() asks the caller the « email » right on the document, whatever flags.ignore_permissions says, and
+	# //// the cashier role does not hold it: a cashier's own report could not be mailed (403, « the e-mail was not sent »). Its internal
+	# //// _make() (the same call, add_signature off as make() sets it) ignores permissions: the callers gate access themselves
+	# //// (_require_closing_shift_access), and the report is read through the same gate. (13.12.2026)
+	from frappe.core.doctype.communication.email import _make
 
-	# A cashier may lack e-mail rights on the document; the callers gate access themselves.
 	previous = frappe.flags.ignore_permissions
 	frappe.flags.ignore_permissions = True
 	try:
 		with _on_a4():
-			make(
+			_make(
 				doctype="POS Closing Shift",
 				name=closing_shift,
 				subject=_("End-of-day report {0} - {1}").format(closing_shift, company),
@@ -69,6 +80,7 @@ def _send(closing_shift, recipients, message=None):
 				send_email=True,
 				print_format=EOD_PRINT_FORMAT,
 				print_letterhead=False,
+				add_signature=False,
 			)
 	finally:
 		frappe.flags.ignore_permissions = previous
@@ -211,14 +223,26 @@ def _figure(value):
 	return f"{flt(value):.2f}"
 
 
+# //// Neoffice — a card, a TWINT payment or a terminal has no float: nothing is put in it at the opening and nothing is carried over
+# //// from one shift to the next, so « Opening 0.00 » on its block tells the reader nothing. Only the cash mode keeps the line
+# //// (the drawer is counted from its float), and any mode that was given an opening amount anyway.
+def has_a_float(payment) -> bool:
+	"""Whether the opening line of a payment block of the closing says something: it holds an amount, or the mode is cash."""
+	if flt(payment.get("opening_amount")):
+		return True
+	return frappe.db.get_value("Mode of Payment", payment.get("mode_of_payment"), "type") == "Cash"
+
+
 def build_ticket_report(doc):
 	"""The end-of-day report of a POS Closing Shift as the title, the sections and the foot the receipt printer lays out
 	(cloudprnt.report_ticket). It says what the print format "POS Next EOD Report" says, section for section."""
+	from pos_next.closing_figures import get_closing_figures
 	from pos_next.offered import get_offered_line
 	from pos_next.paid_online import get_paid_online
 	from pos_next.pos_next.utils.pos_closing_print import get_items_sold
 
 	items_sold = get_items_sold(doc)
+	figures = get_closing_figures(doc)
 	taxes = doc.get("taxes") or []
 	payments = doc.get("payment_reconciliation") or []
 	movements = doc.get("cash_movements") or []
@@ -256,6 +280,11 @@ def build_ticket_report(doc):
 		{"label": _("Tax"), "value": _figure(tax_total)},
 		{"label": _("Grand Total"), "value": _figure(doc.grand_total), "bold": True},
 	]
+	# //// Neoffice — the tips sit in the grand total (a line of the tip item): say how much, and the average ticket without them.
+	if figures.tips_total:
+		totals.append({"label": _("of which tips"), "value": _figure(figures.tips_total)})
+	if figures.tickets:
+		totals.append({"label": _("Average ticket (without tips)"), "value": _figure(figures.average_ticket)})
 	offered_line = get_offered_line(doc)
 	if offered_line:
 		totals.append({"text": offered_line})
@@ -282,17 +311,32 @@ def build_ticket_report(doc):
 	for payment in payments:
 		difference = flt(payment.difference)
 		tag = f" {_('SHORT')}" if difference < 0 else f" {_('OVER')}" if difference > 0 else ""
+		payment_rows.append({"text": payment.mode_of_payment, "bold": True})
+		# //// Neoffice — an opening amount is a drawer's float: said for cash, and for any mode that was given one (13.12.2026).
+		if has_a_float(payment):
+			payment_rows.append({"label": _("Opening"), "value": _figure(payment.opening_amount)})
 		payment_rows += [
-			{"text": payment.mode_of_payment, "bold": True},
-			{"label": _("Opening"), "value": _figure(payment.opening_amount)},
 			{"label": _("Expected"), "value": _figure(payment.expected_amount)},
 			{"label": _("Counted"), "value": _figure(payment.closing_amount)},
 			{"label": _("Difference"), "value": _figure(difference) + tag},
 		]
+		if figures.tips_by_mode.get(payment.mode_of_payment):
+			payment_rows.append(
+				{"label": _("of which tips"), "value": _figure(figures.tips_by_mode[payment.mode_of_payment])}
+			)
 	paid_online = get_paid_online(doc)
 	if paid_online:
 		payment_rows.append({"label": paid_online["label"], "value": _figure(paid_online["amount"])})
 	sections.append({"title": _("Payments"), "rows": payment_rows or [{"text": _("No payment rows")}]})
+
+	# //// Neoffice — who the tips of the shift are for, to hand out (the drawer holds them with the takings).
+	if figures.tips_total:
+		tip_rows = [
+			{"label": person["person"] or _("Tips"), "value": _figure(person["amount"])}
+			for person in figures.tips_by_person
+		]
+		tip_rows.append({"label": _("Tips"), "value": _figure(figures.tips_total), "bold": True})
+		sections.append({"title": _("Tips to hand out"), "rows": tip_rows})
 
 	if movements:
 		movement_rows = []

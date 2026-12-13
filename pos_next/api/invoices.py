@@ -1410,6 +1410,18 @@ def _require_till_document(payload, a_vanished_draft_is_not_found=False):
 		frappe.db.get_value(DOCTYPE_POS_SETTINGS, till, "allow_sales_order")
 	):
 		frappe.has_permission("Sales Order", "write", throw=True)
+	# //// Neoffice — a sale is rung up in the shift of the person who rings it up (13.12.2026). The payload names the shift, and nothing
+	# //// checked whose it was: a cashier could put a sale in a colleague's shift, whose closing then counted money the colleague never took
+	# //// (8.00 in a colleague's expected cash, in a trial). A shift of another user is refused; a till manager may still name any shift.
+	shift = payload.get("posa_pos_opening_shift")
+	if shift:
+		from pos_next.api.cash_entry import is_till_manager
+
+		if not is_till_manager() and (
+			not isinstance(shift, str)
+			or frappe.db.get_value("POS Opening Shift", shift, "user") != frappe.session.user
+		):
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
 # //// Neoffice — added (no upstream equivalent). The payment rows a guest or a phone already paid, kept across the till's

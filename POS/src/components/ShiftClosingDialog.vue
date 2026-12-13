@@ -252,6 +252,16 @@
 						>
 							{{ offeredLine }}
 						</p>
+						<!-- //// Neoffice — the average ticket (takings without the tips, over the sales) and the tips the shift holds in its total, -->
+						<!-- //// to hand out (closing data: average_ticket, tickets, tips_total; pos_next.closing_figures, 13.12.2026). -->
+						<p
+							v-for="line in figuresLines"
+							:key="line"
+							data-test="closing-figures"
+							class="mt-1 md:mt-2 text-start text-sm font-medium text-gray-700"
+						>
+							{{ line }}
+						</p>
 					</div>
 
 					<!-- No Sales Warning (hidden in entry mode when hideExpectedAmount is enabled) -->
@@ -1723,6 +1733,7 @@ import { usePOSShiftStore } from "../stores/posShift";
 import EodPrintDialog from "./EodPrintDialog.vue";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
+import { closingFiguresLines } from "@/utils/closingFigures";
 //// Neoffice — the session's cash drawer openings (maintenance#1935).
 import CashDrawerSummary from "./pos/CashDrawerSummary.vue";
 //// Neoffice — the orders and held tickets still open when the shift closes (NeoResto lot 1, 08.11.2026).
@@ -1763,6 +1774,7 @@ const closingData = ref(null);
 const closingDataResource = getClosingShiftData;
 //// Neoffice — « Offerts : n articles, valeur CHF x », from the closing data (task 24).
 const offeredLine = computed(() => offeredClosingLine(closingData.value, formatCurrency));
+const figuresLines = computed(() => closingFiguresLines(closingData.value, formatCurrency));
 const submitResource = submitClosingShift;
 const showInvoiceDetails = ref(false);
 const showSuccessReport = ref(false); // Track if shift is closed and showing report

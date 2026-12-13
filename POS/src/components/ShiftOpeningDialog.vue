@@ -235,7 +235,11 @@
 
 		<template #actions>
 			<div class="flex justify-between w-full">
-				<Button v-if="step > 1 && step !== 3" variant="subtle" @click="step--">
+				<Button
+					v-if="step > 1 && step !== 3 && !hasOnlyOneProfile"
+					variant="subtle"
+					@click="step--"
+				>
 					{{ __("Back") }}
 				</Button>
 				<div v-else></div>
@@ -354,6 +358,9 @@ const suggestedBalanceResource = createResource({
 // Create shift resource
 const createShiftResource = createOpeningShift;
 
+//// Neoffice — see initDialog: one till offered means no choice to make, and no step to go back to.
+const hasOnlyOneProfile = computed(() => profilesResource.data?.length === 1);
+
 // Computed payment methods for selected profile
 const paymentMethods = computed(() => {
 	if (!dialogDataResource.data || !selectedProfile.value) return [];
@@ -402,6 +409,12 @@ async function initDialog() {
 		if (checkResult) {
 			existingShift.value = checkResult;
 			step.value = 3;
+		} else if (hasOnlyOneProfile.value) {
+			//// Neoffice — a user who may use one till only has nothing to choose: the dialog goes straight to the opening
+			//// balances of that till (asked on 13.12.2026, « s'il n'y a qu'une caisse, il ne faut pas devoir choisir »). With
+			//// several tills the choice stays. Upstream always opened on the choice of the till.
+			selectedProfile.value = profilesResource.data[0];
+			await nextStep();
 		}
 	} catch (error) {
 		console.error("Error initializing shift dialog:", error);

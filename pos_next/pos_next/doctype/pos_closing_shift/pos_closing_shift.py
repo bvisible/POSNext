@@ -1034,6 +1034,11 @@ def make_closing_shift_from_opening(opening_shift: str | None):
 	# //// Neoffice — what the shift's sales were paid online, a line the cashier does not count (maintenance#2485): paid_online,
 	# //// paid_online_total, paid_online_count.
 	result.update(paid_online_summary(invoices, online_references))
+	# //// Neoffice — the average ticket and the tips of the shift (13.12.2026), for the closing dialog: the tips sit in the grand total,
+	# //// a line of the tip item (pos_next.closing_figures): average_ticket, tickets, tips_total, tips_by_mode, tips_by_person.
+	from pos_next.closing_figures import figures_of
+
+	result.update(figures_of(pos_transactions))
 
 	return result
 

@@ -144,6 +144,10 @@ jinja = {
 		"pos_next.offered.get_offered_line",
 		# //// Neoffice — the end-of-day print's line of the sales paid online, which the cashier does not count (maintenance#2485).
 		"pos_next.paid_online.get_paid_online",
+		# //// Neoffice — the end-of-day print's average ticket and its tips (total, by mode of payment, by person), 13.12.2026.
+		"pos_next.closing_figures.get_closing_figures",
+		# //// Neoffice — the end-of-day print says « Opening » only where there is a float (pos_next.api.eod_report.has_a_float).
+		"pos_next.api.eod_report.has_a_float",
 	]
 }
 
@@ -613,12 +617,19 @@ permission_query_conditions = {
 	# //// Neoffice — added entry (no upstream equivalent): at a shop till set to « each their own share », a member of the staff
 	# //// lists only his own tips (pos_next.till_tips, product owner, 10.11.2026); everywhere else the tips are listed as before.
 	"Restaurant Tip": "pos_next.till_tips.tips_query_conditions",
+	# //// Neoffice — added entries (no upstream equivalent): a cashier lists the shifts and the closings that are theirs, not those of every user
+	# //// and every till (pos_next.shift_permissions, 13.12.2026); a till manager, an administrator and the other readers are not narrowed.
+	"POS Opening Shift": "pos_next.shift_permissions.opening_shifts_query_conditions",
+	"POS Closing Shift": "pos_next.shift_permissions.closing_shifts_query_conditions",
 }
 
 # //// Neoffice — added hook (no upstream equivalent): the same rule for one tip record opened by its name (pos_next.till_tips.may_read_tip
 # //// refuses, never grants).
 has_permission = {
 	"Restaurant Tip": "pos_next.till_tips.may_read_tip",
+	# //// Neoffice — the same for one shift opened by its name, and for cancelling or amending it (pos_next.shift_permissions)
+	"POS Opening Shift": "pos_next.shift_permissions.may_work_on_shift",
+	"POS Closing Shift": "pos_next.shift_permissions.may_work_on_shift",
 }
 
 # auth_hooks = [

@@ -27470,6 +27470,26 @@ msgstr "La catégorie {0} figure deux fois."
 msgid "The courses of a menu are a list."
 msgstr "Les catégories d'un menu forment une liste."
 
+#: pos_next/restaurant/menu_edit.py
+msgid "Each course of a menu is a record with its name and its dishes."
+msgstr "Chaque catégorie d'un menu est un enregistrement avec son nom et ses plats."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The dishes of {0} are a list of records."
+msgstr "Les plats de {0} forment une liste d'enregistrements."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "The price of {0} cannot be more than {1}."
+msgstr "Le prix de {0} ne peut pas dépasser {1}."
+
+#: pos_next/restaurant/menu_edit.py
+msgid "A name is {0} characters at most."
+msgstr "Un nom compte {0} caractères au plus."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "A menu costs {0} at most."
+msgstr "Un menu coûte {0} au maximum."
+
 #: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json
 msgid "The days of the week this dish is offered, from 1 (Monday) to 7 (Sunday), separated by commas. Empty: every day."
 msgstr "Les jours de la semaine où ce plat est proposé, de 1 (lundi) à 7 (dimanche), séparés par des virgules. Vide : tous les jours."
@@ -27541,3 +27561,29 @@ msgstr "Afficher le menu du jour"
 #: pos_next/pos_next/doctype/menu_design_template/menu_design_template.json
 msgid "The menus sold today, with their dishes of today, under the head of the card: the card printed on a Monday carries Monday's menu of the day."
 msgstr "Les menus vendus aujourd'hui, avec leurs plats du jour, en tête de carte : la carte imprimée un lundi porte le menu du jour de ce lundi."
+
+# Used in the print format's HTML, which Babel does not extract: keep by hand.
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "of which tips"
+msgstr "dont pourboires"
+
+# Used in the print format's HTML, which Babel does not extract: keep by hand.
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "Average ticket (without tips)"
+msgstr "Ticket moyen (sans pourboires)"
+
+# Used in the print format's HTML, which Babel does not extract: keep by hand.
+#: pos_next/api/eod_report.py
+#: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
+msgid "Tips to hand out"
+msgstr "Pourboires à distribuer"
+
+#: POS/src/utils/closingFigures.js
+msgid "Average ticket (without tips): {0}"
+msgstr "Ticket moyen (sans pourboires) : {0}"
+
+#: POS/src/utils/closingFigures.js
+msgid "Tips in the total, to hand out: {0}"
+msgstr "Pourboires compris dans le total, à distribuer : {0}"
