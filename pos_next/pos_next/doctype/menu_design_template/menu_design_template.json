@@ -24,6 +24,7 @@
 		"show_options",
 		"show_images",
 		"show_menu_qr",
+		"show_daily_menu",
 		"section_break_colors",
 		"color_primary",
 		"color_secondary",
@@ -152,6 +153,13 @@
 			"label": "Show the menu QR"
 		},
 		{
+			"default": "0",
+			"description": "The menus sold today, with their dishes of today, under the head of the card: the card printed on a Monday carries Monday's menu of the day.",
+			"fieldname": "show_daily_menu",
+			"fieldtype": "Check",
+			"label": "Show the menu of the day"
+		},
+		{
 			"fieldname": "section_break_colors",
 			"fieldtype": "Section Break",
 			"label": "Colors"
@@ -204,7 +212,7 @@
 		}
 	],
 	"links": [],
-	"modified": "2026-12-13 17:00:00.000000",
+	"modified": "2026-12-13 18:40:00.000000",
 	"modified_by": "Administrator",
 	"module": "Pos Next",
 	"name": "Menu Design Template",

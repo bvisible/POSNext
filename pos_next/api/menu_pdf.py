@@ -14,13 +14,21 @@ from frappe import _
 from frappe.utils import cint, cstr
 from markupsafe import escape
 
-from pos_next.restaurant import menu_qr, permissions, scope
+from pos_next.restaurant import menu_edit, menu_qr, permissions, scope
 
 # What a card's design may hold and override: the fields of a Menu Design Template the templates print, and the option
 # groups to print. Anything else a card or a caller sends is ignored (NeoResto lot 1, task 3; maintenance#2002).
 DESIGN_SELECTS = ("style_theme", "paper_format", "price_alignment")
 # `show_menu_qr`: the QR code of the restaurant's public menu, at the foot of the card (printed only where the menu is public)
-DESIGN_CHECKS = ("show_descriptions", "show_allergens", "show_options", "show_images", "show_menu_qr")
+# `show_daily_menu`: the menus sold today, with their dishes of today, under the head of the card
+DESIGN_CHECKS = (
+	"show_descriptions",
+	"show_allergens",
+	"show_options",
+	"show_images",
+	"show_menu_qr",
+	"show_daily_menu",
+)
 # A number: its lowest, its highest, and what it is when not given
 DESIGN_NUMBERS = {
 	"columns": (1, 3, 1),
@@ -256,6 +264,9 @@ def get_menu_preview_data(card_name: str | None, template_name: str | None = Non
 		# The code of the restaurant's public menu, None where the menu is not public: the card prints it when the design
 		# asks for it, and the designer says why the option does nothing where it is None
 		"menu_qr": menu_qr.printable(restaurant),
+		# //// Neoffice — the menus sold today, with their dishes of today: the card prints them when the design asks for it
+		# //// (`show_daily_menu`; always read, since the designer turns the option on and off over the card's data)
+		"daily_menus": menu_edit.menus_of_the_day(restaurant),
 	}
 
 
@@ -290,6 +301,7 @@ def _combined(card_names, template_name):
 		"company_name": first_data.get("company_name", ""),
 		"chili_uri": first_data.get("chili_uri", ""),
 		"menu_qr": first_data.get("menu_qr"),
+		"daily_menus": first_data.get("daily_menus", []),
 	}
 
 

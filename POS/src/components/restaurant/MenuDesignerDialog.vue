@@ -135,6 +135,8 @@ const activeTemplate = computed(() => {
 		extra_option_groups: extraGroups,
 		// The QR code of the public menu prints only where that menu is on (told with the card's data)
 		menu_qr_available: !!previewData.value.menu_qr,
+		// The menu of the day prints only when a menu is sold today (told with the card's data)
+		daily_menu_available: (previewData.value.daily_menus || []).length > 0,
 	};
 });
 

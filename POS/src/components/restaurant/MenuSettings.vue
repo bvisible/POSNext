@@ -168,6 +168,26 @@
 							)
 						}}
 					</p>
+					<!-- //// Neoffice — the menus sold today, with their dishes of today, under the head of the printed card -->
+					<label class="flex items-center gap-2 text-sm cursor-pointer">
+						<input
+							type="checkbox"
+							v-model="config.show_daily_menu"
+							class="rounded"
+							@change="emitUpdate"
+						/>
+						{{ __("Menu of the day") }}
+					</label>
+					<p
+						v-if="config.show_daily_menu && !dailyMenuAvailable"
+						class="ml-6 text-xs text-amber-700"
+					>
+						{{
+							__(
+								"No menu is sold today, so nothing is printed. The menus are edited from the card editor."
+							)
+						}}
+					</p>
 				</div>
 			</div>
 
@@ -408,6 +428,7 @@ const availableOptionGroups = computed(() => {
 
 // Whether the restaurant's public menu is on, so that a QR code can be printed (told by the server with the card's data)
 const menuQrAvailable = computed(() => !!props.currentTemplate?.menu_qr_available);
+const dailyMenuAvailable = computed(() => !!props.currentTemplate?.daily_menu_available);
 
 function onToggleOptions() {
 	// When toggling ON, keep existing selection (don't auto-select all)
@@ -451,6 +472,7 @@ const config = reactive({
 	show_options: false,
 	show_images: false,
 	show_menu_qr: false,
+	show_daily_menu: false,
 	price_alignment: "right",
 	columns: 1,
 	paper_format: "A4 Portrait",
@@ -481,6 +503,7 @@ function onTemplateChange() {
 			show_options: !!tpl.show_options,
 			show_images: !!tpl.show_images,
 			show_menu_qr: !!tpl.show_menu_qr,
+			show_daily_menu: !!tpl.show_daily_menu,
 			price_alignment: tpl.price_alignment || "right",
 			columns: tpl.columns || 1,
 			paper_format: tpl.paper_format || "A4 Portrait",
@@ -547,6 +570,7 @@ watch(
 					show_options: !!tpl.show_options,
 					show_images: !!tpl.show_images,
 					show_menu_qr: !!tpl.show_menu_qr,
+					show_daily_menu: !!tpl.show_daily_menu,
 					price_alignment: tpl.price_alignment || "right",
 					columns: tpl.columns || 1,
 					paper_format: tpl.paper_format || "A4 Portrait",
@@ -569,6 +593,7 @@ watch(
 				"show_options",
 				"show_images",
 				"show_menu_qr",
+				"show_daily_menu",
 				"price_alignment",
 				"columns",
 				"paper_format",

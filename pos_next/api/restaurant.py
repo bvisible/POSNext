@@ -3145,8 +3145,6 @@ def get_active_menus(restaurant=None):
 	"""Fetch the active menus of one restaurant (the till's own unless one is named) with their courses."""
 	import json
 
-	from frappe.utils import today
-
 	permissions.require("Restaurant Menu", "read")
 	restaurant = restaurant or scope.current_restaurant()
 	# //// Neoffice — see get_kds_orders (maintenance#2296)
@@ -3162,30 +3160,9 @@ def get_active_menus(restaurant=None):
 		restaurant,
 	)
 
-	current_date = today()
-	weekday_today = menu_edit.weekday()
-	# The menus shown, each with the courses it has
-	shown = []
-	for menu in menus:
-		# Check date range if set
-		if menu.get("available_from") and str(menu.available_from) > current_date:
-			continue
-		if menu.get("available_to") and str(menu.available_to) < current_date:
-			continue
-
-		# Fetch courses
-		courses = frappe.get_all(
-			"Restaurant Menu Course",
-			filters={"parent": menu.name},
-			fields=["course_name", "item", "item_name", "sort_order", "days"],
-			order_by="sort_order, idx"
-		)
-		# //// Neoffice — a dish carries the days of the week it is offered (menu of the day set up for the week, asked 13.12.2026):
-		# //// the till shows the dishes of today. A menu all of whose dishes are for other days is not sold today.
-		offered = [course for course in courses if menu_edit.runs_on(course.get("days"), weekday_today)]
-		if courses and not offered:
-			continue
-		shown.append((menu, offered))
+	# //// Neoffice — a dish carries the days of the week it is offered (menu of the day set up for the week, asked 13.12.2026):
+	# //// the till shows the dishes of today. A menu all of whose dishes are for other days is not sold today.
+	shown = menu_edit.offered_today(menus)
 
 	# The units of the items of all the menus shown, read together (two queries for the call, not one per menu): a line made
 	# from a course item is in the unit of its item (task 22)

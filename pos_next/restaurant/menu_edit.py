@@ -80,6 +80,61 @@ def _grouped(rows) -> list[dict]:
 	return sorted(courses.values(), key=lambda course: course["sort_order"])
 
 
+def offered_today(menus: list) -> list[tuple]:
+	"""The menus sold today, each with the dishes of today: [(menu, course rows)].
+
+	A menu outside its dates is left out; so is one whose dishes are all for other days of the week. A menu with no dish at all
+	is kept (nothing says it is off). The course rows are those of the doctype (course_name, item, item_name, sort_order, days),
+	in the order of the menu. Read by the till (the menu buttons) and by the printed card (the menu of the day)."""
+	current_date = today()
+	day = weekday()
+	shown = []
+	for menu in menus:
+		if menu.get("available_from") and str(menu.get("available_from")) > current_date:
+			continue
+		if menu.get("available_to") and str(menu.get("available_to")) < current_date:
+			continue
+		courses = frappe.get_all(
+			COURSE_DOCTYPE,
+			filters={"parent": menu["name"], "parenttype": DOCTYPE},
+			fields=["course_name", "item", "item_name", "sort_order", "days"],
+			order_by="sort_order, idx",
+			limit_page_length=0,
+		)
+		offered = [course for course in courses if runs_on(course.get("days"), day)]
+		if courses and not offered:
+			continue
+		shown.append((menu, offered))
+	return shown
+
+
+def menus_of_the_day(restaurant: str | None) -> list[dict]:
+	"""The menus sold today as the printed card shows them: name, price, description, and each course with its dishes of today."""
+	menus = frappe.get_all(
+		DOCTYPE,
+		filters={"is_active": 1},
+		or_filters=scope.restaurant_or_filters(restaurant),
+		fields=["name", "menu_name", "price", "description", "available_from", "available_to"],
+		order_by="menu_name asc",
+		limit_page_length=0,
+	)
+	return [
+		{
+			"menu_name": menu["menu_name"],
+			"price": flt(menu["price"]),
+			"description": menu.get("description") or "",
+			"courses": [
+				{
+					"course_name": course["course_name"],
+					"items": [{"item_name": dish["item_name"]} for dish in course["items"]],
+				}
+				for course in _grouped(rows)
+			],
+		}
+		for menu, rows in offered_today(menus)
+	]
+
+
 def _course_rows(menu_names: list[str]) -> dict[str, list[dict]]:
 	if not menu_names:
 		return {}

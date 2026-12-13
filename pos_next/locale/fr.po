@@ -27524,3 +27524,20 @@ msgstr "Sur la carte {0}"
 #: POS/src/components/restaurant/MenuEditorDialog.vue
 msgid "To take a menu off the card, remove its row in the card."
 msgstr "Pour retirer un menu de la carte, supprimer sa ligne."
+
+#: pos_next/templates/menu/base.html
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Menu of the day"
+msgstr "Menu du jour"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "No menu is sold today, so nothing is printed. The menus are edited from the card editor."
+msgstr "Aucun menu n'est vendu aujourd'hui, rien n'est donc imprimé. Les menus se modifient dans l'éditeur de la carte."
+
+#: pos_next/pos_next/doctype/menu_design_template/menu_design_template.json
+msgid "Show the menu of the day"
+msgstr "Afficher le menu du jour"
+
+#: pos_next/pos_next/doctype/menu_design_template/menu_design_template.json
+msgid "The menus sold today, with their dishes of today, under the head of the card: the card printed on a Monday carries Monday's menu of the day."
+msgstr "Les menus vendus aujourd'hui, avec leurs plats du jour, en tête de carte : la carte imprimée un lundi porte le menu du jour de ce lundi."

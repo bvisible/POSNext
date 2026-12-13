@@ -158,6 +158,42 @@
 	{%- endif -%}
 {%- endmacro -%}
 
+{#- //// Neoffice — the menus sold today, with their dishes of today, under the head of the card when the design asks for it
+    (`show_daily_menu`): a menu of the day set up for the whole week prints on each day's card with that day's dishes. Plain
+    markup, no flexbox (wkhtmltopdf). Nothing is printed when no menu is sold today. -#}
+{%- macro render_daily_menus(design, daily_menus, currency) -%}
+	{%- if design.show_daily_menu and daily_menus -%}
+		<section class="daily-menus">
+			<h2 class="daily-menus-title">{{ _("Menu of the day") }}</h2>
+			{%- for menu in daily_menus -%}
+				<div class="daily-menu">
+					<table class="daily-menu-head"><tr>
+						<td class="daily-menu-name">{{ menu.menu_name }}</td>
+						{%- if menu.price and menu.price > 0 -%}
+							<td class="daily-menu-price">
+								{%- if currency == "CHF" -%}
+									{{ "%.2f"|format(menu.price) }}
+								{%- else -%}
+									{{ "%.2f"|format(menu.price) }}&nbsp;{{ currency }}
+								{%- endif -%}
+							</td>
+						{%- endif -%}
+					</tr></table>
+					{%- if design.show_descriptions and menu.description -%}
+						<div class="daily-menu-description">{{ menu.description }}</div>
+					{%- endif -%}
+					{%- for course in menu.courses -%}
+						<div class="daily-menu-course">
+							<span class="daily-menu-course-name">{{ course.course_name }}</span>
+							<span class="daily-menu-dishes">{{ course["items"] | map(attribute="item_name") | join(" · ") }}</span>
+						</div>
+					{%- endfor -%}
+				</div>
+			{%- endfor -%}
+		</section>
+	{%- endif -%}
+{%- endmacro -%}
+
 {# Determine page size from paper_format #}
 {%- set page_sizes = {
 	"A4 Portrait": "210mm 297mm",
@@ -487,6 +523,56 @@
 			color: {{ design.color_secondary | default('#666666') }};
 		}
 
+		/* //// Neoffice — the menu of the day, a framed block under the head of the card, kept whole on one page */
+		.daily-menus {
+			margin: 0 0 7mm;
+			padding: 4mm 5mm;
+			border: 0.4mm solid {{ design.color_accent | default('#8B4513') }};
+			page-break-inside: avoid;
+		}
+
+		.daily-menus-title {
+			margin: 0 0 2mm;
+			font-size: 14pt;
+			color: {{ design.color_accent | default('#8B4513') }};
+		}
+
+		.daily-menu {
+			margin-top: 3mm;
+		}
+
+		.daily-menu-head {
+			width: 100%;
+			border-collapse: collapse;
+		}
+
+		.daily-menu-name {
+			font-weight: 600;
+			font-size: 11pt;
+		}
+
+		.daily-menu-price {
+			text-align: right;
+			white-space: nowrap;
+			font-weight: 600;
+			font-size: 11pt;
+		}
+
+		.daily-menu-description {
+			font-size: 9pt;
+			color: {{ design.color_secondary | default('#666666') }};
+		}
+
+		.daily-menu-course {
+			margin-top: 1mm;
+			font-size: 10pt;
+		}
+
+		.daily-menu-course-name {
+			font-weight: 600;
+			margin-right: 2mm;
+		}
+
 		/* The QR code of the public menu, kept whole on one page */
 		.menu-qr {
 			margin-top: 5mm;
@@ -514,6 +600,10 @@
 <body>
 	{% block header %}
 		{{ render_header(card, design, site_url, company_logo, company_name, restaurant_name, logo) }}
+	{% endblock %}
+
+	{% block daily_menu %}
+		{{ render_daily_menus(design, daily_menus, currency) }}
 	{% endblock %}
 
 	<div class="menu-body columns-{{ design.columns | default(1) }}">
