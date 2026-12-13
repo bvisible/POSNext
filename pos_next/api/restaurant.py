@@ -3211,14 +3211,18 @@ def get_active_menus(restaurant=None):
 # //// Neoffice — the menus edited at the till (13.12.2026): read with their courses and the days of each dish, written whole, and the
 # //// articles a manager can put in a course. The rules live in pos_next/restaurant/menu_edit.py.
 @frappe.whitelist()
-def get_menus_to_edit(restaurant=None):
-	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's)."""
-	return menu_edit.read_for_edit(restaurant or scope.current_restaurant())
+def get_menus_to_edit(restaurant=None, card=None):
+	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's).
+
+	With the card being edited, each menu says whether that card holds it."""
+	return menu_edit.read_for_edit(restaurant or scope.current_restaurant(), card)
 
 
 @frappe.whitelist(methods=["POST"])
-def save_menu(menu, restaurant=None):
-	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's)."""
+def save_menu(menu, restaurant=None, card=None):
+	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's).
+
+	With a card and `on_card` set on the menu, it is also put on that card (whoever may write the card)."""
 	import json
 
 	if isinstance(menu, str):
@@ -3226,7 +3230,7 @@ def save_menu(menu, restaurant=None):
 			menu = json.loads(menu)
 		except ValueError:
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return menu_edit.save(menu, restaurant or scope.current_restaurant())
+	return menu_edit.save(menu, restaurant or scope.current_restaurant(), card)
 
 
 @frappe.whitelist()

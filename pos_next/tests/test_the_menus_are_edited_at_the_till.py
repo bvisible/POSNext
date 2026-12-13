@@ -81,13 +81,37 @@ class MenuEditCase(FrappeTestCase):
 			**more,
 		}
 
-	def save(self, menu=None, restaurant=None):
+	def save(self, menu=None, restaurant=None, card=None):
 		with as_role("client_admin"):
-			return till.save_menu(menu or self.menu(), restaurant=restaurant or self.restaurant)
+			return till.save_menu(menu or self.menu(), restaurant=restaurant or self.restaurant, card=card)
 
-	def read(self, restaurant=None):
+	def read(self, restaurant=None, card=None):
 		with as_role("client_admin"):
-			return till.get_menus_to_edit(restaurant=restaurant or self.restaurant)
+			return till.get_menus_to_edit(restaurant=restaurant or self.restaurant, card=card)
+
+	def a_card(self, restaurant=None, name="_Test ME Card"):
+		"""A card with a heading and a dish, of the restaurant (the one of the test unless named)."""
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Restaurant Card",
+					"restaurant": restaurant or self.restaurant,
+					"card_name": name,
+					"is_active": 1,
+					"items": [
+						{"item_type": "Category", "label": "Mains", "sort_order": 10},
+						{"item_type": "Item", "item": self.roast, "sort_order": 20},
+					],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def menu_rows_of(self, card):
+		return frappe.get_all(
+			"Restaurant Card Item", filters={"parent": card, "item_type": "Menu"}, pluck="menu"
+		)
 
 	def count(self):
 		return frappe.db.count("Restaurant Menu")
@@ -368,6 +392,75 @@ class TestSearchingADish(MenuEditCase):
 
 	def test_no_more_than_fifteen_answers(self):
 		self.assertLessEqual(len(self.find("_Test ME")), menu_edit.FOUND_AT_MOST)
+
+
+class TestPuttingAMenuOnACard(MenuEditCase):
+	"""A menu reaches the till only by a "Menu" row of a card: a menu made at the till is put on the card being edited."""
+
+	def test_a_menu_is_put_on_the_card_it_is_saved_for(self):
+		card = self.a_card()
+		answer = self.save(self.menu(on_card=1), card=card)
+		self.assertEqual(self.menu_rows_of(card), [NEW_MENU])
+		self.assertTrue(answer["menu"]["on_card"])
+
+	def test_a_menu_is_put_nowhere_unless_asked(self):
+		card = self.a_card()
+		answer = self.save(self.menu(on_card=0), card=card)
+		self.assertEqual(self.menu_rows_of(card), [])
+		self.assertFalse(answer["menu"]["on_card"])
+		# Ticked but no card named: nothing to put it on
+		self.save(self.menu(menu_name=NEW_MENU + " B", on_card=1))
+		self.assertEqual(self.menu_rows_of(card), [])
+
+	def test_saving_again_does_not_put_it_there_twice(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+		self.save(self.menu(name=name, price=26, on_card=1), card=card)
+		self.assertEqual(self.menu_rows_of(card), [NEW_MENU])
+
+	def test_it_lands_under_a_heading_of_the_menus(self):
+		card = self.a_card()
+		self.save(self.menu(on_card=1), card=card)
+		labels = frappe.get_all(
+			"Restaurant Card Item",
+			filters={"parent": card},
+			fields=["item_type", "label", "menu"],
+			order_by="sort_order asc",
+		)
+		kinds = [row.item_type for row in labels]
+		self.assertIn("Menu", kinds)
+		self.assertEqual(kinds.count("Category"), 2)
+
+	def test_the_read_says_which_menus_the_card_holds(self):
+		card = self.a_card()
+		self.save(self.menu(on_card=1), card=card)
+		self.save(self.menu(menu_name=NEW_MENU + " B", on_card=0), card=card)
+		by_name = {menu["menu_name"]: menu for menu in self.read(card=card)["menus"]}
+		self.assertTrue(by_name[NEW_MENU]["on_card"])
+		self.assertFalse(by_name[NEW_MENU + " B"]["on_card"])
+		# Without a card named, the menus say nothing of it
+		self.assertNotIn("on_card", self.read()["menus"][0])
+
+	def test_a_card_of_another_restaurant_is_refused_and_nothing_is_written(self):
+		other = self.a_restaurant("_Test ME Other Restaurant")
+		foreign = self.a_card(restaurant=other, name="_Test ME Foreign Card")
+		with self.assertRaises(frappe.PermissionError):
+			self.save(self.menu(on_card=1), card=foreign)
+		self.assertFalse(frappe.db.exists("Restaurant Menu", NEW_MENU))
+		self.assertEqual(self.menu_rows_of(foreign), [])
+
+	def test_a_card_that_does_not_exist_is_refused(self):
+		with self.assertRaises(frappe.PermissionError):
+			self.save(self.menu(on_card=1), card="_Test ME No Such Card")
+		self.assertFalse(frappe.db.exists("Restaurant Menu", NEW_MENU))
+		with self.assertRaises(frappe.PermissionError):
+			self.read(card="_Test ME No Such Card")
+
+	def test_a_cashier_may_neither_save_nor_place(self):
+		card = self.a_card()
+		with as_role("cashier"), self.assertRaises(frappe.PermissionError):
+			till.save_menu(self.menu(on_card=1), restaurant=self.restaurant, card=card)
+		self.assertEqual(self.menu_rows_of(card), [])
 
 
 class TestComposingByTalkingKeepsTheDays(MenuEditCase):

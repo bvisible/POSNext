@@ -57,8 +57,9 @@ const OFF_MENU = {
 };
 
 let wrapper;
-async function open() {
+async function open(props = {}) {
 	wrapper = mount(MenuEditorDialog, {
+		props,
 		global: { mocks: { __: globalThis.__ } },
 		attachTo: document.body,
 	});
@@ -190,6 +191,63 @@ describe("the menus window", () => {
 
 		await field("menu-name").setValue("Menu du chef");
 		expect(wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")).toBeDefined();
+	});
+
+	it("shows no box for a card when no card is being edited", async () => {
+		await open();
+		expect(wrapper.find('[data-test="menu-on-card"]').exists()).toBe(false);
+		expect(calls[0].params.card).toBeUndefined();
+	});
+
+	it("says which menus the card being edited holds: the ones it holds are ticked and shut", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
+			menus: [
+				{ ...WEEK_MENU, on_card: true },
+				{ ...OFF_MENU, on_card: false },
+			],
+			today: 3,
+		};
+		await open({ card: "Carte du soir" });
+
+		expect(calls[0].params.card).toBe("Carte du soir");
+		expect(field("menu-on-card").element.checked).toBe(true);
+		expect(field("menu-on-card").attributes("disabled")).toBeDefined();
+
+		await wrapper.findAll('[data-test="menu-chip"]')[1].trigger("click");
+		expect(field("menu-on-card").element.checked).toBe(false);
+		expect(field("menu-on-card").attributes("disabled")).toBeUndefined();
+	});
+
+	it("puts a new menu on the card being edited unless it is unticked, without that being a change", async () => {
+		await open({ card: "Carte du soir" });
+		await field("menu-new").trigger("click");
+
+		expect(field("menu-on-card").element.checked).toBe(true);
+		expect(
+			wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")
+		).toBeUndefined();
+
+		await field("menu-on-card").setValue(false);
+		expect(wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")).toBeDefined();
+	});
+
+	it("sends the card and the tick when a menu is put on the card", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
+			menus: [
+				{ ...WEEK_MENU, on_card: true },
+				{ ...OFF_MENU, on_card: false },
+			],
+			today: 3,
+		};
+		await open({ card: "Carte du soir" });
+		await wrapper.findAll('[data-test="menu-chip"]')[1].trigger("click");
+		await field("menu-on-card").setValue(true);
+		await field("menu-save").trigger("click");
+		await flushPromises();
+
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params;
+		expect(sent.card).toBe("Carte du soir");
+		expect(sent.menu.on_card).toBe(1);
 	});
 
 	it("tells the cashier when the server refuses the menu", async () => {

@@ -353,7 +353,11 @@
 	</Transition>
 
 	<!-- //// Neoffice — the menus of the restaurant, edited at the till (product owner, 13.12.2026) -->
-	<MenuEditorDialog v-if="showMenuEditor" @close="showMenuEditor = false" />
+	<MenuEditorDialog
+		v-if="showMenuEditor"
+		:card="selectedCard || ''"
+		@close="showMenuEditor = false"
+	/>
 
 	<!-- Menu Designer Dialog -->
 	<MenuDesignerDialog

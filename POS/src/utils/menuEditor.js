@@ -15,6 +15,8 @@ export function draftOf(menu) {
 		is_active: menu ? !!menu.is_active : false,
 		available_from: menu?.available_from || "",
 		available_to: menu?.available_to || "",
+		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
+		on_card: !!menu?.on_card,
 		courses: (menu?.courses || []).map((course) => ({
 			course_name: course.course_name,
 			items: course.items.map((dish) => ({
@@ -36,6 +38,7 @@ export function payloadOf(draft) {
 		is_active: draft.is_active ? 1 : 0,
 		available_from: draft.available_from || null,
 		available_to: draft.available_to || null,
+		on_card: draft.on_card ? 1 : 0,
 		courses: draft.courses.map((course) => ({
 			course_name: course.course_name.trim(),
 			items: course.items.map((dish) => ({ item: dish.item, days: normalDays(dish.days) })),
@@ -115,6 +118,9 @@ export function problemOf(draft) {
 }
 
 /** Whether the draft differs from the menu as it was read (or from nothing, for a new menu). */
-export function isChanged(draft, saved) {
-	return JSON.stringify(payloadOf(draft)) !== JSON.stringify(payloadOf(draftOf(saved)));
+export function isChanged(draft, saved, onCardByDefault = false) {
+	const base = draftOf(saved);
+	// A menu not written yet starts on the card being edited, so that is not a change
+	if (!saved) base.on_card = onCardByDefault;
+	return JSON.stringify(payloadOf(draft)) !== JSON.stringify(payloadOf(base));
 }

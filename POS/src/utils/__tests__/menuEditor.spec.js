@@ -105,6 +105,21 @@ describe("a draft menu", () => {
 		expect(isChanged(draft, MENU)).toBe(true);
 	});
 
+	it("carries the card tick: read from the menu, sent as 1 or 0", () => {
+		expect(draftOf({ ...MENU, on_card: true }).on_card).toBe(true);
+		expect(draftOf(MENU).on_card).toBe(false);
+		expect(payloadOf(draftOf({ ...MENU, on_card: true })).on_card).toBe(1);
+		expect(payloadOf(draftOf(MENU)).on_card).toBe(0);
+	});
+
+	it("does not count the tick of a new menu on the card being edited as a change, but unticking it", () => {
+		const draft = draftOf(null);
+		draft.on_card = true;
+		expect(isChanged(draft, null, true)).toBe(false);
+		draft.on_card = false;
+		expect(isChanged(draft, null, true)).toBe(true);
+	});
+
 	it("is changed as soon as a new menu is given a name", () => {
 		const draft = draftOf(null);
 		expect(isChanged(draft, null)).toBe(false);

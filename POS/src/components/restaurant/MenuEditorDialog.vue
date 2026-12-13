@@ -204,6 +204,25 @@
 					<p class="m-0 mt-1 text-[13px] leading-snug text-[#524B41]">
 						{{ __("Leave the dates empty: the menu has no limit.") }}
 					</p>
+					<!-- //// Neoffice — a menu reaches the till only by a row of a card: the card being edited holds it, or does not -->
+					<label
+						v-if="card"
+						class="mt-3 flex items-center gap-2 text-[15px] font-medium text-[#141414]"
+						:title="
+							onCardAlready
+								? __('To take a menu off the card, remove its row in the card.')
+								: ''
+						"
+					>
+						<input
+							v-model="draft.on_card"
+							data-test="menu-on-card"
+							type="checkbox"
+							class="h-5 w-5"
+							:disabled="onCardAlready"
+						/>
+						{{ __("On the card {0}", [card]) }}
+					</label>
 
 					<h3 class="m-0 mt-5 text-[16px] font-bold text-[#141414]">
 						{{ __("Courses and dishes") }}
@@ -427,6 +446,8 @@ import {
 	toggleDay,
 } from "@/utils/menuEditor";
 
+// The card being edited: a new menu is put on it, and each menu says whether it is already there
+const props = defineProps({ card: { type: String, default: "" } });
 const emit = defineEmits(["close", "saved"]);
 const restaurantStore = useRestaurantStore();
 const { showSuccess, showError } = useToast();
@@ -441,7 +462,8 @@ const draft = ref(draftOf(null));
 const saved = ref(null);
 const isNew = computed(() => !draft.value.name);
 
-const changed = computed(() => isChanged(draft.value, saved.value));
+const changed = computed(() => isChanged(draft.value, saved.value, !!props.card));
+const onCardAlready = computed(() => !!saved.value?.on_card);
 const problem = computed(() => problemOf(draft.value));
 const PROBLEMS = {
 	name: () => __("Name the menu."),
@@ -479,6 +501,8 @@ function select(menu) {
 function startNew() {
 	saved.value = null;
 	draft.value = draftOf(null);
+	// A menu made here is meant to be sold: it goes on the card being edited unless the manager says otherwise
+	draft.value.on_card = !!props.card;
 	finder.course = -1;
 }
 
@@ -492,10 +516,10 @@ async function load() {
 	loading.value = true;
 	loadFailed.value = false;
 	try {
-		const answer = await call(
-			"pos_next.api.restaurant.get_menus_to_edit",
-			restaurantStore.ofTheRestaurant()
-		);
+		const answer = await call("pos_next.api.restaurant.get_menus_to_edit", {
+			...restaurantStore.ofTheRestaurant(),
+			card: props.card || undefined,
+		});
 		menus.value = answer.menus || [];
 		today.value = answer.today || 1;
 		if (menus.value.length) select(menus.value[0]);
@@ -513,6 +537,7 @@ async function save() {
 	try {
 		const answer = await call("pos_next.api.restaurant.save_menu", {
 			menu: payloadOf(draft.value),
+			card: props.card || undefined,
 			...restaurantStore.ofTheRestaurant(),
 		});
 		const index = menus.value.findIndex((menu) => menu.name === answer.menu.name);

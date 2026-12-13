@@ -27516,3 +27516,11 @@ msgstr "Mer"
 #: POS/src/components/restaurant/MenuEditorDialog.vue
 msgid "A menu keeps its name: create another menu to use another name."
 msgstr "Un menu conserve son nom : pour utiliser un autre nom, créer un autre menu."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "On the card {0}"
+msgstr "Sur la carte {0}"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "To take a menu off the card, remove its row in the card."
+msgstr "Pour retirer un menu de la carte, supprimer sa ligne."

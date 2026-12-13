@@ -19,10 +19,12 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
-from pos_next.restaurant import permissions, scope
+from pos_next.restaurant import menu_plan, permissions, scope
 
 DOCTYPE = "Restaurant Menu"
 COURSE_DOCTYPE = "Restaurant Menu Course"
+CARD = "Restaurant Card"
+CARD_ROW = "Restaurant Card Item"
 MOST_COURSES = 8
 MOST_DISHES_IN_A_COURSE = 30
 NAME_LENGTH = 140
@@ -107,10 +109,27 @@ def _shape(menu, rows) -> dict:
 	}
 
 
-def read_for_edit(restaurant: str | None) -> dict:
-	"""Every menu of the restaurant, on or off, with its courses and the days of each dish; and the weekday of today."""
+def _card_of_the_restaurant(card: str | None, restaurant: str | None) -> str | None:
+	"""The card a menu is put on, or None when none is named; a card of another restaurant, or one that does not exist, is refused."""
+	if not card:
+		return None
+	if not frappe.db.exists(CARD, card) or scope.restaurant_of_record(CARD, card) != restaurant:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return card
+
+
+def _is_on_card(menu_name: str, card: str) -> bool:
+	return bool(frappe.db.exists(CARD_ROW, {"parent": card, "item_type": "Menu", "menu": menu_name}))
+
+
+def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
+	"""Every menu of the restaurant, on or off, with its courses and the days of each dish; and the weekday of today.
+
+	With the card being edited, each menu also says whether that card holds it (`on_card`): a menu reaches the till only by a
+	"Menu" row of a card."""
 	permissions.require(DOCTYPE, "write")
 	permissions.require_not_kept_out(restaurant)
+	card = _card_of_the_restaurant(card, restaurant)
 	menus = frappe.get_all(
 		DOCTYPE,
 		or_filters=scope.restaurant_or_filters(restaurant),
@@ -119,11 +138,11 @@ def read_for_edit(restaurant: str | None) -> dict:
 		limit_page_length=0,
 	)
 	rows = _course_rows([menu["name"] for menu in menus])
-	return {
-		"menus": [_shape(menu, rows.get(menu["name"], [])) for menu in menus],
-		"today": weekday(),
-		"most_courses": MOST_COURSES,
-	}
+	shaped = [_shape(menu, rows.get(menu["name"], [])) for menu in menus]
+	if card:
+		for menu in shaped:
+			menu["on_card"] = _is_on_card(menu["name"], card)
+	return {"menus": shaped, "card": card, "today": weekday(), "most_courses": MOST_COURSES}
 
 
 def _name(value) -> str:
@@ -220,13 +239,20 @@ def _rows(courses: list[dict]) -> list[dict]:
 	return rows
 
 
-def save(menu: dict, restaurant: str | None) -> dict:
-	"""Write a menu: a new one (no `name`) or the one named, of this restaurant. All of its courses are as sent."""
+def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
+	"""Write a menu: a new one (no `name`) or the one named, of this restaurant. All of its courses are as sent.
+
+	With a card named and `on_card` set, the menu is also put on that card (a "Menu" row, the only way a menu reaches the till),
+	by whoever may write the card; both are written or neither."""
 	if not isinstance(menu, dict):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	name = menu.get("name")
 	permissions.require(DOCTYPE, "write" if name else "create", name if name else None)
 	permissions.require_not_kept_out(restaurant)
+	card = _card_of_the_restaurant(card, restaurant)
+	place = bool(card and cint(menu.get("on_card")))
+	if place:
+		permissions.require(CARD, "write", card)
 	checked = _checked(menu, restaurant)
 	if name:
 		if not frappe.db.exists(DOCTYPE, name):
@@ -247,12 +273,14 @@ def save(menu: dict, restaurant: str | None) -> dict:
 		doc.set(field, checked[field])
 	doc.set("courses", _rows(checked["courses"]))
 	doc.insert() if doc.is_new() else doc.save()
+	if place:
+		# The same placing as the menus Nora composes: under the heading of the menus, made when there is none
+		menu_plan._place_on_card(doc.name, card)
 	rows = _course_rows([doc.name])
-	return {
-		"name": doc.name,
-		"created": not name,
-		"menu": _shape(doc.as_dict(), rows.get(doc.name, [])),
-	}
+	shaped = _shape(doc.as_dict(), rows.get(doc.name, []))
+	if card:
+		shaped["on_card"] = _is_on_card(doc.name, card)
+	return {"name": doc.name, "created": not name, "menu": shaped}
 
 
 def find_dishes(text: str, restaurant: str | None) -> list[dict]:
