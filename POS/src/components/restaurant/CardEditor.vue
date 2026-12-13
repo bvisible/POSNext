@@ -357,6 +357,7 @@
 		v-if="showMenuEditor"
 		:card="selectedCard || ''"
 		@close="showMenuEditor = false"
+		@saved="menuSaved"
 	/>
 
 	<!-- Menu Designer Dialog -->
@@ -551,6 +552,12 @@ const cardSlots = computed(() => {
 				`${slot.day_of_week} ${fmtTime(slot.from_time)}-${fmtTime(slot.to_time)}${slot.label ? " (" + slot.label + ")" : ""}`,
 		)
 })
+
+//// Neoffice — a menu saved from the menu editor may have been put on the card on screen: read the card again, and tell the till
+function menuSaved() {
+	if (selectedCard.value) loadCardDetail(selectedCard.value)
+	emit("cards-updated")
+}
 
 function selectCard(name) {
 	selectedCard.value = name

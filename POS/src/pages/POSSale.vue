@@ -1445,6 +1445,7 @@
 				ref="menuSelectionRef"
 				:left-of="(code) => portionsStore.leftOf(code, cartQuantityOf(code))"
 				:grey-out="greyOutSoldOut"
+				:format-price="formatCurrency"
 				@menu-confirmed="handleMenuConfirmed"
 			/>
 

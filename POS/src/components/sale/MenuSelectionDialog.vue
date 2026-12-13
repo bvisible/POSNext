@@ -18,7 +18,7 @@
 						<h3 class="text-lg font-bold text-gray-900">{{ menu.menu_name }}</h3>
 						<p v-if="menu.description" class="text-sm text-gray-500 mt-0.5">{{ menu.description }}</p>
 					</div>
-					<div class="text-xl font-bold text-blue-600">{{ formatPrice(menu.price) }}</div>
+					<div class="text-xl font-bold text-blue-600">{{ shownPrice(menu.price) }}</div>
 				</div>
 
 				<!-- Course steps -->
@@ -86,6 +86,8 @@ const props = defineProps({
 	//// Neoffice — the portions left of a dish (null: nothing limits it) and whether a sold-out dish is refused (NeoResto lot 1, Daniel, 02.11.2026)
 	leftOf: { type: Function, default: () => null },
 	greyOut: { type: Boolean, default: true },
+	//// Neoffice — the till's own way of writing a price (its currency): the dialog wrote « $ 24.50 » on a till in francs (13.12.2026)
+	formatPrice: { type: Function, default: null },
 })
 const emit = defineEmits(["menu-confirmed"])
 
@@ -117,7 +119,8 @@ function selectCourseItem(courseName, item) {
 	selectedItems.value = { ...selectedItems.value, [courseName]: item }
 }
 
-function formatPrice(amount) {
+function shownPrice(amount) {
+	if (props.formatPrice) return props.formatPrice(amount)
 	return formatCurrencyUtil(amount, DEFAULT_CURRENCY)
 }
 
