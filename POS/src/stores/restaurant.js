@@ -37,6 +37,8 @@ export const RESTAURANT_RIGHTS = [
 	// The service's: a cashier sets the status of a table (frees the tables being cleaned) without laying out the floor
 	"set_table_status",
 	"manage_cards",
+	//// Neoffice — the menus (formulas) are edited from the card editor by whoever may write them (13.12.2026)
+	"manage_menus",
 	"manage_options",
 	"manage_workflows",
 	"manage_settings",

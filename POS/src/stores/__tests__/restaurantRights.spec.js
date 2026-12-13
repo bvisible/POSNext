@@ -41,6 +41,7 @@ describe("the restaurant store knows what the user may manage", () => {
 			"manage_floor",
 			"set_table_status",
 			"manage_cards",
+			"manage_menus",
 			"manage_options",
 			"manage_workflows",
 			"manage_settings",
