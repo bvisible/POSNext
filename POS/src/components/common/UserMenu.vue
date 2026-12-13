@@ -37,7 +37,7 @@
 		</button>
 
 		<!-- Dropdown Menu -->
-		<!-- //// Neoffice — the menu is capped to the height of the screen and laid out as three bands: the user on top, the entries in the middle (they scroll), "Logout" at the foot. Upstream let the menu grow past the bottom of a short tablet screen, and "Logout", the last entry, was then out of reach. The foot band never scrolls, so the way out is always on screen. -->
+		<!-- //// Neoffice — the menu is capped to the height of the screen and laid out as three bands: the user, then the two ways out ("Close shift", "Logout"), then the entries (they scroll). Upstream let the menu grow past the bottom of a short tablet screen, and "Logout", the last entry, was then out of reach. The two top bands never scroll, so the way out is always on screen, and at the top. -->
 		<div
 			v-if="isOpen"
 			@click="handleMenuItemClick"
@@ -60,7 +60,30 @@
 				</div>
 			</div>
 
-			<!-- //// Neoffice — the scrolling band (see the dropdown above): every entry between the header and "Logout". -->
+			<!-- //// Neoffice — the two ways out sit at the very top, right under the user: closing the shift (the till page's `additional-actions`, "Clôturer la session") and "Logout". They were the last entries of a long menu, out of reach on a short screen; the scrolling band below holds everything else. -->
+			<div
+				v-if="showLogout || $slots['additional-actions']"
+				class="flex-none border-b border-gray-100 py-1"
+			>
+				<slot name="additional-actions"></slot>
+				<button
+					v-if="showLogout"
+					@click="handleLogout"
+					class="w-full text-start px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
+				>
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+						/>
+					</svg>
+					<span class="mx-4">{{ __("Logout") }}</span>
+				</button>
+			</div>
+
+			<!-- //// Neoffice — the scrolling band (see the dropdown above): every entry under the two ways out at the top. -->
 			<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
 				<!-- Menu Items -->
 				<div class="py-1">
@@ -69,9 +92,6 @@
 
 				<!-- Divider -->
 				<hr v-if="showDivider" class="my-2 border-gray-100" />
-
-				<!-- Additional Actions -->
-				<slot name="additional-actions"></slot>
 
 				<!-- //// Neoffice — the appearance switch below has no upstream equivalent. The POS runs -->
 				<!-- //// without the NeoCockpit chrome, so it never receives the shared data-theme attribute -->
@@ -207,24 +227,6 @@
 						</button>
 					</div>
 				</div>
-			</div>
-
-			<!-- Logout: the foot band, outside the scrolling one -->
-			<div v-if="showLogout" class="flex-none border-t border-gray-100 py-1">
-				<button
-					@click="handleLogout"
-					class="w-full text-start px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
-				>
-					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-						/>
-					</svg>
-					<span class="mx-4">{{ __("Logout") }}</span>
-				</button>
 			</div>
 		</div>
 	</div>
