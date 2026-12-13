@@ -11,39 +11,49 @@
 		v-bind="level === 'sub' ? { 'data-card-subchips': '' } : {}"
 	>
 		<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-		<div v-if="chips.length > 0" class="flex min-w-0 flex-[1_1_320px] items-center gap-1 sm:gap-2 overflow-x-auto py-1 -my-1 scrollbar-hide [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-			<button
-				type="button"
-				data-chip="all"
-				:aria-pressed="!selected"
-				class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm px-2 py-1.5 text-[10px] font-medium transition-[background-color,border-color] duration-75 touch-manipulation sm:px-3 sm:py-2 sm:text-xs"
-				:class="!selected ? ON : OFF"
-				@click="emit('select', null)"
+			<div
+				v-if="chips.length > 0"
+				class="flex min-w-0 flex-[1_1_320px] items-center gap-1 sm:gap-2 overflow-x-auto py-1 -my-1 scrollbar-hide [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			>
-				{{ __("All") }}
-			</button>
-			<button
-				v-for="chip in chips"
-				:key="chip.label"
-				type="button"
-				data-chip="family"
-				:aria-pressed="selected === chip.label"
-				class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm px-2 py-1.5 text-[10px] font-medium transition-[background-color,border-color] duration-75 touch-manipulation sm:px-3 sm:py-2 sm:text-xs"
-				:class="selected === chip.label ? ON : OFF"
-				:style="chip.color && selected === chip.label ? { borderColor: chip.color } : null"
-				@click="emit('select', chip.label)"
+				<button
+					type="button"
+					data-chip="all"
+					:aria-pressed="!selected"
+					class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm px-2 py-1.5 text-[10px] font-medium transition-[background-color,border-color] duration-75 touch-manipulation sm:px-3 sm:py-2 sm:text-xs"
+					:class="!selected ? ON : OFF"
+					@click="emit('select', null)"
+				>
+					{{ __("All") }}
+				</button>
+				<button
+					v-for="chip in chips"
+					:key="chip.label"
+					type="button"
+					data-chip="family"
+					:aria-pressed="selected === chip.label"
+					class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm px-2 py-1.5 text-[10px] font-medium transition-[background-color,border-color] duration-75 touch-manipulation sm:px-3 sm:py-2 sm:text-xs"
+					:class="selected === chip.label ? ON : OFF"
+					:style="
+						chip.color && selected === chip.label ? { borderColor: chip.color } : null
+					"
+					@click="emit('select', chip.label)"
+				>
+					<span
+						v-if="chip.color"
+						class="h-2.5 w-2.5 flex-shrink-0 rounded-full"
+						:style="{ backgroundColor: chip.color }"
+					/>
+					{{ chip.label }}
+				</button>
+			</div>
+			<!-- //// Neoffice — the end of the row is as wide as what it holds (the search is a magnifier now) and stands at the right, wrapped or not: the families keep the room (13.12.2026) -->
+			<div
+				v-if="$slots.aside"
+				data-test="card-chips-aside"
+				class="ms-auto flex flex-none items-center"
 			>
-				<span
-					v-if="chip.color"
-					class="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-					:style="{ backgroundColor: chip.color }"
-				/>
-				{{ chip.label }}
-			</button>
-		</div>
-		<div v-if="$slots.aside" data-test="card-chips-aside" class="flex min-w-0 max-w-[380px] flex-[1_1_300px] items-center">
-			<slot name="aside" />
-		</div>
+				<slot name="aside" />
+			</div>
 		</div>
 	</div>
 </template>
