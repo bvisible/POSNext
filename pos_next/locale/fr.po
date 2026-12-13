@@ -27749,3 +27749,64 @@ msgstr "Le nombre de plats à choisir dans {0} doit être un nombre entier, éga
 #, python-brace-format
 msgid "{0} seated at the table"
 msgstr "{0} à table"
+
+#: pos_next/api/open_shifts.py
+msgid "Only a till manager may see and close all the sessions of a till."
+msgstr "Seul un responsable de caisse peut voir et clôturer toutes les sessions d'une caisse."
+
+#: pos_next/api/open_shifts.py
+#, python-brace-format
+msgid "Count every payment mode of every session before closing: {0}"
+msgstr "Comptez chaque mode de paiement de chaque session avant de clôturer : {0}"
+
+#: pos_next/api/open_shifts.py
+msgid "Amounts missing"
+msgstr "Montants manquants"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Close all sessions"
+msgstr "Clôturer toutes les sessions"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Each session is closed under its own cashier's name."
+msgstr "Chaque session est clôturée au nom de son caissier."
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Every session open on this till, person by person. Count each person's drawer: nothing is closed until everyone is counted."
+msgstr "Toutes les sessions ouvertes sur cette caisse, personne par personne. Comptez le tiroir de chacun : rien n'est clôturé tant que tout le monde n'a pas été compté."
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "{0}: session not closed"
+msgstr "{0} : session non clôturée"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "this device"
+msgstr "cet appareil"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "{0} printed bills not paid yet: the closing submits them"
+msgstr "{0} additions imprimées pas encore payées : la clôture les valide"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "{0} unfinished orders stay open"
+msgstr "{0} commandes non terminées restent ouvertes"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "No session is open on this till."
+msgstr "Aucune session n'est ouverte sur cette caisse."
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+#, python-brace-format
+msgid "Close {0} sessions"
+msgstr "Clôturer {0} sessions"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "All sessions"
+msgstr "Toutes les sessions"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Count and close every session open on this till"
+msgstr "Compte et clôture chaque session ouverte sur cette caisse"

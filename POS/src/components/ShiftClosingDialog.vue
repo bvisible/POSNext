@@ -1648,6 +1648,16 @@
 					>
 						{{ __("X ticket") }}
 					</Button>
+					<!-- //// Neoffice — the main till (14.12.2026): a till manager counts and closes every session open on this till. -->
+					<Button
+						v-if="canCloseAll"
+						variant="subtle"
+						:title="__('Count and close every session open on this till')"
+						:disabled="submitResource.loading || isClosing"
+						@click="showAllShifts = true"
+					>
+						{{ __("All sessions") }}
+					</Button>
 				</div>
 
 				<div
@@ -1729,6 +1739,13 @@
 		:opening-shift="openingShift"
 		@done="showSuccess(__('X ticket printed'))"
 	/>
+	<!-- //// Neoffice — the main till (14.12.2026): every session open on this till, counted and closed in one go. -->
+	<AllShiftsClosingDialog
+		v-model="showAllShifts"
+		:pos-profile="closingData?.pos_profile || ''"
+		:own-shift="openingShift"
+		@done="onAllShiftsClosed"
+	/>
 </template>
 
 <script setup>
@@ -1750,6 +1767,8 @@ import { useRestaurantStore } from "../stores/restaurant";
 import { usePOSShiftStore } from "../stores/posShift";
 //// Neoffice — the end-of-day report is printed through EodPrintDialog (printer choice, or later).
 import EodPrintDialog from "./EodPrintDialog.vue";
+//// Neoffice — the main till: a till manager closes every session open on the till (14.12.2026).
+import AllShiftsClosingDialog from "./AllShiftsClosingDialog.vue";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
 import { closingFiguresLines } from "@/utils/closingFigures";
@@ -1817,6 +1836,29 @@ const canAskForX = computed(
 		Boolean(closingData.value) &&
 		(!hideExpectedAmount.value || Boolean(restaurantStore.can?.manage_till_settings)),
 );
+//// Neoffice — the main till (14.12.2026): a till manager counts and closes every session open on this till, this one included.
+//// When this device's own session was among them, the till leaves it as it does after its own closing.
+const showAllShifts = ref(false);
+const canCloseAll = computed(
+	() =>
+		!showSuccessReport.value &&
+		Boolean(closingData.value?.pos_profile) &&
+		Boolean(restaurantStore.can?.manage_till_settings),
+);
+function onAllShiftsClosed(outcome) {
+	if (!outcome?.closed?.some((row) => row.opening_shift === props.openingShift)) return;
+	shiftState.value = {
+		pos_opening_shift: null,
+		pos_profile: null,
+		company: null,
+		isOpen: false,
+		_initialElapsedMs: 0,
+		_receivedAt: 0,
+	};
+	localStorage.removeItem("pos_shift_data");
+	showSuccessReport.value = true;
+	closeDialog();
+}
 const showIdleWarning = ref(false);
 //// Neoffice — how much cash the cashier takes out of the drawer at closing. Upstream has no
 //// withdrawal at all: the count is the count. Ours books a Journal Entry from the template

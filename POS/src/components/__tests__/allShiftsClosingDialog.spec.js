@@ -1,0 +1,219 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The main till (14.12.2026): a till manager sees every session open on the till,
+ * //// person by person, counts each person's drawer and closes them all in one go. Nothing is sent until every person who holds money
+ * //// has been counted; each person's amounts go with their own session; what came back is shown person by person, and the till is told
+ * //// of what was closed however the dialog is left.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
+});
+
+const callMock = vi.hoisted(() => vi.fn());
+const showError = vi.hoisted(() => vi.fn());
+
+vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
+vi.mock("../../composables/useToast", () => ({ useToast: () => ({ showError }) }));
+vi.mock("../../composables/useFormatters", () => ({
+	useFormatters: () => ({ formatCurrency: (value) => `CHF ${Number(value).toFixed(2)}` }),
+}));
+vi.mock("frappe-ui", () => ({
+	Button: defineComponent({
+		props: ["disabled", "loading"],
+		emits: ["click"],
+		setup:
+			(props, { slots, emit }) =>
+			() =>
+				h(
+					"button",
+					{ disabled: props.disabled, onClick: () => emit("click") },
+					slots.default?.()
+				),
+	}),
+	Dialog: defineComponent({
+		props: ["modelValue", "options"],
+		setup:
+			(_, { slots }) =>
+			() =>
+				h("div", [slots["body-content"]?.(), slots.actions?.()]),
+	}),
+}));
+
+const { default: AllShiftsClosingDialog } = await import("../AllShiftsClosingDialog.vue");
+
+afterEach(() => vi.clearAllMocks());
+
+const shift = (name, user, overrides = {}) => ({
+	opening_shift: name,
+	user: `${user}@example.test`,
+	full_name: user,
+	started: "2026-12-13 18:00:00",
+	invoices: 3,
+	grand_total: 120,
+	net_total: 111,
+	tips_total: 10,
+	average_ticket: 36.67,
+	waiting_bills: 0,
+	open_drafts: 0,
+	payments: [
+		{ mode_of_payment: "Cash", opening_amount: 100, expected_amount: 160 },
+		{ mode_of_payment: "Card", opening_amount: 0, expected_amount: 60 },
+		{ mode_of_payment: "Twint", opening_amount: 0, expected_amount: 0 },
+	],
+	...overrides,
+});
+
+const recap = (...shifts) => ({
+	pos_profile: "Till",
+	shifts,
+	totals: {
+		sessions: shifts.length,
+		invoices: shifts.length * 3,
+		grand_total: shifts.length * 120,
+		tips_total: shifts.length * 10,
+		average_ticket: 36.67,
+		expected_by_mode: {},
+	},
+});
+
+async function open(data, props = {}) {
+	callMock.mockImplementation(async (method) => {
+		if (method === "pos_next.api.open_shifts.get_open_shifts_recap") return { message: data };
+		return { message: { closed: [], failed: [] } };
+	});
+	const wrapper = mount(AllShiftsClosingDialog, {
+		props: { modelValue: true, posProfile: "Till", ownShift: "OS-1", ...props },
+		global: { mocks: { __: globalThis.__ } },
+	});
+	await flushPromises();
+	return wrapper;
+}
+
+const inputs = (wrapper) => wrapper.findAll("input[type=number]");
+const button = (wrapper, text) => wrapper.findAll("button").find((b) => b.text().startsWith(text));
+
+async function typeAll(wrapper, values) {
+	const fields = inputs(wrapper);
+	for (const [index, value] of values.entries()) {
+		fields[index].element.value = value;
+		await fields[index].trigger("input");
+	}
+}
+
+describe("the main till's closing of every session", () => {
+	it("lists every open session person by person, and counts only the modes that hold money", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.open_shifts.get_open_shifts_recap", {
+			pos_profile: "Till",
+		});
+		const text = wrapper.text();
+		expect(text).toContain("Ana");
+		expect(text).toContain("Bob");
+		expect(text).toContain("(this device)");
+		// Cash and card for each person; Twint holds nothing and is not asked
+		expect(inputs(wrapper)).toHaveLength(4);
+		expect(text).not.toContain("Twint");
+	});
+
+	it("closes nothing until every person is counted", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		const close = () => button(wrapper, "Close 2 sessions");
+
+		expect(close().attributes("disabled")).toBeDefined();
+		expect(wrapper.text()).toContain("Please enter all closing amounts");
+
+		await typeAll(wrapper, ["160", "60", "160"]);
+		expect(close().attributes("disabled")).toBeDefined();
+
+		await typeAll(wrapper, ["160", "60", "160", "60"]);
+		expect(close().attributes("disabled")).toBeUndefined();
+	});
+
+	it("says the difference of each count as it is typed", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+
+		await typeAll(wrapper, ["165"]);
+
+		expect(wrapper.text()).toContain("CHF 5.00");
+	});
+
+	it("sends each person's amounts with their own session, then shows who was closed and who was not", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		await typeAll(wrapper, ["165", "60", "150", "55"]);
+		callMock.mockResolvedValue({
+			message: {
+				closed: [
+					{
+						opening_shift: "OS-1",
+						closing_shift: "CLO-1",
+						full_name: "Ana",
+						grand_total: 120,
+						difference: 5,
+					},
+				],
+				failed: [{ opening_shift: "OS-2", full_name: "Bob", error: "The drawer moved" }],
+			},
+		});
+
+		await button(wrapper, "Close 2 sessions").trigger("click");
+		await flushPromises();
+
+		const [method, params] = callMock.mock.calls.at(-1);
+		expect(method).toBe("pos_next.api.open_shifts.close_open_shifts");
+		expect(params.pos_profile).toBe("Till");
+		expect(JSON.parse(params.counted)).toEqual({
+			"OS-1": { Cash: 165, Card: 60 },
+			"OS-2": { Cash: 150, Card: 55 },
+		});
+		const text = wrapper.text();
+		expect(text).toContain("CLO-1");
+		expect(text).toContain("Bob: session not closed");
+		expect(text).toContain("The drawer moved");
+		expect(inputs(wrapper)).toHaveLength(0);
+	});
+
+	it("tells the till what was closed when the dialog is left", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		await typeAll(wrapper, ["160", "60"]);
+		const outcome = {
+			closed: [
+				{
+					opening_shift: "OS-1",
+					closing_shift: "CLO-1",
+					full_name: "Ana",
+					grand_total: 120,
+					difference: 0,
+				},
+			],
+			failed: [],
+		};
+		callMock.mockResolvedValue({ message: outcome });
+		await button(wrapper, "Close 1 sessions").trigger("click");
+		await flushPromises();
+
+		await wrapper.setProps({ modelValue: false });
+
+		expect(wrapper.emitted("done")).toEqual([[outcome]]);
+	});
+
+	it("says it when the sessions cannot be listed, and when none is open", async () => {
+		callMock.mockRejectedValue(
+			new Error("Only a till manager may see and close all the sessions of a till.")
+		);
+		const refused = mount(AllShiftsClosingDialog, {
+			props: { modelValue: true, posProfile: "Till" },
+			global: { mocks: { __: globalThis.__ } },
+		});
+		await flushPromises();
+		expect(refused.text()).toContain("Only a till manager");
+
+		const empty = await open(recap());
+		expect(empty.text()).toContain("No session is open on this till.");
+	});
+});
