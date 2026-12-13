@@ -90,7 +90,7 @@
 					/>
 				</div>
 				<!-- Quick actions -->
-				<div class="flex gap-1 mt-1.5">
+				<div class="flex flex-wrap gap-1 mt-1.5">
 					<button v-for="adj in priceAdjustments" :key="adj.label"
 						@click="applyPriceAdjustment(adj.factor)"
 						class="px-1.5 py-0.5 text-[9px] font-medium rounded border border-gray-200 hover:bg-gray-50 text-gray-600 transition-colors"
@@ -100,7 +100,7 @@
 					</button>
 					<button
 						@click="editData.cardPrice = editData.globalPrice"
-						class="px-1.5 py-0.5 text-[9px] font-medium rounded border border-blue-200 hover:bg-blue-50 text-blue-600 transition-colors ml-auto"
+						class="px-1.5 py-0.5 text-[9px] font-medium rounded border border-blue-200 hover:bg-blue-50 text-blue-600 transition-colors ml-auto whitespace-nowrap"
 						type="button"
 					>
 						{{ __("= Item price") }}
