@@ -2,12 +2,14 @@
 	<!-- //// Neoffice — added file (no upstream equivalent). The menus of the open card as buttons at the left of its families (product owner, 13.12.2026: « ça prend une ligne pour 1 article, -->
 	<!-- //// peut-être le bouton pour choisir le menu, tout à gauche, qui disparaît s'il n'y a pas de menu actif »). A menu is a formula at a fixed price, not a family of dishes: one button, -->
 	<!-- //// the fork and knife of its tile, its name and its price; a click asks the customer's choices (`pick`). No menu to sell now, no button, and no separator. -->
+	<!-- //// Alone it is written « Menu » (product owner, same day: « écris "Menu", on gagne de la place »); with several, each keeps its own name, since « Menu » would not tell them apart. -->
 	<template v-if="menus.length > 0">
 		<button
 			v-for="row in menus"
 			:key="row.menu"
 			type="button"
 			data-test="card-menu-button"
+			:title="menuName(row)"
 			class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm border border-amber-500 bg-white px-2 py-1.5 text-[10px] font-medium text-gray-900 transition-[background-color,border-color] duration-75 touch-manipulation hover:bg-amber-50 active:bg-amber-100 sm:px-3 sm:py-2 sm:text-xs"
 			@click="emit('pick', row)"
 		>
@@ -22,7 +24,7 @@
 				/>
 			</svg>
 			<span data-test="card-menu-name">{{
-				row.menu_name || row.item_name || row.label
+				menus.length === 1 ? __("Menu") : menuName(row)
 			}}</span>
 			<span class="font-semibold text-amber-600" data-test="card-menu-price">{{
 				formatPrice(row.price || row.default_price || 0)
@@ -39,11 +41,14 @@
 <script setup>
 /**
  * The menu rows of the card to sell now (`liftMenus` of utils/cardGroups.js says which) and the till's way of writing a price.
- * It says which menu was picked (`pick`, with its row).
+ * It says which menu was picked (`pick`, with its row). A single menu is written « Menu »; several, each by its name.
  */
 defineProps({
 	menus: { type: Array, default: () => [] },
 	formatPrice: { type: Function, default: (value) => String(value) },
 });
 const emit = defineEmits(["pick"]);
+
+// The menu's own name: what the button says when several stand together, and its tooltip when it says « Menu »
+const menuName = (row) => row.menu_name || row.item_name || row.label;
 </script>

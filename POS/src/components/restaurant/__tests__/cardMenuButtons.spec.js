@@ -28,7 +28,7 @@ let wrapper;
 afterEach(() => wrapper?.unmount());
 
 describe("the menu buttons", () => {
-	it("say the name and the price of each menu, the card's own price first", () => {
+	it("say the name and the price of each menu when there are several, the card's own price first", () => {
 		wrapper = mount(CardMenuButtons, { props: { menus: [LUNCH, KIDS], formatPrice: money } });
 
 		const buttons = wrapper.findAll('[data-test="card-menu-button"]');
@@ -40,6 +40,18 @@ describe("the menu buttons", () => {
 			"CHF 36.00",
 			"CHF 12.50",
 		]);
+	});
+
+	it("write « Menu » alone when there is a single menu, and keep its name as the tooltip", () => {
+		wrapper = mount(CardMenuButtons, {
+			props: { menus: [LUNCH], formatPrice: money },
+			global: { mocks: { __: globalThis.__ } },
+		});
+
+		const button = wrapper.get('[data-test="card-menu-button"]');
+		expect(button.get('[data-test="card-menu-name"]').text()).toBe("Menu");
+		expect(button.attributes("title")).toBe("Menu du Jour");
+		expect(button.get('[data-test="card-menu-price"]').text()).toBe("CHF 36.00");
 	});
 
 	it("say which menu was picked", async () => {
