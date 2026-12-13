@@ -47,3 +47,81 @@ class TestPOSOpeningShift(FrappeTestCase):
 		self.assertEqual(admin[0].get("delete"), 1)
 		# The right to delete comes with the right to cancel: an Admin deletes what it has cancelled, never more.
 		self.assertEqual(admin[0].get("cancel"), 1)
+
+
+class TestTheAdminMayDeleteAnOpeningShift(FrappeTestCase):
+	"""The patch carries the right to delete to the sites whose Custom DocPerm rows replace the doctype's JSON."""
+
+	DOCTYPE = "POS Opening Shift"
+
+	def _patch(self):
+		from pos_next.patches import the_admin_may_delete_an_opening_shift
+
+		return the_admin_may_delete_an_opening_shift
+
+	def _customised_without_an_admin_rule(self):
+		from frappe.permissions import setup_custom_perms
+
+		if not frappe.db.exists("Custom DocPerm", {"parent": self.DOCTYPE}):
+			setup_custom_perms(self.DOCTYPE)
+		frappe.db.delete("Custom DocPerm", {"parent": self.DOCTYPE, "role": "Admin"})
+
+	def _admin_rule(self):
+		return frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": self.DOCTYPE, "role": "Admin", "permlevel": 0},
+			["read", "write", "create", "submit", "cancel", "delete"],
+			as_dict=True,
+		)
+
+	def test_a_read_only_rule_gains_the_right_to_delete_and_nothing_else(self):
+		self._customised_without_an_admin_rule()
+		frappe.get_doc(
+			{
+				"doctype": "Custom DocPerm",
+				"parent": self.DOCTYPE,
+				"parenttype": "DocType",
+				"parentfield": "permissions",
+				"role": "Admin",
+				"permlevel": 0,
+				"read": 1,
+			}
+		).insert(ignore_permissions=True)
+
+		self._patch().execute()
+
+		rule = self._admin_rule()
+		self.assertEqual(rule.delete, 1)
+		self.assertEqual((rule.read, rule.write, rule.create, rule.submit, rule.cancel), (1, 0, 0, 0, 0))
+
+	def test_a_customised_doctype_with_no_rule_for_the_admin_gets_read_and_delete(self):
+		self._customised_without_an_admin_rule()
+
+		self._patch().execute()
+
+		rule = self._admin_rule()
+		self.assertEqual((rule.read, rule.delete), (1, 1))
+		self.assertEqual((rule.write, rule.create, rule.submit, rule.cancel), (0, 0, 0, 0))
+
+	def test_a_doctype_the_site_never_customised_is_left_to_its_json(self):
+		frappe.db.delete("Custom DocPerm", {"parent": self.DOCTYPE})
+
+		self._patch().execute()
+
+		self.assertFalse(frappe.db.exists("Custom DocPerm", {"parent": self.DOCTYPE}))
+
+	def test_a_rule_that_already_deletes_is_left_alone(self):
+		self._customised_without_an_admin_rule()
+		self._patch().execute()
+		before = frappe.db.get_value(
+			"Custom DocPerm", {"parent": self.DOCTYPE, "role": "Admin"}, ["name", "modified"]
+		)
+
+		self._patch().execute()
+
+		self.assertEqual(
+			frappe.db.get_value(
+				"Custom DocPerm", {"parent": self.DOCTYPE, "role": "Admin"}, ["name", "modified"]
+			),
+			before,
+		)

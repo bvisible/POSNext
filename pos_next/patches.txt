@@ -89,3 +89,5 @@ pos_next.patches.gift_cards.the_balance_of_a_gift_card_is_its_own
 pos_next.patches.the_tills_keep_their_returns
 # //// Neoffice — a cancelled POS Opening Shift says « Cancelled » in the list too: this corrects the ones cancelled before the controller wrote the status on cancel. It runs after the doctype sync.
 pos_next.patches.the_cancelled_opening_shifts_say_cancelled
+# //// Neoffice — the client's « Admin » may delete a POS Opening Shift on the sites that customised the doctype's rules (the doctype's JSON never reaches them): its own rule gains the right to delete, nothing else. It runs after the doctype sync.
+pos_next.patches.the_admin_may_delete_an_opening_shift
