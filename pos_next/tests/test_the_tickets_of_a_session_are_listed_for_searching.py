@@ -194,6 +194,18 @@ class TestTheTicketsOfASessionAreListedForSearching(FrappeTestCase):
 
 		self.assertEqual([p["online"] for p in payments], [True])
 
+	def test_a_morning_ticket_keeps_its_leading_zero(self):
+		# The database gives a time as 8:05:00 (no zero before the hour): the list must still say 08:05, as the search types it
+		breakfast = _sold(self.till, self.shift, 12, {self.cash: 12}, at="08:05:00")
+		just_after_midnight = _sold(self.till, self.shift, 9, {self.cash: 9}, at="00:05:00")
+		noon = _sold(self.till, self.shift, 6, {self.cash: 6}, at="12:30:00")
+
+		times = {ticket["name"]: ticket["time"] for ticket in self._list()["tickets"]}
+
+		self.assertEqual(times[breakfast.name], "08:05")
+		self.assertEqual(times[just_after_midnight.name], "00:05")
+		self.assertEqual(times[noon.name], "12:30")
+
 	def test_a_return_is_listed_with_its_negative_amount(self):
 		sale = _sold(self.till, self.shift, 30, {self.cash: 30}, at="10:00:00")
 		given_back = _sold(

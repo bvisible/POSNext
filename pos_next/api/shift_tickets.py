@@ -13,7 +13,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, flt, get_time
 
 from pos_next.paid_online import guest_settled_references, is_paid_online
 
@@ -98,8 +98,16 @@ def _tips_of(invoice_names) -> dict[str, float]:
 
 
 def _hhmm(value) -> str:
-	"""A posting time as « 14:32 »: the database gives a time or a text, with or without fractions."""
-	return str(value or "")[:5]
+	"""A posting time as « 14:32 »: the database gives a time of day, or a text with or without fractions.
+
+	Its text is ``8:05:00`` for a morning time (no zero before the hour), so the text is not cut but read as a time.
+	"""
+	if not value:
+		return ""
+	try:
+		return get_time(value).strftime("%H:%M")
+	except (ValueError, TypeError, OverflowError):
+		return str(value)[:5]
 
 
 @frappe.whitelist()
