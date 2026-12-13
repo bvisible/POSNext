@@ -2,10 +2,12 @@
 """The beepers of an order (NeoResto, layer 1): which number was handed to the guest, and which numbers are free.
 
 At the counter, or at a table that is served with one, the waiter hands the guest a beeper and gives the order its number. The number
-lives on the order's open draft Sales Invoice, in the hidden Custom Field `restaurant_beeper`. A restaurant ticks `use_beepers` (off by
-default) and says how many it owns (`beeper_count`, 20 by default); the till then offers the numbers that are free. The suite pins:
+lives on the order's open draft Sales Invoice, in the hidden Custom Field `restaurant_beeper`. A restaurant chooses `beeper_mode` (no
+beepers by default; or a button of the order's header; or the number asked when a table is opened) and says how many it owns
+(`beeper_count`, 20 by default); the till then offers the numbers that are free. The suite pins:
 
-- the field (hidden, read-only, Int), the two settings (off by default, listed in the till's settings screen, the restaurant's own);
+- the field (hidden, read-only, Int), the two settings (no beepers by default, listed in the till's settings screen, the restaurant's own);
+- the three choices of `beeper_mode` (what each one says to the server, what a word nobody knows means, what the save refuses);
 - the rules of a number (`beepers.clean`, `ensure_free`): 1 to 99, 0 or nothing for none, refused when the restaurant uses no beepers,
   owns fewer, or when another open order holds it; an order keeps its own number;
 - the till's save (`update_invoice`): a payload that carries the number stores it, one that does not leaves it alone, a refused
@@ -57,11 +59,11 @@ class BeepersCase(ServiceCase):
 		"""The cashier of the till: whoever opens a table and takes its order."""
 		return as_role("cashier", email=TILL)
 
-	def uses_beepers(self, count=5, restaurant=None):
-		"""Restaurant A (or the one named) hands out `count` beepers: the administrator ticks it, as in the till's settings."""
+	def uses_beepers(self, count=5, restaurant=None, mode=beepers.WHEN_A_TABLE_IS_OPENED):
+		"""Restaurant A (or the one named) hands out `count` beepers: the administrator chooses it, as in the till's settings."""
 		with as_role("client_admin"):
 			restaurant_api.save_restaurant_settings(
-				{"use_beepers": 1, "beeper_count": count}, restaurant=restaurant or self.a
+				{"beeper_mode": mode, "beeper_count": count}, restaurant=restaurant or self.a
 			)
 
 	def save(self, lines=None, name=None, **changes):
@@ -97,11 +99,11 @@ class TestTheFieldAndTheSettings(BeepersCase):
 	def test_a_restaurant_that_never_chose_uses_no_beepers(self):
 		meta = frappe.get_meta("Restaurant")
 
-		self.assertEqual(str(meta.get_field("use_beepers").default), "0")
-		self.assertEqual(frappe.db.get_value("Restaurant", self.a, "use_beepers"), 0)
+		self.assertEqual(meta.get_field("beeper_mode").default, beepers.NO_BEEPERS)
+		self.assertEqual(frappe.db.get_value("Restaurant", self.a, "beeper_mode"), beepers.NO_BEEPERS)
 		with self.waiter():
 			settings = restaurant_api.get_restaurant_settings(self.a)
-		self.assertEqual(settings["use_beepers"], 0)
+		self.assertEqual(settings["beeper_mode"], beepers.NO_BEEPERS)
 
 	def test_each_restaurant_has_its_own_choice(self):
 		self.uses_beepers(7)
@@ -110,16 +112,50 @@ class TestTheFieldAndTheSettings(BeepersCase):
 			one = restaurant_api.get_restaurant_settings(self.a)
 			other = restaurant_api.get_restaurant_settings(self.b)
 
-		self.assertEqual((one["use_beepers"], one["beeper_count"]), (1, 7))
-		self.assertEqual(other["use_beepers"], 0)
+		self.assertEqual((one["beeper_mode"], one["beeper_count"]), (beepers.WHEN_A_TABLE_IS_OPENED, 7))
+		self.assertEqual(other["beeper_mode"], beepers.NO_BEEPERS)
+
+	def test_the_three_choices_are_the_options_of_the_field_in_this_order(self):
+		options = frappe.get_meta("Restaurant").get_field("beeper_mode").options.split("\n")
+
+		self.assertEqual(options, [beepers.NO_BEEPERS, beepers.ON_A_BUTTON, beepers.WHEN_A_TABLE_IS_OPENED])
+
+	def test_each_choice_says_whether_beepers_are_used(self):
+		for value, used in (
+			(beepers.NO_BEEPERS, False),
+			(beepers.ON_A_BUTTON, True),
+			(beepers.WHEN_A_TABLE_IS_OPENED, True),
+		):
+			with self.subTest(mode=value):
+				self.assertEqual(beepers.enabled({"beeper_mode": value}), used)
+				self.assertEqual(beepers.mode({"beeper_mode": value}), value)
+
+	def test_nothing_chosen_or_a_word_nobody_knows_is_no_beepers(self):
+		for settings in (
+			None,
+			{},
+			{"beeper_mode": None},
+			{"beeper_mode": ""},
+			{"beeper_mode": "Always"},
+			{"beeper_mode": 1},
+		):
+			with self.subTest(settings=settings):
+				self.assertEqual(beepers.mode(settings), beepers.NO_BEEPERS)
+				self.assertFalse(beepers.enabled(settings))
+
+	def test_a_word_that_is_not_a_choice_is_refused_by_the_save(self):
+		with as_role("client_admin"), self.assertRaises(frappe.ValidationError):
+			restaurant_api.save_restaurant_settings({"beeper_mode": "Always"}, restaurant=self.a)
+
+		self.assertEqual(frappe.db.get_value("Restaurant", self.a, "beeper_mode"), beepers.NO_BEEPERS)
 
 	def test_the_settings_save_takes_them_among_the_restaurants_own_settings(self):
-		for name in ("use_beepers", "beeper_count"):
+		for name in ("beeper_mode", "beeper_count"):
 			self.assertIn(name, restaurant_config.RESTAURANT_ONLY_SETTINGS)
 			self.assertNotIn(name, restaurant_config.SETTINGS_FIELDS)
 
 	def test_they_are_listed_in_the_restaurant_tab_group_tables_for_a_restaurant_till(self):
-		for name, widget in (("use_beepers", "check"), ("beeper_count", "int")):
+		for name, widget in (("beeper_mode", "select"), ("beeper_count", "int")):
 			with self.subTest(setting=name):
 				setting = registry.get(name)
 
@@ -281,7 +317,7 @@ class TestTheTillsSaveKeepsTheNumber(BeepersCase):
 
 	def test_a_restaurant_that_uses_no_beepers_refuses_a_number(self):
 		with as_role("client_admin"):
-			restaurant_api.save_restaurant_settings({"use_beepers": 0}, restaurant=self.a)
+			restaurant_api.save_restaurant_settings({"beeper_mode": beepers.NO_BEEPERS}, restaurant=self.a)
 
 		with self.assertRaises(frappe.ValidationError):
 			self.save(restaurant_beeper=3)
@@ -398,7 +434,7 @@ class TestChangingTheBeeperOfAnOrder(BeepersCase):
 
 	def test_a_restaurant_that_uses_no_beepers_refuses_a_number(self):
 		with as_role("client_admin"):
-			restaurant_api.save_restaurant_settings({"use_beepers": 0}, restaurant=self.a)
+			restaurant_api.save_restaurant_settings({"beeper_mode": beepers.NO_BEEPERS}, restaurant=self.a)
 
 		with self.assertRaises(frappe.ValidationError):
 			self.set_beeper(4)

@@ -9,8 +9,10 @@
 - It is written by the till's save (`invoices._save_draft`, when the payload carries it) and by `restaurant.set_order_beeper` (the waiter
   changing it from the header), never by a payment: a submitted invoice keeps the number it had, and its beeper is free again.
 - A beeper is in the guest's hand while the order is open, so a number is TAKEN by the draft orders of the restaurant that carry it, and
-  free as soon as none does. The numbers a restaurant owns are 1 to `beeper_count` (20 by default); the restaurant that does not switch
-  `use_beepers` on (it is off by default) is not asked anything and its orders carry none.
+  free as soon as none does. The numbers a restaurant owns are 1 to `beeper_count` (20 by default).
+- Three choices, the restaurant's own (`beeper_mode`, asked on 13.12.2026: « pas de bipeur, sur un bouton dans la commande, et toujours »):
+  no beepers (the default: nothing is asked, nothing is shown, and its orders carry none), a beeper given from a button of the order's
+  header only, or the number asked by itself whenever a table is opened (the waiter can still say « Later »).
 
 Both the setting and the numbers are the restaurant's own (the `Restaurant` doctype), read for the restaurant of the order's till.
 """
@@ -25,6 +27,10 @@ from pos_next.restaurant import settings as restaurant_config
 
 # The Custom Field of Sales Invoice that holds the number of the beeper
 FIELD = "restaurant_beeper"
+# The three choices of `Restaurant.beeper_mode` (the stored words are the options of the field, in English like the rest of the doctype)
+NO_BEEPERS = "No beepers"
+ON_A_BUTTON = "On a button"
+WHEN_A_TABLE_IS_OPENED = "When a table is opened"
 # The most beepers a restaurant can own: the server refuses a number above (the setting stops at the same number)
 MAX_BEEPER = 99
 # How many beepers a restaurant that never chose owns
@@ -43,9 +49,16 @@ def order_fields() -> list[str]:
 	return [FIELD] if has_column() else []
 
 
+def mode(settings) -> str:
+	"""What the restaurant chose: `ON_A_BUTTON` or `WHEN_A_TABLE_IS_OPENED` only when it says so exactly, `NO_BEEPERS` for anything else (no
+	value, a site not migrated yet, a word nobody knows). `settings` is a restaurant's settings (None: not used)."""
+	value = settings.get("beeper_mode") if settings else None
+	return value if value in (ON_A_BUTTON, WHEN_A_TABLE_IS_OPENED) else NO_BEEPERS
+
+
 def enabled(settings) -> bool:
-	"""Whether the restaurant uses beepers: off unless it ticked it. `settings` is a restaurant's settings (None: not used)."""
-	return bool(cint(settings.get("use_beepers"))) if settings else False
+	"""Whether the restaurant uses beepers at all (a button, or asked at each opening): off until it chose."""
+	return mode(settings) != NO_BEEPERS
 
 
 def count(settings) -> int:

@@ -3253,8 +3253,8 @@ def get_restaurant_settings(restaurant=None):
 		"grey_out_sold_out": settings.get("grey_out_sold_out") in (None, 1, True, "1"),
 		# //// Neoffice — whether the till asks how many people are seated the first time a table is opened, the restaurant's choice (NeoResto lot 1, covers); on unless it switched it off
 		"ask_covers_on_open": covers_module.asks_on_open(settings),
-		# //// Neoffice — whether the restaurant hands out beepers (off unless it ticked it) and how many it owns (NeoResto, beepers layer 1)
-		"use_beepers": int(beepers_module.enabled(settings)),
+		# //// Neoffice — whether the restaurant hands out beepers, and whether the till asks the number by itself or only from a button (none until it chose), and how many it owns (NeoResto, beepers layer 1)
+		"beeper_mode": beepers_module.mode(settings),
 		"beeper_count": beepers_module.count(settings),
 		# //// Neoffice — the minutes after which a served, quiet table is marked « Cash in? » on the floor plan, the restaurant's choice (the product owner, 08.11.2026); 45 unless it says otherwise, 0 for never
 		"remind_to_cash_in_minutes": open_orders.reminder_minutes(settings.name),

@@ -62,6 +62,9 @@ READ_BY_THE_TILL = {
 	"grey_out_sold_out",
 	# //// Neoffice — whether the till asks how many people are seated when a table is first opened (NeoResto lot 1, covers)
 	"ask_covers_on_open",
+	# //// Neoffice — the beepers: what the restaurant chose (none, a button, asked at each opening) and how many it owns
+	"beeper_mode",
+	"beeper_count",
 	# //// Neoffice — after how many minutes a served, quiet table is marked « Cash in? » (the product owner, 08.11.2026)
 	"remind_to_cash_in_minutes",
 	# //// Neoffice — after how many minutes a table waiting to be cleaned is marked « Guests left? » (the product owner, 08.11.2026)

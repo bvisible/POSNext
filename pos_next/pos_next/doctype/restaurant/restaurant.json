@@ -21,7 +21,7 @@
   "section_covers",
   "ask_covers_on_open",
   "section_beepers",
-  "use_beepers",
+  "beeper_mode",
   "beeper_count",
   "section_cash_in",
   "remind_to_cash_in_minutes",
@@ -168,15 +168,16 @@
    "label": "Beepers"
   },
   {
-   "default": "0",
-   "description": "On: the till lets the waiter give an order the number of a beeper handed to the guest (at the counter or at a table), and shows which beepers are free. Off: nothing is asked.",
-   "fieldname": "use_beepers",
-   "fieldtype": "Check",
-   "label": "Use beepers"
+   "default": "No beepers",
+   "description": "No beepers: nothing is asked and nothing is shown. On a button: the waiter gives an order a beeper from the button of its header, when the guest takes one. When a table is opened: the till asks the number by itself each time a table is opened (the waiter can say Later). The till shows which beepers are free.",
+   "fieldname": "beeper_mode",
+   "fieldtype": "Select",
+   "label": "Beepers",
+   "options": "No beepers\nOn a button\nWhen a table is opened"
   },
   {
    "default": "20",
-   "depends_on": "use_beepers",
+   "depends_on": "eval:doc.beeper_mode && doc.beeper_mode != 'No beepers'",
    "description": "How many beepers the restaurant owns, numbered from 1 (at most 99).",
    "fieldname": "beeper_count",
    "fieldtype": "Int",

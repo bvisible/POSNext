@@ -80,12 +80,13 @@ export function useBeeper() {
 	}
 
 	/**
-	 * The question an order opened empty asks by itself: only when the restaurant hands out beepers and nobody has given one yet. When « How many people? » is still open, this one waits behind it.
+	 * The question an order opened empty asks by itself: only when the restaurant chose to be asked at each opening (the other choice waits for the header's button) and nobody has given one yet. When « How many people? » is still open, this one waits behind it.
 	 *
 	 * @returns {boolean} Whether the question was opened (or queued)
 	 */
 	function askOnOpen() {
-		if (!enabled.value || cartStore.isTakeaway) return false;
+		if (!enabled.value || !restaurantStore.beeperAsksOnOpen || cartStore.isTakeaway)
+			return false;
 		if (cartStore.restaurantBeeper !== null) return false;
 		if (cartStore.coversAsk !== null) {
 			cartStore.beeperAsk = ASK_AFTER_COVERS;

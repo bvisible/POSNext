@@ -19,7 +19,12 @@ import { setGroupFamilies } from "../utils/serviceFamilies"
 //// Neoffice — the restaurant's service rhythm (NeoResto lot 1, Daniel, 01.11): the room calls each course, or the kitchen prepares ahead
 import { rhythmOf } from "../utils/serviceRhythm"
 //// Neoffice — how many beepers the restaurant owns (NeoResto, beepers layer 1)
-import { beeperCountOf } from "../utils/beeperNumbers"
+import {
+	BEEPER_MODE_NONE,
+	BEEPER_MODE_ON_OPEN,
+	beeperCountOf,
+	beeperModeOf,
+} from "../utils/beeperNumbers"
 //// Neoffice — a guest who orders or pays from the QR code of a table is told to the waiter's till here (Daniel, 01.11): a notice and a sound, see stores/floorNotices.
 import { useFloorNoticesStore } from "./floorNotices"
 
@@ -96,8 +101,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		grey_out_sold_out: true,
 		//// Neoffice — the till asks how many people are seated the first time a table is opened, unless the restaurant switched this off (NeoResto lot 1, covers). On by default, and when the server does not say.
 		ask_covers_on_open: 1,
-		//// Neoffice — the beepers handed to the guests (NeoResto, beepers layer 1): off unless the restaurant ticks it, and how many it owns (20 unless it says otherwise)
-		use_beepers: 0,
+		//// Neoffice — the beepers handed to the guests (NeoResto, beepers layer 1): none unless the restaurant chose a button or an opening, and how many it owns (20 unless it says otherwise)
+		beeper_mode: BEEPER_MODE_NONE,
 		beeper_count: 20,
 		//// Neoffice — the minutes after which a served, quiet table is marked « Cash in? » on the floor plan, 45 unless the restaurant says otherwise, 0 for never (the product owner, 08.11.2026)
 		remind_to_cash_in_minutes: 45,
@@ -865,11 +870,15 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		const value = restaurantSettings.value.ask_covers_on_open
 		return !(value === 0 || value === false || value === "0")
 	})
-	//// Neoffice — whether the restaurant hands out beepers (NeoResto, beepers layer 1): OFF unless the server says 1/true, so that a restaurant that never chose is asked nothing
-	const useBeepers = computed(() => {
-		const value = restaurantSettings.value.use_beepers
-		return value === 1 || value === true || value === "1"
-	})
+	//// Neoffice — what the restaurant chose for its beepers (NeoResto, beepers layer 1): none unless the server says a button or an opening, so that a restaurant that never chose is asked nothing
+	const beeperMode = computed(() =>
+		beeperModeOf(restaurantSettings.value.beeper_mode),
+	)
+	const useBeepers = computed(() => beeperMode.value !== BEEPER_MODE_NONE)
+	//// Neoffice — whether the till asks the number by itself when a table is opened (the other choice only shows the header's button)
+	const beeperAsksOnOpen = computed(
+		() => beeperMode.value === BEEPER_MODE_ON_OPEN,
+	)
 	const beeperCount = computed(() =>
 		beeperCountOf(restaurantSettings.value.beeper_count),
 	)
@@ -912,6 +921,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		serviceRhythm,
 		askCoversOnOpen,
 		useBeepers,
+		beeperMode,
+		beeperAsksOnOpen,
 		beeperCount,
 		takeawayEnabled,
 		takeawayCard,

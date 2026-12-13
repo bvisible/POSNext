@@ -9,7 +9,11 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({ calls: [], fail: false, toasts: [], taken: {} }));
-const restaurant = vi.hoisted(() => ({ useBeepers: true, beeperCount: 5 }));
+const restaurant = vi.hoisted(() => ({
+	useBeepers: true,
+	beeperAsksOnOpen: true,
+	beeperCount: 5,
+}));
 
 vi.hoisted(() => {
 	globalThis.__ = (s) => s;
@@ -59,6 +63,7 @@ beforeEach(() => {
 	server.toasts = [];
 	server.taken = {};
 	restaurant.useBeepers = true;
+	restaurant.beeperAsksOnOpen = true;
 	restaurant.beeperCount = 5;
 	vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -123,6 +128,27 @@ describe("an order opened empty", () => {
 
 		expect(beeper.askOnOpen()).toBe(false);
 		expect(beeper.asking.value).toBe(false);
+	});
+
+	it("asks nothing when the restaurant gives a beeper from the button only, and the button still opens the question", () => {
+		restaurant.beeperAsksOnOpen = false;
+
+		expect(beeper.askOnOpen()).toBe(false);
+		expect(beeper.asking.value).toBe(false);
+		expect(server.calls).toEqual([]);
+
+		beeper.ask();
+
+		expect(beeper.asking.value).toBe(true);
+		expect(beeper.mode.value).toBe("change");
+	});
+
+	it("does not queue the question behind « How many people? » either when it is the button's only", () => {
+		restaurant.beeperAsksOnOpen = false;
+		cart.coversAsk = "open";
+
+		expect(beeper.askOnOpen()).toBe(false);
+		expect(cart.beeperAsk).toBe(null);
 	});
 
 	it("asks nothing when the order holds a beeper already", () => {

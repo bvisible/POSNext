@@ -27225,10 +27225,6 @@ msgid "The beeper cannot be saved yet: this site has to be updated first"
 msgstr "Le bipeur ne peut pas encore être enregistré : ce site doit d'abord être mis à jour"
 
 #: pos_next/till_settings/registry.py
-msgid "Use beepers"
-msgstr "Utiliser des bipeurs"
-
-#: pos_next/till_settings/registry.py
 msgid "Number of beepers"
 msgstr "Nombre de bipeurs"
 
@@ -27273,17 +27269,45 @@ msgid "Failed to save the beeper"
 msgstr "Échec de l'enregistrement du bipeur"
 
 #: pos_next/till_settings/registry.py
-msgid "On: the till lets the waiter give an order the number of a beeper handed to the guest, at the counter or at a table, and shows which beepers are free. Off: nothing is asked."
-msgstr "Activé : la caisse permet au serveur de donner à une commande le numéro d'un bipeur remis au client, au comptoir ou à une table, et affiche les bipeurs libres. Désactivé : rien n'est demandé."
-
-#: pos_next/till_settings/registry.py
 msgid "How many beepers the restaurant owns, numbered from 1. The till offers the numbers that are not in a guest's hand."
 msgstr "Le nombre de bipeurs possédés par le restaurant, numérotés à partir de 1. La caisse propose les numéros qui ne sont pas entre les mains d'un client."
 
 #: pos_next/pos_next/doctype/restaurant/restaurant.json
-msgid "On: the till lets the waiter give an order the number of a beeper handed to the guest (at the counter or at a table), and shows which beepers are free. Off: nothing is asked."
-msgstr "Activé : la caisse permet au serveur de donner à une commande le numéro d'un bipeur remis au client (au comptoir ou à une table), et affiche les bipeurs libres. Désactivé : rien n'est demandé."
-
-#: pos_next/pos_next/doctype/restaurant/restaurant.json
 msgid "How many beepers the restaurant owns, numbered from 1 (at most 99)."
 msgstr "Le nombre de bipeurs possédés par le restaurant, numérotés à partir de 1 (99 au maximum)."
+
+#. Description of the 'Beepers' (Select) field in DocType 'Restaurant'
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+#: pos_next/till_settings/registry.py
+msgid "No beepers: nothing is asked and nothing is shown. On a button: the waiter gives an order a beeper from the button of its header, when the guest takes one. When a table is opened: the till asks the number by itself each time a table is opened (the waiter can say Later). The till shows which beepers are free."
+msgstr "Aucun bipeur : rien n'est demandé et rien n'est affiché. Sur un bouton : un bipeur se donne à une commande depuis le bouton de son en-tête, lorsque le client en prend un. À l'ouverture d'une table : la caisse demande le numéro d'elle-même à chaque ouverture de table (on peut choisir « Plus tard »). La caisse affiche les bipeurs libres."
+
+#. Option for a Select field in DocType 'Restaurant'
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "No beepers"
+msgstr "Aucun bipeur"
+
+#. Option for a Select field in DocType 'Restaurant'
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "On a button"
+msgstr "Sur un bouton"
+
+#. Option for a Select field in DocType 'Restaurant'
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "When a table is opened"
+msgstr "À l'ouverture d'une table"
+
+#: pos_next/till_settings/registry.py
+msgctxt "Beepers"
+msgid "No beepers"
+msgstr "Aucun bipeur"
+
+#: pos_next/till_settings/registry.py
+msgctxt "Beepers"
+msgid "On a button"
+msgstr "Sur un bouton"
+
+#: pos_next/till_settings/registry.py
+msgctxt "Beepers"
+msgid "When a table is opened"
+msgstr "À l'ouverture d'une table"

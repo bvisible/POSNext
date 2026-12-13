@@ -413,16 +413,22 @@ SETTINGS = (
 	# //// Neoffice — the beepers (NeoResto, layer 1, asked on 28.10.2026): whether the till gives an order the number of a beeper handed to the guest, and how many beepers
 	# //// the restaurant owns. Fields of the Restaurant, so the restaurant's own choice; off by default, so nothing changes for a restaurant that does not tick it (pos_next.restaurant.beepers).
 	Setting(
-		"use_beepers",
+		"beeper_mode",
 		"tables",
-		_lt("Use beepers"),
+		_lt("Beepers"),
 		_lt(
-			"On: the till lets the waiter give an order the number of a beeper handed to the guest, at the counter or at a table,"
-			" and shows which beepers are free. Off: nothing is asked."
+			"No beepers: nothing is asked and nothing is shown. On a button: the waiter gives an order a beeper from the button of its header,"
+			" when the guest takes one. When a table is opened: the till asks the number by itself each time a table is opened (the waiter can"
+			" say Later). The till shows which beepers are free."
 		),
-		"check",
+		"select",
 		doctype=RESTAURANT,
 		till=RESTAURANT_TILL,
+		options=(
+			("No beepers", _lt("No beepers", context="Beepers")),
+			("On a button", _lt("On a button", context="Beepers")),
+			("When a table is opened", _lt("When a table is opened", context="Beepers")),
+		),
 		applies=APPLIES_RESTAURANT,
 	),
 	Setting(

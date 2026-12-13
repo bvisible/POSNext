@@ -6,6 +6,11 @@ export const BEEPER_MAX = 99;
 /** How many beepers a restaurant that never chose owns. */
 export const BEEPER_DEFAULT_COUNT = 20;
 
+// What a restaurant chose for its beepers (the words the server stores, `Restaurant.beeper_mode`): none, only from the header's button, or asked by itself at each opening
+export const BEEPER_MODE_NONE = "No beepers";
+export const BEEPER_MODE_BUTTON = "On a button";
+export const BEEPER_MODE_ON_OPEN = "When a table is opened";
+
 /** The states of a beeper in the window: in nobody's hand, the one of this order, with another order. */
 export const BEEPER_FREE = "free";
 export const BEEPER_MINE = "mine";
@@ -69,4 +74,16 @@ export function beeperChoices({ count, taken = null, current = null } = {}) {
 		choices.push({ number, state });
 	}
 	return choices;
+}
+
+/**
+ * The choice a value means: a button or an opening only when it says so exactly, none for anything else (a server that does not know the setting, a word nobody knows).
+ *
+ * @param {*} value - What the server said of `beeper_mode`
+ * @returns {string} One of the three BEEPER_MODE_* words
+ */
+export function beeperModeOf(value) {
+	return value === BEEPER_MODE_BUTTON || value === BEEPER_MODE_ON_OPEN
+		? value
+		: BEEPER_MODE_NONE;
 }

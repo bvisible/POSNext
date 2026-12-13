@@ -5,12 +5,16 @@
 import { describe, expect, it } from "vitest";
 import {
 	BEEPER_DEFAULT_COUNT,
+	BEEPER_MODE_BUTTON,
+	BEEPER_MODE_NONE,
+	BEEPER_MODE_ON_OPEN,
 	BEEPER_FREE,
 	BEEPER_MAX,
 	BEEPER_MINE,
 	BEEPER_TAKEN,
 	beeperChoices,
 	beeperCountOf,
+	beeperModeOf,
 	beeperPayload,
 	normalizeBeeper,
 } from "../beeperNumbers";
@@ -93,5 +97,28 @@ describe("the numbers the window offers", () => {
 
 	it("offers the default twenty when the count is unknown", () => {
 		expect(beeperChoices({}).length).toBe(20);
+	});
+});
+
+describe("the choice a restaurant made for its beepers", () => {
+	it("is a button or an opening only when the server says so exactly", () => {
+		expect(beeperModeOf("On a button")).toBe(BEEPER_MODE_BUTTON);
+		expect(beeperModeOf("When a table is opened")).toBe(BEEPER_MODE_ON_OPEN);
+	});
+
+	it("is none for anything else", () => {
+		for (const value of [
+			undefined,
+			null,
+			"",
+			"No beepers",
+			"on a button",
+			"Always",
+			1,
+			true,
+			{},
+		]) {
+			expect(beeperModeOf(value), String(value)).toBe(BEEPER_MODE_NONE);
+		}
 	});
 });
