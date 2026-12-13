@@ -173,6 +173,34 @@
 						/>
 					</label>
 
+					<!-- //// Neoffice — the kind of the menu (layer 1 of the gastro menus, 13.12.2026): of the day, or of the card (one price per guest, a page of its own at the till) -->
+					<div class="mt-3" role="radiogroup" :aria-label="__('Kind of menu')">
+						<span
+							class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
+							>{{ __("Kind of menu") }}</span
+						>
+						<div class="inline-flex gap-2">
+							<button
+								v-for="kind in KINDS"
+								:key="kind.card ? 'card' : 'day'"
+								type="button"
+								role="radio"
+								:aria-checked="draft.is_card_menu === kind.card"
+								:data-test="kind.card ? 'menu-kind-card' : 'menu-kind-day'"
+								:title="kind.hint()"
+								:class="[
+									'h-10 rounded-[10px] border px-4 text-[14px] font-medium',
+									draft.is_card_menu === kind.card
+										? 'border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink'
+										: 'border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white text-[#141414] dark:text-ds-paper hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]',
+								]"
+								@click="draft.is_card_menu = kind.card"
+							>
+								{{ kind.label() }}
+							</button>
+						</div>
+					</div>
+
 					<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<label
 							class="flex items-center gap-2 pt-5 text-[15px] font-medium text-[#141414] dark:text-ds-paper"
@@ -298,6 +326,48 @@
 							>
 								✕
 							</button>
+						</div>
+
+						<!-- //// Neoffice — the dishes each guest takes in the course (layer 1 of the gastro menus): a course with one dish is served to everyone -->
+						<div
+							class="mt-2 flex items-center gap-2 text-[13px] text-[#524B41] dark:text-ds-sand-300"
+						>
+							<span
+								v-if="course.items.length < 2"
+								data-test="course-served-to-all"
+								:title="__('Add a second dish to let each guest choose.')"
+								class="rounded-full bg-black/5 dark:bg-[rgba(255,251,245,0.10)] px-2.5 py-0.5 font-medium"
+								>{{ __("Served to everyone") }}</span
+							>
+							<template v-else>
+								<span>{{ __("Each guest takes") }}</span>
+								<button
+									type="button"
+									data-test="course-choose-less"
+									:disabled="(course.choose || 1) <= 1"
+									:aria-label="__('Fewer dishes')"
+									class="h-7 w-7 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] text-[#141414] dark:text-ds-paper disabled:opacity-30"
+									@click="setChoose(course, (course.choose || 1) - 1)"
+								>
+									−
+								</button>
+								<span
+									data-test="course-choose"
+									class="w-5 text-center text-[15px] font-bold tabular-nums text-[#141414] dark:text-ds-paper"
+									>{{ course.choose || 1 }}</span
+								>
+								<button
+									type="button"
+									data-test="course-choose-more"
+									:disabled="(course.choose || 1) >= course.items.length"
+									:aria-label="__('More dishes')"
+									class="h-7 w-7 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] text-[#141414] dark:text-ds-paper disabled:opacity-30"
+									@click="setChoose(course, (course.choose || 1) + 1)"
+								>
+									+
+								</button>
+								<span>{{ __("of {0} dishes", [course.items.length]) }}</span>
+							</template>
 						</div>
 
 						<div
@@ -458,6 +528,7 @@ import {
 	problemOf,
 	removeCourse,
 	removeDish,
+	setChoose,
 	toggleDay,
 } from "@/utils/menuEditor";
 
@@ -488,8 +559,23 @@ const PROBLEMS = {
 	"course-name": () => __("Name each course."),
 	"course-twice": () => __("Two courses have the same name."),
 	"course-empty": () => __("Each course needs a dish."),
+	"choose-high": () => __("A guest cannot take more dishes than a course holds."),
 	"no-course": () => __("Add a course with its dishes before the menu is switched on."),
 };
+// The two kinds of menu, as the manager chooses between them
+const KINDS = [
+	{
+		card: false,
+		label: () => __("Menu of the day"),
+		hint: () => __("A choice in each course, the dishes of the day."),
+	},
+	{
+		card: true,
+		label: () => __("Menu of the card"),
+		hint: () =>
+			__("One price per guest: a course is served to everyone or each guest chooses."),
+	},
+];
 const problemText = computed(() => (problem.value ? PROBLEMS[problem.value]() : ""));
 
 // The initials of the week come with the translations (Monday first, as the server counts)

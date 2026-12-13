@@ -17,6 +17,7 @@ import {
 	problemOf,
 	removeCourse,
 	removeDish,
+	setChoose,
 	toggleDay,
 } from "../menuEditor";
 
@@ -201,5 +202,59 @@ describe("what keeps a menu from being saved", () => {
 				d.is_active = false;
 			})
 		).toBeNull();
+	});
+});
+
+describe("a menu of the card and the dishes a guest takes in a course", () => {
+	it("is a menu of the day unless it says otherwise, and the kind goes to the server as 1 or 0", () => {
+		expect(draftOf(MENU).is_card_menu).toBe(false);
+		expect(draftOf(null).is_card_menu).toBe(false);
+		const draft = draftOf({ ...MENU, is_card_menu: 1 });
+		expect(draft.is_card_menu).toBe(true);
+		expect(payloadOf(draft).is_card_menu).toBe(1);
+		draft.is_card_menu = false;
+		expect(payloadOf(draft).is_card_menu).toBe(0);
+	});
+
+	it("takes one dish in each course unless the menu says more, and says it to the server", () => {
+		const draft = draftOf({
+			...MENU,
+			courses: [{ ...MENU.courses[0], choose: 2 }, MENU.courses[1]],
+		});
+		expect(draft.courses.map((course) => course.choose)).toEqual([2, 1]);
+		expect(payloadOf(draft).courses.map((course) => course.choose)).toEqual([2, 1]);
+		expect(addCourse(draft)).toBe(true);
+		expect(draft.courses[2].choose).toBe(1);
+	});
+
+	it("is changed when the kind or the dishes to choose are", () => {
+		const draft = draftOf(MENU);
+		draft.is_card_menu = true;
+		expect(isChanged(draft, MENU)).toBe(true);
+		const other = draftOf(MENU);
+		setChoose(other.courses[0], 2);
+		expect(isChanged(other, MENU)).toBe(true);
+	});
+
+	it("keeps the dishes to choose between one and the dishes the course holds", () => {
+		const course = draftOf(MENU).courses[0];
+		expect(setChoose(course, 2)).toBe(2);
+		expect(setChoose(course, 3)).toBe(2);
+		expect(setChoose(course, 0)).toBe(1);
+		expect(setChoose(course, "x")).toBe(1);
+		expect(setChoose(course, "2")).toBe(2);
+	});
+
+	it("follows the dishes: taking one away never leaves a guest more to choose than the course holds", () => {
+		const course = draftOf(MENU).courses[0];
+		setChoose(course, 2);
+		removeDish(course, 1);
+		expect(course.choose).toBe(1);
+	});
+
+	it("is refused when a course asks for more dishes than it holds", () => {
+		const draft = draftOf(MENU);
+		draft.courses[1].choose = 2;
+		expect(problemOf(draft)).toBe("choose-high");
 	});
 });

@@ -9,6 +9,10 @@ or several among which the guest chooses; each dish may carry the days of the we
 Wednesday; ISO numbering, Monday = 1; empty = every day). A menu whose dishes change from day to day is set up once and shows the
 dishes of the day at the till (`get_active_menus`) and on the printed card.
 
+A menu is of the day (a choice in each course, the dishes of the day) or of the card (`is_card_menu`: a tradition menu, a tasting menu,
+sold at one price per guest). Each course says how many of its dishes a guest takes (`choose`, one unless said, never more than the course
+holds): a course with one dish is served to everyone.
+
 What it never does: write a menu of another restaurant, take a menu away (it is switched off: card rows and invoices still name it),
 put a dish that is not for sale in a course, or give a menu a price of zero.
 """
@@ -36,6 +40,15 @@ DESCRIPTION_LENGTH = 500
 FOUND_AT_MOST = 15
 WEEK = (1, 2, 3, 4, 5, 6, 7)
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _menu_fields(*fields) -> list[str]:
+	"""The fields of a menu to read; the kind is left out on a site that has not migrated yet (it has no column and every menu is of the day)."""
+	return [*fields, *(["is_card_menu"] if frappe.db.has_column(DOCTYPE, "is_card_menu") else [])]
+
+
+def _course_fields(*fields) -> list[str]:
+	return [*fields, *(["choose"] if frappe.db.has_column(COURSE_DOCTYPE, "choose") else [])]
 
 
 def weekday(day=None) -> int:
@@ -76,7 +89,12 @@ def _grouped(rows) -> list[dict]:
 	for row in rows:
 		course = courses.setdefault(
 			row["course_name"],
-			{"course_name": row["course_name"], "sort_order": row.get("sort_order") or 0, "items": []},
+			{
+				"course_name": row["course_name"],
+				"sort_order": row.get("sort_order") or 0,
+				"choose": max(1, cint(row.get("choose")) or 1),
+				"items": [],
+			},
 		)
 		course["items"].append(
 			{"item": row["item"], "item_name": row.get("item_name"), "days": parse_days(row.get("days"))}
@@ -101,7 +119,7 @@ def offered_today(menus: list) -> list[tuple]:
 		courses = frappe.get_all(
 			COURSE_DOCTYPE,
 			filters={"parent": menu["name"], "parenttype": DOCTYPE},
-			fields=["course_name", "item", "item_name", "sort_order", "days"],
+			fields=_course_fields("course_name", "item", "item_name", "sort_order", "days"),
 			order_by="sort_order, idx",
 			limit_page_length=0,
 		)
@@ -118,6 +136,9 @@ def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> 
 	With the cards being printed, only the menus those cards hold (a "Menu" row): a menu reaches the till by a card row, and the
 	printed card follows the same rule, so « Sur la carte » means the same thing on paper. Without cards: every menu of the restaurant."""
 	filters = {"is_active": 1}
+	if frappe.db.has_column(DOCTYPE, "is_card_menu"):
+		# A menu of the card has its own page on the printed card, never the block of the menu of the day
+		filters["is_card_menu"] = 0
 	if cards is not None:
 		held = frappe.get_all(
 			CARD_ROW,
@@ -156,7 +177,7 @@ def _course_rows(menu_names: list[str]) -> dict[str, list[dict]]:
 	rows = frappe.get_all(
 		COURSE_DOCTYPE,
 		filters={"parent": ["in", menu_names], "parenttype": DOCTYPE},
-		fields=["parent", "course_name", "item", "item_name", "sort_order", "days"],
+		fields=_course_fields("parent", "course_name", "item", "item_name", "sort_order", "days"),
 		order_by="sort_order, idx",
 		limit_page_length=0,
 	)
@@ -173,6 +194,7 @@ def _shape(menu, rows) -> dict:
 		"price": flt(menu["price"]),
 		"description": menu.get("description") or "",
 		"is_active": cint(menu["is_active"]),
+		"is_card_menu": cint(menu.get("is_card_menu")),
 		"available_from": str(menu["available_from"]) if menu.get("available_from") else None,
 		"available_to": str(menu["available_to"]) if menu.get("available_to") else None,
 		"courses": _grouped(rows),
@@ -205,7 +227,9 @@ def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
 	menus = frappe.get_all(
 		DOCTYPE,
 		or_filters=scope.restaurant_or_filters(restaurant),
-		fields=["name", "menu_name", "price", "description", "is_active", "available_from", "available_to"],
+		fields=_menu_fields(
+			"name", "menu_name", "price", "description", "is_active", "available_from", "available_to"
+		),
 		order_by="is_active desc, menu_name asc",
 		limit_page_length=0,
 	)
@@ -240,6 +264,24 @@ def _date(value, label):
 	return text
 
 
+def _choose(value, course: str, dishes: int) -> int:
+	"""How many dishes a guest takes in a course: one when not said, a whole number from one to the dishes the course holds."""
+	if value in (None, ""):
+		return 1
+	try:
+		number = float(value)
+	except (TypeError, ValueError):
+		number = None
+	if number is None or not math.isfinite(number) or number != int(number) or number < 1:
+		frappe.throw(_("The dishes to choose in {0} is a whole number, one or more.").format(course))
+	number = int(number)
+	if number > dishes:
+		frappe.throw(
+			_("A guest cannot take more dishes than {0} offers (at most {1}).").format(course, dishes)
+		)
+	return number
+
+
 def _checked_courses(courses) -> list[dict]:
 	"""The courses of a menu as the till sent them, checked: a name each, at least a dish each, dishes that are for sale."""
 	if not isinstance(courses, list):
@@ -263,6 +305,7 @@ def _checked_courses(courses) -> list[dict]:
 			frappe.throw(_("The course {0} has no dish.").format(name))
 		if len(dishes) > MOST_DISHES_IN_A_COURSE:
 			frappe.throw(_("A course has {0} dishes at most.").format(MOST_DISHES_IN_A_COURSE))
+		choose = _choose(course.get("choose"), name, len(dishes))
 		seen_dishes, rows = set(), []
 		for dish in dishes:
 			code = dish.get("item")
@@ -279,7 +322,7 @@ def _checked_courses(courses) -> list[dict]:
 			if sold.disabled or not sold.is_sales_item:
 				frappe.throw(_("The article {0} is not for sale.").format(sold.item_name or code))
 			rows.append({"item": code, "item_name": sold.item_name, "days": store_days(dish.get("days"))})
-		checked.append({"course_name": name, "items": rows})
+		checked.append({"course_name": name, "choose": choose, "items": rows})
 	return checked
 
 
@@ -307,6 +350,7 @@ def _checked(menu: dict, restaurant: str | None) -> dict:
 		"price": price,
 		"description": str(menu.get("description") or "").strip()[:DESCRIPTION_LENGTH],
 		"is_active": 1 if active else 0,
+		"is_card_menu": 1 if cint(menu.get("is_card_menu")) else 0,
 		"available_from": available_from,
 		"available_to": available_to,
 		"courses": courses,
@@ -323,6 +367,7 @@ def _rows(courses: list[dict]) -> list[dict]:
 					"item": dish["item"],
 					"item_name": dish["item_name"],
 					"days": dish["days"],
+					"choose": course["choose"],
 					"sort_order": index * 10 + position,
 				}
 			)
@@ -360,7 +405,15 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 			frappe.throw(_("A menu is already called {0}.").format(checked["menu_name"]))
 		doc = frappe.new_doc(DOCTYPE)
 		doc.restaurant = restaurant
-	for field in ("menu_name", "price", "description", "is_active", "available_from", "available_to"):
+	for field in (
+		"menu_name",
+		"price",
+		"description",
+		"is_active",
+		"is_card_menu",
+		"available_from",
+		"available_to",
+	):
 		doc.set(field, checked[field])
 	doc.set("courses", _rows(checked["courses"]))
 	doc.insert() if doc.is_new() else doc.save()

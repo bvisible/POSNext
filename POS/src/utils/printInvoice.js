@@ -11,6 +11,8 @@ import { offlineWorker } from "@/utils/offline/workerClient";
 import { printHTML as qzPrintHTML } from "@/utils/qzTray";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered line prints 0.00 and « Offert » under it.
 import { OFFER_CONTEXT, isOfferedRow } from "@/utils/offeredRows";
+//// Neoffice — a guest's menu is one line on the note (gastro menus, layer 1, 13.12.2026)
+import { foldMenuLines } from "@/utils/menuGroups";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
@@ -161,6 +163,7 @@ const RECEIPT_STYLES = `
 	.items-table { width: 100%; margin-bottom: 15px; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 10px 0; }
 	.item-row { margin-bottom: 10px; font-size: 12px; }
 	.item-name { font-weight: bold; margin-bottom: 3px; }
+	.item-dishes { font-size: 11px; margin: 0 0 3px 8px; color: #333; }
 	.item-details { display: flex; justify-content: space-between; font-size: 11px; }
 	.item-discount { display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
 	.item-serials { font-size: 9px; margin-top: 3px; padding: 3px 5px; border: 1px dashed #000; border-radius: 2px; }
@@ -192,7 +195,8 @@ const RECEIPT_STYLES = `
  * Inner receipt HTML (no shell). Used for local/offline invoices and QZ Tray.
  */
 export function buildReceiptHTML(invoiceData) {
-	const items = invoiceData.items || [];
+	//// Neoffice — the lines of one guest's menu are printed as ONE line: the menu's name and price, the dishes beneath without a price (gastro menus, layer 1, 13.12.2026)
+	const items = foldMenuLines(invoiceData.items || []);
 	const paidAmount = derivePaidAmount(invoiceData);
 	const salesPersonNames = getSalesPersonNames(invoiceData);
 	const itemsHtml = items
@@ -220,6 +224,7 @@ export function buildReceiptHTML(invoiceData) {
 								<span>${qty} × ${formatCurrency(displayRate)}</span>
 								<span><strong>${formatCurrency(subtotal)}</strong></span>
 							</div>
+							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name) => escapeHtml(name)).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, no price (gastro menus, layer 1) */}
 							${
 								hasDiscount
 									? `<div class="item-discount"><span>${discountLabel} ${
@@ -749,6 +754,7 @@ export function printProvisionalTicket(ticketData) {
 				.items-table { width: 100%; margin-bottom: 15px; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 10px 0; }
 				.item-row { margin-bottom: 10px; font-size: 12px; }
 				.item-name { font-weight: bold; margin-bottom: 3px; }
+	.item-dishes { font-size: 11px; margin: 0 0 3px 8px; color: #333; }
 				.item-details { display: flex; justify-content: space-between; font-size: 11px; }
 				.item-discount { display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
 				.totals { margin-top: 15px; border-top: 1px dashed #000; padding-top: 10px; }
@@ -784,7 +790,7 @@ export function printProvisionalTicket(ticketData) {
 				</div>
 
 				<div class="items-table">
-					${ticketData.items
+					${foldMenuLines(ticketData.items) /* //// Neoffice — a guest's menu is one line on the ticket (gastro menus, layer 1, 13.12.2026) */
 						.map((item) => {
 							//// Neoffice — an offered row (« Offert », task 24) is no discount: 0.00, « Offert » under it.
 							const offered = isOfferedRow(item);
@@ -807,6 +813,7 @@ export function printProvisionalTicket(ticketData) {
 								<span>${qty} × ${formatCurrency(displayRate)}</span>
 								<span><strong>${formatCurrency(subtotal)}</strong></span>
 							</div>
+							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name) => escapeHtml(name)).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, no price (gastro menus, layer 1) */}
 							${
 								hasDiscount
 									? `<div class="item-discount"><span>Discount ${

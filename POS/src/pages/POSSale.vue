@@ -945,6 +945,8 @@
 												<div class="mt-1 text-[10px] text-gray-400">
 													{{ menu.courses?.length || 0 }}
 													{{ __("courses") }}
+													<!-- //// Neoffice — a menu of the card is one price for each guest (gastro menus, layer 1, 13.12.2026) -->
+													<template v-if="menu.is_card_menu"> · {{ __("per guest") }}</template>
 												</div>
 											</div>
 										</div>
@@ -1446,6 +1448,7 @@
 				:left-of="(code) => portionsStore.leftOf(code, cartQuantityOf(code))"
 				:grey-out="greyOutSoldOut"
 				:format-price="formatCurrency"
+				:covers="cartStore.restaurantCovers || 0"
 				@menu-confirmed="handleMenuConfirmed"
 			/>
 

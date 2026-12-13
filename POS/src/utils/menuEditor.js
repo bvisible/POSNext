@@ -17,12 +17,16 @@ export function draftOf(menu) {
 		// A new menu starts on: « Proposé à la caisse » is what the manager expects of a menu he creates (the tester found a saved menu
 		// the till did not offer). The server still refuses a menu that is on with no course, so it waits for its first dish.
 		is_active: menu ? !!menu.is_active : true,
+		// Of the card (one price per guest, a page of its own at the till) or of the day (a choice in each course, the dishes of the day)
+		is_card_menu: !!menu?.is_card_menu,
 		available_from: menu?.available_from || "",
 		available_to: menu?.available_to || "",
 		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
 		on_card: !!menu?.on_card,
 		courses: (menu?.courses || []).map((course) => ({
 			course_name: course.course_name,
+			// How many of its dishes a guest takes: one, unless the menu says more
+			choose: course.choose || 1,
 			items: course.items.map((dish) => ({
 				item: dish.item,
 				item_name: dish.item_name || dish.item,
@@ -40,11 +44,13 @@ export function payloadOf(draft) {
 		price: Number(draft.price),
 		description: draft.description.trim(),
 		is_active: draft.is_active ? 1 : 0,
+		is_card_menu: draft.is_card_menu ? 1 : 0,
 		available_from: draft.available_from || null,
 		available_to: draft.available_to || null,
 		on_card: draft.on_card ? 1 : 0,
 		courses: draft.courses.map((course) => ({
 			course_name: course.course_name.trim(),
+			choose: course.choose || 1,
 			items: course.items.map((dish) => ({ item: dish.item, days: normalDays(dish.days) })),
 		})),
 	};
@@ -76,7 +82,7 @@ export function toggleDay(days, day) {
 
 export function addCourse(draft) {
 	if (draft.courses.length >= MOST_COURSES) return false;
-	draft.courses.push({ course_name: "", items: [] });
+	draft.courses.push({ course_name: "", choose: 1, items: [] });
 	return true;
 }
 
@@ -101,6 +107,20 @@ export function addDish(course, dish) {
 
 export function removeDish(course, index) {
 	course.items.splice(index, 1);
+	// A guest cannot take more dishes than the course holds
+	if ((course.choose || 1) > Math.max(1, course.items.length))
+		course.choose = Math.max(1, course.items.length);
+}
+
+/** The dishes a guest takes in a course: a whole number from one to the dishes the course holds (anything else becomes one). Returns what was kept. */
+export function setChoose(course, value) {
+	const number = Number(value);
+	if (!Number.isInteger(number) || number < 1) {
+		course.choose = 1;
+	} else {
+		course.choose = Math.min(number, Math.max(1, course.items.length));
+	}
+	return course.choose;
 }
 
 /** The first thing that keeps the draft from being saved, as a code the window words; null when it may be saved. */
@@ -117,6 +137,7 @@ export function problemOf(draft) {
 		if (seen.has(name)) return "course-twice";
 		seen.add(name);
 		if (course.items.length === 0) return "course-empty";
+		if ((course.choose || 1) > course.items.length) return "choose-high";
 	}
 	if (draft.is_active && draft.courses.length === 0) return "no-course";
 	return null;

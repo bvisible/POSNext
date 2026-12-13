@@ -1492,6 +1492,9 @@ def get_table_order(table_name: str, note=None):
 	# //// and sends the next course by it. A site not migrated yet has no column and no family.
 	if frappe.db.has_column("Sales Invoice Item", "service_family"):
 		item_fields.append("service_family")
+	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1)
+	if frappe.db.has_column("Sales Invoice Item", "menu_group"):
+		item_fields.append("menu_group")
 	# //// Neoffice — whether each line left ahead of its course and when the room called it (the service rhythm, NeoResto lot 1, Daniel, 01.11):
 	# //// the till names the next course to call from them
 	item_fields += _ahead_fields()
@@ -1647,6 +1650,9 @@ def get_kds_orders(station=None, restaurant=None):
 	# //// Neoffice — the family each line was stored with: the ticket draws its dishes in sections by family (Daniel, 01.11)
 	if frappe.db.has_column("Sales Invoice Item", "service_family"):
 		item_fields.append("service_family")
+	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1)
+	if frappe.db.has_column("Sales Invoice Item", "menu_group"):
+		item_fields.append("menu_group")
 
 	# //// Neoffice — the units cooked and delivered of each line (kitchen test of 01.11, a line marked ready in part)
 	has_unit_counters = _has_unit_counters()
@@ -2385,6 +2391,9 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 		# //// always sent it. A site not migrated yet has no column and no family.
 		if frappe.db.has_column("Sales Invoice Item", "service_family"):
 			draft_fields.append("service_family")
+		# //// Neoffice — and the group of the lines of one guest's menu (gastro menus, layer 1): a table reopened shows the menu as one line again
+		if frappe.db.has_column("Sales Invoice Item", "menu_group"):
+			draft_fields.append("menu_group")
 		# //// Neoffice — whether each line left ahead of its course and when the room called it (the service rhythm): the till names the next course
 		# //// to call from them, and a table reopened must give them back as it gives the family
 		draft_fields += _ahead_fields()
@@ -3155,7 +3164,8 @@ def get_active_menus(restaurant=None):
 			"Restaurant Menu",
 			filters=filters,
 			or_filters=scope.restaurant_or_filters(restaurant),
-			fields=["name", "menu_name", "price", "description", "image", "available_from", "available_to"]
+			# //// Neoffice — the kind of a menu (of the card or of the day) is read where the site has it (a site not migrated yet has no column: every menu is of the day)
+			fields=menu_edit._menu_fields("name", "menu_name", "price", "description", "image", "available_from", "available_to")
 		),
 		restaurant,
 	)
@@ -3175,11 +3185,18 @@ def get_active_menus(restaurant=None):
 		for course in courses:
 			cn = course.get("course_name")
 			if cn not in grouped:
-				grouped[cn] = {"course_name": cn, "sort_order": course.get("sort_order", 0), "items": []}
+				# //// Neoffice — the dishes a guest takes in the course (a menu of the card: two of four), one unless the menu says otherwise
+				grouped[cn] = {
+					"course_name": cn,
+					"sort_order": course.get("sort_order", 0),
+					"choose": max(1, cint(course.get("choose")) or 1),
+					"items": [],
+				}
 			entry = {"item": course.get("item"), "item_name": course.get("item_name")}
 			grouped[cn]["items"].append(item_units.stamp(entry, units.get(entry["item"])))
 
 		menu["courses"] = sorted(grouped.values(), key=lambda x: x["sort_order"])
+		menu["is_card_menu"] = cint(menu.get("is_card_menu"))
 		result.append(menu)
 
 	return result
@@ -3822,6 +3839,9 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	# //// Neoffice — the family each line was stored with: the runner's card draws its dishes in sections by family (Daniel, 01.11)
 	if frappe.db.has_column("Sales Invoice Item", "service_family"):
 		item_fields.append("service_family")
+	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1)
+	if frappe.db.has_column("Sales Invoice Item", "menu_group"):
+		item_fields.append("menu_group")
 	# //// Neoffice — the units cooked and delivered of each line: the runner carries the units at the pass, not always the whole line
 	has_unit_counters = _has_unit_counters()
 	if has_unit_counters:

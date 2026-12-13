@@ -5,6 +5,9 @@
 	<!-- //// whole menu price and the others go in at 0 so the ticket still totals right. -->
 	<!-- //// (9f4e85df, 2026-03-21 "Phase 4B - restaurant menus with course selection -->
 	<!-- //// dialog".) -->
+	<!-- //// Layer 1 of the gastro menus (13.12.2026): the guests of the menu (the covers of the table), a course served to everyone filled for -->
+	<!-- //// them, the dishes a guest takes in a course (two of four), one tab per guest when they do not take the same, and the total. The -->
+	<!-- //// rules are in utils/menuCompose.js; this draws them. -->
 	<Dialog
 		v-model="show"
 		:options="{ title: menu ? menu.menu_name : __('Select Menu'), size: 'lg' }"
@@ -12,25 +15,101 @@
 		<template #body-content>
 			<div class="p-4 max-h-[65vh] overflow-y-auto">
 				<!-- Menu info -->
-				<div v-if="menu" class="flex items-center gap-4 mb-6 pb-4 border-b">
+				<div v-if="menu" class="flex items-center gap-4 mb-4 pb-4 border-b">
 					<img v-if="menu.image" :src="menu.image" class="w-16 h-16 rounded-lg object-cover" />
 					<div class="flex-1">
 						<h3 class="text-lg font-bold text-gray-900">{{ menu.menu_name }}</h3>
 						<p v-if="menu.description" class="text-sm text-gray-500 mt-0.5">{{ menu.description }}</p>
 					</div>
-					<div class="text-xl font-bold text-blue-600">{{ shownPrice(menu.price) }}</div>
+					<div class="text-right">
+						<div class="text-xl font-bold text-blue-600">{{ shownPrice(menu.price) }}</div>
+						<div v-if="menu.is_card_menu" class="text-xs text-gray-500">{{ __("per guest") }}</div>
+					</div>
+				</div>
+
+				<!-- The guests of the menu -->
+				<div v-if="menu" class="mb-4 flex flex-wrap items-center gap-3" data-test="menu-guests">
+					<span class="text-sm font-bold text-gray-900">{{ __("Guests") }}</span>
+					<div class="inline-flex items-center rounded-lg border-2 border-gray-200">
+						<button
+							type="button"
+							data-test="guests-less"
+							:disabled="state.guests <= 1"
+							:aria-label="__('Fewer guests')"
+							class="h-9 w-9 text-lg font-bold text-gray-700 disabled:opacity-30"
+							@click="changeGuests(-1)"
+						>
+							−
+						</button>
+						<span data-test="guests-count" class="w-8 text-center text-sm font-bold tabular-nums text-gray-900">{{
+							state.guests
+						}}</span>
+						<button
+							type="button"
+							data-test="guests-more"
+							:disabled="state.guests >= MOST_GUESTS"
+							:aria-label="__('More guests')"
+							class="h-9 w-9 text-lg font-bold text-gray-700 disabled:opacity-30"
+							@click="changeGuests(1)"
+						>
+							+
+						</button>
+					</div>
+					<span v-if="covers" class="text-xs text-gray-500">{{ __("{0} seated at the table", [covers]) }}</span>
+				</div>
+
+				<!-- The same choice for everyone, or one tab per guest -->
+				<div v-if="menu && state.guests > 1" class="mb-4 flex flex-wrap items-center gap-2">
+					<label class="mr-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+						<input
+							type="checkbox"
+							data-test="same-for-all"
+							class="h-4 w-4"
+							:checked="state.same"
+							@change="onSame($event.target.checked)"
+						/>
+						{{ __("Same choice for everyone") }}
+					</label>
+					<template v-if="!state.same">
+						<button
+							v-for="guest in state.guests"
+							:key="guest"
+							type="button"
+							data-test="guest-tab"
+							:aria-pressed="viewed === guest - 1"
+							:class="[
+								'px-3 py-1.5 text-sm font-medium rounded-lg border-2',
+								viewed === guest - 1
+									? 'border-blue-500 bg-blue-50 text-blue-700'
+									: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300',
+							]"
+							@click="current = guest - 1"
+						>
+							{{ __("Guest {0}", [guest]) }}
+							<span v-if="guestIsMissing(guest - 1)" class="ml-1 text-red-600">•</span>
+						</button>
+					</template>
 				</div>
 
 				<!-- Course steps -->
-				<div v-for="(course, idx) in courses" :key="course.course_name" class="mb-6">
+				<div v-for="(course, idx) in courses" :key="course.course_name" class="mb-6" data-test="menu-course">
 					<div class="flex items-center gap-2 mb-3">
 						<span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-							:class="selectedItems[course.course_name] ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-600'">
+							:class="courseDone(course) ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-600'">
 							{{ idx + 1 }}
 						</span>
 						<h4 class="text-sm font-bold text-gray-900">{{ course.course_name }}</h4>
-						<span v-if="selectedItems[course.course_name]" class="text-xs text-green-600 font-medium">
-							{{ selectedItems[course.course_name].item_name }}
+						<span
+							v-if="servedToAll(course)"
+							data-test="served-to-all"
+							class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
+							>{{ __("Served to everyone") }}</span
+						>
+						<span v-else-if="needOf(course) > 1" class="text-xs text-gray-500">{{
+							__("choose {0}", [needOf(course)])
+						}}</span>
+						<span v-else-if="pickedNames(course)" class="text-xs text-green-600 font-medium">
+							{{ pickedNames(course) }}
 						</span>
 					</div>
 
@@ -38,15 +117,19 @@
 						<button
 							v-for="item in course.items"
 							:key="item.item"
-							@click="selectCourseItem(course.course_name, item)"
-							:disabled="greyedOut(item)"
+							type="button"
+							data-test="menu-dish"
+							@click="pick(course, item)"
+							:disabled="servedToAll(course) || greyedOut(item)"
 							:data-sold-out="soldOut(item) || null"
+							:aria-pressed="isPicked(course, item)"
 							class="px-3 py-3 text-sm font-medium rounded-lg border-2 transition-all text-left"
 							:class="[
-								selectedItems[course.course_name]?.item === item.item
+								isPicked(course, item)
 									? 'border-blue-500 bg-blue-50 text-blue-700'
 									: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300',
 								greyedOut(item) ? 'opacity-50 cursor-not-allowed' : '',
+								servedToAll(course) ? 'cursor-default' : '',
 							]"
 						>
 							{{ item.item_name }}
@@ -61,12 +144,17 @@
 		<template #actions>
 			<div class="flex justify-between items-center w-full">
 				<div class="text-sm text-gray-500">
-					{{ selectedCount }}/{{ courses.length }} {{ __("courses selected") }}
+					<div v-if="menu && state.guests > 1" data-test="menu-total" class="font-bold text-gray-900">
+						{{ state.guests }} × {{ shownPrice(menu.price) }} = {{ shownPrice(total) }}
+					</div>
+					<div data-test="menu-progress">
+						{{ doneCount }}/{{ courses.length }} {{ __("courses selected") }}
+					</div>
 				</div>
 				<div class="flex gap-2">
 					<Button @click="show = false" variant="subtle">{{ __("Cancel") }}</Button>
 					<Button @click="confirmMenu" variant="solid" :disabled="!allSelected">
-						{{ __("Add Menu") }}
+						{{ state.guests > 1 ? __("Add {0} menus", [state.guests]) : __("Add Menu") }}
 					</Button>
 				</div>
 			</div>
@@ -81,6 +169,19 @@ import {
 	DEFAULT_CURRENCY,
 	formatCurrency as formatCurrencyUtil,
 } from "@/utils/currency"
+import {
+	MOST_GUESTS,
+	isComplete,
+	linesOf,
+	missingOf,
+	needOf,
+	servedToAll,
+	setGuests,
+	setSame,
+	startCompose,
+	togglePick,
+	totalOf,
+} from "@/utils/menuCompose"
 
 const props = defineProps({
 	//// Neoffice — the portions left of a dish (null: nothing limits it) and whether a sold-out dish is refused (NeoResto lot 1, Daniel, 02.11.2026)
@@ -88,6 +189,8 @@ const props = defineProps({
 	greyOut: { type: Boolean, default: true },
 	//// Neoffice — the till's own way of writing a price (its currency): the dialog wrote « $ 24.50 » on a till in francs (13.12.2026)
 	formatPrice: { type: Function, default: null },
+	//// Neoffice — the people seated at the table, where the till knows them: a menu of the card starts with that many guests (13.12.2026)
+	covers: { type: Number, default: 0 },
 })
 const emit = defineEmits(["menu-confirmed"])
 
@@ -101,22 +204,44 @@ function greyedOut(item) {
 
 const show = ref(false)
 const menu = ref(null)
-const selectedItems = ref({}) // { courseName: { item, item_name } }
+// What each guest takes in each course (utils/menuCompose.js), and the guest whose tab is open when they do not take the same
+const state = ref(startCompose({ courses: [] }))
+const current = ref(0)
 
 const courses = computed(() => menu.value?.courses || [])
+const viewed = computed(() => (state.value.same ? 0 : Math.min(current.value, state.value.guests - 1)))
 
-const selectedCount = computed(
-	() =>
-		Object.keys(selectedItems.value).filter((k) => selectedItems.value[k])
-			.length,
+const picksOf = (course) => state.value.picks[viewed.value]?.[course.course_name] || []
+const isPicked = (course, item) => picksOf(course).includes(item.item)
+const pickedNames = (course) =>
+	course.items.filter((item) => picksOf(course).includes(item.item)).map((item) => item.item_name).join(", ")
+const courseDone = (course) => picksOf(course).length >= needOf(course)
+
+// A course the guest on view has filled; a menu is all there when no guest lacks anything and no dish served to everyone is sold out
+const doneCount = computed(() => courses.value.filter(courseDone).length)
+const missing = computed(() => (menu.value ? missingOf(state.value, menu.value) : []))
+const soldOutForEveryone = computed(() =>
+	courses.value.some((course) => servedToAll(course) && greyedOut(course.items[0])),
 )
 const allSelected = computed(
-	() =>
-		courses.value.length > 0 && selectedCount.value === courses.value.length,
+	() => !!menu.value && isComplete(state.value, menu.value) && !soldOutForEveryone.value,
 )
+const guestIsMissing = (guest) => missing.value.some((entry) => entry.guest === guest)
+const total = computed(() => (menu.value ? totalOf(menu.value, state.value) : 0))
 
-function selectCourseItem(courseName, item) {
-	selectedItems.value = { ...selectedItems.value, [courseName]: item }
+function pick(course, item) {
+	if (!menu.value || greyedOut(item)) return
+	togglePick(state.value, menu.value, viewed.value, course.course_name, item.item)
+}
+
+function changeGuests(step) {
+	setGuests(state.value, menu.value, state.value.guests + step)
+	if (current.value >= state.value.guests) current.value = state.value.guests - 1
+}
+
+function onSame(same) {
+	setSame(state.value, menu.value, same)
+	if (same) current.value = 0
 }
 
 function shownPrice(amount) {
@@ -126,30 +251,21 @@ function shownPrice(amount) {
 
 function open(menuData) {
 	menu.value = menuData
-	selectedItems.value = {}
+	// A menu of the card starts with the guests of the table; a menu of the day with one, as it always did
+	state.value = startCompose(menuData, menuData?.is_card_menu ? props.covers || 1 : 1)
+	current.value = 0
 	show.value = true
+}
+
+// Each guest's lines share a group: the note shows them as one line. It is unique on the order (the time it is made, and the guest)
+function makeGroup(guest) {
+	const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
+	return `${menu.value.name || menu.value.menu_name}:${stamp}:${guest}`
 }
 
 function confirmMenu() {
 	if (!allSelected.value || !menu.value) return
-
-	const items = Object.entries(selectedItems.value).map(
-		([courseName, item], idx) => ({
-			item_code: item.item,
-			item_name: item.item_name,
-			// The units of the item, as get_active_menus answers them: the cart line is made in the unit of the item
-			stock_uom: item.stock_uom,
-			item_uoms: item.item_uoms,
-			course_name: courseName,
-			menu_name: menu.value.menu_name,
-			menu_price: menu.value.price,
-			is_menu_item: true,
-			// First item gets the full menu price, others get 0
-			price_override: idx === 0 ? menu.value.price : 0,
-		}),
-	)
-
-	emit("menu-confirmed", items)
+	emit("menu-confirmed", linesOf(menu.value, state.value, makeGroup))
 	show.value = false
 }
 

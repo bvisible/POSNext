@@ -114,6 +114,8 @@ export function useOpenTable() {
 								// An offered row of the table (« Offert », NeoResto lot 1, task 24) comes back offered:
 								// its flag and its list price
 								...offeredSourceFields(item),
+								//// Neoffice — the group of a guest's menu (gastro menus, layer 1)
+								menu_group: item.menu_group || "",
 								//// Neoffice — whether the line left ahead of its course and when the room called it (the service rhythm, NeoResto lot 1): the next course to call is named from them
 								kds_ahead: item.kds_ahead || 0,
 								kds_called_at: item.kds_called_at || null,

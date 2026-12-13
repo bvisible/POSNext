@@ -272,6 +272,61 @@ describe("the menus window", () => {
 		expect(wrapper.findAll('[data-test="menu-course"]')).toHaveLength(1);
 	});
 
+	it("makes a menu of the card or of the day, and sends the kind", async () => {
+		await open();
+		expect(field("menu-kind-day").attributes("aria-checked")).toBe("true");
+		expect(field("menu-kind-card").attributes("aria-checked")).toBe("false");
+
+		await field("menu-kind-card").trigger("click");
+		expect(field("menu-kind-card").attributes("aria-checked")).toBe("true");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+
+		await field("menu-save").trigger("click");
+		await flushPromises();
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params
+			.menu;
+		expect(sent.is_card_menu).toBe(1);
+	});
+
+	it("says a course with one dish is served to everyone, and lets a guest take several dishes of a course with more", async () => {
+		await open();
+		// The first course holds two dishes: the guest chooses, one by default
+		expect(field("course-choose").text()).toBe("1");
+		expect(wrapper.find('[data-test="course-served-to-all"]').exists()).toBe(false);
+		expect(field("course-choose-less").attributes("disabled")).toBeDefined();
+
+		await field("course-choose-more").trigger("click");
+		expect(field("course-choose").text()).toBe("2");
+		// Two dishes of two: no more
+		expect(field("course-choose-more").attributes("disabled")).toBeDefined();
+
+		await field("menu-save").trigger("click");
+		await flushPromises();
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params
+			.menu;
+		expect(sent.courses[0].choose).toBe(2);
+	});
+
+	it("shows « served to everyone » on a course that has one dish, and no stepper", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
+			menus: [
+				{
+					...WEEK_MENU,
+					courses: [
+						{
+							course_name: "Dessert",
+							items: [{ item: "CAKE", item_name: "Gâteau", days: [] }],
+						},
+					],
+				},
+			],
+			today: 3,
+		};
+		await open();
+		expect(field("course-served-to-all").text()).toBe("Served to everyone");
+		expect(wrapper.find('[data-test="course-choose"]').exists()).toBe(false);
+	});
+
 	it("says it is closed", async () => {
 		await open();
 		await field("menu-close").trigger("click");

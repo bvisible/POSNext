@@ -26,6 +26,8 @@ export function takeUnsentLines(lines) {
 			posa_special_instructions: line.posa_special_instructions,
 			posa_item_modifiers: line.posa_item_modifiers,
 			service_family: line.service_family,
+			//// Neoffice — the group of a guest's menu stays with its lines when the unsent ones are kept (gastro menus, layer 1, 13.12.2026)
+			menu_group: line.menu_group,
 			_modifiers_applied: line._modifiers_applied || 0,
 			...offeredSourceFields(line),
 		},

@@ -207,6 +207,8 @@ _custom_field_names = [
 	# //// export of the fixtures does not drop them.
 	"Item Group-service_family",
 	"Sales Invoice Item-service_family",
+	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1, 13.12.2026). Shipped by the fixture file; listed so that an export does not drop it.
+	"Sales Invoice Item-menu_group",
 	# //// Neoffice — the color of an Item Group on the kitchen and runner tickets (NeoResto lot 1, Daniel's request of 01.11)
 	"Item Group-service_color",
 	# //// Neoffice — the purchases of a restaurant (NeoResto, purchases lot A): an article the restaurant buys regularly, and where it

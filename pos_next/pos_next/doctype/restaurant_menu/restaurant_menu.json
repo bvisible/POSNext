@@ -9,6 +9,7 @@
   "price",
   "description",
   "image",
+  "is_card_menu",
   "is_active",
   "available_from",
   "available_to",
@@ -49,6 +50,13 @@
    "label": "Image"
   },
   {
+   "default": "0",
+   "description": "A menu of the card is sold at one price per guest, with services served to everyone or chosen by each guest, and has its own page at the till. Off: a menu of the day (a choice in each course, the dishes of the day).",
+   "fieldname": "is_card_menu",
+   "fieldtype": "Check",
+   "label": "Menu of the card"
+  },
+  {
    "default": "1",
    "fieldname": "is_active",
    "fieldtype": "Check",
@@ -78,7 +86,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-29 23:00:00.000000",
+ "modified": "2026-12-13 21:00:00.000000",
  "module": "POS Next",
  "name": "Restaurant Menu",
  "naming_rule": "By fieldname",
