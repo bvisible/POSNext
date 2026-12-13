@@ -31,6 +31,16 @@ vi.mock("../EodPrintDialog.vue", () => ({
 				: null,
 	}),
 }));
+// The tickets list has its own spec: here it only shows which sessions it was asked to list.
+vi.mock("../ShiftTicketsDialog.vue", () => ({
+	default: defineComponent({
+		props: ["modelValue", "posProfile", "openingShifts"],
+		setup: (props) => () =>
+			props.modelValue
+				? h("div", { "data-tickets": JSON.stringify(props.openingShifts) }, "tickets list")
+				: null,
+	}),
+}));
 vi.mock("../../composables/useFormatters", () => ({
 	useFormatters: () => ({ formatCurrency: (value) => `CHF ${Number(value).toFixed(2)}` }),
 }));
@@ -281,6 +291,62 @@ describe("the main till's closing of every session", () => {
 			posProfile: "Till",
 			closingShifts: ["CLO-1", "CLO-2"],
 		});
+	});
+
+	it("lists the tickets of every open session, to search and to filter, before anything is closed", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+
+		await button(wrapper, "Tickets").trigger("click");
+
+		expect(JSON.parse(wrapper.find("[data-tickets]").attributes("data-tickets"))).toEqual([
+			"OS-1",
+			"OS-2",
+		]);
+		expect(callMock).not.toHaveBeenCalledWith(
+			"pos_next.api.open_shifts.close_open_shifts",
+			expect.anything()
+		);
+	});
+
+	it("lists the tickets of the sessions just closed, once they are closed", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		await typeAll(wrapper, ["160", "60", "160", "60"]);
+		callMock.mockResolvedValue({
+			message: {
+				closed: [
+					{
+						opening_shift: "OS-1",
+						closing_shift: "CLO-1",
+						full_name: "Ana",
+						grand_total: 120,
+						difference: 0,
+					},
+					{
+						opening_shift: "OS-2",
+						closing_shift: "CLO-2",
+						full_name: "Bob",
+						grand_total: 120,
+						difference: 0,
+					},
+				],
+				failed: [],
+			},
+		});
+		await button(wrapper, "Close 2 sessions").trigger("click");
+		await flushPromises();
+
+		await button(wrapper, "Tickets").trigger("click");
+
+		expect(JSON.parse(wrapper.find("[data-tickets]").attributes("data-tickets"))).toEqual([
+			"OS-1",
+			"OS-2",
+		]);
+	});
+
+	it("offers no tickets when no session is open", async () => {
+		const wrapper = await open(recap());
+
+		expect(button(wrapper, "Tickets")).toBeUndefined();
 	});
 
 	it("shows the day so far as one table, a row per person and the total of the till", async () => {

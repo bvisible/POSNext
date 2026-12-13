@@ -244,6 +244,16 @@
 					<Button variant="subtle" :disabled="closing" @click="finish">
 						{{ result ? __("Close") : __("Cancel") }}
 					</Button>
+					<!-- The tickets of the sessions, to search and to filter by payment mode and by cashier (14.12.2026): what to look through when a mode is off -->
+					<Button
+						v-if="ticketShifts.length"
+						variant="subtle"
+						:title="__('Searchable list of the tickets of these sessions')"
+						:disabled="closing"
+						@click="showTickets = true"
+					>
+						{{ __("Tickets") }}
+					</Button>
 					<!-- The X recap: every session so far on one sheet, before anything is closed -->
 					<Button
 						v-if="!result && recap?.shifts.length"
@@ -283,6 +293,11 @@
 			</div>
 		</template>
 	</Dialog>
+	<ShiftTicketsDialog
+		v-model="showTickets"
+		:pos-profile="posProfile"
+		:opening-shifts="ticketShifts"
+	/>
 	<EodPrintDialog
 		v-model="showRecapPrint"
 		:recap="recapToPrint"
@@ -297,6 +312,7 @@ import { useFormatters } from "../composables/useFormatters";
 import { useToast } from "../composables/useToast";
 import { call } from "@/utils/apiWrapper";
 import EodPrintDialog from "./EodPrintDialog.vue";
+import ShiftTicketsDialog from "./ShiftTicketsDialog.vue";
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -323,6 +339,13 @@ const result = ref(null);
 const counted = reactive({});
 // The recap sheet: of the sessions still open (X) before the closing, of the closings after it.
 const showRecapPrint = ref(false);
+// The tickets of the sessions in front of the person: those still open, or the ones just closed
+const showTickets = ref(false);
+const ticketShifts = computed(() =>
+	result.value
+		? result.value.closed.map((row) => row.opening_shift)
+		: (recap.value?.shifts || []).map((shift) => shift.opening_shift)
+);
 const recapToPrint = computed(() => ({
 	posProfile: props.posProfile,
 	closingShifts: result.value ? result.value.closed.map((row) => row.closing_shift) : [],

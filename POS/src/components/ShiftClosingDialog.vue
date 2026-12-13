@@ -1648,6 +1648,16 @@
 					>
 						{{ __("X ticket") }}
 					</Button>
+					<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026): finds the ticket behind a difference in a payment mode. -->
+					<Button
+						v-if="canAskForX"
+						variant="subtle"
+						:title="__('Searchable list of the tickets of this session')"
+						:disabled="submitResource.loading || isClosing"
+						@click="showTickets = true"
+					>
+						{{ __("Tickets") }}
+					</Button>
 					<!-- //// Neoffice — the main till (14.12.2026): a till manager counts and closes every session open on this till. -->
 					<Button
 						v-if="canCloseAll"
@@ -1739,6 +1749,8 @@
 		:opening-shift="openingShift"
 		@done="showSuccess(__('X ticket printed'))"
 	/>
+	<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026). -->
+	<ShiftTicketsDialog v-model="showTickets" :pos-profile="closingData?.pos_profile || ''" />
 	<!-- //// Neoffice — the main till (14.12.2026): every session open on this till, counted and closed in one go. -->
 	<AllShiftsClosingDialog
 		v-model="showAllShifts"
@@ -1769,6 +1781,8 @@ import { usePOSShiftStore } from "../stores/posShift";
 import EodPrintDialog from "./EodPrintDialog.vue";
 //// Neoffice — the main till: a till manager closes every session open on the till (14.12.2026).
 import AllShiftsClosingDialog from "./AllShiftsClosingDialog.vue";
+//// Neoffice — the tickets of a session, to search and to filter (14.12.2026).
+import ShiftTicketsDialog from "./ShiftTicketsDialog.vue";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
 import { closingFiguresLines } from "@/utils/closingFigures";
@@ -1829,6 +1843,8 @@ const showEodPrint = ref(false);
 //// Neoffice — the X ticket (14.12.2026): offered while the shift is open and its figures are shown, or to a till manager where the
 //// expected amounts are hidden from the cashier (the server refuses anyone else, see eod_report._the_shift_so_far).
 const showXPrint = ref(false);
+//// Neoffice — the tickets of this session (14.12.2026): offered where the X ticket is, the list adds up to the same expected amounts.
+const showTickets = ref(false);
 const restaurantStore = useRestaurantStore();
 const canAskForX = computed(
 	() =>

@@ -27980,6 +27980,62 @@ msgstr "Sessions sur cette caisse"
 msgid "Session opened at"
 msgstr "Session ouverte le"
 
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Tickets of the sessions"
+msgstr "Tickets des sessions"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Tickets of the session"
+msgstr "Tickets de la session"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Search by time, amount, number, customer or table"
+msgstr "Rechercher par heure, montant, numéro, client ou table"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "All payment modes"
+msgstr "Tous les modes de paiement"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "All cashiers"
+msgstr "Tous les caissiers"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "1 ticket"
+msgstr "1 ticket"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "No ticket in this session yet."
+msgstr "Aucun ticket dans cette session pour l'instant."
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "No ticket matches this search."
+msgstr "Aucun ticket ne correspond à cette recherche."
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Number"
+msgstr "Numéro"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "The list is cut at {0} tickets: narrow it with the search."
+msgstr "La liste est limitée à {0} tickets : affinez-la avec la recherche."
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Unable to load the tickets. Please check your connection and try again."
+msgstr "Impossible de charger les tickets. Vérifiez votre connexion et réessayez."
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Searchable list of the tickets of this session"
+msgstr "Liste des tickets de cette session, avec recherche"
+
+#: POS/src/components/AllShiftsClosingDialog.vue
+msgid "Searchable list of the tickets of these sessions"
+msgstr "Liste des tickets de ces sessions, avec recherche"
+
+#: pos_next/api/shift_tickets.py
+msgid "This till hides the expected amounts: ask a till manager for the list of tickets."
+msgstr "Cette caisse masque les montants attendus : demandez à un responsable de caisse la liste des tickets."
+
 #: pos_next/api/open_shifts.py
 msgid "Profile"
 msgstr "Profil"
