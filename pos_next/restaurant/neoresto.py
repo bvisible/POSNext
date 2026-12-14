@@ -501,6 +501,16 @@ def all_views(today):
 # ─────────────────────────── the overview ───────────────────────────
 
 
+def _tile_series():
+	"""The theme's curve of a home tile (design system 6.25), where the theme of this server draws such tiles; else None,
+	and the figures are the ones of before."""
+	try:
+		from neoffice_theme import tile_series
+	except ImportError:
+		return None
+	return tile_series if getattr(tile_series, "active", None) and tile_series.active() else None
+
+
 def overview_figures(today):
 	"""What the dining room and the tills hold now: the tables with guests, what the restaurant tills took today, the
 	bookings still to come today, the sessions open at those tills.
@@ -527,10 +537,18 @@ def overview_figures(today):
 	def tills():
 		return restaurant_tills(restaurant())
 
+	# What only a tile of the essential home draws: its icon, and the history of what it counts (tile_series.py).
+	tiles = _tile_series()
 	figures = []
 	if permitted.readable("Restaurant Table"):
 		occupied = permitted.count("Restaurant Table", OCCUPIED, or_filters=of_the_restaurant())
-		figures.append({"value": counted(occupied), "label": _("tables occupied")})
+		figures.append(
+			{
+				"value": counted(occupied),
+				"label": _("tables occupied"),
+				"tile": tiles and {"icon": "utensils"},
+			}
+		)
 	if permitted.readable("Sales Invoice"):
 		day = [*SOLD, ["posting_date", "=", today], ["pos_profile", "in", tills()]]
 		taken, tickets = (
@@ -540,6 +558,20 @@ def overview_figures(today):
 		)
 		figures.append(
 			{
+				"tile": tiles
+				and {
+					"icon": "receipt-text",
+					"number": taken,
+					"series": tiles.curve(
+						"Sales Invoice",
+						[*SOLD, ["pos_profile", "in", tills()]],
+						"posting_date",
+						amount="base_grand_total",
+						daily=True,
+					)
+					if tills()
+					else None,
+				},
 				"value": money(taken),
 				"label": _("{0} · taken today").format(company_currency()),
 				"context": _("{0} tickets").format(counted(tickets)),
@@ -551,14 +583,47 @@ def overview_figures(today):
 			[["reservation_date", "=", today], *TO_COME],
 			or_filters=of_the_restaurant(),
 		)
-		figures.append({"value": counted(coming), "label": _("reservations still to come today")})
+		figures.append(
+			{
+				"value": counted(coming),
+				"label": _("reservations still to come today"),
+				"tile": tiles
+				and {
+					"icon": "calendar",
+					# the bookings of each of the thirty days behind, the cancelled and the expired ones apart
+					"series": tiles.curve(
+						"Restaurant Reservation",
+						[["status", "not in", ["Cancelled", "Expired"]]],
+						"reservation_date",
+						daily=True,
+						or_filters=of_the_restaurant(),
+					),
+				},
+			}
+		)
 	if permitted.readable("POS Opening Shift"):
 		sessions = (
 			permitted.count("POS Opening Shift", [*OPEN_SESSION, ["pos_profile", "in", tills()]])
 			if tills()
 			else 0
 		)
-		figures.append({"value": counted(sessions), "label": _("sessions open")})
+		figures.append(
+			{
+				"value": counted(sessions),
+				"label": _("sessions open"),
+				"tile": tiles
+				and {
+					"icon": "clock",
+					"series": tiles.curve(
+						"POS Opening Shift",
+						[["docstatus", "=", 1], ["pos_profile", "in", tills()]],
+						"period_start_date",
+					)
+					if tills()
+					else None,
+				},
+			}
+		)
 	return figures
 
 
