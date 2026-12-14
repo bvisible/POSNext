@@ -134,34 +134,34 @@
 								class="sticky top-0 bg-white text-xs uppercase tracking-wide text-gray-500"
 							>
 								<tr>
-									<th class="px-3 py-2 text-start font-medium">
+									<th class="px-2 py-2 sm:px-3 text-start font-medium">
 										{{ __("Time") }}
 									</th>
-									<th class="px-3 py-2 text-start font-medium">
+									<th class="px-2 py-2 sm:px-3 text-start font-medium">
 										{{ __("Number") }}
 									</th>
 									<th
 										v-if="data.cashiers.length > 1"
-										class="px-3 py-2 text-start font-medium"
+										class="px-2 py-2 sm:px-3 text-start font-medium"
 									>
 										{{ __("Cashier") }}
 									</th>
 									<th
-										class="hidden px-3 py-2 text-start font-medium sm:table-cell"
+										class="hidden px-2 py-2 sm:px-3 text-start font-medium sm:table-cell"
 									>
 										{{ __("Customer") }}
 									</th>
-									<th class="px-3 py-2 text-start font-medium">
+									<th class="px-2 py-2 sm:px-3 text-start font-medium">
 										{{ __("Payment") }}
 									</th>
 									<th
-										class="hidden px-3 py-2 text-end font-medium sm:table-cell"
+										class="hidden px-2 py-2 sm:px-3 text-end font-medium sm:table-cell"
 									>
 										{{ __("Total") }}
 									</th>
 									<th
 										v-if="data.can_correct"
-										class="sticky right-0 bg-white px-3 py-2 font-medium"
+										class="sticky right-0 bg-white px-2 py-2 sm:px-3 font-medium"
 									>
 										<span class="sr-only">{{ __("Action") }}</span>
 									</th>
@@ -174,11 +174,11 @@
 									class="border-t border-gray-100 align-top"
 								>
 									<td
-										class="whitespace-nowrap px-3 py-2 font-medium tabular-nums text-gray-900"
+										class="whitespace-nowrap px-2 py-2 sm:px-3 font-medium tabular-nums text-gray-900"
 									>
 										{{ ticket.time }}
 									</td>
-									<td class="whitespace-nowrap px-3 py-2 text-gray-700">
+									<td class="whitespace-nowrap px-2 py-2 sm:px-3 text-gray-700">
 										{{ ticket.name }}
 										<span
 											v-if="ticket.is_return"
@@ -194,17 +194,19 @@
 									</td>
 									<td
 										v-if="data.cashiers.length > 1"
-										class="px-3 py-2 text-gray-700"
+										class="px-2 py-2 sm:px-3 text-gray-700"
 									>
 										{{ ticket.cashier }}
 									</td>
-									<td class="hidden px-3 py-2 text-gray-700 sm:table-cell">
+									<td
+										class="hidden px-2 py-2 sm:px-3 text-gray-700 sm:table-cell"
+									>
 										{{ ticket.customer }}
 										<span v-if="ticket.table" class="text-xs text-gray-500">
 											· {{ __("Table") }} {{ ticket.table }}
 										</span>
 									</td>
-									<td class="px-3 py-2">
+									<td class="px-2 py-2 sm:px-3">
 										<div
 											v-for="(payment, index) in ticket.payments"
 											:key="index"
@@ -231,7 +233,7 @@
 										</div>
 									</td>
 									<td
-										class="hidden whitespace-nowrap px-3 py-2 text-end tabular-nums sm:table-cell"
+										class="hidden whitespace-nowrap px-2 py-2 sm:px-3 text-end tabular-nums sm:table-cell"
 									>
 										<span class="font-semibold text-gray-900">{{
 											formatCurrency(ticket.total)
@@ -246,7 +248,7 @@
 									</td>
 									<td
 										v-if="data.can_correct"
-										class="sticky right-0 whitespace-nowrap bg-white px-3 py-2 text-end"
+										class="sticky right-0 whitespace-nowrap bg-white px-2 py-2 sm:px-3 text-end"
 									>
 										<!-- A ticket that cannot be corrected keeps its button, muted: a tap says why -->
 										<button
