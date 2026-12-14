@@ -114,7 +114,7 @@ class TestADishThatCostsMoreThanTheMenu(FrappeTestCase):
 			)
 		)
 		self.assertEqual(len(rows), 1)
-		self.assertIn("1 \u00d7 CHF 110.00", rows[0])
+		self.assertIn("1 \u00d7 " + _money("110.00"), rows[0])
 		self.assertIn("Terrine (+12.00)", rows[0])
 		self.assertIn("Selle", rows[0])
 		self.assertNotIn("Selle (+", rows[0])
