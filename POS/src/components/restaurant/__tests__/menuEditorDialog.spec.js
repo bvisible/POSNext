@@ -443,6 +443,31 @@ describe("the menus window", () => {
 		expect(wrapper.find('[data-test="dish-supplement"]').exists()).toBe(false);
 	});
 
+	//// Neoffice — the tester's two defects of 14.12.2026: « 1e » saved the supplement as none, and a value left on a dish that became alone locked the menu
+	it("refuses a supplement that is no amount, names the dish, and takes a decimal comma", async () => {
+		await open();
+		const inputs = () => wrapper.findAll('[data-test="dish-supplement"]');
+		await inputs()[1].setValue("1e");
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+		expect(field("menu-problem").text()).toContain("amount of zero or more");
+		await inputs()[1].setValue("12,50");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+		await field("menu-save").trigger("click");
+		await flushPromises();
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params.menu;
+		expect(sent.courses[0].items.map((dish) => dish.supplement)).toEqual([0, 12.5]);
+	});
+
+	it("keeps the field of a value left on a dish that became alone, and says which dish to clear", async () => {
+		await open();
+		await wrapper.findAll('[data-test="dish-supplement"]')[0].setValue("12");
+		await wrapper.findAll('[data-test="dish-remove"]')[1].trigger("click");
+		expect(wrapper.findAll('[data-test="dish-supplement"]')).toHaveLength(1);
+		expect(field("menu-problem").text()).toContain("served to everyone");
+		await wrapper.findAll('[data-test="dish-supplement"]')[0].setValue("");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+	});
+
 	it("says it is closed", async () => {
 		await open();
 		await field("menu-close").trigger("click");

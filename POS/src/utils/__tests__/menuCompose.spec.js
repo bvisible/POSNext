@@ -344,3 +344,28 @@ describe("the supplement of a dish", () => {
 		expect(totalOf(DEAR, plain)).toBe(98);
 	});
 });
+
+// //// Neoffice — a dish that is alone in its course that day (the other dishes of the course are of other weekdays) is served to everyone: it carries no
+// //// supplement (tester, 14.12.2026).
+describe("the supplement of a dish nobody chooses", () => {
+	const SOLE = {
+		name: "SOLE",
+		menu_name: "Menu Jour",
+		price: 30,
+		courses: [{ course_name: "Plat", choose: 1, items: [{ item: "ROTI", item_name: "Rôti", supplement: 5 }] }],
+	};
+
+	it("is not charged: two guests pay the price of the menu twice", () => {
+		const state = startCompose(SOLE, 2);
+		expect(totalOf(SOLE, state)).toBe(60);
+		expect(supplementsOfGuest(SOLE, state, 0)).toBe(0);
+	});
+
+	it("is on no line", () => {
+		const lines = linesOf(SOLE, startCompose(SOLE, 2), group);
+		expect(lines.map((l) => [l.price_override, l.menu_supplement])).toEqual([
+			[30, undefined],
+			[30, undefined],
+		]);
+	});
+});

@@ -2,6 +2,8 @@
 import { cartRowOf } from "@/utils/cartRow";
 //// Neoffice — what the options of a reloaded line add to its price (replaceAllItems; NeoResto lot 1, task 27).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
+//// Neoffice — the price of a guest's menu follows its dishes (gastro menus, tester, 14.12.2026)
+import { menuPriceOn } from "@/utils/menuGroups";
 import { promoApi } from "@/utils/promoApi";
 import { createResource } from "frappe-ui";
 //// Neoffice — watch: the lines of an order that turns to take away are taxed again (NeoResto lot 1, task 11).
@@ -384,6 +386,8 @@ export function useInvoice() {
 						!i.is_free_item &&
 						//// Neoffice — never an offered row (task 24).
 						!isOfferedRow(i) &&
+						//// Neoffice — nor a dish of a menu: its price is the menu's, a dish added from the card is a line of its own (14.12.2026).
+						!i.menu_group &&
 						//// Neoffice — never a line paid by a package: a unit added is a paid one (G11, voie 1).
 						!i.customer_package &&
 						i.item_code === item.item_code &&
@@ -623,7 +627,33 @@ export function useInvoice() {
 			// Remove only this exact item (by reference, not by item_code)
 			//// Neoffice — the index is looked up once, before the totals move (above).
 			invoiceItems.value.splice(removeAt, 1);
+			handOnMenuPrice(itemToRemove);
 		}
+	}
+
+	//// Neoffice — one line of a guest's menu carries its price (gastro menus). Removing that line took the whole price off the
+	//// ticket and left the other dishes at 0 (tester, 14.12.2026): the price goes to the next dish of the same menu, and falls
+	//// with the last one.
+	function handOnMenuPrice(removed) {
+		if (!removed?.menu_group) return;
+		const price = menuPriceOn(removed);
+		if (price <= 0) return;
+		const heir = invoiceItems.value.find((line) => line.menu_group === removed.menu_group && !line.is_free_item);
+		if (!heir) return;
+
+		const before = heir.is_rate_manually_edited === 1 ? heir.rate : heir.price_list_rate || heir.rate;
+		const oldAmount = roundCurrency(heir.quantity * roundCurrency(before));
+		const oldTax = heir.tax_amount || 0;
+		const oldDiscount = heir.discount_amount || 0;
+
+		const after = roundCurrency((Number(before) || 0) + price);
+		heir.price_list_rate = after;
+		heir.rate = after;
+		recalculateItem(heir);
+
+		_cachedSubtotal.value += roundCurrency(heir.quantity * after) - oldAmount;
+		_cachedTotalTax.value += (heir.tax_amount || 0) - oldTax;
+		_cachedTotalDiscount.value += (heir.discount_amount || 0) - oldDiscount;
 	}
 
 	/**

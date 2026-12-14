@@ -147,10 +147,10 @@
 							<span v-if="soldOut(item)" class="block text-xs font-bold text-red-600">{{ __("Sold out") }}</span>
 								<!-- //// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026) -->
 								<span
-									v-if="supplementOf(item) > 0"
+									v-if="chargedSupplement(course, item) > 0"
 									data-test="dish-supplement"
 									class="block text-xs font-bold text-amber-700 dark:text-amber-300"
-									>+ {{ shownPrice(supplementOf(item)) }}</span
+									>+ {{ shownPrice(chargedSupplement(course, item)) }}</span
 								>
 						</button>
 					</div>
@@ -188,6 +188,7 @@ import {
 } from "@/utils/currency"
 import {
 	MOST_GUESTS,
+	chargedSupplement,
 	isComplete,
 	linesOf,
 	missingOf,
@@ -196,7 +197,6 @@ import {
 	setGuests,
 	setSame,
 	startCompose,
-	supplementOf,
 	togglePick,
 	totalOf,
 } from "@/utils/menuCompose"
@@ -302,9 +302,10 @@ function makeGroup(guest) {
 }
 
 function confirmMenu() {
-	if (!allSelected.value || !menu.value) return
-	emit("menu-confirmed", linesOf(menu.value, state.value, makeGroup))
+	//// Neoffice — a second click while the window closes added the menus twice (tester, 14.12.2026): the window answers once
+	if (!show.value || !allSelected.value || !menu.value) return
 	show.value = false
+	emit("menu-confirmed", linesOf(menu.value, state.value, makeGroup))
 }
 
 defineExpose({ open })

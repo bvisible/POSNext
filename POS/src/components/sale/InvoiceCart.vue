@@ -1806,7 +1806,7 @@
 											type="text"
 											inputmode="decimal"
 											dir="ltr"
-											:disabled="item.is_resolved_barcode"
+											:disabled="item.is_resolved_barcode || isMenuLine(item) /* //// Neoffice — a dish of a menu keeps its quantity: one more is taken from the card (14.12.2026) */"
 											class="w-14 h-10 max-[1100px]:h-11 text-center border-x border-gray-200 text-sm font-bold tabular-nums bg-transparent focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-600 disabled:text-amber-700"
 											:aria-label="__('Quantity')"
 											:title="
@@ -1818,13 +1818,16 @@
 										<button
 											type="button"
 											@click="incrementQuantity(item)"
-											:disabled="item.is_resolved_barcode"
+											:disabled="item.is_resolved_barcode || isMenuLine(item) /* //// Neoffice — a dish of a menu keeps its quantity: one more is taken from the card (14.12.2026) */"
 											class="w-10 h-10 max-[1100px]:w-11 max-[1100px]:h-11 flex items-center justify-center text-gray-700 hover:bg-gray-100 active:bg-gray-200 disabled:text-gray-300 disabled:hover:bg-transparent touch-manipulation"
 											:aria-label="__('Increase quantity')"
 											:title="
 												item.is_resolved_barcode
 													? __('Quantity locked (barcode item)')
-													: __('Increase quantity')
+													/* //// Neoffice — a dish of a menu keeps its quantity: one more is taken from the card (14.12.2026) */
+													: isMenuLine(item)
+														? __('This dish is part of a menu: take one more from the card.')
+														: __('Increase quantity')
 											"
 										>
 											<FeatherIcon name="plus" class="w-4 h-4" />
@@ -3243,6 +3246,8 @@ const displayDiscountAmount = computed(() => {
 import { ticketState } from "@/utils/provisionalTicket";
 //// Neoffice — a line that carries a special note takes no unit more from the « + » (the product owner, 08.11.2026)
 import { carriesANote } from "@/utils/noteOnALine";
+//// Neoffice — a dish of a menu keeps its quantity: one more is taken from the card (gastro menus, 14.12.2026)
+import { isMenuLine } from "@/utils/menuGroups";
 
 const ticketStateClass = computed(
 	() =>

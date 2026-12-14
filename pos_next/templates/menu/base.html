@@ -185,7 +185,14 @@
 					{%- for course in menu.courses -%}
 						<div class="daily-menu-course">
 							<span class="daily-menu-course-name">{{ course.course_name }}</span>
-							<span class="daily-menu-dishes">{{ course["items"] | map(attribute="item_name") | join(" · ") }}</span>
+							{#- //// Neoffice — a dish that costs more than the menu says so on the card too (tester, 14.12.2026) #}
+							<span class="daily-menu-dishes">
+								{%- for dish in course["items"] -%}
+									{%- if not loop.first %} · {% endif -%}
+									{{- dish.item_name -}}
+									{%- if dish.supplement %}&nbsp;(+{{ "%.2f"|format(dish.supplement) }}{% if currency != "CHF" %}&nbsp;{{ currency }}{% endif %}){% endif -%}
+								{%- endfor -%}
+							</span>
 						</div>
 					{%- endfor -%}
 				</div>

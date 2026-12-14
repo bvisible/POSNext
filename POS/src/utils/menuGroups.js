@@ -3,6 +3,26 @@
 //// everywhere else (the kitchen, the stock, the VAT, the cart, which keeps one line per dish because the dishes leave at different courses): only the note changes. A line with no `menu_group`
 //// (every line of before, a menu of the day) is untouched.
 
+import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
+
+/** A line of a composed menu: it carries the group of its guest's menu. Its quantity is one: one more dish is taken from the card. */
+export function isMenuLine(line) {
+	return Boolean(line?.menu_group);
+}
+
+/**
+ * What a line carries of the price of its menu: its unit price less what is its own (the supplement of its dish, its options),
+ * to the cent. One line of a guest's menu carries the price, the others carry nothing.
+ */
+export function menuPriceOn(line) {
+	const rate = Number(line?.price_list_rate || line?.rate || 0);
+	const own =
+		rate -
+		Math.max(0, Number(line?.menu_supplement) || 0) -
+		modifiersPriceAdjustment(line?.posa_item_modifiers);
+	return Math.max(0, Math.round(own * 100) / 100);
+}
+
 /** The name of the menu a line belongs to: from the instruction « [Menu] Course » it carries, else its menu name. */
 export function menuTitleOf(line) {
 	const fromInstruction = /^\[(.+?)\]/.exec(line?.posa_special_instructions || "");

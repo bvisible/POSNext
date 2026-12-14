@@ -9,6 +9,18 @@ export const MOST_PRICE = 100000;
 // The server refuses a menu that asks for more guests than a table holds (menu_edit.MOST_GUESTS)
 export const MOST_GUESTS = 99;
 
+/**
+ * The amount a manager typed: 0 for an empty field, the number for « 4.50 » or « 4,50 » (a thousands mark is let through), and NaN
+ * for anything else. A field that reads « 1e » is a mistake to say, never an amount of zero (tester, 14.12.2026).
+ */
+export function amountOf(typed) {
+	if (typed === null || typed === undefined) return 0;
+	if (typeof typed === "number") return typed;
+	const text = String(typed).replace(/['’\s]/g, "").replace(",", ".");
+	if (!text) return 0;
+	return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : Number.NaN;
+}
+
 /** A menu as the editor holds it: the server's shape, without what is only the server's. */
 export function draftOf(menu) {
 	return {
@@ -68,7 +80,7 @@ export function payloadOf(draft) {
 			items: course.items.map((dish) => ({
 				item: dish.item,
 				days: normalDays(dish.days),
-				supplement: Number(dish.supplement) || 0,
+				supplement: amountOf(dish.supplement) || 0,
 			})),
 		})),
 	};
@@ -148,9 +160,7 @@ export function setChoose(course, value) {
 
 /** What a dish costs more than the menu, as typed: none (empty), or an amount of zero or more; the code of what is wrong, else null. */
 function supplementProblemOf(dish, course) {
-	const typed = dish.supplement;
-	if (typed === "" || typed === null || typed === undefined) return null;
-	const number = Number(typed);
+	const number = amountOf(dish.supplement);
 	if (!Number.isFinite(number) || number < 0) return "supplement";
 	if (number > MOST_PRICE) return "supplement-high";
 	// Nobody chooses a dish served to everyone: what it costs more belongs in the price of the menu
@@ -191,6 +201,17 @@ export function problemOf(draft) {
 	return null;
 }
 
+/** The name of the dish whose supplement is the draft's problem (`code` as `problemOf` answers it), else an empty text. */
+export function problemDishOf(draft, code) {
+	if (!String(code || "").startsWith("supplement")) return "";
+	for (const course of draft.courses) {
+		for (const dish of course.items) {
+			if (supplementProblemOf(dish, course) === code) return dish.item_name || dish.item;
+		}
+	}
+	return "";
+}
+
 /** Whether the draft differs from the menu as it was read (or from nothing, for a new menu). */
 export function isChanged(draft, saved, onCardByDefault = false) {
 	const base = draftOf(saved);
@@ -198,5 +219,7 @@ export function isChanged(draft, saved, onCardByDefault = false) {
 	if (!saved) base.on_card = onCardByDefault;
 	// What is typed for the fewest guests and is no number is a change, whatever the payload makes of it (it would read as no minimum)
 	if (!guestsAreFine(draft.min_guests)) return true;
+	// The same for a supplement that is no amount: the payload would read it as none
+	if (draft.courses.some((course) => course.items.some((dish) => Number.isNaN(amountOf(dish.supplement))))) return true;
 	return JSON.stringify(payloadOf(draft)) !== JSON.stringify(payloadOf(base));
 }

@@ -36,6 +36,8 @@ import {
 import { offlineState } from "@/utils/offline/offlineState";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered row is never a paid line the cart addresses by item code.
 import { isOfferedRow } from "@/utils/offeredRows";
+//// Neoffice — a dish of a menu keeps its quantity (gastro menus, tester, 14.12.2026)
+import { isMenuLine } from "@/utils/menuGroups";
 //// Neoffice — a line a package pays is left alone by the offers engine like an offered row (NeoSalon lots G11, voie 1; the audit of 18.11).
 import { isFixedRow, isPackageRow } from "@/utils/packageRows";
 //// Neoffice — the covers of a table: a valid number or none, and what the order payload carries for it (NeoResto lot 1, covers).
@@ -450,6 +452,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// replaced while the dialog was open (the cashier must hear that nothing was changed, once, not once per pass).
 	const settledChanges = new WeakSet();
 
+	//// Neoffice — the « + » of a dish of a menu has no price of its own to bill (14.12.2026)
+	function warnMenuLineQuantity() {
+		showWarning(__("This dish is part of a menu: take one more from the card."));
+	}
+
 	function warnRowGone() {
 		showWarning(__("This line is no longer in the cart (the cart was refreshed). Please try again."));
 	}
@@ -479,6 +486,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const line = invoiceItems.value.find((l) => l === row || toRaw(l) === toRaw(row));
 		if (!line) {
 			warnRowGone();
+			return false;
+		}
+		//// Neoffice — a dish of a menu is one dish: a unit more would be billed at what the menu's line carries (0, or the menu's price), never the dish's (tester, 14.12.2026)
+		if (isMenuLine(line)) {
+			warnMenuLineQuantity();
 			return false;
 		}
 		if (settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(line)) {
@@ -616,6 +628,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		if (!item) return;
 
 		const newQty = Number.parseFloat(quantity) || 1;
+		//// Neoffice — and no quantity raised by the field or the stepper (same reason, 14.12.2026)
+		if (isMenuLine(item) && newQty > item.quantity) {
+			warnMenuLineQuantity();
+			return;
+		}
 		//// Neoffice — a line paid by sessions of a package is paid for the quantity the site agreed to: another quantity gives the package back, and the line is a
 		//// paid one again (the cashier uses the package once more for the new quantity). NeoSalon lots G11, voie 1.
 		if (item.customer_package && newQty !== item.quantity) {
@@ -3051,6 +3068,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			//// a line of its own below, and the sent line keeps what the kitchen has (NeoResto lot 1, task 22, fix round 1). Fix round 2:
 			//// the raise of a change that was already applied (see appliedRaises) is not applied, nor checked against the stock, again.
 			const raisesSentLine =
+				//// Neoffice — a dish of a menu takes no unit more, sent or not (14.12.2026)
+				!isMenuLine(cartItem) &&
 				updates.quantity !== undefined &&
 				hasLeftForTheKitchen(cartItem) &&
 				updates.quantity > cartItem.quantity;
@@ -3085,7 +3104,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 			// Apply other updates
 			//// Neoffice — a sent line keeps its quantity: the units it was asked to gain go on a new line below (fix round 1).
-			if (updates.quantity !== undefined && !raisesSentLine) cartItem.quantity = updates.quantity;
+			//// Neoffice — nor from the window of the line: a dish of a menu keeps its quantity (14.12.2026)
+			const raisesMenuLine = isMenuLine(cartItem) && updates.quantity > cartItem.quantity;
+			if (raisesMenuLine) warnMenuLineQuantity();
+			if (updates.quantity !== undefined && !raisesSentLine && !raisesMenuLine) cartItem.quantity = updates.quantity;
 			//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 			if (updates.warehouse !== undefined) cartItem.warehouse = updates.warehouse;
 			//// Neoffice — the package that pays the line, or none (G11, voie 1); with its discount of 100 % it is one change.

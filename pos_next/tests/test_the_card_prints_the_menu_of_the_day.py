@@ -140,6 +140,18 @@ class TestTheOptionAndTheCard(TheMenuOfTheDayCase):
 		self.assertIn(self.soup, html)
 		self.assertNotIn(self.salad, html)
 
+	def test_a_dish_that_costs_more_says_so_and_a_dish_alone_that_day_does_not(self):
+		menu = self.a_menu()
+		menu.append("courses", {"course_name": "Main", "item": self.salad, "sort_order": 21, "days": "", "supplement": 3.5})
+		menu.courses[0].supplement = 9
+		menu.save(ignore_permissions=True)
+		with self.on(MONDAY):
+			html = self.html(show_daily_menu=1)
+
+		self.assertIn("(+3.50", html)
+		# The soup is the only starter of a Monday: what it says it costs more is not asked of anyone
+		self.assertNotIn("(+9.00", html)
+
 	def test_the_menu_is_printed_above_the_card(self):
 		self.a_menu()
 		with self.on(MONDAY):

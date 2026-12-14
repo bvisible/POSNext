@@ -207,7 +207,14 @@ def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> 
 			"courses": [
 				{
 					"course_name": course["course_name"],
-					"items": [{"item_name": dish["item_name"]} for dish in course["items"]],
+					# A dish a guest may choose says what it costs more, as the till charges it: a dish alone in its course costs nothing more
+					"items": [
+						{
+							"item_name": dish["item_name"],
+							"supplement": dish["supplement"] if len(course["items"]) > 1 else 0,
+						}
+						for dish in course["items"]
+					],
 				}
 				for course in _grouped(rows)
 			],

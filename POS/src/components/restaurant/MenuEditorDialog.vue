@@ -466,19 +466,20 @@
 							class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-black/5 dark:border-[rgba(255,251,245,0.14)] pt-2"
 						>
 							<span
-								class="min-w-[140px] flex-1 truncate text-[15px] text-[#141414] dark:text-ds-paper"
+								class="min-w-[140px] flex-1 break-words text-[15px] text-[#141414] dark:text-ds-paper"
 								:title="dish.item_name"
 								>{{ dish.item_name }}</span
 							>
 							<!-- //// Neoffice — what a guest pays more than the menu for this dish (gastro menus, layer 3, 13.12.2026); a dish served to everyone has none -->
+							<!-- //// Neoffice — a text field, read by amountOf: a number field gave « 1e » as empty and the supplement was saved as none. It stays when a value is left on a dish that became the only one of its course, so that the manager can clear it (tester, 14.12.2026) -->
+							<span
+								v-if="course.items.length > 1 || String(dish.supplement ?? '') !== ''"
+								class="flex items-center gap-1 text-[14px] text-[#141414] dark:text-ds-paper"
+								>+
 							<input
-								v-if="course.items.length > 1"
 								v-model="dish.supplement"
 								data-test="dish-supplement"
-								type="number"
-								min="0"
-								:max="MOST_PRICE"
-								step="0.05"
+								type="text"
 								inputmode="decimal"
 								:placeholder="__('Supplement')"
 								:aria-label="__('Supplement')"
@@ -488,7 +489,7 @@
 									)
 								"
 								class="h-8 w-[104px] rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 text-right text-[14px] text-[#141414] dark:text-ds-paper"
-							/>
+							/></span>
 							<div
 								class="flex items-center gap-1"
 								role="group"
@@ -634,6 +635,7 @@ import {
 	moveCourse,
 	normalDays,
 	payloadOf,
+	problemDishOf,
 	problemOf,
 	removeCourse,
 	removeDish,
@@ -671,10 +673,11 @@ const PROBLEMS = {
 	"course-twice": () => __("Two courses have the same name."),
 	"course-empty": () => __("Each course needs a dish."),
 	"choose-high": () => __("A guest cannot take more dishes than a course holds."),
-	supplement: () => __("A supplement is an amount of zero or more."),
-	"supplement-high": () => __("A supplement costs {0} at most.", [MOST_PRICE]),
-	"supplement-alone": () =>
-		__("A dish served to everyone has no supplement: put it in the price of the menu."),
+	supplement: (dish) => __("The supplement of {0} is an amount of zero or more.", [dish]),
+	"supplement-high": (dish) =>
+		__("The supplement of {0} cannot be more than {1}.", [dish, MOST_PRICE.toLocaleString("de-CH")]),
+	"supplement-alone": (dish) =>
+		__("The dish {0} is served to everyone: its supplement belongs in the price of the menu.", [dish]),
 	"no-course": () => __("Add a course with its dishes before the menu is switched on."),
 };
 // The two kinds of menu, as the manager chooses between them
@@ -691,7 +694,9 @@ const KINDS = [
 			__("One price per guest: a course is served to everyone or each guest chooses."),
 	},
 ];
-const problemText = computed(() => (problem.value ? PROBLEMS[problem.value]() : ""));
+const problemText = computed(() =>
+	problem.value ? PROBLEMS[problem.value](problemDishOf(draft.value, problem.value)) : ""
+);
 
 // The initials of the week come with the translations (Monday first, as the server counts)
 const DAY_LABELS = {

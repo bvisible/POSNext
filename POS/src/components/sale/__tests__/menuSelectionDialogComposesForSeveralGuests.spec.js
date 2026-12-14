@@ -92,6 +92,34 @@ describe("the window of a menu", () => {
 		expect(lines[0].menu_group).toMatch(/^CHASSE:/);
 	});
 
+	//// Neoffice — tester, 14.12.2026: a double click added the menus twice; a dish alone in its course showed and charged its supplement
+	it("adds the menu once when the button is clicked twice", async () => {
+		const wrapper = await opened(CARD_MENU);
+		await dishButton(wrapper, "Civet").trigger("click");
+		await dishButton(wrapper, "Vacherin").trigger("click");
+		await dishButton(wrapper, "Tarte").trigger("click");
+		const button = addButton(wrapper);
+		button.element.click();
+		button.element.click();
+		await flushPromises();
+		expect(wrapper.emitted("menu-confirmed")).toHaveLength(1);
+	});
+
+	it("shows no supplement on a dish nobody chooses, and does not charge it", async () => {
+		const sole = {
+			...CARD_MENU,
+			courses: [{ course_name: "Plat", choose: 1, items: [{ ...dish("ROTI", "Rôti"), supplement: 5 }] }],
+		};
+		const wrapper = await opened(sole, { covers: 2 });
+		expect(wrapper.find('[data-test="dish-supplement"]').exists()).toBe(false);
+		await addButton(wrapper).trigger("click");
+		const [lines] = wrapper.emitted("menu-confirmed")[0];
+		expect(lines.map((l) => [l.price_override, l.menu_supplement])).toEqual([
+			[98, undefined],
+			[98, undefined],
+		]);
+	});
+
 	it("starts a menu of the card with the guests of the table, and prices every guest", async () => {
 		const wrapper = await opened(CARD_MENU, { covers: 2, formatPrice: (n) => n.toFixed(2) });
 		expect(field(wrapper, "guests-count").text()).toBe("2");

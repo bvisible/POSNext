@@ -141,7 +141,9 @@
 														<div
 															v-else-if="
 																localItem?.is_resolved_barcode ||
-																isLockedFreeItem
+																isLockedFreeItem ||
+																/* //// Neoffice — a dish of a menu keeps its quantity: one more is taken from the card (14.12.2026) */
+																isMenuLine(localItem)
 															"
 															class="w-full h-10 border border-amber-300 rounded-lg bg-amber-50 flex items-center justify-center"
 														>
@@ -815,6 +817,7 @@ import { computed, ref, watch } from "vue";
 import SelectInput from "@/components/common/SelectInput.vue";
 //// Neoffice — the « Service » choice of the line (service families, NeoResto lot 1).
 import { usePOSCartStore } from "@/stores/posCart";
+import { isMenuLine } from "@/utils/menuGroups"; //// Neoffice — a dish of a menu keeps its quantity (14.12.2026)
 import { canChangeFamily, hasServiceFamilies, serviceLabel } from "@/utils/serviceFamilies";
 import ServiceFamilyChoice from "./ServiceFamilyChoice.vue";
 //// Neoffice — the question about the person in the words of what the line is (NeoSalon, lot G1, product owner, 09.11.2026).

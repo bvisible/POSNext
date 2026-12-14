@@ -116,6 +116,14 @@ export function supplementOf(dish) {
 	return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0;
 }
 
+/**
+ * What the till charges for a dish of a course as served today: its supplement when the guest has a choice, nothing when the
+ * course holds that dish alone (a dish nobody chooses has no supplement, tester, 14.12.2026).
+ */
+export function chargedSupplement(course, dish) {
+	return servedToAll(course) ? 0 : supplementOf(dish);
+}
+
 const centsOf = (amount) => Math.round(amount * 100);
 
 /** The dishes a guest takes, in the order of the menu: [{ course, dish }]. */
@@ -133,7 +141,7 @@ function takenBy(menu, state, guest) {
 /** What the dishes a guest takes cost more than the menu. */
 export function supplementsOfGuest(menu, state, guest) {
 	const cents = takenBy(menu, state, guest).reduce(
-		(sum, { dish }) => sum + centsOf(supplementOf(dish)),
+		(sum, { course, dish }) => sum + centsOf(chargedSupplement(course, dish)),
 		0
 	);
 	return cents / 100;
@@ -166,7 +174,7 @@ export function linesOf(menu, state, groupOf) {
 		for (const course of menu.courses || []) {
 			const picked = state.picks[state.same ? 0 : guest]?.[course.course_name] || [];
 			for (const dish of course.items.filter((d) => picked.includes(d.item))) {
-				const supplement = supplementOf(dish);
+				const supplement = chargedSupplement(course, dish);
 				lines.push({
 					item_code: dish.item,
 					item_name: dish.item_name,

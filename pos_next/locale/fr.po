@@ -12791,7 +12791,7 @@ msgstr "plats"
 # //// Neoffice — same wrong word as `courses`: « formules sélectionnées » for the courses picked in a menu ("2/3 courses selected").
 #: POS/src/components/sale/MenuSelectionDialog.vue:51
 msgid "courses selected"
-msgstr "plats sélectionnés"
+msgstr "catégories choisies"
 
 #: POS/src/components/sale/ReturnInvoiceDialog.vue:743
 #: POS/src/components/sale/ReturnInvoiceDialog.vue:747
@@ -28261,3 +28261,7 @@ msgstr "Ce qu'un convive paie en plus du prix du menu lorsqu'il prend ce plat."
 #: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json:59
 msgid "What a guest pays more than the price of the menu when he takes this dish. Zero: nothing."
 msgstr "Ce qu'un convive paie en plus du prix du menu lorsqu'il prend ce plat. Zéro : rien."
+
+#: POS/src/stores/posCart.js
+msgid "This dish is part of a menu: take one more from the card."
+msgstr "Ce plat fait partie d'un menu : prenez-en un de plus sur la carte."
