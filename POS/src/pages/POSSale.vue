@@ -694,6 +694,7 @@
 										<template #before>
 											<CardMenuButtons
 												:menus="cardMenuRows"
+												:menu-of="(row) => restaurantStore.servedMenus.find((menu) => menu.name === row.menu)"
 												:format-price="formatCurrency"
 												@pick="handleCardMenuClick"
 											/>
@@ -3043,7 +3044,8 @@ function servedLine(menu) {
 }
 
 function handleCardMenuClick(cardItem) {
-	const menu = restaurantStore.activeMenus.find((m) => m.name === cardItem.menu);
+	//// Neoffice — only a menu the till sells now opens, whichever screen the button was on (gastro menus, layer 2, 13.12.2026)
+	const menu = restaurantStore.servedMenus.find((m) => m.name === cardItem.menu);
 	if (menu) {
 		menuSelectionRef.value?.open(menu);
 	}

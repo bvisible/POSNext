@@ -116,3 +116,32 @@ export function liftMenus(rows, isOpen = () => true) {
 	})
 	return { menus, rows: kept }
 }
+
+/**
+ * //// Neoffice — the card of a phone, where the menus stay buttons among the dishes: a menu the till cannot sell now (out of its days or hours, switched off) is no button,
+ * //// and a category that held nothing but such menus goes with them (gastro menus, layer 2, 13.12.2026; the tester found a menu offered on a phone on a day it is not served).
+ * Unlike `liftMenus`, the menus that can be sold stay in their place.
+ * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
+ * @param {(row: Object) => boolean} [isOpen] - Whether the menu of a row can be sold now
+ * @returns {Array<Object>} the rows to show, in order
+ */
+export function withoutClosedMenus(rows, isOpen = () => true) {
+	const list = rows || []
+	const segments = [{ head: null, rows: [] }]
+	for (const row of list) {
+		if (row.item_type === "Category") segments.push({ head: row, rows: [] })
+		else segments[segments.length - 1].rows.push(row)
+	}
+	const kept = []
+	segments.forEach((segment, index) => {
+		const shown = segment.rows.filter((row) => row.item_type !== "Menu" || isOpen(row))
+		const heldOnlyClosedMenus = segment.head && segment.rows.length > 0 && shown.length === 0
+		// A category whose sub-categories follow keeps its head: they stand under it
+		const next = segments[index + 1]
+		const hasSubcategories = !!next?.head && !!Number(next.head.is_subcategory) && !Number(segment.head?.is_subcategory)
+		if (heldOnlyClosedMenus && !hasSubcategories) return
+		if (segment.head) kept.push(segment.head)
+		kept.push(...shown)
+	})
+	return kept
+}

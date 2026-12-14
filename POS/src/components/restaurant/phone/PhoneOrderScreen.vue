@@ -303,6 +303,8 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { cardLabel } from "@/utils/cardLabel"
 import { formatCurrency, formatCurrencyNumber } from "@/utils/currency"
 import { articleCount, cardSections, formatCount, orderedByItem, softTint, unsentLines } from "@/utils/phoneCard"
+//// Neoffice — the card of a phone without the menus the till does not sell now (gastro menus, layer 2, 13.12.2026)
+import { withoutClosedMenus } from "@/utils/cardGroups"
 import CardButtonGrid from "./CardButtonGrid.vue"
 //// Neoffice — the people seated at the table and the counter of portions per course (NeoResto lot 1, covers)
 import CoverCounter from "@/components/restaurant/CoverCounter.vue"
@@ -354,7 +356,14 @@ const familyColours = computed(() => {
 	const value = settingsStore.settings?.tile_colors
 	return value === undefined || value === null || Boolean(Number(value))
 })
-const sections = computed(() => cardSections(card.value?.items || [], { familyColours: familyColours.value }))
+//// Neoffice — the menus the till sells now (their days and hours): a phone offers no more than the till does (gastro menus, layer 2, 13.12.2026)
+const servedMenus = computed(() => restaurantStore.servedMenus || restaurantStore.activeMenus || [])
+const sections = computed(() =>
+	cardSections(
+		withoutClosedMenus(card.value?.items || [], (row) => servedMenus.value.some((menu) => menu.name === row.menu)),
+		{ familyColours: familyColours.value },
+	),
+)
 
 // The type chosen (null: all); back to all when the card changes
 const chip = ref(null)
@@ -374,12 +383,19 @@ const subChips = computed(() => (activeTop.value ? sections.value.chips.filter((
 const pictures = computed(() => Boolean(Number(settingsStore.settings?.phone_card_pictures)))
 
 const ordered = computed(() => orderedByItem(cartStore.invoiceItems))
-const menus = computed(() => new Map((restaurantStore.activeMenus || []).map((menu) => [menu.name, menu])))
+const menus = computed(() => new Map(servedMenus.value.map((menu) => [menu.name, menu])))
 
 function detailOf(entry) {
 	if (entry.item_type === "Menu") {
-		const courses = menus.value.get(entry.menu)?.courses?.length || 0
-		return courses ? __("{0} courses", [courses], "Menu courses") : null
+		const menu = menus.value.get(entry.menu)
+		const courses = menu?.courses?.length || 0
+		// //// Neoffice — one course in the singular, and the fewest guests a menu is for (gastro menus, layers 1 and 2, 13.12.2026)
+		const minimum = Math.floor(Number(menu?.min_guests))
+		const said = [
+			courses === 1 ? __("1 course", null, "Menu courses") : courses ? __("{0} courses", [courses], "Menu courses") : "",
+			minimum >= 2 ? __("from {0} guests", [minimum]) : "",
+		].filter(Boolean)
+		return said.length ? said.join(" · ") : null
 	}
 	const groups = restaurantStore.getModifiersForItem?.(entry.item, entry.item_group) || []
 	return groups.length > 0 ? __("options", null, "Card button") : null

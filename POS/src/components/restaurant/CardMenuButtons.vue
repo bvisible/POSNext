@@ -9,7 +9,7 @@
 			:key="row.menu"
 			type="button"
 			data-test="card-menu-button"
-			:title="menuName(row)"
+			:title="tipOf(row)"
 			class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm border border-amber-500 bg-white px-2 py-1.5 text-[10px] font-medium text-gray-900 transition-[background-color,border-color] duration-75 touch-manipulation hover:bg-amber-50 active:bg-amber-100 sm:px-3 sm:py-2 sm:text-xs"
 			@click="emit('pick', row)"
 		>
@@ -29,6 +29,13 @@
 			<span class="font-semibold text-amber-600" data-test="card-menu-price">{{
 				formatPrice(row.price || row.default_price || 0)
 			}}</span>
+			<!-- //// Neoffice — the fewest guests a menu is for, on its button; its days and hours are in the tooltip (gastro menus, layer 2, 13.12.2026) -->
+			<span
+				v-if="fewestOf(row)"
+				class="font-normal text-gray-500 dark:text-ds-sand-300"
+				data-test="card-menu-guests"
+				>{{ __("from {0} guests", [fewestOf(row)]) }}</span
+			>
 		</button>
 		<span
 			class="h-5 w-px flex-shrink-0 bg-gray-200"
@@ -39,16 +46,36 @@
 </template>
 
 <script setup>
+import { servedWords } from "@/utils/menuServed";
+
 /**
  * The menu rows of the card to sell now (`liftMenus` of utils/cardGroups.js says which) and the till's way of writing a price.
  * It says which menu was picked (`pick`, with its row). A single menu is written « Menu »; several, each by its name.
  */
-defineProps({
+const props = defineProps({
 	menus: { type: Array, default: () => [] },
 	formatPrice: { type: Function, default: (value) => String(value) },
+	//// Neoffice — the menu a row stands for, as the till knows it (its days, hours and fewest guests): none says nothing more than the name
+	menuOf: { type: Function, default: () => null },
 });
 const emit = defineEmits(["pick"]);
 
 // The menu's own name: what the button says when several stand together, and its tooltip when it says « Menu »
 const menuName = (row) => row.menu_name || row.item_name || row.label;
+
+//// Neoffice — what a menu says about itself beyond its name (gastro menus, layer 2, 13.12.2026)
+const fewestOf = (row) => {
+	const minimum = Math.floor(Number(props.menuOf(row)?.min_guests));
+	return Number.isFinite(minimum) && minimum >= 2 ? minimum : 0;
+};
+const tipOf = (row) => {
+	const menu = props.menuOf(row);
+	if (!menu) return menuName(row);
+	const names = [__("Mon"), __("Tue"), __("Wed"), __("Thu"), __("Fri"), __("Sat"), __("Sun")];
+	const { days, hours } = servedWords(menu, names);
+	const said = [days, hours, fewestOf(row) ? __("from {0} guests", [fewestOf(row)]) : ""]
+		.filter(Boolean)
+		.join(" · ");
+	return said ? `${menuName(row)} — ${said}` : menuName(row);
+};
 </script>

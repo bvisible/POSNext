@@ -98,6 +98,8 @@ beforeEach(() => {
 	state.restaurant = reactive({
 		restaurantSettings: { enable_qr_ordering: 1 },
 		activeMenus: [{ name: "MENU-DAY", menu_name: "Menu of the day", courses: [{}, {}, {}] }],
+		// //// Neoffice — the menus the till sells now (their days and hours): the phone shows these, as the till does (gastro menus, layer 2)
+		servedMenus: [{ name: "MENU-DAY", menu_name: "Menu of the day", courses: [{}, {}, {}] }],
 		getModifiersForItem: (code) => (code === "STEAK" ? [COOKING] : []),
 	})
 	state.settings = reactive({ settings: { phone_card_pictures: 0 } })
@@ -181,6 +183,23 @@ describe("the buttons of the card", () => {
 		expect(price("Water 1 l")).toBe("6.00")
 		expect(price("Rib steak")).toBe("42.00 · options")
 		expect(price("Menu of the day")).toBe("29.00 · 3 courses")
+	})
+
+	it("say how many guests a menu is for at least, and speak of one course in the singular", () => {
+		state.restaurant.servedMenus = [
+			{ name: "MENU-DAY", menu_name: "Menu of the day", courses: [{}], min_guests: 2 },
+		]
+		screen()
+
+		expect(button("Menu of the day").find("[data-button-price]").text()).toBe("29.00 · 1 course · from 2 guests")
+	})
+
+	it("show no menu the till does not sell now: out of its days or hours, a phone offers no more than the till", () => {
+		state.restaurant.servedMenus = []
+		screen()
+
+		expect(wrapper.findAll("[data-button-name]").map((found) => found.text())).not.toContain("Menu of the day")
+		expect(wrapper.findAll("[data-button-name]").map((found) => found.text())).toContain("Rib steak")
 	})
 
 	it("show how many of each the order holds, and follow it", async () => {
