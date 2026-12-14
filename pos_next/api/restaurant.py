@@ -1502,7 +1502,9 @@ def get_table_order(table_name: str, note=None):
 	all_items = frappe.get_all(
 		"Sales Invoice Item",
 		filters={"parent": order.name},
-		fields=item_fields
+		fields=item_fields,
+		# //// Neoffice — the lines in the order of the sale: a child's name is a hash, and a read with no order brought the dessert of a menu before its starter (tester, 13.12.2026)
+		order_by="idx asc",
 	)
 
 	# Exclude TIP items from order display (the tip item of the till's restaurant)
@@ -2401,6 +2403,8 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 			"Sales Invoice Item",
 			filters={"parent": order.name},
 			fields=[*draft_fields, *_offered_fields()],
+			# //// Neoffice — the lines in the order of the sale (see get_table_order): a table opened again must not shuffle a guest's menu
+			order_by="idx asc",
 		)
 
 		# Exclude TIP items (same filter as get_table_order), the tip item being the profile's restaurant's
