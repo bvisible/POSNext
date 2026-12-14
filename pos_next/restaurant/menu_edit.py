@@ -556,6 +556,9 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 		"available_to",
 	):
 		doc.set(field, checked[field])
+	# Only when the screen said it (see `_checked`): a till of before leaves what the menu says
+	if "dish_change" in checked:
+		doc.set("dish_change", checked["dish_change"])
 	doc.set("courses", _rows(checked["courses"]))
 	doc.insert() if doc.is_new() else doc.save()
 	if place:
