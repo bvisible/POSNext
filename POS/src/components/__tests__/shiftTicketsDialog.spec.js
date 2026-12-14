@@ -145,6 +145,20 @@ describe("the tickets of a session", () => {
 		expect(wrapper.text()).toContain("CHF 87.50");
 	});
 
+	it("reads the total under the number on a phone, where the Total column gives way", async () => {
+		const wrapper = await open(listing());
+
+		for (const row of rows(wrapper)) {
+			const cells = row.findAll("td");
+			// the number's cell carries the figure for the small screens only...
+			expect(cells[1].find(".sm\\:hidden").exists()).toBe(true);
+			expect(cells[1].text()).toMatch(/CHF \d+\.\d{2}/);
+		}
+		// ...and the Total column itself is the one that gives way
+		const total = wrapper.findAll("th").find((th) => th.text() === "Total");
+		expect(total.classes()).toEqual(expect.arrayContaining(["hidden", "sm:table-cell"]));
+	});
+
 	it("narrows the list as a time or an amount is typed", async () => {
 		const wrapper = await open(listing());
 

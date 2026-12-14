@@ -154,7 +154,9 @@
 									<th class="px-3 py-2 text-start font-medium">
 										{{ __("Payment") }}
 									</th>
-									<th class="px-3 py-2 text-end font-medium">
+									<th
+										class="hidden px-3 py-2 text-end font-medium sm:table-cell"
+									>
 										{{ __("Total") }}
 									</th>
 									<th
@@ -184,6 +186,11 @@
 										>
 											{{ __("Return") }}
 										</span>
+										<!-- On a phone the Total column gives way: its figure is read under the number, so that nothing is read by scrolling sideways -->
+										<span
+											class="block font-semibold tabular-nums text-gray-900 sm:hidden"
+											>{{ formatCurrency(ticket.total) }}</span
+										>
 									</td>
 									<td
 										v-if="data.cashiers.length > 1"
@@ -223,7 +230,9 @@
 											</span>
 										</div>
 									</td>
-									<td class="whitespace-nowrap px-3 py-2 text-end tabular-nums">
+									<td
+										class="hidden whitespace-nowrap px-3 py-2 text-end tabular-nums sm:table-cell"
+									>
 										<span class="font-semibold text-gray-900">{{
 											formatCurrency(ticket.total)
 										}}</span>
