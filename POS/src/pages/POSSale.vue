@@ -2562,6 +2562,8 @@ import { useCustomerDisplaySync } from "@/composables/useCustomerDisplaySync";
 import { session } from "@/data/session";
 import { useUserData } from "@/data/user";
 import { parseError } from "@/utils/errorHandler";
+//// Neoffice — a session closed from another screen (utils/closedSession.js)
+import { isClosedSessionError, sessionFate } from "@/utils/closedSession";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { offlineWorker } from "@/utils/offline/workerClient";
 //// Neoffice — the stock refresh is always on, every minute (NeoResto lot 1, task 13, ruling 84).
@@ -4007,7 +4009,8 @@ async function handleShiftOpened() {
 	const settingsPromise = posSettingsStore.loadSettings(shiftStore.profileName);
 
 	const backgroundOps = Promise.allSettled([
-		cartStore.setDefaultCustomer(),
+		//// Neoffice — a cart already started (its session was closed from another screen, leaveAClosedSession) keeps its customer
+		cartStore.isEmpty ? cartStore.setDefaultCustomer() : null,
 		offlineStore.isOffline
 			? offlineStore.checkOfflineCacheAvailability()
 			: offlineStore.preloadDataForOffline(
@@ -4057,6 +4060,31 @@ async function handleShiftOpened() {
 	startActivityTracking();
 	showSuccess(__("You can now start making sales"));
 }
+
+//// Neoffice — added function (no upstream equivalent). The session on screen may have been closed from another screen: it is
+//// read again, and when it is no longer open the cashier is told and taken to a new one. The cart stays, to be paid there.
+async function leaveAClosedSession() {
+	const fate = await sessionFate(shiftStore.currentShift?.name, call);
+	if (fate === "open") return false;
+	uiStore.showPaymentDialog = false;
+	await shiftStore.checkShift();
+	showWarning(__("This session is closed. Open a new session to keep selling."));
+	if (fate === "replaced") {
+		await handleShiftOpened();
+	} else {
+		disableDisplaySync();
+		uiStore.showOpenShiftDialog = true;
+	}
+	return true;
+}
+
+//// Neoffice — asked when the payment window opens, before any money moves (a card terminal charges from that window)
+watch(
+	() => uiStore.showPaymentDialog,
+	(open) => {
+		if (open && !offlineStore.isOffline) leaveAClosedSession();
+	}
+);
 
 async function handleShiftClosed() {
 	uiStore.showCloseShiftDialog = false;
@@ -4369,6 +4397,8 @@ async function sendCancellationToKitchen() {
 		return true;
 	} catch (error) {
 		console.error("Failed to send the cancellation to the kitchen:", error);
+		//// Neoffice — the same for a cancellation sent from a closed session
+		if (isClosedSessionError(error) && (await leaveAClosedSession())) return false;
 		showError(__("Failed to send order to kitchen"));
 		return false;
 	} finally {
@@ -4468,6 +4498,8 @@ async function handleSendToKitchen() {
 		return true;
 	} catch (error) {
 		console.error("Failed to send to kitchen:", error);
+		//// Neoffice — the session was closed from another screen: said as such, and a new one is opened (the order stays on screen)
+		if (isClosedSessionError(error) && (await leaveAClosedSession())) return false;
 		showError(__("Failed to send order to kitchen"));
 		//// Neoffice — the order did not go.
 		return false;
@@ -5431,6 +5463,9 @@ async function processPayment(paymentData) {
 		// Checkout failed mid-edit — clear the edit context so the NEXT
 		// checkout doesn't supersede the wrong row on a fresh, unrelated sale.
 		editingOfflineContext = null;
+
+		//// Neoffice — refused because the session was closed meanwhile: a new one is opened and the same cart is paid there
+		if (isClosedSessionError(error) && (await leaveAClosedSession())) return;
 
 		const errorContext = parseError(error);
 		uiStore.showError(

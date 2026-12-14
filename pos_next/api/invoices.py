@@ -1424,6 +1424,28 @@ def _require_till_document(payload, a_vanished_draft_is_not_found=False):
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
+# //// Neoffice — added (no upstream equivalent), 14.12.2026. Cash in and out, expenses and payments on an invoice were refused on
+# //// a closed session; a sale was not: a screen left open after « close all sessions » kept selling into a session that no closing
+# //// and no recap would ever count. The till reads the error's name and takes the cashier to a new session.
+class ShiftClosedError(frappe.ValidationError):
+	pass
+
+
+def _refuse_a_sale_on_a_closed_session(shift):
+	"""Refuse a new sale on a closed session. The callers never ask it for money already received: a sale made offline and
+	synced late, or a sale already submitted that the till asks about again."""
+	if not (shift and isinstance(shift, str)):
+		return
+	opening = frappe.db.get_value(
+		"POS Opening Shift", shift, ["docstatus", "status", "pos_closing_shift"], as_dict=True
+	)
+	if opening and (opening.docstatus == 2 or opening.status == "Closed" or opening.pos_closing_shift):
+		frappe.throw(
+			_("This session is closed. Open a new session to keep selling."),
+			exc=ShiftClosedError,
+		)
+
+
 # //// Neoffice — added (no upstream equivalent). The payment rows a guest or a phone already paid, kept across the till's
 # //// save and submit, which replace the whole `payments` table with the till's rows (8bf46a28): a row of a mode the till
 # //// does not pay with, as before; and, since the phone pays its cart in the shop (lot 4), a row a guest's settled Payment
@@ -1480,6 +1502,8 @@ def update_invoice(data: str | dict):
 		frappe.throw(_("Invalid invoice format"))
 	# //// Neoffice — only the till writes (_require_till_document, above): checked before the draft is built, so a refusal is not logged as an "Update Invoice Error".
 	_require_till_document(cart)
+	# //// Neoffice — and no order is saved on a closed session (_refuse_a_sale_on_a_closed_session, above)
+	_refuse_a_sale_on_a_closed_session(cart.get("posa_pos_opening_shift"))
 	return _draft_summary(_save_draft(cart))
 
 
@@ -3155,7 +3179,14 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 				invoice_submitted = True
 				_complete_offline_sync(sync_record_name, invoice_doc.name)
 				return _the_sale_as_submitted(invoice_doc, offline_id, client_request_id)
+			# //// Neoffice — a draft that outlived its session (a table's order) is saved again from the new one before it is paid
+			if not offline_id:
+				_refuse_a_sale_on_a_closed_session(invoice_doc.get("posa_pos_opening_shift"))
 		else:
+			# //// Neoffice — asked before the draft is written (a draft is committed and told to the kitchen). A sale made offline
+			# //// comes in whatever became of its session: its money was taken.
+			if not offline_id:
+				_refuse_a_sale_on_a_closed_session(invoice.get("posa_pos_opening_shift"))
 			invoice_doc = _save_draft(invoice)
 			# //// Neoffice — the takeaway flag and number of the sale, on the document only (see above).
 			invoice_doc.update(takeaway)

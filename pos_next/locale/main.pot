@@ -29940,3 +29940,8 @@ msgstr ""
 #: POS/src/components/sale/MenuDishChange.vue
 msgid "No card price to compare: set the supplement yourself."
 msgstr ""
+
+#: pos_next/api/invoices.py
+#: POS/src/pages/POSSale.vue
+msgid "This session is closed. Open a new session to keep selling."
+msgstr ""

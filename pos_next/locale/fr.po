@@ -28448,3 +28448,8 @@ msgstr "prix à définir"
 #: POS/src/components/sale/MenuDishChange.vue
 msgid "No card price to compare: set the supplement yourself."
 msgstr "Aucun prix à la carte pour comparer : indiquez vous-même le supplément."
+
+#: pos_next/api/invoices.py
+#: POS/src/pages/POSSale.vue
+msgid "This session is closed. Open a new session to keep selling."
+msgstr "Cette session est clôturée. Ouvrez une nouvelle session pour continuer à vendre."
