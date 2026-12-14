@@ -734,6 +734,9 @@ boot_session = ["pos_next.restaurant.mode.extend_boot"]
 # //// applications of their own and builds its space of tabs from them, the way NeoAuto (the garage) declares itself. The
 # //// application shows only where the site's `neoresto_active` says 1. Upstream has neither hook.
 neoffice_business_apps = ["pos_next.restaurant.neoresto.business_apps"]
+# //// Neoffice — what NeoResto owns, so that a site that has not switched it on shows none of it (14.12.2026): the theme's
+# //// `neoffice_trade_footprint` hook, which nothing reads on a site without the theme. Upstream has no such hook.
+neoffice_trade_footprint = ["pos_next.restaurant.footprint.footprint"]
 # //// Neoffice — the point of sale's space gets a Settings tab with the till settings page (06.11.2026)
 neoffice_workspace_tabs = ["pos_next.restaurant.neoresto.tabs", "pos_next.till_settings.workspace.tabs"]
 # //// Neoffice — the point of sale's Tills tab gets a « New till » gesture that opens the page's dialog (06.11.2026)
