@@ -9406,10 +9406,12 @@ msgstr "Paramètres restaurant"
 msgid "Restaurant Table"
 msgstr "Table de restaurant"
 
+# //// Neoffice — every till records tips with this document (shop, salon, restaurant): its French name does not say
+# //// « restaurant », so that a site without the restaurant reads nothing of it.
 #. Name of a DocType
 #: pos_next/pos_next/doctype/restaurant_tip/restaurant_tip.json
 msgid "Restaurant Tip"
-msgstr "Pourboire restaurant"
+msgstr "Pourboire"
 
 #: POS/src/pages/POSSale.vue:1957
 msgid "Restaurant mode disabled"
