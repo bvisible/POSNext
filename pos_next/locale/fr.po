@@ -28265,3 +28265,61 @@ msgstr "Ce qu'un convive paie en plus du prix du menu lorsqu'il prend ce plat. Z
 #: POS/src/stores/posCart.js
 msgid "This dish is part of a menu: take one more from the card."
 msgstr "Ce plat fait partie d'un menu : prenez-en un de plus sur la carte."
+
+#: pos_next/till_settings/registry.py
+msgid "When a dish of a menu is taken off"
+msgstr "Quand un plat d'un menu est retiré"
+
+#: pos_next/till_settings/registry.py
+msgid "Keep the menu price: a menu costs the same as long as one of its dishes stays. Ask the waiter: when a dish of a menu is taken off, the till asks whether to keep the price or to take an amount off."
+msgstr "Garder le prix du menu : le menu garde son prix tant qu'un de ses plats reste. Demander au serveur : quand un plat d'un menu est retiré, la caisse demande s'il faut garder le prix ou baisser le menu d'un montant."
+
+#: pos_next/till_settings/registry.py
+msgctxt "Dish of a menu"
+msgid "Keep the menu price"
+msgstr "Garder le prix du menu"
+
+#: pos_next/till_settings/registry.py
+msgctxt "Dish of a menu"
+msgid "Ask the waiter"
+msgstr "Demander au serveur"
+
+#: pos_next/till_settings/registry.py
+msgid "Keep the menu price"
+msgstr "Garder le prix du menu"
+
+#: pos_next/till_settings/registry.py
+msgid "Ask the waiter"
+msgstr "Demander au serveur"
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "The menu stays at {0}. Take something off its price?"
+msgstr "Le menu reste à {0}. Retirer un montant de son prix ?"
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "Amount to take off"
+msgstr "Montant à retirer"
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "Lower the menu to {0}"
+msgstr "Baisser le menu à {0}"
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "Lower the price"
+msgstr "Baisser le prix"
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "Keep {0}"
+msgstr "Garder {0}"
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "{0} is off the menu « {1} »."
+msgstr "{0} n'est plus au menu « {1} »."
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "Write an amount of zero or more."
+msgstr "Saisissez un montant égal ou supérieur à zéro."
+
+#: POS/src/components/restaurant/MenuDishRemovalDialog.vue
+msgid "The menu is {0}: take off no more than that."
+msgstr "Le menu vaut {0} : ne retirez pas plus que ce montant."

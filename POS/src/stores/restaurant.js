@@ -107,6 +107,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		enable_runner: true,
 		//// Neoffice — how the courses reach the kitchen (NeoResto lot 1, Daniel, 01.11): the room calls them unless the restaurant says its kitchen prepares ahead
 		service_rhythm: "Called by the room",
+		//// Neoffice — a menu keeps its price when a dish is taken off, unless the restaurant asks the waiter (14.12.2026)
+		menu_dish_removal: "Keep the menu price",
 		//// Neoffice — a dish with no portion left is greyed out and refused unless the restaurant switched this off (NeoResto lot 1, Daniel, 02.11)
 		grey_out_sold_out: true,
 		//// Neoffice — the till asks how many people are seated the first time a table is opened, unless the restaurant switched this off (NeoResto lot 1, covers). On by default, and when the server does not say.

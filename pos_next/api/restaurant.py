@@ -3303,6 +3303,8 @@ def get_restaurant_settings(restaurant=None):
 		"enable_runner": bool(settings.enable_runner),
 		# //// Neoffice — how the courses reach the kitchen, the restaurant's choice (NeoResto lot 1, Daniel, 01.11: « Oui, les deux modes »)
 		"service_rhythm": service_families.normalise_rhythm(settings.get("service_rhythm")),
+		# //// Neoffice — what the till does when a dish of a composed menu is taken off, the restaurant's choice (14.12.2026); the price is kept unless it asks the waiter
+		"menu_dish_removal": menu_edit.dish_removal(settings),
 		# //// Neoffice — what a sold-out dish does at the till, the restaurant's choice (NeoResto lot 1, Daniel, 02.11: « c'est le patron qui décide si on grise ou pas »); on unless the restaurant switched it off
 		"grey_out_sold_out": settings.get("grey_out_sold_out") in (None, 1, True, "1"),
 		# //// Neoffice — whether the till asks how many people are seated the first time a table is opened, the restaurant's choice (NeoResto lot 1, covers); on unless it switched it off

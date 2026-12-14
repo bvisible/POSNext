@@ -568,3 +568,15 @@ def find_dishes(text: str, restaurant: str | None) -> list[dict]:
 		order_by="item_name asc",
 		limit_page_length=FOUND_AT_MOST,
 	)
+
+
+# What the till does when a dish of a composed menu is taken off, the restaurant's choice (`Restaurant.menu_dish_removal`, asked on
+# 14.12.2026: « ça doit pas être figé »). The stored words are the options of the field.
+KEEP_THE_PRICE = "Keep the menu price"
+ASK_THE_WAITER = "Ask the waiter"
+
+
+def dish_removal(settings) -> str:
+	"""The restaurant's choice: ask only when it chose to; a restaurant that never chose, or a site not migrated, keeps the price."""
+	value = settings.get("menu_dish_removal") if settings else None
+	return ASK_THE_WAITER if value == ASK_THE_WAITER else KEEP_THE_PRICE

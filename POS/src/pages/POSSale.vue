@@ -2189,6 +2189,9 @@
 			@cancel="covers.cancel"
 		/>
 
+		<!-- //// Neoffice — a dish of a composed menu was taken off: the restaurant that asks the waiter is asked about the price (14.12.2026) -->
+		<MenuDishRemovalDialog :format-price="formatCurrency" />
+
 		<!-- //// Neoffice — « Which beeper? » (NeoResto, beepers layer 1): asked by itself when a table (or the counter) is opened empty and the restaurant hands out beepers, after « How many people? », and from the pastille of the header. The wait for the server is the dialog's `busy`. -->
 		<BeeperDialog
 			v-if="beeper.asking.value"
@@ -2607,6 +2610,8 @@ import { useLeaveTable } from "@/composables/useLeaveTable";
 import CoversDialog from "@/components/restaurant/CoversDialog.vue";
 //// Neoffice — « Which beeper? » and its question (NeoResto, beepers layer 1)
 import BeeperDialog from "@/components/restaurant/BeeperDialog.vue";
+//// Neoffice — the question on the price of a menu one of whose dishes was taken off (14.12.2026)
+import MenuDishRemovalDialog from "@/components/restaurant/MenuDishRemovalDialog.vue";
 import { useBeeper } from "@/composables/useBeeper";
 import CoverCounter from "@/components/restaurant/CoverCounter.vue";
 import { useCovers } from "@/composables/useCovers";

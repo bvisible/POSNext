@@ -378,6 +378,25 @@ SETTINGS = (
 		),
 		applies=APPLIES_RESTAURANT,
 	),
+	# //// Neoffice — what the till does when a dish of a composed menu is taken off (asked on 14.12.2026). A field of the Restaurant; the price is
+	# //// kept unless the restaurant chose to ask the waiter, so nothing changes for a restaurant that never chose (pos_next.restaurant.menu_edit).
+	Setting(
+		"menu_dish_removal",
+		"service",
+		_lt("When a dish of a menu is taken off"),
+		_lt(
+			"Keep the menu price: a menu costs the same as long as one of its dishes stays. Ask the waiter: when a dish of a menu is"
+			" taken off, the till asks whether to keep the price or to take an amount off."
+		),
+		"select",
+		doctype=RESTAURANT,
+		till=RESTAURANT_TILL,
+		options=(
+			("Keep the menu price", _lt("Keep the menu price", context="Dish of a menu")),
+			("Ask the waiter", _lt("Ask the waiter", context="Dish of a menu")),
+		),
+		applies=APPLIES_RESTAURANT,
+	),
 	# //// Neoffice — what a sold-out dish does at the till (NeoResto lot 1, Daniel, 02.11: « c'est pas nous qui décidons, mais c'est le patron. Si
 	# //// on le grise ou pas »): a field of the Restaurant, so the restaurant's own choice.
 	Setting(

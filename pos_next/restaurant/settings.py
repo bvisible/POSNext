@@ -39,6 +39,8 @@ RESTAURANT_ONLY_SETTINGS = (
 	"enable_public_menu",
 	# How the courses of a meal reach the kitchen: called by the room, or prepared ahead (pos_next.restaurant.service_families)
 	"service_rhythm",
+	# What the till does when a dish of a composed menu is taken off: the price is kept unless the restaurant asks the waiter (pos_next.restaurant.menu_edit)
+	"menu_dish_removal",
 	# What a dish with no portion left does at the till: greyed out and refused (the default), or only a warning (pos_next.restaurant.portions)
 	"grey_out_sold_out",
 	# Whether the till asks how many people are seated when a table is first opened, on by default (pos_next.restaurant.covers)

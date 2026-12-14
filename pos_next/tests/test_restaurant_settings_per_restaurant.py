@@ -22,6 +22,8 @@ from pos_next.api import reservations
 from pos_next.api import restaurant as restaurant_api
 from pos_next.patches.neorestau.move_restaurant_settings_to_a_restaurant import execute
 from pos_next.pos_next.doctype.restaurant.restaurant import Restaurant
+# //// Neoffice — the choice on a dish of a menu taken off (14.12.2026)
+from pos_next.restaurant import menu_edit
 from pos_next.restaurant.settings import default_restaurant, get_restaurant_settings
 from pos_next.tests.test_a_site_that_used_the_restaurant import a_site_that_never_used_the_restaurant
 
@@ -60,6 +62,8 @@ READ_BY_THE_TILL = {
 	# //// Neoffice — how the courses reach the kitchen (the restaurant's service rhythm, NeoResto lot 1, Daniel, 01.11): the till plans a send and orders the next course by it
 	"service_rhythm",
 	"grey_out_sold_out",
+	# //// Neoffice — what the till does when a dish of a composed menu is taken off (14.12.2026)
+	"menu_dish_removal",
 	# //// Neoffice — whether the till asks how many people are seated when a table is first opened (NeoResto lot 1, covers)
 	"ask_covers_on_open",
 	# //// Neoffice — the beepers: what the restaurant chose (none, a button, asked at each opening) and how many it owns
@@ -452,3 +456,17 @@ class TestTheSingleMovesIntoARestaurant(RestaurantFixtures, FrappeTestCase):
 		doc = frappe.get_doc("Restaurant", default_restaurant())
 		self.assertEqual(doc.enable_runner, 0)
 		self.assertEqual(frappe.db.count("Restaurant"), self.before + 1)
+
+
+class TestWhatTheTillDoesWithADishTakenOffAMenu(FrappeTestCase):
+	def test_a_restaurant_that_never_chose_keeps_the_price(self):
+		for settings in (None, {}, {"menu_dish_removal": None}, {"menu_dish_removal": "something else"}):
+			self.assertEqual(menu_edit.dish_removal(settings), menu_edit.KEEP_THE_PRICE)
+
+	def test_the_restaurant_that_asks_the_waiter_is_read_so(self):
+		self.assertEqual(menu_edit.dish_removal({"menu_dish_removal": "Ask the waiter"}), menu_edit.ASK_THE_WAITER)
+
+	def test_the_field_offers_the_two_words_and_keeps_the_price_by_default(self):
+		field = frappe.get_meta("Restaurant").get_field("menu_dish_removal")
+		self.assertEqual(field.options.split("\n"), [menu_edit.KEEP_THE_PRICE, menu_edit.ASK_THE_WAITER])
+		self.assertEqual(field.default, menu_edit.KEEP_THE_PRICE)

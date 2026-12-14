@@ -201,6 +201,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// destructure replaceAllItems from useInvoice in posCart store — 472293d
 		replaceAllItems,
 		removeItem,
+		//// Neoffice — the price of a menu one of whose dishes was taken off (14.12.2026)
+		menuDishTakenOff,
+		takeOffMenuPrice,
 		updateItemQuantity: baseUpdateItemQuantity,
 		submitInvoice: baseSubmitInvoice,
 		clearCart: clearInvoiceCart,
@@ -3806,6 +3809,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// replaceAllItems bypasses addItem dedup, get_table_order returns kds_s… — 707a330
 		replaceAllItems,
 		removeItem,
+		//// Neoffice — see MenuDishRemovalDialog (14.12.2026)
+		menuDishTakenOff,
+		takeOffMenuPrice,
 		updateItemQuantity,
 		//// Neoffice — one plain unit more of a dish whose line carries a note, see the function (the product owner, 08.11.2026)
 		addAPlainUnitOf,

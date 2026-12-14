@@ -3,7 +3,7 @@ import { cartRowOf } from "@/utils/cartRow";
 //// Neoffice — what the options of a reloaded line add to its price (replaceAllItems; NeoResto lot 1, task 27).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
 //// Neoffice — the price of a guest's menu follows its dishes (gastro menus, tester, 14.12.2026)
-import { menuPriceOn } from "@/utils/menuGroups";
+import { menuPriceOn, menuTitleOf } from "@/utils/menuGroups";
 import { promoApi } from "@/utils/promoApi";
 import { createResource } from "frappe-ui";
 //// Neoffice — watch: the lines of an order that turns to take away are taxed again (NeoResto lot 1, task 11).
@@ -628,6 +628,8 @@ export function useInvoice() {
 			//// Neoffice — the index is looked up once, before the totals move (above).
 			invoiceItems.value.splice(removeAt, 1);
 			handOnMenuPrice(itemToRemove);
+			//// Neoffice — noted after the price is handed on (see noteMenuDishTakenOff)
+			noteMenuDishTakenOff(itemToRemove);
 		}
 	}
 
@@ -639,21 +641,55 @@ export function useInvoice() {
 		const price = menuPriceOn(removed);
 		if (price <= 0) return;
 		const heir = invoiceItems.value.find((line) => line.menu_group === removed.menu_group && !line.is_free_item);
-		if (!heir) return;
+		if (heir) changeMenuRate(heir, price);
+	}
 
-		const before = heir.is_rate_manually_edited === 1 ? heir.rate : heir.price_list_rate || heir.rate;
-		const oldAmount = roundCurrency(heir.quantity * roundCurrency(before));
-		const oldTax = heir.tax_amount || 0;
-		const oldDiscount = heir.discount_amount || 0;
+	//// Neoffice — adds to (or takes from) the unit price of a line of a menu, the cached totals with it
+	function changeMenuRate(line, delta) {
+		const before = line.is_rate_manually_edited === 1 ? line.rate : line.price_list_rate || line.rate;
+		const oldAmount = roundCurrency(line.quantity * roundCurrency(before));
+		const oldTax = line.tax_amount || 0;
+		const oldDiscount = line.discount_amount || 0;
 
-		const after = roundCurrency((Number(before) || 0) + price);
-		heir.price_list_rate = after;
-		heir.rate = after;
-		recalculateItem(heir);
+		const after = roundCurrency((Number(before) || 0) + delta);
+		line.price_list_rate = after;
+		line.rate = after;
+		recalculateItem(line);
 
-		_cachedSubtotal.value += roundCurrency(heir.quantity * after) - oldAmount;
-		_cachedTotalTax.value += (heir.tax_amount || 0) - oldTax;
-		_cachedTotalDiscount.value += (heir.discount_amount || 0) - oldDiscount;
+		_cachedSubtotal.value += roundCurrency(line.quantity * after) - oldAmount;
+		_cachedTotalTax.value += (line.tax_amount || 0) - oldTax;
+		_cachedTotalDiscount.value += (line.discount_amount || 0) - oldDiscount;
+	}
+
+	//// Neoffice — what a menu dish leaves behind when it is taken off: a restaurant may want the waiter asked about the price
+	//// (Restaurant.menu_dish_removal, 14.12.2026). Noted while other dishes of the menu remain and it still has a price.
+	const menuDishTakenOff = ref(null);
+
+	function menuPriceLineOf(group) {
+		return invoiceItems.value.find(
+			(line) => line.menu_group === group && !line.is_free_item && menuPriceOn(line) > 0
+		);
+	}
+
+	function noteMenuDishTakenOff(removed) {
+		if (!removed?.menu_group) return;
+		const carrier = menuPriceLineOf(removed.menu_group);
+		if (!carrier) return;
+		menuDishTakenOff.value = {
+			group: removed.menu_group,
+			itemCode: removed.item_code,
+			itemName: removed.item_name,
+			menuName: menuTitleOf(removed),
+			price: menuPriceOn(carrier),
+		};
+	}
+
+	//// Neoffice — takes an amount off what is left of the price of a menu, never more than it
+	function takeOffMenuPrice(group, amount) {
+		const carrier = menuPriceLineOf(group);
+		if (!carrier) return;
+		const off = Math.min(Number(amount) || 0, menuPriceOn(carrier));
+		if (off > 0) changeMenuRate(carrier, -off);
 	}
 
 	/**
@@ -2258,6 +2294,9 @@ export function useInvoice() {
 		//// two identical dishes that were ordered separately (707a330c, 2026-04-01).
 		replaceAllItems,
 		removeItem,
+		//// Neoffice — the price of a menu one of whose dishes was taken off (14.12.2026)
+		menuDishTakenOff,
+		takeOffMenuPrice,
 		updateItemQuantity,
 		updateItemRate,
 		updateItemDiscount,

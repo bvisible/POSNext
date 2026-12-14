@@ -18,6 +18,7 @@
   "enable_runner",
   "section_service_rhythm",
   "service_rhythm",
+  "menu_dish_removal",
   "section_covers",
   "ask_covers_on_open",
   "section_beepers",
@@ -149,6 +150,14 @@
    "fieldtype": "Select",
    "label": "Service Rhythm",
    "options": "Called by the room\nPrepared ahead"
+  },
+  {
+   "default": "Keep the menu price",
+   "description": "Keep the menu price: a menu costs the same as long as one of its dishes stays. Ask the waiter: when a dish of a menu is taken off, the till asks whether to keep the price or to take an amount off.",
+   "fieldname": "menu_dish_removal",
+   "fieldtype": "Select",
+   "label": "When a dish of a menu is taken off",
+   "options": "Keep the menu price\nAsk the waiter"
   },
   {
    "fieldname": "section_covers",
@@ -510,7 +519,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-13 16:00:00.000000",
+ "modified": "2026-12-14 19:47:32.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant",

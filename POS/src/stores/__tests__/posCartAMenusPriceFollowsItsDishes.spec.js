@@ -104,4 +104,41 @@ describe("a composed menu in the cart", () => {
 		cart.addItem({ item_code: "TARTE", item_name: "TARTE", rate: 9, stock_uom: "Nos", item_uoms: [] })
 		expect(cart.invoiceItems.filter((i) => i.item_code === "TARTE").map((i) => i.price_list_rate)).toEqual([0, 9])
 	})
+
+	// The restaurant may want the waiter asked about the price (Restaurant.menu_dish_removal, 14.12.2026)
+	it("notes the dish taken off with what is left of the menu's price, without the supplements", () => {
+		cart.removeItem(line("POISSON"))
+		expect(cart.menuDishTakenOff).toMatchObject({ group: "g1", itemCode: "POISSON", menuName: "Menu Gastro", price: 45 })
+	})
+
+	it("notes it too when the dish that carried the price is the one taken off", () => {
+		cart.removeItem(line("CARPACCIO"))
+		expect(cart.menuDishTakenOff).toMatchObject({ itemCode: "CARPACCIO", price: 45 })
+	})
+
+	it("notes nothing with the last dish, nor for a line that is no menu's", () => {
+		for (const code of ["CARPACCIO", "POISSON"]) cart.removeItem(line(code))
+		cart.menuDishTakenOff = null
+		cart.removeItem(line("TARTE"))
+		expect(cart.menuDishTakenOff).toBeNull()
+		cart.addItem({ item_code: "CAFE", item_name: "CAFE", rate: 4, stock_uom: "Nos", item_uoms: [] })
+		cart.removeItem(line("CAFE"))
+		expect(cart.menuDishTakenOff).toBeNull()
+	})
+
+	it("takes an amount off the menu's price, the dish's supplement kept, and never more than the price", () => {
+		cart.removeItem(line("TARTE"))
+		cart.takeOffMenuPrice("g1", 9.5)
+		expect(rates()).toEqual([
+			["CARPACCIO", 47.5, 1],
+			["POISSON", 8.5, 1],
+		])
+		expect(cart.subtotal).toBe(56)
+		cart.takeOffMenuPrice("g1", 100)
+		expect(line("CARPACCIO").price_list_rate).toBe(12)
+		expect(cart.subtotal).toBe(20.5)
+		cart.takeOffMenuPrice("g1", 5)
+		cart.takeOffMenuPrice("nobody", 5)
+		expect(cart.subtotal).toBe(20.5)
+	})
 })
