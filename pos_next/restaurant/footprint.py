@@ -7,8 +7,9 @@
 The restaurant lives in the point of sale's module, so only what is the restaurant's alone is listed: its floor, its cards
 and menus, its recipes, its preparation stations, its reservations, its devices. The tips (``Restaurant Tip``), the guest
 order tokens and every till doctype stay visible: the till uses them without a restaurant. The restaurant's custom
-fields on the base's forms already hide themselves with the flag of the boot (their ``depends_on``), one writer, so none
-is declared. Hidden, never deleted: it all comes back with ``neoresto_active``. Plain data.
+fields on the base's forms are listed too: the forms hide them by themselves (hidden, or their ``depends_on`` on the
+flag of the boot), the list of custom fields did not. Hidden, never deleted: it all comes back with
+``neoresto_active``. Plain data.
 """
 
 
@@ -59,6 +60,29 @@ def footprint():
 					"Item Badge",
 				],
 				"roles": ["Restaurant Manager", "Restaurant Kitchen"],
+				# What the restaurant puts on the forms of the base. Those forms hide them by themselves (hidden, or the
+				# flag of the boot); declared, the list of custom fields leaves them out too
+				"custom_fields": [
+					["Sales Invoice", "restaurant_table"],
+					["Sales Invoice", "restaurant_covers"],
+					["Sales Invoice", "restaurant_beeper"],
+					["Sales Invoice", "restaurant_note"],
+					["Sales Invoice", "restaurant_note_name"],
+					["Sales Invoice Item", "preparation_station"],
+					["Item", "preparation_station"],
+					["Item", "is_restaurant_supply"],
+					["Item", "supply_place"],
+					["Item", "dish_ingredients_section"],
+					["Item", "dish_ingredients"],
+					["Item", "restaurant_recipe"],
+					["Item Group", "service_family"],
+					["Item Group", "service_color"],
+					["Item Supplier", "supply_uom"],
+					["Supplier", "restaurant_purchases_section"],
+					["Supplier", "order_mode"],
+					["Supplier", "order_email"],
+					["Supplier", "usual_delivery"],
+				],
 				"reports": ["Tips by Server"],
 				# The purchases and shopping pages; the till settings page is the till's, shared
 				"pages": ["neoresto-purchases", "neoresto-shopping"],
