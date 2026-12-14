@@ -13,7 +13,12 @@
 		}"
 	>
 		<template #body-content>
-			<form v-if="ticket" class="flex flex-col gap-4" @submit.prevent="submit">
+			<form
+				v-if="ticket"
+				class="flex flex-col gap-4"
+				@submit.prevent="submit"
+				@keydown.enter="onEnter"
+			>
 				<p class="text-sm text-gray-700">
 					{{
 						__(
@@ -135,6 +140,7 @@ import { useFormatters } from "../composables/useFormatters";
 import { call } from "@/utils/apiWrapper";
 import {
 	correctionState,
+	failureSentence,
 	modesFor,
 	nextRow,
 	payloadOf,
@@ -170,6 +176,13 @@ function addRow() {
 	rows.value.push(nextRow(props.ticket, rows.value, props.modes));
 }
 
+// Enter in a field sends a correction that can be sent and does nothing else (it never adds a line); on a button it keeps its own meaning
+function onEnter(event) {
+	if (event.target?.tagName !== "INPUT" && event.target?.tagName !== "SELECT") return;
+	event.preventDefault();
+	submit();
+}
+
 function unwrap(response) {
 	return response?.message ?? response;
 }
@@ -190,7 +203,10 @@ async function submit() {
 		open.value = false;
 	} catch (failure) {
 		// The server's own sentence: it says what is refused and why
-		error.value = failure?.message || __("Unable to correct the ticket. Please try again.");
+		error.value = failureSentence(
+			failure,
+			__("Unable to correct the ticket. Please try again.")
+		);
 	} finally {
 		busy.value = false;
 	}

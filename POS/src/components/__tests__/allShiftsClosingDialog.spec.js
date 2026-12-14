@@ -35,10 +35,20 @@ vi.mock("../EodPrintDialog.vue", () => ({
 vi.mock("../ShiftTicketsDialog.vue", () => ({
 	default: defineComponent({
 		props: ["modelValue", "posProfile", "openingShifts"],
-		setup: (props) => () =>
-			props.modelValue
-				? h("div", { "data-tickets": JSON.stringify(props.openingShifts) }, "tickets list")
-				: null,
+		emits: ["corrected"],
+		setup:
+			(props, { emit }) =>
+			() =>
+				props.modelValue
+					? h("div", { "data-tickets": JSON.stringify(props.openingShifts) }, [
+							"tickets list",
+							h(
+								"button",
+								{ "data-correct": true, onClick: () => emit("corrected", {}) },
+								"correct"
+							),
+					  ])
+					: null,
 	}),
 }));
 vi.mock("../../composables/useFormatters", () => ({
@@ -226,7 +236,11 @@ describe("the main till's closing of every session", () => {
 
 	it("says it when the sessions cannot be listed, and when none is open", async () => {
 		callMock.mockRejectedValue(
-			new Error("Only a till manager may see and close all the sessions of a till.")
+			// The shape frappe-ui gives a refused call: the method and the exception's name as `message`, the server's sentence in `messages`
+			Object.assign(
+				new Error("pos_next.api.open_shifts.get_open_shifts_recap PermissionError"),
+				{ messages: ["Only a till manager may see and close all the sessions of a till."] }
+			)
 		);
 		const refused = mount(AllShiftsClosingDialog, {
 			props: { modelValue: true, posProfile: "Till" },
@@ -234,6 +248,7 @@ describe("the main till's closing of every session", () => {
 		});
 		await flushPromises();
 		expect(refused.text()).toContain("Only a till manager");
+		expect(refused.text()).not.toContain("PermissionError");
 
 		const empty = await open(recap());
 		expect(empty.text()).toContain("No session is open on this till.");
@@ -341,6 +356,36 @@ describe("the main till's closing of every session", () => {
 			"OS-1",
 			"OS-2",
 		]);
+	});
+
+	it("reads the expected amounts again when a ticket is corrected from the list, and keeps what was counted", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		await typeAll(wrapper, ["165"]);
+		await button(wrapper, "Tickets").trigger("click");
+		callMock.mockClear();
+		// The ticket moved 40 from card to cash: the sessions now expect that
+		callMock.mockResolvedValue({
+			message: recap(
+				shift("OS-1", "Ana", {
+					payments: [
+						{ mode_of_payment: "Cash", opening_amount: 100, expected_amount: 200 },
+						{ mode_of_payment: "Card", opening_amount: 0, expected_amount: 20 },
+						{ mode_of_payment: "Twint", opening_amount: 0, expected_amount: 0 },
+					],
+				})
+			),
+		});
+
+		await wrapper.find("[data-correct]").trigger("click");
+		await flushPromises();
+
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.open_shifts.get_open_shifts_recap", {
+			pos_profile: "Till",
+		});
+		expect(wrapper.text()).toContain("CHF 200.00");
+		expect(wrapper.text()).toContain("CHF 20.00");
+		// what the person typed before is still in the field
+		expect(inputs(wrapper)[0].element.value).toBe("165");
 	});
 
 	it("offers no tickets when no session is open", async () => {

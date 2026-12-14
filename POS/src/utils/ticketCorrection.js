@@ -3,6 +3,17 @@
 //// cancelled and sold again with the modes typed here (pos_next.api.ticket_correction.correct_ticket). The server checks everything again;
 //// this only tells the person, as they type, whether what they typed can be sent, and what is missing.
 
+import { parseError } from "./errorHandler";
+
+// What a refused call says: the server's own sentence when it gave one (it says what is refused and why), else the caller's words.
+// frappe-ui's error carries the method and the exception's name as its `message`: that is no sentence for a person.
+export function failureSentence(failure, fallback) {
+	const said =
+		(Array.isArray(failure?.messages) && failure.messages.some(Boolean)) ||
+		Boolean(failure?._server_messages);
+	return said ? parseError(failure).message : fallback;
+}
+
 const cents = (value) => Math.round((Number(value) || 0) * 100);
 const money = (centsValue) => centsValue / 100;
 

@@ -297,6 +297,7 @@
 		v-model="showTickets"
 		:pos-profile="posProfile"
 		:opening-shifts="ticketShifts"
+		@corrected="refresh"
 	/>
 	<EodPrintDialog
 		v-model="showRecapPrint"
@@ -313,6 +314,7 @@ import { useToast } from "../composables/useToast";
 import { call } from "@/utils/apiWrapper";
 import EodPrintDialog from "./EodPrintDialog.vue";
 import ShiftTicketsDialog from "./ShiftTicketsDialog.vue";
+import { failureSentence } from "@/utils/ticketCorrection";
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -368,11 +370,31 @@ async function load() {
 			})
 		);
 	} catch (error) {
-		loadError.value =
-			error?.message ||
-			__("Unable to load shift data. Please check your connection and try again.");
+		loadError.value = failureSentence(
+			error,
+			__("Unable to load shift data. Please check your connection and try again.")
+		);
 	} finally {
 		loading.value = false;
+	}
+}
+
+// A ticket corrected from the list moves what the sessions expect in each mode: the recap is read again, what was counted stays
+async function refresh() {
+	if (result.value) return;
+	try {
+		recap.value = unwrap(
+			await call("pos_next.api.open_shifts.get_open_shifts_recap", {
+				pos_profile: props.posProfile,
+			})
+		);
+	} catch (error) {
+		showError(
+			failureSentence(
+				error,
+				__("Unable to load shift data. Please check your connection and try again.")
+			)
+		);
 	}
 }
 

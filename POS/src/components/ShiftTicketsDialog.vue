@@ -14,7 +14,7 @@
 		}"
 	>
 		<template #body-content>
-			<div class="flex flex-col gap-3">
+			<div class="flex min-w-0 flex-col gap-3">
 				<div v-if="loading" class="py-10 text-center text-gray-500">
 					{{ __("Loading shift data...") }}
 				</div>
@@ -127,7 +127,7 @@
 					</p>
 					<div
 						v-else
-						class="max-h-[50vh] overflow-y-auto rounded-lg border border-gray-200 bg-white"
+						class="max-h-[50vh] max-w-full overflow-auto rounded-lg border border-gray-200 bg-white"
 					>
 						<table class="w-full text-sm">
 							<thead
@@ -146,7 +146,9 @@
 									>
 										{{ __("Cashier") }}
 									</th>
-									<th class="px-3 py-2 text-start font-medium">
+									<th
+										class="hidden px-3 py-2 text-start font-medium sm:table-cell"
+									>
 										{{ __("Customer") }}
 									</th>
 									<th class="px-3 py-2 text-start font-medium">
@@ -155,7 +157,10 @@
 									<th class="px-3 py-2 text-end font-medium">
 										{{ __("Total") }}
 									</th>
-									<th v-if="data.can_correct" class="px-3 py-2 font-medium">
+									<th
+										v-if="data.can_correct"
+										class="sticky right-0 bg-white px-3 py-2 font-medium"
+									>
 										<span class="sr-only">{{ __("Action") }}</span>
 									</th>
 								</tr>
@@ -186,7 +191,7 @@
 									>
 										{{ ticket.cashier }}
 									</td>
-									<td class="px-3 py-2 text-gray-700">
+									<td class="hidden px-3 py-2 text-gray-700 sm:table-cell">
 										{{ ticket.customer }}
 										<span v-if="ticket.table" class="text-xs text-gray-500">
 											· {{ __("Table") }} {{ ticket.table }}
@@ -232,7 +237,7 @@
 									</td>
 									<td
 										v-if="data.can_correct"
-										class="whitespace-nowrap px-3 py-2 text-end"
+										class="sticky right-0 whitespace-nowrap bg-white px-3 py-2 text-end"
 									>
 										<!-- A ticket that cannot be corrected keeps its button, muted: a tap says why -->
 										<button
@@ -288,6 +293,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { call } from "@/utils/apiWrapper";
 import { filterTickets, summarize } from "@/utils/shiftTickets";
+import { failureSentence } from "@/utils/ticketCorrection";
 import TicketCorrectionDialog from "./TicketCorrectionDialog.vue";
 
 const props = defineProps({
@@ -296,7 +302,7 @@ const props = defineProps({
 	// The sessions to list (opening shift names); none: the session of the person who opens the dialog
 	openingShifts: { type: Array, default: () => [] },
 });
-const emit = defineEmits(["update:modelValue"]);
+const emit = defineEmits(["update:modelValue", "corrected"]);
 
 const { formatCurrency } = useFormatters();
 
@@ -367,6 +373,8 @@ async function onCorrected(result) {
 		result.cancelled,
 		result.corrected,
 	]);
+	// The expected amounts of the closing windows behind this one have moved with the modes
+	emit("corrected", result);
 	await load(true);
 }
 
@@ -391,9 +399,10 @@ async function load(keepFilters = false) {
 			})
 		);
 	} catch (error) {
-		loadError.value =
-			error?.message ||
-			__("Unable to load the tickets. Please check your connection and try again.");
+		loadError.value = failureSentence(
+			error,
+			__("Unable to load the tickets. Please check your connection and try again.")
+		);
 	} finally {
 		loading.value = false;
 	}

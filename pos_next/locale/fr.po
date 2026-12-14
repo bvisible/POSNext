@@ -28041,6 +28041,10 @@ msgid "The session of this ticket is closed: only the tickets of an open session
 msgstr "La session de ce ticket est clôturée : seuls les tickets d'une session ouverte peuvent être corrigés."
 
 #: pos_next/api/ticket_correction.py
+msgid "This ticket is cancelled: it cannot be corrected."
+msgstr "Ce ticket est annulé : il ne peut pas être corrigé."
+
+#: pos_next/api/ticket_correction.py
 msgid "This ticket is a return: a return is not corrected."
 msgstr "Ce ticket est un retour : un retour ne se corrige pas."
 
@@ -28095,6 +28099,10 @@ msgstr "Seul un responsable de caisse peut corriger un ticket."
 #: pos_next/api/ticket_correction.py
 msgid "Say why the ticket is corrected."
 msgstr "Indiquez pourquoi le ticket est corrigé."
+
+#: pos_next/api/ticket_correction.py
+msgid "The reason is too long: {0} characters at most."
+msgstr "Le motif est trop long : {0} caractères au maximum."
 
 #: pos_next/api/ticket_correction.py
 msgid "Cancelled by {0} to correct its payments: {1}. Sold again as {2}."

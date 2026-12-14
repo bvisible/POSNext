@@ -254,6 +254,54 @@ class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
 
 		self._assert_refused(sold.name, [{"mode_of_payment": self.card, "amount": 30}], "closed")
 
+	def test_a_ticket_already_cancelled_says_so_and_not_that_its_session_is_closed(self):
+		# A second send of the same correction (a stale window): the ticket is gone, the session is open
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+		self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+
+		with self.assertRaises(frappe.ValidationError) as caught:
+			self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+
+		self.assertIn("cancelled", str(caught.exception))
+		self.assertNotIn("closed", str(caught.exception))
+		self.assertEqual(frappe.db.get_value("Sales Invoice", sold.name, "docstatus"), 2)
+
+	def test_a_reason_that_is_too_long_is_refused_not_cut_short(self):
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+		rows = [{"mode_of_payment": self.card, "amount": 30}]
+
+		self._assert_refused(sold.name, rows, "too long", reason="x" * 141)
+
+		# The limit itself is fine, and kept whole
+		done = self._correct(sold.name, rows, "y" * 140)
+		texts = frappe.get_all(
+			"Comment",
+			filters={
+				"reference_doctype": "Sales Invoice",
+				"reference_name": done["corrected"],
+				"comment_type": "Info",
+			},
+			pluck="content",
+		)
+		self.assertIn("y" * 140, " ".join(texts))
+
+	def test_the_sums_in_the_messages_are_written_with_two_decimals(self):
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+
+		self._assert_refused(sold.name, [{"mode_of_payment": self.card, "amount": 25}], "25.00")
+		self._assert_refused(sold.name, [{"mode_of_payment": self.card, "amount": 25}], "30.00")
+		done = self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+		texts = frappe.get_all(
+			"Comment",
+			filters={
+				"reference_doctype": "Sales Invoice",
+				"reference_name": done["corrected"],
+				"comment_type": "Info",
+			},
+			pluck="content",
+		)
+		self.assertIn(f"{self.card} 30.00", " ".join(texts))
+
 	def test_a_return_is_not_corrected_and_neither_is_a_ticket_that_was_returned(self):
 		sold = _sold(self.till, self.shift, 30, {self.cash: 30}, at="10:00:00")
 		back = _sold(

@@ -58,6 +58,7 @@ def _refusal_texts() -> dict[str, str]:
 		"closed": _(
 			"The session of this ticket is closed: only the tickets of an open session can be corrected."
 		),
+		"cancelled": _("This ticket is cancelled: it cannot be corrected."),
 		"return": _("This ticket is a return: a return is not corrected."),
 		"returned": _("A return was made against this ticket: it cannot be corrected."),
 		"provider": _(
@@ -188,7 +189,12 @@ def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
 		rows = payments.get(invoice.name, [])
 		modes = {row.mode_of_payment for row in rows}
 		reason = None
-		if invoice.docstatus != 1 or invoice.posa_pos_opening_shift not in open_shifts:
+		if invoice.docstatus == 2:
+			# Cancelled by a correction made a moment ago (a stale window) or by hand: not the session that is closed
+			reason = "cancelled"
+		elif invoice.docstatus == 0:
+			reason = "unpaid"
+		elif invoice.posa_pos_opening_shift not in open_shifts:
 			reason = "closed"
 		elif cint(invoice.is_return):
 			reason = "return"
@@ -266,7 +272,7 @@ def _target_rows(invoice, payments) -> dict[str, float]:
 	if abs(flt(sum(wanted.values()), 2) - paid) > 0.005:
 		frappe.throw(
 			_("The payments add up to {0}, and the ticket was paid {1}.").format(
-				flt(sum(wanted.values()), 2), paid
+				f"{flt(sum(wanted.values()), 2):.2f}", f"{paid:.2f}"
 			)
 		)
 	if wanted == before:
@@ -302,7 +308,8 @@ def correct_ticket(invoice, payments, reason):
 	reason = cstr(reason).strip()
 	if not reason:
 		frappe.throw(_("Say why the ticket is corrected."))
-	reason = reason[:REASON_LIMIT]
+	if len(reason) > REASON_LIMIT:
+		frappe.throw(_("The reason is too long: {0} characters at most.").format(REASON_LIMIT))
 
 	open_shifts = (
 		{found.posa_pos_opening_shift}
@@ -375,7 +382,7 @@ def correct_ticket(invoice, payments, reason):
 		new.add_comment(
 			"Info",
 			_("Sold again by {0} in place of {1}, paid with {2}: {3}.").format(
-				who, old.name, ", ".join(f"{mode} {amount}" for mode, amount in wanted.items()), reason
+				who, old.name, ", ".join(f"{mode} {amount:.2f}" for mode, amount in wanted.items()), reason
 			),
 		)
 		if table_status:

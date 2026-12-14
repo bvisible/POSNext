@@ -1,6 +1,18 @@
 //// Neoffice — added file (no upstream equivalent). The correction of a ticket's payments, worked out in the till (14.12.2026).
-import { describe, expect, it } from "vitest";
-import { correctionState, modesFor, nextRow, payloadOf, startingRows } from "../ticketCorrection";
+import { describe, expect, it, vi } from "vitest";
+import {
+	correctionState,
+	failureSentence,
+	modesFor,
+	nextRow,
+	payloadOf,
+	startingRows,
+} from "../ticketCorrection";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
+});
 
 const ticket = (payments) => ({
 	name: "INV-1",
@@ -131,5 +143,35 @@ describe("the line to add", () => {
 		const rows = [{ mode_of_payment: "Cash", amount: 20 }];
 		expect(correctionState(t, rows).difference).toBe(-10);
 		expect(nextRow(t, rows, ["Cash", "Card"]).amount).toBe(10);
+	});
+});
+
+describe("what a refused call says", () => {
+	const technical = "pos_next.api.ticket_correction.correct_ticket ValidationError";
+
+	it("is the sentence of the server when it gave one, without its markup", () => {
+		const failure = Object.assign(new Error(technical), {
+			messages: ["<b>The session of this ticket</b> is closed."],
+		});
+		expect(failureSentence(failure, "Please try again.")).toBe(
+			"The session of this ticket is closed."
+		);
+	});
+
+	it("is read from the server's messages when they are still raw", () => {
+		const failure = Object.assign(new Error(technical), {
+			_server_messages: JSON.stringify([JSON.stringify({ message: "Not for a cashier." })]),
+		});
+		expect(failureSentence(failure, "Please try again.")).toBe("Not for a cashier.");
+	});
+
+	it("is the caller's own words when there is no sentence, never the method's name", () => {
+		expect(failureSentence(new Error(technical), "Please try again.")).toBe(
+			"Please try again."
+		);
+		expect(
+			failureSentence(Object.assign(new Error(technical), { messages: [] }), "Again.")
+		).toBe("Again.");
+		expect(failureSentence(undefined, "Please try again.")).toBe("Please try again.");
 	});
 });

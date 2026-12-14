@@ -1749,8 +1749,12 @@
 		:opening-shift="openingShift"
 		@done="showSuccess(__('X ticket printed'))"
 	/>
-	<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026). -->
-	<ShiftTicketsDialog v-model="showTickets" :pos-profile="closingData?.pos_profile || ''" />
+	<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026); a ticket corrected there moves the expected amounts: the closing data is read again, the counts typed stay. -->
+	<ShiftTicketsDialog
+		v-model="showTickets"
+		:pos-profile="closingData?.pos_profile || ''"
+		@corrected="reloadClosingDataKeepingCounts"
+	/>
 	<!-- //// Neoffice — the main till (14.12.2026): every session open on this till, counted and closed in one go. -->
 	<AllShiftsClosingDialog
 		v-model="showAllShifts"

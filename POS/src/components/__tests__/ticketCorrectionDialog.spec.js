@@ -171,8 +171,16 @@ describe("correcting how a ticket was paid", () => {
 	});
 
 	it("shows the server's own sentence when it refuses, and stays open", async () => {
+		// The shape frappe-ui gives a refused call: the method and the exception's name as `message`, the server's sentence in `messages`
 		callMock.mockRejectedValue(
-			new Error("This ticket was paid through a payment provider: refund it with a return.")
+			Object.assign(
+				new Error("pos_next.api.ticket_correction.correct_ticket ValidationError"),
+				{
+					messages: [
+						"This ticket was paid through a payment provider: refund it with a return.",
+					],
+				}
+			)
 		);
 		const wrapper = await open();
 		await selects(wrapper)[0].setValue("Card");
@@ -182,10 +190,46 @@ describe("correcting how a ticket was paid", () => {
 		await flushPromises();
 
 		expect(wrapper.find("[role=alert]").text()).toContain("refund it with a return");
+		expect(wrapper.find("[role=alert]").text()).not.toContain("ValidationError");
 		expect(wrapper.emitted("corrected")).toBeUndefined();
 		expect(wrapper.emitted("update:modelValue")).toBeUndefined();
 		// and the person may try again
 		expect(send(wrapper).attributes("disabled")).toBeUndefined();
+	});
+
+	it("never shows the name of the method when the server gave no sentence", async () => {
+		callMock.mockRejectedValue(
+			new Error("pos_next.api.ticket_correction.correct_ticket ValidationError")
+		);
+		const wrapper = await open();
+		await selects(wrapper)[0].setValue("Card");
+		await reasonBox(wrapper).setValue("Wrong mode");
+
+		await send(wrapper).trigger("click");
+		await flushPromises();
+
+		expect(wrapper.find("[role=alert]").text()).toBe(
+			"Unable to correct the ticket. Please try again."
+		);
+	});
+
+	it("sends on Enter in a field when the correction can be sent, and never adds a line", async () => {
+		callMock.mockResolvedValue({ message: { cancelled: "INV-7", corrected: "INV-7-1" } });
+		const wrapper = await open();
+
+		// nothing changed yet: Enter in the amount sends nothing and adds no line
+		await amounts(wrapper)[0].trigger("keydown.enter");
+		await flushPromises();
+		expect(callMock).not.toHaveBeenCalled();
+		expect(amounts(wrapper)).toHaveLength(1);
+
+		await selects(wrapper)[0].setValue("Card");
+		await reasonBox(wrapper).setValue("Wrong mode");
+		await amounts(wrapper)[0].trigger("keydown.enter");
+		await flushPromises();
+
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(amounts(wrapper)).toHaveLength(1);
 	});
 
 	it("starts afresh for the next ticket", async () => {

@@ -254,8 +254,16 @@ describe("the tickets of a session", () => {
 		expect(cut.text()).toContain("The list is cut at 3 tickets");
 	});
 
-	it("says what went wrong when the server refuses", async () => {
-		callMock.mockRejectedValue(new Error("Not permitted"));
+	it("says what went wrong when the server refuses, in its own sentence", async () => {
+		// The shape frappe-ui gives a refused call: the method and the exception's name as `message`, the server's sentence in `messages`
+		callMock.mockRejectedValue(
+			Object.assign(
+				new Error("pos_next.api.shift_tickets.get_shift_tickets PermissionError"),
+				{
+					messages: ["Not permitted"],
+				}
+			)
+		);
 		const wrapper = mount(ShiftTicketsDialog, {
 			props: { modelValue: true, posProfile: "Till" },
 			global: { mocks: { __: globalThis.__ } },
@@ -263,7 +271,22 @@ describe("the tickets of a session", () => {
 		await flushPromises();
 
 		expect(wrapper.text()).toContain("Not permitted");
+		expect(wrapper.text()).not.toContain("PermissionError");
 		expect(wrapper.find("input[type=search]").exists()).toBe(false);
+	});
+
+	it("never shows the name of the method when the server gave no sentence", async () => {
+		callMock.mockRejectedValue(
+			new Error("pos_next.api.shift_tickets.get_shift_tickets Error")
+		);
+		const wrapper = mount(ShiftTicketsDialog, {
+			props: { modelValue: true, posProfile: "Till" },
+			global: { mocks: { __: globalThis.__ } },
+		});
+		await flushPromises();
+
+		expect(wrapper.text()).toContain("Unable to load the tickets.");
+		expect(wrapper.text()).not.toContain("get_shift_tickets");
 	});
 
 	it("names the sessions in its title when there are several", async () => {
@@ -348,5 +371,17 @@ describe("correcting a ticket", () => {
 		expect(callMock).toHaveBeenCalledTimes(1);
 		expect(wrapper.text()).toContain("Ticket INV-2 was cancelled and sold again as INV-2-1.");
 		expect(wrapper.find("input[type=search]").element.value).toBe("12:0");
+	});
+
+	it("tells the closing windows behind it what was corrected, so that they read their figures again", async () => {
+		const wrapper = await open(asManager());
+		await correctButtons(wrapper)[0].trigger("click");
+
+		await wrapper.find("[data-finish]").trigger("click");
+		await flushPromises();
+
+		expect(wrapper.emitted("corrected")).toEqual([
+			[{ cancelled: "INV-2", corrected: "INV-2-1" }],
+		]);
 	});
 });
