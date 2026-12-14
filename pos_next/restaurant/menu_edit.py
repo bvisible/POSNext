@@ -83,7 +83,9 @@ def served(menu) -> dict:
 
 
 def _course_fields(*fields) -> list[str]:
-	return [*fields, *(["choose"] if frappe.db.has_column(COURSE_DOCTYPE, "choose") else [])]
+	# `choose` and `supplement` are read where the site has them (a site not migrated yet has neither: a guest takes one dish, none costs more)
+	extra = [field for field in ("choose", "supplement") if frappe.db.has_column(COURSE_DOCTYPE, field)]
+	return [*fields, *extra]
 
 
 def weekday(day=None) -> int:
@@ -132,7 +134,13 @@ def _grouped(rows) -> list[dict]:
 			},
 		)
 		course["items"].append(
-			{"item": row["item"], "item_name": row.get("item_name"), "days": parse_days(row.get("days"))}
+			{
+				"item": row["item"],
+				"item_name": row.get("item_name"),
+				"days": parse_days(row.get("days")),
+				# What a guest pays more than the menu when he takes this dish
+				"supplement": flt(row.get("supplement"), 2),
+			}
 		)
 	return sorted(courses.values(), key=lambda course: course["sort_order"])
 
@@ -320,6 +328,21 @@ def _choose(value, course: str, dishes: int) -> int:
 	return number
 
 
+def _supplement(value, dish: str) -> float:
+	"""What a dish costs more than the menu, to the cent: none (empty, zero) is zero; a negative amount, text, or an amount no price can be is refused."""
+	if value in (None, ""):
+		return 0.0
+	try:
+		number = float(value)
+	except (TypeError, ValueError):
+		number = math.nan
+	if not math.isfinite(number) or number < 0:
+		frappe.throw(_("The supplement of {0} is an amount of zero or more.").format(dish))
+	if number > MOST_PRICE:
+		frappe.throw(_("The supplement of {0} cannot be more than {1}.").format(dish, MOST_PRICE))
+	return flt(number, 2)
+
+
 def _checked_courses(courses) -> list[dict]:
 	"""The courses of a menu as the till sent them, checked: a name each, at least a dish each, dishes that are for sale."""
 	if not isinstance(courses, list):
@@ -359,7 +382,22 @@ def _checked_courses(courses) -> list[dict]:
 				frappe.throw(_("The article {0} does not exist.").format(code), frappe.DoesNotExistError)
 			if sold.disabled or not sold.is_sales_item:
 				frappe.throw(_("The article {0} is not for sale.").format(sold.item_name or code))
-			rows.append({"item": code, "item_name": sold.item_name, "days": store_days(dish.get("days"))})
+			supplement = _supplement(dish.get("supplement"), sold.item_name or code)
+			if supplement and len(dishes) == 1:
+				# Nobody chooses a dish served to everyone: what it costs more belongs in the price of the menu
+				frappe.throw(
+					_(
+						"The dish {0} is served to everyone: its supplement belongs in the price of the menu."
+					).format(sold.item_name or code)
+				)
+			rows.append(
+				{
+					"item": code,
+					"item_name": sold.item_name,
+					"days": store_days(dish.get("days")),
+					"supplement": supplement,
+				}
+			)
 		checked.append({"course_name": name, "choose": choose, "items": rows})
 	return checked
 
@@ -438,6 +476,7 @@ def _rows(courses: list[dict]) -> list[dict]:
 					"item": dish["item"],
 					"item_name": dish["item_name"],
 					"days": dish["days"],
+					"supplement": dish["supplement"],
 					"choose": course["choose"],
 					"sort_order": index * 10 + position,
 				}

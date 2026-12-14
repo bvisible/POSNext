@@ -224,7 +224,7 @@ export function buildReceiptHTML(invoiceData) {
 								<span>${qty} × ${formatCurrency(displayRate)}</span>
 								<span><strong>${formatCurrency(subtotal)}</strong></span>
 							</div>
-							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name) => escapeHtml(name)).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, no price (gastro menus, layer 1) */}
+							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name, at) => escapeHtml(name) + (item.dish_supplements?.[at] > 0 ? ` (+${formatCurrency(item.dish_supplements[at])})` : "")).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, with what a dish costs more than the menu (gastro menus, layers 1 and 3) */}
 							${
 								hasDiscount
 									? `<div class="item-discount"><span>${discountLabel} ${
@@ -813,7 +813,7 @@ export function printProvisionalTicket(ticketData) {
 								<span>${qty} × ${formatCurrency(displayRate)}</span>
 								<span><strong>${formatCurrency(subtotal)}</strong></span>
 							</div>
-							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name) => escapeHtml(name)).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, no price (gastro menus, layer 1) */}
+							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name, at) => escapeHtml(name) + (item.dish_supplements?.[at] > 0 ? ` (+${formatCurrency(item.dish_supplements[at])})` : "")).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, with what a dish costs more than the menu (gastro menus, layers 1 and 3) */}
 							${
 								hasDiscount
 									? `<div class="item-discount"><span>Discount ${

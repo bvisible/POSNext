@@ -13,6 +13,8 @@ import {
 	setGuests,
 	setSame,
 	startCompose,
+	supplementOf,
+	supplementsOfGuest,
 	togglePick,
 	totalOf,
 } from "../menuCompose";
@@ -220,5 +222,125 @@ describe("the total and the lines", () => {
 			"VACHERIN",
 			"POIRE",
 		]);
+	});
+});
+
+// //// Neoffice — layer 3 of the gastro menus (13.12.2026): a dish may cost more than the menu.
+describe("the supplement of a dish", () => {
+	const withSupplement = (code, supplement) => ({ item: code, item_name: code, supplement });
+	const DEAR = {
+		name: "DEAR",
+		menu_name: "Menu Prix",
+		price: 98,
+		courses: [
+			{
+				course_name: "Amuse-bouche",
+				choose: 1,
+				items: [dish("TERRINE", "Terrine de gibier")],
+			},
+			{
+				course_name: "Plat",
+				choose: 1,
+				items: [
+					withSupplement("SELLE", 12),
+					withSupplement("CIVET", 0),
+					withSupplement("FILET", 20.5),
+				],
+			},
+			{
+				course_name: "Dessert",
+				choose: 2,
+				items: [
+					withSupplement("VACHERIN", 0),
+					withSupplement("POIRE", 3.1),
+					withSupplement("TARTE", 0.2),
+				],
+			},
+		],
+	};
+	const taken = (guests, choices) => {
+		const state = startCompose(DEAR, guests);
+		for (const [course, code] of choices) togglePick(state, DEAR, 0, course, code);
+		return state;
+	};
+
+	it("is a number of zero or more to the cent, whatever the dish says", () => {
+		expect(supplementOf({ supplement: 12 })).toBe(12);
+		expect(supplementOf({ supplement: "7.5" })).toBe(7.5);
+		for (const bad of [undefined, null, "", "much", -3, NaN, Infinity])
+			expect(supplementOf({ supplement: bad })).toBe(0);
+		expect(supplementOf({})).toBe(0);
+	});
+
+	it("adds up what the dishes a guest takes cost more", () => {
+		const state = taken(1, [
+			["Plat", "FILET"],
+			["Dessert", "POIRE"],
+			["Dessert", "TARTE"],
+		]);
+		expect(supplementsOfGuest(DEAR, state, 0)).toBe(23.8);
+		expect(supplementsOfGuest(DEAR, taken(1, [["Plat", "CIVET"]]), 0)).toBe(0);
+	});
+
+	it("is on the total of the guests who take the dish, not on those who do not", () => {
+		const state = taken(2, [["Plat", "SELLE"]]);
+		setSame(state, DEAR, false);
+		togglePick(state, DEAR, 1, "Plat", "CIVET");
+		expect(totalOf(DEAR, state)).toBe(98 * 2 + 12);
+		setSame(state, DEAR, true);
+		expect(totalOf(DEAR, state)).toBe(98 * 2 + 12 * 2);
+	});
+
+	it("rides on the line of its dish, the price of the menu staying on the first line of the guest", () => {
+		const state = taken(1, [
+			["Plat", "FILET"],
+			["Dessert", "POIRE"],
+			["Dessert", "VACHERIN"],
+		]);
+		const lines = linesOf(DEAR, state, group);
+		expect(lines.map((l) => [l.item_code, l.price_override, l.menu_supplement])).toEqual([
+			["TERRINE", 98, undefined],
+			["FILET", 20.5, 20.5],
+			["VACHERIN", 0, undefined],
+			["POIRE", 3.1, 3.1],
+		]);
+	});
+
+	it("rides on the first line when the first dish is the dear one", () => {
+		const dear = { ...DEAR, courses: DEAR.courses.slice(1) };
+		const state = startCompose(dear);
+		togglePick(state, dear, 0, "Plat", "SELLE");
+		togglePick(state, dear, 0, "Dessert", "VACHERIN");
+		togglePick(state, dear, 0, "Dessert", "TARTE");
+		const [first] = linesOf(dear, state, group);
+		expect([first.item_code, first.price_override, first.menu_supplement]).toEqual([
+			"SELLE",
+			110,
+			12,
+		]);
+	});
+
+	it("makes the lines of the lines of the whole table add up to the total", () => {
+		const state = taken(3, [
+			["Plat", "SELLE"],
+			["Dessert", "POIRE"],
+			["Dessert", "TARTE"],
+		]);
+		const sum = linesOf(DEAR, state, group).reduce(
+			(total, line) => total + Math.round(line.price_override * 100),
+			0
+		);
+		expect(sum / 100).toBe(totalOf(DEAR, state));
+	});
+
+	it("leaves a menu with no supplement exactly as it was: no field on the lines, the same total", () => {
+		const plain = taken(1, [
+			["Plat", "CIVET"],
+			["Dessert", "VACHERIN"],
+		]);
+		setGuests(plain, DEAR, 1);
+		const lines = linesOf(DEAR, plain, group);
+		expect(lines.every((line) => !("menu_supplement" in line))).toBe(true);
+		expect(totalOf(DEAR, plain)).toBe(98);
 	});
 });

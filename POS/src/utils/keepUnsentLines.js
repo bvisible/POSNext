@@ -28,6 +28,8 @@ export function takeUnsentLines(lines) {
 			service_family: line.service_family,
 			//// Neoffice — the group of a guest's menu stays with its lines when the unsent ones are kept (gastro menus, layer 1, 13.12.2026)
 			menu_group: line.menu_group,
+			//// Neoffice — and what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
+			menu_supplement: line.menu_supplement,
 			_modifiers_applied: line._modifiers_applied || 0,
 			...offeredSourceFields(line),
 		},

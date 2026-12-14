@@ -116,6 +116,8 @@ export function useOpenTable() {
 								...offeredSourceFields(item),
 								//// Neoffice — the group of a guest's menu (gastro menus, layer 1)
 								menu_group: item.menu_group || "",
+								//// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
+								menu_supplement: item.menu_supplement || 0,
 								//// Neoffice — whether the line left ahead of its course and when the room called it (the service rhythm, NeoResto lot 1): the next course to call is named from them
 								kds_ahead: item.kds_ahead || 0,
 								kds_called_at: item.kds_called_at || null,

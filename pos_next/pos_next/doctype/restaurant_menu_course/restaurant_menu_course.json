@@ -8,7 +8,8 @@
   "item_name",
   "sort_order",
   "days",
-  "choose"
+  "choose",
+  "supplement"
  ],
  "fields": [
   {
@@ -52,6 +53,14 @@
    "fieldname": "choose",
    "fieldtype": "Int",
    "label": "Dishes to choose"
+  },
+  {
+   "default": "0",
+   "description": "What a guest pays more than the price of the menu when he takes this dish. Zero: nothing.",
+   "fieldname": "supplement",
+   "fieldtype": "Currency",
+   "label": "Supplement",
+   "non_negative": 1
   }
  ],
  "istable": 1,

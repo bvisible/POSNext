@@ -89,8 +89,8 @@ describe("a draft menu", () => {
 		const draft = draftOf(MENU);
 		draft.courses[1].items[0].days = [7, 6, 5, 4, 3, 2, 1];
 		const sent = payloadOf(draft);
-		expect(sent.courses[1].items[0]).toEqual({ item: "ROAST", days: [] });
-		expect(sent.courses[0].items[1]).toEqual({ item: "SALAD", days: [2] });
+		expect(sent.courses[1].items[0]).toEqual({ item: "ROAST", days: [], supplement: 0 });
+		expect(sent.courses[0].items[1]).toEqual({ item: "SALAD", days: [2], supplement: 0 });
 		expect(sent).toMatchObject({
 			name: "MENU-1",
 			price: 24.5,
@@ -156,7 +156,12 @@ describe("the courses of a draft", () => {
 		const course = draft.courses[1];
 		expect(addDish(course, { item: "CAKE", item_name: "Gâteau" })).toBe(true);
 		expect(addDish(course, { item: "CAKE", item_name: "Gâteau" })).toBe(false);
-		expect(course.items[1]).toEqual({ item: "CAKE", item_name: "Gâteau", days: [] });
+		expect(course.items[1]).toEqual({
+			item: "CAKE",
+			item_name: "Gâteau",
+			days: [],
+			supplement: "",
+		});
 		removeDish(course, 1);
 		expect(course.items).toHaveLength(1);
 	});
@@ -330,5 +335,79 @@ describe("when a menu is served and by how many guests at least", () => {
 			draft.min_guests = fine;
 			expect(problemOf(draft), String(fine)).toBeNull();
 		}
+	});
+});
+
+// //// Neoffice — layer 3 of the gastro menus (13.12.2026): what a dish costs more than the menu.
+describe("what a dish costs more than the menu", () => {
+	const dear = (supplement, alone = false) => {
+		const draft = draftOf(MENU);
+		draft.courses[0].items[1].supplement = supplement;
+		if (alone) draft.courses[0].items.splice(1, 1);
+		return draft;
+	};
+
+	it("is none unless the menu says so: shown empty, sent as zero", () => {
+		const draft = draftOf(MENU);
+		expect(draft.courses[0].items[0].supplement).toBe("");
+		expect(payloadOf(draft).courses[0].items.map((dish) => dish.supplement)).toEqual([0, 0]);
+	});
+
+	it("is read from the menu and sent as a number, typed as text or not", () => {
+		const read = draftOf({
+			...MENU,
+			courses: [
+				{
+					course_name: "Plat",
+					items: [
+						{ item: "A", item_name: "A", supplement: 12.5 },
+						{ item: "B", item_name: "B", supplement: 0 },
+					],
+				},
+			],
+		});
+		expect(read.courses[0].items[0].supplement).toBe(12.5);
+		expect(read.courses[0].items[1].supplement).toBe("");
+		expect(payloadOf(dear("8.5")).courses[0].items[1].supplement).toBe(8.5);
+		expect(payloadOf(dear(15)).courses[0].items[1].supplement).toBe(15);
+	});
+
+	it("starts empty on a dish just added", () => {
+		const course = { course_name: "Plat", items: [] };
+		addDish(course, { item: "X", item_name: "X" });
+		expect(course.items[0].supplement).toBe("");
+	});
+
+	it("keeps a menu from being saved when it is negative, no number, or more than a price can be", () => {
+		expect(problemOf(dear(-1))).toBe("supplement");
+		expect(problemOf(dear("many"))).toBe("supplement");
+		expect(problemOf(dear(Number.NaN))).toBe("supplement");
+		expect(problemOf(dear(100001))).toBe("supplement-high");
+		expect(problemOf(dear(12))).toBeNull();
+		expect(problemOf(dear(""))).toBeNull();
+		expect(problemOf(dear(0))).toBeNull();
+	});
+
+	it("keeps a menu from being saved when a dish served to everyone carries one", () => {
+		expect(problemOf(dear(12, true))).toBeNull();
+		const draft = draftOf(MENU);
+		draft.courses[1].items[0].supplement = 5;
+		expect(problemOf(draft)).toBe("supplement-alone");
+	});
+
+	it("is a change when it changes", () => {
+		expect(isChanged(draftOf(MENU), MENU)).toBe(false);
+		expect(isChanged(dear(9), MENU)).toBe(true);
+	});
+});
+
+// //// Neoffice — tester, 13.12.2026: text typed for the fewest guests read as « no minimum », so the draft looked unchanged and its problem was never said.
+describe("a wrong text for the fewest guests", () => {
+	it("is a change, and a problem, whatever the payload makes of it", () => {
+		const saved = { menu_name: "Menu", price: 30, courses: [] };
+		const draft = { ...draftOf(saved), min_guests: "E212" };
+		expect(isChanged(draft, saved)).toBe(true);
+		expect(problemOf(draft)).toBe("guests");
+		expect(isChanged({ ...draftOf(saved), min_guests: "" }, saved)).toBe(false);
 	});
 });

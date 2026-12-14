@@ -76,6 +76,33 @@ describe("the receipt the till prints", () => {
 	});
 });
 
+describe("a dish that costs more than the menu", () => {
+	it("is named with what it costs more on the receipt, inside the price of the menu's line", () => {
+		initPrecision({ currency: 2, number_format: "#'###.##" });
+		const lines = MENU("G1", [
+			["TERRINE", "Terrine de gibier", 110],
+			["SELLE", "Selle de chevreuil", 0],
+		]);
+		lines[0].menu_supplement = 12;
+		const html = buildReceiptHTML({
+			name: "ACC-SINV-2026-00043",
+			posting_date: "2026-12-13",
+			posting_time: "20:30:00",
+			currency: "CHF",
+			items: lines,
+			grand_total: 110,
+			payments: [{ mode_of_payment: "Cash", amount: 110 }],
+			paid_amount: 110,
+		});
+		const [menu] = rows(html);
+		expect(rows(html)).toHaveLength(1);
+		expect(menu).toContain("1 × 110.00");
+		expect(menu).toContain("Terrine de gibier (+12.00)");
+		expect(menu).toContain("Selle de chevreuil");
+		expect(menu).not.toContain("Selle de chevreuil (+");
+	});
+});
+
 describe("the table's provisional bill", () => {
 	afterEach(() => vi.unstubAllGlobals());
 

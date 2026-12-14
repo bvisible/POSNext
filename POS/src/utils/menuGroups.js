@@ -58,6 +58,10 @@ export function foldMenuLines(lines) {
 			discount_amount: discount,
 			discount_percentage: 0,
 			dishes: members.map((member) => member.item_name || member.item_code),
+			//// Neoffice — what each dish costs more than the menu (a supplement, layer 3, 13.12.2026): zero for a dish that costs none, same order as `dishes`
+			dish_supplements: members.map((member) =>
+				Math.max(0, Number(member.menu_supplement) || 0)
+			),
 		});
 	}
 	return shown;

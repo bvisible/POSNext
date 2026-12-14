@@ -39,6 +39,8 @@ export function draftOf(menu) {
 				item: dish.item,
 				item_name: dish.item_name || dish.item,
 				days: [...(dish.days || [])],
+				// What a guest pays more than the menu when he takes the dish: shown empty when there is none
+				supplement: Number(dish.supplement) > 0 ? Number(dish.supplement) : "",
 			})),
 		})),
 	};
@@ -63,7 +65,11 @@ export function payloadOf(draft) {
 		courses: draft.courses.map((course) => ({
 			course_name: course.course_name.trim(),
 			choose: course.choose || 1,
-			items: course.items.map((dish) => ({ item: dish.item, days: normalDays(dish.days) })),
+			items: course.items.map((dish) => ({
+				item: dish.item,
+				days: normalDays(dish.days),
+				supplement: Number(dish.supplement) || 0,
+			})),
 		})),
 	};
 }
@@ -113,7 +119,12 @@ export function moveCourse(draft, index, step) {
 /** A dish put in a course: once only. */
 export function addDish(course, dish) {
 	if (course.items.some((row) => row.item === dish.item)) return false;
-	course.items.push({ item: dish.item, item_name: dish.item_name || dish.item, days: [] });
+	course.items.push({
+		item: dish.item,
+		item_name: dish.item_name || dish.item,
+		days: [],
+		supplement: "",
+	});
 	return true;
 }
 
@@ -133,6 +144,18 @@ export function setChoose(course, value) {
 		course.choose = Math.min(number, Math.max(1, course.items.length));
 	}
 	return course.choose;
+}
+
+/** What a dish costs more than the menu, as typed: none (empty), or an amount of zero or more; the code of what is wrong, else null. */
+function supplementProblemOf(dish, course) {
+	const typed = dish.supplement;
+	if (typed === "" || typed === null || typed === undefined) return null;
+	const number = Number(typed);
+	if (!Number.isFinite(number) || number < 0) return "supplement";
+	if (number > MOST_PRICE) return "supplement-high";
+	// Nobody chooses a dish served to everyone: what it costs more belongs in the price of the menu
+	if (number > 0 && course.items.length === 1) return "supplement-alone";
+	return null;
 }
 
 /** Whether what is typed for the fewest guests is none, or a whole number of guests a table can hold. */
@@ -159,6 +182,10 @@ export function problemOf(draft) {
 		seen.add(name);
 		if (course.items.length === 0) return "course-empty";
 		if ((course.choose || 1) > course.items.length) return "choose-high";
+		for (const dish of course.items) {
+			const wrong = supplementProblemOf(dish, course);
+			if (wrong) return wrong;
+		}
 	}
 	if (draft.is_active && draft.courses.length === 0) return "no-course";
 	return null;
@@ -169,5 +196,7 @@ export function isChanged(draft, saved, onCardByDefault = false) {
 	const base = draftOf(saved);
 	// A menu not written yet starts on the card being edited, so that is not a change
 	if (!saved) base.on_card = onCardByDefault;
+	// What is typed for the fewest guests and is no number is a change, whatever the payload makes of it (it would read as no minimum)
+	if (!guestsAreFine(draft.min_guests)) return true;
 	return JSON.stringify(payloadOf(draft)) !== JSON.stringify(payloadOf(base));
 }

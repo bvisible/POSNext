@@ -309,14 +309,13 @@
 									class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
 									>{{ __("Fewest guests") }}</span
 								>
+								<!-- //// Neoffice — a text field with a numeric keypad, not a number field: a number field hands back nothing for what is typed wrong, and the menu was saved with no minimum (gastro menus, layer 2, tester, 13.12.2026) -->
 								<input
 									v-model="draft.min_guests"
 									data-test="menu-min-guests"
-									type="number"
-									min="0"
-									:max="MOST_GUESTS"
-									step="1"
+									type="text"
 									inputmode="numeric"
+									maxlength="3"
 									:placeholder="__('Any number')"
 									class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
 								/>
@@ -471,6 +470,25 @@
 								:title="dish.item_name"
 								>{{ dish.item_name }}</span
 							>
+							<!-- //// Neoffice — what a guest pays more than the menu for this dish (gastro menus, layer 3, 13.12.2026); a dish served to everyone has none -->
+							<input
+								v-if="course.items.length > 1"
+								v-model="dish.supplement"
+								data-test="dish-supplement"
+								type="number"
+								min="0"
+								:max="MOST_PRICE"
+								step="0.05"
+								inputmode="decimal"
+								:placeholder="__('Supplement')"
+								:aria-label="__('Supplement')"
+								:title="
+									__(
+										'What a guest pays more than the price of the menu when he takes this dish.'
+									)
+								"
+								class="h-8 w-[104px] rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 text-right text-[14px] text-[#141414] dark:text-ds-paper"
+							/>
 							<div
 								class="flex items-center gap-1"
 								role="group"
@@ -653,6 +671,10 @@ const PROBLEMS = {
 	"course-twice": () => __("Two courses have the same name."),
 	"course-empty": () => __("Each course needs a dish."),
 	"choose-high": () => __("A guest cannot take more dishes than a course holds."),
+	supplement: () => __("A supplement is an amount of zero or more."),
+	"supplement-high": () => __("A supplement costs {0} at most.", [MOST_PRICE]),
+	"supplement-alone": () =>
+		__("A dish served to everyone has no supplement: put it in the price of the menu."),
 	"no-course": () => __("Add a course with its dishes before the menu is switched on."),
 };
 // The two kinds of menu, as the manager chooses between them

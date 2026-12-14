@@ -14,7 +14,7 @@ from frappe.tests.utils import FrappeTestCase
 FORMAT = Path(__file__).resolve().parents[1] / "fixtures" / "print_format.json"
 
 
-def _line(code, name, rate, group="", qty=1, discount=0):
+def _line(code, name, rate, group="", qty=1, discount=0, supplement=0):
 	return frappe._dict(
 		item_code=code,
 		item_name=name,
@@ -25,6 +25,7 @@ def _line(code, name, rate, group="", qty=1, discount=0):
 		discount_amount=discount,
 		posa_special_instructions="[Menu Chasse] Plat" if group else "",
 		menu_group=group,
+		menu_supplement=supplement,
 		is_free_item=0,
 		serial_no="",
 	)
@@ -98,3 +99,26 @@ class TestAGuestsMenuIsOneLineOnTheReceipt(FrappeTestCase):
 		self.assertEqual(len(rows), 1)
 		self.assertIn("2 \u00d7 " + _money("9.50"), rows[0])
 		self.assertIn("19.00", rows[0])
+
+
+class TestADishThatCostsMoreThanTheMenu(FrappeTestCase):
+	"""Layer 3: a dish with a supplement says so beside its name; the sum is already in the price of the menu's line."""
+
+	def test_the_dish_names_what_it_costs_more_and_the_line_carries_the_sum(self):
+		rows = _rows(
+			_render(
+				[
+					_line("A", "Terrine", 110, "G1", supplement=12),
+					_line("B", "Selle", 0, "G1"),
+				]
+			)
+		)
+		self.assertEqual(len(rows), 1)
+		self.assertIn("1 \u00d7 CHF 110.00", rows[0])
+		self.assertIn("Terrine (+12.00)", rows[0])
+		self.assertIn("Selle", rows[0])
+		self.assertNotIn("Selle (+", rows[0])
+
+	def test_a_menu_with_no_supplement_prints_as_it_did(self):
+		rows = _rows(_render([_line("A", "Terrine", 98, "G1"), _line("B", "Selle", 0, "G1")]))
+		self.assertNotIn("(+", rows[0])

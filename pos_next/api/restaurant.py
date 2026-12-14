@@ -1495,6 +1495,9 @@ def get_table_order(table_name: str, note=None):
 	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1)
 	if frappe.db.has_column("Sales Invoice Item", "menu_group"):
 		item_fields.append("menu_group")
+	# //// Neoffice — and what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
+	if frappe.db.has_column("Sales Invoice Item", "menu_supplement"):
+		item_fields.append("menu_supplement")
 	# //// Neoffice — whether each line left ahead of its course and when the room called it (the service rhythm, NeoResto lot 1, Daniel, 01.11):
 	# //// the till names the next course to call from them
 	item_fields += _ahead_fields()
@@ -1655,6 +1658,9 @@ def get_kds_orders(station=None, restaurant=None):
 	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1)
 	if frappe.db.has_column("Sales Invoice Item", "menu_group"):
 		item_fields.append("menu_group")
+	# //// Neoffice — and what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
+	if frappe.db.has_column("Sales Invoice Item", "menu_supplement"):
+		item_fields.append("menu_supplement")
 
 	# //// Neoffice — the units cooked and delivered of each line (kitchen test of 01.11, a line marked ready in part)
 	has_unit_counters = _has_unit_counters()
@@ -2396,6 +2402,9 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 		# //// Neoffice — and the group of the lines of one guest's menu (gastro menus, layer 1): a table reopened shows the menu as one line again
 		if frappe.db.has_column("Sales Invoice Item", "menu_group"):
 			draft_fields.append("menu_group")
+		# //// Neoffice — and what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
+		if frappe.db.has_column("Sales Invoice Item", "menu_supplement"):
+			draft_fields.append("menu_supplement")
 		# //// Neoffice — whether each line left ahead of its course and when the room called it (the service rhythm): the till names the next course
 		# //// to call from them, and a table reopened must give them back as it gives the family
 		draft_fields += _ahead_fields()
@@ -3196,7 +3205,12 @@ def get_active_menus(restaurant=None):
 					"choose": max(1, cint(course.get("choose")) or 1),
 					"items": [],
 				}
-			entry = {"item": course.get("item"), "item_name": course.get("item_name")}
+			# //// Neoffice — what a guest pays more than the menu when he takes the dish (gastro menus, layer 3, 13.12.2026)
+			entry = {
+				"item": course.get("item"),
+				"item_name": course.get("item_name"),
+				"supplement": flt(course.get("supplement"), 2),
+			}
 			grouped[cn]["items"].append(item_units.stamp(entry, units.get(entry["item"])))
 
 		menu["courses"] = sorted(grouped.values(), key=lambda x: x["sort_order"])
@@ -3849,6 +3863,9 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	# //// Neoffice — the lines of one guest's menu share a group, so that the note shows them as one line (gastro menus, layer 1)
 	if frappe.db.has_column("Sales Invoice Item", "menu_group"):
 		item_fields.append("menu_group")
+	# //// Neoffice — and what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
+	if frappe.db.has_column("Sales Invoice Item", "menu_supplement"):
+		item_fields.append("menu_supplement")
 	# //// Neoffice — the units cooked and delivered of each line: the runner carries the units at the pass, not always the whole line
 	has_unit_counters = _has_unit_counters()
 	if has_unit_counters:

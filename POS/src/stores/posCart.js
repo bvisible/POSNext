@@ -1589,6 +1589,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					service_family: item.service_family || "",
 					//// Neoffice — the group of the lines of one guest's menu rides with them (gastro menus, layer 1, 13.12.2026)
 					menu_group: item.menu_group || "",
+					//// Neoffice — what this dish of a guest's menu costs more than the menu (layer 3, 13.12.2026)
+					menu_supplement: item.menu_supplement || 0,
 					//// Neoffice — the mark of a line sent ahead of its course (the kitchen prepares ahead) goes with it; the server keeps it only for a food line it would have sent ahead itself, and stamps the call alone (NeoResto lot 1, the service rhythm)
 					kds_ahead: item.kds_ahead ? 1 : 0,
 					price_list_rate: item.price_list_rate || item.rate,

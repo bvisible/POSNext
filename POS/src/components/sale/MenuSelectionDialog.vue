@@ -145,6 +145,13 @@
 							{{ item.item_name }}
 							<!-- //// Neoffice — a dish the kitchen has no portion of left (NeoResto lot 1, Daniel, 02.11.2026) -->
 							<span v-if="soldOut(item)" class="block text-xs font-bold text-red-600">{{ __("Sold out") }}</span>
+								<!-- //// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026) -->
+								<span
+									v-if="supplementOf(item) > 0"
+									data-test="dish-supplement"
+									class="block text-xs font-bold text-amber-700 dark:text-amber-300"
+									>+ {{ shownPrice(supplementOf(item)) }}</span
+								>
 						</button>
 					</div>
 				</div>
@@ -154,8 +161,8 @@
 		<template #actions>
 			<div class="flex justify-between items-center w-full">
 				<div class="text-sm text-gray-500">
-					<div v-if="menu && state.guests > 1" data-test="menu-total" class="font-bold text-gray-900">
-						{{ state.guests }} × {{ shownPrice(menu.price) }} = {{ shownPrice(total) }}
+					<div v-if="menu && (state.guests > 1 || supplements > 0)" data-test="menu-total" class="font-bold text-gray-900">
+						{{ totalLine }}
 					</div>
 					<div data-test="menu-progress">
 						{{ doneCount }}/{{ courses.length }} {{ __("courses selected") }}
@@ -189,6 +196,7 @@ import {
 	setGuests,
 	setSame,
 	startCompose,
+	supplementOf,
 	togglePick,
 	totalOf,
 } from "@/utils/menuCompose"
@@ -230,7 +238,13 @@ const pickedNames = (course) =>
 const courseDone = (course) => picksOf(course).length >= needOf(course)
 
 // A course the guest on view has filled; a menu is all there when no guest lacks anything and no dish served to everyone is sold out
-const doneCount = computed(() => courses.value.filter(courseDone).length)
+//// Neoffice — a course counts as selected when EVERY guest has chosen in it, not only the guest on view (the footer said « 2/2 » while a guest had chosen nothing; tester, 13.12.2026)
+const guestsToCount = computed(() =>
+	state.value.same ? [0] : Array.from({ length: state.value.guests }, (_, guest) => guest),
+)
+const doneForAll = (course) =>
+	guestsToCount.value.every((guest) => (state.value.picks[guest]?.[course.course_name] || []).length >= needOf(course))
+const doneCount = computed(() => courses.value.filter(doneForAll).length)
 const missing = computed(() => (menu.value ? missingOf(state.value, menu.value) : []))
 const soldOutForEveryone = computed(() =>
 	courses.value.some((course) => servedToAll(course) && greyedOut(course.items[0])),
@@ -240,6 +254,16 @@ const allSelected = computed(
 )
 const guestIsMissing = (guest) => missing.value.some((entry) => entry.guest === guest)
 const total = computed(() => (menu.value ? totalOf(menu.value, state.value) : 0))
+//// Neoffice — what the dishes the guests take cost more than the menu, and the sum said as it is made (gastro menus, layer 3, 13.12.2026)
+const supplements = computed(() =>
+	menu.value ? Math.round((total.value - Number(menu.value.price || 0) * state.value.guests) * 100) / 100 : 0,
+)
+const totalLine = computed(() => {
+	if (!menu.value) return ""
+	const base = state.value.guests > 1 ? `${state.value.guests} × ${shownPrice(menu.value.price)}` : shownPrice(menu.value.price)
+	const more = supplements.value > 0 ? ` + ${shownPrice(supplements.value)}` : ""
+	return `${base}${more} = ${shownPrice(total.value)}`
+})
 // A menu asked for a fewest number of guests: said when fewer take it, never a reason to refuse
 const fewGuests = computed(() => (menu.value ? fewGuestsFor(menu.value, state.value.guests) : null))
 

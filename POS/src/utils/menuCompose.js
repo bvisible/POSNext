@@ -109,10 +109,44 @@ export function isComplete(state, menu) {
 	return (menu.courses || []).length > 0 && missingOf(state, menu).length === 0;
 }
 
-/** What the guests owe for the menu: its price for each of them, to the cent. */
+//// Neoffice — layer 3 of the gastro menus (13.12.2026): a dish may cost more than the menu (a supplement), in cents so that nothing drifts.
+/** What a dish costs more than the menu, to the cent: zero when the dish says nothing, or something that is no amount. */
+export function supplementOf(dish) {
+	const amount = Number(dish?.supplement);
+	return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : 0;
+}
+
+const centsOf = (amount) => Math.round(amount * 100);
+
+/** The dishes a guest takes, in the order of the menu: [{ course, dish }]. */
+function takenBy(menu, state, guest) {
+	const picks = state.picks?.[state.same ? 0 : guest] || {};
+	const taken = [];
+	for (const course of menu.courses || []) {
+		const picked = picks[course.course_name] || [];
+		for (const dish of (course.items || []).filter((d) => picked.includes(d.item)))
+			taken.push({ course, dish });
+	}
+	return taken;
+}
+
+/** What the dishes a guest takes cost more than the menu. */
+export function supplementsOfGuest(menu, state, guest) {
+	const cents = takenBy(menu, state, guest).reduce(
+		(sum, { dish }) => sum + centsOf(supplementOf(dish)),
+		0
+	);
+	return cents / 100;
+}
+
+/** What the guests owe for the menu: its price for each of them, and what the dishes they take cost more, to the cent. */
 export function totalOf(menu, state) {
-	const cents = Math.round(Number(menu.price || 0) * 100);
-	return (cents * state.guests) / 100;
+	let cents = centsOf(Number(menu.price || 0)) * state.guests;
+	if (state.picks) {
+		for (let guest = 0; guest < state.guests; guest += 1)
+			cents += centsOf(supplementsOfGuest(menu, state, guest));
+	}
+	return cents / 100;
 }
 
 /**
@@ -132,6 +166,7 @@ export function linesOf(menu, state, groupOf) {
 		for (const course of menu.courses || []) {
 			const picked = state.picks[state.same ? 0 : guest]?.[course.course_name] || [];
 			for (const dish of course.items.filter((d) => picked.includes(d.item))) {
+				const supplement = supplementOf(dish);
 				lines.push({
 					item_code: dish.item,
 					item_name: dish.item_name,
@@ -143,7 +178,11 @@ export function linesOf(menu, state, groupOf) {
 					menu_price: menu.price,
 					menu_group: group,
 					is_menu_item: true,
-					price_override: first ? menu.price : 0,
+					// The price of the menu rides on the first line of the guest, what a dish costs more on its own line
+					price_override:
+						Math.round(((first ? Number(menu.price || 0) : 0) + supplement) * 100) /
+						100,
+					...(supplement ? { menu_supplement: supplement } : {}),
 				});
 				first = false;
 			}

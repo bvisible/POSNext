@@ -144,8 +144,8 @@ describe("the menus window", () => {
 		expect(sent.name).toBe("MENU-1");
 		expect(sent.price).toBe(26);
 		expect(sent.courses[0].items).toEqual([
-			{ item: "SOUP", days: [1] },
-			{ item: "SALAD", days: [5] },
+			{ item: "SOUP", days: [1], supplement: 0 },
+			{ item: "SALAD", days: [5], supplement: 0 },
 		]);
 		expect(toast.showSuccess).toHaveBeenCalledWith("Menu saved");
 		expect(store.fetchActiveMenus).toHaveBeenCalled();
@@ -383,6 +383,64 @@ describe("the menus window", () => {
 		await field("menu-min-guests").setValue("500");
 		expect(field("menu-save").attributes("disabled")).toBeDefined();
 		expect(field("menu-problem").text()).toContain("99");
+	});
+
+	it("refuses text typed for the fewest guests instead of saving it as no minimum", async () => {
+		await open();
+		await field("menu-min-guests").setValue("E212");
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+		expect(field("menu-problem").text()).toContain("whole number");
+		await field("menu-min-guests").setValue("4");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+	});
+
+	it("lets a manager ask a supplement of a dish a guest may choose, and sends it", async () => {
+		await open();
+		const inputs = wrapper.findAll('[data-test="dish-supplement"]');
+		// Two dishes in the course: both may carry one; the label says it is an amount
+		expect(inputs).toHaveLength(2);
+		expect(inputs[0].element.value).toBe("");
+		await inputs[1].setValue("12.5");
+		expect(field("menu-save").attributes("disabled")).toBeUndefined();
+		await field("menu-save").trigger("click");
+		await flushPromises();
+		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params
+			.menu;
+		expect(sent.courses[0].items.map((dish) => dish.supplement)).toEqual([0, 12.5]);
+	});
+
+	it("reads the supplement of a dish that is written", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
+			menus: [
+				{
+					...WEEK_MENU,
+					courses: [
+						{
+							course_name: "Entrée",
+							items: [
+								{ item: "SOUP", item_name: "Soupe", days: [], supplement: 0 },
+								{ item: "SALAD", item_name: "Salade", days: [], supplement: 7 },
+							],
+						},
+					],
+				},
+			],
+			today: 1,
+		};
+		await open();
+		const inputs = wrapper.findAll('[data-test="dish-supplement"]');
+		expect(inputs[0].element.value).toBe("");
+		expect(Number(inputs[1].element.value)).toBe(7);
+	});
+
+	it("offers no supplement on a dish served to everyone, and says why a negative one cannot be saved", async () => {
+		await open();
+		await wrapper.findAll('[data-test="dish-supplement"]')[0].setValue("-3");
+		expect(field("menu-save").attributes("disabled")).toBeDefined();
+		expect(field("menu-problem").text()).toContain("zero or more");
+		await wrapper.findAll('[data-test="dish-supplement"]')[0].setValue("");
+		await wrapper.findAll('[data-test="dish-remove"]')[1].trigger("click");
+		expect(wrapper.find('[data-test="dish-supplement"]').exists()).toBe(false);
 	});
 
 	it("says it is closed", async () => {

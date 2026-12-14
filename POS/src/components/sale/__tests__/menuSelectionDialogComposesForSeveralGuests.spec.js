@@ -202,3 +202,97 @@ describe("a menu that asks for a fewest number of guests", () => {
 		expect(classes.some((name) => name.startsWith("dark:text-"))).toBe(true);
 	});
 });
+
+// //// Neoffice — layer 3 of the gastro menus (13.12.2026): a dish may cost more than the menu; the window says so and counts it.
+describe("a dish that costs more than the menu", () => {
+	const DEAR = {
+		...CARD_MENU,
+		courses: CARD_MENU.courses.map((course) =>
+			course.course_name === "Plat"
+				? {
+						...course,
+						items: [
+							{ ...course.items[0], supplement: 12 },
+							{ ...course.items[1], supplement: 0 },
+						],
+				  }
+				: course
+		),
+	};
+	const props = (more = {}) => ({ formatPrice: (n) => n.toFixed(2), ...more });
+	const finish = async (wrapper, plat) => {
+		await dishButton(wrapper, plat).trigger("click");
+		await dishButton(wrapper, "Vacherin").trigger("click");
+		await dishButton(wrapper, "Poire").trigger("click");
+	};
+
+	it("says what it costs more on the dish, and nothing on a dish that costs none", async () => {
+		const wrapper = await opened(DEAR, props());
+		expect(dishButton(wrapper, "Selle").find('[data-test="dish-supplement"]').text()).toBe(
+			"+ 12.00"
+		);
+		expect(dishButton(wrapper, "Civet").find('[data-test="dish-supplement"]').exists()).toBe(
+			false
+		);
+	});
+
+	it("adds it to the total of one guest, which then shows how it is made", async () => {
+		const wrapper = await opened(DEAR, props());
+		expect(wrapper.find('[data-test="menu-total"]').exists()).toBe(false);
+		await finish(wrapper, "Selle");
+		expect(field(wrapper, "menu-total").text()).toBe("98.00 + 12.00 = 110.00");
+	});
+
+	it("adds it for each guest who takes the dish, and only for them", async () => {
+		const wrapper = await opened(DEAR, props({ covers: 2 }));
+		await field(wrapper, "same-for-all").setValue(false);
+		await wrapper.findAll('[data-test="guest-tab"]')[0].trigger("click");
+		await finish(wrapper, "Selle");
+		await wrapper.findAll('[data-test="guest-tab"]')[1].trigger("click");
+		await finish(wrapper, "Civet");
+		expect(field(wrapper, "menu-total").text()).toBe("2 × 98.00 + 12.00 = 208.00");
+	});
+
+	it("says nothing more about a menu that costs no more than its price", async () => {
+		const wrapper = await opened(DEAR, props({ covers: 2 }));
+		await finish(wrapper, "Civet");
+		expect(field(wrapper, "menu-total").text()).toBe("2 × 98.00 = 196.00");
+	});
+
+	it("hands the supplement to the cart on the line of its dish, the price of the menu staying on the first line", async () => {
+		const wrapper = await opened(DEAR, props());
+		await finish(wrapper, "Selle");
+		await addButton(wrapper).trigger("click");
+		const [lines] = wrapper.emitted("menu-confirmed")[0];
+		expect(lines.map((l) => [l.item_code, l.price_override, l.menu_supplement])).toEqual([
+			["TERRINE", 98, undefined],
+			["SELLE", 12, 12],
+			["VACHERIN", 0, undefined],
+			["POIRE", 0, undefined],
+		]);
+	});
+});
+
+// //// Neoffice — found by the tester (13.12.2026): the footer said « 2/2 courses selected » while the second guest had chosen nothing.
+describe("the courses selected, counted for every guest", () => {
+	const progress = (wrapper) => field(wrapper, "menu-progress").text();
+
+	it("counts a course only when every guest has chosen in it", async () => {
+		const wrapper = await opened(CARD_MENU, { covers: 2 });
+		await field(wrapper, "same-for-all").setValue(false);
+		await wrapper.findAll('[data-test="guest-tab"]')[0].trigger("click");
+		await dishButton(wrapper, "Civet").trigger("click");
+		await dishButton(wrapper, "Vacherin").trigger("click");
+		await dishButton(wrapper, "Tarte").trigger("click");
+		expect(progress(wrapper)).toContain("1/3");
+		await wrapper.findAll('[data-test="guest-tab"]')[1].trigger("click");
+		await dishButton(wrapper, "Civet").trigger("click");
+		expect(progress(wrapper)).toContain("2/3");
+	});
+
+	it("counts as it did when the guests take the same", async () => {
+		const wrapper = await opened(CARD_MENU, { covers: 2 });
+		await dishButton(wrapper, "Civet").trigger("click");
+		expect(progress(wrapper)).toContain("2/3");
+	});
+});

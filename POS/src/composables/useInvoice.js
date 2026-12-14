@@ -501,6 +501,8 @@ export function useInvoice() {
 				service_family: item.service_family || "",
 				//// Neoffice — the group of the lines of one guest's menu: the cart and the note show them as one line (gastro menus, layer 1, 13.12.2026)
 				menu_group: item.menu_group || "",
+				//// Neoffice — what this dish of a guest's menu costs more than the menu (gastro menus, layer 3, 13.12.2026)
+				menu_supplement: item.menu_supplement || 0,
 				//// Neoffice — whether the line left ahead of its course (the kitchen prepares ahead) and when the room called it (NeoResto lot 1, the service rhythm, Daniel, 01.11):
 				//// the cart names the next course to call from them. The server stamps the call; the cart only reads it.
 				kds_ahead: item.kds_ahead ? 1 : 0,
@@ -1249,6 +1251,8 @@ export function useInvoice() {
 			kds_status: item.kds_status || "",
 			//// Neoffice — the lines of one guest's menu travel with their group, so that the stored order, the note and a table opened again show the menu as one line (gastro menus, layer 1, 13.12.2026). Only a line of a menu says it: every other payload is what it was.
 			...(item.menu_group ? { menu_group: item.menu_group } : {}),
+			//// Neoffice — what the dish costs more than the menu travels with it (gastro menus, layer 3, 13.12.2026)
+			...(item.menu_supplement ? { menu_supplement: item.menu_supplement } : {}),
 			// Lines discounted by a line-level coupon; posnext_promotions re-checks them on validate.
 			posnext_coupon_code: isAppliedCouponLine(item) ? item.coupon_code : null,
 			posnext_coupon_discount: isAppliedCouponLine(item)
@@ -2123,6 +2127,8 @@ export function useInvoice() {
 				service_family: item.service_family || "",
 				//// Neoffice — the group of the lines of one guest's menu, as the server holds it (gastro menus, layer 1, 13.12.2026)
 				menu_group: item.menu_group || "",
+				//// Neoffice — what the dish costs more than the menu, as the server holds it (gastro menus, layer 3, 13.12.2026)
+				menu_supplement: item.menu_supplement || 0,
 				//// Neoffice — whether the line left ahead of its course and when the room called it, as the server holds them (the service rhythm, NeoResto lot 1)
 				kds_ahead: item.kds_ahead ? 1 : 0,
 				kds_called_at: item.kds_called_at || null,

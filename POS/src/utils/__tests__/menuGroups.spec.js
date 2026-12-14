@@ -89,3 +89,46 @@ describe("the note", () => {
 		expect(foldMenuLines([])).toEqual([]);
 	});
 });
+
+// //// Neoffice — layer 3 of the gastro menus (13.12.2026): a dish that costs more than the menu says so beside its name.
+describe("the supplements on the note", () => {
+	const line = (code, name, rate, supplement) => ({
+		item_code: code,
+		item_name: name,
+		qty: 1,
+		rate,
+		price_list_rate: rate,
+		discount_amount: 0,
+		posa_special_instructions: "[Menu Chasse] Plat",
+		menu_group: "G1",
+		...(supplement ? { menu_supplement: supplement } : {}),
+	});
+
+	it("names what each dish costs more, in the order of the dishes, zero for a dish that costs none", () => {
+		const [menu] = foldMenuLines([
+			line("TERRINE", "Terrine", 98),
+			line("SELLE", "Selle", 12, 12),
+			line("VACH", "Vacherin", 0),
+			line("POIRE", "Poire", 3.5, 3.5),
+		]);
+		expect(menu.dishes).toEqual(["Terrine", "Selle", "Vacherin", "Poire"]);
+		expect(menu.dish_supplements).toEqual([0, 12, 0, 3.5]);
+	});
+
+	it("takes the supplements into the price of the line: the note totals as the invoice does", () => {
+		const [menu] = foldMenuLines([
+			line("TERRINE", "Terrine", 110, 12),
+			line("VACH", "Vacherin", 0),
+		]);
+		expect(menu.rate).toBe(110);
+		expect(menu.dish_supplements).toEqual([12, 0]);
+	});
+
+	it("says nothing more for a menu with no supplement than it always said", () => {
+		const [menu] = foldMenuLines([
+			line("TERRINE", "Terrine", 98),
+			line("VACH", "Vacherin", 0),
+		]);
+		expect(menu.dish_supplements.every((amount) => amount === 0)).toBe(true);
+	});
+});
