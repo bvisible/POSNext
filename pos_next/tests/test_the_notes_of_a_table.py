@@ -69,6 +69,8 @@ OPEN_TABLE_BEFORE_THE_NOTES = {
 	"ticket_no",
 	"ticket_digits",
 	"covers",
+	# The beeper handed to the guest (NeoResto, beepers layer 1, e3d512b8): no key of the notes
+	"beeper",
 }
 THE_NOTES_KEYS = {"note", "note_name", "notes", "next_note"}
 SUMMARY_KEYS = {"name", "note", "note_name", "covers", "grand_total", "items_count", "kds_status"}

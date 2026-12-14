@@ -36,12 +36,23 @@ CARD = "_PNXT tickets card"
 
 
 def _card_mode(company):
-	"""A bank mode of payment with an account of the company, so that a sale paid with it can be submitted."""
+	"""A bank mode of payment with an account of the company, so that a sale paid with it can be submitted.
+
+	The account is in the company's currency: ERPNext's test company (INR) has bank accounts in EUR and USD too, and a sale
+	paid on one of them is refused (« Account Currency must be INR »)."""
 	if not frappe.db.exists("Mode of Payment", CARD):
+		currency = frappe.get_cached_value("Company", company, "default_currency")
+		default = frappe.get_cached_value("Company", company, "default_bank_account")
 		account = (
-			frappe.get_cached_value("Company", company, "default_bank_account")
+			(
+				default
+				if default and frappe.db.get_value("Account", default, "account_currency") == currency
+				else None
+			)
 			or frappe.db.get_value(
-				"Account", {"company": company, "account_type": "Bank", "is_group": 0}, "name"
+				"Account",
+				{"company": company, "account_type": "Bank", "is_group": 0, "account_currency": currency},
+				"name",
 			)
 			or frappe.get_cached_value("Company", company, "default_cash_account")
 		)

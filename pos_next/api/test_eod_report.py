@@ -53,6 +53,9 @@ def _closing_doc(**overrides):
 	"""A POS Closing Shift as the report reads it: plain values, child rows as frappe dicts."""
 	row = frappe._dict
 	doc = row(
+		# A document always has its flags: the report reads `flags.is_x_report` since the X ticket (b403d0f3), and a plain
+		# dict answers None for them
+		flags=row(),
 		name="POS-CLO-1",
 		company="Test Co",
 		pos_profile="Till",

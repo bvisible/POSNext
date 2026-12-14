@@ -54,6 +54,12 @@ def _rows(rendered):
 	return rendered.split('<div class="item-section">')[1:]
 
 
+def _money(amount):
+	"""An amount as the receipt writes it: the format prints the symbol the site gives the currency, « CHF » on a Swiss
+	site and « Fr » on the bare site of the CI, never the `currency_symbol` it is handed."""
+	return f"{frappe.db.get_value('Currency', 'CHF', 'symbol') or 'CHF'} {amount}"
+
+
 class TestAGuestsMenuIsOneLineOnTheReceipt(FrappeTestCase):
 	def test_two_guests_are_two_lines_with_their_dishes_beneath(self):
 		rendered = _render(
@@ -68,12 +74,12 @@ class TestAGuestsMenuIsOneLineOnTheReceipt(FrappeTestCase):
 		rows = _rows(rendered)
 		self.assertEqual(len(rows), 3, rendered)
 		self.assertIn("Menu Chasse", rows[0])
-		self.assertIn("1 \u00d7 CHF 98.00", rows[0])
+		self.assertIn("1 \u00d7 " + _money("98.00"), rows[0])
 		self.assertIn("Terrine de gibier", rows[0])
 		self.assertIn("Selle de chevreuil", rows[0])
 		self.assertNotIn("Civet de cerf", rows[0])
 		self.assertIn("Civet de cerf", rows[1])
-		self.assertIn("2 \u00d7 CHF 4.00", rows[2])
+		self.assertIn("2 \u00d7 " + _money("4.00"), rows[2])
 
 	def test_the_dishes_carry_no_price(self):
 		rows = _rows(_render([_line("A", "Terrine", 98, "G1"), _line("B", "Selle", 0, "G1")]))
@@ -85,10 +91,10 @@ class TestAGuestsMenuIsOneLineOnTheReceipt(FrappeTestCase):
 			_render([_line("A", "Terrine", 98, "G1", discount=5), _line("B", "Selle", 12, "G1", discount=1)])
 		)
 		self.assertIn("110.00", rows[0])
-		self.assertIn("-CHF 6.00", rows[0])
+		self.assertIn("-" + _money("6.00"), rows[0])
 
 	def test_a_line_with_no_group_prints_as_before(self):
 		rows = _rows(_render([_line("A", "Tiramisu", 9.5, qty=2)]))
 		self.assertEqual(len(rows), 1)
-		self.assertIn("2 \u00d7 CHF 9.50", rows[0])
+		self.assertIn("2 \u00d7 " + _money("9.50"), rows[0])
 		self.assertIn("19.00", rows[0])
