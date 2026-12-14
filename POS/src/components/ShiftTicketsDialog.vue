@@ -210,7 +210,7 @@
 										<div
 											v-for="(payment, index) in ticket.payments"
 											:key="index"
-											class="flex items-baseline gap-2 text-gray-700"
+											class="flex flex-wrap items-baseline gap-x-2 text-gray-700"
 										>
 											<span
 												:class="
