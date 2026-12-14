@@ -86,7 +86,14 @@ export function menuItemToCartItem(menuItem) {
 		rate: menuItem.price_override,
 		is_menu_item: true,
 		menu_name: menuItem.menu_name,
-		posa_special_instructions: `[${menuItem.menu_name}] ${menuItem.course_name}`,
+		//// Neoffice — the kitchen reads what a guest has instead of a dish of the menu, and what the waiter wrote (layer 3b, 14.12.2026)
+		posa_special_instructions: [
+			`[${menuItem.menu_name}] ${menuItem.course_name}`,
+			menuItem.replaces ? __("instead of {0}", [menuItem.replaces]) : "",
+			menuItem.kitchen_note || "",
+		]
+			.filter(Boolean)
+			.join(" · "),
 		//// Neoffice — the lines of one guest's menu share a group, so that the cart and the note show them as one line (gastro menus, layer 1, 13.12.2026)
 		...(menuItem.menu_group ? { menu_group: menuItem.menu_group } : {}),
 		//// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)

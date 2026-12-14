@@ -18,6 +18,7 @@
   "served_from",
   "served_to",
   "min_guests",
+  "dish_change",
   "section_break_courses",
   "courses"
  ],
@@ -112,6 +113,13 @@
    "label": "Fewest Guests"
   },
   {
+   "default": "Not allowed",
+   "fieldname": "dish_change",
+   "fieldtype": "Select",
+   "label": "When a guest wants another dish",
+   "options": "Not allowed\nFree\nAt the difference"
+  },
+  {
    "fieldname": "section_break_courses",
    "fieldtype": "Section Break",
    "label": "Meal Courses"
@@ -124,7 +132,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-13 22:10:00.000000",
+ "modified": "2026-12-14 23:00:00.000000",
  "module": "POS Next",
  "name": "Restaurant Menu",
  "naming_rule": "By fieldname",

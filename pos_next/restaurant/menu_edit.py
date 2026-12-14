@@ -46,12 +46,15 @@ MOST_GUESTS = 99
 # The two hours are text (« 19:00 »), not a Time field: Frappe fills every Time field of a new document with the hour of its creation,
 # so a menu with no hours would be served only for the minute it was made in.
 SERVED_COLUMNS = ("served_days", "served_from", "served_to", "min_guests")
+# Whether a guest may have another dish than those of the menu, and what it costs (layer 3b): the till proposes, the waiter decides
+NOT_ALLOWED = "Not allowed"
+DISH_CHANGES = (NOT_ALLOWED, "Free", "At the difference")
 
 
 def _menu_fields(*fields) -> list[str]:
 	"""The fields of a menu to read; the kind and the days, hours and guests are left out on a site that has not migrated yet (it has
 	no column: every menu is of the day, served every day at every hour to any number of guests)."""
-	extra = ["is_card_menu", *SERVED_COLUMNS]
+	extra = ["is_card_menu", "dish_change", *SERVED_COLUMNS]
 	return [*fields, *(field for field in extra if frappe.db.has_column(DOCTYPE, field))]
 
 
@@ -69,6 +72,12 @@ def hour_text(value) -> str:
 			return ""
 		minutes = int(match.group(1)) * 60 + int(match.group(2))
 	return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def dish_change(menu) -> str:
+	"""What the menu says when a guest wants another dish; « Not allowed » when it says nothing (or something else)."""
+	value = menu.get("dish_change")
+	return value if value in DISH_CHANGES else NOT_ALLOWED
 
 
 def served(menu) -> dict:
@@ -247,6 +256,7 @@ def _shape(menu, rows) -> dict:
 		"description": menu.get("description") or "",
 		"is_active": cint(menu["is_active"]),
 		"is_card_menu": cint(menu.get("is_card_menu")),
+		"dish_change": dish_change(menu),
 		**served(menu),
 		"available_from": str(menu["available_from"]) if menu.get("available_from") else None,
 		"available_to": str(menu["available_to"]) if menu.get("available_to") else None,
@@ -434,6 +444,14 @@ def _guests(value) -> int:
 	return int(number) if number >= 2 else 0
 
 
+def _dish_change(value) -> str:
+	if value in (None, ""):
+		return NOT_ALLOWED
+	if value not in DISH_CHANGES:
+		frappe.throw(_("Say whether another dish is refused, free, or at the difference."))
+	return value
+
+
 def _checked(menu: dict, restaurant: str | None) -> dict:
 	name = _name(menu.get("menu_name"))
 	if not name:
@@ -463,6 +481,8 @@ def _checked(menu: dict, restaurant: str | None) -> dict:
 		"description": str(menu.get("description") or "").strip()[:DESCRIPTION_LENGTH],
 		"is_active": 1 if active else 0,
 		"is_card_menu": 1 if cint(menu.get("is_card_menu")) else 0,
+		# Left alone when the screen says nothing of it (a till of before), refused when it says something else
+		**({"dish_change": _dish_change(menu.get("dish_change"))} if "dish_change" in menu else {}),
 		"served_days": store_days(menu.get("days")),
 		"served_from": served_from or None,
 		"served_to": served_to or None,

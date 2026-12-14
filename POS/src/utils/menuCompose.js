@@ -43,13 +43,36 @@ export function startCompose(menu, guests = 1) {
 		guests: count,
 		same: true,
 		picks: Array.from({ length: count }, () => freshPicks(menu)),
+		//// Neoffice — what was changed for a guest (another dish, another amount): { course: { dish of the course: change } } (layer 3b, 14.12.2026)
+		changes: Array.from({ length: count }, () => ({})),
 	};
 }
 
+const copyOfChanges = (changes) =>
+	Object.fromEntries(
+		Object.entries(changes || {}).map(([course, byDish]) => [
+			course,
+			Object.fromEntries(
+				Object.entries(byDish).map(([code, change]) => [code, { ...change }])
+			),
+		])
+	);
+
 /** Put the first guest's choices on every other guest (they take the same). */
 function mirror(state) {
-	for (let guest = 1; guest < state.guests; guest += 1)
+	for (let guest = 1; guest < state.guests; guest += 1) {
 		state.picks[guest] = copyOf(state.picks[0]);
+		state.changes[guest] = copyOfChanges(state.changes[0]);
+	}
+}
+
+/** A change stays only while the dish it changes is taken. */
+function dropUnpicked(state, guest) {
+	for (const [course, byDish] of Object.entries(state.changes[guest] || {})) {
+		for (const code of Object.keys(byDish)) {
+			if (!state.picks[guest][course]?.includes(code)) delete byDish[code];
+		}
+	}
 }
 
 /** Change the number of guests: a guest added starts from the first one's choices when they take the same, else from nothing but what is served to everyone. */
@@ -57,8 +80,10 @@ export function setGuests(state, menu, value) {
 	const count = guestCount(value);
 	while (state.picks.length < count) {
 		state.picks.push(state.same ? copyOf(state.picks[0]) : freshPicks(menu));
+		state.changes.push(state.same ? copyOfChanges(state.changes[0]) : {});
 	}
 	state.picks.length = count;
+	state.changes.length = count;
 	state.guests = count;
 	return state;
 }
@@ -87,6 +112,7 @@ export function togglePick(state, menu, guest, courseName, code) {
 	} else {
 		picks[courseName] = [...(list.length >= need ? list.slice(1) : list), code];
 	}
+	dropUnpicked(state, target);
 	if (state.same) mirror(state);
 	return state;
 }
@@ -138,10 +164,33 @@ function takenBy(menu, state, guest) {
 	return taken;
 }
 
+//// Neoffice — another dish, or another amount, for a guest (layer 3b, 14.12.2026)
+/** What was changed for a guest on a dish of a course: another dish (`to`), the amount (`supplement`), a note for the kitchen; or null. */
+export function changeOf(state, guest, courseName, code) {
+	return state.changes?.[state.same ? 0 : guest]?.[courseName]?.[code] || null;
+}
+
+/** Write (or take back, with nothing) the change of a dish for a guest; for everyone when they take the same. */
+export function setChange(state, guest, courseName, code, change) {
+	const target = state.same ? 0 : guest;
+	const byCourse = (state.changes[target] ||= {});
+	const byDish = (byCourse[courseName] ||= {});
+	if (change) byDish[code] = change;
+	else delete byDish[code];
+	if (state.same) mirror(state);
+	return state;
+}
+
+/** What the till charges a guest for a dish of a course: the agreed amount where one was set, else what the menu says. */
+export function supplementFor(state, guest, course, dish) {
+	const change = changeOf(state, guest, course.course_name, dish.item);
+	return change ? supplementOf(change) : chargedSupplement(course, dish);
+}
+
 /** What the dishes a guest takes cost more than the menu. */
 export function supplementsOfGuest(menu, state, guest) {
 	const cents = takenBy(menu, state, guest).reduce(
-		(sum, { course, dish }) => sum + centsOf(chargedSupplement(course, dish)),
+		(sum, { course, dish }) => sum + centsOf(supplementFor(state, guest, course, dish)),
 		0
 	);
 	return cents / 100;
@@ -174,13 +223,18 @@ export function linesOf(menu, state, groupOf) {
 		for (const course of menu.courses || []) {
 			const picked = state.picks[state.same ? 0 : guest]?.[course.course_name] || [];
 			for (const dish of course.items.filter((d) => picked.includes(d.item))) {
-				const supplement = chargedSupplement(course, dish);
+				const supplement = supplementFor(state, guest, course, dish);
+				const change = changeOf(state, guest, course.course_name, dish.item);
+				const served = change?.to || dish;
 				lines.push({
-					item_code: dish.item,
-					item_name: dish.item_name,
+					item_code: served.item,
+					item_name: served.item_name,
 					// The units of the item, as get_active_menus answers them: the cart line is made in the unit of the item
-					stock_uom: dish.stock_uom,
-					item_uoms: dish.item_uoms,
+					stock_uom: served.stock_uom,
+					item_uoms: served.item_uoms,
+					// What the kitchen is told of a change
+					...(change?.to ? { replaces: dish.item_name } : {}),
+					...(change?.note ? { kitchen_note: change.note } : {}),
 					course_name: course.course_name,
 					menu_name: menu.menu_name,
 					menu_price: menu.price,

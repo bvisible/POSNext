@@ -13,7 +13,23 @@
 		:options="{ title: menu ? menu.menu_name : __('Select Menu'), size: 'lg' }"
 	>
 		<template #body-content>
-			<div class="p-4 max-h-[65vh] overflow-y-auto">
+			<!-- //// Neoffice — another dish, or another amount, is a step of this window (layer 3b, 14.12.2026) -->
+			<div v-if="change" class="p-4 max-h-[65vh] overflow-y-auto">
+				<MenuDishChange
+					:menu="menu"
+					:course="change.course"
+					:candidates="change.candidates"
+					:current="change.current"
+					:price-only="change.priceOnly"
+					:card-dishes="cardDishes"
+					:who="whose"
+					:format-price="shownPrice"
+					:unavailable="greyedOutCode"
+					@apply="applyChange"
+					@cancel="change = null"
+				/>
+			</div>
+			<div v-else class="p-4 max-h-[65vh] overflow-y-auto">
 				<!-- Menu info -->
 				<div v-if="menu" class="flex items-center gap-4 mb-4 pb-4 border-b">
 					<img v-if="menu.image" :src="menu.image" class="w-16 h-16 rounded-lg object-cover" />
@@ -121,6 +137,18 @@
 						<span v-else-if="pickedNames(course)" class="text-xs text-green-600 font-medium">
 							{{ pickedNames(course) }}
 						</span>
+						<!-- //// Neoffice — a guest wants another dish than those of the menu (layer 3b): offered where the menu allows it -->
+						<button
+							v-if="canChange"
+							type="button"
+							data-test="change-course-dish"
+							class="ml-auto rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-800 hover:border-gray-400 disabled:opacity-40 disabled:cursor-not-allowed"
+							:disabled="!picksOf(course).length"
+							:title="picksOf(course).length ? null : __('Choose a dish first')"
+							@click="openChange(course)"
+						>
+							{{ __("Change the dish") }}
+						</button>
 					</div>
 
 					<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -132,10 +160,10 @@
 							@click="pick(course, item)"
 							:disabled="servedToAll(course) || greyedOut(item)"
 							:data-sold-out="soldOut(item) || null"
-							:aria-pressed="isPicked(course, item)"
+							:aria-pressed="isShownTaken(course, item)"
 							class="px-3 py-3 text-sm font-medium rounded-lg border-2 transition-all text-left"
 							:class="[
-								isPicked(course, item)
+								isShownTaken(course, item)
 									? 'border-blue-500 bg-blue-50 text-blue-700'
 									: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300',
 								greyedOut(item) ? 'opacity-50 cursor-not-allowed' : '',
@@ -147,19 +175,81 @@
 							<span v-if="soldOut(item)" class="block text-xs font-bold text-red-600">{{ __("Sold out") }}</span>
 								<!-- //// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026) -->
 								<span
-									v-if="chargedSupplement(course, item) > 0"
+									v-if="tileSupplement(course, item) > 0"
 									data-test="dish-supplement"
 									class="block text-xs font-bold text-amber-700 dark:text-amber-300"
-									>+ {{ shownPrice(chargedSupplement(course, item)) }}</span
+									>+ {{ shownPrice(tileSupplement(course, item)) }}</span
 								>
 						</button>
+						<!-- //// Neoffice — what the guest has instead of a dish of the menu (layer 3b) -->
+						<button
+							v-for="entry in replacements(course)"
+							:key="`instead-${entry.dish.item}`"
+							type="button"
+							data-test="menu-replacement"
+							aria-pressed="true"
+							class="px-3 py-3 text-sm font-medium rounded-lg border-2 border-blue-500 bg-blue-50 text-left text-blue-700"
+							@click="openPrice(course, entry.dish)"
+						>
+							{{ entry.change.to.item_name }}
+							<span class="block text-xs text-gray-600">{{ __("Instead of {0}", [entry.dish.item_name]) }}</span>
+							<span v-if="entry.change.supplement > 0" class="block text-xs font-bold text-amber-700 dark:text-amber-300"
+								>+ {{ shownPrice(entry.change.supplement) }}</span
+							>
+						</button>
 					</div>
+
+					<!-- //// Neoffice — every amount above the menu can be changed or offered, the menu's own too (asked 14.12.2026) -->
+					<ul v-if="priced(course).length" class="mt-2 space-y-1">
+						<li
+							v-for="entry in priced(course)"
+							:key="`price-${entry.dish.item}`"
+							data-test="menu-supplement-row"
+							class="flex flex-wrap items-center gap-2 text-sm text-gray-700"
+						>
+							<span class="min-w-0 flex-1">
+								{{
+									entry.change?.to
+										? __("{0} instead of {1}", [
+												entry.change.to.item_name,
+												entry.dish.item_name,
+										  ])
+										: entry.dish.item_name
+								}}
+								·
+								<b class="tabular-nums">{{
+									entry.amount > 0
+										? `+ ${shownPrice(entry.amount)}`
+										: entry.listed > 0
+										? __("offered")
+										: __("no supplement")
+								}}</b>
+							</span>
+							<button
+								type="button"
+								data-test="change-price"
+								class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-800 hover:border-gray-400"
+								@click="openPrice(course, entry.dish)"
+							>
+								{{ __("Change the price") }}
+							</button>
+							<button
+								v-if="entry.change"
+								type="button"
+								data-test="change-undo"
+								class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-800 hover:border-gray-400"
+								@click="undoChange(course, entry.dish)"
+							>
+								{{ __("Undo the change") }}
+							</button>
+						</li>
+					</ul>
 				</div>
 			</div>
 		</template>
 
 		<template #actions>
-			<div class="flex justify-between items-center w-full">
+			<div v-if="!change" class="flex justify-between items-center w-full">
 				<div class="text-sm text-gray-500">
 					<div v-if="menu && (state.guests > 1 || supplements > 0)" data-test="menu-total" class="font-bold text-gray-900">
 						{{ totalLine }}
@@ -186,9 +276,15 @@ import {
 	DEFAULT_CURRENCY,
 	formatCurrency as formatCurrencyUtil,
 } from "@/utils/currency"
+//// Neoffice — another dish, or another amount, for a guest (layer 3b, 14.12.2026)
+import MenuDishChange from "@/components/sale/MenuDishChange.vue"
+import { changesDishes } from "@/utils/menuChange"
 import {
 	MOST_GUESTS,
+	changeOf,
 	chargedSupplement,
+	setChange,
+	supplementFor,
 	isComplete,
 	linesOf,
 	missingOf,
@@ -211,6 +307,8 @@ const props = defineProps({
 	formatPrice: { type: Function, default: null },
 	//// Neoffice — the people seated at the table, where the till knows them: a menu of the card starts with that many guests (13.12.2026)
 	covers: { type: Number, default: 0 },
+	//// Neoffice — the dishes of the cards of the till, with their prices: what a guest may have instead of a dish of the menu (layer 3b)
+	cardDishes: { type: Array, default: () => [] },
 })
 const emit = defineEmits(["menu-confirmed"])
 
@@ -246,8 +344,14 @@ const doneForAll = (course) =>
 	guestsToCount.value.every((guest) => (state.value.picks[guest]?.[course.course_name] || []).length >= needOf(course))
 const doneCount = computed(() => courses.value.filter(doneForAll).length)
 const missing = computed(() => (menu.value ? missingOf(state.value, menu.value) : []))
+//// Neoffice — a dish served to everyone and sold out no longer holds the menu back once every guest has another one (layer 3b)
 const soldOutForEveryone = computed(() =>
-	courses.value.some((course) => servedToAll(course) && greyedOut(course.items[0])),
+	courses.value.some(
+		(course) =>
+			servedToAll(course) &&
+			greyedOut(course.items[0]) &&
+			!guestsToCount.value.every((guest) => changeOf(state.value, guest, course.course_name, course.items[0].item)?.to),
+	),
 )
 const allSelected = computed(
 	() => !!menu.value && isComplete(state.value, menu.value) && !soldOutForEveryone.value,
@@ -269,8 +373,62 @@ const fewGuests = computed(() => (menu.value ? fewGuestsFor(menu.value, state.va
 
 function pick(course, item) {
 	if (!menu.value || greyedOut(item)) return
+	// A dish that was changed comes back when it is touched again
+	if (isPicked(course, item) && changeOfViewed(course, item)?.to) return undoChange(course, item)
 	togglePick(state.value, menu.value, viewed.value, course.course_name, item.item)
 }
+
+//// Neoffice — ▼▼▼ another dish, or another amount, for the guest on view (layer 3b, 14.12.2026)
+// The step open over the menu: { course, candidates, current, priceOnly }; null shows the menu
+const change = ref(null)
+const canChange = computed(
+	() => !!menu.value && changesDishes(menu.value) && props.cardDishes.length > 0
+)
+const changeOfViewed = (course, item) =>
+	changeOf(state.value, viewed.value, course.course_name, item.item)
+const isShownTaken = (course, item) => isPicked(course, item) && !changeOfViewed(course, item)?.to
+const tileSupplement = (course, item) =>
+	isShownTaken(course, item)
+		? supplementFor(state.value, viewed.value, course, item)
+		: chargedSupplement(course, item)
+const takenDishes = (course) => course.items.filter((item) => isPicked(course, item))
+const replacements = (course) =>
+	takenDishes(course)
+		.map((dish) => ({ dish, change: changeOfViewed(course, dish) }))
+		.filter((entry) => entry.change?.to)
+// The dishes of the guest whose amount is, or was, above the menu, and those he changed
+const priced = (course) =>
+	takenDishes(course)
+		.map((dish) => ({
+			dish,
+			change: changeOfViewed(course, dish),
+			listed: chargedSupplement(course, dish),
+			amount: supplementFor(state.value, viewed.value, course, dish),
+		}))
+		.filter((entry) => entry.change || entry.listed > 0)
+const whose = computed(() => {
+	if (!state.value.same) return __("Guest {0}", [viewed.value + 1])
+	return state.value.guests > 1 ? __("For all {0} guests", [state.value.guests]) : ""
+})
+const greyedOutCode = (code) => greyedOut({ item: code })
+
+// « Change the dish » of a course starts from the dishes the guest takes in it
+function openChange(course) {
+	change.value = { course, candidates: takenDishes(course), current: null, priceOnly: false }
+}
+// The amount of one dish: of the menu, or of the dish had instead (then its note too)
+function openPrice(course, dish) {
+	const current = changeOfViewed(course, dish)
+	change.value = { course, candidates: [dish], current, priceOnly: !current?.to }
+}
+function applyChange(code, value) {
+	setChange(state.value, viewed.value, change.value.course.course_name, code, value)
+	change.value = null
+}
+function undoChange(course, dish) {
+	setChange(state.value, viewed.value, course.course_name, dish.item, null)
+}
+//// Neoffice — ▲▲▲
 
 function changeGuests(step) {
 	setGuests(state.value, menu.value, state.value.guests + step)
@@ -292,6 +450,7 @@ function open(menuData) {
 	// A menu of the card starts with the guests of the table; a menu of the day with one, as it always did
 	state.value = startCompose(menuData, menuData?.is_card_menu ? props.covers || 1 : 1)
 	current.value = 0
+	change.value = null
 	show.value = true
 }
 

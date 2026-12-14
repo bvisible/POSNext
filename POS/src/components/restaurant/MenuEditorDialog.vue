@@ -352,6 +352,38 @@
 						{{ __("On the card {0}", [card]) }}
 					</label>
 
+					<!-- //// Neoffice — what the menu says when a guest wants another dish than those of its courses (layer 3b, 14.12.2026) -->
+					<div
+						class="mt-4"
+						role="radiogroup"
+						:aria-label="__('A guest wants another dish')"
+						data-test="menu-dish-change"
+					>
+						<span
+							class="mb-1.5 block text-[14px] font-bold text-[#141414] dark:text-ds-paper"
+							>{{ __("A guest wants another dish") }}</span
+						>
+						<div class="flex flex-wrap gap-2">
+							<button
+								v-for="choice in DISH_CHANGES"
+								:key="choice.value"
+								type="button"
+								role="radio"
+								:aria-checked="draft.dish_change === choice.value"
+								data-test="menu-dish-change-choice"
+								:class="[
+									'h-10 rounded-[10px] border px-4 text-[14px] font-medium',
+									draft.dish_change === choice.value
+										? 'border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink'
+										: 'border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white text-[#141414] dark:text-ds-paper hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)]',
+								]"
+								@click="draft.dish_change = choice.value"
+							>
+								{{ choice.label() }}
+							</button>
+						</div>
+					</div>
+
 					<h3 class="m-0 mt-5 text-[16px] font-bold text-[#141414] dark:text-ds-paper">
 						{{ __("Courses and dishes") }}
 					</h3>
@@ -642,6 +674,8 @@ import {
 	setChoose,
 	toggleDay,
 } from "@/utils/menuEditor";
+//// Neoffice — what a menu says about changing a dish (layer 3b)
+import { AT_THE_DIFFERENCE, FREE, NOT_ALLOWED } from "@/utils/menuChange";
 
 // The card being edited: a new menu is put on it, and each menu says whether it is already there
 const props = defineProps({ card: { type: String, default: "" } });
@@ -681,6 +715,12 @@ const PROBLEMS = {
 	"no-course": () => __("Add a course with its dishes before the menu is switched on."),
 };
 // The two kinds of menu, as the manager chooses between them
+//// Neoffice — the three answers to « a guest wants another dish » (utils/menuChange.js holds the values the server takes)
+const DISH_CHANGES = [
+	{ value: NOT_ALLOWED, label: () => __("Refused", null, "Change of a dish") },
+	{ value: FREE, label: () => __("Free", null, "Change of a dish") },
+	{ value: AT_THE_DIFFERENCE, label: () => __("At the difference", null, "Change of a dish") },
+];
 const KINDS = [
 	{
 		card: false,

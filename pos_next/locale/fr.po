@@ -28323,3 +28323,118 @@ msgstr "Saisissez un montant égal ou supérieur à zéro."
 #: POS/src/components/restaurant/MenuDishRemovalDialog.vue
 msgid "The menu is {0}: take off no more than that."
 msgstr "Le menu vaut {0} : ne retirez pas plus que ce montant."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "A guest wants another dish"
+msgstr "Un convive veut changer un plat"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "A supplement is {0} at most."
+msgstr "Un supplément ne peut pas dépasser {0}."
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Another dish"
+msgstr "Changer de plat"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Back to the menu"
+msgstr "Retour au menu"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Change the dish"
+msgstr "Modifier"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Change the price"
+msgstr "Modifier le prix"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Choose a dish first"
+msgstr "Choisissez d'abord un plat"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Find a dish"
+msgstr "Chercher un plat"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "For all {0} guests"
+msgstr "Pour les {0} convives"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Instead of {0}"
+msgstr "À la place de {0}"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "No dish to offer."
+msgstr "Aucun plat à proposer."
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Note for the kitchen"
+msgstr "Note pour la cuisine"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "On the card: {0} instead of {1}"
+msgstr "À la carte : {0} au lieu de {1}"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Replace"
+msgstr "Remplacer"
+
+#: pos_next/restaurant/menu_edit.py
+msgid "Say whether another dish is refused, free, or at the difference."
+msgstr "Indiquez si un autre plat est refusé, gratuit ou au prix de la différence."
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Set {0} again"
+msgstr "Remettre {0}"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Supplement of the menu: {0}"
+msgstr "Supplément du menu : {0}"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Undo the change"
+msgstr "Annuler la modification"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json
+msgid "When a guest wants another dish"
+msgstr "Quand un convive veut changer un plat"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "Which dish is changed?"
+msgstr "Quel plat est modifié ?"
+
+#: POS/src/utils/cartLineUnits.js
+msgid "instead of {0}"
+msgstr "à la place de {0}"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "no supplement"
+msgstr "sans supplément"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "offered"
+msgstr "offert"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "{0} instead of {1}"
+msgstr "{0} à la place de {1}"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "{0} on the card"
+msgstr "{0} à la carte"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgctxt "Change of a dish"
+msgid "At the difference"
+msgstr "Au prix de la différence"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgctxt "Change of a dish"
+msgid "Free"
+msgstr "Gratuit"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgctxt "Change of a dish"
+msgid "Refused"
+msgstr "Refusé"

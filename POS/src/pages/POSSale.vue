@@ -1461,6 +1461,7 @@
 				:grey-out="greyOutSoldOut"
 				:format-price="formatCurrency"
 				:covers="cartStore.restaurantCovers || 0"
+				:card-dishes="menuCardDishes"
 				@menu-confirmed="handleMenuConfirmed"
 			/>
 
@@ -2452,6 +2453,8 @@ import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 import ItemModifiersDialog from "@/components/sale/ItemModifiersDialog.vue";
 import PriceEntryDialog from "@/components/sale/PriceEntryDialog.vue";
 import MenuSelectionDialog from "@/components/sale/MenuSelectionDialog.vue";
+//// Neoffice — the dishes a menu's guest may have instead (layer 3b)
+import { dishesOfCards } from "@/utils/menuChange";
 //// Neoffice — when a menu is served (gastro menus, layer 2, 13.12.2026)
 import { servedWords } from "@/utils/menuServed";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
@@ -2841,6 +2844,8 @@ const cardMenusLifted = computed(() =>
 );
 const cardMenuRows = computed(() => cardMenusLifted.value.menus);
 const cardCategories = computed(() => categoriesOfCard(cardMenusLifted.value.rows));
+//// Neoffice — what a guest may have instead of a dish of a menu: the dishes of the cards of the till, with their prices (layer 3b, 14.12.2026)
+const menuCardDishes = computed(() => dishesOfCards(restaurantStore.shownCards));
 const selectedCardSub = ref(null);
 const cardSubcategories = computed(() => subcategoriesOf(cardItemGroups.value, selectedCardCategory.value));
 watch(selectedCardCategory, () => {

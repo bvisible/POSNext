@@ -3190,6 +3190,19 @@ def get_active_menus(restaurant=None):
 	# The units of the items of all the menus shown, read together (two queries for the call, not one per menu): a line made
 	# from a course item is in the unit of its item (task 22)
 	units = item_units.units_of([course.get("item") for _menu, courses in shown for course in courses])
+	# //// Neoffice — and the price of each dish alone: another dish may be had at the difference of the prices (layer 3b, 14.12.2026)
+	codes = list({course.get("item") for _menu, courses in shown for course in courses if course.get("item")})
+	prices = dict(
+		frappe.get_all(
+			"Item",
+			filters={"name": ["in", codes]},
+			fields=["name", "standard_rate"],
+			as_list=True,
+			limit_page_length=0,
+		)
+		if codes
+		else []
+	)
 
 	result = []
 	for menu, courses in shown:
@@ -3210,11 +3223,13 @@ def get_active_menus(restaurant=None):
 				"item": course.get("item"),
 				"item_name": course.get("item_name"),
 				"supplement": flt(course.get("supplement"), 2),
+				"price": flt(prices.get(course.get("item")), 2),
 			}
 			grouped[cn]["items"].append(item_units.stamp(entry, units.get(entry["item"])))
 
 		menu["courses"] = sorted(grouped.values(), key=lambda x: x["sort_order"])
 		menu["is_card_menu"] = cint(menu.get("is_card_menu"))
+		menu["dish_change"] = menu_edit.dish_change(menu)
 		# //// Neoffice — when the menu is served and by how many guests at least (gastro menus, layer 2): the till shows the menu with its own clock
 		menu.update(menu_edit.served(menu))
 		menu.pop("served_days", None)

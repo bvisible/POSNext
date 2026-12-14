@@ -43,6 +43,8 @@ export function draftOf(menu) {
 		available_to: menu?.available_to || "",
 		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
 		on_card: !!menu?.on_card,
+		// What the menu says when a guest wants another dish (layer 3b)
+		dish_change: menu?.dish_change || "Not allowed",
 		courses: (menu?.courses || []).map((course) => ({
 			course_name: course.course_name,
 			// How many of its dishes a guest takes: one, unless the menu says more
@@ -74,6 +76,7 @@ export function payloadOf(draft) {
 		available_from: draft.available_from || null,
 		available_to: draft.available_to || null,
 		on_card: draft.on_card ? 1 : 0,
+		dish_change: draft.dish_change,
 		courses: draft.courses.map((course) => ({
 			course_name: course.course_name.trim(),
 			choose: course.choose || 1,
