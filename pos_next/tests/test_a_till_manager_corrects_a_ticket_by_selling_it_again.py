@@ -247,9 +247,17 @@ class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
 		self._assert_untouched(sold.name, before)
 
 	def test_a_name_that_is_not_a_ticket_of_a_session_is_refused(self):
-		for name in ("", "no-such-ticket", ["x"], None):
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+		before = self._sessions_tickets()
+		rows = [{"mode_of_payment": self.card, "amount": 30}]
+		for name in ("", "no-such-ticket"):
 			with self.assertRaises(frappe.PermissionError):
-				self._correct(name, [{"mode_of_payment": self.card, "amount": 30}])
+				self._correct(name, rows)
+		# A JSON body may send a filter where a name is expected: it is refused before anything is read
+		for name in (["x"], {"name": ["like", "%"]}, None):
+			with self.assertRaises(frappe.exceptions.FrappeTypeError):
+				self._correct(name, rows)
+		self._assert_untouched(sold.name, before)
 
 	# ------------------------------------------------------------------------------------------------ what is refused
 	def _assert_refused(self, name, rows, says, reason="Chosen by mistake", **kwargs):

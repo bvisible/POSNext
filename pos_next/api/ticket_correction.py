@@ -345,7 +345,7 @@ def _largest_mode(rows: dict[str, float]) -> str:
 
 
 @frappe.whitelist(methods=["POST"])
-def correct_ticket(invoice, payments, reason):
+def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 	"""Cancel the ticket ``invoice`` and sell it again, the same, paid with ``payments`` ([{mode_of_payment, amount}]).
 
 	Everything or nothing: a failure at any step leaves the ticket as it was. Returns the cancelled and the corrected ticket."""
