@@ -49,7 +49,9 @@ class TestTheSupplementOfADish(MenuEditCase):
 		self.assertEqual(self.dishes(read)[self.salad]["supplement"], 12.5)
 
 	def test_a_supplement_is_kept_to_the_cent(self):
-		saved = self.save(self.menu_with(salad="12.345"))["menu"]
+		# Not half a cent: which way a tie goes is the site's « Rounding Method » (the setup wizard of the CI's site sets one, others
+		# have none), and the amount follows it like every amount of the site
+		saved = self.save(self.menu_with(salad="12.346"))["menu"]
 		self.assertEqual(self.dishes(saved)[self.salad]["supplement"], 12.35)
 
 	def test_a_supplement_written_as_text_is_taken_and_none_is_zero(self):
