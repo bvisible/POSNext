@@ -17,6 +17,8 @@ def footprint():
 		{
 			"name": "neoresto",
 			"owns": {
+				# the model of « New space » that is this trade (neoffice_theme)
+				"space_models": ["restaurant"],
 				"doctypes": [
 					"Restaurant",
 					"Restaurant Area",
