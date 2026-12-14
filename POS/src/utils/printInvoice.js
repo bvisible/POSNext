@@ -163,7 +163,7 @@ const RECEIPT_STYLES = `
 	.items-table { width: 100%; margin-bottom: 15px; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 10px 0; }
 	.item-row { margin-bottom: 10px; font-size: 12px; }
 	.item-name { font-weight: bold; margin-bottom: 3px; }
-	.item-dishes { font-size: 11px; margin: 0 0 3px 8px; color: #333; }
+	.item-dishes { font-size: 11px; margin: 0 0 3px 8px; color: #333; }${"" /* //// Neoffice — the dishes of a guest's menu, beneath its line, no price (gastro menus, layer 1, 13.12.2026) */}
 	.item-details { display: flex; justify-content: space-between; font-size: 11px; }
 	.item-discount { display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
 	.item-serials { font-size: 9px; margin-top: 3px; padding: 3px 5px; border: 1px dashed #000; border-radius: 2px; }
@@ -754,7 +754,7 @@ export function printProvisionalTicket(ticketData) {
 				.items-table { width: 100%; margin-bottom: 15px; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 10px 0; }
 				.item-row { margin-bottom: 10px; font-size: 12px; }
 				.item-name { font-weight: bold; margin-bottom: 3px; }
-	.item-dishes { font-size: 11px; margin: 0 0 3px 8px; color: #333; }
+	.item-dishes { font-size: 11px; margin: 0 0 3px 8px; color: #333; }${"" /* //// Neoffice — the dishes of a guest's menu, beneath its line, no price (gastro menus, layer 1, 13.12.2026) */}
 				.item-details { display: flex; justify-content: space-between; font-size: 11px; }
 				.item-discount { display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
 				.totals { margin-top: 15px; border-top: 1px dashed #000; padding-top: 10px; }

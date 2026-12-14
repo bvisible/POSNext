@@ -902,6 +902,7 @@
 											>
 												<span>{{ __("All Items") }}</span>
 											</button>
+											<!-- //// Neoffice — the Menus button shows while a menu is served now (servedMenus in place of activeMenus; gastro menus, layer 2, 13.12.2026) -->
 											<button
 												v-if="restaurantStore.servedMenus.length > 0"
 												:class="[
@@ -919,6 +920,7 @@
 										<div
 											class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
 										>
+											<!-- //// Neoffice — only the menus served now, on their days and within their hours (servedMenus in place of activeMenus; gastro menus, layer 2, 13.12.2026) -->
 											<div
 												v-for="menu in restaurantStore.servedMenus"
 												:key="menu.name"
@@ -958,6 +960,7 @@
 												</div>
 											</div>
 										</div>
+										<!-- //// Neoffice — « No menus » when no menu is served now, on its days and within its hours (servedMenus in place of activeMenus; gastro menus, layer 2, 13.12.2026) -->
 										<div
 											v-if="restaurantStore.servedMenus.length === 0"
 											class="flex items-center justify-center h-40"
