@@ -28207,3 +28207,53 @@ msgstr "Détail par personne"
 #: pos_next/api/open_shifts.py
 msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Expected drawer is the cash the drawer should hold, the opening float included."
 msgstr "Les ventes et le ticket moyen ne comprennent pas les pourboires. Les colonnes des modes de paiement montrent ce qui est entré par chaque mode, pourboires compris. Le tiroir attendu est le liquide que le tiroir doit contenir, fonds de caisse d'ouverture compris."
+
+#: POS/src/components/restaurant/phone/PhoneOrderScreen.vue:395
+msgctxt "Menu courses"
+msgid "1 course"
+msgstr "1 plat"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:677
+msgid "A dish served to everyone has no supplement: put it in the price of the menu."
+msgstr "Un plat servi à tous les convives n'a pas de supplément : intégrez-le dans le prix du menu."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:675
+#, python-brace-format
+msgid "A supplement costs {0} at most."
+msgstr "Un supplément coûte {0} au maximum."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:674
+msgid "A supplement is an amount of zero or more."
+msgstr "Un supplément est un montant égal ou supérieur à zéro."
+
+#. Label of a Currency field in DocType 'Restaurant Menu Course'
+#: POS/src/components/restaurant/MenuEditorDialog.vue:483
+#: POS/src/components/restaurant/MenuEditorDialog.vue:484
+#: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json:62
+msgid "Supplement"
+msgstr "Supplément"
+
+#: pos_next/restaurant/menu_edit.py:390
+#, python-brace-format
+msgid "The dish {0} is served to everyone: its supplement belongs in the price of the menu."
+msgstr "Le plat {0} est servi à tous les convives : son supplément doit être compris dans le prix du menu."
+
+#: pos_next/restaurant/menu_edit.py:342
+#, python-brace-format
+msgid "The supplement of {0} cannot be more than {1}."
+msgstr "Le supplément de {0} ne peut pas dépasser {1}."
+
+#: pos_next/restaurant/menu_edit.py:340
+#, python-brace-format
+msgid "The supplement of {0} is an amount of zero or more."
+msgstr "Le supplément de {0} est un montant égal ou supérieur à zéro."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:486
+msgid "What a guest pays more than the price of the menu when he takes this dish."
+msgstr "Ce qu'un convive paie en plus du prix du menu lorsqu'il prend ce plat."
+
+#. Description of the 'Supplement' (Currency) field in DocType 'Restaurant Menu
+#. Course'
+#: pos_next/pos_next/doctype/restaurant_menu_course/restaurant_menu_course.json:59
+msgid "What a guest pays more than the price of the menu when he takes this dish. Zero: nothing."
+msgstr "Ce qu'un convive paie en plus du prix du menu lorsqu'il prend ce plat. Zéro : rien."
