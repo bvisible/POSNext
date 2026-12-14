@@ -13,9 +13,10 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import flt, nowdate
+from frappe.utils import add_days, flt, nowdate
 
 from pos_next.api import shift_tickets, shifts, ticket_correction
+from pos_next.offered import ensure_offered_field
 from pos_next.tests.test_the_closing_report_belongs_to_its_cashier import _open
 from pos_next.tests.test_the_tickets_of_a_session_are_listed_for_searching import _card_mode, _sold, _tip
 from pos_next.tests.test_till_closing_needs_the_till import (
@@ -29,10 +30,20 @@ from pos_next.tests.test_till_closing_needs_the_till import (
 	_closing,
 	_till,
 )
-from pos_next.tests.test_till_writes_need_the_till import _user
+from pos_next.tests.test_till_writes_need_the_till import _item, _user
+
+BATCH_ITEM = "_Test Correction Batch Item"
+SOLD_BATCH = "_TC-SOLD"
+OTHER_BATCH = "_TC-OTHER"
 
 
 class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		# A column is made outside the test's transaction: a fresh CI site has neither patches nor after_migrate
+		ensure_offered_field()
+
 	def setUp(self):
 		frappe.set_user("Administrator")
 		no_commit = patch.object(frappe.local.db, "commit")
@@ -424,6 +435,164 @@ class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
 				self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
 
 		self._assert_untouched(sold.name, before)
+
+	# ------------------------------------------------------------------------------------------------ what a sale takes with it
+	def _batch_item(self):
+		"""An item sold by batch, one unit of each of two batches received in the till's warehouse two days ago."""
+		warehouse = frappe.db.get_value("POS Profile", PROFILE, "warehouse")
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": BATCH_ITEM,
+				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name", order_by="lft"),
+				"stock_uom": frappe.db.get_value("UOM", "Nos") or frappe.db.get_value("UOM", {}, "name"),
+				"is_stock_item": 1,
+				"is_sales_item": 1,
+				"has_batch_no": 1,
+				"item_defaults": [{"company": self.till.company, "default_warehouse": warehouse}],
+			}
+		).insert(ignore_permissions=True)
+		for batch in (OTHER_BATCH, SOLD_BATCH):
+			frappe.get_doc({"doctype": "Batch", "batch_id": batch, "item": BATCH_ITEM}).insert(
+				ignore_permissions=True
+			)
+			receipt = frappe.get_doc(  # role-check: ok stock put on the shelf before the sale
+				{
+					"doctype": "Stock Entry",
+					"stock_entry_type": "Material Receipt",
+					"company": self.till.company,
+					"set_posting_time": 1,
+					"posting_date": add_days(nowdate(), -2),
+					"posting_time": "08:00:00",
+					"items": [
+						{
+							"item_code": BATCH_ITEM,
+							"qty": 1,
+							"t_warehouse": warehouse,
+							"basic_rate": 10,
+							"use_serial_batch_fields": 1,
+							"batch_no": batch,
+						}
+					],
+				}
+			).insert(ignore_permissions=True)
+			receipt.submit()  # role-check: ok stock put on the shelf before the sale
+		return warehouse
+
+	def _sold_from_the_batch(self, warehouse):
+		line = {
+			"item_code": BATCH_ITEM,
+			"qty": 1,
+			"rate": 30,
+			"price_list_rate": 30,
+			"warehouse": warehouse,
+			"use_serial_batch_fields": 1,
+			"batch_no": SOLD_BATCH,
+		}
+		return _sold(self.till, self.shift, 30, {self.cash: 30}, items=[line], update_stock=1)
+
+	def _batches_of(self, invoice):
+		bundles = frappe.get_all(
+			"Serial and Batch Bundle",
+			filters={"voucher_no": invoice, "is_cancelled": 0, "docstatus": 1},
+			pluck="name",
+		)
+		taken = {}
+		for row in frappe.get_all(
+			"Serial and Batch Entry", filters={"parent": ["in", bundles or [""]]}, fields=["batch_no", "qty"]
+		):
+			taken[row.batch_no] = taken.get(row.batch_no, 0) + flt(row.qty)
+		return taken
+
+	def test_a_ticket_sold_from_a_batch_is_sold_again_from_the_same_batch(self):
+		sold = self._sold_from_the_batch(self._batch_item())
+
+		done = self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+
+		new = frappe.get_doc("Sales Invoice", done["corrected"])
+		self.assertEqual(new.items[0].batch_no, SOLD_BATCH)
+		# The stock left once, from the batch that was sold
+		self.assertEqual(self._batches_of(new.name), {SOLD_BATCH: -1})
+
+	def test_what_cannot_be_taken_from_stock_again_as_it_was_is_not_corrected(self):
+		warehouse = self._batch_item()
+		sold = self._sold_from_the_batch(warehouse)
+		# A line taken from two batches at once: the line has room for one, so it cannot be restated
+		frappe.get_doc(
+			{
+				"doctype": "Serial and Batch Entry",
+				"name": "_TC-ENTRY",
+				"parent": sold.items[0].serial_and_batch_bundle
+				or frappe.db.get_value("Sales Invoice Item", sold.items[0].name, "serial_and_batch_bundle"),
+				"parenttype": "Serial and Batch Bundle",
+				"parentfield": "entries",
+				"batch_no": OTHER_BATCH,
+				"qty": -1,
+				"idx": 2,
+			}
+		).db_insert()
+		card = [{"mode_of_payment": self.card, "amount": 30}]
+		self._assert_refused(sold.name, card, "batches")
+
+		# The parts of a bundle of items are made again from the bundle, without the numbers they were taken with
+		other = _sold(self.till, self.shift, 30, {self.cash: 30})
+		frappe.get_doc(
+			{
+				"doctype": "Packed Item",
+				"name": "_TC-PACKED",
+				"parent": other.name,
+				"parenttype": "Sales Invoice",
+				"parentfield": "packed_items",
+				"item_code": BATCH_ITEM,
+				"batch_no": SOLD_BATCH,
+				"qty": 1,
+			}
+		).db_insert()
+		self._assert_refused(other.name, card, "batches")
+
+	def test_a_ticket_whose_points_went_to_the_customer_s_wallet_is_not_corrected(self):
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+		# What a till with « loyalty to wallet » writes when the sale is submitted (wallet.process_loyalty_to_wallet)
+		frappe.get_doc(
+			{
+				"doctype": "Wallet Transaction",
+				"name": "_TC-WALLET-CREDIT",
+				"transaction_type": "Loyalty Credit",
+				"amount": 3,
+				"company": self.till.company,
+				"reference_doctype": "Sales Invoice",
+				"reference_name": sold.name,
+				"docstatus": 1,
+			}
+		).db_insert()
+
+		self._assert_refused(sold.name, [{"mode_of_payment": self.card, "amount": 30}], "customer balance")
+		listed = _as(MANAGER, shift_tickets.get_shift_tickets, PROFILE, [self.shift])
+		self.assertEqual(
+			[(t["correctable"], "customer balance" in t["why_not"]) for t in listed["tickets"]],
+			[(False, True)],
+		)
+
+	def test_a_ticket_with_an_offered_line_needs_no_second_authorization(self):
+		line = {"item_code": _item(self.till.company), "qty": 1, "rate": 30, "price_list_rate": 30}
+		offered = {**line, "rate": 0, "price_list_rate": 10, "discount_percentage": 100, "posa_is_offered": 1}
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30}, items=[line, offered])
+		# A till with the rule « Offer an item »: the sale had its manager's PIN, or the rule came after it
+		frappe.get_doc(
+			{
+				"doctype": "POS Authorization Rule",
+				"action": "Offer an item",
+				"enabled": 1,
+				"pos_profile": PROFILE,
+				"allow_self_approval": 0,
+				"approvers": [{"approver_type": "Role", "role": MANAGER_ROLE}],
+			}
+		).insert(ignore_permissions=True)
+
+		done = self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+
+		new = frappe.get_doc("Sales Invoice", done["corrected"])
+		self.assertEqual([(row.posa_is_offered, flt(row.rate)) for row in new.items], [(0, 30), (1, 0)])
 
 	# ------------------------------------------------------------------------------------------------ what the list offers
 	def test_the_list_offers_the_correction_to_a_till_manager_only(self):

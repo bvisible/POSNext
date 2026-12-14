@@ -8,7 +8,10 @@ Only a till manager corrects, only a ticket of a session still open (the closing
 nothing outside the till knows about. A sale paid through a payment provider (a card or TWINT payment that the provider debited) is never
 corrected here: cancelling it would leave the customer debited with no ticket, so it goes back as a return, which refunds the customer
 through the provider, and is sold again. The same goes for what a cancel and a new submit would not give back as it was: a coupon, a gift
-card, loyalty points, a customer balance, a tip already handed out, a sale not paid in full, a table another order now sits at.
+card, loyalty points (redeemed, or turned into wallet balance), a customer balance, a tip already handed out, a sale not paid in full, a
+table another order now sits at, stock taken from several batches on one line or through a bundle of items.
+
+The sale made again is copied **before** the cancel: ERPNext forgets a line's batch when it cancels.
 
 One rule decides it, ``_refusals``: the list of the tickets asks it for every ticket to show the button or its reason, and the correction
 asks it again for the one ticket before it touches anything.
@@ -20,6 +23,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from pos_next.authorization.gate import SOLD_AGAIN_FLAG
 from pos_next.paid_online import guest_settled_references, is_paid_online
 
 # What a cancel and a new submit do not give back as they were: the sale carries them.
@@ -29,26 +33,6 @@ _CARRIED = (
 	"posa_gift_card_amount_used",
 	"redeem_loyalty_points",
 	"loyalty_amount",
-)
-# What the sale is made of at the till, restored on the sale made again when the copy left it out (the fields of a sale that ERPNext
-# does not copy: the time, the till, the session, the table).
-_KEPT = (
-	"is_pos",
-	"pos_profile",
-	"posa_pos_opening_shift",
-	"posa_ticket_no",
-	"posa_ticket_day",
-	"posa_is_printed",
-	"restaurant_table",
-	"restaurant_covers",
-	"restaurant_beeper",
-	"restaurant_note",
-	"restaurant_note_name",
-	"is_takeaway",
-	"takeaway_number",
-	"kds_status",
-	"account_for_change_amount",
-	"update_stock",
 )
 REASON_LIMIT = 140
 
@@ -68,6 +52,9 @@ def _refusal_texts() -> dict[str, str]:
 			"This ticket used a coupon, a gift card, loyalty points or a customer balance: it cannot be corrected."
 		),
 		"unpaid": _("This ticket is not paid in full."),
+		"stock": _(
+			"The batches or serial numbers of this ticket cannot be sold again as they were: refund it with a return, then sell it again."
+		),
 		"tips": _("A tip of this ticket was already handed out."),
 		"table": _("Another order is open at the table of this ticket."),
 	}
@@ -120,6 +107,74 @@ def _invoices_with_an_intent(names) -> set[str]:
 			pluck="reference_name",
 		)
 	)
+
+
+def _points_turned_into_balance(names) -> set[str]:
+	"""The sales whose loyalty points went to the customer's wallet when they were submitted (wallet.process_loyalty_to_wallet):
+	cancelling does not take the credit back, and Frappe refuses the cancel while the credit points to the sale."""
+	return set(
+		frappe.get_all(
+			"Wallet Transaction",
+			filters={"reference_doctype": "Sales Invoice", "reference_name": ["in", names], "docstatus": 1},
+			pluck="reference_name",
+		)
+	)
+
+
+def _stock_that_cannot_be_taken_again(names) -> set[str]:
+	"""The sales whose stock the correction cannot take again as it was: a line taken from several batches (a line states one), and
+	the parts of a bundle of items, which are made again from the bundle without the numbers they were taken with."""
+	bundles = {
+		row.serial_and_batch_bundle: row.parent
+		for row in frappe.get_all(
+			"Sales Invoice Item",
+			filters={
+				"parenttype": "Sales Invoice",
+				"parent": ["in", names],
+				"serial_and_batch_bundle": ["is", "set"],
+			},
+			fields=["parent", "serial_and_batch_bundle"],
+			limit_page_length=0,
+		)
+	}
+	batches: dict[str, set] = {}
+	if bundles:
+		for entry in frappe.get_all(
+			"Serial and Batch Entry",
+			filters={"parent": ["in", list(bundles)], "batch_no": ["is", "set"]},
+			fields=["parent", "batch_no"],
+			limit_page_length=0,
+		):
+			batches.setdefault(entry.parent, set()).add(entry.batch_no)
+	found = {bundles[bundle] for bundle, numbers in batches.items() if len(numbers) > 1}
+	parts = frappe.get_all(
+		"Packed Item",
+		filters={"parenttype": "Sales Invoice", "parent": ["in", names]},
+		fields=["parent", "batch_no", "serial_no", "serial_and_batch_bundle"],
+		limit_page_length=0,
+	)
+	return found | {
+		row.parent for row in parts if row.batch_no or row.serial_no or row.serial_and_batch_bundle
+	}
+
+
+def _numbers_taken(invoice) -> dict[int, tuple]:
+	"""{line number: (serial numbers, batch)} of the lines that took their stock through a bundle: read before the cancel, which
+	cancels the bundle."""
+	taken = {}
+	for row in invoice.items:
+		if not row.get("serial_and_batch_bundle"):
+			continue
+		entries = frappe.get_all(
+			"Serial and Batch Entry",
+			filters={"parent": row.serial_and_batch_bundle},
+			fields=["serial_no", "batch_no"],
+			order_by="idx",
+			limit_page_length=0,
+		)
+		serials = "\n".join(entry.serial_no for entry in entries if entry.serial_no) or None
+		taken[row.idx] = (serials, next((entry.batch_no for entry in entries if entry.batch_no), None))
+	return taken
 
 
 def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
@@ -176,6 +231,8 @@ def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
 			pluck="against_voucher_no",
 		)
 	)
+	credited = _points_turned_into_balance(names)
+	unrepeatable = _stock_that_cannot_be_taken_again(names)
 	handed_out = set(
 		frappe.get_all(
 			"Restaurant Tip",
@@ -210,9 +267,12 @@ def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
 			modes & wallet_modes
 			or invoice.name in issued
 			or invoice.name in settled_apart
+			or invoice.name in credited
 			or any(invoice.get(column) for column in _CARRIED if column in invoice)
 		):
 			reason = "special"
+		elif invoice.name in unrepeatable:
+			reason = "stock"
 		elif flt(invoice.outstanding_amount):
 			reason = "unpaid"
 		elif invoice.name in handed_out:
@@ -331,21 +391,22 @@ def correct_ticket(invoice, payments, reason):
 
 	frappe.db.savepoint("ticket_correction")
 	try:
+		# Copied before the cancel, which makes ERPNext forget the batch of a line
+		taken = _numbers_taken(old)
+		new = frappe.copy_doc(old)
 		# The rights were asked above, for a till manager: the sale is the till's to cancel and to sell again
 		old.flags.ignore_permissions = True
 		old.cancel()
 
-		new = frappe.copy_doc(old)
 		# Named: the copy keeps the cancelled state of its source where the site is under test
 		new.docstatus = 0
 		new.amended_from = old.name
-		for field in _KEPT:
-			if (
-				new.meta.has_field(field)
-				and old.get(field) not in (None, "")
-				and new.get(field) in (None, "", 0)
-			):
-				new.set(field, old.get(field))
+		for row in new.items:
+			# The bundle of the cancelled sale is cancelled with it: the numbers are stated on the line, and ERPNext makes a new one
+			row.serial_and_batch_bundle = None
+			if row.idx in taken:
+				row.use_serial_batch_fields = 1
+				row.serial_no, row.batch_no = taken[row.idx]
 		new.set_posting_time = 1
 		new.posting_date = old.posting_date
 		new.posting_time = old.posting_time
@@ -362,6 +423,7 @@ def correct_ticket(invoice, payments, reason):
 			old.taxes and abs(flt(new.net_total) - flt(old.net_total)) > 0.005
 		):
 			frappe.throw(_("The ticket could not be sold again as it was: nothing was changed."))
+		new.flags[SOLD_AGAIN_FLAG] = True
 		new.submit()
 
 		# The sale is the cashier's, made at its own time: only the payments changed

@@ -28,6 +28,9 @@ FIELD_AUTHORIZED_BY = "custom_authorized_by"
 FIELD_AUTHORIZED_AT = "custom_authorized_at"
 
 INTERNAL_FLAGS = ("in_install", "in_patch", "in_migrate", "in_import", "in_setup_wizard")
+#: //// Neoffice — set by api/ticket_correction on the sale it makes again in place of a cancelled one. A document's flags are the
+#: //// server's own: a request cannot set them.
+SOLD_AGAIN_FLAG = "pos_sold_again"
 
 
 def is_internal_context() -> bool:
@@ -41,6 +44,10 @@ def is_pos_document(doc) -> bool:
 def enforce_document(doc, method=None):
 	"""``doc_events`` entry point. One generic hook line covers every document action."""
 	if is_internal_context() or not is_pos_document(doc):
+		return
+	# //// Neoffice — a ticket a till manager sells again to correct its payments is the sale that was already let through, with
+	# //// the same goods at the same prices: upstream would ask a second PIN, and the correction has no screen to give one.
+	if doc.flags.get(SOLD_AGAIN_FLAG):
 		return
 
 	for action in registry.for_doctype(doc.doctype):

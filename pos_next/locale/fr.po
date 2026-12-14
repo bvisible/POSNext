@@ -28057,6 +28057,10 @@ msgid "This ticket was paid through a payment provider: refund it with a return,
 msgstr "Ce ticket a été payé par un prestataire de paiement : remboursez-le par un retour, puis revendez-le."
 
 #: pos_next/api/ticket_correction.py
+msgid "The batches or serial numbers of this ticket cannot be sold again as they were: refund it with a return, then sell it again."
+msgstr "Les lots ou numéros de série de ce ticket ne peuvent pas être revendus tels quels : remboursez-le par un retour, puis revendez-le."
+
+#: pos_next/api/ticket_correction.py
 msgid "This ticket used a coupon, a gift card, loyalty points or a customer balance: it cannot be corrected."
 msgstr "Ce ticket a utilisé un coupon, une carte cadeau, des points de fidélité ou un solde client : il ne peut pas être corrigé."
 
