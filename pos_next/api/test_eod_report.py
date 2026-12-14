@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import frappe
 
+from pos_next import closing_figures
 from pos_next.api import eod_report
 
 
@@ -93,6 +94,9 @@ def _report(doc, offered="", paid_online=None):
 	items = [{"item_name": "Coffee", "item_code": "COF", "qty": 3, "amount": 90}]
 	with (
 		patch("pos_next.pos_next.utils.pos_closing_print.get_items_sold", return_value=items),
+		# The tips and the average ticket (843457cd) are read from the shift's sales, which these closings have none of: a shift
+		# without tips, as the other readers here. Their own tests: test_the_closing_says_its_average_ticket_and_its_tips.
+		patch("pos_next.closing_figures.get_closing_figures", return_value=closing_figures.figures_of([])),
 		patch("pos_next.offered.get_offered_line", return_value=offered),
 		patch("pos_next.paid_online.get_paid_online", return_value=paid_online),
 		patch("pos_next.api.eod_report.frappe.db.get_value", return_value=None),
