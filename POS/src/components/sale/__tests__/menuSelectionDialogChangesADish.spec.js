@@ -213,3 +213,58 @@ describe("the amount of a supplement of the menu", () => {
 		});
 	});
 });
+
+// Four things a person met when trying to break the lot (14.12.2026)
+describe("what the window of a menu must not do", () => {
+	const changeRoti = async (wrapper, name) => {
+		await press(all(wrapper, "change-course-dish")[0]);
+		await press(named(wrapper, "change-dish", name));
+	};
+
+	it("keeps a dish served to everyone reachable, so that touching it takes the change back", async () => {
+		const wrapper = await opened();
+		expect(named(wrapper, "menu-dish", "Tarte").attributes("disabled")).toBeDefined();
+		await press(all(wrapper, "change-course-dish")[1]);
+		await press(named(wrapper, "change-dish", "Glace"));
+		await press(field(wrapper, "change-apply"));
+		expect(all(wrapper, "menu-replacement")).toHaveLength(1);
+
+		await press(named(wrapper, "menu-dish", "Tarte"));
+		expect(all(wrapper, "menu-replacement")).toHaveLength(0);
+		expect(named(wrapper, "menu-dish", "Tarte").attributes("disabled")).toBeDefined();
+	});
+
+	it("does not take an emptied amount for an offered dish", async () => {
+		const wrapper = await withRoti();
+		await changeRoti(wrapper, "Entrecôte");
+		for (const emptied of ["", "   "]) {
+			await field(wrapper, "change-amount").setValue(emptied);
+			expect(field(wrapper, "change-apply").attributes("disabled")).toBeDefined();
+			expect(field(wrapper, "change-problem").text()).toBe("Write an amount of zero or more.");
+		}
+		await press(field(wrapper, "change-offer"));
+		expect(field(wrapper, "change-apply").attributes("disabled")).toBeUndefined();
+	});
+
+	it("does not offer an article that has variants: it cannot be sold as it is", async () => {
+		const template = { ...CARD_DISHES[2], item: "SORBET", item_name: "Sorbet", has_variants: true };
+		const wrapper = await opened(MENU, { cardDishes: [...CARD_DISHES, template] });
+		await press(named(wrapper, "menu-dish", "Rôti"));
+		await press(all(wrapper, "change-course-dish")[0]);
+		expect(named(wrapper, "change-dish", "Glace")).toBeDefined();
+		expect(named(wrapper, "change-dish", "Sorbet")).toBeUndefined();
+	});
+
+	it("says so where the till has no price to compare, instead of « no supplement »", async () => {
+		const unpriced = { ...CARD_DISHES[1], item: "GRATIN", item_name: "Gratin", price: 0 };
+		const wrapper = await opened(MENU, { cardDishes: [...CARD_DISHES, unpriced] });
+		await press(named(wrapper, "menu-dish", "Rôti"));
+		await press(all(wrapper, "change-course-dish")[0]);
+		expect(named(wrapper, "change-dish", "Gratin").text()).toContain("price to set");
+		expect(named(wrapper, "change-dish", "Gratin").text()).not.toContain("no supplement");
+		await press(named(wrapper, "change-dish", "Gratin"));
+		expect(field(wrapper, "change-card-line").text()).toBe(
+			"No card price to compare: set the supplement yourself."
+		);
+	});
+});

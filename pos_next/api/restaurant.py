@@ -2968,6 +2968,8 @@ def _cards_with_items(cards):
 					"standard_rate",
 					"is_stock_item",
 					"stock_uom",
+					# //// Neoffice — a template is not offered in place of a dish of a menu: it cannot be sold as it is (14.12.2026)
+					"has_variants",
 				],
 			)
 		}
@@ -2988,6 +2990,7 @@ def _cards_with_items(cards):
 					ci["service_color"] = colors.get(item_data.item_group, "")
 					ci["default_price"] = item_data.standard_rate or 0
 					ci["is_stock_item"] = item_data.is_stock_item
+					ci["has_variants"] = item_data.has_variants
 					ci["stock_uom"] = units[ci.item]["stock_uom"]
 					ci["item_uoms"] = units[ci.item]["item_uoms"]
 			elif ci.item_type == "Menu" and ci.menu:

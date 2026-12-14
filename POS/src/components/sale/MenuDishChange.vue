@@ -64,6 +64,8 @@
 						<span class="block text-xs font-bold text-amber-700 dark:text-amber-300">{{
 							proposalFor(dish) > 0
 								? `+ ${formatPrice(proposalFor(dish))}`
+								: unpriced(dish)
+								? __("price to set")
 								: __("no supplement")
 						}}</span>
 						<span v-if="dish.price > 0" class="block text-xs text-gray-500">{{
@@ -159,7 +161,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { Button } from "frappe-ui";
-import { cardPriceOf, dishesInPlaceOf, supplementOfChange } from "@/utils/menuChange";
+import { cardPriceOf, dishesInPlaceOf, noPriceToCompare, supplementOfChange } from "@/utils/menuChange";
 import { chargedSupplement } from "@/utils/menuCompose";
 import { amountOf } from "@/utils/menuEditor";
 
@@ -208,6 +210,13 @@ function proposalFor(dish) {
 	});
 }
 
+// The till cannot make the difference it was asked to make: it says so, the waiter sets the amount (tester, 14.12.2026)
+const unpriced = (dish) =>
+	noPriceToCompare(props.menu, {
+		replacedPrice: replacedPrice.value,
+		newPrice: Number(dish.price || 0),
+	});
+
 // What the till proposes: the menu's own amount for a dish of the menu, the difference (or nothing) for another dish
 const proposal = computed(() => (to.value ? proposalFor(to.value) : listed.value));
 const differs = computed(() => {
@@ -220,6 +229,7 @@ const cardLine = computed(() => {
 		return listed.value > 0
 			? __("Supplement of the menu: {0}", [props.formatPrice(listed.value)])
 			: "";
+	if (unpriced(to.value)) return __("No card price to compare: set the supplement yourself.");
 	if (!(replacedPrice.value > 0) || !(to.value.price > 0)) return "";
 	return __("On the card: {0} instead of {1}", [
 		props.formatPrice(to.value.price),
@@ -229,7 +239,9 @@ const cardLine = computed(() => {
 
 const problem = computed(() => {
 	const typed = amountOf(amount.value);
-	if (!Number.isFinite(typed) || typed < 0) return __("Write an amount of zero or more.");
+	// An emptied field is not an amount of zero: « Offer it » is how a dish is offered (tester, 14.12.2026)
+	const emptied = !String(amount.value).trim();
+	if (emptied || !Number.isFinite(typed) || typed < 0) return __("Write an amount of zero or more.");
 	if (typed > MOST) return __("A supplement is {0} at most.", [props.formatPrice(MOST)]);
 	return "";
 });

@@ -8,7 +8,7 @@ card prices. The till needs that answer and the price of each dish. The suite pi
 - what is written is read back, by the editor and by the till;
 - a value that is none of the three is refused and nothing is written;
 - a screen that says nothing of it leaves what the menu says;
-- each dish read by the till carries its price.
+- each dish read by the till carries its price, and each dish of a card says whether it has variants.
 
 The suite builds everything it needs and rolls back.
 """
@@ -68,3 +68,10 @@ class TestAGuestMayWantAnotherDish(MenuEditCase):
 		self.assertEqual(
 			dishes[self.soup]["price"], flt(frappe.db.get_value("Item", self.soup, "standard_rate"), 2)
 		)
+
+	def test_the_till_is_told_which_dish_of_a_card_has_variants(self):
+		# A template cannot be sold as it is: the till must not offer it in place of a dish of a menu
+		card = self.a_card()
+		frappe.db.set_value("Item", self.roast, "has_variants", 1)
+		rows = till._card_with_items(frappe._dict(name=card))["items"]
+		self.assertEqual([row.has_variants for row in rows if row.item_type == "Item"], [1])

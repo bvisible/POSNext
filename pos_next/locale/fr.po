@@ -28440,3 +28440,11 @@ msgstr "Gratuit"
 msgctxt "Change of a dish"
 msgid "Refused"
 msgstr "Refusé"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "price to set"
+msgstr "prix à définir"
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "No card price to compare: set the supplement yourself."
+msgstr "Aucun prix à la carte pour comparer : indiquez vous-même le supplément."

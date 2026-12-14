@@ -158,7 +158,7 @@
 							type="button"
 							data-test="menu-dish"
 							@click="pick(course, item)"
-							:disabled="servedToAll(course) || greyedOut(item)"
+							:disabled="fixedDish(course, item) || greyedOut(item)"
 							:data-sold-out="soldOut(item) || null"
 							:aria-pressed="isShownTaken(course, item)"
 							class="px-3 py-3 text-sm font-medium rounded-lg border-2 transition-all text-left"
@@ -167,7 +167,7 @@
 									? 'border-blue-500 bg-blue-50 text-blue-700'
 									: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300',
 								greyedOut(item) ? 'opacity-50 cursor-not-allowed' : '',
-								servedToAll(course) ? 'cursor-default' : '',
+								fixedDish(course, item) ? 'cursor-default' : '',
 							]"
 						>
 							{{ item.item_name }}
@@ -387,6 +387,8 @@ const canChange = computed(
 const changeOfViewed = (course, item) =>
 	changeOf(state.value, viewed.value, course.course_name, item.item)
 const isShownTaken = (course, item) => isPicked(course, item) && !changeOfViewed(course, item)?.to
+// A dish served to everyone cannot be touched, unless another one was had instead: touching it takes the change back (tester, 14.12.2026)
+const fixedDish = (course, item) => servedToAll(course) && !changeOfViewed(course, item)?.to
 const tileSupplement = (course, item) =>
 	isShownTaken(course, item)
 		? supplementFor(state.value, viewed.value, course, item)

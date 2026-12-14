@@ -30,6 +30,8 @@ export function dishesOfCards(cards) {
 					price: Number(row.price || row.default_price || 0),
 					stock_uom: row.stock_uom,
 					item_uoms: row.item_uoms,
+					// A template cannot be sold as it is
+					...(row.has_variants ? { has_variants: true } : {}),
 				});
 			}
 		}
@@ -41,6 +43,11 @@ export function dishesOfCards(cards) {
 export function cardPriceOf(cardDishes, dish) {
 	const row = (cardDishes || []).find((entry) => entry.item === dish?.item);
 	return Number(row?.price || dish?.price || 0);
+}
+
+/** At the difference of the card prices, one of the two prices is missing: there is no difference to make. */
+export function noPriceToCompare(menu, { replacedPrice, newPrice }) {
+	return menu?.dish_change === AT_THE_DIFFERENCE && (!(replacedPrice > 0) || !(newPrice > 0));
 }
 
 /**
@@ -57,7 +64,7 @@ export function supplementOfChange(menu, { replacedPrice, replacedSupplement, ne
 
 /**
  * The dishes offered in place of one, in groups [{ category, dishes }]: the category of the replaced dish first, without the dishes the course already
- * holds, and only those whose name holds what is typed.
+ * holds nor the articles with variants (the till could not send one), and only those whose name holds what is typed.
  */
 export function dishesInPlaceOf(cardDishes, { course, replaced, query = "" }) {
 	const held = new Set((course?.items || []).map((dish) => dish.item));
@@ -65,8 +72,8 @@ export function dishesInPlaceOf(cardDishes, { course, replaced, query = "" }) {
 	const wanted = query.trim().toLowerCase();
 	const groups = new Map();
 	for (const dish of cardDishes || []) {
-		if (held.has(dish.item) || (wanted && !dish.item_name.toLowerCase().includes(wanted)))
-			continue;
+		if (held.has(dish.item) || dish.has_variants) continue;
+		if (wanted && !dish.item_name.toLowerCase().includes(wanted)) continue;
 		if (!groups.has(dish.category)) groups.set(dish.category, []);
 		groups.get(dish.category).push(dish);
 	}

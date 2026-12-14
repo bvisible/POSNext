@@ -29932,3 +29932,11 @@ msgstr ""
 #: POS/src/components/sale/ReturnInvoiceDialog.vue:1043
 msgid "Discount of the sale:"
 msgstr ""
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "price to set"
+msgstr ""
+
+#: POS/src/components/sale/MenuDishChange.vue
+msgid "No card price to compare: set the supplement yourself."
+msgstr ""
