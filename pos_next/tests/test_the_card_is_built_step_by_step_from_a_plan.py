@@ -544,20 +544,16 @@ class TestWhoMayDoIt(CardPlanCase):
 		with as_role("Guest"), self.assertRaises(frappe.PermissionError):
 			card_plan.propose(self.plan(coffees()))
 
-	def test_nothing_is_available_where_the_site_has_not_switched_it_on(self):
-		with patch_off(), as_role("client_admin"):
-			for call in (card_plan.propose, card_plan.apply):
-				with self.assertRaises(frappe.PermissionError):
-					call(self.plan(coffees()))
-			self.assertFalse(card_plan.active())
+	def test_the_former_site_key_left_at_zero_changes_nothing(self):
+		"""No site key since 15.12.2026 (N4): a site whose configuration still holds the former key at 0 builds its card."""
+		from unittest.mock import patch
 
-		self.assertFalse(frappe.db.exists("Item Group", COFFEES))
+		with patch.dict(frappe.conf, {"neoresto_card_with_nora_active": 0}), as_role("client_admin"):
+			self.assertTrue(card_plan.active())
+			proposal = card_plan.propose(self.plan(coffees()))
 
-
-def patch_off():
-	from unittest.mock import patch
-
-	return patch.dict(frappe.conf, {"neoresto_card_with_nora_active": 0})
+		self.assertEqual(proposal["families"][0]["name"], COFFEES)
+		self.assertFalse(frappe.db.exists("Item Group", COFFEES), "a proposal writes nothing")
 
 
 class TestTheHoursOfACard(CardPlanCase):

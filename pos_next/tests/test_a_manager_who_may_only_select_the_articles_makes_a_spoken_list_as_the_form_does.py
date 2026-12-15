@@ -4,7 +4,7 @@
 A restaurant manager alone holds no right of the ERP on its articles but `select`, which every desk account has on Item: the
 article cell of a line of the shopping list's form offers the articles and saves one by its name, with no packaging, supplier or
 price. The spoken list, which Nora calls, read the catalogue under `read` (with its packagings and the prices paid) and refused
-him. Where the site's key `neoresto_list_by_select` is on, the spoken list reads the articles as the form does, by code, name and
+him. Now (at every site, no site key since 15.12.2026) the spoken list reads the articles as the form does, by code, name and
 family, and the article he confirms goes on the list as the form puts it, with the unit he said (« 2 caisses ») written as said.
 What does not change:
 
@@ -13,7 +13,7 @@ What does not change:
   * a user permission on Item still holds back an article;
   * whoever reads the articles gets what he got before, packagings and prices;
   * the Achats screen (`catalogue`, `add_article_line`) still asks for read;
-  * with the key off, nothing changes: he is refused as before.
+  * the former key `neoresto_list_by_select`, absent or left at 0, is read by nothing.
 
 The acts are played by an account that holds Restaurant Manager only, and by the owner of the module's other tests (the manager
 plus the ERP's item and purchase roles), never Administrator, who only lays the scene (the articles, a packaging, a supplier).
@@ -182,23 +182,22 @@ class TestAManagerWhoMayOnlySelectTheArticlesMakesASpokenListAsTheFormDoes(Frapp
 			(allowed,) = spoken_list.propose([{"text": "cardon epineux", "qty": 1}])["lines"]
 		self.assertEqual((allowed["status"], allowed["item"]), ("matched", self.cardoon))
 
-	def test_key_off_the_manager_is_refused_as_before(self):
+	def test_with_no_site_key_the_manager_makes_his_list_as_the_form_does(self):
 		name = self.new_list()
+		with patch.dict(frappe.conf):
+			frappe.conf.pop("neoresto_list_by_select", None)
+			(absent,) = spoken_list.propose([{"text": "salsifis noir", "qty": 1}])["lines"]
 		with patch.dict(frappe.conf, {"neoresto_list_by_select": 0}):
-			with self.assertRaises(frappe.PermissionError):
-				spoken_list.propose([{"text": "salsifis noir", "qty": 1}])
-			with self.assertRaises(frappe.PermissionError):
-				spoken_list.add([{"item": self.salsify, "qty": 1}], name)
+			(zero,) = spoken_list.propose([{"text": "salsifis noir", "qty": 1}])["lines"]
+			added = spoken_list.add([zero["line"]], name)
+		for line in (absent, zero):
+			self.assertEqual((line["status"], line["item"]), ("matched", self.salsify))
+			self.assertIsNone(line["pack"])
+		self.assertEqual((added["list"], added["articles"]), (name, 1))
 
-	def test_key_on_the_owner_who_reads_the_articles_gets_the_same_proposal_as_before(self):
+	def test_the_owner_who_reads_the_articles_gets_the_catalogue_s_proposal(self):
 		frappe.set_user(OWNER)
-		things = [{"text": "salsifis noir", "qty": 2}]
-		with patch.dict(frappe.conf, {"neoresto_list_by_select": 0}):
-			before = spoken_list.propose(things)
-		with patch.dict(frappe.conf, KEY):
-			after = spoken_list.propose(things)
-		self.assertEqual(after, before)
-		(line,) = after["lines"]
+		(line,) = spoken_list.propose([{"text": "salsifis noir", "qty": 2}])["lines"]
 		self.assertEqual((line["pack"]["supplier"], line["pack"]["price"]), (MARKET, PRICE))
 
 	def test_key_on_the_achats_screen_still_asks_for_read(self):

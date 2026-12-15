@@ -146,8 +146,8 @@ def tabs():
 	items = _borrowed(operations.tabs(), "items")
 	sales = _borrowed(retail.tabs(), "invoices")
 	space = [overview_tab(), _ours(floor_tab()), _ours(cards_tab()), _ours(recipes_tab())]
-	# //// Neoffice — the purchases of the restaurant (NeoResto purchases, lot A): the Achats page, once the site shows them. The
-	# //// tab ships dark: where `neoresto_purchases_active` is off, the space is the one it was.
+	# //// Neoffice — the purchases of the restaurant (NeoResto purchases, lot A): the Achats page, wherever NeoResto runs (no
+	# //// site key since 15.12.2026).
 	if supply_catalogue.purchases_active():
 		space.append(_ours(purchases_tab()))
 		space.append(_ours(shopping_tab()))
@@ -782,13 +782,13 @@ def _put_button(page, card, label, link_type, target, before):
 
 def sync_page_cards():
 	"""Write on the page of NeoResto the cards of buttons of PAGE_CARDS, and take the Purchases card away where the site does
-	not show the purchases (`neoresto_purchases_active`, supply_catalogue.purchases_active).
+	not show the purchases (supply_catalogue.purchases_active: wherever NeoResto runs).
 
 	The theme draws a card when the page's link rows AND its content both name it, so both are written. A card is written
 	once: one that is there is never written again, even changed (an administrator may take a button off, or add one);
-	only the Purchases card follows the flag. Whatever else is on the page is left as it is. Run at every migrate
+	only the Purchases card follows the purchases. Whatever else is on the page is left as it is. Run at every migrate
 	after `setup` (install.make_neoresto_menu_entry), and by hand (`bench execute pos_next.restaurant.neoresto.sync_page_cards`)
-	right after a site's configuration switches the purchases on; called again it changes nothing, and opens no document."""
+	right after a site's configuration switches NeoResto on; called again it changes nothing, and opens no document."""
 	if not frappe.db.exists("Workspace", WORKSPACE):
 		return
 	purchases = supply_catalogue.purchases_active()

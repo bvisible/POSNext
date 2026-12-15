@@ -16,7 +16,7 @@ the article is bought), and a fiche of the FREE LIBRARY added to the restaurant'
 What it never does: invent a quantity, a step, a number of portions or a source nobody gave (a recipe with no portions, or no ingredient,
 waits and the owner is asked), overwrite a recipe that exists (it completes it: the ingredients said are added or changed, the others stay;
 steps are replaced only when the owner gave steps), turn a recipe into « Validated » while a quantity is missing, or link a dish to a recipe
-unless the owner named the dish. It is a management act, switched on per site with the card (`card_plan.SITE_FLAG`), kept to whoever
+unless the owner named the dish. It is a management act, kept to whoever
 may write recipes, and refused where the site does not run NeoResto.
 """
 
@@ -26,7 +26,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from pos_next.restaurant import card_plan, cuisine_knowledge, menu_plan, permissions, recipe_library, recipes
+from pos_next.restaurant import cuisine_knowledge, menu_plan, permissions, recipe_library, recipes
 
 DOCTYPE = recipes.DOCTYPE
 MOST_RECIPES = 5
@@ -37,7 +37,6 @@ NAME_LENGTH = recipes.NAME_LENGTH
 
 def _manage(ptype: str = "write") -> None:
 	recipes.require_neoresto()
-	card_plan.require_active()
 	permissions.require(DOCTYPE, ptype)
 
 

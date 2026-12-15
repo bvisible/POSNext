@@ -16,7 +16,6 @@ from frappe.tests.utils import FrappeTestCase
 from pos_next.restaurant import neoresto, supply_catalogue
 
 NEORESTO = "pos_next.restaurant.neoresto.neoresto_active"
-SUPPLY_NEORESTO = "pos_next.restaurant.supply_catalogue.neoresto_active"
 BUTTON = ("Till settings", "Page", "till-settings")
 OLD_SETTINGS = (
 	("Restaurants", "DocType", "Restaurant"),
@@ -53,10 +52,10 @@ class TestTheRestoPageGainsTheTillSettingsButton(FrappeTestCase):
 		return page
 
 	def sync(self):
+		# the page without its Purchases card, as these tests always read it
 		with (
-			patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 0}),
 			patch(NEORESTO, return_value=True),
-			patch(SUPPLY_NEORESTO, return_value=True),
+			patch.object(supply_catalogue, "purchases_active", return_value=False),
 		):
 			neoresto.sync_page_cards()
 		return frappe.get_doc("Workspace", neoresto.SPACE)

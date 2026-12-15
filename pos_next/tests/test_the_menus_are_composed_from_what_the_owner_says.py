@@ -362,7 +362,8 @@ class TestWhoMayAndWhere(MenuPlanCase):
 				menu_plan.apply(proposal["menus"])
 		self.assertFalse(frappe.db.exists("Restaurant Menu", MENU))
 
-	def test_nothing_is_available_where_the_site_has_not_switched_the_feature_on(self):
+	def test_the_former_site_key_left_at_zero_changes_nothing(self):
 		with patch.dict(frappe.conf, {"neoresto_card_with_nora_active": 0}), as_role("client_admin"):
-			with self.assertRaises(frappe.PermissionError):
-				menu_plan.propose([self.menu()])
+			proposal = menu_plan.propose([self.menu()])
+		self.assertEqual(len(proposal["menus"]), 1)
+		self.assertFalse(frappe.db.exists("Restaurant Menu", MENU), "a proposal writes nothing")

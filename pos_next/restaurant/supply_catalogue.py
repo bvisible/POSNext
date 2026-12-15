@@ -12,33 +12,27 @@ Nothing here is stored: it is read from the ERP's own fiches, in a handful of qu
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import flt
 from frappe.utils.nestedset import get_descendants_of
 
 from pos_next.restaurant import permissions
 from pos_next.restaurant.mode import neoresto_active
 
-# The site flag that shows the Achats screen: in site_config.json, off unless the site switches it on, as `neoresto_active`
-# is (NeoResto itself must run too). The screen ships dark: nothing of the purchases shows where the flag is off.
+# The former site key of the Achats screen, read by nothing since 15.12.2026 (N4): the purchases show wherever NeoResto runs.
+# Named by the tests that prove a 0 left in a site's configuration changes nothing.
 SITE_FLAG = "neoresto_purchases_active"
 
 
 def purchases_active() -> bool:
-	"""Whether the site shows the purchases of the restaurant: NeoResto runs and `neoresto_purchases_active` says 1."""
-	return neoresto_active() and cint(frappe.conf.get(SITE_FLAG, 0)) == 1
+	"""Whether the site shows the purchases of the restaurant: wherever NeoResto runs (no site key since 15.12.2026)."""
+	return neoresto_active()
 
 
-# The site key of the spoken shopping list read as the list's own form reads an article (maintenance#2605): off unless the site
-# switches it on. On, a person who may SELECT the articles without reading them (a restaurant manager alone: the ERP's `Desk User`
-# row of Item gives select to every desk account) is read the restaurant supplies by code, name and family, as Frappe gives them
-# to a link field, with no packaging, supplier, price or stock; and the article that person confirms goes on the list as the form
-# puts it, with no supplier and no price. Only the spoken list's calls ask for it: the Achats screen reads prices and asks for read.
-LIST_BY_SELECT_KEY = "neoresto_list_by_select"
-
-
-def list_by_select() -> bool:
-	"""Whether the site lets the spoken list read the articles under select (`neoresto_list_by_select`, off by default)."""
-	return cint(frappe.conf.get(LIST_BY_SELECT_KEY, 0)) == 1
+# The spoken shopping list reads an article as the list's own form does (maintenance#2605; no site key since 15.12.2026): a
+# person who may SELECT the articles without reading them (a restaurant manager alone: the ERP's `Desk User` row of Item gives
+# select to every desk account) is read the restaurant supplies by code, name and family, as Frappe gives them to a link field,
+# with no packaging, supplier, price or stock; and the article that person confirms goes on the list as the form puts it, with
+# no supplier and no price. Only the spoken list's calls do so: the Achats screen reads prices and asks for read.
 
 
 def selects_only(item: str | None = None) -> bool:
@@ -120,9 +114,9 @@ def _readable_items(filters, or_filters=None, fields=("name",), limit=0) -> list
 
 
 def rows_for_the_spoken_list(limit=LIMIT) -> list[dict]:
-	"""The articles the spoken list matches what was said against: the catalogue's rows, or, where the key is on and the person
-	may only select the articles, their code, name and family alone, as a link field gives them (maintenance#2605)."""
-	if not (list_by_select() and selects_only()):
+	"""The articles the spoken list matches what was said against: the catalogue's rows, or, where the person may only select
+	the articles, their code, name and family alone, as a link field gives them (maintenance#2605)."""
+	if not selects_only():
 		return catalogue(limit=limit)["rows"]
 	items = frappe.get_list(
 		"Item",
@@ -144,9 +138,9 @@ def rows_for_the_spoken_list(limit=LIMIT) -> list[dict]:
 
 
 def packs_for_the_spoken_list(item: str) -> list[dict] | None:
-	"""The packagings `add` picks from for an article the person confirmed: the catalogue's, or None where the key is on and the
-	person may only select this article (its line then goes on with no packaging, supplier or price, as the form puts it)."""
-	if list_by_select() and selects_only(item):
+	"""The packagings `add` picks from for an article the person confirmed: the catalogue's, or None where the person may only
+	select this article (its line then goes on with no packaging, supplier or price, as the form puts it)."""
+	if selects_only(item):
 		return None
 	return item_packs(item)
 

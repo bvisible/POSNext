@@ -515,10 +515,10 @@ class TestWhoMayDoIt(RecipeCase):
 				with self.assertRaisesRegex(frappe.ValidationError, "not available"):
 					call()
 
-	def test_nora_writes_only_where_the_site_switched_it_on(self):
+	def test_the_former_card_key_left_at_zero_changes_nothing(self):
 		with patch.dict(frappe.conf, {"neoresto_card_with_nora_active": 0}), as_role("client_admin"):
-			with self.assertRaises(frappe.PermissionError):
-				recipe_plan.propose([self.said()])
+			proposal = recipe_plan.propose([self.said()])
+		self.assertEqual(len(proposal["recipes"]), 1)
 
 	def test_a_visitor_and_a_portal_account_reach_nothing(self):
 		self.a_recipe()

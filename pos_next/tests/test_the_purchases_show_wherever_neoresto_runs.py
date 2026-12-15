@@ -1,8 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent).
-"""The purchases of a restaurant ship dark (NeoResto, purchases, lot A).
+"""The purchases of a restaurant show wherever NeoResto runs (NeoResto, purchases, lot A).
 
-The Achats page, its tab in the Resto space and its three calls show only where the site says so: NeoResto runs and
-`neoresto_purchases_active` is 1 in the site's config. Where it is off, the space is the one it was and the calls refuse.
+The Achats page, its tab in the Resto space and its three calls show wherever NeoResto runs, with no site key since
+15.12.2026 (N4): the former key `neoresto_purchases_active`, left at 0 in a site's config, is read by nothing. Where
+NeoResto does not run, the space is the one it was and the calls refuse.
 """
 
 import json
@@ -23,38 +24,46 @@ def _keys():
 	return [tab["key"] for tab in neoresto.tabs().get(neoresto.SPACE, [])]
 
 
-class TestThePurchasesShowOnlyWhereTheSiteShowsThem(FrappeTestCase):
+def _former_key_at_zero():
+	"""A site whose configuration still holds the former key at 0: it must change nothing."""
+	return patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 0})
+
+
+class TestThePurchasesShowWhereverNeorestoRuns(FrappeTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def _flag(self, on):
-		return patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 1 if on else 0})
+	def test_the_purchases_follow_neoresto_alone(self):
+		with patch.dict(frappe.local.conf):
+			frappe.local.conf.pop(supply_catalogue.SITE_FLAG, None)
+			with patch(SUPPLY_NEORESTO, return_value=True):
+				self.assertTrue(supply_catalogue.purchases_active(), "no site key")
+			with patch(SUPPLY_NEORESTO, return_value=False):
+				self.assertFalse(supply_catalogue.purchases_active())
+		with _former_key_at_zero(), patch(SUPPLY_NEORESTO, return_value=True):
+			self.assertTrue(supply_catalogue.purchases_active(), "the former key at 0 is read by nothing")
 
-	def test_the_flag_needs_neoresto_to_run(self):
-		with self._flag(True), patch(SUPPLY_NEORESTO, return_value=False):
-			self.assertFalse(supply_catalogue.purchases_active())
-		with self._flag(True), patch(SUPPLY_NEORESTO, return_value=True):
-			self.assertTrue(supply_catalogue.purchases_active())
-		with self._flag(False), patch(SUPPLY_NEORESTO, return_value=True):
-			self.assertFalse(supply_catalogue.purchases_active())
-
-	def test_the_space_has_the_tab_only_where_the_purchases_show(self):
+	def test_the_space_has_the_tab_wherever_neoresto_runs(self):
 		# The space borrows tabs of the theme's spaces: a fresh CI site has no neoffice_theme (as TestTheTabs)
 		theme_or_skip("neoffice_theme.workspace_spaces.retail", "tabs")
 		theme_or_skip("neoffice_theme.workspace_spaces.operations", "tabs")
-		with self._flag(True), patch(NEORESTO, return_value=True), patch(SUPPLY_NEORESTO, return_value=True):
+		with (
+			_former_key_at_zero(),
+			patch(NEORESTO, return_value=True),
+			patch(SUPPLY_NEORESTO, return_value=True),
+		):
 			keys = _keys()
 			self.assertIn("purchases", keys)
 			self.assertIn("shopping", keys)
 			tab = next(t for t in neoresto.tabs()[neoresto.SPACE] if t["key"] == "purchases")
 			self.assertEqual(tab["route"], "/app/neoresto-purchases")
 			self.assertEqual(tab["requires"], ["Item"])
-		with self._flag(False), patch(NEORESTO, return_value=True), patch(SUPPLY_NEORESTO, return_value=True):
+		with patch(NEORESTO, return_value=False), patch(SUPPLY_NEORESTO, return_value=False):
 			self.assertNotIn("purchases", _keys())
 			self.assertNotIn("shopping", _keys())
 
-	def test_the_calls_refuse_where_the_purchases_do_not_show(self):
-		with self._flag(False), patch(SUPPLY_NEORESTO, return_value=True):
+	def test_the_calls_refuse_where_neoresto_does_not_run(self):
+		with patch(SUPPLY_NEORESTO, return_value=False):
 			with self.assertRaises(frappe.PermissionError):
 				api.get_supply_catalogue()
 			with self.assertRaises(frappe.PermissionError):
@@ -62,8 +71,8 @@ class TestThePurchasesShowOnlyWhereTheSiteShowsThem(FrappeTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				api.add_supply_pack("x", "y", "z", 1)
 
-	def test_the_catalogue_call_answers_where_they_show(self):
-		with self._flag(True), patch(SUPPLY_NEORESTO, return_value=True):
+	def test_the_catalogue_call_answers_where_neoresto_runs(self):
+		with _former_key_at_zero(), patch(SUPPLY_NEORESTO, return_value=True):
 			answer = api.get_supply_catalogue()
 		self.assertEqual(set(answer), {"rows", "total", "families", "suppliers"})
 
@@ -72,8 +81,8 @@ class TestTheRestoPageCards(FrappeTestCase):
 	"""The page of the Resto space carries its cards of buttons, the way the Sport page carries its own (« Tout le module »).
 
 	The theme draws a card of the page's link rows when the page's content names it: both are written. The Purchases card is
-	there only where the site shows the purchases, and goes where it does not. What the page's administrators put there, and
-	whatever they changed in a card of ours, is left as it is.
+	there only where the site shows the purchases (wherever NeoResto runs), and goes where it does not. What the page's
+	administrators put there, and whatever they changed in a card of ours, is left as it is.
 	"""
 
 	def setUp(self):
@@ -87,10 +96,12 @@ class TestTheRestoPageCards(FrappeTestCase):
 			page.save(ignore_permissions=True)
 
 	def _sync(self, on):
+		"""The cards written where the purchases show (`on`: NeoResto runs, as supply_catalogue reads it) or not, the
+		former key left at 0 (read by nothing)."""
 		with (
-			patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 1 if on else 0}),
+			_former_key_at_zero(),
 			patch(NEORESTO, return_value=True),
-			patch(SUPPLY_NEORESTO, return_value=True),
+			patch(SUPPLY_NEORESTO, return_value=on),
 		):
 			neoresto.sync_page_cards()
 		return frappe.get_doc("Workspace", neoresto.SPACE)
@@ -125,12 +136,12 @@ class TestTheRestoPageCards(FrappeTestCase):
 		breaks = {r.label: r.link_count for r in page.links if r.type == "Card Break"}
 		self.assertEqual(breaks, {title: len(rows) for title, rows in cards.items()})
 
-	def test_the_purchases_card_is_there_only_where_the_site_shows_the_purchases(self):
+	def test_the_purchases_card_is_there_only_where_neoresto_runs(self):
 		page = self._sync(False)
 		self.assertEqual(list(self._cards(page)), ["Service", "Cards and menus", "Settings"])
 		self.assertEqual(self._declared(page), ["Service", "Cards and menus", "Settings"])
 
-	def test_the_purchases_card_goes_and_comes_with_the_flag(self):
+	def test_the_purchases_card_goes_and_comes_with_neoresto(self):
 		self._sync(True)
 		off = self._sync(False)
 		self.assertNotIn("Purchases", self._cards(off))

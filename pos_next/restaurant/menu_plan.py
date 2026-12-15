@@ -11,8 +11,8 @@ which the customer chooses. It is shown at the till through a row of type Menu o
 - `apply` writes what the owner confirmed: the dishes to make, the menu with its courses, its place on the card. All or none.
 
 What it never does: give a menu a price nobody gave (a menu with no price waits), take away a course or a dish the owner did not name, put
-a menu on a card that does not exist, or write a dish that is not in a family. It is a management act, switched on per site with the card
-(`card_plan.SITE_FLAG`), and kept to whoever may write menus.
+a menu on a card that does not exist, or write a dish that is not in a family. It is a management act, kept to
+whoever may write menus.
 """
 
 import re
@@ -39,7 +39,6 @@ RESOLVED = ("matched", "present", "to_create", "remove")
 
 
 def _manage() -> None:
-	card_plan.require_active()
 	permissions.require(DOCTYPE, "write")
 
 

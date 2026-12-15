@@ -264,11 +264,11 @@ class TestASpokenShoppingListIsProposedThenAdded(FrappeTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			spoken_list.add([{"item": self.parsnip, "qty": 1}])
 
-	def test_the_calls_refuse_where_the_site_does_not_show_the_purchases(self):
+	def test_the_calls_refuse_where_neoresto_does_not_run(self):
 		frappe.set_user(OWNER)
 		with (
-			patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 0}),
-			patch("pos_next.restaurant.supply_catalogue.neoresto_active", return_value=True),
+			patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 1}),
+			patch("pos_next.restaurant.supply_catalogue.neoresto_active", return_value=False),
 		):
 			with self.assertRaises(frappe.PermissionError):
 				api.propose_list_from_words([{"text": "panais"}])

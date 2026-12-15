@@ -13,14 +13,14 @@ Group`, applied to an item group or to single items). Setting them one dish at a
   cover yet. All or none.
 
 What it never does: change the options of a group that exists (the owner's wording stays), give an option a price, or take a family or
-a dish out of a group. It is a management act, switched on per site with the card (`card_plan.SITE_FLAG`), and whoever may not
+a dish out of a group. It is a management act: whoever may not
 manage the options may neither propose nor apply.
 """
 
 import frappe
 from frappe import _
 
-from pos_next.restaurant import card_plan, cuisine_knowledge, permissions, spoken_list
+from pos_next.restaurant import cuisine_knowledge, permissions, spoken_list
 from pos_next.restaurant.cuisine_knowledge import COOKING, GROUPS, SIDE
 
 DOCTYPE = "Product Option Group"
@@ -31,7 +31,6 @@ LISTED = 12
 
 
 def _manage() -> None:
-	card_plan.require_active()
 	permissions.require_right("manage_options")
 
 

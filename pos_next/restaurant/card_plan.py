@@ -17,8 +17,8 @@ card **switched off** (`Restaurant Card Item.disabled`), so that nothing without
 later step gives it a price. The VAT is never chosen here: the families are made under the restaurant's root group, which carries it,
 and every group below inherits it.
 
-It is switched on per site (`neoresto_card_with_nora_active`, off unless the site sets it) and is a management act: whoever may not write
-the cards of a restaurant may neither propose nor apply.
+It is a management act, at every site (no site key since 15.12.2026): whoever may not write the cards of a restaurant may neither
+propose nor apply.
 """
 
 import json
@@ -33,8 +33,6 @@ from frappe.utils.nestedset import get_descendants_of, get_root_of
 from pos_next.restaurant import permissions
 from pos_next.restaurant.settings import default_restaurant
 
-# The site flag that lets the card be built with Nora: in site_config.json, off unless the site switches it on
-SITE_FLAG = "neoresto_card_with_nora_active"
 # The group a restaurant's families are made under: it carries the VAT, the groups below inherit it
 DEFAULT_ROOT = "Alimentation"
 SERVICE_FAMILIES = ("Starter", "Main", "Dessert", "Drink")
@@ -57,14 +55,9 @@ NAME_LENGTH = 140
 
 
 def active() -> bool:
-	"""Whether the site lets the card be built with Nora: its `neoresto_card_with_nora_active` flag says 1."""
-	return cint(frappe.conf.get(SITE_FLAG, 0)) == 1
-
-
-def require_active() -> None:
-	"""Refuse, with a short message, a call where the site has not switched the feature on."""
-	if not active():
-		frappe.throw(_("Building the card with Nora is not available"), frappe.PermissionError)
+	"""Whether the site lets the card be built with Nora: at every site, since 15.12.2026 (its site key is read by nothing,
+	N4). Kept for its readers (the chat's side of the card, in the nora app)."""
+	return True
 
 
 # ─── Reading the plan ────────────────────────────────────────────────────────
@@ -747,7 +740,6 @@ def _root_group(wanted, warnings) -> str:
 
 
 def _manage() -> None:
-	require_active()
 	permissions.require_right("manage_cards")
 
 

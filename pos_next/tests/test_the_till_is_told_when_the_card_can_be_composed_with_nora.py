@@ -1,8 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent).
 """The till's card editor offers « Compose with Nora » (Daniel, 03.11: the wizard of the card starts from the card, in the till too).
 
-The server tells the till, in the rights of its user (`restaurant_can`), whether to show the entry: the site switched the
-feature on AND the user manages the cards. A cashier, or a site without the switch, is told no.
+The server tells the till, in the rights of its user (`restaurant_can`), whether to show the entry: the user manages the
+cards, at every site (no site key since 15.12.2026). A cashier is told no.
 """
 
 from unittest.mock import patch
@@ -31,6 +31,9 @@ class TestTheTillIsToldWhenTheCardCanBeComposedWithNora(FrappeTestCase):
 		with patch.dict(frappe.conf, FLAG):
 			self.assertIs(self.told("cashier"), False)
 
-	def test_nobody_is_told_yes_where_the_site_did_not_switch_it_on(self):
+	def test_a_manager_of_the_cards_is_told_yes_with_no_site_key(self):
+		with patch.dict(frappe.conf):
+			frappe.conf.pop("neoresto_card_with_nora_active", None)
+			self.assertIs(self.told("client_admin"), True)
 		with patch.dict(frappe.conf, {"neoresto_card_with_nora_active": 0}):
-			self.assertIs(self.told("client_admin"), False)
+			self.assertIs(self.told("client_admin"), True, "the former key left at 0 is read by nothing")

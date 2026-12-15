@@ -273,7 +273,7 @@ class TestWhoMayAndWhere(OptionPlanCase):
 			frappe.db.count("Product Option Group", {"group_name": ["in", ["Cuisson", "Accompagnement"]]}), 0
 		)
 
-	def test_nothing_is_available_where_the_site_has_not_switched_the_feature_on(self):
+	def test_the_former_site_key_left_at_zero_changes_nothing(self):
 		with patch.dict(frappe.conf, {"neoresto_card_with_nora_active": 0}), as_role("client_admin"):
-			with self.assertRaises(frappe.PermissionError):
-				option_plan.propose(["grillades zurichoises"])
+			proposal = option_plan.propose(["grillades zurichoises"])
+		self.assertIn("lines", proposal)

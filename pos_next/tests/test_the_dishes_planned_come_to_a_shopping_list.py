@@ -451,7 +451,7 @@ class TestWhatAPortionCosts(ShoppingCase):
 
 
 class TestWhoMayAsk(ShoppingCase):
-	def test_nothing_answers_where_the_site_does_not_run_neoresto_or_its_purchases(self):
+	def test_nothing_answers_where_the_site_does_not_run_neoresto(self):
 		self.a_recipe(SOUP, [{"ingredient_name": "Pâtes", "item": self.pasta, "qty": 120, "unit": "g"}])
 		with patch.dict(frappe.conf, {"neoresto_active": 0}), as_role("client_admin"):
 			for call in (
@@ -460,9 +460,12 @@ class TestWhoMayAsk(ShoppingCase):
 			):
 				with self.assertRaisesRegex(frappe.ValidationError, "not available"):
 					call()
+
+	def test_the_former_purchases_key_left_at_zero_changes_nothing(self):
+		self.a_recipe(SOUP, [{"ingredient_name": "Pâtes", "item": self.pasta, "qty": 120, "unit": "g"}])
 		with patch.dict(frappe.conf, {"neoresto_purchases_active": 0}), as_role("client_admin"):
-			with self.assertRaisesRegex(frappe.PermissionError, "Purchases are not available"):
-				recipe_shopping.plan([{"name": SOUP, "portions": 4}])
+			answer = recipe_shopping.plan([{"name": SOUP, "portions": 4}])
+		self.assertIn("lines", answer)
 
 	def test_a_cashier_a_visitor_and_a_portal_account_are_refused(self):
 		self.a_recipe(SOUP, [{"ingredient_name": "Pâtes", "item": self.pasta, "qty": 120, "unit": "g"}])

@@ -301,10 +301,10 @@ class TestASpokenChangeOfTheShoppingListIsProposedThenApplied(FrappeTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(len(self._lines()), 5)
 
-	def test_the_calls_refuse_where_the_site_does_not_show_the_purchases(self):
+	def test_the_calls_refuse_where_neoresto_does_not_run(self):
 		with (
-			patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 0}),
-			patch("pos_next.restaurant.supply_catalogue.neoresto_active", return_value=True),
+			patch.dict(frappe.local.conf, {supply_catalogue.SITE_FLAG: 1}),
+			patch("pos_next.restaurant.supply_catalogue.neoresto_active", return_value=False),
 		):
 			with self.assertRaises(frappe.PermissionError):
 				api.read_list_in_progress()
