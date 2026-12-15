@@ -28,6 +28,11 @@ vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn
 vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => restaurantStore }))
 vi.mock("@/socket", () => ({ initSocket: () => null }))
 vi.mock("@/utils/tabletSession", () => session)
+//// Neoffice — the browser's own offline state is the till's business, not this spec's: the band of the screens is judged on their polls alone
+vi.mock("@/composables/useTheNetwork", async () => {
+	const { ref } = await import("vue")
+	return { useTheNetwork: () => ref(false) }
+})
 
 const { default: KDS } = await import("../KDS.vue")
 const { default: Runner } = await import("../Runner.vue")
@@ -94,11 +99,13 @@ describe.each(SCREENS)("the %s screen", (name, Screen, address) => {
 			return []
 		})
 
-		mountScreen(Screen, address)
+		const wrapper = mountScreen(Screen, address)
 		await flushPromises()
 
 		expect(session.leaveWhenSignedOut).toHaveBeenCalled()
 		expect(showError).not.toHaveBeenCalled()
+		//// Neoffice — nor the red band of a screen that no longer hears the server: the tablet is signed out, it is not cut off
+		expect(wrapper.find("[data-test='server-link-band']").exists()).toBe(false)
 	})
 
 	it("still says so when a poll fails with the session alive", async () => {
@@ -109,9 +116,21 @@ describe.each(SCREENS)("the %s screen", (name, Screen, address) => {
 			return []
 		})
 
-		mountScreen(Screen, address)
+		const wrapper = mountScreen(Screen, address)
 		await flushPromises()
 
-		expect(showError).toHaveBeenCalled()
+		//// Neoffice — was a toast of four seconds at each failed poll: the screen now says it in a red band that stays until a poll answers
+		expect(wrapper.find("[data-test='server-link-band']").exists()).toBe(true)
+	})
+
+	//// Neoffice — added test. The band is not drawn while the screen hears the server, and goes down at the next poll that answers
+	it("draws no red band while its polls are answered", async () => {
+		session.isDeskSession.mockReturnValue(true)
+		session.leaveWhenSignedOut.mockReturnValue(false)
+
+		const wrapper = mountScreen(Screen, address)
+		await flushPromises()
+
+		expect(wrapper.find("[data-test='server-link-band']").exists()).toBe(false)
 	})
 })
