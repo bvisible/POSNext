@@ -230,6 +230,7 @@ def acknowledge_kitchen_screen(rows, station=None):
 			allowed.append(row)
 	stamped = kitchen_receipt.stamp_seen(allowed)
 	if stamped:
-		# the floor plan of the till reads again at once: a table told « not received » is told no more
-		frappe.publish_realtime("kds_update")
+		# The tills read their tables again at once: a table told « not received » is told no more. The kitchen's own screens show nothing new, so
+		# they are not told to read.
+		frappe.publish_realtime("table_update")
 	return {"stamped": stamped}

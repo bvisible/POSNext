@@ -28481,7 +28481,7 @@ msgstr "La cuisine n'a peut-être pas reçu tous les articles de cette commande.
 #: POS/src/utils/tablesOfTheService.js
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "Not received"
-msgstr "Non reçue"
+msgstr "Non reçu"
 
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "No kitchen screen has displayed this order yet"

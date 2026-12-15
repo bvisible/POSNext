@@ -105,12 +105,12 @@ class TestAScreenSaysWhatItDisplayed(ReceiptCase):
 
 		self.assertEqual(answer, {"stamped": 0})
 
-	def test_the_screens_read_again_only_when_something_was_stamped(self):
+	def test_the_tills_read_their_tables_again_only_when_something_was_stamped(self):
 		with patch("frappe.publish_realtime") as publish, as_user(self.grill_tablet):
 			call(ACKNOWLEDGE, [self.grill_line])
 			call(ACKNOWLEDGE, [self.grill_line])
 
-		self.assertEqual([args[0][0] for args in publish.call_args_list], ["kds_update"])
+		self.assertEqual([args[0][0] for args in publish.call_args_list], ["table_update"])
 
 
 class TestTheTillIsToldOfWhatNoScreenHasShown(ReceiptCase):
