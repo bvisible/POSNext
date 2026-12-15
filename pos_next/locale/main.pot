@@ -29945,3 +29945,36 @@ msgstr ""
 #: POS/src/pages/POSSale.vue
 msgid "This session is closed. Open a new session to keep selling."
 msgstr ""
+
+#: POS/src/components/restaurant/ServerLinkBand.vue
+msgid "Cannot reach the server"
+msgstr ""
+
+#: POS/src/components/restaurant/ServerLinkBand.vue
+msgid "New orders are not shown."
+msgstr ""
+
+#: POS/src/components/restaurant/ServerLinkBand.vue
+msgid "Last update at {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/ServerLinkBand.vue
+msgid "Nothing has been read yet."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The send did not complete. Send it again: what the kitchen already has is not sent twice."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The kitchen may not have all the items of this order. Check with the kitchen."
+msgstr ""
+
+#: POS/src/utils/tablesOfTheService.js
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Not received"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "No kitchen screen has displayed this order yet"
+msgstr ""
