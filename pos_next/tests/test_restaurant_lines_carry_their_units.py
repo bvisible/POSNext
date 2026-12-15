@@ -240,7 +240,8 @@ class TestRestaurantLinesCarryTheirUnits(FrappeTestCase):
 		with counting_reads("Item", "UOM Conversion Detail") as reads:
 			restaurant.get_active_menus(self.restaurant)
 
-		self.assertEqual(reads, {"Item": 1, "UOM Conversion Detail": 1})
+		# Two reads of Item for the whole call (the units, then the price of each dish), whatever the number of menus
+		self.assertEqual(reads, {"Item": 2, "UOM Conversion Detail": 1})
 
 	def test_the_units_of_all_the_menus_are_read_together_not_one_menu_at_a_time(self):
 		self.insert(
@@ -255,7 +256,8 @@ class TestRestaurantLinesCarryTheirUnits(FrappeTestCase):
 		with counting_reads("Item", "UOM Conversion Detail") as reads:
 			menus = restaurant.get_active_menus(self.restaurant)
 
-		self.assertEqual(reads, {"Item": 1, "UOM Conversion Detail": 1})
+		# Two reads of Item for the whole call (the units, then the price of each dish), whatever the number of menus
+		self.assertEqual(reads, {"Item": 2, "UOM Conversion Detail": 1})
 		second = next(menu for menu in menus if menu["name"] == SECOND_MENU)
 		self.assertEqual(second["courses"][0]["items"][0]["stock_uom"], GLASS)
 
