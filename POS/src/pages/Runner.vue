@@ -23,6 +23,8 @@
 	<!-- //// Neoffice — the text size is a set of CSS variables on the root, as on the kitchen screen (task 38a-2): the cards read them. And the dynamic viewport height, as the kitchen's root has it (ruling 72): a tablet browser's toolbar must not cut the foot of the screen. -->
 	<!-- //// Neoffice — the phone (NeoResto lot 1, smoke-test fix): below 768 px the root never widens the page (`max-md:overflow-x-hidden`): the bar's controls used to push it to 797 px at 390 px, and a page wider than the phone widens the layout viewport of a mobile browser, which stretched the full-screen ticket past the screen. The bar wraps now (ServiceTopBar); this keeps it so whatever a screen adds later. -->
 	<div v-else class="flex flex-col h-screen supports-[height:100dvh]:h-dvh bg-gray-100 dark:bg-gray-900 max-md:overflow-x-hidden" :style="textSizeStyle" :data-text-size="textSize" data-test="runner-screen">
+		<!-- //// Neoffice — the red band of a screen that no longer hears the server: it stays until a reading answers (composables/useServerLink.js, Daniel, 15.12.2026) -->
+		<ServerLinkBand :lost="serverLink.lost.value" :last-read-at="serverLink.lastReadAt.value" />
 		<!-- //// Neoffice — ONE top bar instead of a header of two lines and a line of chips, the same as the kitchen's (task 38a-2, rulings 129 and 130). Row 1: « Runner » -->
 		<!-- //// (and the room when one is chosen) with the count of what is ready on the same line, the display modes of the screen, and at the right the actions. -->
 		<!-- //// Row 2, the rooms and the stations, is drawn only when there is something to choose. -->
@@ -235,6 +237,8 @@ import RunnerOrderCard from "@/components/invoices/RunnerOrderCard.vue"
 import RoomStationFilterLine from "@/components/restaurant/RoomStationFilterLine.vue"
 //// Neoffice — the one top bar of the service screens, the tab's title and the size of the text (task 38a-2, rulings 109, 128, 129)
 import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
+import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
+import { useServerLink } from "@/composables/useServerLink"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
 import UndoToast from "@/components/restaurant/UndoToast.vue"
 import RestaurantScreenSwitch from "@/components/restaurant/RestaurantScreenSwitch.vue"
@@ -293,6 +297,8 @@ const ofTheRestaurant = () => ({
 const { settings: alertSettings } = useKitchenAlertSettings({ restaurant: ofTheRestaurant })
 const runnerSoundOn = computed(() => alertSettings.value.runnerSound !== "none")
 const { showError } = useToast()
+//// Neoffice — the screen says it is out of touch by its red band, not by a toast of four seconds at each failed reading
+const serverLink = useServerLink()
 const orders = ref([])
 const showDelivered = ref(
 	localStorage.getItem("pos_runner_show_delivered") === "true",
@@ -684,11 +690,14 @@ async function loadOrders() {
 			if (newCount > previousCount && previousCount > 0) playNotificationSound()
 			previousCount = newCount
 		}
+		//// Neoffice — a reading answered: the band, if it was up, goes down
+		serverLink.read()
 	} catch (error) {
 		// A tablet disconnected at the till, or whose session ended: it is shown how to pair it again
 		if (leaveWhenSignedOut()) return
 		console.error("Failed to load runner orders:", error)
-		showError(__("Failed to load orders."))
+		//// Neoffice — was a toast of four seconds at each failed reading (see the band above)
+		serverLink.fail()
 	} finally {
 		loading.value = false
 	}

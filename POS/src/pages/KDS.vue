@@ -14,6 +14,8 @@
 	<!-- //// Neoffice — the text size is a set of CSS variables on the root (task 38a-1, ruling 109): the cards read them, whatever the band they are in -->
 	<!-- //// Neoffice — the phone (NeoResto lot 1, smoke-test fix): below 768 px the root never widens the page (`max-md:overflow-x-hidden`). The bar's controls used to push the page to 657 px at 390 px, and a page wider than the phone widens the layout viewport of a mobile browser, which stretched the full-screen ticket (a fixed panel) past the screen with its × and its main button. The bar wraps now (ServiceTopBar), so nothing sticks out; this keeps it so whatever a screen adds later. -->
 	<div class="flex flex-col h-screen supports-[height:100dvh]:h-dvh bg-gray-100 dark:bg-gray-900 max-md:overflow-x-hidden" :style="textSizeStyle" :data-text-size="textSize" data-test="kitchen-screen">
+		<!-- //// Neoffice — the red band of a screen that no longer hears the server: it stays until a reading answers (composables/useServerLink.js, Daniel, 15.12.2026) -->
+		<ServerLinkBand :lost="serverLink.lost.value" :last-read-at="serverLink.lastReadAt.value" />
 		<!-- //// Neoffice — ONE top bar instead of a header of two lines and a line of chips (task 38a-2, rulings 128 and 129). Row 1: the title names the -->
 		<!-- //// station the screen is opened on (« Bar », « Cuisine », « Toutes les préparations »), the count on the same line, and at the right the chip of what -->
 		<!-- //// waits at the pass (ruling 112), « show completed », the size of the text, the refresh and the exit. Row 2, the rooms and the stations, is drawn only -->
@@ -178,6 +180,8 @@ import { ref, onMounted, onUnmounted, computed, watch, provide } from "vue"
 import RoomStationFilterLine from "@/components/restaurant/RoomStationFilterLine.vue"
 //// Neoffice — the one top bar of the service screens, and the tab's title (task 38a-2, rulings 128 and 129)
 import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
+import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
+import { useServerLink } from "@/composables/useServerLink"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
 import UndoToast from "@/components/restaurant/UndoToast.vue"
 import RestaurantScreenSwitch from "@/components/restaurant/RestaurantScreenSwitch.vue"
@@ -224,14 +228,14 @@ import { LAYOUT_COLUMNS } from "@/utils/kitchenLayout"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
 import { TICKET_AREA, TICKET_COLUMNS, TICKET_GRID } from "@/utils/ticketLayout"
 import { call } from "@/utils/apiWrapper"
-import { useToast } from "@/composables/useToast"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { initSocket } from "@/socket"
 //// Neoffice — the screen reads again when its connection comes back and when it is looked at again, and often while the connection is down (Daniel, 01.11: ten seconds between ordering the next course and the kitchen)
 import { followLiveReading } from "@/utils/followLiveReading"
 import { isDeskSession, leaveWhenSignedOut } from "@/utils/tabletSession"
 
-const { showError } = useToast()
+//// Neoffice — the screen says it is out of touch by its red band, not by a toast of four seconds at each failed reading
+const serverLink = useServerLink()
 const restaurantStore = useRestaurantStore()
 // A kitchen tablet runs on an account of its own (paired by a QR code at the till), with no till behind it
 const deskSession = isDeskSession()
@@ -515,11 +519,14 @@ async function loadOrders() {
 		}
 		//// Neoffice — a next course ordered at a table already on the screen (NeoResto lot 1, Daniel, 01.11)
 		if (readOf === selectedStation.value) nextCourses.read(orders.value, { station: readOf || "" })
+		//// Neoffice — a reading answered: the band, if it was up, goes down
+		serverLink.read()
 	} catch (error) {
 		// A tablet disconnected at the till, or whose session ended: it is shown how to pair it again
 		if (leaveWhenSignedOut()) return
 		console.error("Failed to load KDS orders:", error)
-		showError(__("Failed to load orders from server."))
+		//// Neoffice — was a toast of four seconds at each failed reading (see the band above)
+		serverLink.fail()
 	} finally {
 		loading.value = false
 	}
