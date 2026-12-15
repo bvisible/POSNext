@@ -4514,9 +4514,16 @@ async function handleSendToKitchen(putBack) {
 		console.error("Failed to send to kitchen:", error);
 		//// Neoffice — the session was closed from another screen: said as such, and a new one is opened (the order stays on screen)
 		//// Neoffice — refused, nothing was saved: the lines are not at the kitchen, so they can be sent from the new session
-		if (isClosedSessionError(error) && typeof putBack === "function") putBack();
+		//// Neoffice — and the same for a send that did not go for any other reason (the connection dropped before it left, or after
+		//// the server had it and before the answer came back): the lines are marked unsent again, so that the send button is alive and
+		//// the waiter can send them again. It was only a closed session that took the marks back; a cut left the lines « sent » on
+		//// screen, « Validate » greyed out, and no way to send them again (the cut tests of 15.12.2026). A second send of lines the
+		//// kitchen already has is safe: the server finds the order's draft again, keeps each line's own time and send, and the
+		//// kitchen printers print only what they have not printed (see `_save_draft` and `on_kitchen_send`).
+		if (typeof putBack === "function") putBack();
 		if (isClosedSessionError(error) && (await leaveAClosedSession())) return false;
-		showError(__("Failed to send order to kitchen"));
+		//// Neoffice — was « Failed to send order to kitchen » alone, which said nothing of what to do
+		showError(__("The send did not complete. Send it again: what the kitchen already has is not sent twice."));
 		//// Neoffice — the order did not go.
 		return false;
 	} finally {
@@ -5311,6 +5318,10 @@ async function processPayment(paymentData) {
 						if (isClosedSessionError(err)) {
 							putBack();
 							cartStore.setKdsStatus(orderStatus);
+						} else {
+							//// Neoffice — a send that did not go (the connection dropped): the payment goes on, as it always did, but the waiter is told that the
+							//// kitchen may not have these lines, instead of nothing (a line paid and never cooked is the cost of the silence)
+							showWarning(__("The kitchen may not have all the items of this order. Check with the kitchen."));
 						}
 						// Non-blocking: payment continues even if kitchen send fails
 						console.error("[Payment] Failed to auto-send to kitchen:", err);
