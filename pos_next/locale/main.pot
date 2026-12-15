@@ -29978,3 +29978,13 @@ msgstr ""
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "No kitchen screen has displayed this order yet"
 msgstr ""
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+#: pos_next/till_settings/registry.py
+msgid "Tell the till an order is not received after (seconds)"
+msgstr ""
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+#: pos_next/till_settings/registry.py
+msgid "A table whose order no kitchen screen has displayed for this many seconds is marked « Not received » on the floor plan, so that the waiter checks with the kitchen. A kitchen screen reads every 15 seconds: under 30, a table may be marked for nothing. 0: never."
+msgstr ""

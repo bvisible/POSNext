@@ -52,6 +52,8 @@ RESTAURANT_ONLY_SETTINGS = (
 	"remind_to_cash_in_minutes",
 	# After how many minutes a table waiting to be cleaned is marked « Guests left? » on the floor plan, 30 by default, 0 for never (pos_next.restaurant.guests_left)
 	"ask_if_guests_left_minutes",
+	# After how many seconds a table whose sent lines no kitchen screen has displayed is marked « Not received » on the floor plan, 45 by default, 0 for never (pos_next.restaurant.kitchen_receipt)
+	"kitchen_unseen_after_seconds",
 )
 
 

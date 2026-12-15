@@ -497,6 +497,23 @@ SETTINGS = (
 		max=600,
 		applies=APPLIES_RESTAURANT,
 	),
+	# //// Neoffice — the kitchen's receipt (NeoResto lot 1, 15.12.2026): after how many seconds a table whose sent lines no kitchen screen has displayed is marked « Not received »
+	# //// on the floor plan. A field of the Restaurant, so the restaurant's own choice; 0 switches the mark off.
+	Setting(
+		"kitchen_unseen_after_seconds",
+		"tables",
+		_lt("Tell the till an order is not received after (seconds)"),
+		_lt(
+			"A table whose order no kitchen screen has displayed for this many seconds is marked « Not received » on the floor plan,"
+			" so that the waiter checks with the kitchen. A kitchen screen reads every 15 seconds: under 30, a table may be marked for nothing. 0: never."
+		),
+		"int",
+		doctype=RESTAURANT,
+		till=RESTAURANT_TILL,
+		min=0,
+		max=600,
+		applies=APPLIES_RESTAURANT,
+	),
 	# //// Neoffice — the digits of the ticket number (NeoResto lot 1, task 38b), added to the list when this task's registry
 	# //// met the field; the server holds the same 1..9 range (Restaurant._check_ticket_number_digits).
 	Setting(

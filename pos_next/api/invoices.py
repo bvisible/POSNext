@@ -2230,6 +2230,16 @@ def _save_draft(data: dict):
 									frappe.db.set_value(
 										"Sales Invoice Item", doc_item.name, "kds_sent_at", sent_at, update_modified=False
 									)
+								# //// Neoffice — and the time a kitchen screen first displayed it, which the rebuilt row lost too: without it a table the kitchen has
+								# //// shown reads « not received » again at every save, until a screen names its lines anew (the kitchen's receipt, 15.12.2026)
+								if left_before and before.get("kds_seen_at"):
+									frappe.db.set_value(
+										"Sales Invoice Item",
+										doc_item.name,
+										"kds_seen_at",
+										before.get("kds_seen_at"),
+										update_modified=False,
+									)
 							# Assign batch when item is sent to kitchen (Waiting→Pending)
 							if has_kds_batch and item_kds not in ("", "Waiting"):
 								already_sent = before and (before.get("kds_status") or "") not in ("", "Waiting")

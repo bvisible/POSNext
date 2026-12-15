@@ -397,7 +397,8 @@ def stored_lines(invoice_name, lock=False) -> list:
 	fields = ["name", "item_code", "uom", "qty"]
 	fields += [
 		column
-		for column in ("kds_status", "kds_batch", "kds_sent_at", "kds_ahead", "kds_called_at", FIELD)
+		# //// Neoffice — `kds_seen_at` too: the time a kitchen screen first displayed the line is given back to the rebuilt row (the kitchen's receipt, 15.12.2026)
+		for column in ("kds_status", "kds_batch", "kds_sent_at", "kds_seen_at", "kds_ahead", "kds_called_at", FIELD)
 		if frappe.db.has_column("Sales Invoice Item", column)
 	]
 	if not lock:

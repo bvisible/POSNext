@@ -61,6 +61,24 @@ const list = (tables, runnerOrders = []) =>
 	})
 
 describe("a table whose order the kitchen has not received", () => {
+	it("waits the delay the restaurant chose, not a fixed one", () => {
+		const waited = (after) =>
+			list([occupied("t1", "Table 1", 5, { unseenSecondsAgo: 100, after })])
+				.busy[0].badge
+
+		expect(waited(120)).not.toEqual({ text: "Not received", tone: "unseen" })
+		expect(waited(90)).toEqual({ text: "Not received", tone: "unseen" })
+	})
+
+	it("is never told when the restaurant switched the mark off (0 seconds)", () => {
+		const entry = list([
+			occupied("t1", "Table 1", 5, { unseenSecondsAgo: 900, after: 0 }),
+		]).busy[0]
+
+		expect(entry.tier).not.toBe("unseen")
+		expect(entry.badge?.tone).not.toBe("unseen")
+	})
+
 	it("is told as « Not received » once the server's delay is over", () => {
 		const entries = list([
 			occupied("t1", "Table 1", 5, { unseenSecondsAgo: 50 }),

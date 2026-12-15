@@ -7,8 +7,8 @@ nothing recorded that a screen displayed an order.
 
 A kitchen screen now tells the server which lines it displayed (`acknowledge_kitchen_screen`); the server stamps each line once
 (`Sales Invoice Item.kds_seen_at`, the time of the first screen that showed it). The till reads the other side: a table whose lines were
-sent, are still « Pending » and were not displayed after `UNSEEN_AFTER_SECONDS` is told to the waiter (`unseen_since_of_orders`, read by the
-floor plan), while a table every screen has shown says nothing.
+sent, are still « Pending » and were not displayed after the seconds the restaurant sets (`unseen_after`, 45 unless it says otherwise, 0 for
+never) is told to the waiter (`unseen_since_of_orders`, read by the floor plan), while a table every screen has shown says nothing.
 
 It speaks only where screens are in use: a restaurant whose kitchen works on paper tickets alone has no screen to show an order, and
 every table would read « not received » for ever. Screens are in use when a kitchen tablet is paired to the restaurant, or a line was
@@ -22,9 +22,13 @@ from frappe.utils import add_to_date, cint, now_datetime
 from pos_next.restaurant import devices
 
 FIELD = "kds_seen_at"
-#: seconds after which a sent line that no screen has displayed is told to the waiter (a screen reads every 15 s, and every 4 s while its
-#: connection is known to be down: 45 s is three readings of a screen that hears the server)
-UNSEEN_AFTER_SECONDS = 45
+#: the setting of a restaurant (`Restaurant.kitchen_unseen_after_seconds`): after how many seconds the till tells a table whose sent lines no screen has displayed
+SETTING = "kitchen_unseen_after_seconds"
+#: seconds after which a sent line that no screen has displayed is told to the waiter, unless the restaurant says otherwise (a screen reads every 15 s, and
+#: every 4 s while its connection is known to be down: 45 s is three readings of a screen that hears the server)
+DEFAULT_UNSEEN_AFTER_SECONDS = 45
+#: the longest a restaurant may set (ten minutes: later, the waiter has long gone to ask)
+MAX_UNSEEN_AFTER_SECONDS = 600
 #: days within which a displayed line says that the kitchen's screens are in use (a restaurant closed for a weekend, or a long one)
 SCREENS_USED_WITHIN_DAYS = 7
 #: the most lines one acknowledgement carries (a busy service shows a few dozen)
@@ -38,13 +42,28 @@ def available() -> bool:
 	)
 
 
+def unseen_after(restaurant=None) -> int:
+	"""The seconds after which the till tells a table whose sent lines no screen has displayed (0: never). The default for a restaurant that never
+	chose, and on a site not migrated yet; never more than `MAX_UNSEEN_AFTER_SECONDS`."""
+	if not restaurant or not frappe.db.has_column("Restaurant", SETTING):
+		return DEFAULT_UNSEEN_AFTER_SECONDS
+	value = frappe.db.get_value("Restaurant", restaurant, SETTING)
+	if value is None:
+		return DEFAULT_UNSEEN_AFTER_SECONDS
+	return min(MAX_UNSEEN_AFTER_SECONDS, max(0, cint(value)))
+
+
 def clean_rows(rows) -> list[str]:
-	"""The names of the lines a screen says it displayed, as a list of texts (a JSON body gives a string): no more than `MAX_ROWS`."""
+	"""The names of the lines a screen says it displayed, as a list of texts (a JSON body gives a string): no more than `MAX_ROWS`.
+	Anything else than a list of texts is refused with a validation error, never an unhandled one."""
 	if isinstance(rows, str):
-		rows = frappe.parse_json(rows)
-	if not isinstance(rows, list | tuple):
+		try:
+			rows = frappe.parse_json(rows)
+		except ValueError:
+			frappe.throw(frappe._("Lines to acknowledge must be a list."))
+	if not isinstance(rows, list | tuple) or not all(isinstance(row, str) for row in rows):
 		frappe.throw(frappe._("Lines to acknowledge must be a list."))
-	return [row for row in dict.fromkeys(rows) if isinstance(row, str) and row][:MAX_ROWS]
+	return [row for row in dict.fromkeys(rows) if row][:MAX_ROWS]
 
 
 def parents_of(rows) -> dict[str, str]:
@@ -95,7 +114,7 @@ def unseen_since_of_orders(orders, restaurant=None) -> dict[str, str]:
 	named that have a line sent, still « Pending » and displayed by no screen. An order every screen has shown, or on a site with no screen
 	in use, is left out. Nothing is changed by the call."""
 	orders = list(dict.fromkeys(order for order in orders if order))
-	if not orders or not screens_in_use(restaurant):
+	if not orders or not unseen_after(restaurant) or not screens_in_use(restaurant):
 		return {}
 	paper = tuple(_paper_only_stations()) or ("",)
 	rows = frappe.db.sql(

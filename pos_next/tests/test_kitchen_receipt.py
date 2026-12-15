@@ -16,6 +16,7 @@ from pos_next.api import restaurant
 from pos_next.restaurant import kitchen_receipt
 from pos_next.tests.test_kitchen_copy import CopyCase, call
 from pos_next.tests.test_restaurant_devices import CASHIER, MANAGER, PORTAL, as_user
+from pos_next.tests.test_service_families import ServiceCase
 
 ACKNOWLEDGE = "pos_next.api.kitchen_events.acknowledge_kitchen_screen"
 
@@ -78,11 +79,14 @@ class TestAScreenSaysWhatItDisplayed(ReceiptCase):
 
 		self.assertEqual(answer, {"stamped": 2})
 
-	def test_a_name_that_is_no_line_is_ignored_and_a_list_that_is_not_a_list_is_refused(self):
+	def test_a_name_that_is_no_line_is_ignored_and_a_body_that_is_not_a_list_of_texts_is_refused(self):
 		with as_user(self.grill_tablet):
-			self.assertEqual(call(ACKNOWLEDGE, ["no-such-line", 12, None, ""]), {"stamped": 0})
-			with self.assertRaises(frappe.ValidationError):
-				call(ACKNOWLEDGE, "42")
+			self.assertEqual(call(ACKNOWLEDGE, ["no-such-line", "", "x' or 1=1 --"]), {"stamped": 0})
+			# a refusal that says why (417), never an unhandled error (500): not JSON, not a list, a list of what is no text
+			for body in ("42", "{bad", '{"a": 1}', '[["a"]]', [{"a": 1}], ["no-such-line", 12], [None]):
+				with self.subTest(body=body), self.assertRaises(frappe.ValidationError):
+					call(ACKNOWLEDGE, body)
+		self.assertEqual([self.seen_at(line) for line in self.lines], [None, None])
 
 	def test_a_tablet_of_another_restaurant_stamps_nothing_of_this_one(self):
 		with as_user(self.bar_tablet):
@@ -91,10 +95,12 @@ class TestAScreenSaysWhatItDisplayed(ReceiptCase):
 		self.assertEqual(answer, {"stamped": 0})
 		self.assertEqual([self.seen_at(line) for line in self.lines], [None, None])
 
-	def test_a_portal_account_and_a_visitor_are_refused(self):
-		for user in (PORTAL, "Guest"):
-			with self.subTest(user=user), as_user(user), self.assertRaises(frappe.PermissionError):
-				call(ACKNOWLEDGE, self.lines)
+	def test_a_visitor_is_refused_and_a_portal_account_stamps_nothing(self):
+		with as_user("Guest"), self.assertRaises(frappe.PermissionError):
+			call(ACKNOWLEDGE, self.lines)
+		# the lines of an order it may not read are left out, not an error: the call answers that it stamped none
+		with as_user(PORTAL):
+			self.assertEqual(call(ACKNOWLEDGE, self.lines), {"stamped": 0})
 		self.assertEqual([self.seen_at(line) for line in self.lines], [None, None])
 
 	def test_an_order_that_is_not_an_open_order_is_not_stamped(self):
@@ -118,7 +124,7 @@ class TestTheTillIsToldOfWhatNoScreenHasShown(ReceiptCase):
 		summary = self.summary_of_the_table()
 
 		self.assertTrue(summary["kitchen_unseen_since"])
-		self.assertEqual(summary["kitchen_unseen_after"], kitchen_receipt.UNSEEN_AFTER_SECONDS)
+		self.assertEqual(summary["kitchen_unseen_after"], kitchen_receipt.DEFAULT_UNSEEN_AFTER_SECONDS)
 
 	def test_the_table_is_told_no_more_once_every_sent_line_has_been_shown(self):
 		with as_user(self.grill_tablet):
@@ -197,3 +203,87 @@ class TestTheTillIsToldOfWhatNoScreenHasShown(ReceiptCase):
 
 		summary = next(table for table in tables if table["name"] == self.table)["order_summary"]
 		self.assertTrue(summary["kitchen_unseen_since"])
+
+
+class TestTheDelayIsTheRestaurants(ReceiptCase):
+	def set_delay(self, value):
+		frappe.db.set_value("Restaurant", self.bistro, kitchen_receipt.SETTING, value, update_modified=False)
+
+	def test_a_restaurant_that_never_chose_waits_45_seconds(self):
+		self.set_delay(None)
+
+		self.assertEqual(kitchen_receipt.unseen_after(self.bistro), 45)
+		self.assertEqual(self.summary_of_the_table()["kitchen_unseen_after"], 45)
+
+	def test_the_till_is_told_the_delay_the_restaurant_chose(self):
+		self.set_delay(120)
+
+		summary = self.summary_of_the_table()
+
+		self.assertEqual(summary["kitchen_unseen_after"], 120)
+		self.assertTrue(summary["kitchen_unseen_since"])
+
+	def test_zero_switches_the_mark_off(self):
+		self.set_delay(0)
+
+		summary = self.summary_of_the_table()
+
+		self.assertEqual(kitchen_receipt.unseen_after(self.bistro), 0)
+		self.assertIsNone(summary["kitchen_unseen_since"])
+		self.assertEqual(summary["kitchen_unseen_after"], 0)
+
+	def test_a_value_out_of_range_is_brought_back_into_it(self):
+		self.set_delay(100000)
+		self.assertEqual(kitchen_receipt.unseen_after(self.bistro), kitchen_receipt.MAX_UNSEEN_AFTER_SECONDS)
+
+		self.set_delay(-5)
+		self.assertEqual(kitchen_receipt.unseen_after(self.bistro), 0)
+
+	def test_a_site_not_migrated_yet_waits_the_default(self):
+		with patch("frappe.db.has_column", return_value=False):
+			self.assertEqual(kitchen_receipt.unseen_after(self.bistro), 45)
+		self.assertEqual(kitchen_receipt.unseen_after(None), 45)
+
+	def test_the_setting_is_one_the_till_can_save_and_the_page_shows(self):
+		from pos_next.restaurant import settings as restaurant_settings
+		from pos_next.till_settings import registry
+
+		self.assertIn(kitchen_receipt.SETTING, restaurant_settings.RESTAURANT_ONLY_SETTINGS)
+		self.assertEqual(registry.get(kitchen_receipt.SETTING).group, "tables")
+
+
+class TestASaveKeepsWhatAScreenDisplayed(ServiceCase):
+	"""The till saves an order again with every dish it adds, and the document is rebuilt from its payload: the time a screen first displayed a line is
+	given back to the rebuilt row, as the time it left is, or a table the kitchen has shown would read « not received » at the next save."""
+
+	def seen_times(self, order):
+		return [
+			row.kds_seen_at
+			for row in frappe.get_all(
+				"Sales Invoice Item", filters={"parent": order}, fields=["kds_seen_at"], order_by="idx asc"
+			)
+		]
+
+	def test_a_line_a_screen_displayed_is_still_displayed_after_a_dish_is_added(self):
+		if not kitchen_receipt.available():
+			self.skipTest("this site has no kds_seen_at")
+		order = self.save([self.line(self.cola, "Pending"), self.line(self.soup, "Pending")])
+		cola, soup = frappe.get_all(
+			"Sales Invoice Item", filters={"parent": order}, order_by="idx asc", pluck="name"
+		)
+		shown = add_to_date(now_datetime(), seconds=-30)
+		frappe.db.set_value("Sales Invoice Item", cola, "kds_seen_at", shown, update_modified=False)
+
+		self.save(
+			[
+				self.line(self.cola, "Pending"),
+				self.line(self.soup, "Pending"),
+				self.line(self.penne, "Pending"),
+			],
+			name=order,
+		)
+		cola_seen, soup_seen, penne_seen = self.seen_times(order)
+
+		self.assertEqual(str(cola_seen), str(shown), "the line a screen displayed keeps the time it was")
+		self.assertIsNone(soup_seen, "a line no screen displayed is still unseen")
+		self.assertIsNone(penne_seen, "a line that has just left was displayed by nobody")

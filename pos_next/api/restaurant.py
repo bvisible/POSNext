@@ -241,6 +241,7 @@ def get_tables(restaurant=None):
 		line_states = open_orders.line_states([order.name for order in orders], covers_module.tip_item_of(restaurant))
 		# //// Neoffice — the orders sent and not displayed by any kitchen screen yet, read once for all the open orders (the kitchen's receipt, 15.12.2026)
 		unseen = kitchen_receipt.unseen_since_of_orders([order.name for order in orders], restaurant)
+		unseen_after = kitchen_receipt.unseen_after(restaurant)
 		for tbl, table_orders in by_table.items():
 			by_rank = sorted(table_orders, key=lambda order: notes_module.effective_rank(order.get(notes_module.FIELD)))
 			first_opened = min(table_orders, key=lambda order: order.creation)
@@ -270,7 +271,7 @@ def get_tables(restaurant=None):
 			# //// seconds the till says so: the waiter is told « not received » where he sees the table (the kitchen's receipt, 15.12.2026)
 			unseen_since = [unseen[order.name] for order in table_orders if order.name in unseen]
 			order_map[tbl]["kitchen_unseen_since"] = min(unseen_since) if unseen_since else None
-			order_map[tbl]["kitchen_unseen_after"] = kitchen_receipt.UNSEEN_AFTER_SECONDS
+			order_map[tbl]["kitchen_unseen_after"] = unseen_after
 			if tell_totals:
 				order_map[tbl]["grand_total"] = sum(flt(order.grand_total) for order in table_orders)
 

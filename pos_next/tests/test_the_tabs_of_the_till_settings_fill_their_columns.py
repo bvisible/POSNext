@@ -50,6 +50,7 @@ class TestTheTabsFillTheirColumns(FrappeTestCase):
 			("ask_covers_on_open", "tables"),
 			("remind_to_cash_in_minutes", "tables"),
 			("ask_if_guests_left_minutes", "tables"),
+			("kitchen_unseen_after_seconds", "tables"),
 			("ticket_number_digits", "tickets"),
 			("ticket_number_reset", "tickets"),
 			("business_day_start", "tickets"),

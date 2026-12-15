@@ -28486,3 +28486,13 @@ msgstr "Non reçu"
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "No kitchen screen has displayed this order yet"
 msgstr "Aucun écran de cuisine n'a encore affiché cette commande"
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+#: pos_next/till_settings/registry.py
+msgid "Tell the till an order is not received after (seconds)"
+msgstr "Signaler à la caisse une commande non reçue après (secondes)"
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+#: pos_next/till_settings/registry.py
+msgid "A table whose order no kitchen screen has displayed for this many seconds is marked « Not received » on the floor plan, so that the waiter checks with the kitchen. A kitchen screen reads every 15 seconds: under 30, a table may be marked for nothing. 0: never."
+msgstr "Une table dont aucun écran de cuisine n'a affiché la commande depuis ce nombre de secondes est marquée « Non reçu » sur le plan de salle, afin que le serveur vérifie auprès de la cuisine. Un écran de cuisine consulte les commandes toutes les 15 secondes : en dessous de 30, une table peut être marquée à tort. 0 : jamais."
