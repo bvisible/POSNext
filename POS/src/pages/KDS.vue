@@ -182,6 +182,7 @@ import RoomStationFilterLine from "@/components/restaurant/RoomStationFilterLine
 import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
 import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
 import { useServerLink } from "@/composables/useServerLink"
+import { createKitchenReceipt } from "@/utils/kitchenReceipt"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
 import UndoToast from "@/components/restaurant/UndoToast.vue"
 import RestaurantScreenSwitch from "@/components/restaurant/RestaurantScreenSwitch.vue"
@@ -236,6 +237,8 @@ import { isDeskSession, leaveWhenSignedOut } from "@/utils/tabletSession"
 
 //// Neoffice — the screen says it is out of touch by its red band, not by a toast of four seconds at each failed reading
 const serverLink = useServerLink()
+//// Neoffice — the screen tells the server which lines it displayed, so that the till can say when an order was sent and no screen has shown it (utils/kitchenReceipt.js)
+const kitchenReceipt = createKitchenReceipt({ call, station: () => selectedStation.value })
 const restaurantStore = useRestaurantStore()
 // A kitchen tablet runs on an account of its own (paired by a QR code at the till), with no till behind it
 const deskSession = isDeskSession()
@@ -521,6 +524,8 @@ async function loadOrders() {
 		if (readOf === selectedStation.value) nextCourses.read(orders.value, { station: readOf || "" })
 		//// Neoffice — a reading answered: the band, if it was up, goes down
 		serverLink.read()
+		//// Neoffice — and the lines it shows are told to the server, once each (the kitchen's receipt)
+		kitchenReceipt.acknowledge(ordersOfTheRoom.value)
 	} catch (error) {
 		// A tablet disconnected at the till, or whose session ended: it is shown how to pair it again
 		if (leaveWhenSignedOut()) return

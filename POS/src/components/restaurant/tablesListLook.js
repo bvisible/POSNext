@@ -25,6 +25,8 @@ export const BADGE_CLASSES = {
 	free: "text-[#11663A] dark:text-ds-success",
 	cleaning: "text-[#6F665A] dark:text-ds-sand-300",
 	reserved: "text-[#92610C] dark:text-ds-warning",
+	//// Neoffice — « Not received »: the order was sent and no kitchen screen has shown it, a red pill (the design system's danger ramp) that asks to be looked at (the kitchen's receipt, 15.12.2026)
+	unseen: `${PILL} bg-[#FBEBE7] text-[#9C2920] font-bold dark:bg-ds-danger/20 dark:text-ds-danger-soft`,
 }
 
 // The state word of a row (a free, cleaning or reserved table): plain text in its tone

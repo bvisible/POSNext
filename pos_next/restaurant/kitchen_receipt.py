@@ -1,0 +1,116 @@
+# //// Neoffice — added file (no upstream equivalent).
+"""The kitchen's receipt: which lines a kitchen screen has displayed (NeoResto lot 1, Daniel, 15.12.2026).
+
+A send to the kitchen answered « saved » on the till, and nothing told the waiter whether any screen of the kitchen had ever shown it: a
+tablet whose connection was down kept its old tickets, and an order sent meanwhile waited unseen. The cut tests of 15.12.2026 found that
+nothing recorded that a screen displayed an order.
+
+A kitchen screen now tells the server which lines it displayed (`acknowledge_kitchen_screen`); the server stamps each line once
+(`Sales Invoice Item.kds_seen_at`, the time of the first screen that showed it). The till reads the other side: a table whose lines were
+sent, are still « Pending » and were not displayed after `UNSEEN_AFTER_SECONDS` is told to the waiter (`unseen_since_of_orders`, read by the
+floor plan), while a table every screen has shown says nothing.
+
+It speaks only where screens are in use: a restaurant whose kitchen works on paper tickets alone has no screen to show an order, and
+every table would read « not received » for ever. Screens are in use when a kitchen tablet is paired to the restaurant, or a line was
+displayed in the last `SCREENS_USED_WITHIN_DAYS` days. The lines of a station that works on paper alone are on no screen and are never
+waited for.
+"""
+
+import frappe
+from frappe.utils import add_to_date, cint, now_datetime
+
+from pos_next.restaurant import devices
+
+FIELD = "kds_seen_at"
+#: seconds after which a sent line that no screen has displayed is told to the waiter (a screen reads every 15 s, and every 4 s while its
+#: connection is known to be down: 45 s is three readings of a screen that hears the server)
+UNSEEN_AFTER_SECONDS = 45
+#: days within which a displayed line says that the kitchen's screens are in use (a restaurant closed for a weekend, or a long one)
+SCREENS_USED_WITHIN_DAYS = 7
+#: the most lines one acknowledgement carries (a busy service shows a few dozen)
+MAX_ROWS = 500
+
+
+def available() -> bool:
+	"""The site has the field (a site not migrated yet has not: the receipt is then silent, never an error)."""
+	return frappe.db.has_column("Sales Invoice Item", FIELD) and frappe.db.has_column(
+		"Sales Invoice Item", "kds_sent_at"
+	)
+
+
+def clean_rows(rows) -> list[str]:
+	"""The names of the lines a screen says it displayed, as a list of texts (a JSON body gives a string): no more than `MAX_ROWS`."""
+	if isinstance(rows, str):
+		rows = frappe.parse_json(rows)
+	if not isinstance(rows, list | tuple):
+		frappe.throw(frappe._("Lines to acknowledge must be a list."))
+	return [row for row in dict.fromkeys(rows) if isinstance(row, str) and row][:MAX_ROWS]
+
+
+def parents_of(rows) -> dict[str, str]:
+	"""`{line: its order}` for the lines named that are lines of a Sales Invoice."""
+	if not rows:
+		return {}
+	return dict(
+		frappe.db.sql(
+			"select name, parent from `tabSales Invoice Item` where name in %(rows)s and parenttype = 'Sales Invoice'",
+			{"rows": tuple(rows)},
+		)
+	)
+
+
+def stamp_seen(rows) -> int:
+	"""Say that the lines named were displayed by a kitchen screen, now. A line is stamped once: the first screen that showed it. How many were."""
+	if not rows or not available():
+		return 0
+	frappe.db.sql(
+		f"update `tabSales Invoice Item` set {FIELD} = %(now)s where name in %(rows)s and parenttype = 'Sales Invoice' and {FIELD} is null",
+		{"now": now_datetime(), "rows": tuple(rows)},
+	)
+	return cint(frappe.db.sql("select row_count()")[0][0])
+
+
+def _paper_only_stations() -> set:
+	if not frappe.db.has_column("Preparation Station", "paper_only"):
+		return set()
+	return set(frappe.get_all("Preparation Station", filters={"paper_only": 1}, pluck="name"))
+
+
+def screens_in_use(restaurant=None) -> bool:
+	"""Whether the kitchen has screens to show an order: a kitchen tablet is paired to the restaurant, or a line was displayed lately."""
+	if not available():
+		return False
+	if restaurant and frappe.db.exists(devices.DEVICE, {"restaurant": restaurant, "screen": devices.KITCHEN}):
+		return True
+	since = add_to_date(now_datetime(), days=-SCREENS_USED_WITHIN_DAYS)
+	return bool(
+		frappe.db.sql(
+			f"select 1 from `tabSales Invoice Item` where {FIELD} > %(since)s limit 1", {"since": since}
+		)
+	)
+
+
+def unseen_since_of_orders(orders, restaurant=None) -> dict[str, str]:
+	"""`{order: the time its oldest unseen line left the till}` (the server's wall clock, as `kds_sent_at` is written) for the open orders
+	named that have a line sent, still « Pending » and displayed by no screen. An order every screen has shown, or on a site with no screen
+	in use, is left out. Nothing is changed by the call."""
+	orders = list(dict.fromkeys(order for order in orders if order))
+	if not orders or not screens_in_use(restaurant):
+		return {}
+	paper = tuple(_paper_only_stations()) or ("",)
+	rows = frappe.db.sql(
+		f"""
+		select parent, min(kds_sent_at) as since
+		from `tabSales Invoice Item`
+		where parent in %(orders)s
+			and parenttype = 'Sales Invoice'
+			and kds_status = 'Pending'
+			and {FIELD} is null
+			and kds_sent_at is not null
+			and ifnull(preparation_station, '') not in %(paper)s
+		group by parent
+		""",
+		{"orders": tuple(orders), "paper": paper},
+		as_dict=True,
+	)
+	return {row.parent: str(row.since) for row in rows if row.since}

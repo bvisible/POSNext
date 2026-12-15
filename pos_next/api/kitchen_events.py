@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 
 # //// Neoffice — `paid_orders` joined the import: a paid order whose dishes cook is still a ticket (neoffice-maintenance#2163)
-from pos_next.restaurant import call_seen, devices, paid_orders, permissions, scope
+from pos_next.restaurant import call_seen, devices, kitchen_receipt, paid_orders, permissions, scope
 
 HOOK = "pos_next_kitchen_send"
 #: print a COPY of a ticket: listener(invoice, station=None, whole_order=False, mark_copy=True) answers
@@ -202,3 +202,34 @@ def acknowledge_kitchen_call(invoice, call, station=None):
 	# The other screens read again at once, not at their next timed reading
 	frappe.publish_realtime("kds_update")
 	return {"seen": call}
+
+
+# //// Neoffice — the kitchen's receipt (NeoResto lot 1, Daniel, 15.12.2026): a screen tells which lines it displayed, so that the till can say when an order
+# //// was sent and no screen has shown it. POST only: it writes.
+@frappe.whitelist(methods=["POST"])
+def acknowledge_kitchen_screen(rows, station=None):
+	"""The kitchen screen displayed these lines (`rows`: the names of lines of open orders, as the reading of the orders gives them). Each line is
+	stamped once, with the time of the first screen that showed it (`kds_seen_at`); a line already stamped is left as it is. A tablet speaks for its own
+	restaurant and station; a desk account that reads invoices, for an open order. Answers how many lines were stamped now."""
+	rows = kitchen_receipt.clean_rows(rows)
+	parents = kitchen_receipt.parents_of(rows)
+	allowed = []
+	checked = {}
+	for row in rows:
+		order = parents.get(row)
+		if not order:
+			continue
+		if order not in checked:
+			try:
+				_open_to(devices.KITCHEN, order, station, needs=("Sales Invoice", "read"))
+				checked[order] = True
+			except (frappe.PermissionError, frappe.ValidationError):
+				# a line of an order this screen may not speak for is left out; the others are stamped
+				checked[order] = False
+		if checked[order]:
+			allowed.append(row)
+	stamped = kitchen_receipt.stamp_seen(allowed)
+	if stamped:
+		# the floor plan of the till reads again at once: a table told « not received » is told no more
+		frappe.publish_realtime("kds_update")
+	return {"stamped": stamped}

@@ -240,7 +240,8 @@ export function tablesOfTheService({
 // The tiers of the tables with something going on, in the order the list shows them
 //// Neoffice — « tocash »: a served table nobody has touched for a while comes after the ones with something to do and before the others (the product owner, 08.11.2026)
 //// Neoffice — « askleft »: a table that waits to be cleaned for the restaurant's minutes is asked after (« Guests left? »); it comes last, after the paid ones (the product owner, 08.11.2026)
-const BUSY_TIERS = ["ready", "qr", "tocash", "occupied", "paid", "askleft"]
+//// Neoffice — « unseen »: an order was sent and no kitchen screen has shown it, the first of all (the kitchen's receipt, 15.12.2026)
+const BUSY_TIERS = ["unseen", "ready", "qr", "tocash", "occupied", "paid", "askleft"]
 
 // The most urgent first; within a tier, the table seated longest first (one whose time is not known after the others)
 function urgency(a, b) {
@@ -248,6 +249,21 @@ function urgency(a, b) {
 	if (tier) return tier
 	if (a.seatedAt && b.seatedAt) return a.seatedAt - b.seatedAt
 	return (a.seatedAt ? 0 : 1) - (b.seatedAt ? 0 : 1)
+}
+
+/**
+ * //// Neoffice — added function (no upstream equivalent). Whether a table's order was sent and no kitchen screen has shown it for longer than the server says
+ * //// (`order_summary.kitchen_unseen_since`: when the oldest such line left the till, the server's wall clock; `kitchen_unseen_after`: the seconds it waits). Nothing is said
+ * //// where the server says nothing waits, or the kitchen has no screen in use.
+ *
+ * @param {object|null|undefined} order - the table's `order_summary`
+ * @param {number} wall - the site's wall clock written as UTC fields, in milliseconds (siteClock().wall)
+ */
+export function kitchenUnseen(order, wall) {
+	const since = serverTime(order?.kitchen_unseen_since)
+	const after = Number(order?.kitchen_unseen_after)
+	if (!since || !(after > 0) || !Number.isFinite(wall)) return false
+	return wall - since.getTime() > after * 1000
 }
 
 function entryOf(table, readyLinesOfTable, clock) {
@@ -260,7 +276,11 @@ function entryOf(table, readyLinesOfTable, clock) {
 
 	let tier
 	let badge
-	if (status === "Occupied" && readyLinesOfTable.length) {
+	if (status === "Occupied" && kitchenUnseen(order, clock.wall)) {
+		//// Neoffice — sent and shown by no kitchen screen: the waiter is told where he works, before anything else (the kitchen's receipt, 15.12.2026)
+		tier = "unseen"
+		badge = { text: __("Not received"), tone: "unseen" }
+	} else if (status === "Occupied" && readyLinesOfTable.length) {
 		tier = "ready"
 		badge = readyBadge(readyLinesOfTable)
 	} else if (status === "Occupied" && qrCount > 0) {
@@ -310,6 +330,7 @@ function entryOf(table, readyLinesOfTable, clock) {
 		noteNames: notes.names,
 		// The table's QR code, for the guests to order: on a table that is occupied or free
 		qr:
+			tier === "unseen" ||
 			tier === "ready" ||
 			tier === "qr" ||
 			tier === "tocash" ||

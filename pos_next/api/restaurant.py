@@ -20,6 +20,7 @@ from frappe.utils import cint, flt
 # //// Neoffice — and `covers`: the number of people seated at a table, and the portions of each course its order holds (NeoResto lot 1, covers)
 # //// Neoffice — and `notes`: the several open orders (.0, .1, .2) a table may hold, one per party (NeoResto lot 1, notes)
 # //// Neoffice — and `menu_edit`: the menus edited at the till, and the weekday of the dishes of a menu (13.12.2026)
+# //// Neoffice — and `kitchen_receipt`: whether a kitchen screen has displayed what the till sent (15.12.2026)
 from pos_next.restaurant import (
 	call_seen,
 	devices,
@@ -28,6 +29,7 @@ from pos_next.restaurant import (
 	guests_left,
 	item_units,
 	kitchen_alerts,
+	kitchen_receipt,
 	menu_edit,
 	open_orders,
 	paid_orders,
@@ -237,6 +239,8 @@ def get_tables(restaurant=None):
 		# //// « cash in? » reminder (the product owner, 08.11.2026; pos_next.restaurant.open_orders)
 		cash_in_minutes = open_orders.reminder_minutes(restaurant)
 		line_states = open_orders.line_states([order.name for order in orders], covers_module.tip_item_of(restaurant))
+		# //// Neoffice — the orders sent and not displayed by any kitchen screen yet, read once for all the open orders (the kitchen's receipt, 15.12.2026)
+		unseen = kitchen_receipt.unseen_since_of_orders([order.name for order in orders], restaurant)
 		for tbl, table_orders in by_table.items():
 			by_rank = sorted(table_orders, key=lambda order: notes_module.effective_rank(order.get(notes_module.FIELD)))
 			first_opened = min(table_orders, key=lambda order: order.creation)
@@ -262,6 +266,11 @@ def get_tables(restaurant=None):
 				# //// Neoffice — `served`, `idle_minutes` and `to_cash_in`: everything on the table is served, for how long nothing has moved, and whether the table is marked « cash in? »
 				**open_orders.summary_of_table(table_orders, line_states, cash_in_minutes),
 			}
+			# //// Neoffice — since when the oldest line of the table has been sent and displayed by no kitchen screen (None: nothing waits), and after how many
+			# //// seconds the till says so: the waiter is told « not received » where he sees the table (the kitchen's receipt, 15.12.2026)
+			unseen_since = [unseen[order.name] for order in table_orders if order.name in unseen]
+			order_map[tbl]["kitchen_unseen_since"] = min(unseen_since) if unseen_since else None
+			order_map[tbl]["kitchen_unseen_after"] = kitchen_receipt.UNSEEN_AFTER_SECONDS
 			if tell_totals:
 				order_map[tbl]["grand_total"] = sum(flt(order.grand_total) for order in table_orders)
 
