@@ -2563,7 +2563,7 @@ import { session } from "@/data/session";
 import { useUserData } from "@/data/user";
 import { parseError } from "@/utils/errorHandler";
 //// Neoffice — a session closed from another screen (utils/closedSession.js)
-import { isClosedSessionError, sessionFate } from "@/utils/closedSession";
+import { holdUnsentMarks, isClosedSessionError, sessionFate } from "@/utils/closedSession";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { offlineWorker } from "@/utils/offline/workerClient";
 //// Neoffice — the stock refresh is always on, every minute (NeoResto lot 1, task 13, ruling 84).
@@ -4408,7 +4408,9 @@ async function sendCancellationToKitchen() {
 }
 
 //// Neoffice — the kitchen status of the order follows its items' own (set by SendToKitchenDialog) before the send
-async function handleItemsSentToKitchen() {
+async function handleItemsSentToKitchen(putBack) {
+	//// Neoffice — the order's own state as it was, put back with the lines' marks if the server refuses the send (a closed session)
+	const orderStatus = cartStore.kdsStatus;
 	// Items already have their kds_status updated by the SendToKitchenDialog
 	// Derive order-level status from item statuses
 	const activeStatuses = cartStore.invoiceItems
@@ -4417,7 +4419,11 @@ async function handleItemsSentToKitchen() {
 	if (activeStatuses.length > 0) {
 		cartStore.setKdsStatus(activeStatuses[0]);
 	}
-	await handleSendToKitchen();
+	//// Neoffice — the send is given what takes its marks back (a closed session)
+	await handleSendToKitchen(() => {
+		putBack?.();
+		cartStore.setKdsStatus(orderStatus);
+	});
 }
 
 async function handleSendSingleItem(item) {
@@ -4438,6 +4444,9 @@ async function handleSendSingleItem(item) {
 				(ci) => ci.item_code === item.item_code && (ci.uom || "") === (item.uom || "")
 		  );
 	if (cartItem) {
+		//// Neoffice — what the marks read before this send, put back if the server refuses it (a closed session)
+		const putBack = holdUnsentMarks(cartStore.invoiceItems);
+		const orderStatus = cartStore.kdsStatus;
 		cartItem.kds_status = "Pending";
 		//// Neoffice — the dish's offered rows not sent yet go in the same send: never a ticket of their own (task 24).
 		for (const follower of kitchenFollowers(cartStore.invoiceItems, cartItem)) follower.kds_status = "Pending";
@@ -4447,7 +4456,11 @@ async function handleSendSingleItem(item) {
 		if (activeStatuses.length > 0) {
 			cartStore.setKdsStatus(activeStatuses[0]);
 		}
-		await handleSendToKitchen();
+		//// Neoffice — as handleItemsSentToKitchen does
+		await handleSendToKitchen(() => {
+			putBack();
+			cartStore.setKdsStatus(orderStatus);
+		});
 	}
 }
 
@@ -4455,7 +4468,8 @@ let isSendingToKitchen = false;
 const isProcessingPayment = ref(false);
 //// Neoffice — answers whether the order went (a release of held courses holds them again when it did not), and sends a line the
 //// waiter has not decided as it is, so that the server decides it by the rhythm of the meal (service families, NeoResto lot 1).
-async function handleSendToKitchen() {
+//// Neoffice — `putBack` takes back the "sent" marks the caller put on the lines, for a send the server refuses (a closed session).
+async function handleSendToKitchen(putBack) {
 	if (cartStore.invoiceItems.length === 0) return false;
 	if (isSendingToKitchen) return false;
 	isSendingToKitchen = true;
@@ -4499,6 +4513,8 @@ async function handleSendToKitchen() {
 	} catch (error) {
 		console.error("Failed to send to kitchen:", error);
 		//// Neoffice — the session was closed from another screen: said as such, and a new one is opened (the order stays on screen)
+		//// Neoffice — refused, nothing was saved: the lines are not at the kitchen, so they can be sent from the new session
+		if (isClosedSessionError(error) && typeof putBack === "function") putBack();
 		if (isClosedSessionError(error) && (await leaveAClosedSession())) return false;
 		showError(__("Failed to send order to kitchen"));
 		//// Neoffice — the order did not go.
@@ -5258,6 +5274,9 @@ async function processPayment(paymentData) {
 					(i) => !i.kds_status || i.kds_status === "Waiting"
 				);
 				if (unsentItems.length > 0) {
+					//// Neoffice — see handleSendToKitchen: a refused send takes its marks back
+					const putBack = holdUnsentMarks(cartStore.invoiceItems);
+					const orderStatus = cartStore.kdsStatus;
 					try {
 						// Mark unsent items as Pending
 						for (const item of unsentItems) {
@@ -5288,6 +5307,11 @@ async function processPayment(paymentData) {
 						//// Neoffice — was console.log; the app's logger is silent outside dev.
 						log.debug("Payment: auto-sent unsent items to kitchen");
 					} catch (err) {
+						//// Neoffice — refused on a closed session: the lines are not at the kitchen (the payment below is refused too)
+						if (isClosedSessionError(err)) {
+							putBack();
+							cartStore.setKdsStatus(orderStatus);
+						}
 						// Non-blocking: payment continues even if kitchen send fails
 						console.error("[Payment] Failed to auto-send to kitchen:", err);
 					}

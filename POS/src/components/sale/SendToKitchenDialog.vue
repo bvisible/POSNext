@@ -131,6 +131,8 @@ import { ref, computed, toRaw } from "vue"
 import { Dialog, Button } from "frappe-ui"
 import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
+//// Neoffice — see sendSelected: the marks of a send the server refuses are put back
+import { holdUnsentMarks } from "@/utils/closedSession"
 import { isLightColor } from "@/utils/itemColors"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
 import {
@@ -260,6 +262,8 @@ function cartLineOf(dialogItem) {
 }
 
 function sendSelected() {
+	//// Neoffice — what the lines read before this send, handed to the page: it puts them back if the server refuses it (a closed session)
+	const putBack = holdUnsentMarks(cartStore.invoiceItems)
 	const selectedItems = dialogItems.value.filter((i) => i.selected)
 	const waitingItems = dialogItems.value.filter(
 		(i) => isSendable(i) && !i.selected,
@@ -302,7 +306,7 @@ function sendSelected() {
 	}
 
 	show.value = false
-	emit("items-sent")
+	emit("items-sent", putBack)
 }
 
 function itemRowClass(item) {
