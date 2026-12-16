@@ -17,7 +17,7 @@ def module_home() -> dict:
 	"""The band's steps for the Resto home, none while NeoResto is off."""
 	if not neoresto_active():
 		return {}
-	return {WORKSPACE: {"steps": steps}}
+	return {WORKSPACE: {"steps": steps, "promise": _("Your restaurant, in a few minutes")}}
 
 
 def _restaurant():

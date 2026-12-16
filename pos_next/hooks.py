@@ -74,7 +74,7 @@ _asset_version = get_build_version()
 # app_include_css = f"/assets/pos_next/css/pos_next.css?v={_asset_version}"
 # app_include_js = f"/assets/pos_next/js/pos_next.js?v={_asset_version}"
 # //// Neoffice — the windows of a restaurant's first steps, opened from the Resto home (16.12.2026): a plain script, no build
-app_include_js = ["/assets/pos_next/js/restaurant_setup.js?v=1"]
+app_include_js = ["/assets/pos_next/js/restaurant_setup.js?v=2"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/pos_next/css/pos_next.css"

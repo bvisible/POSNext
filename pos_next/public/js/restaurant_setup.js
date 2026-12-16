@@ -132,7 +132,7 @@
 			const labels = {
 				tables: __("Tables"),
 				stations: __("Preparation"),
-				menu: __("Menu"),
+				menu: __("Menu", null, "Restaurant setup"),
 				trial: __("Trial"),
 			};
 			dialog.set_steps(
@@ -898,14 +898,24 @@
 				seen ? __("Ready to serve") : __("Almost ready"),
 				(state.tables
 					? ok(__("Tables"), String(state.tables))
-					: todo(__("Tables"), __("none"))) +
+					: todo(__("Tables"), __("none", null, "Restaurant setup"))) +
 					(stations.length
 						? ok(__("Preparation"), stations.map((s) => s.station_name).join(", "))
-						: todo(__("Preparation"), __("none"))) +
-					(state.menu ? ok(__("Menu"), __("started")) : todo(__("Menu"), __("to do"))) +
+						: todo(__("Preparation"), __("none", null, "Restaurant setup"))) +
+					(state.menu
+						? ok(
+								__("Menu", null, "Restaurant setup"),
+								__("started", null, "Restaurant setup")
+						  )
+						: todo(__("Menu", null, "Restaurant setup"), __("to do"))) +
 					(seen
-						? ok(__("Trial order"), __("received"))
-						: todo(__("Trial order"), sent ? __("sent") : __("to send")))
+						? ok(__("Trial order"), __("received", null, "Restaurant setup"))
+						: todo(
+								__("Trial order"),
+								sent
+									? __("sent", null, "Restaurant setup")
+									: __("to send", null, "Restaurant setup")
+						  ))
 			);
 		};
 		const finish = () =>
@@ -986,8 +996,18 @@
 		const services = kinds.size
 			? [...kinds.values()]
 			: [
-					{ label: __("Lunch"), from: "11:30", to: "14:00", on: true },
-					{ label: __("Dinner"), from: "18:30", to: "22:00", on: true },
+					{
+						label: __("Lunch", null, "Reservation service"),
+						from: "11:30",
+						to: "14:00",
+						on: true,
+					},
+					{
+						label: __("Dinner", null, "Reservation service"),
+						from: "18:30",
+						to: "22:00",
+						on: true,
+					},
 			  ];
 		// Days that do not all share the same services are edited on the restaurant's own page
 		const per_day = new Map();
