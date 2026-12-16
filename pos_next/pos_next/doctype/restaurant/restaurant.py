@@ -40,6 +40,13 @@ class Restaurant(Document):
 			if value in (None, ""):
 				self.set(field, None)
 
+	def before_insert(self):
+		# //// Neoffice — a restaurant starts with its company's address (asked on 2026-12-16: the sheet was born without one)
+		if not self.address and self.company:
+			from erpnext.setup.doctype.company.company import get_default_company_address
+
+			self.address = get_default_company_address(self.company)
+
 	def validate(self):
 		self._check_ticket_number_digits()
 		self._check_takeaway_hours()

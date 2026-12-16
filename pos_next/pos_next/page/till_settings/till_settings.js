@@ -407,6 +407,29 @@
 						"The new till takes the company, the accounts, the payment methods and the settings of that till, but not its users nor its payment terminals."
 					),
 				},
+				//// Neoffice — asked with the till: the address of its receipts and who opens it (2026-12-16)
+				{
+					fieldname: "company_address",
+					fieldtype: "Link",
+					options: "Address",
+					label: __("Company address"),
+					description: __("Printed on the receipts."),
+					get_query: function () {
+						return {
+							query: "frappe.contacts.doctype.address.address.address_query",
+							filters: { link_doctype: "Company", link_name: dialog.get_value("company") },
+						};
+					},
+				},
+				{
+					fieldname: "users",
+					fieldtype: "MultiSelectPills",
+					label: __("Users of this till"),
+					default: frappe.session.user === "Administrator" ? [] : [frappe.session.user],
+					get_data: function (txt) {
+						return frappe.db.get_link_options("User", txt, { user_type: "System User", enabled: 1 });
+					},
+				},
 			],
 			primary_action_label: __("Create the till"),
 			primary_action: function (values) {
@@ -418,6 +441,8 @@
 							till_name: values.till_name,
 							company: values.company || "",
 							copy_from: values.copy_from || "",
+							company_address: values.company_address || "",
+							users: values.users || [],
 						},
 						freeze: true,
 						freeze_message: __("Creating the till..."),
@@ -428,6 +453,18 @@
 			},
 		});
 		dialog.show();
+		//// Neoffice — the company's own address is proposed
+		var propose_address = function () {
+			var company = dialog.get_value("company");
+			if (!company || dialog.get_value("company_address")) return;
+			frappe
+				.xcall("erpnext.setup.doctype.company.company.get_default_company_address", { name: company })
+				.then(function (address) {
+					if (address && !dialog.get_value("company_address")) dialog.set_value("company_address", address);
+				});
+		};
+		dialog.fields_dict.company.df.onchange = propose_address;
+		propose_address();
 	};
 
 	// Delete the open till (asked first, and in words: its settings go with it). A till that has sales is refused by the server, which says to

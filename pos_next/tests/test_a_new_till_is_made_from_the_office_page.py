@@ -91,6 +91,67 @@ class TestANewTillIsMadeFromTheOfficePage(TillSettingsCase):
 		found = settings_of(name, "enabled", "enable_restaurant_mode")
 		self.assertEqual((found.enabled, found.enable_restaurant_mode), (1, 0))
 
+	def _company_address(self):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Address",
+					"address_title": "_Test New Till Address",
+					"address_type": "Office",
+					"address_line1": "Route 53",
+					"city": "La Fouly",
+					"country": "Switzerland",
+					"links": [{"link_doctype": "Company", "link_name": self.fx.company}],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def test_a_new_till_takes_the_address_and_the_users_it_is_given(self):
+		address = self._company_address()
+		self.as_user(CREATOR)
+
+		name = create_till(NEW, self.fx.company, company_address=address, users=[CREATOR])
+
+		new = frappe.get_doc("POS Profile", name)
+		self.assertEqual(new.company_address, address)
+		self.assertEqual([row.user for row in new.applicable_for_users], [CREATOR])
+		self.assertEqual([row.default for row in new.applicable_for_users], [1])
+
+	def test_a_user_who_has_a_default_till_keeps_it(self):
+		self.as_user(CREATOR)
+		create_till(NEW, self.fx.company, users=[CREATOR])
+
+		second = create_till(NEW + " 2", self.fx.company, users=[CREATOR])
+
+		rows = frappe.get_doc("POS Profile", second).applicable_for_users
+		self.assertEqual([(row.user, row.default) for row in rows], [(CREATOR, 0)])
+
+	def test_a_new_till_without_an_address_takes_the_company_s(self):
+		self._company_address()
+		self.as_user(CREATOR)
+
+		name = create_till(NEW, self.fx.company)
+
+		self.assertTrue(frappe.db.get_value("POS Profile", name, "company_address"))
+
+	def test_a_user_who_is_not_of_the_house_is_refused(self):
+		self.as_user(CREATOR)
+
+		with self.assertRaises(frappe.ValidationError):
+			create_till(NEW, self.fx.company, users=[PORTAL])
+		self.assertFalse(frappe.db.exists("POS Profile", NEW))
+
+	def test_a_restaurant_made_without_an_address_takes_the_company_s(self):
+		self._company_address()
+
+		doc = frappe.get_doc(
+			{"doctype": "Restaurant", "restaurant_name": "_Test Restaurant With Address", "company": self.fx.company}
+		).insert(ignore_permissions=True)
+
+		self.assertTrue(doc.address)
+
 	def test_the_new_till_opens_on_the_page_at_once(self):
 		self.as_user(CREATOR)
 		name = create_till(NEW, "", copy_from=self.shop_till)

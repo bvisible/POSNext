@@ -28496,3 +28496,19 @@ msgstr "Signaler à la caisse une commande non reçue après (secondes)"
 #: pos_next/till_settings/registry.py
 msgid "A table whose order no kitchen screen has displayed for this many seconds is marked « Not received » on the floor plan, so that the waiter checks with the kitchen. A kitchen screen reads every 15 seconds: under 30, a table may be marked for nothing. 0: never."
 msgstr "Une table dont aucun écran de cuisine n'a affiché la commande depuis ce nombre de secondes est marquée « Non reçu » sur le plan de salle, afin que le serveur vérifie auprès de la cuisine. Un écran de cuisine consulte les commandes toutes les 15 secondes : en dessous de 30, une table peut être marquée à tort. 0 : jamais."
+
+#: pos_next/pos_next/page/till_settings/till_settings.js
+msgid "Printed on the receipts."
+msgstr "Imprimée sur les tickets de caisse."
+
+#: pos_next/till_settings/api.py
+msgid "{0} is not an address of {1}"
+msgstr "{0} n'est pas une adresse de {1}"
+
+#: pos_next/till_settings/api.py
+msgid "{0} is not an active user of the house"
+msgstr "{0} n'est pas un compte interne actif de l'entreprise"
+
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "Left empty, the transit account 2211 is created when you save."
+msgstr "Laissé vide, le compte de transit 2211 est créé à l'enregistrement."

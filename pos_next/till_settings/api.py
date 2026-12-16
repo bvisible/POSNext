@@ -148,13 +148,22 @@ ROW_BOOKKEEPING = (
 
 # //// Neoffice — a new till from the office's page (NeoResto lot 1, task 13b, 05.11.2026).
 @frappe.whitelist(methods=["POST"])
-def create_till(till_name: str, company: str, copy_from: str | None = None):
+def create_till(
+	till_name: str,
+	company: str,
+	copy_from: str | None = None,
+	company_address: str | None = None,
+	users: str | list | None = None,
+):
 	"""Make a till: its POS Profile, then its POSNext settings (the profile's `after_insert` makes them), and answer its name.
 
 	Who may: a till manager who also holds the ERP's right to create a POS Profile (what the profile is: its accounts, its
 	payments). The new till takes the accounts, the price list, the warehouse, the customer and the payment methods of
-	`copy_from` (and its POSNext settings), else of the company's first till, else what the company itself says. It takes no
-	user and no payment terminal: those are the new till's own."""
+	`copy_from` (and its POSNext settings), else of the company's first till, else what the company itself says. It never
+	copies another till's users or payment terminals: those are the new till's own.
+
+	//// Neoffice — the window asks for the address printed on the receipts and for the people who open the till (asked on
+	//// 2026-12-16: without a user the new till cannot be opened). Without an address, the company's default one is taken."""
 	from pos_next.api.cash_entry import require_till_manager
 
 	require_till_manager()
@@ -175,10 +184,35 @@ def create_till(till_name: str, company: str, copy_from: str | None = None):
 		frappe.throw(_("Company {0} not found").format(company or ""), frappe.DoesNotExistError)
 
 	profile = _new_profile(name, company, source)
+	_set_address(profile, company, company_address)
+	_set_users(profile, company, users)
 	profile.insert()
 	if source:
 		_copy_settings(source, profile.name)
 	return profile.name
+
+
+# //// Neoffice — the address and the users of a new till.
+def _set_address(profile, company, address):
+	from erpnext.setup.doctype.company.company import get_default_company_address
+
+	if address and not frappe.db.exists(
+		"Dynamic Link", {"parenttype": "Address", "parent": address, "link_doctype": "Company", "link_name": company}
+	):
+		frappe.throw(_("{0} is not an address of {1}").format(address, company))
+	address = address or profile.get("company_address") or get_default_company_address(company)
+	if address:
+		profile.company_address = address
+
+
+def _set_users(profile, company, users):
+	"""One row per person; it is their default till only when they have none yet in this company (ERPNext refuses two)."""
+	for user in dict.fromkeys(frappe.parse_json(users) or []):
+		if not frappe.db.exists("User", {"name": user, "enabled": 1, "user_type": "System User"}):
+			frappe.throw(_("{0} is not an active user of the house").format(user))
+		others = frappe.get_all("POS Profile", filters={"company": company, "disabled": 0}, pluck="name")
+		taken = frappe.db.exists("POS Profile User", {"user": user, "default": 1, "parent": ["in", others or [""]]})
+		profile.append("applicable_for_users", {"user": user, "default": 0 if taken else 1})
 
 
 def _new_profile(name, company, source):
