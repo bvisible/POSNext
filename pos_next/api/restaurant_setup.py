@@ -13,7 +13,7 @@ from frappe.utils import cint, now_datetime
 
 from pos_next.restaurant import permissions, scope, setup_steps
 from pos_next.restaurant.mode import require_neoresto
-from pos_next.restaurant.setup_steps import TRIAL_DONE
+from pos_next.restaurant.setup_steps import TRIAL_DONE, stored
 
 TRIAL_KEY = "neoresto_trial_order"
 TRIAL_ITEM_PREFIX = "NEORESTO-TRIAL"
@@ -474,7 +474,7 @@ def send_trial_order(restaurant=None):
 def trial_status(restaurant=None):
 	"""Whether a kitchen screen has displayed the trial order."""
 	_restaurant(restaurant)
-	name = frappe.defaults.get_global_default(TRIAL_KEY)
+	name = stored(TRIAL_KEY)
 	if not name or not frappe.db.exists("Sales Invoice", {"name": name, "docstatus": 0}):
 		return {"order": None, "seen": False}
 	from pos_next.restaurant import kitchen_receipt
@@ -487,7 +487,7 @@ def trial_status(restaurant=None):
 
 def _discard_trial():
 	"""Remove the trial order and the articles made for it. Only the order this module made, and only while it is a draft."""
-	name = frappe.defaults.get_global_default(TRIAL_KEY)
+	name = stored(TRIAL_KEY)
 	if name and frappe.db.exists("Sales Invoice", {"name": name, "docstatus": 0}):
 		table = frappe.db.get_value("Sales Invoice", name, "restaurant_table")
 		# a station with a printer queues tickets that name the order: they go first, or the order cannot be deleted

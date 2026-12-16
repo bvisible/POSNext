@@ -78,8 +78,14 @@ def _has_menu(restaurant=None) -> bool:
 	)
 
 
+def stored(key):
+	"""A value the first steps keep among the site's defaults, read from the table: the cached defaults can hold the state from
+	before it was committed, when another request filled them in the meantime."""
+	return frappe.db.get_value("DefaultValue", {"parent": "__default", "defkey": key}, "defvalue")
+
+
 def _trial_done() -> bool:
-	return bool(frappe.utils.cint(frappe.defaults.get_global_default(TRIAL_DONE)))
+	return bool(frappe.utils.cint(stored(TRIAL_DONE)))
 
 
 def steps() -> list[dict]:

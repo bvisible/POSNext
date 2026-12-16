@@ -151,6 +151,9 @@ class TestTheTrialOrder(SetupCase):
 				}
 			).insert(ignore_permissions=True)
 
+		# another request may have cached the site's defaults before this one was committed
+		frappe.cache.hset("defaults", "__default", frappe._dict())
+
 		with as_user(MANAGER):
 			setup.finish_trial(restaurant=self.a)
 		if printer:
