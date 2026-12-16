@@ -28512,3 +28512,497 @@ msgstr "{0} n'est pas un compte interne actif de l'entreprise"
 #: pos_next/pos_next/doctype/restaurant/restaurant.json
 msgid "Left empty, the transit account 2211 is created when you save."
 msgstr "Laissé vide, le compte de transit 2211 est créé à l'enregistrement."
+
+#: pos_next/public/js/restaurant_setup.js:562
+msgid "1 station"
+msgstr "1 poste"
+
+#: pos_next/public/js/restaurant_setup.js:754
+msgid "A dish without a price stays hidden"
+msgstr "Un plat sans prix reste caché"
+
+#: pos_next/api/restaurant_setup.py:35
+msgid "A list was expected."
+msgstr "Une liste était attendue."
+
+#: pos_next/api/restaurant_setup.py:537
+msgid "A service needs a start and an end."
+msgstr "Un service a besoin d'une heure de début et de fin."
+
+#: pos_next/public/js/restaurant_setup.js:502
+msgid "A station is a place where dishes are prepared: the kitchen, the bar."
+msgstr "Un poste est un lieu où l'on prépare les plats : la cuisine, le bar."
+
+#: pos_next/public/js/restaurant_setup.js:869
+msgid "A table"
+msgstr "Une table"
+
+#: pos_next/public/js/restaurant_setup.js:463
+msgid "A tablet scans the code and becomes the screen of this station."
+msgstr "Une tablette scanne le code et devient l'écran de ce poste."
+
+#: pos_next/restaurant/setup_steps.py:121
+msgctxt "Restaurant setup step"
+msgid "A trial order"
+msgstr "Une commande d'essai"
+
+#: pos_next/public/js/restaurant_setup.js:341
+msgid "Add at least one table."
+msgstr "Ajoutez au moins une table."
+
+#: pos_next/public/js/restaurant_setup.js:492
+msgid "Add the printer in the till settings, then choose it here or there."
+msgstr "Ajoutez l'imprimante dans les réglages de la caisse, puis choisissez-la ici ou là."
+
+#: pos_next/public/js/restaurant_setup.js:730
+msgid "Another family"
+msgstr "Une autre famille"
+
+#: pos_next/public/js/restaurant_setup.js:250
+msgid "Another room"
+msgstr "Une autre salle"
+
+#: pos_next/public/js/restaurant_setup.js:1050
+msgid "Another service"
+msgstr "Un autre service"
+
+#: pos_next/public/js/restaurant_setup.js:286
+msgid "Another size"
+msgstr "Un autre format"
+
+#: pos_next/public/js/restaurant_setup.js:533
+msgid "Another station"
+msgstr "Un autre poste"
+
+#: pos_next/api/restaurant_setup.py:161
+#, python-brace-format
+msgid "At most {0} tables at once."
+msgstr "Au plus {0} tables à la fois."
+
+#: pos_next/public/js/restaurant_setup.js:1095
+msgid "Bookings · your hours"
+msgstr "Réservations · vos horaires"
+
+#: pos_next/public/js/restaurant_setup.js:701
+msgid "Card by card, in the list of cards."
+msgstr "Une par une, dans la liste de la carte."
+
+#: pos_next/public/js/restaurant_setup.js:1076
+msgid "Choose at least one day and one service."
+msgstr "Choisissez au moins un jour et un service."
+
+#: pos_next/api/restaurant_setup.py:543
+msgid "Choose at least one day."
+msgstr "Choisissez au moins un jour."
+
+#: pos_next/restaurant/setup_steps.py:103
+msgid "Choose who prepares"
+msgstr "Choisir qui prépare"
+
+#: pos_next/api/restaurant_setup.py:420
+msgid "Choose who prepares first."
+msgstr "Choisissez d'abord qui prépare."
+
+#: pos_next/public/js/restaurant_setup.js:454
+msgid "Create 1 station"
+msgstr "Créer 1 poste"
+
+#: pos_next/public/js/restaurant_setup.js:696
+msgid "Create and open Nora"
+msgstr "Créer et ouvrir Nora"
+
+#: pos_next/restaurant/setup_steps.py:93
+msgid "Create my tables"
+msgstr "Créer mes tables"
+
+#: pos_next/public/js/restaurant_setup.js:244
+msgid "Create tables"
+msgstr "Créer les tables"
+
+#: pos_next/public/js/restaurant_setup.js:696
+msgid "Create the families"
+msgstr "Créer les familles"
+
+#: pos_next/api/restaurant_setup.py:427
+msgid "Create your tables first, or free one."
+msgstr "Créez d'abord vos tables, ou libérez-en une."
+
+#: pos_next/public/js/restaurant_setup.js:455
+#, python-brace-format
+msgid "Create {0} stations"
+msgstr "Créer {0} postes"
+
+#: pos_next/public/js/restaurant_setup.js:244
+#, python-brace-format
+msgid "Create {0} tables"
+msgstr "Créer {0} tables"
+
+#: pos_next/api/restaurant_setup.py:44
+msgid "Describe your restaurant first."
+msgstr "Décrivez d'abord votre restaurant."
+
+#: pos_next/public/js/restaurant_setup.js:1051
+msgid "Different hours depending on the day"
+msgstr "Des heures différentes selon le jour"
+
+#: pos_next/public/js/restaurant_setup.js:226
+msgid "Dining room"
+msgstr "Salle"
+
+#: pos_next/public/js/restaurant_setup.js:768
+msgid "Families ready"
+msgstr "Familles prêtes"
+
+#: pos_next/public/js/restaurant_setup.js:116
+msgid "Getting started · Resto"
+msgstr "Mise en route · Resto"
+
+#: pos_next/public/js/restaurant_setup.js:773
+msgid "Help me put my menu in: I tell you the dishes and their prices, family by family."
+msgstr "Aidez-moi à saisir ma carte : je vous donne les plats et leurs prix, famille par famille."
+
+#: pos_next/public/js/restaurant_setup.js:292
+msgid "I have no tables (counter, takeaway)"
+msgstr "Je n'ai pas de tables (comptoir, à emporter)"
+
+#: pos_next/public/js/restaurant_setup.js:335
+msgid "In the till: Floor plan, then Edit."
+msgstr "Dans la caisse : Plan de salle, puis Modifier."
+
+#: pos_next/public/js/restaurant_setup.js:889
+msgid "It is a draft that is never paid: closing this window removes it."
+msgstr "C'est un brouillon qui n'est jamais payé : fermer cette fenêtre le supprime."
+
+#: pos_next/public/js/restaurant_setup.js:755
+msgid "It shows on the till and the menu once it has a price."
+msgstr "Il apparaît à la caisse et sur la carte dès qu'il a un prix."
+
+#: pos_next/public/js/restaurant_setup.js:587
+msgid "Keep at least one station, or skip this step."
+msgstr "Gardez au moins un poste, ou passez cette étape."
+
+#: pos_next/public/js/restaurant_setup.js:135
+#: pos_next/public/js/restaurant_setup.js:907
+#: pos_next/public/js/restaurant_setup.js:910
+msgctxt "Restaurant setup"
+msgid "Menu"
+msgstr "Carte"
+
+#: pos_next/public/js/restaurant_setup.js:334
+msgid "Move them on the floor plan afterwards"
+msgstr "À déplacer ensuite sur le plan"
+
+#: pos_next/public/js/restaurant_setup.js:701
+msgid "Myself"
+msgstr "Moi-même"
+
+#: pos_next/public/js/restaurant_setup.js:762
+msgid "Name at least one family."
+msgstr "Nommez au moins une famille."
+
+#: pos_next/api/restaurant_setup.py:163
+msgid "Name at least one room."
+msgstr "Nommez au moins une salle."
+
+#: pos_next/public/js/restaurant_setup.js:380
+msgid "Name of the room"
+msgstr "Nom de la salle"
+
+#: pos_next/public/js/restaurant_setup.js:642
+msgid "Name of the station"
+msgstr "Nom du poste"
+
+#: pos_next/public/js/restaurant_setup.js:490
+msgid "No printer yet"
+msgstr "Aucune imprimante pour l'instant"
+
+#: pos_next/public/js/restaurant_setup.js:549
+msgid "Nobody prepares (direct sale)"
+msgstr "Personne ne prépare (vente directe)"
+
+#: pos_next/public/js/restaurant_setup.js:901
+#: pos_next/public/js/restaurant_setup.js:904
+msgctxt "Restaurant setup"
+msgid "none"
+msgstr "aucune"
+
+#: pos_next/public/js/restaurant_setup.js:886
+msgid "Open the kitchen screen"
+msgstr "Ouvrir l'écran de cuisine"
+
+#: pos_next/public/js/restaurant_setup.js:1023
+msgid "Opening days"
+msgstr "Jours d'ouverture"
+
+#: pos_next/public/js/restaurant_setup.js:1088
+msgid "Opening hours saved"
+msgstr "Horaires d'ouverture enregistrés"
+
+#: pos_next/public/js/restaurant_setup.js:448
+msgid "Paper ticket"
+msgstr "Ticket papier"
+
+#: pos_next/public/js/restaurant_setup.js:485
+#, python-brace-format
+msgid "Printer of {0}"
+msgstr "Imprimante de {0}"
+
+#: pos_next/public/js/restaurant_setup.js:469
+msgid "QR code of the tablet"
+msgstr "QR code de la tablette"
+
+#: pos_next/public/js/restaurant_setup.js:898
+msgid "Ready to serve"
+msgstr "Prêt à servir"
+
+#: pos_next/public/js/restaurant_setup.js:912
+msgctxt "Restaurant setup"
+msgid "received"
+msgstr "reçue"
+
+#: pos_next/public/js/restaurant_setup.js:857
+msgid "Received in the kitchen"
+msgstr "Reçue en cuisine"
+
+#: pos_next/public/js/restaurant_setup.js:273
+msgid "Round tables"
+msgstr "Tables rondes"
+
+#: pos_next/public/js/restaurant_setup.js:1097
+msgid "Save the hours"
+msgstr "Enregistrer les horaires"
+
+#: pos_next/public/js/restaurant_setup.js:557
+#, python-brace-format
+msgid "screen and {0}"
+msgstr "écran et {0}"
+
+#: pos_next/public/js/restaurant_setup.js:555
+msgid "screen · tablet to pair"
+msgstr "écran · tablette à associer"
+
+#: pos_next/public/js/restaurant_setup.js:264
+msgid "seats"
+msgstr "places"
+
+#: pos_next/restaurant/setup_steps.py:124
+msgid "Send a trial order"
+msgstr "Envoyer une commande d'essai"
+
+#: pos_next/public/js/restaurant_setup.js:883
+msgid "Send the trial"
+msgstr "Envoyer la commande d'essai"
+
+#: pos_next/public/js/restaurant_setup.js:916
+msgctxt "Restaurant setup"
+msgid "sent"
+msgstr "envoyée"
+
+#: pos_next/public/js/restaurant_setup.js:860
+msgid "Sent. Waiting for the kitchen screen…"
+msgstr "Envoyée. En attente de l'écran de cuisine…"
+
+#: pos_next/public/js/restaurant_setup.js:861
+msgid "Sent: look at the printed ticket."
+msgstr "Envoyée : regardez le ticket imprimé."
+
+#: pos_next/api/restaurant_setup.py:415
+msgid "Set up your till first: an order is rung on it."
+msgstr "Configurez d'abord votre caisse : une commande y est saisie."
+
+#: pos_next/api/restaurant_setup.py:306
+msgid "Set up your till first: its printers are chosen there."
+msgstr "Configurez d'abord votre caisse : c'est là que ses imprimantes se choisissent."
+
+#: pos_next/public/js/restaurant_setup.js:268
+msgid "Square tables"
+msgstr "Tables carrées"
+
+#: pos_next/restaurant/setup_steps.py:114
+msgid "Start my menu"
+msgstr "Commencer ma carte"
+
+#: pos_next/public/js/restaurant_setup.js:908
+msgctxt "Restaurant setup"
+msgid "started"
+msgstr "commencée"
+
+#: pos_next/public/js/restaurant_setup.js:569
+#, python-brace-format
+msgid "Steps of {0}"
+msgstr "Étapes de {0}"
+
+#: pos_next/public/js/restaurant_setup.js:261
+msgid "tables of"
+msgstr "tables de"
+
+#: pos_next/public/js/restaurant_setup.js:461
+#, python-brace-format
+msgid "Tablet of {0}"
+msgstr "Tablette de {0}"
+
+#: pos_next/public/js/restaurant_setup.js:233
+msgid "Terrace"
+msgstr "Terrasse"
+
+#: pos_next/public/js/restaurant_setup.js:732
+msgid "The dishes and their prices"
+msgstr "Les plats et les prix"
+
+#: pos_next/public/js/restaurant_setup.js:707
+msgid "The families of dishes on the menu. Each one goes to the station that prepares it."
+msgstr "Les familles de plats de la carte. Chacune va au poste qui la prépare."
+
+#: pos_next/public/js/restaurant_setup.js:702
+msgid "The next step goes on without a menu."
+msgstr "L'étape suivante continue sans carte."
+
+#: pos_next/public/js/restaurant_setup.js:866
+msgid "The order goes to the stations exactly like a real one. No money moves."
+msgstr "La commande part aux postes exactement comme une vraie. Aucun argent ne bouge."
+
+#: pos_next/public/js/restaurant_setup.js:536
+msgid "The steps of a dish"
+msgstr "Les étapes d'un plat"
+
+#: pos_next/public/js/restaurant_setup.js:294
+msgid "The till then sells at the counter and to take away. Tables can be added at any time."
+msgstr "La caisse vend alors au comptoir et à emporter. Des tables peuvent être ajoutées à tout moment."
+
+#: pos_next/public/js/restaurant_setup.js:888
+msgid "The trial order is erased at the end"
+msgstr "La commande d'essai s'efface à la fin"
+
+#: pos_next/public/js/restaurant_setup.js:554
+msgid "ticket · printer to choose"
+msgstr "ticket · imprimante à choisir"
+
+#: pos_next/public/js/restaurant_setup.js:917
+msgctxt "Restaurant setup"
+msgid "to send"
+msgstr "à envoyer en cuisine"
+
+#: pos_next/api/restaurant_setup.py:445
+#: pos_next/public/js/restaurant_setup.js:851
+msgid "Trial dish"
+msgstr "Plat d'essai"
+
+#: pos_next/api/restaurant_setup.py:445
+#: pos_next/public/js/restaurant_setup.js:851
+msgid "Trial drink"
+msgstr "Boisson d'essai"
+
+#: pos_next/public/js/restaurant_setup.js:912
+#: pos_next/public/js/restaurant_setup.js:914
+msgid "Trial order"
+msgstr "Commande d'essai"
+
+#: pos_next/public/js/restaurant_setup.js:537
+msgid "What the kitchen screen shows for each dish, from the order to the plate."
+msgstr "Ce que l'écran de cuisine affiche pour chaque plat, de la commande à l'assiette."
+
+#: pos_next/public/js/restaurant_setup.js:1065
+msgid "What will be set"
+msgstr "Ce qui sera réglé"
+
+#: pos_next/public/js/restaurant_setup.js:865
+msgid "What will happen"
+msgstr "Ce qui va se passer"
+
+#: pos_next/public/js/restaurant_setup.js:1094
+msgid "When are you open?"
+msgstr "Quand êtes-vous ouvert ?"
+
+#: pos_next/restaurant/setup_steps.py:100
+msgctxt "Restaurant setup step"
+msgid "Who prepares"
+msgstr "Qui prépare"
+
+#: pos_next/public/js/restaurant_setup.js:603
+msgid "Who prepares the dishes?"
+msgstr "Qui prépare les plats ?"
+
+#: pos_next/public/js/restaurant_setup.js:699
+msgid "With Nora"
+msgstr "Avec Nora"
+
+#: pos_next/public/js/restaurant_setup.js:699
+msgid "You say the dishes, she proposes, you confirm."
+msgstr "Vous les dites, elle propose, vous validez."
+
+#: pos_next/public/js/restaurant_setup.js:358
+msgid "Your dining room, in a few clicks"
+msgstr "Votre salle, en quelques clics"
+
+#: pos_next/public/js/restaurant_setup.js:706
+msgid "Your families, and who prepares them"
+msgstr "Vos familles, et qui les prépare"
+
+#: pos_next/public/js/restaurant_setup.js:1054
+msgid "Your hours change from one day to another: saving here gives every open day the same services."
+msgstr "Vos horaires changent d'un jour à l'autre : enregistrer ici donne à chaque jour ouvert les mêmes services."
+
+#: pos_next/restaurant/setup_steps.py:110
+msgctxt "Restaurant setup step"
+msgid "Your menu"
+msgstr "Votre carte"
+
+#: pos_next/public/js/restaurant_setup.js:897
+msgid "Your restaurant"
+msgstr "Votre restaurant"
+
+#: pos_next/public/js/restaurant_setup.js:928
+msgid "Your restaurant is ready."
+msgstr "Votre restaurant est prêt."
+
+#: pos_next/restaurant/setup_steps.py:20
+msgid "Your restaurant, in a few minutes"
+msgstr "Votre restaurant, en quelques minutes"
+
+#: pos_next/public/js/restaurant_setup.js:246
+msgid "Your rooms"
+msgstr "Vos salles"
+
+#: pos_next/public/js/restaurant_setup.js:501
+msgid "Your stations"
+msgstr "Vos postes"
+
+#: pos_next/restaurant/setup_steps.py:90
+msgctxt "Restaurant setup step"
+msgid "Your tables"
+msgstr "Vos tables"
+
+#: pos_next/public/js/restaurant_setup.js:1066
+#, python-brace-format
+msgid "{0} days out of 7"
+msgstr "{0} jours sur 7"
+
+#: pos_next/public/js/restaurant_setup.js:562
+#, python-brace-format
+msgid "{0} stations"
+msgstr "{0} postes"
+
+#: pos_next/public/js/restaurant_setup.js:594
+#, python-brace-format
+msgid "{0} stations ready"
+msgstr "{0} postes prêts"
+
+#: pos_next/public/js/restaurant_setup.js:279
+#, python-brace-format
+msgid "{0} tables already"
+msgstr "{0} tables déjà"
+
+#: pos_next/public/js/restaurant_setup.js:349
+#, python-brace-format
+msgid "{0} tables created"
+msgstr "{0} tables créées"
+
+#: pos_next/public/js/restaurant_setup.js:302
+#, python-brace-format
+msgid "{0} tables · {1} seats"
+msgstr "{0} tables · {1} places"
+
+#: pos_next/public/js/restaurant_setup.js:329
+#, python-brace-format
+msgid "{0} tables, {1} seats"
+msgstr "{0} tables, {1} places"
