@@ -995,8 +995,10 @@
 					on: true,
 				});
 		}
+		// the services saved in English by the reservation screens are shown in the reader's language
+		const named = (value) => (value ? __(value, null, "Reservation service") : __("Service"));
 		const services = kinds.size
-			? [...kinds.values()]
+			? [...kinds.values()].sort((a, b) => a.from.localeCompare(b.from))
 			: [
 					{
 						label: __("Lunch", null, "Reservation service"),
@@ -1039,7 +1041,7 @@
 					(s, i) =>
 						`<div class="nrs-row">${chip(
 							`service:${i}`,
-							s.label || __("Service"),
+							named(s.label),
 							s.on
 						)}<span class="nrs-push"></span>` +
 						`<input type="time" data-from="${i}" value="${esc(
@@ -1068,16 +1070,11 @@
 				__("{0} days out of 7", [days.size]),
 				line(__("Closed"), esc(closed.join(", ") || __("never"))) +
 					chosen()
-						.map((s) => line(s.label || __("Service"), esc(`${s.from} – ${s.to}`)))
+						.map((s) => line(named(s.label), esc(`${s.from} – ${s.to}`)))
 						.join("")
 			);
 		};
-		const save = () => {
-			if (!days.size || !chosen().length)
-				return frappe.show_alert({
-					message: __("Choose at least one day and one service."),
-					indicator: "orange",
-				});
+		const write = () => {
 			const payload = chosen().map((s) => ({
 				label: s.label,
 				from: s.from,
@@ -1090,6 +1087,21 @@
 					frappe.show_alert({ message: __("Opening hours saved"), indicator: "green" });
 					close(dialog);
 				})
+			);
+		};
+		const save = () => {
+			if (!days.size || !chosen().length)
+				return frappe.show_alert({
+					message: __("Choose at least one day and one service."),
+					indicator: "orange",
+				});
+			if (!uneven) return write();
+			// hours that differ from day to day would be flattened: ask first
+			frappe.confirm(
+				__(
+					"Your hours change from one day to another: saving here gives every open day the same services."
+				),
+				write
 			);
 		};
 		dialog = shell({
