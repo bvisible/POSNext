@@ -96,11 +96,13 @@ class TestAScreenSaysWhatItDisplayed(ReceiptCase):
 		self.assertEqual([self.seen_at(line) for line in self.lines], [None, None])
 
 	def test_a_visitor_is_refused_and_a_portal_account_stamps_nothing(self):
+		# a visitor is refused at the door of the web methods, before the method runs
 		with as_user("Guest"), self.assertRaises(frappe.PermissionError):
-			call(ACKNOWLEDGE, self.lines)
-		# the lines of an order it may not read are left out, not an error: the call answers that it stamped none
-		with as_user(PORTAL):
-			self.assertEqual(call(ACKNOWLEDGE, self.lines), {"stamped": 0})
+			frappe.is_whitelisted(frappe.get_attr(ACKNOWLEDGE))
+		# past the door, the lines of an order one may not read are left out, not an error: the call answers that it stamped none
+		for user in ("Guest", PORTAL):
+			with self.subTest(user=user), as_user(user):
+				self.assertEqual(call(ACKNOWLEDGE, self.lines), {"stamped": 0})
 		self.assertEqual([self.seen_at(line) for line in self.lines], [None, None])
 
 	def test_an_order_that_is_not_an_open_order_is_not_stamped(self):
@@ -192,6 +194,14 @@ class TestTheTillIsToldOfWhatNoScreenHasShown(ReceiptCase):
 			self.assertEqual(kitchen_receipt.stamp_seen(self.lines), 0)
 
 	def test_the_other_restaurants_orders_are_not_read_for_this_one(self):
+		# the fixture leaves the Bar's line with no time of departure: it was sent two minutes ago too
+		frappe.db.set_value(
+			"Sales Invoice Item",
+			{"parent": self.bar_order},
+			{"kds_sent_at": add_to_date(now_datetime(), seconds=-120)},
+			update_modified=False,
+		)
+
 		answer = kitchen_receipt.unseen_since_of_orders([self.bar_order], self.bar)
 
 		self.assertTrue(answer.get(self.bar_order), "the Bar's own order waits at its own screen")
@@ -210,8 +220,8 @@ class TestTheDelayIsTheRestaurants(ReceiptCase):
 		frappe.db.set_value("Restaurant", self.bistro, kitchen_receipt.SETTING, value, update_modified=False)
 
 	def test_a_restaurant_that_never_chose_waits_45_seconds(self):
-		self.set_delay(None)
-
+		# the fixture's restaurant was created without the setting; the column takes no NULL, its default is what it holds
+		self.assertEqual(frappe.db.get_value("Restaurant", self.bistro, kitchen_receipt.SETTING), 45)
 		self.assertEqual(kitchen_receipt.unseen_after(self.bistro), 45)
 		self.assertEqual(self.summary_of_the_table()["kitchen_unseen_after"], 45)
 

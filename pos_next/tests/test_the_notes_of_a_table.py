@@ -704,6 +704,8 @@ class TestTheFloorSumsTheNotes(NotesCase):
 
 		# What the floor says of the whole table besides the notes (all served, quiet since, « Cash in? »), whatever it adds later
 		of_the_table = set(open_orders.summary_of_table([], {}, 0))
+		# and whether a kitchen screen has displayed what was sent (pos_next.restaurant.kitchen_receipt)
+		of_the_table |= {"kitchen_unseen_since", "kitchen_unseen_after"}
 		self.assertTrue(TILE_BEFORE_THE_NOTES <= set(tile))
 		self.assertEqual(set(tile) - TILE_BEFORE_THE_NOTES - of_the_table, {"notes_count", "note_names"})
 		self.assertEqual((tile["item_count"], tile["covers"], tile["notes_count"], tile["note_names"]), (2, 3, 1, []))
