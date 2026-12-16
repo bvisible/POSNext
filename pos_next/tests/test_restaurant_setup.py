@@ -4,6 +4,7 @@ menu, a trial order, the opening hours. Played by the restaurant's manager; a po
 tests' fixture: restaurant A with a room, a table « T1 », a station « Kitchen » and a till."""
 
 import frappe
+from frappe.utils import add_to_date, now_datetime
 
 from pos_next.api import restaurant_setup as setup
 from pos_next.restaurant import permissions, setup_steps
@@ -161,7 +162,116 @@ class TestTheTrialOrder(SetupCase):
 		self.assertFalse(frappe.db.exists("Sales Invoice", sent["order"]))
 		self.assertFalse(frappe.db.exists("Item", {"name": ["like", f"{setup.TRIAL_ITEM_PREFIX}-%"]}))
 		self.assertEqual(frappe.db.get_value("Restaurant Table", self.table_a, "status"), "Empty")
-		self.assertTrue(setup_steps._trial_done())
+		self.assertTrue(setup_steps._trial_done(self.a))
+
+
+ONLY_MANAGER = "_test_setup_manager_only@example.com"
+ONLY_CASHIER = "_test_setup_cashier_only@example.com"
+
+
+class TestWhoTriesAndWhatStays(SetupCase):
+	"""Found by the screen test of 16.12.2026: who may send the trial, what it costs and takes, whose it is."""
+
+	def setUp(self):
+		super().setUp()
+		_user(ONLY_MANAGER, [permissions.MANAGER_ROLE], "System User")
+		_user(ONLY_CASHIER, [CASHIER_ROLE], "System User")
+
+	def test_the_restaurant_manager_alone_plays_the_trial_shown_to_him(self):
+		with as_user(ONLY_MANAGER):
+			sent = setup.send_trial_order(restaurant=self.a)
+			setup.finish_trial(restaurant=self.a)
+		self.assertFalse(frappe.db.exists("Sales Invoice", sent["order"]))
+
+	def test_a_cashier_neither_sends_nor_closes_the_trial(self):
+		with as_user(ONLY_CASHIER):
+			for method in (setup.get_state, setup.send_trial_order, setup.trial_status, setup.finish_trial):
+				with self.assertRaises(frappe.PermissionError):
+					method(restaurant=self.a)
+
+	def test_the_trial_of_one_restaurant_is_not_the_trial_of_another(self):
+		with as_user(MANAGER):
+			setup.finish_trial(restaurant=self.a, done=1)
+			self.assertTrue(setup.get_state(restaurant=self.a)["trial"])
+			self.assertFalse(setup.get_state(restaurant=self.b)["trial"])
+
+	def test_the_trial_order_carries_no_amount_and_takes_no_invoice_number(self):
+		# a family of the station that already holds a dish with a price, as on any restaurant with a menu
+		root = frappe.db.get_value("Item Group", {"parent_item_group": ["is", "not set"]}, "name")
+		group = frappe.get_doc(
+			{"doctype": "Item Group", "item_group_name": "_Test Trial Priced", "parent_item_group": root}
+		).insert()
+		item = frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": "_Test Trial Dish",
+				"item_group": group.name,
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+				"is_sales_item": 1,
+			}
+		).insert()
+		till = frappe.db.get_value("POS Settings", {"restaurant": self.a, "enabled": 1}, "pos_profile")
+		price_list = frappe.db.get_value(
+			"POS Profile", till, "selling_price_list"
+		) or frappe.db.get_single_value("Selling Settings", "selling_price_list")
+		frappe.get_doc(
+			{
+				"doctype": "Item Price",
+				"item_code": item.name,
+				"price_list": price_list,
+				"price_list_rate": 12,
+			}
+		).insert()
+		station = frappe.get_doc("Preparation Station", self.station_a)
+		station.append("item_groups", {"item_group": group.name})
+		station.save()
+		with as_user(MANAGER):
+			sent = setup.send_trial_order(restaurant=self.a)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", sent["order"], "grand_total"), 0)
+		self.assertTrue(sent["order"].startswith(setup.TRIAL_NAME_PREFIX))
+
+	def test_sending_again_keeps_one_order_on_the_same_table(self):
+		with as_user(MANAGER):
+			first = setup.send_trial_order(restaurant=self.a)
+			second = setup.send_trial_order(restaurant=self.a)
+		self.assertEqual(second["table"], first["table"])
+		self.assertFalse(frappe.db.exists("Sales Invoice", first["order"]))
+
+	def test_a_trial_nobody_closed_is_erased_later_not_at_once(self):
+		with as_user(MANAGER):
+			sent = setup.send_trial_order(restaurant=self.a)
+		setup.erase_forgotten_trials()
+		self.assertTrue(frappe.db.exists("Sales Invoice", sent["order"]))
+		frappe.db.set_value(
+			"Sales Invoice",
+			sent["order"],
+			"creation",
+			add_to_date(now_datetime(), hours=-2),
+			update_modified=False,
+		)
+		setup.erase_forgotten_trials()
+		self.assertFalse(frappe.db.exists("Sales Invoice", sent["order"]))
+		self.assertEqual(frappe.db.get_value("Restaurant Table", self.table_a, "status"), "Empty")
+
+	def test_nothing_for_an_existing_station_takes_it_out_of_use_and_back(self):
+		station = frappe.db.get_value("Preparation Station", self.station_a, "station_name")
+		with as_user(MANAGER):
+			setup.create_stations(stations=[{"name": station, "output": "none"}], restaurant=self.a)
+		self.assertFalse(frappe.db.get_value("Preparation Station", self.station_a, "is_active"))
+		with as_user(MANAGER):
+			setup.create_stations(stations=[{"name": station, "output": "screen"}], restaurant=self.a)
+		self.assertTrue(frappe.db.get_value("Preparation Station", self.station_a, "is_active"))
+
+	def test_the_whole_menu_is_not_a_family_and_one_row_over_the_limit_is_refused(self):
+		root = frappe.db.get_value("Item Group", {"parent_item_group": ["is", "not set"]}, "name")
+		with as_user(MANAGER):
+			with self.assertRaises(frappe.ValidationError):
+				setup.create_families(families=[{"name": root, "station": self.station_a}], restaurant=self.a)
+			with self.assertRaises(frappe.ValidationError):
+				setup.create_tables(
+					rooms=[{"name": "Room 1", "rows": [{"count": setup.MAX_TABLES + 1}]}], restaurant=self.a
+				)
 
 
 class TestHours(SetupCase):

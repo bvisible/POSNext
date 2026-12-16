@@ -29010,3 +29010,45 @@ msgstr "{0} tables, {1} places"
 #: pos_next/public/js/restaurant_setup.js:455
 msgid "Save the stations"
 msgstr "Enregistrer les postes"
+
+#: pos_next/api/restaurant_setup.py
+#, python-brace-format
+msgid "{0} holds the whole menu: name a family of dishes."
+msgstr "{0} contient toute la carte : nommez une famille de plats."
+
+#: pos_next/public/js/restaurant_setup.js
+#, python-brace-format
+msgid "Choose the printer of {0}."
+msgstr "Choisissez l'imprimante de {0}."
+
+#: pos_next/public/js/restaurant_setup.js
+#, python-brace-format
+msgid "No printer yet: {0} shows on a screen until one is chosen."
+msgstr "Aucune imprimante pour l'instant : {0} s'affiche sur un écran tant que vous n'en choisissez pas."
+
+#: pos_next/public/js/restaurant_setup.js
+#, python-brace-format
+msgid "{0} is already in the list."
+msgstr "{0} est déjà dans la liste."
+
+#: pos_next/public/js/restaurant_setup.js
+#, python-brace-format
+msgid "The station {0} is already created."
+msgstr "Le poste {0} est déjà créé."
+
+#: pos_next/public/js/restaurant_setup.js
+msgid "The trial order will be erased."
+msgstr "La commande d'essai sera effacée."
+
+#: pos_next/public/js/restaurant_setup.js
+msgid "Same hours every day?"
+msgstr "Mêmes horaires tous les jours ?"
+
+#: pos_next/public/js/restaurant_setup.js
+msgid "Apply to every day"
+msgstr "Appliquer à tous les jours"
+
+#: pos_next/public/js/restaurant_setup.js
+msgctxt "Reservation service"
+msgid "Afternoon"
+msgstr "Après-midi"

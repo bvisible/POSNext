@@ -9,7 +9,9 @@ from frappe import _
 
 from pos_next.restaurant.mode import neoresto_active
 
+# Both are kept for each restaurant, among the site's defaults (`trial_key`)
 TRIAL_DONE = "neoresto_trial_done"
+TRIAL_KEY = "neoresto_trial_order"
 WORKSPACE = "Resto"
 
 
@@ -20,16 +22,25 @@ def module_home() -> dict:
 	return {WORKSPACE: {"steps": steps, "promise": _("Your restaurant, in a few minutes")}}
 
 
-def _restaurant():
+def current() -> str | None:
+	"""The restaurant the first steps work on: the one of the open shift's till, else one of the user's company, else the site's
+	default one. On a site with several companies the oldest restaurant of all is not the user's."""
 	from pos_next.restaurant import scope
 
+	if not scope.current_profile():
+		company = frappe.defaults.get_user_default("Company")
+		found = company and frappe.db.get_value(
+			"Restaurant", {"company": company, "enabled": 1}, "name", order_by="creation asc"
+		)
+		if found:
+			return found
 	return scope.current_restaurant()
 
 
 def _has_tables(restaurant=None) -> bool:
 	from pos_next.restaurant import scope
 
-	restaurant = restaurant or _restaurant()
+	restaurant = restaurant or current()
 	return bool(
 		frappe.get_all(
 			"Restaurant Table", or_filters=scope.restaurant_or_filters(restaurant), limit=1, pluck="name"
@@ -40,7 +51,7 @@ def _has_tables(restaurant=None) -> bool:
 def _has_stations(restaurant=None) -> bool:
 	from pos_next.restaurant import scope
 
-	restaurant = restaurant or _restaurant()
+	restaurant = restaurant or current()
 	return bool(
 		frappe.get_all(
 			"Preparation Station",
@@ -56,7 +67,7 @@ def _has_menu(restaurant=None) -> bool:
 	"""A menu is under way: a station holds a family of dishes, or a card of the restaurant has a line."""
 	from pos_next.restaurant import scope
 
-	restaurant = restaurant or _restaurant()
+	restaurant = restaurant or current()
 	stations = frappe.get_all(
 		"Preparation Station", or_filters=scope.restaurant_or_filters(restaurant), pluck="name"
 	)
@@ -78,14 +89,21 @@ def _has_menu(restaurant=None) -> bool:
 	)
 
 
-def stored(key):
+def trial_key(key, restaurant) -> str:
+	return f"{key}:{restaurant}"[:140]
+
+
+def stored(key, for_update=False):
 	"""A value the first steps keep among the site's defaults, read from the table: the cached defaults can hold the state from
-	before it was committed, when another request filled them in the meantime."""
-	return frappe.db.get_value("DefaultValue", {"parent": "__default", "defkey": key}, "defvalue")
+	before it was committed, when another request filled them in the meantime. `for_update` reads what was committed last."""
+	return frappe.db.get_value(
+		"DefaultValue", {"parent": "__default", "defkey": key}, "defvalue", for_update=for_update
+	)
 
 
-def _trial_done() -> bool:
-	return bool(frappe.utils.cint(stored(TRIAL_DONE)))
+def _trial_done(restaurant=None) -> bool:
+	restaurant = restaurant or current()
+	return bool(restaurant and frappe.utils.cint(stored(trial_key(TRIAL_DONE, restaurant))))
 
 
 def steps() -> list[dict]:
@@ -126,7 +144,9 @@ def steps() -> list[dict]:
 			"name": "restaurant.trial",
 			"label": _("A trial order", context="Restaurant setup step"),
 			"minutes": 2,
-			"doctype": "Sales Invoice",
+			# who sets the restaurant up sends it, whatever their rights on invoices
+			"doctype": "Restaurant",
+			"perm": "write",
 			"primary_label": _("Send a trial order"),
 			"open": "restaurant_setup:trial",
 			"check": _trial_done,

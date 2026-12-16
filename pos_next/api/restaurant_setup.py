@@ -9,14 +9,17 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, now_datetime, time_diff_in_seconds
 
 from pos_next.restaurant import permissions, scope, setup_steps
 from pos_next.restaurant.mode import require_neoresto
-from pos_next.restaurant.setup_steps import TRIAL_DONE, stored
+from pos_next.restaurant.setup_steps import TRIAL_DONE, TRIAL_KEY, stored, trial_key
 
-TRIAL_KEY = "neoresto_trial_order"
 TRIAL_ITEM_PREFIX = "NEORESTO-TRIAL"
+# The trial order has names of its own: it takes no number of the invoices, and leaves no gap in them when it is erased
+TRIAL_NAME_PREFIX = "RESTO-TRIAL-"
+# A trial order nobody closed (the browser gone, the network lost) is erased after this long
+TRIAL_KEPT = 30 * 60
 MAX_TABLES = 200
 PER_ROW = 6
 SPACING = 140
@@ -38,9 +41,9 @@ def _list(value) -> list:
 
 
 def _restaurant(restaurant=None) -> str:
-	"""The restaurant the window works on: the one named, else the till's (the only one, most often)."""
+	"""The restaurant the window works on: the one named, else the one of the first steps (the only one, most often)."""
 	require_neoresto()
-	found = restaurant if isinstance(restaurant, str) and restaurant else scope.current_restaurant()
+	found = restaurant if isinstance(restaurant, str) and restaurant else setup_steps.current()
 	if not found or not frappe.db.exists("Restaurant", found):
 		frappe.throw(_("Describe your restaurant first."))
 	permissions.require("Restaurant", "read", found)
@@ -77,6 +80,7 @@ def _number(label) -> int:
 def get_state(restaurant=None):
 	"""What the windows show: the rooms and their tables, the stations, the printers of the site, the families, the hours."""
 	restaurant = _restaurant(restaurant)
+	permissions.require_right("manage_settings")
 	areas = _records(
 		"Restaurant Area", restaurant, ["name", "area_name"], order_by="sort_order asc, creation asc"
 	)
@@ -86,19 +90,23 @@ def get_state(restaurant=None):
 	stations = _records(
 		"Preparation Station",
 		restaurant,
-		["name", "station_name", "station_type", "paper_only", "workflow"],
+		["name", "station_name", "station_type", "paper_only", "workflow", "is_active"],
 		order_by="creation asc",
 	)
 	for station in stations:
 		station["steps"] = _steps_of(station.pop("workflow", None))
 	pos_profile = _till(restaurant)
-	printers = []
+	printers, printer_of = [], {}
 	if (
 		pos_profile
 		and "cloudprnt" in frappe.get_installed_apps()
 		and frappe.has_permission("Sales Invoice", "create")
 	):
-		printers = frappe.call("cloudprnt.till.get_till_printing", pos_profile=pos_profile)["printers"]
+		printing = frappe.call("cloudprnt.till.get_till_printing", pos_profile=pos_profile)
+		printers = printing["printers"]
+		printer_of = {row["station"]: row["printer"] for row in printing.get("stations") or []}
+	for station in stations:
+		station["printer"] = printer_of.get(station.name)
 	return {
 		"restaurant": restaurant,
 		"restaurant_name": frappe.db.get_value("Restaurant", restaurant, "restaurant_name"),
@@ -110,7 +118,7 @@ def get_state(restaurant=None):
 		"printers": printers,
 		"hours": _general_hours(restaurant),
 		"menu": setup_steps._has_menu(restaurant),
-		"trial": setup_steps._trial_done(),
+		"trial": setup_steps._trial_done(restaurant),
 	}
 
 
@@ -147,12 +155,14 @@ def _read_rooms(rooms) -> list[dict]:
 	"""`[{name, rows: [{count, seats, shape}]}]`, checked: at most `MAX_TABLES` tables in one go."""
 	read, total = [], 0
 	for room in _list(rooms):
-		name = " ".join(str((room or {}).get("name") or "").split())[:100]
+		if not isinstance(room, dict) or not all(isinstance(row, dict) for row in room.get("rows") or []):
+			frappe.throw(_("A list was expected."))
+		name = " ".join(str(room.get("name") or "").split())[:100]
 		if not name:
 			continue
 		rows = []
 		for row in room.get("rows") or []:
-			count = max(0, min(cint(row.get("count")), MAX_TABLES))
+			count = max(0, cint(row.get("count")))
 			seats = max(1, min(cint(row.get("seats")) or 4, 50))
 			shape = "Round" if row.get("shape") == "Round" else "Square"
 			if count:
@@ -254,7 +264,7 @@ def _workflow(station_name, steps) -> str | None:
 @frappe.whitelist(methods=["POST"])
 def create_stations(stations, restaurant=None):
 	"""Create (or take up) the preparation stations of `[{name, type, output, printer, steps}]`, `output` being where their
-	orders go: a screen, a ticket, both, or none (no station)."""
+	orders go: a screen, a ticket, both, or none (no station, and an existing one is taken out of use)."""
 	restaurant = _restaurant(restaurant)
 	permissions.require("Preparation Station", "create")
 	existing = {
@@ -265,13 +275,23 @@ def create_stations(stations, restaurant=None):
 	for wanted in _list(stations):
 		name = " ".join(str(wanted.get("name") or "").split())[:100]
 		output = wanted.get("output") if wanted.get("output") in OUTPUTS else "screen"
-		if not name or output == "none":
+		if not name:
 			continue
 		kind = wanted.get("type") if wanted.get("type") in STATION_TYPES else "Other"
 		station = existing.get(name.lower())
+		if output == "none":
+			if station and frappe.db.get_value("Preparation Station", station, "is_active"):
+				permissions.require("Preparation Station", "write", station)
+				doc = frappe.get_doc("Preparation Station", station)
+				doc.is_active = 0
+				doc.save()
+			continue
 		if station:
 			permissions.require("Preparation Station", "write", station)
 			doc = frappe.get_doc("Preparation Station", station)
+			if not doc.is_active:
+				doc.is_active = 1
+				doc.save()
 		else:
 			doc = frappe.get_doc(
 				{
@@ -351,6 +371,8 @@ def create_families(families, restaurant=None):
 			group_name = card_plan._make_group(name, root, 0, family, color)
 		else:
 			group_name = group.name
+			if group_name == root or not frappe.db.get_value("Item Group", group_name, "parent_item_group"):
+				frappe.throw(_("{0} holds the whole menu: name a family of dishes.").format(group_name))
 		# the window names a station by its document, one of this restaurant's
 		station = wanted.get("station") if wanted.get("station") in own else None
 		if station:
@@ -363,28 +385,8 @@ def create_families(families, restaurant=None):
 # ─── The trial order ─────────────────────────────────────────────────────────
 
 
-def _station_of_group(stations):
-	"""`{item group: station}` of the stations given."""
-	rows = frappe.get_all(
-		"Preparation Station Item Group",
-		filters={"parent": ["in", stations or [""]]},
-		fields=["parent", "item_group"],
-	)
-	return {row.item_group: row.parent for row in rows}
-
-
-def _trial_item(station, label, index):
-	"""An article of the station to send, else one made for the trial and removed with it."""
-	groups = [group for group, held in _station_of_group([station.name]).items() if held == station.name]
-	if groups:
-		item = frappe.get_all(
-			"Item",
-			filters={"item_group": ["in", groups], "disabled": 0, "is_sales_item": 1, "has_variants": 0},
-			fields=["name", "item_name"],
-			limit=1,
-		)
-		if item:
-			return item[0].name, False
+def _trial_item(label, index):
+	"""An article made for the trial, without a price, removed with the order: the dishes of the menu are never rung."""
 	from pos_next.restaurant import card_plan
 
 	code = f"{TRIAL_ITEM_PREFIX}-{index}"
@@ -394,24 +396,32 @@ def _trial_item(station, label, index):
 				"doctype": "Item",
 				"item_code": code,
 				"item_name": label,
-				"item_group": groups[0] if groups else card_plan._root_group(None, []),
+				"item_group": card_plan._root_group(None, []),
 				"stock_uom": frappe.db.get_single_value("Stock Settings", "stock_uom") or "Nos",
 				"is_stock_item": 0,
 				"is_sales_item": 1,
 			}
 		).insert(ignore_permissions=True)
-	return code, True
+	else:
+		frappe.db.set_value("Item", code, "item_name", label)
+	return code
+
+
+def _one_at_a_time(restaurant):
+	"""Two presses on the same button write one after the other: the row is held until the request is committed."""
+	frappe.db.get_value("Restaurant", restaurant, "name", for_update=True)
 
 
 @frappe.whitelist(methods=["POST"])
 def send_trial_order(restaurant=None):
-	"""Ring one dish of each station on the first table, as the kitchen would receive it from the till: a draft order, removed by
-	`finish_trial`. It sends no money anywhere."""
+	"""Ring one trial dish for each station on the first free table, as the kitchen would receive it from the till: a draft order
+	of no amount, removed by `finish_trial`. Sent by who sets the restaurant up."""
 	from pos_next.api import restaurant as restaurant_api
+	from pos_next.api.guest_ordering import _as_the_system
 	from pos_next.api.kitchen_events import kitchen_send
 
 	restaurant = _restaurant(restaurant)
-	permissions.require("Sales Invoice", "create")
+	permissions.require_right("manage_settings")
 	pos_profile = _till(restaurant)
 	if not pos_profile:
 		frappe.throw(_("Set up your till first: an order is rung on it."))
@@ -420,6 +430,9 @@ def send_trial_order(restaurant=None):
 	)
 	if not stations:
 		frappe.throw(_("Choose who prepares first."))
+	_one_at_a_time(restaurant)
+	# the previous trial goes first: its table is free again
+	_discard_trial(restaurant)
 	tables = _records("Restaurant Table", restaurant, ["name", "table_name", "status"])
 	free = sorted(
 		(t for t in tables if t.status == "Empty"),
@@ -427,7 +440,6 @@ def send_trial_order(restaurant=None):
 	)
 	if not free:
 		frappe.throw(_("Create your tables first, or free one."))
-	_discard_trial()
 	table = free[0]
 	till = frappe.get_cached_doc("POS Profile", pos_profile)
 	order = frappe.get_doc(
@@ -439,33 +451,35 @@ def send_trial_order(restaurant=None):
 			"currency": till.currency or frappe.defaults.get_global_default("currency"),
 			"customer": till.customer or frappe.db.get_single_value("Selling Settings", "customer"),
 			"restaurant_table": table.name,
+			"ignore_pricing_rule": 1,
 			"items": [],
 		}
 	)
 	lines = []
 	for index, station in enumerate(stations[:3], start=1):
 		label = _("Trial drink") if station.station_type == "Bar" else _("Trial dish")
-		code, _made = _trial_item(station, label, index)
 		order.append(
 			"items",
 			{
-				"item_code": code,
+				"item_code": _trial_item(label, index),
 				"qty": 1,
 				"rate": 0,
+				"price_list_rate": 0,
 				"preparation_station": station.name,
 				"kds_status": "Pending",
 				"kds_batch": 1,
 				"kds_sent_at": now_datetime(),
 			},
 		)
-		lines.append(
-			{"station": station.station_name, "item": frappe.db.get_value("Item", code, "item_name")}
-		)
+		lines.append({"station": station.station_name, "item": label})
 	order.flags.ignore_permissions = True
-	order.insert()
-	frappe.defaults.set_global_default(TRIAL_KEY, order.name)
-	restaurant_api._follow_the_dishes(order.name)
-	kitchen_send(order.name, 1)
+	# ERPNext asks whoever saves an invoice to be allowed to read the customer's account, whatever the document's flags say,
+	# and who sets a restaurant up may have no right on the accounts: written as the system, as a guest's order is
+	with _as_the_system():
+		order.insert(set_name=TRIAL_NAME_PREFIX + frappe.generate_hash(length=8).upper())
+		frappe.defaults.set_global_default(trial_key(TRIAL_KEY, restaurant), order.name)
+		restaurant_api._follow_the_dishes(order.name)
+		kitchen_send(order.name, 1)
 	frappe.publish_realtime("table_update")
 	return {"order": order.name, "table": table.table_name, "lines": lines}
 
@@ -473,8 +487,9 @@ def send_trial_order(restaurant=None):
 @frappe.whitelist()
 def trial_status(restaurant=None):
 	"""Whether a kitchen screen has displayed the trial order."""
-	_restaurant(restaurant)
-	name = stored(TRIAL_KEY)
+	restaurant = _restaurant(restaurant)
+	permissions.require_right("manage_settings")
+	name = stored(trial_key(TRIAL_KEY, restaurant))
 	if not name or not frappe.db.exists("Sales Invoice", {"name": name, "docstatus": 0}):
 		return {"order": None, "seen": False}
 	from pos_next.restaurant import kitchen_receipt
@@ -485,39 +500,59 @@ def trial_status(restaurant=None):
 	return {"order": name, "seen": bool(seen)}
 
 
-def _discard_trial():
-	"""Remove the trial order and the articles made for it. Only the order this module made, and only while it is a draft."""
-	name = stored(TRIAL_KEY)
-	if name and frappe.db.exists("Sales Invoice", {"name": name, "docstatus": 0}):
+def _discard_trial(restaurant):
+	"""Remove the restaurant's trial order and the articles made for it. Only the order this module made, and only while it is a
+	draft. Its links are known, so the search for links through every doctype, many seconds on a busy site, is not made."""
+	key = trial_key(TRIAL_KEY, restaurant)
+	name = stored(key, for_update=True)
+	if name and frappe.db.get_value("Sales Invoice", name, "docstatus", for_update=True) == 0:
 		table = frappe.db.get_value("Sales Invoice", name, "restaurant_table")
-		# a station with a printer queues tickets that name the order: they go first, or the order cannot be deleted
+		# a station with a printer queues tickets that name the order: they go with it
 		if frappe.db.table_exists("CloudPRNT Print Queue"):
 			for job in frappe.get_all(
 				"CloudPRNT Print Queue",
 				filters={"reference_doctype": "Sales Invoice", "reference_name": name},
 				pluck="name",
 			):
-				frappe.delete_doc("CloudPRNT Print Queue", job, ignore_permissions=True)
-		frappe.delete_doc("Sales Invoice", name, ignore_permissions=True)
+				frappe.delete_doc("CloudPRNT Print Queue", job, ignore_permissions=True, force=True)
+		frappe.delete_doc("Sales Invoice", name, ignore_permissions=True, force=True)
 		if table and not frappe.db.exists("Sales Invoice", {"restaurant_table": table, "docstatus": 0}):
 			frappe.db.set_value("Restaurant Table", table, "status", "Empty")
-	frappe.defaults.set_global_default(TRIAL_KEY, None)
+	frappe.defaults.set_global_default(key, None)
 	for code in frappe.get_all("Item", filters={"name": ["like", f"{TRIAL_ITEM_PREFIX}-%"]}, pluck="name"):
 		if not frappe.db.exists("Sales Invoice Item", {"item_code": code}):
-			frappe.delete_doc("Item", code, ignore_permissions=True)
+			frappe.delete_doc("Item", code, ignore_permissions=True, force=True)
 
 
 @frappe.whitelist(methods=["POST"])
 def finish_trial(restaurant=None, done=1):
 	"""Remove the trial order; with `done`, the step is over."""
-	_restaurant(restaurant)
-	permissions.require("Sales Invoice", "create")
-	_discard_trial()
+	restaurant = _restaurant(restaurant)
+	permissions.require_right("manage_settings")
+	_one_at_a_time(restaurant)
+	_discard_trial(restaurant)
 	if cint(done):
-		frappe.defaults.set_global_default(TRIAL_DONE, 1)
+		frappe.defaults.set_global_default(trial_key(TRIAL_DONE, restaurant), 1)
 		frappe.cache().delete_keys("nmh:")
 	frappe.publish_realtime("table_update")
 	return {"ok": True}
+
+
+def erase_forgotten_trials():
+	"""Scheduled: a trial order whose window was never closed does not keep its table."""
+	for row in frappe.db.sql(
+		"SELECT defkey, defvalue FROM `tabDefaultValue` WHERE parent = '__default' AND defkey LIKE %s",
+		f"{TRIAL_KEY}:%",
+		as_dict=True,
+	):
+		made = row.defvalue and frappe.db.get_value(
+			"Sales Invoice", {"name": row.defvalue, "docstatus": 0}, "creation"
+		)
+		if made and time_diff_in_seconds(now_datetime(), made) < TRIAL_KEPT:
+			continue
+		if row.defvalue:
+			_discard_trial(row.defkey.split(":", 1)[1])
+			frappe.publish_realtime("table_update")
 
 
 # ─── The opening hours ───────────────────────────────────────────────────────

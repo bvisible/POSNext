@@ -125,7 +125,7 @@
 		if (step && dialog.set_steps) {
 			const done = {
 				tables: state.tables > 0,
-				stations: state.stations.length > 0,
+				stations: state.stations.some((s) => s.is_active),
 				menu: state.menu,
 				trial: state.trial,
 			};
@@ -421,9 +421,9 @@
 			name: s.station_name,
 			type: s.station_type,
 			id: s.name,
-			output: s.paper_only ? "paper" : "screen",
+			output: !s.is_active ? "none" : s.paper_only ? "paper" : "screen",
 			steps: s.steps,
-			printer: "",
+			printer: s.printer || "",
 		}));
 		if (!stations.length) {
 			stations.push({
@@ -442,6 +442,9 @@
 			});
 		}
 		const active = () => stations.filter((s) => s.output !== "none");
+		// a station that exists and is set to nothing is sent too: it is taken out of use
+		const kept = () => stations.filter((s) => s.output !== "none" || s.id);
+		const on_paper = (s) => s.output === "paper" || s.output === "both";
 		let dialog, qr;
 		const OUTPUTS = {
 			screen: __("Screen"),
@@ -584,18 +587,36 @@
 				steps: s.id ? null : s.steps,
 			}));
 		const create = () => {
-			if (!active().length)
+			if (!active().length && !stations.some((s) => s.id))
 				return frappe.show_alert({
 					message: __("Keep at least one station, or skip this step."),
 					indicator: "orange",
 				});
+			const unchosen = printers.length && active().find((s) => on_paper(s) && !s.printer);
+			if (unchosen)
+				return frappe.show_alert({
+					message: __("Choose the printer of {0}.", [unchosen.name]),
+					indicator: "orange",
+				});
+			const unprinted = printers.length ? [] : active().filter((s) => !s.id && on_paper(s));
 			return busy(
 				dialog,
-				call("create_stations", { stations: payload(active()) }).then((r) => {
+				call("create_stations", { stations: payload(kept()) }).then((r) => {
 					frappe.show_alert({
 						message: __("{0} stations ready", [r.stations.length]),
 						indicator: "green",
 					});
+					for (const s of unprinted)
+						frappe.show_alert(
+							{
+								message: __(
+									"No printer yet: {0} shows on a screen until one is chosen.",
+									[s.name]
+								),
+								indicator: "orange",
+							},
+							10
+						);
 					leave(dialog, () => open("menu", after));
 				})
 			);
@@ -623,6 +644,11 @@
 			redraw();
 		});
 		const add = (name, type) => {
+			if (stations.some((s) => s.name.trim().toLowerCase() === name.trim().toLowerCase()))
+				return frappe.show_alert({
+					message: __("{0} is already in the list.", [name]),
+					indicator: "orange",
+				});
 			stations.push({
 				name,
 				type,
@@ -656,7 +682,13 @@
 							(r) => (s.id = r.stations[0].name)
 					  );
 				return made
-					.then((id) => call("tablet_code", { station: id }))
+					.then((id) => {
+						// the station now exists: closing must not say that nothing was made
+						dialog.neo_discard_message = __("The station {0} is already created.", [
+							s.name,
+						]);
+						return call("tablet_code", { station: id });
+					})
 					.then((code) => {
 						qr = { index: Number(a), image: code.image };
 						redraw();
@@ -681,7 +713,7 @@
 	// ─── 3. The menu ────────────────────────────────────────────────────────
 
 	function menu_window(state, after) {
-		const stations = state.stations;
+		const stations = state.stations.filter((s) => s.is_active);
 		const of_type = (type) =>
 			stations.find((s) => s.station_type === type)?.name || stations[0]?.name || "";
 		const families = [
@@ -832,6 +864,8 @@
 		let sent = null;
 		let seen = false;
 		let finished = false;
+		let sending = false;
+		let left = false;
 		let timer = null;
 		let dialog;
 		const stop = () => timer && (clearTimeout(timer), (timer = null));
@@ -846,7 +880,7 @@
 				} else watch(tries + 1);
 			}, 3000);
 		};
-		const stations = state.stations;
+		const stations = state.stations.filter((s) => s.is_active);
 		const screens = stations.some((s) => !s.paper_only);
 		const body = () => {
 			const names = stations.map((s) => s.station_name).join(", ") || __("Kitchen");
@@ -884,8 +918,10 @@
 							)}</span></div>`
 					)
 					.join("")}</div>` +
-				`<div class="nrs-row"><button type="button" class="btn btn-default" data-a="send">${esc(
-					sent ? __("Send again") : __("Send the trial")
+				`<div class="nrs-row"><button type="button" class="btn btn-default" data-a="send"${
+					sending ? " disabled" : ""
+				}>${esc(
+					sending ? __("Sending…") : sent ? __("Send again") : __("Send the trial")
 				)}</button>${status}</div>` +
 				(screens
 					? `<div class="nrs-row">${link("screen", __("Open the kitchen screen"))}</div>`
@@ -945,20 +981,49 @@
 			after,
 			back: () => leave(dialog, () => open(previous_of("trial"), after)),
 		});
+		// The page left with the window open (reload, another address, tab closed): the request outlives the page
+		const page_gone = () => {
+			if (finished || !(sent || sending)) return;
+			fetch(`/api/method/${API}finish_trial`, {
+				method: "POST",
+				keepalive: true,
+				headers: {
+					"Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": frappe.csrf_token,
+				},
+				body: JSON.stringify({ done: 0 }),
+			});
+		};
+		const route_changed = () => !left && close(dialog);
+		window.addEventListener("pagehide", page_gone);
+		frappe.router.on("change", route_changed);
 		// Closed without « Finish »: the order does not stay on the table
 		dialog.on_leave = () => {
+			left = true;
 			stop();
+			window.removeEventListener("pagehide", page_gone);
+			frappe.router.off?.("change", route_changed);
 			if (sent && !finished) call("finish_trial", { done: 0 });
 		};
 		const redraw = painter(dialog, body, aside);
 		on_body(dialog, (action) => {
 			if (action === "screen") return window.open("/pos/kds", "_blank", "noopener");
-			if (action === "send") {
-				return call("send_trial_order").then((r) => {
-					sent = r;
-					seen = false;
-					redraw();
-					watch(0);
+			if (action === "send" && !sending) {
+				sending = true;
+				redraw();
+				return busy(
+					dialog,
+					call("send_trial_order").then((r) => {
+						// closed while the order was on its way: it does not stay either
+						if (left) return call("finish_trial", { done: 0 });
+						sent = r;
+						seen = false;
+						dialog.neo_discard_message = __("The trial order will be erased.");
+						watch(0);
+					})
+				).finally(() => {
+					sending = false;
+					if (!left) redraw();
 				});
 			}
 		});
@@ -1004,13 +1069,14 @@
 			? [...kinds.values()].sort((a, b) => a.from.localeCompare(b.from))
 			: [
 					{
-						label: __("Lunch", null, "Reservation service"),
+						// saved as the reservation screens name them, shown translated (`named`)
+						label: "Lunch",
 						from: "11:30",
 						to: "14:00",
 						on: true,
 					},
 					{
-						label: __("Dinner", null, "Reservation service"),
+						label: "Dinner",
 						from: "18:30",
 						to: "22:00",
 						on: true,
@@ -1100,11 +1166,13 @@
 				});
 			if (!uneven) return write();
 			// hours that differ from day to day would be flattened: ask first
-			frappe.confirm(
+			frappe.warn(
+				__("Same hours every day?"),
 				__(
 					"Your hours change from one day to another: saving here gives every open day the same services."
 				),
-				write
+				write,
+				__("Apply to every day")
 			);
 		};
 		dialog = shell({
@@ -1136,7 +1204,7 @@
 			if (kind === "day") days.has(value) ? days.delete(value) : days.add(value);
 			if (kind === "service") services[value].on = !services[value].on;
 			if (kind === "add-service")
-				services.push({ label: __("Afternoon"), from: "14:00", to: "18:30", on: true });
+				services.push({ label: "Afternoon", from: "14:00", to: "18:30", on: true });
 			redraw();
 		});
 		dialog.show();

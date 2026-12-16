@@ -74,7 +74,7 @@ _asset_version = get_build_version()
 # app_include_css = f"/assets/pos_next/css/pos_next.css?v={_asset_version}"
 # app_include_js = f"/assets/pos_next/js/pos_next.js?v={_asset_version}"
 # //// Neoffice — the windows of a restaurant's first steps, opened from the Resto home (16.12.2026): a plain script, no build
-app_include_js = ["/assets/pos_next/js/restaurant_setup.js?v=5"]
+app_include_js = ["/assets/pos_next/js/restaurant_setup.js?v=6"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/pos_next/css/pos_next.css"
@@ -542,6 +542,8 @@ scheduler_events = {
 			"pos_next.api.guest_ordering.settle_paid_takeaway_orders",
 			# //// Neoffice — the safety net of a shop cart paid on the phone that nobody booked (scan in the shop, lot 4)
 			"pos_next.shop_scan.payment.book_paid_carts",
+			# //// Neoffice — a trial order of the restaurant's first steps that nobody closed does not keep its table
+			"pos_next.api.restaurant_setup.erase_forgotten_trials",
 		],
 	},
 }
