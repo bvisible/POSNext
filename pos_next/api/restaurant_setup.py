@@ -334,6 +334,7 @@ def create_families(families, restaurant=None):
 	# Who may set the cards up creates their families, as the menu import does (card_plan.apply)
 	permissions.require_right("manage_cards")
 	root = card_plan._root_group(None, [])
+	own = {row.name for row in _records("Preparation Station", restaurant, ["name"])}
 	manifest = {"station_links": []}
 	made = []
 	for wanted in _list(families):
@@ -348,7 +349,8 @@ def create_families(families, restaurant=None):
 			group_name = card_plan._make_group(name, root, 0, family, color)
 		else:
 			group_name = group.name
-		station = card_plan._station(restaurant, wanted.get("station"))
+		# the window names a station by its document, one of this restaurant's
+		station = wanted.get("station") if wanted.get("station") in own else None
 		if station:
 			permissions.require("Preparation Station", "write", station)
 			card_plan._link_to_station(station, group_name, manifest)
