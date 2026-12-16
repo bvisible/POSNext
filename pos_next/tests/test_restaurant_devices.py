@@ -886,6 +886,8 @@ class TestWhatATabletReaches(Tablets):
 			# Where a tablet started from its home-screen icon finds its own screen (task 48)
 			("/api/method/pos_next.api.restaurant_devices.my_screen", {}),
 			("/api/v2/method/pos_next.api.restaurant_devices.my_screen", {}),
+			# The CSRF token of its own session, which its page asks for when it was opened without one
+			("/api/method/pos_next.api.utilities.get_csrf_token", {}),
 			("/api/method/logout", {}),
 		)
 		refused = (
@@ -909,7 +911,6 @@ class TestWhatATabletReaches(Tablets):
 			# Any other app's method that serves signed-in users: the webshop's cart makes its caller a customer
 			("/api/method/webshop.webshop.shopping_cart.cart.get_cart_quotation", {}),
 			("/api/method/pos_next.api.bootstrap.get_initial_data", {}),
-			("/api/method/pos_next.api.utilities.get_csrf_token", {}),
 			# A `cmd` runs before the path's method: smuggled, it is refused
 			("/api/method/pos_next.api.restaurant.get_kds_orders", {"cmd": "frappe.client.get_list"}),
 			("/", {"cmd": "frappe.client.get_list"}),
@@ -1326,16 +1327,29 @@ class TestATabletSessionThroughTheRequestHandler(FrappeTestCase):
 			with self.subTest(path=path, query=query):
 				self.assertNotEqual(self.ask(self.portal, path, query).status_code, 403)
 				self.assertEqual(self.ask(self.tablet, path, query).status_code, 403)
-		# Nor the desk, another app's method that serves signed-in users, or a CSRF token
+		# Nor the desk, or another app's method that serves signed-in users
 		for path in (
 			"/app",
 			"/app/sales-invoice",
 			# The webshop's cart finds its caller's party, and makes him a customer (get_party)
 			"/api/method/webshop.webshop.shopping_cart.cart.get_cart_quotation",
-			"/api/method/pos_next.api.utilities.get_csrf_token",
 		):
 			with self.subTest(path=path):
 				self.assertEqual(self.ask(self.tablet, path).status_code, 403)
+
+	def test_a_tablet_reads_the_csrf_token_of_its_own_session_and_nothing_more(self):
+		# //// Neoffice — its page, opened without a token, asks for it (POS/src/utils/csrf.js): refused, every call it
+		# //// made after was a 400 (neoffice-maintenance#310)
+		answer = self.ask(self.tablet, "/api/method/pos_next.api.utilities.get_csrf_token")
+		self.assertEqual(answer.status_code, 200)
+		token = answer.json["message"]["csrf_token"]
+		self.assertTrue(token)
+		self.assertEqual(answer.json["message"], {"csrf_token": token})
+		# The same token the next time, and it is not the one of somebody else's session
+		again = self.ask(self.tablet, "/api/method/pos_next.api.utilities.get_csrf_token")
+		self.assertEqual(again.json["message"]["csrf_token"], token)
+		other = self.ask(self.portal, "/api/method/pos_next.api.utilities.get_csrf_token")
+		self.assertNotEqual(other.json["message"]["csrf_token"], token)
 
 
 class TestTheTabletsOfARestaurant(Tablets):

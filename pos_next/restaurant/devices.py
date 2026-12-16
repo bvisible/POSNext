@@ -102,6 +102,12 @@ TABLET_METHODS = frozenset(
 		"pos_next.api.localization.get_user_language",
 		"pos_next.api.localization.get_allowed_locales",
 		"pos_next.api.ping",
+		# //// Neoffice — the CSRF token of the tablet's own session: its page carries it, and asks for it again when it is
+		# //// opened without one (a page kept by the service worker). Refused, each of its calls was a 400 once the site
+		# //// checks these tokens, and the kitchen read no order until somebody paired the tablet again. It answers nothing
+		# //// but that token: the session's `sid`, which it also gave when this list was written, left it since
+		# //// (neoffice-maintenance#2296, #310)
+		"pos_next.api.utilities.get_csrf_token",
 		"pos_next.api.utilities.get_site_info",
 		"frappe.realtime.get_user_info",
 		"logout",
