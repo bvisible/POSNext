@@ -29006,3 +29006,7 @@ msgstr "{0} tables · {1} places"
 #, python-brace-format
 msgid "{0} tables, {1} seats"
 msgstr "{0} tables, {1} places"
+
+#: pos_next/public/js/restaurant_setup.js:455
+msgid "Save the stations"
+msgstr "Enregistrer les postes"

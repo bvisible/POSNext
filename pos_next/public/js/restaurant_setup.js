@@ -449,10 +449,12 @@
 			both: __("Both"),
 			none: __("Nothing"),
 		};
-		const ink = () =>
-			active().length === 1
-				? __("Create 1 station")
-				: __("Create {0} stations", [active().length]);
+		// stations already there are saved, only the new ones are created
+		const fresh = () => active().filter((s) => !s.id).length;
+		const ink = () => {
+			if (!fresh()) return __("Save the stations");
+			return fresh() === 1 ? __("Create 1 station") : __("Create {0} stations", [fresh()]);
+		};
 		const sub = (s, i) => {
 			let html = "";
 			if (s.output === "screen" || s.output === "both") {
@@ -558,7 +560,7 @@
 		};
 		const aside = () =>
 			card(
-				__("What will be created"),
+				fresh() ? __("What will be created") : __("What will be set"),
 				active().length === 1 ? __("1 station") : __("{0} stations", [active().length]),
 				active()
 					.map((s) => line(s.name, esc(describe(s))))
@@ -749,7 +751,7 @@
 				__("What will be created"),
 				named().length === 1 ? __("1 family") : __("{0} families", [named().length]),
 				[...by_station]
-					.map(([station, list]) => line(__("To {0}", [station]), esc(list.join(", "))))
+					.map(([station, list]) => line(station, esc(list.join(", "))))
 					.join("") +
 					`<div class="nrs-row">${esc(__("A dish without a price stays hidden"))}${bulb(
 						__("It shows on the till and the menu once it has a price.")
@@ -779,7 +781,7 @@
 		};
 		dialog = shell({
 			step: "menu",
-			title: __("Your menu"),
+			title: __("Your menu", null, "Restaurant setup step"),
 			state,
 			ink: ink(),
 			on_ink: create,
@@ -933,7 +935,7 @@
 			);
 		dialog = shell({
 			step: "trial",
-			title: __("A trial order"),
+			title: __("A trial order", null, "Restaurant setup step"),
 			state,
 			ink: __("Finish"),
 			on_ink: finish,
