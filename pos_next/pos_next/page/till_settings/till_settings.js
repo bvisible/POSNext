@@ -381,6 +381,7 @@
 	// A new till, from a short form: its name, its company, and optionally the till it copies. The rest is set on this page, in its tabs.
 	TillSettingsPage.prototype.new_till = function () {
 		var self = this;
+		var address_company; //// Neoffice — the company whose addresses the window offers
 		var dialog = new frappe.ui.Dialog({
 			title: __("New till"),
 			fields: [
@@ -417,7 +418,7 @@
 					get_query: function () {
 						return {
 							query: "frappe.contacts.doctype.address.address.address_query",
-							filters: { link_doctype: "Company", link_name: dialog.get_value("company") },
+							filters: { link_doctype: "Company", link_name: address_company },
 						};
 					},
 				},
@@ -433,7 +434,7 @@
 			],
 			primary_action_label: __("Create the till"),
 			primary_action: function (values) {
-				dialog.hide();
+				//// Neoffice — the window stays until the till exists: a refusal keeps what was typed
 				frappe
 					.call({
 						method: API + "create_till",
@@ -448,22 +449,39 @@
 						freeze_message: __("Creating the till..."),
 					})
 					.then(function (r) {
-						if (r && r.message) frappe.set_route("till-settings", r.message);
+						if (r && r.message) {
+							dialog.hide();
+							frappe.set_route("till-settings", r.message);
+						}
 					});
 			},
 		});
 		dialog.show();
-		//// Neoffice — the company's own address is proposed
+		//// Neoffice — the company's own address is proposed, and follows the company the till will have: the one chosen,
+		//// or the one of the till that is copied (the company field is then hidden)
 		var propose_address = function () {
-			var company = dialog.get_value("company");
-			if (!company || dialog.get_value("company_address")) return;
-			frappe
-				.xcall("erpnext.setup.doctype.company.company.get_default_company_address", { name: company })
-				.then(function (address) {
-					if (address && !dialog.get_value("company_address")) dialog.set_value("company_address", address);
-				});
+			var source = dialog.get_value("copy_from");
+			var company = source
+				? frappe.db.get_value("POS Profile", source, "company").then(function (r) {
+						return r.message && r.message.company;
+					})
+				: Promise.resolve(dialog.get_value("company"));
+			company.then(function (name) {
+				if (name === address_company) return;
+				address_company = name;
+				dialog.set_value("company_address", "");
+				if (!name) return;
+				frappe
+					.xcall("erpnext.setup.doctype.company.company.get_default_company_address", { name: name })
+					.then(function (address) {
+						if (address && name === address_company && !dialog.get_value("company_address")) {
+							dialog.set_value("company_address", address);
+						}
+					});
+			});
 		};
 		dialog.fields_dict.company.df.onchange = propose_address;
+		dialog.fields_dict.copy_from.df.onchange = propose_address;
 		propose_address();
 	};
 

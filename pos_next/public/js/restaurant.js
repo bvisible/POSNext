@@ -12,7 +12,10 @@
 			if (!field || !df.description || WRITTEN.includes(df.fieldname) || LAYOUT.includes(df.fieldtype)) return;
 			add_icon_help([df.fieldname], null, __(df.description), false, frm.$wrapper);
 			// Hidden only where the bulb found its label: an explanation is never lost
-			if (field.$wrapper.find("i.help_circle").length) field.$wrapper.find(".help-box").addClass("hide");
+			const $bulb = field.$wrapper.find("i.help_circle");
+			if ($bulb.length) field.$wrapper.find(".help-box").addClass("hide");
+			// A switch carries its bulb inside its <label>: without this, asking for the explanation flips the setting
+			$bulb.off("click.neo").on("click.neo", (event) => event.preventDefault());
 		});
 	}
 
