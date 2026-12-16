@@ -490,6 +490,14 @@ def _discard_trial():
 	name = frappe.defaults.get_global_default(TRIAL_KEY)
 	if name and frappe.db.exists("Sales Invoice", {"name": name, "docstatus": 0}):
 		table = frappe.db.get_value("Sales Invoice", name, "restaurant_table")
+		# a station with a printer queues tickets that name the order: they go first, or the order cannot be deleted
+		if frappe.db.table_exists("CloudPRNT Print Queue"):
+			for job in frappe.get_all(
+				"CloudPRNT Print Queue",
+				filters={"reference_doctype": "Sales Invoice", "reference_name": name},
+				pluck="name",
+			):
+				frappe.delete_doc("CloudPRNT Print Queue", job, ignore_permissions=True)
 		frappe.delete_doc("Sales Invoice", name, ignore_permissions=True)
 		if table and not frappe.db.exists("Sales Invoice", {"restaurant_table": table, "docstatus": 0}):
 			frappe.db.set_value("Restaurant Table", table, "status", "Empty")

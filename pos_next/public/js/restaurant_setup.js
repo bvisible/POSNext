@@ -825,6 +825,9 @@
 
 	// ─── 4. The trial order ─────────────────────────────────────────────────
 
+	// « Table 14 » is already a title; a table named « 14 » gets the word, as on the till's floor plan
+	const table_title = (name) => (/^\d+$/.test(name) ? __("Table {0}", [name]) : name);
+
 	function trial_window(state, after) {
 		let sent = null;
 		let seen = false;
@@ -868,7 +871,7 @@
 					__("The order goes to the stations exactly like a real one. No money moves.")
 				) +
 				`<div class="nrs-box">${flow([
-					sent ? __("Table {0}", [sent.table]) : __("A table"),
+					sent ? table_title(sent.table) : __("A table"),
 					names,
 					__("Ready"),
 					__("Till"),

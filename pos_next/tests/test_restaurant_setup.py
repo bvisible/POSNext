@@ -138,8 +138,23 @@ class TestTheTrialOrder(SetupCase):
 		self.assertEqual({row.kds_status for row in order.items}, {"Pending"})
 		self.assertEqual({row.preparation_station for row in order.items}, {self.station_a})
 
+		# a station with a printer queues a ticket that names the order
+		printer = frappe.db.table_exists("CloudPRNT Print Queue")
+		if printer:
+			frappe.get_doc(
+				{
+					"doctype": "CloudPRNT Print Queue",
+					"status": "Pending",
+					"job_token": frappe.generate_hash(length=10),
+					"reference_doctype": "Sales Invoice",
+					"reference_name": sent["order"],
+				}
+			).insert(ignore_permissions=True)
+
 		with as_user(MANAGER):
 			setup.finish_trial(restaurant=self.a)
+		if printer:
+			self.assertFalse(frappe.db.exists("CloudPRNT Print Queue", {"reference_name": sent["order"]}))
 		self.assertFalse(frappe.db.exists("Sales Invoice", sent["order"]))
 		self.assertFalse(frappe.db.exists("Item", {"name": ["like", f"{setup.TRIAL_ITEM_PREFIX}-%"]}))
 		self.assertEqual(frappe.db.get_value("Restaurant Table", self.table_a, "status"), "Empty")
