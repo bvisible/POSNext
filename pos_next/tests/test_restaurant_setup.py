@@ -39,6 +39,10 @@ class SetupCase(ServiceCase):
 
 class TestTables(SetupCase):
 	def test_rooms_and_tables_numbered_in_one_series_laid_in_rows(self):
+		# a floor plan often names its tables « Table 14 »: the next one is the 15th, never a second « 1 »
+		frappe.get_doc(
+			{"doctype": "Restaurant Table", "table_name": "Table 14", "area": self.room_a, "capacity": 4}
+		).insert()
 		with as_user(MANAGER):
 			answer = setup.create_tables(
 				rooms=[
@@ -50,10 +54,10 @@ class TestTables(SetupCase):
 		self.assertEqual(answer["created"], 9)
 		# the room that existed is reused, not made twice
 		self.assertEqual(answer["rooms"][0]["area"], self.room_a)
-		room = [t for t in self.tables_of(self.room_a) if t.table_name != "T1"]
+		room = [t for t in self.tables_of(self.room_a) if t.table_name not in ("T1", "Table 14")]
 		terrace = self.tables_of(answer["rooms"][1]["area"])
 		self.assertEqual(
-			[t.table_name for t in room] + [t.table_name for t in terrace], [str(n) for n in range(1, 10)]
+			[t.table_name for t in room] + [t.table_name for t in terrace], [str(n) for n in range(15, 24)]
 		)
 		self.assertEqual({t.shape for t in terrace}, {"Round"})
 		self.assertEqual({t.capacity for t in terrace}, {2})

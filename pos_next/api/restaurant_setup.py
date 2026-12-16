@@ -5,6 +5,7 @@
 
 import json
 import math
+import re
 
 import frappe
 from frappe import _
@@ -64,8 +65,9 @@ def _records(doctype, restaurant, fields, **kwargs):
 
 
 def _number(label) -> int:
-	text = str(label or "").strip()
-	return int(text) if text.isdigit() else 0
+	"""The number a table carries, at the end of its name: « 5 », « Table 5 », « T5 ». A name without one counts for 0."""
+	found = re.search(r"\d+$", str(label or "").strip())
+	return int(found.group()) if found else 0
 
 
 # ─── What is there ───────────────────────────────────────────────────────────
