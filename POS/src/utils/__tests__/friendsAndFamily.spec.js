@@ -250,6 +250,16 @@ describe("lineDiscountSource / lineBreakdown", () => {
 		expect(lineDiscountSource(cartLine({ is_free_item: 1 }))).toBe(LINE_SOURCE.FREE);
 	});
 
+	//// Neoffice — what the shop took off a line is a promotion, not a manual discount
+	it("labels what the shop took off a line as a promotion", () => {
+		expect(
+			lineDiscountSource(
+				cartLine({ discount_amount: 10, custom_code_discount: 10, custom_discount: "SHOP-RULE" })
+			)
+		).toBe(LINE_SOURCE.PROMOTION);
+		expect(lineDiscountSource(cartLine({ discount_amount: 10 }))).toBe(LINE_SOURCE.MANUAL);
+	});
+
 	it("shows original − discount = final", () => {
 		const item = cartLine({
 			quantity: 2,

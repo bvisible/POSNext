@@ -414,6 +414,8 @@ export function lineDiscountSource(item) {
 	if (PROMOTION_DISCOUNT_SOURCES.has(source) || hasPricingRules(item.pricing_rules)) {
 		return LINE_SOURCE.PROMOTION;
 	}
+	//// Neoffice — what the shop took off a line (a code or an automatic discount) is a promotion, not a manual discount
+	if (num(item.custom_code_discount) > 0) return LINE_SOURCE.PROMOTION;
 	return LINE_SOURCE.MANUAL;
 }
 

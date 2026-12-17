@@ -73,6 +73,10 @@ def prepare_the_draft(doc, asked: dict, pos_profile_doc) -> float | None:
 	return flt(asked.get("shop_expected_total"))
 
 
+class ShopDiscountsChanged(frappe.ValidationError):
+	"""The sale as saved holds other discounts of the shop than the till showed (the till reads the class name)."""
+
+
 def require_the_expected_total(doc, expected: float | None):
 	"""The sale as saved holds the discounts the till showed: if the shop prices them differently now (a code used up, a budget reached, a rule
 	ended), the sale is refused and the till prices it again."""
@@ -87,6 +91,7 @@ def require_the_expected_total(doc, expected: float | None):
 				frappe.format_value(got, {"fieldtype": "Currency"}),
 				frappe.format_value(flt(expected), {"fieldtype": "Currency"}),
 			),
+			exc=ShopDiscountsChanged,
 			title=_("Discounts changed"),
 		)
 

@@ -195,3 +195,34 @@ class TestAShopDiscountIsTheSameAtTheTill(FrappeTestCase):
 		invoice = _submit_invoice(self.ctx, payload, 100)
 		self.assertEqual(flt(invoice.grand_total), 100.0)
 		self.assertEqual(frappe.db.count("Commera Discount Use", {"sales_invoice": invoice.name}), 0)
+
+	def test_a_cashier_gets_the_discount_on_a_sale_taxed_by_the_profiles_template(self):
+		company = self.ctx.company
+		account = frappe.db.get_value(
+			"Account", {"company": company, "account_type": "Tax", "is_group": 0}, "name"
+		) or frappe.db.get_value(
+			"Account", {"company": company, "root_type": "Liability", "is_group": 0}, "name"
+		)
+		with as_role("head_accountant"):
+			template = frappe.get_doc(
+				{
+					"doctype": "Sales Taxes and Charges Template",
+					"title": f"ZZ Till VAT {frappe.generate_hash(length=6)}",
+					"company": company,
+					"taxes": [
+						{
+							"charge_type": "On Net Total",
+							"account_head": account,
+							"description": "VAT",
+							"rate": 10,
+						}
+					],
+				}
+			).insert()
+		frappe.db.set_value("POS Profile", self.ctx.pos_profile, "taxes_and_charges", template.name)
+		frappe.clear_document_cache("POS Profile", self.ctx.pos_profile)
+		_, code = self.make_code(percentage=10)
+
+		_, answer = self.priced_cart([code], (ITEM_A, 1))
+
+		self.assertEqual(answer["items"][0]["shop_discount"], 5.0)

@@ -221,7 +221,8 @@ class TestASaleTheTillPricedWithTheShop(_TillBase):
 		# a code used up, a budget reached or a rule ended between the cart and the payment
 		self.shop.total = 3.0
 		with patch(PROVIDER, return_value=self.shop.functions()):
-			with self.assertRaises(frappe.ValidationError) as caught:
+			# the till reads this class name to price the cart again
+			with self.assertRaises(shop_discounts.ShopDiscountsChanged) as caught:
 				self.save(12.0)
 		self.assertIn("discounts of this sale have changed", str(caught.exception).lower().replace("  ", " "))
 

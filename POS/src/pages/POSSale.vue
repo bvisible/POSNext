@@ -5506,6 +5506,13 @@ async function processPayment(paymentData) {
 		if (isClosedSessionError(error) && (await leaveAClosedSession())) return;
 
 		const errorContext = parseError(error);
+		//// Neoffice — the shop priced the sale otherwise than the till showed: the till prices the cart again (it would keep the old discount) and the dialog says so plainly
+		if (error?.exc_type === "ShopDiscountsChanged") {
+			errorContext.title = __("Discounts changed");
+			errorContext.technicalDetails = null;
+			errorContext.retryable = false;
+			cartStore.forceRefreshOffers();
+		}
 		uiStore.showError(
 			errorContext.title || __("Error"),
 			errorContext.message || __("An unexpected error occurred"),
