@@ -689,6 +689,8 @@ const { openScreen } = await import("@/utils/openScreen")
 describe("no kitchen or runner access on a phone", () => {
 	const STATION = {
 		name: "ST-KITCHEN",
+		// A station with a screen of its own: its chip opens a tab (a station without the field opens the panel over the till)
+		screen_opening: "Separate screen",
 		station_name: "Kitchen",
 		station_type: "Kitchen",
 		area: ROOM.name,

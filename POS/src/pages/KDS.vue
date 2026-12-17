@@ -7,13 +7,16 @@
 	<!-- //// 2026-03-22 made it a grid; f3e620c2 / db5f4ead / 97cf5339 2026-03-22 fixed -->
 	<!-- //// the per-item status and the socket — it rides window.frappe.realtime rather -->
 	<!-- //// than opening its own namespace, which failed with "Invalid namespace"). -->
+	<!-- //// Neoffice — the screen can also be a PANEL over the till (`embedded`): the station chips of the floor plan open it as a page-sized layer, without leaving the till or opening a tab, -->
+	<!-- //// which an installed app on a tablet does not have (Daniel, 17.12.2026). Then the screen fills its layer instead of the window, the station and the restaurant come from the props -->
+	<!-- //// (the address is the till's), the bar has no switch to the other screens and its exit reads « Close »; the rest is the same page, read the same way. -->
 	<!-- //// Neoffice — the dynamic viewport height, the height the browser really leaves, so that the foot of the screen never -->
 	<!-- //// sits under a tablet browser's toolbar (fix round 1, ruling 72). `h-screen` is the fallback of a browser that does not -->
 	<!-- //// know the unit. Not a bare `h-dvh` beside it: Tailwind writes `.h-dvh` BEFORE `.h-screen` in the stylesheet (measured -->
 	<!-- //// in a browser), so `h-screen` would win everywhere; a `supports-` variant is written after the plain utilities. -->
 	<!-- //// Neoffice — the text size is a set of CSS variables on the root (task 38a-1, ruling 109): the cards read them, whatever the band they are in -->
 	<!-- //// Neoffice — the phone (NeoResto lot 1, smoke-test fix): below 768 px the root never widens the page (`max-md:overflow-x-hidden`). The bar's controls used to push the page to 657 px at 390 px, and a page wider than the phone widens the layout viewport of a mobile browser, which stretched the full-screen ticket (a fixed panel) past the screen with its × and its main button. The bar wraps now (ServiceTopBar), so nothing sticks out; this keeps it so whatever a screen adds later. -->
-	<div class="flex flex-col h-screen supports-[height:100dvh]:h-dvh bg-gray-100 dark:bg-gray-900 max-md:overflow-x-hidden" :style="textSizeStyle" :data-text-size="textSize" data-test="kitchen-screen">
+	<div class="flex flex-col bg-gray-100 dark:bg-gray-900 max-md:overflow-x-hidden" :class="embedded ? 'h-full' : 'h-screen supports-[height:100dvh]:h-dvh'" :style="textSizeStyle" :data-text-size="textSize" data-test="kitchen-screen">
 		<!-- //// Neoffice — the red band of a screen that no longer hears the server: it stays until a reading answers (composables/useServerLink.js, Daniel, 15.12.2026) -->
 		<ServerLinkBand :lost="serverLink.lost.value" :last-read-at="serverLink.lastReadAt.value" />
 		<!-- //// Neoffice — ONE top bar instead of a header of two lines and a line of chips (task 38a-2, rulings 128 and 129). Row 1: the title names the -->
@@ -31,10 +34,11 @@
 			:desk-session="deskSession"
 			@cycle-size="cycleTextSize"
 			@refresh="loadOrders"
-			@back="$router.push('/')"
+			@back="embedded ? $emit('close') : $router.push('/')"
+			:close-label="embedded ? __('Close') : ''"
 		>
 			<!-- //// Neoffice — the switch between the restaurant's screens (task 38a-2, ruling 132), with the filters that are on: the restaurant of the address, the station, the room -->
-			<template #switch>
+			<template v-if="!embedded" #switch>
 				<RestaurantScreenSwitch
 					:current="SCREEN_PREPARATION"
 					:desk-session="deskSession"
@@ -171,7 +175,7 @@
 		<UndoToast @undone="loadOrders" />
 
 		<!-- //// Neoffice — the layer of a screen at REST (task 47): near-black, a small clock and how many orders are waiting. A web page cannot switch the screen off nor dim it, so it is drawn; the wake lock and the live updates run on under it. -->
-		<ScreenRestLayer :resting="resting" :label="restLabel" :blank="awakeSettings.rest_style === 'black'" />
+		<ScreenRestLayer v-if="!embedded" :resting="resting" :label="restLabel" :blank="awakeSettings.rest_style === 'black'" />
 	</div>
 </template>
 
@@ -245,9 +249,16 @@ const deskSession = isDeskSession()
 // The restaurant whose orders this screen shows: the one in the address (a kitchen tablet has no till of its own),
 // else the one of the station in the address (a bookmark made before a site could hold several restaurants names a
 // station alone), else the till's restaurant. With none of them the server picks the user's open till, else the default.
-const urlParams = new URLSearchParams(window.location.search)
-const urlStation = urlParams.get("station")
-let screenRestaurant = urlParams.get("restaurant")
+//// Neoffice — as a panel over the till the screen reads its station and its restaurant from its props, never from the till's address (see the top of the template)
+const props = defineProps({
+	embedded: { type: Boolean, default: false },
+	station: { type: String, default: "" },
+	restaurant: { type: String, default: "" },
+})
+defineEmits(["close"])
+const urlParams = new URLSearchParams(props.embedded ? "" : window.location.search)
+const urlStation = props.embedded ? props.station || null : urlParams.get("station")
+let screenRestaurant = props.embedded ? props.restaurant || null : urlParams.get("restaurant")
 const ofTheRestaurant = () => ({
 	restaurant:
 		screenRestaurant ||
@@ -378,7 +389,8 @@ const commandCountLabel = computed(() =>
 		? __("{0} order", [commandCount.value])
 		: __("{0} orders", [commandCount.value]),
 )
-useDocumentTitle(pageTitle)
+//// Neoffice — a panel leaves the tab's title to the till
+if (!props.embedded) useDocumentTitle(pageTitle)
 
 //// Neoffice — row 2 of the bar is drawn only when there is something to choose (task 38a-2, ruling 129): a restaurant with one room has no room
 //// chips (« all rooms » alone would be a chip that does nothing), one with a single station has no station chips, and a screen BOUND to its station

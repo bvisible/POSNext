@@ -82,9 +82,15 @@
 				</button>
 
 				<!-- A tablet signed in with its own account has no till to go back to -->
-				<button v-if="deskSession" type="button" data-test="back-to-pos" :class="ICON_BUTTON" :title="__('Back to POS')" @click="emit('back')">
+				<button v-if="deskSession && !closeLabel" type="button" data-test="back-to-pos" :class="ICON_BUTTON" :title="__('Back to POS')" @click="emit('back')">
 					<LucideArrowLeft class="h-5 w-5" aria-hidden="true" />
 					<span class="sr-only">{{ __("Back to POS") }}</span>
+				</button>
+				<!-- //// Neoffice — the screen as a PANEL over the till (embedded, Daniel, 17.12.2026): its exit is the ink button « Close » with its key shown, as the windows of the design system (§6.18) -->
+				<button v-else-if="deskSession" type="button" data-test="close-panel" :class="CLOSE_BUTTON" @click="emit('back')">
+					<LucideX class="h-5 w-5" aria-hidden="true" />
+					<span>{{ closeLabel }}</span>
+					<kbd class="rounded border border-white/40 px-1.5 text-[11px] font-medium leading-4 text-white/80 max-md:hidden" aria-hidden="true">Esc</kbd>
 				</button>
 			</div>
 		</div>
@@ -98,6 +104,7 @@
 import LucideArrowLeft from "~icons/lucide/arrow-left"
 import LucideEye from "~icons/lucide/eye"
 import LucideRefreshCw from "~icons/lucide/refresh-cw"
+import LucideX from "~icons/lucide/x"
 import { TEXT_SIZES } from "@/utils/kitchenTextSize"
 
 /**
@@ -122,8 +129,14 @@ defineProps({
 	textSize: { type: String, default: "compact" },
 	textSizeLabel: { type: String, default: "" },
 	deskSession: { type: Boolean, default: true },
+	//// Neoffice — the word of the exit when the screen is a panel over the till: the exit is then an ink button with this word, not the arrow back to the till
+	closeLabel: { type: String, default: "" },
 })
 const emit = defineEmits(["update:completed", "cycle-size", "refresh", "back"])
+
+// The exit of a panel: the ink action of the design system's windows, 44 px high
+const CLOSE_BUTTON =
+	"inline-flex h-11 max-md:h-10 flex-none touch-manipulation items-center gap-2 rounded-[10px] bg-[#141414] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2a2a2a] dark:bg-white dark:text-[#141414] dark:hover:bg-gray-200"
 
 // A square of 44 px (the touch guideline of the design system) for the icon buttons of the row
 const ICON_BUTTON =

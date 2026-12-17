@@ -84,6 +84,8 @@ const BAR = {
 }
 const KITCHEN = {
 	name: "k1tch3nh4s",
+	// A station with a screen of its own: its chip opens a tab (a station without the field opens the panel over the till)
+	screen_opening: "Separate screen",
 	station_name: "Kitchen",
 	area: "r0o1m2h3a4",
 	color: "#d68a59",

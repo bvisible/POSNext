@@ -1053,11 +1053,18 @@
 				</div>
 			</template>
 		</Dialog>
+		<!-- //// Neoffice — the screen of a station over the till (Daniel, 17.12.2026) -->
+		<StationPanel
+			v-if="stationPanel"
+			:station="stationPanel"
+			:restaurant="restaurantStore.tillRestaurant || ''"
+			@close="stationPanel = null"
+		/>
 	</div>
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onUnmounted, onUpdated, watch } from "vue"
+import { ref, computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, onUpdated, watch } from "vue"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSCartStore } from "@/stores/posCart"
 import { usePOSDraftsStore } from "@/stores/posDrafts"
@@ -1084,6 +1091,10 @@ import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue"
 import OpenPhoneDialog from "@/components/restaurant/OpenPhoneDialog.vue"
 import TablesList from "@/components/restaurant/TablesList.vue"
 import { openScreen } from "@/utils/openScreen"
+//// Neoffice — the screen of a station as a panel over the till (Daniel, 17.12.2026); loaded when first opened, with the kitchen screen's own chunk
+import { opensOnTheTill } from "@/utils/stationScreen"
+const StationPanel = defineAsyncComponent(() => import("@/components/restaurant/StationPanel.vue"))
+const stationPanel = ref(null)
 import TablesPhoneTop from "@/components/restaurant/TablesPhoneTop.vue"
 import TablesViewSwitch from "@/components/restaurant/TablesViewSwitch.vue"
 import { useTablesView } from "@/composables/useTablesView"
@@ -2127,6 +2138,11 @@ function openRestaurantTab(path, ...query) {
 }
 
 function openStationKDS(station) {
+	//// Neoffice — the screen of a station opens as a PANEL over the till unless the station has a screen of its own (Daniel, 17.12.2026): no tab, the till is not left
+	if (opensOnTheTill(station)) {
+		stationPanel.value = station.name
+		return
+	}
 	// Open KDS page filtered by this station in a new tab
 	openRestaurantTab("/pos/kds", `station=${encodeURIComponent(station.name)}`)
 }

@@ -19,6 +19,7 @@
   "workflow",
   "use_runner",
   "paper_only",
+  "screen_opening",
   "ticket_text_size",
   "ticket_per_family",
   "section_break_floor_plan",
@@ -96,6 +97,14 @@
    "fieldname": "paper_only",
    "fieldtype": "Check",
    "label": "Paper only"
+  },
+  {
+   "default": "On the till",
+   "description": "Where the screen of this station opens when its chip is pressed on the floor plan: as a panel over the till (no tab, the till is not left), or as a screen of its own (a tab, a second display).",
+   "fieldname": "screen_opening",
+   "fieldtype": "Select",
+   "label": "Screen opening",
+   "options": "On the till\nSeparate screen"
   },
   {
    "default": "Medium",
@@ -188,7 +197,7 @@
  ],
  "index_web_link_preview": 0,
  "links": [],
- "modified": "2026-11-03 14:00:00.000000",
+ "modified": "2026-12-17 22:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Preparation Station",
