@@ -233,7 +233,11 @@ export function isTheLowestNote(notes, rank) {
 export function notePayload({ table, rank, name, notes, withName = false }) {
 	if (!table) return {}
 	const current = effectiveRank(rank)
-	if (current === NOTE_MIN && withPendingNote(notes, current).length < 2) return {}
+	if (current === NOTE_MIN && withPendingNote(notes, current).length < 2) {
+		//// Neoffice — a ticket alone at its table keeps its old payload (no rank), but the name written on it before its first validation rides along: it was dropped here, so « Comptoir · Jules » was lost at « Valider » (the server stores a name sent without a rank).
+		const alone = cleanNoteName(name)
+		return withName && alone ? { restaurant_note_name: alone } : {}
+	}
 	const payload = { restaurant_note: current }
 	const label = cleanNoteName(name)
 	if (withName && label) payload.restaurant_note_name = label

@@ -286,6 +286,14 @@ describe("what an order payload carries of the note", () => {
 		expect(notePayload({ table, rank: 2, name: "  ", notes: two, withName: true })).toEqual({ restaurant_note: 2 })
 	})
 
+	it("carries the name of a ticket alone at its table, with no rank, when asked", () => {
+		//// Neoffice — the name written before the first validation must reach the order (« Comptoir · Jules »)
+		expect(notePayload({ table, rank: 1, name: " Jules ", notes: [], withName: true })).toEqual({ restaurant_note_name: "Jules" })
+		expect(notePayload({ table, rank: 1, name: "Jules", notes: [note(1)], withName: true })).toEqual({ restaurant_note_name: "Jules" })
+		expect(notePayload({ table, rank: 1, name: "Jules", notes: [] })).toEqual({})
+		expect(notePayload({ table, rank: 1, name: "  ", notes: [], withName: true })).toEqual({})
+	})
+
 	it("is nothing for a counter sale or a takeaway, which have no table", () => {
 		expect(notePayload({ table: null, rank: 2, name: "Dupont", notes: [note(1)], withName: true })).toEqual({})
 	})
