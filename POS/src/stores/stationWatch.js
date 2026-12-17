@@ -61,8 +61,9 @@ export const useStationWatchStore = defineStore("stationWatch", () => {
 
 	function closePanel() {
 		panel.value = null
-		// What the panel made (a ticket started, delivered) is counted again at once
+		// What the panel made (a ticket started, delivered) is counted again at once, and once more a moment later: the last press of the panel may still be on its way to the server
 		read()
+		setTimeout(read, 1500)
 	}
 
 	return { waiting, panel, watch, stop, read, openPanel, closePanel }

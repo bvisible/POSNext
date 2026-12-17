@@ -89,9 +89,12 @@ describe("the stations watched from the till", () => {
 		store.openPanel("BAR")
 		expect(store.panel).toBe("BAR")
 
+		vi.useFakeTimers()
 		store.closePanel()
-		await flush()
 		expect(store.panel).toBe(null)
 		expect(call).toHaveBeenCalledTimes(1)
+		await vi.advanceTimersByTimeAsync(1600)
+		expect(call).toHaveBeenCalledTimes(2)
+		vi.useRealTimers()
 	})
 })
