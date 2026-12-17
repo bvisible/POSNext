@@ -128,7 +128,9 @@ def table_label(table_name, rank, note_name, notes_count) -> str:
 	"""
 	label = table_name or ""
 	if cint(notes_count) <= 1:
-		return label
+		# //// Neoffice — a ticket alone at its table can be named too (« Counter · Jules »): the kitchen ticket and the provisional ticket must read who it is for, so the name rides along even when the rank does not
+		alone = clean_name(note_name) if isinstance(note_name, str) else None
+		return f"{label}{NAME_SEPARATOR}{alone}" if alone else label
 	label = f"{label}.{rank_number(rank)}"
 	name = clean_name(note_name) if isinstance(note_name, str) else None
 	return f"{label}{NAME_SEPARATOR}{name}" if name else label

@@ -166,7 +166,9 @@ class TestTheRulesOfNotes(FrappeTestCase):
 		for count in (None, 0, 1):
 			with self.subTest(count=count):
 				self.assertEqual(notes.table_label("T5", 1, None, count), "T5")
-				self.assertEqual(notes.table_label("T5", 2, "Dupont", count), "T5", "a lone note is the table, named or not")
+				self.assertEqual(notes.table_label("T5", 2, "   ", count), "T5", "a lone note with a blank name is the table")
+				# //// Neoffice — a lone note keeps no rank but carries the name written on it (« Counter · Jules »)
+				self.assertEqual(notes.table_label("T5", 2, "Dupont", count), "T5 · Dupont", "a lone note is the table, with its name")
 
 	def test_a_table_with_several_notes_adds_the_rank_and_the_name_of_the_party(self):
 		self.assertEqual(notes.table_label("T5", 2, None, 2), "T5.1")
