@@ -257,6 +257,10 @@ describe("lineDiscountSource / lineBreakdown", () => {
 				cartLine({ discount_amount: 10, custom_code_discount: 10, custom_discount: "SHOP-RULE" })
 			)
 		).toBe(LINE_SOURCE.PROMOTION);
+		//// Neoffice — the line of the cart carries the shop's share per unit (the payload gets custom_code_discount)
+		expect(
+			lineDiscountSource(cartLine({ discount_amount: 10, shop_discount: 10, shop_discount_rule: "SHOP-RULE" }))
+		).toBe(LINE_SOURCE.PROMOTION);
 		expect(lineDiscountSource(cartLine({ discount_amount: 10 }))).toBe(LINE_SOURCE.MANUAL);
 	});
 
