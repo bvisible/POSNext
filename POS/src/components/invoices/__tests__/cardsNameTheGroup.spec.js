@@ -152,8 +152,17 @@ describe("the kitchen's ticket of a table with several groups", () => {
 })
 
 describe("the kitchen's ticket of a table with one group", () => {
-	it("is titled « Table 5 » as ever", () => {
+	it("is titled « Table 5 » as ever, and says the name written on the ticket", () => {
+		//// Neoffice — a ticket alone at its table can be named (« Table 5 · Dupont »): the kitchen must read who it is for
 		const wrapper = kitchen({ note: 1, note_name: "Dupont", notes_count: 1 })
+
+		expect(title(wrapper)).toBe("Table 5")
+		expect(noteName(wrapper).exists()).toBe(true)
+		expect(noteName(wrapper).text()).toContain("Dupont")
+	})
+
+	it("says no name when none was written", () => {
+		const wrapper = kitchen({ note: 1, note_name: "", notes_count: 1 })
 
 		expect(title(wrapper)).toBe("Table 5")
 		expect(noteName(wrapper).exists()).toBe(false)
