@@ -1383,8 +1383,11 @@
 				:company="shiftStore.profileCompany"
 				:currency="shiftStore.profileCurrency"
 				:applied-coupon="cartStore.appliedCoupon"
+				:shop-codes="shopCodeRows"
 				@discount-applied="handleDiscountApplied"
 				@discount-removed="handleDiscountRemoved"
+				@shop-code="cartStore.addShopCode($event)"
+				@shop-code-removed="cartStore.removeShopCode($event)"
 			/>
 
 			<!-- //// Neoffice — a gift card sold at the till must be handed over with its -->
@@ -5915,6 +5918,14 @@ function handleDiscountApplied(discount) {
 function handleDiscountRemoved() {
 	cartStore.removeDiscountFromCart();
 }
+
+//// Neoffice — the shop's codes on the sale, each with what the server said of it (none yet: the code is being priced)
+const shopCodeRows = computed(() =>
+	cartStore.shopCodes.map((code) => ({
+		code,
+		...(cartStore.shopStatus.codes.find((row) => row.code === code) || {}),
+	}))
+);
 
 async function handleApplyOffer(offer) {
 	const success = await cartStore.applyOffer(

@@ -448,7 +448,10 @@ def get_offers(pos_profile: str) -> list[dict]:
 		standalone_offers = _get_standalone_pricing_rule_offers(profile.company, date)
 		offers.extend(standalone_offers)
 
-		return [offer.to_dict() for offer in offers]
+		# //// Neoffice — the shop's own Pricing Rules are priced by the shop (pos_next/shop_discounts.py): listed here, the ERP's engine would apply none of them.
+		from pos_next import shop_discounts
+
+		return [offer.to_dict() for offer in shop_discounts.without_the_shops_rules(offers)]
 
 	except Exception as e:
 		frappe.log_error(f"Error fetching offers: {e!s}", "Offers API")
@@ -709,8 +712,19 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 # //// Pricing Rule's rate_or_discount onto the Percentage / Amount vocabulary the cart speaks
 # //// (e34a269a 2026-01-13; ce505902 2026-01-12; a49beaf9, 44f1c2a1, c25da858 2026-01-14).
 # //// One marker for the whole function; every hunk in it shares this cause.
+# //// Neoffice — a code of the shop (Commera) is answered by the shop, with the same refusals as the web cart and the desk; every other code is the ERP's coupon, read below.
 @frappe.whitelist()
 def validate_coupon(coupon_code: str, customer: str = None, company: str = None) -> Dict:
+	from pos_next import shop_discounts
+	from pos_next.api.cash_entry import require_till_user
+
+	require_till_user()
+	return shop_discounts.answer_for_a_code(coupon_code, customer) or _validate_erp_coupon(
+		coupon_code, customer, company
+	)
+
+
+def _validate_erp_coupon(coupon_code: str, customer: str = None, company: str = None) -> Dict:
 	"""
 	Validate a coupon code and return its details.
 

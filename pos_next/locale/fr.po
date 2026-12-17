@@ -29052,3 +29052,20 @@ msgstr "Appliquer à tous les jours"
 msgctxt "Reservation service"
 msgid "Afternoon"
 msgstr "Après-midi"
+
+#: pos_next/shop_discounts.py:88
+msgid "Discounts changed"
+msgstr "Remises modifiées"
+
+#: pos_next/shop_discounts.py:84
+#, python-brace-format
+msgid "The discounts of this sale have changed ({0} instead of {1}). The prices have been recalculated: check the sale and try again."
+msgstr "Les remises de cette vente ont changé ({0} au lieu de {1}). Les prix ont été recalculés : vérifiez la vente et réessayez."
+
+#: pos_next/shop_discounts.py:70
+msgid "The shop's discounts are not available on this site."
+msgstr "Les remises de la boutique ne sont pas disponibles sur ce site."
+
+#: pos_next/shop_discounts.py:170
+msgid "The shop's discounts could not be calculated. The sale is priced without them."
+msgstr "Les remises de la boutique n'ont pas pu être calculées. La vente est établie sans elles."

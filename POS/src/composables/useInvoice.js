@@ -16,6 +16,8 @@ import { SKIPPED, SkipIfBusyMutex } from "@/utils/mutex";
 import { call } from "@/utils/apiWrapper";
 import { logger } from "@/utils/logger";
 import { formatCurrency, roundCurrency } from "@/utils/currency";
+//// Neoffice — the shop's discounts the server priced, on the cart's lines and in the sale (utils/shopDiscounts.js)
+import { shopLineFields, shopSaleFields } from "@/utils/shopDiscounts";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
 //// Neoffice — ERPNext's own computation of the invoice's taxes and totals, which the cart shows (Ruling 70).
@@ -121,6 +123,19 @@ export function useInvoice() {
 	// untouched. effectiveHeaderDiscount (below) merges them for totals + payload.
 	const ruleHeaderDiscount = ref(0); // amount surfaced by an apply_on=Transaction rule
 	const bypassRuleDiscount = ref(false); // per-ticket "cashier may override the rule" flag
+	//// Neoffice — the shop's discounts (Commera): the codes typed at the till, what the shop takes off the whole order, whether the server priced this
+	//// cart with the shop at all (it does not when no shop runs on the site), and what it said of each code. The till computes none of it
+	//// (utils/shopDiscounts.js, stores/posCart.js: applyShopBlock).
+	const shopCodes = ref([]);
+	const shopOrderDiscount = ref(0);
+	const shopActive = ref(false);
+	const shopStatus = ref({ codes: [], error: null, allocations: [] });
+	function resetShopDiscounts() {
+		shopCodes.value = [];
+		shopOrderDiscount.value = 0;
+		shopActive.value = false;
+		shopStatus.value = { codes: [], error: null, allocations: [] };
+	}
 	const couponCode = ref(null);
 	const taxRules = ref([]); // Tax rules from POS Profile
 	const taxInclusive = ref(false); // Tax inclusive setting from POS Settings
@@ -315,11 +330,14 @@ export function useInvoice() {
 	//// -23.40 and a payment window that said « paid online » while its button did nothing (maintenance#3201). Not written back: the
 	//// line comes back, the amount with it. A cart with no line is left alone (a restored draft sets the cart in two steps).
 	const effectiveHeaderDiscount = computed(() => {
-		const wanted = (() => {
-			if (bypassRuleDiscount.value) return additionalDiscount.value || 0;
-			const rule = ruleHeaderDiscount.value || 0;
-			return rule > 0 ? rule : additionalDiscount.value || 0;
-		})();
+		//// Neoffice — the shop's order discount is added to the header discount: it is the shop's own, whatever else the ticket holds.
+		const wanted =
+			(shopOrderDiscount.value || 0) +
+			(() => {
+				if (bypassRuleDiscount.value) return additionalDiscount.value || 0;
+				const rule = ruleHeaderDiscount.value || 0;
+				return rule > 0 ? rule : additionalDiscount.value || 0;
+			})();
 		if (!invoiceItems.value.length) return wanted;
 		return Math.min(wanted, Math.max(amountDueBeforeAnyHeaderDiscount.value, 0));
 	});
@@ -1328,6 +1346,8 @@ export function useInvoice() {
 				  )
 				: 0,
 			sales_person: item.sales_person || null,
+			//// Neoffice — the shop's share of the line, per unit: the server takes it off the line and prices the sale again with the shop's own functions.
+			...shopLineFields(item),
 		});
 
 		const out = [];
@@ -1536,6 +1556,13 @@ export function useInvoice() {
 			apply_discount_on: applyDiscountOn.value,
 			is_pos: 1,
 			update_stock: 1,
+			//// Neoffice — what the till says of the shop's discounts: the codes, and the total it showed (the server refuses the sale if it prices them otherwise now).
+			...shopSaleFields({
+				active: shopActive.value,
+				codes: shopCodes.value,
+				items: rawItems,
+				orderDiscount: shopOrderDiscount.value,
+			}),
 		};
 
 		if (targetDoctype === "Sales Order") {
@@ -1675,6 +1702,13 @@ export function useInvoice() {
 						apply_discount_on: applyDiscountOn.value,
 						is_pos: 1,
 						update_stock: 1, // Critical: Ensures stock is updated
+						//// Neoffice — same shop fields as the draft payload above.
+						...shopSaleFields({
+							active: shopActive.value,
+							codes: shopCodes.value,
+							items: rawItems,
+							orderDiscount: shopOrderDiscount.value,
+						}),
 					};
 
 					// "Pay on Receivable Account": route the invoice's debit_to to a chosen AR
@@ -2066,6 +2100,7 @@ export function useInvoice() {
 		//// (44ea4e9a, 2026-07-09).
 		ruleHeaderDiscount.value = 0;
 		bypassRuleDiscount.value = false;
+		resetShopDiscounts(); // //// Neoffice — the codes and the order discount of the shop die with the ticket
 		couponCode.value = null;
 
 		// Reset incremental cache
@@ -2106,6 +2141,7 @@ export function useInvoice() {
 		//// Neoffice — same reset on the clear-cart path, for the same reason (44ea4e9a).
 		ruleHeaderDiscount.value = 0;
 		bypassRuleDiscount.value = false;
+		resetShopDiscounts(); // //// Neoffice — the codes and the order discount of the shop die with the ticket
 		couponCode.value = null;
 
 		// Reset incremental cache
@@ -2258,6 +2294,12 @@ export function useInvoice() {
 		ruleHeaderDiscount,
 		bypassRuleDiscount,
 		effectiveHeaderDiscount,
+		//// Neoffice — the shop's discounts (see the refs above)
+		shopCodes,
+		shopOrderDiscount,
+		shopActive,
+		shopStatus,
+		resetShopDiscounts,
 		couponCode,
 		taxRules,
 		taxInclusive,

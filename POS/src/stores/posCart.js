@@ -15,6 +15,15 @@ import {
 	stashPreCouponDiscount,
 } from "@/utils/couponLines";
 import { getPrecision } from "@/utils/currency";
+//// Neoffice — the shop's discounts the server priced, on the cart's lines (utils/shopDiscounts.js)
+import {
+	addCodeTo,
+	addShopDiscount,
+	removeCodeFrom,
+	shopLineOf,
+	stripShopDiscount,
+	withoutShopShare,
+} from "@/utils/shopDiscounts";
 import { usePOSOffersStore } from "@/stores/posOffers";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 //// Neoffice — the person a new line is given, and the kind of what it sells (NeoSalon, lot G1; stores/whoServes.js, utils/itemKinds.js)
@@ -192,6 +201,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		ruleHeaderDiscount,
 		bypassRuleDiscount,
 		effectiveHeaderDiscount,
+		//// Neoffice — the shop's discounts (useInvoice)
+		shopCodes,
+		shopOrderDiscount,
+		shopActive,
+		shopStatus,
+		resetShopDiscounts,
 		taxInclusive,
 		isSubmitting,
 		addItem: addItemToInvoice,
@@ -1548,7 +1563,19 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	//// Neoffice — `keepUndecided`: a line the waiter has not decided (no kitchen status) goes to the server as it is, so that the
 	//// server decides it by the rule of the service families; otherwise it goes as Pending, as it always did (NeoResto lot 1).
-	function buildOfferEvaluationPayload(currentProfile, { keepUndecided = false } = {}) {
+	//// Neoffice — the payload to the offers carries the lines WITHOUT the shop's share (the server prices that base and gives the share back), and asks for the shop's discounts.
+	function buildOfferEvaluationPayload(currentProfile, options = {}) {
+		const payload = buildOfferEvaluationPayloadWithoutShop(currentProfile, options);
+		const raw = withCarvedQtyRestored(toRaw(invoiceItems.value));
+		return {
+			...payload,
+			items: payload.items.map((line, index) => (raw[index] ? withoutShopShare(line, raw[index]) : line)),
+			price_shop_discounts: 1,
+			shop_codes: [...shopCodes.value],
+		};
+	}
+
+	function buildOfferEvaluationPayloadWithoutShop(currentProfile, { keepUndecided = false } = {}) {
 		// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
 		// Carved same-SKU free units count as paid demand (see withCarvedQtyRestored)
 		const rawItems = withCarvedQtyRestored(toRaw(invoiceItems.value));
@@ -1744,6 +1771,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				return;
 			}
 
+			//// Neoffice — the line as the ERP's offers left it, then the shop's share on top of it (the server priced it on that base).
+			stripShopDiscount(item);
 			const { discounted } = mergeServerLine(
 				item,
 				serverItems[index] || {},
@@ -1754,6 +1783,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			);
 			if (discounted) hasDiscounts = true;
 			recalculateItem(item);
+			//// Neoffice — the shop's share (priced by the server) goes on top of what the offers left; the till computes none
+			if (addShopDiscount(item, serverItem.shop_discount, serverItem.shop_discount_rule)) {
+				recalculateItem(item);
+			}
 		});
 
 		rebuildIncrementalCache();
@@ -1802,6 +1835,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 */
 	function parseOfferResponse(response) {
 		const payload = response?.message || response || {};
+		//// Neoffice — the server's answer says what the shop's discounts take off the whole order and what became of each typed code (null when no shop runs on the site). Every place that reads an answer of the offers gets it here, so none can forget it; the share of each line comes with the lines (applyDiscountsFromServer).
+		applyShopBlock(payload.shop || null);
+		// No block in an answer that was asked for one: no shop runs on this site, and the till does not ask again before it is reloaded.
+		shopAbsent.value = !payload.shop;
 
 		return {
 			items: Array.isArray(payload.items) ? payload.items : [],
@@ -3298,6 +3335,81 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		}
 	}
 
+	//// Neoffice — the shop's discounts (Commera), priced by the server (apply_offers, `shop` block); the till computes none of them.
+	// What the server said of the whole order: the order discount, the state of each typed code, or that the shop does not run here.
+	const shopAbsent = ref(null);
+	function applyShopBlock(shop) {
+		shopActive.value = Boolean(shop) && !shop.error;
+		shopOrderDiscount.value = shopActive.value ? Number(shop.order_discount) || 0 : 0;
+		shopStatus.value = {
+			codes: shop?.codes || [],
+			error: shop?.error || null,
+			allocations: shop?.allocations || [],
+		};
+		rebuildIncrementalCache();
+	}
+
+	// The lines priced by the shop alone: each takes its new share in place of the last one (the offers are not touched).
+	function applyShopShares(serverItems) {
+		invoiceItems.value
+			.filter((item) => !isFixedRow(item))
+			.forEach((item, index) => {
+				if (isCouponLine(item)) return;
+				const serverItem = serverItems?.[index] || {};
+				const had = shopLineOf(item) > 0;
+				stripShopDiscount(item);
+				if (had) recalculateItem(item);
+				if (addShopDiscount(item, serverItem.shop_discount, serverItem.shop_discount_rule) || had) {
+					recalculateItem(item);
+				}
+			});
+		rebuildIncrementalCache();
+	}
+
+	// Offline, or when the server does not price the shop: the lines carry no share and the order no discount of the shop.
+	function dropShopDiscounts() {
+		if (shopActive.value || shopOrderDiscount.value > 0 || invoiceItems.value.some((item) => shopLineOf(item) > 0)) {
+			applyShopShares([]);
+			applyShopBlock(null);
+		}
+	}
+
+	async function priceShopDiscountsOnly(currentProfile, signal, generation) {
+		if (invoiceItems.value.length === 0) {
+			applyShopBlock(null);
+			return;
+		}
+		// A rule name no rule has: the ERP's offers price nothing in this call, only the shop does.
+		const invoiceData = buildOfferEvaluationPayload(currentProfile);
+		const response = await applyOffersResource.submit({
+			invoice_data: invoiceData,
+			selected_offers: ["__no_erp_offer__"],
+		});
+		if (signal?.aborted || (generation > 0 && generation < cartGeneration)) return;
+		const { items: responseItems, shop } = parseOfferResponse(response);
+		if (!shop) {
+			dropShopDiscounts();
+			return;
+		}
+		applyShopShares(responseItems);
+		applyShopBlock(shop);
+	}
+
+	// A code typed at the till that the shop knows: it joins the sale, and the cart is priced again.
+	async function addShopCode(code) {
+		const next = addCodeTo(shopCodes.value, code);
+		if (next.length === shopCodes.value.length) return false;
+		shopCodes.value = next;
+		forceRefreshOffers();
+		await nextTick();
+		return true;
+	}
+
+	function removeShopCode(code) {
+		shopCodes.value = removeCodeFrom(shopCodes.value, code);
+		forceRefreshOffers();
+	}
+
 	/**
 	 * Core offer processing function that validates and auto-applies offers.
 	 * Runs through the queue to ensure sequential execution.
@@ -3370,6 +3482,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		// === OFFLINE MODE ===
 		// When offline, use cached offers and apply discounts client-side
 		if (offlineState.isOffline) {
+			//// Neoffice — the shop's discounts are priced by the server alone: a sale made offline has none (nothing is computed here, no second engine).
+			dropShopDiscounts();
 			applyOffersOffline();
 			offerProcessingState.value.lastCartHash = generateCartHash();
 			offerProcessingState.value.lastProcessedAt = Date.now();
@@ -3514,6 +3628,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				//// them (44ea4e9a, 2026-07-09).
 				ruleHeaderDiscount.value = 0; // clear any transaction-rule header discount
 				rebuildIncrementalCache();
+			}
+
+			//// Neoffice — no ERP offer asked for the server: the shop's discounts still do (automatic ones, typed codes). The ERP's offers are told to price nothing.
+			if (!evaluatedOnServer && shopAbsent.value !== true) {
+				await priceShopDiscountsOnly(currentProfile, signal, generation);
+				if (signal?.aborted || (generation > 0 && generation < cartGeneration)) return;
 			}
 
 			// PN-130: apply_offers was not needed for promotions — still let the
@@ -3779,6 +3899,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		ruleHeaderDiscount,
 		bypassRuleDiscount,
 		effectiveHeaderDiscount,
+		//// Neoffice — the shop's discounts: the codes typed, what the server said of them, and the calls that add or remove one
+		shopCodes,
+		shopOrderDiscount,
+		shopActive,
+		shopStatus,
+		addShopCode,
+		removeShopCode,
 		applyHeaderDiscountFromServer,
 		setBypassRuleDiscount,
 		taxInclusive,

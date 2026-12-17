@@ -13,6 +13,8 @@ from erpnext.stock.doctype.batch.batch import get_batch_no, get_batch_qty
 from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
+# //// Neoffice — the till's door to the shop's discounts (see the file)
+from pos_next import shop_discounts
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
 from pos_next.diagnostics import log_lock_failure
 from pos_next.perf import StepTimer
@@ -1552,6 +1554,8 @@ def _save_draft(data: dict):
 		data.pop(beepers_module.FIELD, None)
 		data.pop(notes_module.FIELD, None)
 		data.pop(notes_module.NAME_FIELD, None)
+		# //// Neoffice — what the till says of the shop's discounts (pos_next/shop_discounts.py) is no field of the invoice: taken out of the payload here.
+		shop_asked = shop_discounts.take_the_payload_keys(data)
 
 		pos_profile = data.get("pos_profile")
 		doctype = data.get("doctype", "Sales Invoice")
@@ -1796,6 +1800,9 @@ def _save_draft(data: dict):
 		invoice_doc.ignore_pricing_rule = 1
 		# //// Neoffice — the flag form too, so that ERPNext's own recalculation on save leaves the till's manual discounts alone (fea7cddc)
 		invoice_doc.flags.ignore_pricing_rule = True
+		# //// Neoffice — a sale the till priced with the shop's discounts is priced again by the shop's own hooks on every save (pos_next/shop_discounts.py); the
+		# //// total the till showed is checked after the save.
+		shop_expected = shop_discounts.prepare_the_draft(invoice_doc, shop_asked, pos_profile_doc)
 
 		# POS Settings are needed only to validate a manually edited rate: read once, on the first one
 		manual_edit_settings = None
@@ -1888,16 +1895,20 @@ def _save_draft(data: dict):
 			# Clearing item.pricing_rules here avoids that branch entirely. The
 			# discount itself is preserved via the discount_percentage /
 			# discount_amount fields we already set above.
+			# //// Neoffice — a line the shop discounted is saved as an amount off its list price, whatever else is on it (shop_discounts.settle_line): the shop's hooks take their share off and price it again.
+			shop_line = bool(shop_asked["shop_priced"]) and shop_discounts.has_a_shop_share(item)
 			if item.get("pricing_rules"):
 				applied_rule_names_seen.update(erpnext_get_applied_pricing_rules(item.pricing_rules))
 				# //// Neoffice — the draft keeps the figure the payment will compute for this line, not the rate the till sent
 				# //// (a cent or a few away on a fixed-amount offer, 949.00 against 948.95), see the function (neoffice-maintenance#2081).
-				if not is_manual_edit:
+				if not is_manual_edit and not shop_line:
 					_settle_offer_line_like_the_payment(item)
 				item.pricing_rules = ""
 			# //// Neoffice — a line discounted by hand and sent at its list price is saved at the rate the till shows (neoffice-maintenance#2076), see the function.
-			elif not is_manual_edit:
+			elif not is_manual_edit and not shop_line:
 				_price_a_hand_discounted_line_like_the_till(item)
+			if shop_line and not is_manual_edit:
+				shop_discounts.settle_line(item)
 
 		timer.mark("items_loop")
 
@@ -2012,7 +2023,8 @@ def _save_draft(data: dict):
 		coupon_code = data.get("coupon_code")
 		if coupon_code:
 			# Validate coupon exists using ERPNext Coupon Code
-			from pos_next.api.offers import validate_coupon
+			# //// Neoffice — the ERP's coupon only: a code of the shop is priced by the shop's functions (shop_codes of the payload), never put in `coupon_code`
+			from pos_next.api.offers import _validate_erp_coupon as validate_coupon
 
 			# //// Neoffice — offers.validate_coupon (ERPNext Coupon Code, answers {valid, message}), not upstream's check_coupon_code on its own POS Coupon doctype (5091779d)
 			coupon_result = validate_coupon(
@@ -2078,6 +2090,8 @@ def _save_draft(data: dict):
 		invoice_doc.docstatus = 0
 		invoice_doc.save()
 		timer.mark("save")
+		# //// Neoffice — the shop priced the saved draft again: its discounts are the ones the till showed, or the sale is refused and the till prices it again.
+		shop_discounts.require_the_expected_total(invoice_doc, shop_expected)
 
 		# Only when the row changes. Rewriting it with the same value would make every request that
 		# waited for the first one (each holds a shared lock on the row) ask for an exclusive lock
@@ -5165,6 +5179,13 @@ def _customer_group_the_engine_knows(customer_group):
 # //// Neoffice — invoice_data type is now explicit (str | dict) to match get_cached_doc's contract (08667542 "fix(security): apply_offers says what its payload is").
 @frappe.whitelist(methods=["POST"])
 def apply_offers(invoice_data: str | dict, selected_offers: str | list | None = None):
+	"""The ERP's offers for a cart, and, when the till asks (`price_shop_discounts`), what the shop's discounts take off the lines they leave (pos_next/shop_discounts.py)."""
+	result = _apply_the_erp_offers(invoice_data, selected_offers)
+	return shop_discounts.add_to_the_offers(result, _json_arg(invoice_data))
+
+
+# //// Neoffice — the body of upstream's apply_offers, under another name so that the answer is completed above whatever way it returns.
+def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list | None = None):
 	"""Calculate promotional offers for a cart with ERPNext's Pricing Rule engine. Nothing is saved.
 
 	``invoice_data``: the cart (JSON). ``selected_offers``: optional Pricing Rule names (a JSON list, or a

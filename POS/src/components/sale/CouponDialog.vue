@@ -57,6 +57,27 @@
 					</p>
 				</div>
 
+				<!-- //// Neoffice — the codes of the shop on this sale, with what the server said of each: applied, or why not. -->
+				<div v-if="shopCodes.length" class="flex flex-col gap-2" data-testid="coupon-shop-codes">
+					<div
+						v-for="row in shopCodes"
+						:key="row.code"
+						class="flex items-center justify-between gap-2 rounded-lg border p-2 text-start"
+						:class="row.applied ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'"
+						:data-testid="'coupon-shop-code-' + row.code"
+					>
+						<div class="flex-1">
+							<p class="text-sm font-medium text-gray-900">{{ row.code }}</p>
+							<p class="text-xs text-gray-700">
+								{{ row.applied ? __("Applied") : row.message || __("Checking…") }}
+							</p>
+						</div>
+						<Button variant="ghost" @click="emit('shop-code-removed', row.code)">
+							{{ __("Remove") }}
+						</Button>
+					</div>
+				</div>
+
 				<!-- Coupon Code Input -->
 				<div v-if="!appliedDiscount">
 					<label class="block text-sm font-medium text-gray-700 mb-2 text-start">
@@ -412,9 +433,21 @@ const props = defineProps({
 		type: Object,
 		default: null,
 	},
+	//// Neoffice — the codes of the shop on this sale, each with what the server said of it ({ code, applied, message })
+	shopCodes: {
+		type: Array,
+		default: () => [],
+	},
 });
 
-const emit = defineEmits(["update:modelValue", "discount-applied", "discount-removed"]);
+//// Neoffice — "shop-code": a code the shop knows was typed; "shop-code-removed": the cashier takes one off the sale.
+const emit = defineEmits([
+	"update:modelValue",
+	"discount-applied",
+	"discount-removed",
+	"shop-code",
+	"shop-code-removed",
+]);
 
 const show = ref(props.modelValue);
 const couponCode = ref("");
@@ -558,6 +591,18 @@ async function applyCoupon() {
 		// discounted items); pos_next's validate_coupon takes no items.
 		const linePriced = isPromotionsAppInstalled();
 		const validationData = await validateCouponCode(linePriced);
+
+		//// Neoffice — a code of the shop is priced by the server with the cart (the same discount the web cart and the desk give): it joins the sale, nothing is computed here.
+		if (validationData?.shop_code) {
+			if (!validationData.valid) {
+				errorMessage.value = validationData.message || __("The coupon code you entered is not valid");
+				showError(errorMessage.value);
+				return;
+			}
+			emit("shop-code", validationData.shop_code);
+			couponCode.value = "";
+			return;
+		}
 
 		if (!validationData || !validationData.valid) {
 			if (showBetterDiscountMessage(validationData)) return;

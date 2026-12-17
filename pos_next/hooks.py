@@ -668,6 +668,9 @@ on_login = ["pos_next.restaurant.devices.guard_device_login"]
 
 # Extension points consumed by POS Next, implemented by optional apps
 pos_next_loyalty_provider = []
+# //// Neoffice — the shop's discounts (Commera): the till prices a sale with the Pricing Rules and Coupon Codes of the shop, which the web cart and the desk
+# //// give too; POS Next computes none of them (pos_next/shop_discounts.py). A dotted path to a function that gives a dict of functions; empty when no app runs the shop.
+pos_next_shop_discounts = []
 pos_next_bootstrap_settings = []
 # //// Neoffice — the salon mode of the till (NeoSalon, step 2, lot G4; pos_next.api.appointments). Extension points, each a list of dotted paths whose first answer
 # //// that is not None counts, so that POS Next names neither a reservation app nor a client. The planning lane fills the day, the check of a move and the move; the
