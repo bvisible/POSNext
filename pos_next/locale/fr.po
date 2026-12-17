@@ -29069,3 +29069,30 @@ msgstr "Les remises de la boutique ne sont pas disponibles sur ce site."
 #: pos_next/shop_discounts.py:170
 msgid "The shop's discounts could not be calculated. The sale is priced without them."
 msgstr "Les remises de la boutique n'ont pas pu être calculées. La vente est établie sans elles."
+
+#: POS/src/components/sale/InvoiceCart.vue:3828
+#: pos_next/public/pos/assets/POSSale-RkSn1zM5.js:12
+msgid "Coupon discount"
+msgstr "Remise coupon"
+
+#: POS/src/components/sale/InvoiceCart.vue:3818
+#: POS/src/utils/printInvoice.js:215
+#: pos_next/public/pos/assets/POSSale-RkSn1zM5.js:12
+#: pos_next/public/pos/assets/ShiftOpeningDialog-M7MDtgAl.js:52
+msgid "Friends & Family discount"
+msgstr "Remise Friends & Family"
+
+#: POS/src/components/sale/InvoiceCart.vue:3834
+#: pos_next/public/pos/assets/POSSale-RkSn1zM5.js:12
+msgid "Invoice discount"
+msgstr "Remise sur facture"
+
+#: POS/src/components/sale/InvoiceCart.vue:3829
+#: pos_next/public/pos/assets/POSSale-RkSn1zM5.js:12
+msgid "Manual discount"
+msgstr "Remise manuelle"
+
+#: POS/src/components/sale/InvoiceCart.vue:3824
+#: pos_next/public/pos/assets/POSSale-RkSn1zM5.js:12
+msgid "Promotion discount"
+msgstr "Remise promotionnelle"
