@@ -167,8 +167,10 @@ describe("a new note", () => {
 })
 
 describe("how a table is named", () => {
-	it("stays « Table 5 » with one note, whatever its rank and name", () => {
-		expect(noteParts("Table 5", { rank: 2, name: "Dupont", count: 1 })).toEqual({ title: "Table 5", name: "" })
+	it("stays « Table 5 » with one note, whatever its rank, and carries the name written on it", () => {
+		//// Neoffice — a ticket alone at its table can be named (« Table 5 · Jules »), the rank still shows only from two notes on
+		expect(noteParts("Table 5", { rank: 2, name: "Dupont", count: 1 })).toEqual({ title: "Table 5", name: "Dupont" })
+		expect(tableLabel("Table 5", { rank: 1, name: "Jules", count: 1 })).toBe("Table 5 · Jules")
 		expect(tableLabel("Table 5", { rank: 1, name: "", count: 1 })).toBe("Table 5")
 		expect(tableLabel("Table 5")).toBe("Table 5")
 	})

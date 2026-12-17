@@ -103,3 +103,29 @@ describe("the row of the table's groups", () => {
 		expect(wrapper.find('[data-test="table-title"]').text()).toBe("Table 5.2 · Dupont")
 	})
 })
+
+describe("« Name » of the header bar", () => {
+	const nameButton = () => wrapper.find('[data-test="name-note"]')
+
+	it("is not there by default", () => {
+		bar()
+
+		expect(nameButton().exists()).toBe(false)
+	})
+
+	it("is drawn when the page offers it, with its word and its title, and asks for the name on a click", async () => {
+		bar({ canName: true })
+
+		expect(nameButton().exists()).toBe(true)
+		expect(nameButton().text()).toBe("Name")
+		expect(nameButton().attributes("title")).toBe("Name of the group")
+		await nameButton().trigger("click")
+		expect(wrapper.emitted("name")).toHaveLength(1)
+	})
+
+	it("is not on a takeaway ticket", () => {
+		bar({ canName: true, isTakeaway: true })
+
+		expect(nameButton().exists()).toBe(false)
+	})
+})

@@ -84,6 +84,19 @@
 				<svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 				<span>{{ __("Group") }}</span>
 			</button>
+			<!-- //// Neoffice — « Name » (NeoResto lot 1, notes): the way to write a name or a reference (« Jules ») on the ticket in front of the waiter, drawn from the first item on, before the first « Valider ». Until now the name could only be reached from the row of pills, which exists from two groups on. Same dashed outline as « ＋ Group ». -->
+			<button
+				v-if="canName && !isTakeaway"
+				type="button"
+				data-test="name-note"
+				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#BFB5A4] bg-transparent px-2.5 text-sm font-semibold text-[#524B41] transition-colors hover:bg-[#F6F3EC]"
+				:title="__('Name of the group')"
+				:aria-label="__('Name of the group')"
+				@click="emit('name')"
+			>
+				<FeatherIcon name="edit-2" class="h-4 w-4 flex-shrink-0" />
+				<span>{{ __("Name") }}</span>
+			</button>
 		</div>
 		<div
 			v-if="$slots.middle"
@@ -198,10 +211,12 @@ const props = defineProps({
 	showBeeper: { type: Boolean, default: false },
 	//// Neoffice — whether « ＋ Group » is offered: a table with one note whose order exists (NeoResto lot 1, notes)
 	canAddNote: { type: Boolean, default: false },
+	//// Neoffice — whether « Name » is offered: a ticket alone at its table, saved or not (NeoResto lot 1, notes)
+	canName: { type: Boolean, default: false },
 })
 
 //// Neoffice — "add-note": « ＋ Group » was pressed (NeoResto lot 1, notes)
-const emit = defineEmits(["qr", "back", "covers", "beeper", "add-note"])
+const emit = defineEmits(["qr", "back", "covers", "beeper", "add-note", "name"])
 
 //// Neoffice — the beeper is shown when it is a valid number (NeoResto, beepers layer 1)
 const hasBeeper = computed(() => normalizeBeeper(props.beeper) !== null)

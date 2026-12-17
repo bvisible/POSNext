@@ -639,6 +639,8 @@
 									@beeper="beeper.ask('change')"
 									:can-add-note="notes.showAddGroup.value"
 									@add-note="notes.add"
+									:can-name="notes.showName.value"
+									@name="notes.askName"
 								>
 									<!-- //// Neoffice — the groups of the table, `[.1 Dupont] [.2] [＋]`, in a thin row under the bar, from two notes on; the bar hands over its width so that a wide pane adds a caption (people and total) under each pill (NeoResto lot 1, notes) -->
 									<template v-if="notes.showPills.value" #notes="{ wide }">

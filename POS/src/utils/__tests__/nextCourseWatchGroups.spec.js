@@ -41,8 +41,9 @@ describe("the notice of the next course", () => {
 		expect(alertAfter({ note: 1, note_name: null, notes_count: 2 }).table).toBe("Table 5.0")
 	})
 
-	it("names the table as ever when it has one group", () => {
-		expect(alertAfter({ note: 1, note_name: "Dupont", notes_count: 1 }).table).toBe("Table 5")
+	it("names the table as ever when it has one group, with the name written on the ticket", () => {
+		//// Neoffice — a ticket alone at its table can be named: the notice says « Table 5 · Dupont », the rank still shows from two groups on
+		expect(alertAfter({ note: 1, note_name: "Dupont", notes_count: 1 }).table).toBe("Table 5 · Dupont")
 		expect(alertAfter({}).table).toBe("Table 5")
 	})
 })

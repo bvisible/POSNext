@@ -132,11 +132,12 @@ export function nextFreeRank(ranks) {
  *
  * @param {string} base - The table's name as the floor writes it
  * @param {{ rank?: unknown, name?: unknown, count?: unknown }} [note] - The note, and how many notes the table has
- * @returns {{ title: string, name: string }} `name` is "" for a note with none (or a table with one note)
+ * @returns {{ title: string, name: string }} `name` is "" for a note with none
  */
 export function noteParts(base, { rank, name, count } = {}) {
 	const table = String(base ?? "")
-	if (!(Number(count) > 1)) return { title: table, name: "" }
+	//// Neoffice — a ticket alone at its table can be named too (« Comptoir · Jules »): the rank shows only when the table has several notes, the name shows whenever one was written, because the counter and the terrace seat many parties and the waiter names a ticket before its first « Valider ».
+	if (!(Number(count) > 1)) return { title: table, name: cleanNoteName(name) }
 	return { title: `${table}.${rankNumber(rank)}`, name: cleanNoteName(name) }
 }
 

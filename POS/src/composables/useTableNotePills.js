@@ -27,6 +27,8 @@ export function useTableNotePills() {
 	const canAdd = computed(() => atATable.value && Boolean(cartStore.currentDraftId) && pills.value.length < NOTE_MAX)
 	// « ＋ Group »: the discreet button of a table with one note; from two notes on the pills row has its own ＋
 	const showAddGroup = computed(() => canAdd.value && pills.value.length === 1)
+	//// Neoffice — « Name »: a ticket alone at its table wears the button (from two notes on the pills row has its own ✎), whether its order exists on the server or not
+	const showName = computed(() => atATable.value && pills.value.length === 1)
 	// « Table 5 », or « Table 5.2 · Dupont » when the table has several notes
 	const label = computed(() => {
 		const table = cartStore.restaurantTable
@@ -38,5 +40,5 @@ export function useTableNotePills() {
 		})
 	})
 
-	return { pills, showPills, canAdd, showAddGroup, label }
+	return { pills, showPills, canAdd, showAddGroup, showName, label }
 }
