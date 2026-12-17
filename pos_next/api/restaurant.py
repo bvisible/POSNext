@@ -202,7 +202,7 @@ def get_tables(restaurant=None):
 				filters={"is_active": 1, "show_on_floor_plan": 1},
 				or_filters=of_the_restaurant,
 				# //// Neoffice — `paper_only`: the floor plan draws no chip for a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
-				fields=["name", "station_name", "station_type", "color", "area", "pos_x", "pos_y", "width", "height", *_paper_only_field(), *_screen_opening_field()],
+				fields=["name", "station_name", "station_type", "color", "area", "pos_x", "pos_y", "width", "height", *_paper_only_field(), *_screen_opening_fields()],
 			),
 			restaurant,
 		)
@@ -1284,10 +1284,10 @@ def _paper_only_field():
 	return ["paper_only"] if frappe.db.has_column("Preparation Station", "paper_only") else []
 
 
-# //// Neoffice — `screen_opening`: the floor plan opens a station's screen as a panel over the till or as a screen of its own, as the station says (Daniel, 17.12.2026)
-def _screen_opening_field():
-	"""The `screen_opening` column of the stations, as a list to spread into a field list: empty until the migration has made it."""
-	return ["screen_opening"] if frappe.db.has_column("Preparation Station", "screen_opening") else []
+# //// Neoffice — `screen_opening` and `chip_blinks`: the floor plan opens a station's screen as a panel over the till or as a screen of its own, and its chip blinks while a ticket waits, as the station says (Daniel, 17.12.2026)
+def _screen_opening_fields():
+	"""The `screen_opening` and `chip_blinks` columns of the stations, as a list to spread into a field list: empty until the migration has made them."""
+	return [name for name in ("screen_opening", "chip_blinks") if frappe.db.has_column("Preparation Station", name)]
 
 
 def paper_only_stations():

@@ -29096,3 +29096,27 @@ msgstr "Remise manuelle"
 #: pos_next/public/pos/assets/POSSale-RkSn1zM5.js:12
 msgid "Promotion discount"
 msgstr "Remise promotionnelle"
+
+msgid "Preparation screen"
+msgstr "Écran de préparation"
+
+msgid "Screen opening"
+msgstr "Ouverture de l'écran"
+
+msgid "On the till"
+msgstr "À la caisse"
+
+msgid "Separate screen"
+msgstr "Écran séparé"
+
+msgid "Blink when something waits"
+msgstr "Clignoter lorsqu'une commande attend"
+
+msgid "{0}: {1} to do"
+msgstr "{0} : {1} à faire"
+
+msgid "Where the screen of this station opens when its chip is pressed on the floor plan: as a panel over the till (no tab, the till is not left), or as a screen of its own (a tab, a second display)."
+msgstr "Où s'ouvre l'écran de ce poste quand on appuie sur sa pastille sur le plan de salle : en panneau par-dessus la caisse (sans onglet, la caisse n'est pas quittée), ou en écran propre (un onglet, un second écran)."
+
+msgid "While a ticket waits at this station, its chip on the floor plan blinks and a strip of the till says so on every other screen, so that the person at the till sees it. Only for a station whose screen opens on the till."
+msgstr "Pendant qu'un ticket attend à ce poste, sa pastille sur le plan de salle clignote et une bande de la caisse le signale sur tous les autres écrans, pour que la personne à la caisse le voie. Seulement pour un poste dont l'écran s'ouvre sur la caisse."

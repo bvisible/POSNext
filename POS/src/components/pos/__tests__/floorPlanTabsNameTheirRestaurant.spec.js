@@ -44,16 +44,6 @@ vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({}) }))
 vi.mock("@/stores/posDrafts", () => ({ usePOSDraftsStore: () => ({}) }))
 vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ profileName: "Till" }) }))
 
-// The panel over the till is the preparation screen's own page: here a stand-in that shows what it was given
-vi.mock("@/components/restaurant/StationPanel.vue", () => ({
-	__esModule: true,
-	default: {
-		props: ["station", "restaurant"],
-		emits: ["close"],
-		template: '<div data-test="station-panel-stand-in" :data-station="station" :data-restaurant="restaurant"><button data-test="stand-in-close" @click="$emit(\'close\')" /></div>',
-	},
-}))
-
 const { default: FloorPlanEditor } = await import("../FloorPlanEditor.vue")
 
 // A station with a screen of its own: its chip opens a tab (a station without the field opens the panel over the till)
@@ -142,21 +132,21 @@ describe("the tabs the floor plan opens are told the restaurant of the till", ()
 	})
 })
 
-//// Neoffice — the screen of a station opens as a PANEL over the till by default (Daniel, 17.12.2026): no tab, the till is not left, the panel is told the station and the restaurant
+//// Neoffice — the screen of a station opens as a PANEL over the till by default (Daniel, 17.12.2026): the plan does not open a tab, it asks the page for the panel, which the page hosts
 describe("the chip of a station opens its screen over the till", () => {
 	let open
 	let wrapper
 	const BAR = { name: "b4rst4t10n", station_name: "Bar", area: "r0o1m2h3a4", color: "#2C4FA8" }
 
-	async function floorPlan(stations) {
+	async function floorPlan(stations, props = {}) {
 		theStore("The Bistro", stations)
 		wrapper = mount(FloorPlanEditor, {
+			props,
 			global: { stubs: { FloorPlanWalls: true }, mocks: { __: globalThis.__ } },
 		})
 		await flushPromises()
 	}
 	const chip = () => wrapper.get('[data-test="station-chip"]')
-	const panel = () => wrapper.find('[data-test="station-panel-stand-in"]')
 
 	beforeEach(() => {
 		open = vi.spyOn(window, "open").mockImplementation(() => null)
@@ -166,41 +156,44 @@ describe("the chip of a station opens its screen over the till", () => {
 		open.mockRestore()
 	})
 
-	it("opens the panel, of the station and the till's restaurant, and no tab, for a station that says nothing", async () => {
+	it("asks for the panel of the station, and opens no tab, for a station that says nothing", async () => {
 		await floorPlan([BAR])
 		await chip().trigger("click")
-		await flushPromises()
 
 		expect(open).not.toHaveBeenCalled()
-		expect(panel().attributes("data-station")).toBe("b4rst4t10n")
-		expect(panel().attributes("data-restaurant")).toBe("The Bistro")
+		expect(wrapper.emitted("open-station")).toEqual([["b4rst4t10n"]])
 	})
 
-	it("opens the panel for a station that says « On the till »", async () => {
+	it("asks for the panel for a station that says « On the till »", async () => {
 		await floorPlan([{ ...BAR, screen_opening: "On the till" }])
 		await chip().trigger("click")
-		await flushPromises()
 
-		expect(panel().exists()).toBe(true)
+		expect(wrapper.emitted("open-station")).toEqual([["b4rst4t10n"]])
 		expect(open).not.toHaveBeenCalled()
 	})
 
-	it("opens a tab and no panel for a station that has a screen of its own", async () => {
+	it("opens a tab and asks for no panel for a station that has a screen of its own", async () => {
 		await floorPlan([{ ...BAR, screen_opening: "Separate screen" }])
 		await chip().trigger("click")
-		await flushPromises()
 
 		expect(open).toHaveBeenCalledWith("/pos/kds?station=b4rst4t10n&restaurant=The%20Bistro", "_blank")
-		expect(panel().exists()).toBe(false)
+		expect(wrapper.emitted("open-station")).toBeUndefined()
 	})
 
-	it("leaves the plan as it was when the panel is closed", async () => {
-		await floorPlan([BAR])
-		await chip().trigger("click")
-		await flushPromises()
-		await wrapper.get('[data-test="stand-in-close"]').trigger("click")
+	it("blinks while a ticket waits at a station that opens on the till, and not otherwise", async () => {
+		await floorPlan([BAR], { stationWaiting: { b4rst4t10n: 2 } })
+		expect(chip().attributes("data-blinking")).toBe("true")
+		wrapper.unmount()
 
-		expect(panel().exists()).toBe(false)
-		expect(chip().exists()).toBe(true)
+		await floorPlan([BAR], { stationWaiting: { b4rst4t10n: 0 } })
+		expect(chip().attributes("data-blinking")).toBeUndefined()
+		wrapper.unmount()
+
+		await floorPlan([{ ...BAR, chip_blinks: 0 }], { stationWaiting: { b4rst4t10n: 2 } })
+		expect(chip().attributes("data-blinking")).toBeUndefined()
+		wrapper.unmount()
+
+		await floorPlan([{ ...BAR, screen_opening: "Separate screen" }], { stationWaiting: { b4rst4t10n: 2 } })
+		expect(chip().attributes("data-blinking")).toBeUndefined()
 	})
 })

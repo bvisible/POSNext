@@ -29988,3 +29988,27 @@ msgstr ""
 #: pos_next/till_settings/registry.py
 msgid "A table whose order no kitchen screen has displayed for this many seconds is marked « Not received » on the floor plan, so that the waiter checks with the kitchen. A kitchen screen reads every 15 seconds: under 30, a table may be marked for nothing. 0: never."
 msgstr ""
+
+msgid "Preparation screen"
+msgstr ""
+
+msgid "Screen opening"
+msgstr ""
+
+msgid "On the till"
+msgstr ""
+
+msgid "Separate screen"
+msgstr ""
+
+msgid "Blink when something waits"
+msgstr ""
+
+msgid "{0}: {1} to do"
+msgstr ""
+
+msgid "Where the screen of this station opens when its chip is pressed on the floor plan: as a panel over the till (no tab, the till is not left), or as a screen of its own (a tab, a second display)."
+msgstr ""
+
+msgid "While a ticket waits at this station, its chip on the floor plan blinks and a strip of the till says so on every other screen, so that the person at the till sees it. Only for a station whose screen opens on the till."
+msgstr ""

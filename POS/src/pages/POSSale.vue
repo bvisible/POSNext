@@ -426,6 +426,12 @@
 				@dismiss="floorNotices.dismiss"
 			/>
 
+			<!-- //// Neoffice — what waits at the stations whose screen opens over the till, and that panel itself (NeoResto lot 1, Daniel, 17.12.2026). Not on a phone: it has no kitchen access (06.11.2026). -->
+			<StationAlerts
+				v-if="restaurantStore.isEnabled && !phoneLayout"
+				:on-the-floor="!cartStore.restaurantTable && !cartStore.isTakeaway"
+			/>
+
 			<!-- Main Content: Responsive Layout -->
 			<div
 				v-if="shiftStore.hasOpenShift"
@@ -591,6 +597,8 @@
 							>
 								<!-- //// Neoffice — a phone's tables open on their list, whose top names the user and reads the site's clock, and a table's QR code is asked for from the floor (NeoResto lot 1, task 26): handleShowTableQR -->
 								<FloorPlanEditor
+									:station-waiting="stationWatch.waiting"
+									@open-station="stationWatch.openPanel"
 									:user-name="userName"
 									:site-timezone="bootstrapStore.data?.system_timezone || ''"
 									@table-selected="handleTableSelected"
@@ -2486,6 +2494,9 @@ import { tillLayout } from "@/utils/appointments";
 import FloorPlanEditor from "@/components/pos/FloorPlanEditor.vue";
 //// Neoffice — the notices of a guest's order or payment, and what « View table » does (Daniel, 01.11).
 import FloorNotices from "@/components/restaurant/FloorNotices.vue";
+//// Neoffice — the strip of what waits at the stations that open over the till, and their panel (Daniel, 17.12.2026)
+import StationAlerts from "@/components/restaurant/StationAlerts.vue";
+import { useStationWatchStore } from "@/stores/stationWatch";
 //// Neoffice — where the kitchen stands on each line of a paid table (the dialog of a table paid before the plates are out)
 import { showsKitchenState } from "@/utils/lineKitchenState";
 import { KITCHEN_TONES, kitchenStateOfLine, stillToServeCount } from "@/utils/paidTableLineState";
@@ -2708,6 +2719,7 @@ const customerSearchStore = useCustomerSearchStore();
 const restaurantStore = useRestaurantStore();
 //// Neoffice — the floor alerts (NeoResto lot 1, Daniel, 01.11): the notices of a guest's order or payment, and « View table ». A paid table goes where tapping a paid table goes (the payment summary).
 const floorNotices = useFloorNoticesStore();
+const stationWatch = useStationWatchStore();
 const { see: seeFloorNotice } = useSeeFloorNotice({
 	onPaid: handleCleaningTableClicked,
 	onOpened: handleTableSelected,

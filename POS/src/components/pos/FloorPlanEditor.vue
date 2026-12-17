@@ -126,13 +126,16 @@
 						:ref="(el) => setStationChip(station.name, el)"
 						data-test="station-chip"
 						class="inline-flex items-center gap-1.5 h-8 px-3 text-sm rounded-lg whitespace-nowrap cursor-pointer transition-all hover:shadow-sm touch-manipulation"
-						:class="station.area === selectedArea
+						:class="[station.area === selectedArea
 							? 'border-2'
-							: 'border border-dashed opacity-60 hover:opacity-90'"
+							: 'border border-dashed opacity-60 hover:opacity-90',
+							//// Neoffice — something waits at a station that opens on the till: the chip blinks in the signal colour (Daniel, 17.12.2026)
+							chipBlinks(station) ? 'motion-safe:animate-pulse !opacity-100' : '']"
+						:data-blinking="chipBlinks(station) ? 'true' : null"
 						:style="{
 							borderColor: station.color || '#6B7280',
-							backgroundColor: station.area === selectedArea ? (station.color || '#6B7280') + '15' : 'transparent',
-							color: station.color || '#6B7280'
+							backgroundColor: chipBlinks(station) ? '#F55D1A' : station.area === selectedArea ? (station.color || '#6B7280') + '15' : 'transparent',
+							color: chipBlinks(station) ? '#141414' : (station.color || '#6B7280')
 						}"
 						@click="openStationKDS(station)">
 						<span class="w-2 h-2 rounded-full flex-shrink-0" :style="{ backgroundColor: station.color || '#6B7280' }"></span>
@@ -1053,18 +1056,11 @@
 				</div>
 			</template>
 		</Dialog>
-		<!-- //// Neoffice — the screen of a station over the till (Daniel, 17.12.2026) -->
-		<StationPanel
-			v-if="stationPanel"
-			:station="stationPanel"
-			:restaurant="restaurantStore.tillRestaurant || ''"
-			@close="stationPanel = null"
-		/>
 	</div>
 </template>
 
 <script setup>
-import { ref, computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, onUpdated, watch } from "vue"
+import { ref, computed, nextTick, onMounted, onUnmounted, onUpdated, watch } from "vue"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSCartStore } from "@/stores/posCart"
 import { usePOSDraftsStore } from "@/stores/posDrafts"
@@ -1091,10 +1087,8 @@ import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue"
 import OpenPhoneDialog from "@/components/restaurant/OpenPhoneDialog.vue"
 import TablesList from "@/components/restaurant/TablesList.vue"
 import { openScreen } from "@/utils/openScreen"
-//// Neoffice — the screen of a station as a panel over the till (Daniel, 17.12.2026); loaded when first opened, with the kitchen screen's own chunk
-import { opensOnTheTill } from "@/utils/stationScreen"
-const StationPanel = defineAsyncComponent(() => import("@/components/restaurant/StationPanel.vue"))
-const stationPanel = ref(null)
+//// Neoffice — the screen of a station as a panel over the till (Daniel, 17.12.2026): the page hosts the panel (it opens from its strip too), the plan only asks for it
+import { blinksWhenSomethingWaits, opensOnTheTill } from "@/utils/stationScreen"
 import TablesPhoneTop from "@/components/restaurant/TablesPhoneTop.vue"
 import TablesViewSwitch from "@/components/restaurant/TablesViewSwitch.vue"
 import { useTablesView } from "@/composables/useTablesView"
@@ -1116,6 +1110,8 @@ const props = defineProps({
 	// The site's time zone (System Settings, the bootstrap's `system_timezone`): the server writes its times on that clock,
 	// and the list reads its own clock there, whatever zone the device is set to (task 26, fix round 1)
 	siteTimezone: { type: String, default: "" },
+	//// Neoffice — the tickets waiting at each station, by its document name (stores/stationWatch): the chip of a station that opens on the till blinks while one waits (Daniel, 17.12.2026)
+	stationWaiting: { type: Object, default: () => ({}) },
 })
 
 const emit = defineEmits([
@@ -1127,6 +1123,8 @@ const emit = defineEmits([
 	// A table's QR code is asked for (its card in the list, a long press on the plan): the page shows it through the
 	// one entry of the order view (task 26)
 	"show-table-qr",
+	//// Neoffice — a chip asks for the station's screen over the till (the page opens it)
+	"open-station",
 ])
 
 const restaurantStore = useRestaurantStore()
@@ -2137,10 +2135,15 @@ function openRestaurantTab(path, ...query) {
 	openScreen(parts.length ? `${path}?${parts.join("&")}` : path, { samePage: isPhone.value })
 }
 
+//// Neoffice — a station that opens on the till and has tickets waiting makes its chip blink, unless its field says it does not (utils/stationScreen)
+function chipBlinks(station) {
+	return blinksWhenSomethingWaits(station) && (props.stationWaiting[station.name] || 0) > 0
+}
+
 function openStationKDS(station) {
 	//// Neoffice — the screen of a station opens as a PANEL over the till unless the station has a screen of its own (Daniel, 17.12.2026): no tab, the till is not left
 	if (opensOnTheTill(station)) {
-		stationPanel.value = station.name
+		emit("open-station", station.name)
 		return
 	}
 	// Open KDS page filtered by this station in a new tab
