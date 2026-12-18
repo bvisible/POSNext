@@ -308,3 +308,53 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertNotIn("opacity", rule)
 		self.assertNotIn("#bbbbbb", html)
 
+
+	def test_a_margin_outside_its_range_is_brought_back_before_it_is_saved(self):
+		kept = menu_pdf._parse_overrides({"margin_left": 200, "margin_top": -5, "margin_right": 0, "margin_bottom": 12})
+		self.assertEqual(
+			(kept["margin_left"], kept["margin_top"], kept["margin_right"], kept["margin_bottom"]), (60, 5, 20, 12)
+		)
+
+	def test_a_qr_meant_for_the_top_goes_to_the_foot_when_the_card_has_no_head(self):
+		categories = [group("Food", 2)]
+		qr = {"image": "data:image/png;base64,AAAA", "url": "https://example.test/menu"}
+		data = {"card": {"card_name": "Main"}, "restaurant_name": "The Bar", "categories": categories,
+			"currency": "CHF", "menu_qr": qr, "design": design(show_menu_qr=1, qr_position="top_right", show_header=0)}
+		html = menu_pdf._render_menu(data, "elegant")[0]
+		self.assertIn('class="menu-qr-code"', html)
+		self.assertNotIn('class="header-qr', html)
+		self.assertEqual(menu_sheets.foot_height_mm({"show_menu_qr": 1, "qr_position": "top_left", "show_header": 0}, True),
+			float(menu_sheets.FOOT_QR_MM))
+
+	def test_a_pdf_with_more_pages_than_sheets_is_printed_again_smaller_until_each_sheet_is_a_page(self):
+		from unittest import mock
+
+		categories = [group("Food", 2)]
+		data = {"card": {"card_name": "Main"}, "restaurant_name": "The Bar", "categories": categories,
+			"currency": "CHF", "design": design()}
+		pages = iter([3, 2, 1])
+		htmls = []
+
+		def fake_pdf(html, _design):
+			htmls.append(html)
+			return b"pdf"
+
+		with mock.patch.object(menu_pdf, "_html_to_pdf", fake_pdf), mock.patch.object(
+			menu_pdf, "_page_count", lambda _pdf: next(pages)
+		):
+			pdf, used = menu_pdf._menu_pdf(data)
+		self.assertEqual(len(htmls), 3)
+		self.assertEqual(used["fit_step"], 2)
+		self.assertNotEqual(htmls[0], htmls[1])
+
+	def test_a_pdf_that_already_has_one_page_a_sheet_is_printed_once(self):
+		from unittest import mock
+
+		data = {"card": {"card_name": "Main"}, "restaurant_name": "The Bar", "categories": [group("Food", 2)],
+			"currency": "CHF", "design": design()}
+		calls = []
+		with mock.patch.object(menu_pdf, "_html_to_pdf", lambda *a: calls.append(1) or b"pdf"), mock.patch.object(
+			menu_pdf, "_page_count", lambda _pdf: 1
+		):
+			menu_pdf._menu_pdf(data)
+		self.assertEqual(len(calls), 1)

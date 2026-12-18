@@ -62,7 +62,9 @@ def head_height_mm(design, position) -> float:
 def foot_height_mm(design, last) -> float:
 	"""What the foot of the card takes at the bottom of a sheet: all of it under the last, the footer text under the others."""
 	text = FOOT_TEXT_MM if design.get("footer_text") else 0
-	if last and design.get("show_menu_qr") and design.get("qr_position", "foot") == "foot":
+	# //// Neoffice — a QR code meant for the top corner goes to the foot when the card has no head to carry it
+	at_foot = design.get("qr_position", "foot") == "foot" or not design.get("show_header", 1)
+	if last and design.get("show_menu_qr") and at_foot:
 		return float(FOOT_QR_MM + text)
 	return float(text)
 

@@ -194,7 +194,7 @@
     it (`show_menu_qr`) and the menu is public (`menu_qr` is None otherwise): the guest reads the card on paper and scans
     to see it on the phone. The image is a `data:` address; the engine fetches nothing for it. -#}
 {%- macro render_footer(design, menu_qr) -%}
-	{%- set qr_at_foot = design.show_menu_qr and menu_qr and design.qr_position not in ("top_right", "top_left") -%}
+	{%- set qr_at_foot = design.show_menu_qr and menu_qr and (design.qr_position not in ("top_right", "top_left") or not design.show_header) -%}
 	{%- if design.footer_text or qr_at_foot -%}
 		<footer class="menu-footer">
 			{%- if design.footer_text -%}
@@ -262,7 +262,7 @@
 } -%}
 {%- set page_size = page_sizes.get(design.paper_format, "210mm 297mm") -%}
 {#- //// Neoffice — the page's height as the engine lays it out (it shrinks the page's content to about 80 % of the CSS size), less a margin of error so that a sheet never spills a blank page -#}
-{%- set page_h = (design.custom_height_mm | default(297) if design.paper_format == "Custom" else page_size.split(" ")[1] | replace("mm", "")) | float * 1.25 - 3 -%}
+{%- set page_h = (design.custom_height_mm | default(297) if design.paper_format == "Custom" else page_size.split(" ")[1] | replace("mm", "")) | float * 1.25 - 3 - (design.fit_step | default(0)) * 5 -%}
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -344,7 +344,7 @@
 		/* No opacity on the running title: the engine turns a see-through element into a 96 ppi picture, and its letters print pixelated (18.12.2026) */
 		.running-foot { margin-top: 8mm; text-align: center; }
 		/* //// Neoffice — the size of the text, chosen in the designer: the columns of a sheet are zoomed */
-		.sheet-columns { zoom: {{ ((design.font_scale | default(100)) / 100) }}; }
+		.sheet-columns { zoom: {{ ((design.font_scale | default(100)) / 100 * (1 - 0.04 * (design.fit_step | default(0)))) | round(3) }}; }
 		@media print {
 			.menu-sheet {
 				min-height: {{ page_h }}mm;

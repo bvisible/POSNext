@@ -159,11 +159,11 @@
 						{{ __("Menu QR code") }}
 					</label>
 					<!-- //// Neoffice — where the QR code stands: at the foot of the card, or in a corner of its head (asked 18.12.2026) -->
-					<label v-if="config.show_menu_qr" class="ml-6 flex items-center gap-2 text-xs text-gray-600">
+					<label v-if="config.show_menu_qr" class="ml-6 flex flex-col gap-1 text-xs text-gray-600">
 						{{ __("QR code position") }}
 						<select
 							v-model="config.qr_position"
-							class="px-2 py-1 border rounded-lg text-sm bg-white"
+							class="w-full px-2 py-1 pr-8 border rounded-lg text-sm bg-white"
 							data-test="qr-position"
 							@change="emitUpdate"
 						>
@@ -365,6 +365,7 @@
 							class="w-16 px-2 py-1 border rounded-lg text-sm text-gray-800"
 							:data-test="'margin-' + side"
 							@input="emitUpdate"
+							@change="clampMargin(side)"
 						/>
 					</label>
 				</div>
@@ -596,6 +597,13 @@ const textSizes = [
 	{ label: __("Very large"), value: 140 },
 ];
 const marginSides = ["top", "bottom", "left", "right"];
+//// Neoffice — a margin typed outside 5 to 60 mm (the field's own min and max only warn) is brought back to it
+function clampMargin(side) {
+	const key = "margin_" + side
+	const value = Number(config[key])
+	config[key] = Number.isFinite(value) && value !== 0 ? Math.min(Math.max(Math.round(value), 5), 60) : 20
+	emitUpdate()
+}
 const marginLabels = {
 	top: __("Top"),
 	bottom: __("Bottom"),

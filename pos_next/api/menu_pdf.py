@@ -128,7 +128,14 @@ def _known_overrides(overrides) -> dict:
 	"""The overrides a card's design may carry (DESIGN_KEYS); every other key is ignored."""
 	if not isinstance(overrides, dict):
 		return {}
-	return {key: value for key, value in overrides.items() if key in DESIGN_KEYS and value is not None}
+	known = {key: value for key, value in overrides.items() if key in DESIGN_KEYS and value is not None}
+	# //// Neoffice — a number outside its range is brought back to it before it is saved: 200 mm of margin was kept on a
+	# //// card and its preview then no longer loaded
+	for key, (low, high, _default) in DESIGN_NUMBERS.items():
+		if key in known:
+			number = cint(known[key])
+			known[key] = min(max(number, low), high) if number else _default
+	return known
 
 
 def _parse_overrides(overrides) -> dict:
@@ -193,8 +200,11 @@ def _escaped(value):
 	return value
 
 
-def _render_menu(data, default_theme):
-	"""The HTML of a menu: the card's data escaped and its design checked (_safe_design). Returns (html, design)."""
+def _render_menu(data, default_theme, fit_step=0):
+	"""The HTML of a menu: the card's data escaped and its design checked (_safe_design). Returns (html, design).
+
+	`fit_step` is how many times the PDF has been printed again to make every sheet one page (see `_menu_pdf`): each
+	step shrinks the text and the sheet's height a little."""
 	design = _safe_design(data.get("design"), default_theme)
 	# //// Neoffice — the groups are arranged on the sheets of paper before anything is escaped (the arrangement names the
 	# //// groups by their label); the template prints the sheets, and the design it is given does not carry them
@@ -202,6 +212,8 @@ def _render_menu(data, default_theme):
 	context = _escaped({key: value for key, value in data.items() if key != "design"})
 	context["sheets"] = _escaped(sheets)
 	design = {key: value for key, value in design.items() if key not in ("sheets", "hidden_groups")}
+	design["fit_step"] = fit_step
+	design["sheet_count"] = len(sheets)
 	context["design"] = design
 	return frappe.render_template(f"pos_next/templates/menu/{design['style_theme']}.html", context), design
 
@@ -435,15 +447,43 @@ def _refuse_unsafe_css(css):
 		frappe.throw(_("A menu's custom CSS may not load anything (url(), @import, image()) nor contain <"))
 
 
+FIT_STEPS = 6
+
+
+def _page_count(pdf_bytes):
+	from io import BytesIO
+
+	from pypdf import PdfReader
+
+	return len(PdfReader(BytesIO(pdf_bytes)).pages)
+
+
+def _menu_pdf(data, default_theme="elegant"):
+	"""Print the menu, one sheet to a page.
+
+	//// Neoffice — the PDF engine cannot split a table row over two pages: a sheet a little too tall for its page is
+	//// moved whole to the next one (a page with only the head, a blank last page, a continuation without its margin).
+	//// The sheet count is known, so a PDF with more pages than sheets is printed again with the text and the sheet
+	//// a little smaller, up to FIT_STEPS times; the first print that has one page a sheet is kept (or the last one)."""
+	pdf_bytes = None
+	for step in range(FIT_STEPS + 1):
+		html_content, design = _render_menu(data, default_theme, fit_step=step)
+		pdf_bytes = _html_to_pdf(html_content, design)
+		try:
+			if _page_count(pdf_bytes) <= design["sheet_count"]:
+				break
+		except Exception:
+			frappe.log_error("Menu PDF page count failed", frappe.get_traceback())
+			break
+	return pdf_bytes, design
+
+
 @frappe.whitelist()
 def generate_menu_pdf(card_name, template_name=None, overrides=None, paper_format=None):
 	"""Generate a PDF for a restaurant card menu (wkhtmltopdf)."""
 	_require_cards(card_name)
 	data = _with_overrides(get_menu_preview_data(card_name, template_name), overrides, paper_format)
-	html_content, design = _render_menu(data, "elegant")
-
-	# Generate PDF
-	pdf_bytes = _html_to_pdf(html_content, design)
+	pdf_bytes, design = _menu_pdf(data)
 
 	# Return as file response
 	card_display = data["card"]["card_name"].replace(" ", "_")
@@ -464,8 +504,7 @@ def generate_multi_card_pdf(card_names, template_name=None, overrides=None, pape
 	_require_cards(*card_names)
 
 	data = _with_overrides(_combined(card_names, template_name), overrides, paper_format)
-	html_content, design = _render_menu(data, "elegant")
-	pdf_bytes = _html_to_pdf(html_content, design)
+	pdf_bytes, design = _menu_pdf(data)
 
 	card_display_name = "_".join(name.replace(" ", "_") for name in card_names)
 	frappe.local.response.filename = f"menu_{card_display_name}.pdf"
