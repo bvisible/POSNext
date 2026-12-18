@@ -61,7 +61,52 @@
 				</div>
 			</div>
 
-			<!-- //// Neoffice — the two ways out sit at the very top, right under the user: closing the shift (the till page's `additional-actions`, "Clôturer la session") and "Logout". They were the last entries of a long menu, out of reach on a short screen; the scrolling band below holds everything else. -->
+			<!-- //// Neoffice — the appearance switch (System / Light / Dark) is the first row of the menu, right under the user (asked on 18.12.2026: it must be at the very top). It was the second to last row, under ten entries, and a cashier looking for the dark look did not find it. A band of its own that never scrolls, like the two ways out under it, so it is on screen whatever the height of the screen. -->
+			<!-- //// Neoffice — the switch itself has no upstream equivalent: the till runs outside the NeoCockpit chrome and never receives the shared data-theme, so this writes the same neocockpit-colormode key the cockpit uses (3754fe8f, 2026-06-14). -->
+			<div
+				data-test="menu-appearance"
+				class="flex-none border-b border-gray-100 px-4 py-2 flex items-center gap-3"
+			>
+				<svg
+					class="w-5 h-5 text-gray-500"
+					fill="none"
+					stroke="currentColor"
+					viewBox="0 0 24 24"
+				>
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+					/>
+				</svg>
+				<span class="flex-1 text-sm text-gray-700">{{ __("Appearance") }}</span>
+				<div class="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5">
+					<button
+						v-for="m in colorModes"
+						:key="m.value"
+						@click.stop="applyColorMode(m.value)"
+						:title="__(m.label)"
+						class="flex h-7 w-7 items-center justify-center rounded-md transition-colors"
+						:class="
+							colorMode === m.value
+								? 'bg-white text-gray-900 shadow-sm'
+								: 'text-gray-500 hover:text-gray-700'
+						"
+					>
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								:d="m.icon"
+							/>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<!-- //// Neoffice — the two ways out sit at the top, right under the user and the appearance row: closing the shift (the till page's `additional-actions`, "Clôturer la session") and "Logout". They were the last entries of a long menu, out of reach on a short screen; the scrolling band below holds everything else. -->
 			<div
 				v-if="showLogout || $slots['additional-actions']"
 				class="flex-none border-b border-gray-100 py-1"
@@ -98,66 +143,6 @@
 
 				<!-- Divider -->
 				<hr v-if="showDivider" class="my-2 border-gray-100" />
-
-				<!-- //// Neoffice — the appearance switch below has no upstream equivalent. The POS runs -->
-				<!-- //// without the NeoCockpit chrome, so it never receives the shared data-theme attribute -->
-				<!-- //// and the till stayed light whatever the user had chosen elsewhere; this writes the -->
-				<!-- //// same neocockpit-colormode key the cockpit uses (3754fe8f, 2026-06-14). -->
-				<!-- Appearance (theme) Switcher — System / Light / Dark.
-			     POS runs without the NeoCockpit chrome, so it never receives the
-			     shared data-theme; this lets the till follow / set the colour mode
-			     itself (synced via the same neocockpit-colormode key). //// neoffice -->
-				<div>
-					<hr class="my-2 border-gray-100" />
-					<div class="px-4 py-2 flex items-center gap-3">
-						<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
-						<svg
-							class="w-5 h-5 text-gray-500"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-						>
-							<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-							/>
-						</svg>
-						<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
-						<span class="flex-1 text-sm text-gray-700">{{ __("Appearance") }}</span>
-						<div class="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5">
-							<button
-								v-for="m in colorModes"
-								:key="m.value"
-								@click.stop="applyColorMode(m.value)"
-								:title="__(m.label)"
-								class="flex h-7 w-7 items-center justify-center rounded-md transition-colors"
-								:class="
-									colorMode === m.value
-										? 'bg-white text-gray-900 shadow-sm'
-										: 'text-gray-500 hover:text-gray-700'
-								"
-							>
-								<svg
-									class="w-4 h-4"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										:d="m.icon"
-									/>
-								</svg>
-							</button>
-						</div>
-					</div>
-				<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
-				</div>
 
 				<!-- //// Neoffice — re-indented one level, markup unchanged: upstream's Appearance / Language block now lives inside the scrolling band (see the marker above the band). -->
 				<!-- Language Switcher -->
@@ -243,7 +228,7 @@
 						</button>
 					</div>
 				</div>
-			<!-- //// Neoffice — closes the scrolling band opened above: upstream's dropdown had no band, its entries sat directly in the dropdown. -->
+				<!-- //// Neoffice — closes the scrolling band opened above: upstream's dropdown had no band, its entries sat directly in the dropdown. -->
 			</div>
 		</div>
 	</div>
