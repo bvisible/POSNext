@@ -298,3 +298,13 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertNotIn("html, body, .menu-sheet { background-color", render(color_background="red; } body { display:none"))
 		self.assertNotIn("color_background", menu_pdf._safe_design({"color_background": ""}, "elegant"))
 
+	def test_the_running_title_has_no_opacity_so_the_engine_prints_it_as_text(self):
+		categories = [group("Drinks", 2), group("Food", 2)]
+		sheets = [{"groups": ["Drinks"], "columns": 1}, {"groups": ["Food"], "columns": 1}]
+		data = {"card": {"card_name": "Main"}, "restaurant_name": "The Bar", "categories": categories, "currency": "CHF",
+			"design": design(sheets=sheets)}
+		html = menu_pdf._render_menu(data, "elegant")[0]
+		rule = [line for line in html.splitlines() if ".running-title {" in line][0]
+		self.assertNotIn("opacity", rule)
+		self.assertNotIn("#bbbbbb", html)
+

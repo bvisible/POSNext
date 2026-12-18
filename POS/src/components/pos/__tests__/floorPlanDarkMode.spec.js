@@ -274,15 +274,15 @@ describe("the tiles of the plan in dark mode (smoke-test fix)", () => {
 	const LIGHT = {
 		Empty: [
 			"border-2",
-			"border-green-200",
-			"bg-green-50",
-			"hover:border-green-400",
+			"border-green-500",
+			"bg-green-100",
+			"hover:border-green-600",
 		],
 		Occupied: [
 			"border-2",
-			"border-red-200",
-			"bg-red-50",
-			"hover:border-red-400",
+			"border-red-400",
+			"bg-red-100",
+			"hover:border-red-500",
 		],
 		Reserved: [
 			"border-2",

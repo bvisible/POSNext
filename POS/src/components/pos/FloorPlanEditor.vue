@@ -2102,11 +2102,12 @@ function getTableClasses(table) {
 		return "border-2 border-dashed border-blue-400 bg-white/90 dark:bg-gray-800/90 shadow-md"
 	}
 	//// Neoffice — dark mode (smoke-test fix): the fill of a tile in dark is the till's own remap of `bg-green-50`, `bg-red-50`... (index.css, `!important`: a tint of the state's colour over the dark canvas), which the `dark:bg-*-900/20` beside it never outranked, so those are left as they were. A table being cleaned has no emerald in this build (`emerald` is not one of its colours: the light mode draws it as a plain bordered tile, and in dark the remap tinted it green like a free table inside a near-black edge that vanished on the dark canvas): in dark it is the system's neutral, a wash of the paper colour (`--color-primary-soft`) edged with the tertiary text colour; `[&&]` doubles the selector so that this outranks the remap.
+	//// Neoffice — the free and the busy tile stand out of the floor's background: a deeper green with a stronger edge, a pink-red for a busy table (asked 18.12.2026: « le vert est relativement clair »). The dark mode remaps `bg-green-100` and `bg-red-100` like the lighter ones.
 	const statusClasses = {
 		Empty:
-			"border-2 border-green-200 bg-green-50 hover:border-green-400 dark:bg-green-900/20 dark:border-green-800",
+			"border-2 border-green-500 bg-green-100 hover:border-green-600 dark:bg-green-900/20 dark:border-green-800",
 		Occupied:
-			"border-2 border-red-200 bg-red-50 hover:border-red-400 dark:bg-red-900/20 dark:border-red-800",
+			"border-2 border-red-400 bg-red-100 hover:border-red-500 dark:bg-red-900/20 dark:border-red-800",
 		Reserved:
 			"border-2 border-yellow-200 bg-yellow-50 hover:border-yellow-400 dark:bg-yellow-900/20 dark:border-yellow-800",
 		Paid:

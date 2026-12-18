@@ -340,7 +340,8 @@
 		.sheet-column:first-child { padding-left: 0; }
 		.sheet-column:last-child { padding-right: 0; }
 		.sheet-tag { display: none; }
-		.running-title { text-align: center; font-size: 11pt; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 8mm; opacity: 0.8; }
+		.running-title { text-align: center; font-size: 11pt; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 8mm; color: {{ design.color_secondary | default('#666666') }}; }
+		/* No opacity on the running title: the engine turns a see-through element into a 96 ppi picture, and its letters print pixelated (18.12.2026) */
 		.running-foot { margin-top: 8mm; text-align: center; }
 		/* //// Neoffice — the size of the text, chosen in the designer: the columns of a sheet are zoomed */
 		.sheet-columns { zoom: {{ ((design.font_scale | default(100)) / 100) }}; }
@@ -428,9 +429,9 @@
 
 		.category-currency {
 			float: right;
-			font-size: 7pt;
-			font-weight: 400;
-			color: #bbbbbb;
+			font-size: 8pt;
+			font-weight: 600;
+			color: {{ design.color_secondary | default('#777777') }};
 			letter-spacing: 1pt;
 			text-transform: uppercase;
 			padding-top: 2mm;
