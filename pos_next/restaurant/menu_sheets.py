@@ -48,6 +48,13 @@ def is_described(item) -> bool:
 	return bool(description) and description != (item.get("item_name") or "").strip().lower()
 
 
+def head_height_mm(design, position) -> float:
+	"""What the head of a sheet takes: the card's head over the first, the small title over the others; none when the design has no head."""
+	if design.get("show_header") in (0, False, "0"):
+		return 0.0
+	return float(HEADER_MM if position == 0 else RUNNING_TITLE_MM)
+
+
 def foot_height_mm(design, last) -> float:
 	"""What the foot of the card takes at the bottom of a sheet: all of it under the last, the footer text under the others."""
 	text = FOOT_TEXT_MM if design.get("footer_text") else 0
@@ -245,7 +252,7 @@ def _auto(categories, design):
 	sheets, current, used = [], [], 0.0
 	for category in categories:
 		height = group_height_mm(category, design)
-		room = columns * limit - (HEADER_MM if not sheets else RUNNING_TITLE_MM)
+		room = columns * limit - head_height_mm(design, len(sheets))
 		# A sheet is not packed to the brim: columns are cut between dishes, and the engine adds a little to each
 		if current and used + height > room * 0.9:
 			sheets.append({"groups": [c["label"] for c in current], "columns": columns})
@@ -294,7 +301,7 @@ def arrange(categories, design) -> list:
 	for position, sheet in enumerate(kept):
 		units = [c for label in sheet["groups"] for c in by_label[label]]
 		columns_parts, heights = _flow(units, sheet["columns"], design)
-		room = limit - (HEADER_MM if position == 0 else RUNNING_TITLE_MM) - foot_height_mm(design, position == len(kept) - 1)
+		room = limit - head_height_mm(design, position) - foot_height_mm(design, position == len(kept) - 1)
 		total = sum(heights)
 		sheets.append(
 			{

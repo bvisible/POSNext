@@ -127,7 +127,7 @@
 {%- macro render_sheets(sheets, design, currency, site_url, head="", foot="", running_title="") -%}
 	{%- for sheet in sheets -%}
 		<div class="menu-sheet{% if not loop.first %} menu-sheet--next{% endif %}">
-			{%- if loop.first %}{{ head }}{% elif running_title and not design.hide_running_title %}<div class="running-title">{{ running_title }}</div>{% endif %}
+			{%- if loop.first %}{{ head }}{% elif running_title and design.show_header and not design.hide_running_title %}<div class="running-title">{{ running_title }}</div>{% endif %}
 			<div class="sheet-tag">{{ _("Sheet") }} {{ sheet.position }}</div>
 			<table class="sheet-columns"><tr>
 				{%- for column in sheet.columns_parts -%}
@@ -695,7 +695,7 @@
 	{#- //// Neoffice — the header opens the first sheet and the footer closes the last: each sheet is a whole page, margins
 	    inside it, so the paper's colour runs to the edge (the engine's own margins are left white) -#}
 	{%- set head_html -%}
-		{{ render_header(card, design, site_url, company_logo, company_name, restaurant_name, logo, menu_qr) }}
+		{%- if design.show_header -%}{{ render_header(card, design, site_url, company_logo, company_name, restaurant_name, logo, menu_qr) }}{%- endif -%}
 		{{ render_daily_menus(design, daily_menus, currency) }}
 	{%- endset -%}
 	{%- set foot_html -%}{{ render_footer(design, menu_qr) }}{%- endset -%}

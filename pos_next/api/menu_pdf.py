@@ -30,6 +30,9 @@ DESIGN_CHECKS = (
 	"show_daily_menu",
 	# //// Neoffice — set to leave the title (and the footer text) off the sheets after the first (asked 18.12.2026)
 	"hide_running_title",
+	# //// Neoffice — « Header / Title »: the logo, the restaurant and the card name over the first sheet. The box was shown in the
+	# //// designer and read by nobody; it is on unless the design says 0 (a card saved before it existed keeps its head)
+	"show_header",
 )
 # A number: its lowest, its highest, and what it is when not given
 DESIGN_NUMBERS = {
@@ -171,6 +174,7 @@ def _safe_design(design, default_theme) -> dict:
 	)
 	safe["sheets"] = menu_sheets.clean_spec(design.get("sheets"), safe["columns"])
 	safe["hidden_groups"] = menu_sheets.clean_hidden(design.get("hidden_groups"))
+	safe["show_header"] = 0 if design.get("show_header") in (0, False, "0") else 1
 	safe["qr_position"] = design.get("qr_position") if design.get("qr_position") in QR_POSITIONS else "foot"
 	return safe
 

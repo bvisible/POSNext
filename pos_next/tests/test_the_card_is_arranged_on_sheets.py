@@ -243,3 +243,23 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertEqual(menu_sheets.foot_height_mm(design(show_menu_qr=1, qr_position="top_left"), True), 0.0)
 		self.assertGreater(menu_sheets.foot_height_mm(design(show_menu_qr=1), True), 0.0)
 
+	def test_a_card_without_a_head_prints_no_logo_title_or_running_title(self):
+		categories = [group("Drinks", 2), group("Food", 2)]
+		sheets = [{"groups": ["Drinks"], "columns": 1}, {"groups": ["Food"], "columns": 1}]
+
+		def render(**changes):
+			data = {"card": {"card_name": "Main"}, "restaurant_name": "The Bar", "categories": categories, "currency": "CHF",
+				"design": design(sheets=sheets, **changes)}
+			return menu_pdf._render_menu(data, "modern")[0]
+
+		self.assertIn('class="menu-header"', render())
+		self.assertIn('class="menu-header"', render(show_header=1))
+		off = render(show_header=0)
+		self.assertNotIn('class="menu-header"', off)
+		self.assertNotIn('class="running-title"', off)
+		self.assertEqual(menu_pdf._safe_design({"show_header": False}, "modern")["show_header"], 0)
+		self.assertEqual(menu_pdf._safe_design({}, "modern")["show_header"], 1)
+		# The page is as tall for dishes as the head leaves it
+		full = menu_sheets.arrange(categories, design(sheets=sheets))[0]["fill"]
+		self.assertGreater(full, menu_sheets.arrange(categories, design(sheets=sheets, show_header=0))[0]["fill"])
+
