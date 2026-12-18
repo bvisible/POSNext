@@ -12,7 +12,13 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import nowdate, now_datetime
 
 from pos_next.api import open_shifts
-from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, TILL, _till_fixture, _user
+from pos_next.tests.test_till_writes_need_the_till import (
+	CASHIER_ROLE,
+	OTHER_TILL,
+	TILL,
+	_till_fixture,
+	_user,
+)
 
 
 class TestTheClosingNamesTheOtherSessionsOpenOnItsTill(FrappeTestCase):
@@ -20,6 +26,7 @@ class TestTheClosingNamesTheOtherSessionsOpenOnItsTill(FrappeTestCase):
 		super().setUp()
 		frappe.set_user("Administrator")
 		_user(TILL, [CASHIER_ROLE], "System User")
+		_user(OTHER_TILL, ["Blogger"], "System User")
 		self.fx = _till_fixture()
 
 	def tearDown(self):
