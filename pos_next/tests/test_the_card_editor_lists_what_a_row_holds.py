@@ -64,3 +64,26 @@ class TestTheCardEditorListsWhatARowHolds(ServiceCase):
 		self.assertEqual(extra["item_name"], "_Test Daily Menu")
 		self.assertEqual(extra["default_price"], 36)
 		self.assertEqual(extra["item_group"], "")
+
+	def test_a_menu_row_carries_when_its_menu_is_served_and_by_how_many_guests_at_least(self):
+		# //// Neoffice — the card view's menu button says it as the till's does (found by the independent test, 18.12.2026)
+		frappe.db.set_value(
+			"Restaurant Menu",
+			self.menu.name,
+			{"served_days": "5,6,7", "served_from": "19:00", "served_to": "22:00", "min_guests": 4},
+		)
+
+		extra = restaurant_api.get_card_items_extra(self.card.name)[self.menu.name]
+
+		self.assertEqual(
+			(extra["days"], extra["served_from"], extra["served_to"], extra["min_guests"]),
+			([5, 6, 7], "19:00", "22:00", 4),
+		)
+
+	def test_a_menu_served_every_day_at_any_hour_carries_no_days_no_hours_and_no_fewest_guests(self):
+		extra = restaurant_api.get_card_items_extra(self.card.name)[self.menu.name]
+
+		self.assertEqual(
+			(extra["days"], extra["served_from"], extra["served_to"], extra["min_guests"]),
+			([], "", "", 0),
+		)

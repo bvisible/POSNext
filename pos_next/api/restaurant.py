@@ -5056,8 +5056,9 @@ def get_card_items_extra(card_name: str | None):
 	for ci in card.items:
 		# //// Neoffice — a menu row of the card (« Menu du jour ») says its name, its picture and its price too, under the name of the menu
 		if ci.item_type == "Menu" and ci.menu:
+			# //// Neoffice — and when it is served and by how many guests at least (read where the site has them), so that its button says what the till's says
 			menu_data = frappe.db.get_value(
-				"Restaurant Menu", ci.menu, ["menu_name", "price", "image"], as_dict=True
+				"Restaurant Menu", ci.menu, menu_edit._menu_fields("menu_name", "price", "image"), as_dict=True
 			)
 			if menu_data:
 				result[ci.menu] = {
@@ -5070,6 +5071,7 @@ def get_card_items_extra(card_name: str | None):
 					"service_color": "",
 					"item_group": "",
 					"default_price": flt(menu_data.price),
+					**menu_edit.served(menu_data),
 				}
 			continue
 		if ci.item_type != "Item" or not ci.item:

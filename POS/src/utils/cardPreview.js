@@ -25,7 +25,14 @@ export function rowsAsTheTillGetsThem(rows, extraOf = () => undefined) {
 				editor_index: at,
 				item_name: name,
 				...(row.item_type === "Menu"
-					? { menu_name: extra.item_name || row.label || "" }
+					? {
+							menu_name: extra.item_name || row.label || "",
+							//// Neoffice — when the menu is served and by how many guests at least, as the till's menu says it (its button and its tooltip)
+							days: extra.days,
+							served_from: extra.served_from,
+							served_to: extra.served_to,
+							min_guests: extra.min_guests,
+					  }
 					: {}),
 				image: extra.image || row.image || "",
 				custom_color: extra.custom_color || "",

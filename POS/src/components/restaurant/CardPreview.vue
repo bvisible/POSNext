@@ -20,6 +20,8 @@
 					:menus="menuRows"
 					:format-price="formatPrice"
 					:editable="canEditMenus"
+					:pickable="false"
+					:menu-of="(row) => row"
 					@edit="(row) => emit('edit-menu', row.menu)"
 				/>
 			</template>
@@ -38,6 +40,14 @@
 			@drag-end="onEnd"
 		/>
 		<div ref="room" class="p-3" style="background-color: var(--neo-bg)">
+			<!-- //// Neoffice — a card with nothing to sell says so instead of drawing a blank strip (found by the independent test, 18.12.2026) -->
+			<p
+				v-if="isEmpty"
+				data-card-preview-empty
+				class="py-6 text-center text-sm text-gray-400"
+			>
+				{{ __("No dish on this card yet") }}
+			</p>
 			<RestaurantCardGrid
 				:groups="groups"
 				:show-categories="!category"
@@ -129,6 +139,10 @@ const isOn = (value) => value === undefined || value === null || Boolean(Number(
 
 const lifted = computed(() => liftMenus(props.rows, () => true));
 const menuRows = computed(() => lifted.value.menus);
+// Nothing to sell: no dish and no menu left on it (the headings and the rows that are off draw nothing)
+const isEmpty = computed(
+	() => !props.rows.some((row) => row.item_type !== "Category" && !row.disabled)
+);
 const allGroups = computed(() => groupsOfCard(lifted.value.rows));
 const categories = computed(() => categoriesOfCard(lifted.value.rows));
 

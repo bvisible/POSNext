@@ -10,8 +10,11 @@
 			type="button"
 			data-test="card-menu-button"
 			:title="editable ? `${tipOf(row)} — ${__('Edit this menu')}` : tipOf(row)"
-			class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm border border-amber-500 bg-white px-2 py-1.5 text-[10px] font-medium text-gray-900 transition-[background-color,border-color] duration-75 touch-manipulation hover:bg-amber-50 active:bg-amber-100 sm:px-3 sm:py-2 sm:text-xs"
-			@click="editable ? emit('edit', row) : emit('pick', row)"
+			class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm border border-amber-500 bg-white px-2 py-1.5 text-[10px] font-medium text-gray-900 transition-[background-color,border-color] duration-75 touch-manipulation sm:px-3 sm:py-2 sm:text-xs"
+			:class="
+				editable || pickable ? 'hover:bg-amber-50 active:bg-amber-100' : 'cursor-default'
+			"
+			@click="editable ? emit('edit', row) : pickable && emit('pick', row)"
 		>
 			<svg
 				class="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
@@ -59,6 +62,8 @@ const props = defineProps({
 	menuOf: { type: Function, default: () => null },
 	//// Neoffice — in the card editor's card view a click sets the menu (opens the menus window on it) instead of picking it: a menu button stands where the till puts it, there is nothing to move (asked on 18.12.2026)
 	editable: { type: Boolean, default: false },
+	//// Neoffice — a button that is neither set nor picked (the card view of a person who may not write the menus) does nothing, and is not drawn as one to click
+	pickable: { type: Boolean, default: true },
 });
 const emit = defineEmits(["pick", "edit"]);
 
