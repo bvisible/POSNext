@@ -79,7 +79,7 @@
 					data-edit-tile
 					:title="__('Edit')"
 					:aria-label="__('Edit')"
-					class="absolute top-1 end-1 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 bg-white/90 text-gray-600 shadow-sm hover:bg-white hover:text-gray-900"
+					class="absolute bottom-1 end-1 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 bg-white/90 text-gray-600 shadow-sm hover:bg-white hover:text-gray-900"
 					@click.stop="emit('edit', item)"
 					@dblclick.stop
 				>
