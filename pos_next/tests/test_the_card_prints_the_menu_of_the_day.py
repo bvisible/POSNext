@@ -156,7 +156,8 @@ class TestTheOptionAndTheCard(TheMenuOfTheDayCase):
 		self.a_menu()
 		with self.on(MONDAY):
 			html = self.html(show_daily_menu=1)
-		self.assertLess(html.index('class="daily-menus"'), html.index('class="menu-body'))
+		# The groups stand on sheets now, inside the page body: the menu of the day is over the first sheet's columns
+		self.assertLess(html.index('class="daily-menus"'), html.index('class="sheet-columns"'))
 
 	def test_not_asked_for_the_printed_card_has_no_menu_of_the_day(self):
 		self.a_menu()
