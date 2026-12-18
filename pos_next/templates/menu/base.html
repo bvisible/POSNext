@@ -62,7 +62,8 @@
 		<div class="item-content">
 			{%- if design.price_alignment == "dotted" -%}
 				<div class="item-dotted-row">
-					<span class="item-name">{{ item.item_name }}</span>
+					{#- //// Neoffice — a long name wraps onto a second line instead of running over the price: its cell takes a share of the row (a name of 26 characters or more) -#}
+					<span class="item-name{% if item.item_name|length > 25 %} item-name--long{% endif %}">{{ item.item_name }}</span>
 					{{ render_spice(item.spice_level, chili_uri) }}
 					<span class="dotted-leader"></span>
 					{{ render_price(item, currency, "dotted") }}
@@ -485,6 +486,11 @@
 			width: 1%;
 			white-space: nowrap;
 			padding-right: 2mm;
+		}
+
+		.item-dotted-row .item-name--long {
+			width: 62%;
+			white-space: normal;
 		}
 
 		.item-dotted-row .spice-level {

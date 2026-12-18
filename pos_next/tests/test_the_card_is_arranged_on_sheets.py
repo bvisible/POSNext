@@ -358,3 +358,14 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		):
 			menu_pdf._menu_pdf(data)
 		self.assertEqual(len(calls), 1)
+
+	def test_a_long_dish_name_may_wrap_and_a_short_one_stays_on_its_line(self):
+		long_name = "Carafe d'eau facturée si aucune boisson"
+		categories = [group("Drinks", 1)]
+		categories[0]["menu_items"][0]["item_name"] = long_name
+		categories[0]["menu_items"].append({"item_name": "Café", "price": 3.8, "badges": [], "product_options": []})
+		data = {"card": {"card_name": "Main"}, "restaurant_name": "The Bar", "categories": categories,
+			"currency": "CHF", "design": design(price_alignment="dotted")}
+		html = menu_pdf._render_menu(data, "elegant")[0]
+		self.assertEqual(html.count('class="item-name item-name--long"'), 1)
+		self.assertIn('class="item-name">Café', html)
