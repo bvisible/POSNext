@@ -20,6 +20,7 @@ from frappe.utils import flt, getdate, nowdate
 
 # //// Neoffice — the rules of a Frappe list for the till's raw item searches (added file pos_next/permitted_search.py).
 from pos_next.permitted_search import restrict_to_permitted
+from pos_next.spellings import spellings
 
 # //// Neoffice — every item the till loads carries its VAT maps, on site and to take away (NeoResto lot 1, task 11).
 from pos_next.restaurant.takeaway_tax import attach_item_tax_rates
@@ -1455,14 +1456,18 @@ def get_items(
 
 			# Word-order independent: all words must appear somewhere in item fields
 			search_text = "CONCAT(COALESCE(i.name, ''), ' ', COALESCE(i.item_name, ''), ' ', COALESCE(i.item_group, ''), ' ', COALESCE(i.description, ''))"
-			word_conditions = " AND ".join([f"{search_text} LIKE %s"] * len(search_words))
+			# //// Neoffice — a word is searched under each of its spellings (« roesti » finds « Rœsti », « kaese » « Käse »), the word as typed first: asked on 18.12.2026
+			word_spellings = [spellings(word) for word in search_words]
+			word_conditions = " AND ".join(
+				"(" + " OR ".join([f"{search_text} LIKE %s"] * len(forms)) + ")" for forms in word_spellings
+			)
 
 			# Also match if barcode contains the search term
 			barcode_condition = "ib.barcode = %s"
 
 			# Combine: match item fields OR match barcode
 			conditions.append(f"(({word_conditions}) OR {barcode_condition})")
-			params.extend([f"%{word}%" for word in search_words])
+			params.extend([f"%{form}%" for forms in word_spellings for form in forms])
 			params.append(effective_search_term)  # For barcode matching
 
 			# Relevance scoring with case-insensitive comparison

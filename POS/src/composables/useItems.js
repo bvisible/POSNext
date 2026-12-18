@@ -2,6 +2,8 @@ import { isOffline } from "@/utils/offline";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { createResource } from "frappe-ui";
 import { computed, ref, toValue, watch } from "vue";
+//// Neoffice — a word is found in each of its spellings (« roesti » finds « Rœsti »), asked on 18.12.2026
+import { holdsWord } from "@/utils/spellings";
 
 export function useItems(posProfile, cartItems = ref([])) {
 	const items = ref([]);
@@ -62,13 +64,14 @@ export function useItems(posProfile, cartItems = ref([])) {
 
 		// Filter by search term (local filtering for faster response)
 		if (searchTerm.value && searchTerm.value.length > 0) {
-			const term = searchTerm.value.toLowerCase();
+			const term = searchTerm.value;
+			//// Neoffice — each spelling of the word, the accents and the case ignored (it read the word as typed, in lower case only)
 			filtered = filtered.filter(
 				(item) =>
-					item.item_name?.toLowerCase().includes(term) ||
-					item.item_code?.toLowerCase().includes(term) ||
-					item.barcode?.toLowerCase().includes(term) ||
-					item.item_group?.toLowerCase().includes(term)
+					holdsWord(item.item_name, term) ||
+					holdsWord(item.item_code, term) ||
+					holdsWord(item.barcode, term) ||
+					holdsWord(item.item_group, term)
 			);
 		}
 

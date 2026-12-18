@@ -7,6 +7,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, getdate, nowdate
 
+from pos_next.spellings import spellings
+
 
 def check_promotion_permissions(action="read"):
 	"""
@@ -631,7 +633,8 @@ def search_items(search_term, pos_profile: str | None = None, limit=20):
 	return frappe.get_all(
 		"Item",
 		filters=filters,
-		or_filters={"item_code": ["like", f"%{search_term}%"], "item_name": ["like", f"%{search_term}%"]},
+		# //// Neoffice — each spelling of the word is searched (« roesti » finds « Rœsti »), asked on 18.12.2026
+		or_filters=[[field, "like", f"%{form}%"] for form in spellings(search_term) for field in ("item_code", "item_name")],
 		fields=["item_code", "item_name", "item_group", "brand", "stock_uom"],
 		limit=limit,
 		order_by="item_name",

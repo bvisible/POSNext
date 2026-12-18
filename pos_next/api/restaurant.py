@@ -44,6 +44,7 @@ from pos_next.restaurant import covers as covers_module
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
+from pos_next.spellings import spellings
 
 
 def get_station_for_item(item_code):
@@ -2606,14 +2607,17 @@ def search_items_for_options(query=""):
 	permissions.require_right("manage_options")
 	if not query or len(query) < 2:
 		return []
-	q = f"%{query}%"
-	return frappe.db.sql("""
+	# //// Neoffice — one LIKE per spelling of the word (« roesti » finds « Rœsti »), the word as typed first and ahead of the others in the list (asked on 18.12.2026).
+	forms = spellings(query)
+	params = {f"q{i}": f"%{form}%" for i, form in enumerate(forms)}
+	matches = " OR ".join(f"item_name LIKE %(q{i})s OR name LIKE %(q{i})s" for i in range(len(forms)))
+	return frappe.db.sql(f"""
 		SELECT name, item_name
 		FROM `tabItem`
-		WHERE (item_name LIKE %(q)s OR name LIKE %(q)s)
-		ORDER BY item_name ASC
+		WHERE ({matches})
+		ORDER BY (item_name LIKE %(q0)s) DESC, item_name ASC
 		LIMIT 10
-	""", {"q": q}, as_dict=True)
+	""", params, as_dict=True)
 
 
 def _resolve_option_doctypes():

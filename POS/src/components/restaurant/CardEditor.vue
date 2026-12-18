@@ -475,6 +475,7 @@ import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
 //// Neoffice — the groups of a card: moved whole, folded by their chevron (asked on 18.12.2026)
 import { dishesIn, groupEnd, hiddenRows, moveGroup } from "@/utils/cardGroupMoves"
+import { spellingsOf } from "@/utils/spellings"
 import { tintOf } from "@/utils/ticketFamilies"
 
 // initialCard: the card the editor opens on (the till's settings' « Edit » of a card, NeoResto lot 1, task 13)
@@ -968,7 +969,8 @@ function searchItems() {
 		try {
 			const res = await call("frappe.client.get_list", {
 				doctype: "Item",
-				filters: [["item_name", "like", `%${itemSearchQuery.value}%`]],
+				// //// Neoffice — one condition per spelling of the word (« roesti » finds « Rœsti »), asked on 18.12.2026
+				or_filters: spellingsOf(itemSearchQuery.value).map((form) => ["item_name", "like", `%${form}%`]),
 				fields: ["name", "item_name", "standard_rate"],
 				limit_page_length: 10,
 			})

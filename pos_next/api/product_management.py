@@ -7,6 +7,7 @@ from frappe.model.naming import make_autoname
 from frappe.utils import cint, cstr, flt
 
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
+from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions
 # list covers every file type (CSV, PDF, ...), so it is intersected with this
@@ -154,10 +155,9 @@ def get_products(
 	or_filters = None
 
 	if search_term:
+		# //// Neoffice — each spelling of the word is searched (« roesti » finds « Rœsti »), asked on 18.12.2026
 		or_filters = [
-			["name", "like", f"%{search_term}%"],
-			["item_code", "like", f"%{search_term}%"],
-			["item_name", "like", f"%{search_term}%"],
+			[field, "like", f"%{form}%"] for form in spellings(search_term) for field in ("name", "item_code", "item_name")
 		]
 
 	if item_group:

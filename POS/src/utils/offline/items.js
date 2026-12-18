@@ -1,6 +1,8 @@
 import { db, getSetting, setSetting } from "./db";
 //// Neoffice — the VAT maps are kept by till (vatMaps.js; NeoResto lot 1, task 11).
 import { withVatMapsByTill } from "./vatMaps";
+//// Neoffice — a word is found in each of its spellings (« roesti » finds « Rœsti »), asked on 18.12.2026
+import { holdsEveryWord } from "../spellings";
 
 // Cache items in IndexedDB
 export const cacheItems = async (items, priceList = null) => {
@@ -69,7 +71,6 @@ export const searchCachedItems = async (searchTerm, limit = 50) => {
 		}
 
 		const term = searchTerm.toLowerCase().trim();
-		const searchWords = term.split(/\s+/).filter(Boolean);
 		const allItems = await db.items.limit(limit * 10).toArray();
 
 		// Filter and score items
@@ -77,10 +78,10 @@ export const searchCachedItems = async (searchTerm, limit = 50) => {
 			.map((item) => {
 				const searchable = `${item.item_code || ""} ${item.item_name || ""} ${
 					item.description || ""
-				}`.toLowerCase();
+				}`;
 
-				// Word-order independent: all words must appear somewhere
-				if (!searchWords.every((word) => searchable.includes(word))) return null;
+				// Word-order independent: all words must appear somewhere, in any of their spellings
+				if (!holdsEveryWord(searchable, term)) return null;
 
 				// Score: prefer exact and prefix matches
 				let score = 0;
