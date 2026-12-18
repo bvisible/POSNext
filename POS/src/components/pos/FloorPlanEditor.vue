@@ -1443,7 +1443,8 @@ const ZOOM_STORAGE_KEY = "pos_next_floor_zoom"
 const savedZoom = Number.parseFloat(localStorage.getItem(ZOOM_STORAGE_KEY)) || 1
 
 // Pan is blocked only when a drawing tool is active (wall/door/window)
-const blockPan = computed(() => isEditMode.value && wallTool.value !== "select")
+//// Neoffice — and the whole time the plan is edited (18.12.2026): a press on the empty plan slid every table, wall and station on the screen, which looked like a move of the layout and never fell on the grid. Two fingers still pan and zoom, the wheel zooms, and « Fit to screen » centres the plan.
+const blockPan = computed(() => isEditMode.value)
 
 const {
 	zoomLevel,
