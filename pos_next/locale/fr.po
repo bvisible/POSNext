@@ -29166,3 +29166,63 @@ msgstr "Arrière-plan supprimé"
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "Failed to remove the background"
 msgstr "Impossible de supprimer l'arrière-plan"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Sheets"
+msgstr "Feuilles"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Suggest"
+msgstr "Proposer"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Pack the groups in the card's own order, a sheet after the other"
+msgstr "Remplir les groupes dans l'ordre de la carte, une feuille après l'autre"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "One sheet is one printed page. Drag a group onto another sheet, or use the arrows."
+msgstr "Une feuille correspond à une page imprimée. Glissez un groupe sur une autre feuille, ou utilisez les flèches."
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Sheet {0}"
+msgstr "Feuille {0}"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Too full: this page would run over onto another one"
+msgstr "Trop plein : cette page déborderait sur une autre"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Up"
+msgstr "Monter"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Down"
+msgstr "Descendre"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Drop a group here to start a new sheet"
+msgstr "Déposez un groupe ici pour commencer une nouvelle feuille"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Margins (mm)"
+msgstr "Marges (mm)"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Top"
+msgstr "Haut"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Bottom"
+msgstr "Bas"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Left"
+msgstr "Gauche"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Right"
+msgstr "Droite"
+
+#: pos_next/templates/menu/base.html
+msgid "Sheet"
+msgstr "Feuille"

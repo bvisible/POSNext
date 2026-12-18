@@ -26,6 +26,20 @@
 								{{ __("Menu Designer") }}
 							</h2>
 							<span class="text-sm text-gray-500">{{ cardName }}</span>
+							<!-- //// Neoffice — the sheets of the printed card (which groups on which page) -->
+							<button
+								type="button"
+								class="ml-3 px-3 py-1 text-xs rounded-lg border transition-colors"
+								:class="
+									sheetsOpen
+										? 'bg-purple-100 border-purple-400 text-purple-700'
+										: 'bg-white border-gray-300 hover:border-gray-400'
+								"
+								data-test="open-sheets"
+								@click="sheetsOpen = !sheetsOpen"
+							>
+								{{ __("Sheets") }}
+							</button>
 						</div>
 						<button @click="$emit('close')" class="text-gray-400 hover:text-gray-600">
 							<svg
@@ -54,13 +68,17 @@
 						</div>
 
 						<template v-else>
+							<!-- //// Neoffice — the sheets: beside the preview, which follows every move -->
+							<div v-if="sheetsOpen" class="w-80 flex-shrink-0 border-r overflow-hidden">
+								<MenuSheetsPanel :summary="sheetsSummary" @update:sheets="onSheetsUpdate" />
+							</div>
 							<!-- Preview (70%) - renders same HTML as PDF -->
 							<div class="flex-1 overflow-hidden">
 								<MenuPreview
 									:card-name="cardName"
 									:card-names="selectedCardNames"
 									:template-name="selectedTemplateName"
-									:overrides="configOverrides"
+									:overrides="allOverrides"
 									:refresh-key="previewRefreshKey"
 								/>
 							</div>
@@ -90,9 +108,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import MenuPreview from "./MenuPreview.vue";
 import MenuSettings from "./MenuSettings.vue";
+import MenuSheetsPanel from "./MenuSheetsPanel.vue";
 import { call } from "@/utils/apiWrapper";
 //// Neoffice — the CSRF token of the page for the raw fetches below (the cookie they read does not exist): utils/csrf.js
 import { currentCSRFToken } from "@/utils/csrf";
@@ -118,6 +137,11 @@ const previewData = ref({
 	company_logo: "",
 });
 const configOverrides = ref({});
+// //// Neoffice — the arrangement of the groups on the sheets ([{ groups: [label], columns }]; empty = the server packs them)
+const sheetsOpen = ref(false);
+const sheetsSpec = ref([]);
+const sheetsSummary = ref({ sheets: [], groups: [] });
+const allOverrides = computed(() => ({ ...configOverrides.value, sheets: sheetsSpec.value }));
 const selectedTemplateName = ref("");
 const previewRefreshKey = ref(0);
 // Button feedback status: null | 'saving' | 'saved' | 'error'
@@ -161,6 +185,10 @@ async function loadData() {
 		templates.value = templatesRes || [];
 		selectedCardNames.value = [props.cardName];
 
+		// The sheets the card was saved with
+		const savedSheets = previewData.value.design?.sheets;
+		sheetsSpec.value = Array.isArray(savedSheets) ? savedSheets : [];
+
 		// Restore saved template selection
 		if (previewData.value.design?.name) {
 			selectedTemplateName.value = previewData.value.design.name;
@@ -172,6 +200,37 @@ async function loadData() {
 		loading.value = false;
 	}
 }
+
+function onSheetsUpdate(spec) {
+	sheetsSpec.value = spec;
+	previewRefreshKey.value++;
+}
+
+// How the groups lie on the sheets and how full each is: asked of the server, which also prints them
+let sheetsTimer = null;
+async function loadSheetsSummary() {
+	if (!sheetsOpen.value) return;
+	try {
+		const many = selectedCardNames.value.length > 1;
+		sheetsSummary.value =
+			(await call("pos_next.api.menu_pdf.get_menu_sheets", {
+				card_name: props.cardName,
+				card_names: many ? JSON.stringify(selectedCardNames.value) : undefined,
+				template_name: selectedTemplateName.value || "",
+				overrides: JSON.stringify(allOverrides.value),
+			})) || sheetsSummary.value;
+	} catch (e) {
+		console.error("Failed to load the sheets:", e);
+	}
+}
+watch(
+	[sheetsOpen, selectedTemplateName, selectedCardNames, () => JSON.stringify(allOverrides.value)],
+	() => {
+		clearTimeout(sheetsTimer);
+		sheetsTimer = setTimeout(loadSheetsSummary, 250);
+	},
+	{ deep: true },
+);
 
 function onConfigUpdate(newConfig) {
 	// If template changed, update the base design
@@ -230,7 +289,7 @@ async function onSaveDesign() {
 			body: JSON.stringify({
 				card_name: props.cardName,
 				template_name: activeTemplate.value?.name || "",
-				overrides: JSON.stringify(configOverrides.value),
+				overrides: JSON.stringify(allOverrides.value),
 			}),
 		});
 		const data = await response.json();
@@ -257,11 +316,13 @@ async function onGeneratePdf({ card_names, template_name, overrides, paper_forma
 			: "pos_next.api.menu_pdf.generate_menu_pdf";
 
 		// Serialize overrides safely (avoid double-encoding reactive Vue objects)
-		const safeOverrides = JSON.stringify(
-			Object.fromEntries(
+		const safeOverrides = JSON.stringify({
+			...Object.fromEntries(
 				Object.entries(overrides || {}).filter(([k]) => k !== "selected_cards")
-			)
-		);
+			),
+			// //// Neoffice — the sheets are printed too
+			sheets: sheetsSpec.value,
+		});
 		const args = isMulti
 			? {
 					card_names: JSON.stringify(card_names),

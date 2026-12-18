@@ -98,8 +98,58 @@ def _blocks(category, design):
 	return blocks
 
 
+SPLIT_PENALTY_MM = 20.0  # what cutting a group between two columns costs, against a column that is longer than the other
+ORPHAN_PENALTY_MM = 30.0  # and cutting it so that one side keeps fewer than three dishes
+
+
+def _cut_points(blocks, columns):
+	"""Where each column after the first begins, chosen so the columns are about as tall and groups are cut as little as possible."""
+	count = len(blocks)
+	if columns <= 1 or count <= 1:
+		return []
+	columns = min(columns, count)
+	# For each block, where its group begins and ends (block indexes), to price a cut inside it
+	first, last = [0] * count, [0] * count
+	begin = 0
+	for i, block in enumerate(blocks):
+		if i and blocks[i - 1]["category"] is not block["category"]:
+			begin = i
+		first[i] = begin
+	end = count - 1
+	for i in range(count - 1, -1, -1):
+		if i < count - 1 and blocks[i + 1]["category"] is not blocks[i]["category"]:
+			end = i
+		last[i] = end
+	prefix = [0.0]
+	for block in blocks:
+		prefix.append(prefix[-1] + block["height"])
+
+	def cost(cuts):
+		bounds = [0, *cuts, count]
+		tallest = max(prefix[bounds[j + 1]] - prefix[bounds[j]] for j in range(len(bounds) - 1))
+		penalty = 0.0
+		for j, cut in enumerate(cuts, start=1):
+			if blocks[cut - 1]["category"] is blocks[cut]["category"]:
+				penalty += SPLIT_PENALTY_MM
+				before = cut - max(first[cut], bounds[j - 1])
+				after = min(last[cut] + 1, bounds[j + 1]) - cut
+				if min(before, after) < 3:
+					penalty += ORPHAN_PENALTY_MM
+		return tallest + penalty
+
+	if columns == 2:
+		return [min(range(1, count), key=lambda cut: cost([cut]))]
+	best, best_cost = None, None
+	for one in range(1, count - 1):
+		for two in range(one + 1, count):
+			c = cost([one, two])
+			if best_cost is None or c < best_cost:
+				best, best_cost = [one, two], c
+	return best
+
+
 def _flow(units, columns, design):
-	"""The blocks of a sheet's groups, filled into its columns one after the other, a column taking about its share.
+	"""The blocks of a sheet's groups, divided into its columns where the columns come out level and groups stay whole.
 
 	Returns the columns, each a list of parts (a group, or the rest of one: its title only where it begins), and the
 	height of each column.
@@ -108,17 +158,16 @@ def _flow(units, columns, design):
 	for category in units:
 		for block in _blocks(category, design):
 			blocks.append({**block, "category": category})
-	total = sum(block["height"] for block in blocks)
-	share = total / columns if columns else total
+	cuts = _cut_points(blocks, columns)
 	columns_parts, heights = [[] for _ in range(columns)], [0.0] * columns
 	at = 0
-	for block in blocks:
-		# Past its share a column gives way to the next, but the last one takes whatever is left
-		if at < columns - 1 and heights[at] and heights[at] + block["height"] / 2 > share:
+	for i, block in enumerate(blocks):
+		if at < len(cuts) and i == cuts[at]:
 			at += 1
 		parts = columns_parts[at]
 		if parts and parts[-1]["category"] is block["category"]:
-			parts[-1]["items"].append(block["items"][0]) if block["items"] else None
+			if block["items"]:
+				parts[-1]["items"].append(block["items"][0])
 		else:
 			parts.append(
 				{

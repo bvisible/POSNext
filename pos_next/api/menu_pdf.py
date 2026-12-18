@@ -552,11 +552,12 @@ def _get_wkhtmltopdf_options(template):
 		# What Frappe's own get_pdf passes: the engine runs no script and reads no local file
 		"disable-javascript": "",
 		"disable-local-file-access": "",
-		# //// Neoffice — the margins are the card's (20 mm each unless the designer sets them)
-		"margin-top": f"{template.get('margin_top') or 20}mm",
-		"margin-bottom": f"{template.get('margin_bottom') or 20}mm",
-		"margin-left": f"{template.get('margin_left') or 20}mm",
-		"margin-right": f"{template.get('margin_right') or 20}mm",
+		# //// Neoffice — none from the engine: the card's margins (20 mm unless the designer sets them) are padding inside
+		# //// each sheet (templates/menu/base.html), so the paper's colour runs to the edge of the page
+		"margin-top": "0mm",
+		"margin-bottom": "0mm",
+		"margin-left": "0mm",
+		"margin-right": "0mm",
 		"print-media-type": "",
 		"encoding": "UTF-8",
 	}

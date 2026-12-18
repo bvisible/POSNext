@@ -30058,3 +30058,63 @@ msgstr ""
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "Failed to remove the background"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Sheets"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Suggest"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Pack the groups in the card's own order, a sheet after the other"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "One sheet is one printed page. Drag a group onto another sheet, or use the arrows."
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Sheet {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Too full: this page would run over onto another one"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Up"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Down"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Drop a group here to start a new sheet"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Margins (mm)"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Top"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Bottom"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Left"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Right"
+msgstr ""
+
+#: pos_next/templates/menu/base.html
+msgid "Sheet"
+msgstr ""

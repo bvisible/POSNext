@@ -261,6 +261,32 @@
 				</select>
 			</div>
 
+			<!-- //// Neoffice — the margins of the printed page, in millimetres (there was no way to set them) -->
+			<div data-test="menu-margins">
+				<label
+					class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1 block"
+					>{{ __("Margins (mm)") }}</label
+				>
+				<div class="grid grid-cols-2 gap-2">
+					<label
+						v-for="side in marginSides"
+						:key="side"
+						class="flex items-center justify-between gap-2 text-[11px] text-gray-500"
+					>
+						{{ marginLabels[side] }}
+						<input
+							v-model.number="config['margin_' + side]"
+							type="number"
+							min="5"
+							max="60"
+							class="w-16 px-2 py-1 border rounded-lg text-sm text-gray-800"
+							:data-test="'margin-' + side"
+							@input="emitUpdate"
+						/>
+					</label>
+				</div>
+			</div>
+
 			<!-- Header & Footer text -->
 			<div>
 				<label
@@ -478,9 +504,21 @@ const config = reactive({
 	paper_format: "A4 Portrait",
 	custom_width_mm: 210,
 	custom_height_mm: 297,
+	margin_top: 20,
+	margin_right: 20,
+	margin_bottom: 20,
+	margin_left: 20,
 	header_text: "",
 	footer_text: "",
 });
+
+const marginSides = ["top", "bottom", "left", "right"];
+const marginLabels = {
+	top: __("Top"),
+	bottom: __("Bottom"),
+	left: __("Left"),
+	right: __("Right"),
+};
 
 // Load Google Fonts for preview in the font selector
 onBeforeMount(() => {
@@ -509,6 +547,10 @@ function onTemplateChange() {
 			paper_format: tpl.paper_format || "A4 Portrait",
 			custom_width_mm: tpl.custom_width_mm || 210,
 			custom_height_mm: tpl.custom_height_mm || 297,
+			margin_top: tpl.margin_top || 20,
+			margin_right: tpl.margin_right || 20,
+			margin_bottom: tpl.margin_bottom || 20,
+			margin_left: tpl.margin_left || 20,
 			header_text: tpl.header_text || "",
 			footer_text: tpl.footer_text || "",
 		});
@@ -576,6 +618,10 @@ watch(
 					paper_format: tpl.paper_format || "A4 Portrait",
 					custom_width_mm: tpl.custom_width_mm || 210,
 					custom_height_mm: tpl.custom_height_mm || 297,
+					margin_top: tpl.margin_top || 20,
+					margin_right: tpl.margin_right || 20,
+					margin_bottom: tpl.margin_bottom || 20,
+					margin_left: tpl.margin_left || 20,
 					header_text: tpl.header_text || "",
 					footer_text: tpl.footer_text || "",
 				});
@@ -597,6 +643,10 @@ watch(
 				"price_alignment",
 				"columns",
 				"paper_format",
+				"margin_top",
+				"margin_right",
+				"margin_bottom",
+				"margin_left",
 				"header_text",
 				"footer_text",
 			];

@@ -109,7 +109,36 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 	def test_the_margins_are_the_designs_and_the_page_is_as_tall_as_they_leave_it(self):
 		safe = menu_pdf._safe_design({"margin_top": 12, "margin_left": 999, "margin_bottom": "x"}, "modern")
 		self.assertEqual((safe["margin_top"], safe["margin_left"], safe["margin_bottom"]), (12, 60, 20))
+		# The engine adds none (its margins stay white): the margins are padding inside each sheet, so the colour reaches the edge
 		options = menu_pdf._get_wkhtmltopdf_options({"paper_format": "A4 Portrait", "margin_top": 12, "margin_right": 8})
-		self.assertEqual((options["margin-top"], options["margin-right"], options["margin-bottom"]), ("12mm", "8mm", "20mm"))
+		self.assertEqual({options[f"margin-{side}"] for side in ("top", "right", "bottom", "left")}, {"0mm"})
 		self.assertEqual(menu_sheets.usable_height_mm(design()), 257)
 		self.assertEqual(menu_sheets.usable_height_mm(design(margin_top=10, margin_bottom=10)), 277)
+
+	def test_each_sheet_is_a_page_with_the_margins_inside_it_and_the_header_and_footer_in_the_first_and_last(self):
+		categories = [group("Drinks", 3), group("Food", 3)]
+		data = {
+			"card": {"card_name": "Main", "description": "", "image": ""},
+			"categories": categories,
+			"design": design(
+				sheets=[{"groups": ["Drinks"], "columns": 1}, {"groups": ["Food"], "columns": 1}],
+				margin_top=12,
+				margin_left=8,
+				show_header=1,
+				footer_text="Open every day",
+			),
+			"currency": "CHF",
+			"site_url": "",
+			"restaurant_name": "Test restaurant",
+			"logo": "",
+			"company_logo": "",
+			"company_name": "",
+			"daily_menus": [],
+		}
+		html, _design = menu_pdf._render_menu(data, "modern")
+		self.assertIn("padding: 12mm 20mm 20mm 8mm", html)
+		self.assertIn("min-height: 296.0mm", html)
+		sheet_one, sheet_two = html.split('class="menu-sheet menu-sheet--next"')
+		self.assertIn("Test restaurant", sheet_one)
+		self.assertNotIn("Open every day", sheet_one)
+		self.assertIn("Open every day", sheet_two)

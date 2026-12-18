@@ -122,9 +122,10 @@
 {#- //// Neoffice — the sheets of the card: a sheet is a printed page (a page break before each but the first), its
     columns a table cell each (the PDF engine lays out no CSS columns well). Under the preview a dashed line and a tag
     say where a page ends. -#}
-{%- macro render_sheets(sheets, design, currency, site_url) -%}
+{%- macro render_sheets(sheets, design, currency, site_url, head="", foot="") -%}
 	{%- for sheet in sheets -%}
 		<div class="menu-sheet{% if not loop.first %} menu-sheet--next{% endif %}">
+			{%- if loop.first %}{{ head }}{% endif %}
 			<div class="sheet-tag">{{ _("Sheet") }} {{ sheet.position }}</div>
 			<table class="sheet-columns"><tr>
 				{%- for column in sheet.columns_parts -%}
@@ -135,6 +136,7 @@
 					</td>
 				{%- endfor -%}
 			</tr></table>
+			{%- if loop.last %}{{ foot }}{% endif %}
 		</div>
 	{%- endfor -%}
 {%- endmacro -%}
@@ -249,6 +251,8 @@
 	"A3 Landscape": "420mm 297mm"
 } -%}
 {%- set page_size = page_sizes.get(design.paper_format, "210mm 297mm") -%}
+{#- //// Neoffice — the page's height in mm, less one so that a sheet never spills a blank page: a sheet is as tall as the page -#}
+{%- set page_h = (design.custom_height_mm | default(297) if design.paper_format == "Custom" else page_size.split(" ")[1] | replace("mm", "")) | float - 1 -%}
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -323,6 +327,12 @@
 		.sheet-column:first-child { padding-left: 0; }
 		.sheet-column:last-child { padding-right: 0; }
 		.sheet-tag { display: none; }
+		@media print {
+			.menu-sheet {
+				min-height: {{ page_h }}mm;
+				padding: {{ design.margin_top | default(20) }}mm {{ design.margin_right | default(20) }}mm {{ design.margin_bottom | default(20) }}mm {{ design.margin_left | default(20) }}mm;
+			}
+		}
 		@media screen {
 			.menu-sheet--next { margin-top: 14mm; padding-top: 8mm; border-top: 1px dashed #b9b2a8; }
 			.sheet-tag { display: block; text-align: right; font-size: 7pt; letter-spacing: 1pt; text-transform: uppercase; color: #9a9187; margin-bottom: 2mm; }
@@ -657,22 +667,17 @@
 	</style>
 </head>
 <body>
-	{% block header %}
+	{#- //// Neoffice — the header opens the first sheet and the footer closes the last: each sheet is a whole page, margins
+	    inside it, so the paper's colour runs to the edge (the engine's own margins are left white) -#}
+	{%- set head_html -%}
 		{{ render_header(card, design, site_url, company_logo, company_name, restaurant_name, logo) }}
-	{% endblock %}
-
-	{% block daily_menu %}
 		{{ render_daily_menus(design, daily_menus, currency) }}
-	{% endblock %}
-
+	{%- endset -%}
+	{%- set foot_html -%}{{ render_footer(design, menu_qr) }}{%- endset -%}
 	<div class="menu-body">
 		{% block content %}
-			{{ render_sheets(sheets, design, currency, site_url) }}
+			{{ render_sheets(sheets, design, currency, site_url, head_html, foot_html) }}
 		{% endblock %}
 	</div>
-
-	{% block footer %}
-		{{ render_footer(design, menu_qr) }}
-	{% endblock %}
 </body>
 </html>
