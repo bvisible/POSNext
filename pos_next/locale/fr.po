@@ -29281,3 +29281,7 @@ msgstr "En haut à droite"
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Top left"
 msgstr "En haut à gauche"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Line spacing"
+msgstr "Interligne"

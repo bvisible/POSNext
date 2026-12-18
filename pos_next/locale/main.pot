@@ -30173,3 +30173,7 @@ msgstr ""
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Top left"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Line spacing"
+msgstr ""

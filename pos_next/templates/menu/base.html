@@ -685,6 +685,17 @@
 
 		{% block styles %}{% endblock %}
 
+		{#- //// Neoffice — the line spacing chosen in the designer: the space under each dish (margin and padding, by theme) is scaled -#}
+		{%- set line_spacing = ((design.line_spacing | default(100)) / 100) -%}
+		{%- set item_gaps = {"elegant": [4, 2], "modern": [5, 4], "bistrot": [3, 2], "ardoise": [3.5, 2]} -%}
+		{%- set item_gap = item_gaps.get(design.style_theme, [4, 2]) -%}
+		{%- if line_spacing != 1 %}
+		.menu-item {
+			margin-bottom: {{ "%.2f"|format(item_gap[0] * line_spacing) }}mm;
+			padding-bottom: {{ "%.2f"|format(item_gap[1] * line_spacing) }}mm;
+		}
+		{%- endif %}
+
 		/* Custom CSS override */
 		{% if design.custom_css %}
 			{{ design.custom_css }}

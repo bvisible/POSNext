@@ -21,6 +21,10 @@ MARGIN_MM = 20
 ENGINE_SCALE = 1.25
 ENGINE_SLACK_MM = 3
 FONT_SCALE_RANGE = (60, 200)
+LINE_SPACING_RANGE = (30, 150)
+# The space a theme leaves under each dish (its margin plus its padding, in the template's CSS millimetres): the part
+# of a dish's height that the line spacing scales. `templates/menu/base.html` holds the same pairs, split in the two.
+ITEM_GAP_MM = {"elegant": 6, "modern": 9, "bistrot": 5, "ardoise": 5.5}
 # The head of the card (logo, restaurant, card name) stands over the first sheet
 HEADER_MM = 62
 # A group's title, and a dish, by theme (a theme is airier or tighter); a description or the options add a line
@@ -83,9 +87,20 @@ def font_factor(design) -> float:
 	return min(max(scale, low), high) / 100
 
 
+def line_factor(design) -> float:
+	"""How much of the theme's own space between two dishes is kept (`design.line_spacing`, a percentage)."""
+	low, high = LINE_SPACING_RANGE
+	try:
+		spacing = int(design.get("line_spacing") or 100)
+	except (TypeError, ValueError):
+		spacing = 100
+	return min(max(spacing, low), high) / 100
+
+
 def item_height_mm(item, design) -> float:
 	theme = design.get("style_theme")
-	height = ITEM_MM.get(theme, 9)
+	gap = ITEM_GAP_MM.get(theme, 6)
+	height = ITEM_MM.get(theme, 9) - gap + gap * line_factor(design)
 	if design.get("show_descriptions") and is_described(item):
 		height += DESCRIPTION_MM
 	if design.get("show_options") and item.get("product_options"):

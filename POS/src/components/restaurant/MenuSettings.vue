@@ -292,6 +292,26 @@
 				</div>
 			</div>
 
+			<!-- //// Neoffice — the space between two dishes (asked 18.12.2026: tighter to make a full sheet fit, looser when there is room) -->
+			<div data-test="menu-line-spacing">
+				<label
+					class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1 flex justify-between"
+				>
+					<span>{{ __("Line spacing") }}</span>
+					<span class="normal-case tabular-nums">{{ config.line_spacing }} %</span>
+				</label>
+				<input
+					type="range"
+					min="30"
+					max="150"
+					step="10"
+					v-model.number="config.line_spacing"
+					class="w-full"
+					data-test="line-spacing"
+					@input="emitUpdate"
+				/>
+			</div>
+
 			<!-- //// Neoffice — the margins of the printed page, in millimetres (there was no way to set them) -->
 			<div data-test="menu-margins">
 				<label
@@ -531,6 +551,7 @@ const config = reactive({
 	margin_left: 20,
 	// //// Neoffice — the size of the text, in percent of its normal size
 	font_scale: 100,
+	line_spacing: 100,
 	header_text: "",
 	footer_text: "",
 });
@@ -683,6 +704,7 @@ watch(
 				"margin_bottom",
 				"margin_left",
 				"font_scale",
+				"line_spacing",
 				"header_text",
 				"footer_text",
 			];

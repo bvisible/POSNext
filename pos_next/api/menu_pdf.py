@@ -46,6 +46,8 @@ DESIGN_NUMBERS = {
 	"margin_left": (5, 60, 20),
 	# //// Neoffice — the size of the text, in percent of its normal size (asked 18.12.2026)
 	"font_scale": (60, 200, 100),
+	# //// Neoffice — the space between two dishes, in percent of the theme's own (asked 18.12.2026: « un curseur d'interligne »)
+	"line_spacing": (30, 150, 100),
 }
 # //// Neoffice — where the QR code of the public menu stands: at the foot of the card, or beside its title (asked 18.12.2026)
 QR_POSITIONS = ("foot", "top_right", "top_left")

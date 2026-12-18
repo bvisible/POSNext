@@ -265,3 +265,24 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		full = menu_sheets.arrange(categories, design(sheets=sheets))[0]["fill"]
 		self.assertGreater(full, menu_sheets.arrange(categories, design(sheets=sheets, show_header=0))[0]["fill"])
 
+	def test_the_line_spacing_scales_the_space_under_each_dish_in_the_card_and_in_the_gauge(self):
+		categories = [group("Food", 10, description=False)]
+		sheets = [{"groups": ["Food"], "columns": 1}]
+
+		def fill(**changes):
+			return menu_sheets.arrange(categories, design(sheets=sheets, **changes))[0]["fill"]
+
+		self.assertLess(fill(line_spacing=50), fill())
+		self.assertGreater(fill(line_spacing=130), fill())
+		self.assertEqual(fill(line_spacing="bad"), fill())
+		self.assertEqual(menu_pdf._safe_design({"line_spacing": 999}, "elegant")["line_spacing"], 150)
+
+		def render(**changes):
+			data = {"card": {"card_name": "Main"}, "categories": categories, "currency": "CHF",
+				"design": design(sheets=sheets, style_theme="elegant", **changes)}
+			return menu_pdf._render_menu(data, "elegant")[0]
+
+		self.assertNotIn("margin-bottom: 2.00mm;", render())
+		self.assertIn("margin-bottom: 2.00mm;", render(line_spacing=50))
+		self.assertIn("padding-bottom: 1.00mm;", render(line_spacing=50))
+
