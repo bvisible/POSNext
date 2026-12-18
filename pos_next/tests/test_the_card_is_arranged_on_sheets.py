@@ -190,3 +190,18 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertNotIn('class="running-title"', off)
 		self.assertNotIn("running-foot\"", off)
 
+	def test_a_dish_with_no_price_and_no_price_text_is_not_printed_and_a_group_left_empty_goes_too(self):
+		wines = group("Wines", 3)
+		wines["menu_items"].append({"item_name": "Wine", "description": "", "price": 0.0, "price_text": "", "badges": []})
+		wines["menu_items"].append({"item_name": "By the day", "description": "", "price": 0.0, "price_text": "ask", "badges": []})
+		generic = group("Kitchen", 0)
+		generic["menu_items"].append({"item_name": "Kitchen", "description": "", "price": 0, "badges": []})
+		categories = [wines, generic]
+		sheets = menu_sheets.arrange(categories, design())
+		self.assertEqual([label for sheet in sheets for label in sheet["groups"]], ["Wines"])
+		names = [item["item_name"] for sheet in sheets for column in sheet["columns_parts"] for part in column for item in part["items"]]
+		self.assertNotIn("Wine", names)
+		self.assertIn("By the day", names)
+		summary = menu_sheets.summary(sheets, categories, design())
+		self.assertEqual([g["label"] for g in summary["groups"]], ["Wines"])
+

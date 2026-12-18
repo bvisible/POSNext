@@ -84,6 +84,24 @@ def group_height_mm(category, design) -> float:
 	return title_height_mm(design) + sum(item_height_mm(item, design) for item in items)
 
 
+def is_priced(item) -> bool:
+	"""Whether a dish has something to print where its price goes: a price, or a price text (« market price »).
+
+	A dish with neither is a generic article (a till button for « Wine », « Kitchen »): it is sold, never listed.
+	"""
+	return bool((item.get("price") or 0) > 0 or (item.get("price_text") or "").strip())
+
+
+def printable_categories(categories) -> list:
+	"""The groups of a card as they are printed: the generic dishes left out, and a group they leave empty goes too."""
+	kept = []
+	for category in categories or []:
+		items = [item for item in category.get("menu_items") or [] if is_priced(item)]
+		if items or not category.get("menu_items"):
+			kept.append({**category, "menu_items": items})
+	return kept
+
+
 def clean_hidden(hidden) -> list:
 	"""The labels of the groups the restaurant leaves off the printed card."""
 	if not isinstance(hidden, list):
@@ -230,7 +248,7 @@ def arrange(categories, design) -> list:
 	last sheet, a group it names that the card no longer has is dropped, and a sheet left empty is dropped.
 	"""
 	hidden = set(clean_hidden(design.get("hidden_groups")))
-	categories = [c for c in categories or [] if c.get("label") not in hidden]
+	categories = [c for c in printable_categories(categories) if c.get("label") not in hidden]
 	by_label = {}
 	for category in categories:
 		by_label.setdefault(category.get("label"), []).append(category)
@@ -280,9 +298,10 @@ def arrange(categories, design) -> list:
 def summary(sheets, categories, design) -> dict:
 	"""What the designer shows: each sheet's groups (with their height) and how full it is, and the groups there are."""
 	heights = {}
-	for category in categories or []:
+	categories = printable_categories(categories)
+	for category in categories:
 		heights[category.get("label")] = heights.get(category.get("label"), 0) + group_height_mm(category, design)
-	parents = {c.get("label"): c.get("parent") for c in categories or []}
+	parents = {c.get("label"): c.get("parent") for c in categories}
 	hidden = clean_hidden(design.get("hidden_groups"))
 	return {
 		"saved": bool(sheets and sheets[0].get("saved")),
