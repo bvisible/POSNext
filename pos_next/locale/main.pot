@@ -30042,3 +30042,7 @@ msgstr ""
 #: POS/src/components/pos/OtherOpenSessionsNotice.vue
 msgid "Count and close all sessions"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "No article for sale matches. A dish is an article of the catalogue: create it first."
+msgstr ""

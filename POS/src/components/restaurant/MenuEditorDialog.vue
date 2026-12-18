@@ -411,6 +411,7 @@
 							<input
 								v-model="course.course_name"
 								data-test="course-name"
+								list="menu-course-names"
 								maxlength="140"
 								:placeholder="__('Course name (Starter, Main, Dessert)')"
 								class="h-9 min-w-0 flex-1 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px] font-medium"
@@ -502,6 +503,23 @@
 								:title="dish.item_name"
 								>{{ dish.item_name }}</span
 							>
+							<!-- //// Neoffice — the portions the kitchen makes of this dish, set where the dish is (asked at the till 18.12.2026: the menu lost what the card buttons have). -->
+							<button
+								type="button"
+								data-test="dish-portions-toggle"
+								:aria-expanded="portionsOpen === dish.item"
+								class="rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] px-2 py-1 text-[13px] font-medium text-[#141414] dark:text-ds-paper"
+								@click="portionsOpen = portionsOpen === dish.item ? null : dish.item"
+							>
+								{{ __("Portions") }}
+							</button>
+							<ItemPortionsSection
+								v-if="portionsOpen === dish.item"
+								:item-code="dish.item"
+								auto-save
+								data-test="dish-portions"
+								class="basis-full"
+							/>
 							<!-- //// Neoffice — what a guest pays more than the menu for this dish (gastro menus, layer 3, 13.12.2026); a dish served to everyone has none -->
 							<!-- //// Neoffice — a text field, read by amountOf: a number field gave « 1e » as empty and the supplement was saved as none. It stays when a value is left on a dish that became the only one of its course, so that the manager can clear it (tester, 14.12.2026) -->
 							<span
@@ -566,6 +584,10 @@
 						</div>
 
 						<div class="relative mt-2">
+							<!-- //// Neoffice — added (18.12.2026, asked at the till): the course names already used by the restaurant's menus are offered while typing, and a dish name that matches no article for sale says so instead of staying silent -->
+							<datalist id="menu-course-names">
+								<option v-for="name in knownCourseNames" :key="name" :value="name" />
+							</datalist>
 							<input
 								v-model="finder.text[index]"
 								data-test="dish-search"
@@ -574,6 +596,13 @@
 								@focus="finder.course = index"
 								@input="search(index)"
 							/>
+							<p
+								v-if="finder.course === index && finder.searched && finder.results.length === 0"
+								data-test="dish-no-match"
+								class="mt-1 text-[13px] text-[#524B41] dark:text-ds-sand-300"
+							>
+								{{ __("No article for sale matches. A dish is an article of the catalogue: create it first.") }}
+							</p>
 							<div
 								v-if="finder.course === index && finder.results.length > 0"
 								data-test="dish-results"
@@ -652,6 +681,7 @@
  */
 import { computed, onMounted, reactive, ref } from "vue";
 import { useToast } from "@/composables/useToast";
+import ItemPortionsSection from "./ItemPortionsSection.vue";
 import { useRestaurantStore } from "@/stores/restaurant";
 import { call } from "@/utils/apiWrapper";
 import { parseError } from "@/utils/errorHandler";
@@ -825,14 +855,29 @@ function close() {
 }
 
 // The dish a manager adds to a course: the articles for sale whose name holds the letters typed
-const finder = reactive({ course: -1, text: {}, results: [] });
+// The dish whose portions are open under its row
+const portionsOpen = ref(null);
+const finder = reactive({ course: -1, text: {}, results: [], searched: false });
+// The course names the restaurant's menus already use (Starter, Main, Dessert…), offered when a course is named
+const knownCourseNames = computed(() => {
+	const names = new Set();
+	for (const menu of menus.value) {
+		for (const course of menu.courses || []) {
+			const name = (course.course_name || "").trim();
+			if (name) names.add(name);
+		}
+	}
+	return [...names];
+});
 let searchTimer = null;
 function search(index) {
 	finder.course = index;
 	clearTimeout(searchTimer);
+	finder.searched = false;
 	const text = (finder.text[index] || "").trim();
 	if (text.length < 2) {
 		finder.results = [];
+		finder.searched = false;
 		return;
 	}
 	searchTimer = setTimeout(async () => {
@@ -844,9 +889,11 @@ function search(index) {
 			// Only the answer to what is typed now
 			if (finder.course === index && (finder.text[index] || "").trim() === text) {
 				finder.results = (found || []).slice(0, 6);
+				finder.searched = true;
 			}
 		} catch {
 			finder.results = [];
+			finder.searched = false;
 		}
 	}, 250);
 }

@@ -1473,6 +1473,7 @@
 				:covers="cartStore.restaurantCovers || 0"
 				:card-dishes="menuCardDishes"
 				@menu-confirmed="handleMenuConfirmed"
+				@add-portions="(dish) => (portionsToAdd = { code: dish.item, name: dish.item_name, left: 0 })"
 			/>
 
 			<!-- Invoice History Dialog -->

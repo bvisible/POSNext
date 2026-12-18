@@ -157,8 +157,8 @@
 							:key="item.item"
 							type="button"
 							data-test="menu-dish"
-							@click="pick(course, item)"
-							:disabled="fixedDish(course, item) || greyedOut(item)"
+							@click="touchDish(course, item)"
+							:disabled="fixedDish(course, item) && !greyedOut(item)"
 							:data-sold-out="soldOut(item) || null"
 							:aria-pressed="isShownTaken(course, item)"
 							class="px-3 py-3 text-sm font-medium rounded-lg border-2 transition-all text-left"
@@ -166,13 +166,14 @@
 								isShownTaken(course, item)
 									? 'border-blue-500 bg-blue-50 text-blue-700'
 									: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300',
-								greyedOut(item) ? 'opacity-50 cursor-not-allowed' : '',
+								greyedOut(item) ? 'opacity-50' : '',
 								fixedDish(course, item) ? 'cursor-default' : '',
 							]"
 						>
 							{{ item.item_name }}
 							<!-- //// Neoffice — a dish the kitchen has no portion of left (NeoResto lot 1, Daniel, 02.11.2026) -->
 							<span v-if="soldOut(item)" class="block text-xs font-bold text-red-600">{{ __("Sold out") }}</span>
+							<span v-if="greyedOut(item)" data-test="dish-add-portions" class="block text-xs font-semibold text-gray-600">{{ __("Add portions") }}</span>
 								<!-- //// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026) -->
 								<span
 									v-if="tileSupplement(course, item) > 0"
@@ -310,7 +311,8 @@ const props = defineProps({
 	//// Neoffice — the dishes of the cards of the till, with their prices: what a guest may have instead of a dish of the menu (layer 3b)
 	cardDishes: { type: Array, default: () => [] },
 })
-const emit = defineEmits(["menu-confirmed"])
+//// Neoffice — a sold-out dish is touched to add portions, as a sold-out tile of a card is (18.12.2026)
+const emit = defineEmits(["menu-confirmed", "add-portions"])
 
 function soldOut(item) {
 	const left = props.leftOf(item.item)
@@ -370,6 +372,12 @@ const totalLine = computed(() => {
 })
 // A menu asked for a fewest number of guests: said when fewer take it, never a reason to refuse
 const fewGuests = computed(() => (menu.value ? fewGuestsFor(menu.value, state.value.guests) : null))
+
+// A dish with no portion left asks how many more the kitchen can make; any other is taken or put back
+function touchDish(course, item) {
+	if (greyedOut(item)) return emit("add-portions", item)
+	pick(course, item)
+}
 
 function pick(course, item) {
 	if (!menu.value || greyedOut(item)) return

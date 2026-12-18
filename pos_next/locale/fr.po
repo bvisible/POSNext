@@ -29150,3 +29150,7 @@ msgstr "Si vous clôturez seulement la vôtre, les autres restent ouvertes."
 #: POS/src/components/pos/OtherOpenSessionsNotice.vue
 msgid "Count and close all sessions"
 msgstr "Compter et clôturer toutes les sessions"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "No article for sale matches. A dish is an article of the catalogue: create it first."
+msgstr "Aucun article en vente ne correspond. Un plat est un article du catalogue : créez-le d'abord."

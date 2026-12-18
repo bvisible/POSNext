@@ -174,6 +174,53 @@ describe("the menus window", () => {
 		expect(field("dish-search").element.value).toBe("");
 	});
 
+	it("says when no article matches the dish typed, instead of staying silent", async () => {
+		vi.useFakeTimers();
+		answers["pos_next.api.restaurant.search_menu_dishes"] = [];
+		await open();
+		await field("dish-search").setValue("plat");
+		expect(wrapper.find('[data-test="dish-no-match"]').exists()).toBe(false);
+		vi.advanceTimersByTime(300);
+		await flushPromises();
+
+		expect(field("dish-no-match").text()).toContain("No article for sale matches");
+		expect(wrapper.findAll('[data-test="dish-row"]')).toHaveLength(2);
+	});
+
+	it("offers the course names the menus already use while a course is named", async () => {
+		await open();
+		const names = wrapper.findAll("#menu-course-names option").map((o) => o.element.value);
+
+		expect(names).toEqual(["Entrée"]);
+		expect(field("course-name").attributes("list")).toBe("menu-course-names");
+	});
+
+	it("sets the portions of a dish under its row, where the card buttons have them", async () => {
+		answers["pos_next.api.portions.get_portion_setting"] = {
+			counted: 0,
+			made: null,
+			left: null,
+			managed_by_stock: false,
+		};
+		answers["pos_next.api.portions.set_portions"] = {
+			counted: 1,
+			made: null,
+			left: null,
+			managed_by_stock: false,
+		};
+		await open();
+		expect(wrapper.find('[data-test="dish-portions"]').exists()).toBe(false);
+
+		await wrapper.findAll('[data-test="dish-portions-toggle"]')[0].trigger("click");
+		await flushPromises();
+		expect(wrapper.findAll('[data-test="dish-portions"]')).toHaveLength(1);
+
+		await wrapper.get('[data-test="portions-counted"]').setValue(true);
+		await flushPromises();
+		const saved = calls.find((c) => c.method === "pos_next.api.portions.set_portions");
+		expect(saved.params).toMatchObject({ item: "SOUP", counted: 1 });
+	});
+
 	it("keeps the name of a menu that exists, and lets a new one be named", async () => {
 		await open();
 		expect(field("menu-name").attributes("disabled")).toBeDefined();

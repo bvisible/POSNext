@@ -74,7 +74,11 @@ import { computed, onMounted, ref, watch } from "vue";
 import { call } from "@/utils/apiWrapper";
 import { useToast } from "@/composables/useToast";
 
-const props = defineProps({ itemCode: { type: String, required: true } });
+//// Neoffice — `autoSave`: the menu editor has no « Save » of the product to wait for, so the box saves as soon as it is ticked or unticked (18.12.2026)
+const props = defineProps({
+	itemCode: { type: String, required: true },
+	autoSave: { type: Boolean, default: false },
+});
 // `changed` says whether the box was ticked or unticked and not saved yet (the panel's « Save » saves it through `saveCounted`)
 const emit = defineEmits(["changed"]);
 
@@ -87,7 +91,10 @@ const counted = ref(false);
 const changed = computed(
 	() => !state.value.managed_by_stock && counted.value !== !!state.value.counted
 );
-watch(changed, (value) => emit("changed", value));
+watch(changed, (value) => {
+	emit("changed", value);
+	if (props.autoSave && value) save(counted.value, undefined);
+});
 
 function take(answer) {
 	state.value = answer;
