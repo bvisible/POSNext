@@ -1,0 +1,229 @@
+# //// Neoffice — added file (no upstream equivalent). Upstream POSNext prints no menu: the printed carte is ours.
+# //// It arranges the groups of a card on the sheets of paper the restaurant prints (asked 18.12.2026: the PDF flowed
+# //// the groups one after the other, a page broke wherever the engine decided, and the restaurant had no say in what
+# //// stands on which sheet). One sheet is one printed page: the groups it holds, in how many columns.
+"""The groups of a printed card, arranged on sheets.
+
+A *sheet* is a printed page: a list of group labels and a number of columns. The restaurant sets them in the menu
+designer (`design.sheets`); a card with no arrangement gets the groups packed in the card's own order, a sheet filled
+before the next one starts. The page is told by *height in millimetres*, estimated: the PDF engine lays the real page
+out, and an estimate is enough to say « this sheet is nearly full » or « this one will not fit ».
+
+The columns are filled by this module (a table cell per column, the engine lays out no CSS columns well), a group
+that does not fit the end of a column goes on to the next one, and it keeps its title with its first dish.
+"""
+
+PAPER_MM = {"A4 Portrait": (210, 297), "A4 Landscape": (297, 210), "A3": (297, 420)}
+# The margins the PDF engine is given (menu_pdf._get_wkhtmltopdf_options)
+MARGIN_MM = 20
+# The head of the card (logo, restaurant, card name) stands over the first sheet
+HEADER_MM = 62
+# A group's title, and a dish, by theme (a theme is airier or tighter); a description or the options add a line
+TITLE_MM = {"elegant": 16, "modern": 13, "bistrot": 13, "ardoise": 14}
+ITEM_MM = {"elegant": 11, "modern": 8, "bistrot": 8, "ardoise": 9}
+DESCRIPTION_MM = 5
+OPTIONS_MM = 4
+BADGES_MM = 4
+IMAGE_MM = 14
+MAX_SHEETS = 30
+MAX_LABEL = 140
+
+
+def is_described(item) -> bool:
+	"""Whether a dish prints a description line: one that only repeats its name says nothing."""
+	description = (item.get("description") or "").strip().lower()
+	return bool(description) and description != (item.get("item_name") or "").strip().lower()
+
+
+def usable_height_mm(design) -> float:
+	"""The height of a page between its margins."""
+	_width, height = PAPER_MM.get(design.get("paper_format"), PAPER_MM["A4 Portrait"])
+	if design.get("paper_format") == "Custom":
+		height = design.get("custom_height_mm") or 297
+	return float(height - 2 * MARGIN_MM)
+
+
+def item_height_mm(item, design) -> float:
+	theme = design.get("style_theme")
+	height = ITEM_MM.get(theme, 9)
+	if design.get("show_descriptions") and is_described(item):
+		height += DESCRIPTION_MM
+	if design.get("show_options") and item.get("product_options"):
+		height += OPTIONS_MM
+	if design.get("show_allergens") and item.get("badges"):
+		height += BADGES_MM
+	if design.get("show_images") and item.get("image"):
+		height += IMAGE_MM
+	return float(height)
+
+
+def title_height_mm(design) -> float:
+	return float(TITLE_MM.get(design.get("style_theme"), 14))
+
+
+def group_height_mm(category, design) -> float:
+	"""The height of a group printed whole."""
+	items = category.get("menu_items") or []
+	return title_height_mm(design) + sum(item_height_mm(item, design) for item in items)
+
+
+def clean_spec(sheets, default_columns=1) -> list:
+	"""The sheets a caller sends, kept to what they may hold: texts, and columns from 1 to 3. Anything else is dropped."""
+	if not isinstance(sheets, list):
+		return []
+	clean = []
+	for sheet in sheets[:MAX_SHEETS]:
+		if not isinstance(sheet, dict):
+			continue
+		groups = sheet.get("groups")
+		groups = [g[:MAX_LABEL] for g in groups if isinstance(g, str) and g] if isinstance(groups, list) else []
+		try:
+			columns = int(sheet.get("columns") or default_columns)
+		except (TypeError, ValueError):
+			columns = default_columns
+		clean.append({"groups": groups, "columns": min(max(columns, 1), 3)})
+	return clean
+
+
+def _blocks(category, design):
+	"""A group cut into blocks a column may end between: the title goes with the first dish, then one block a dish."""
+	items = category.get("menu_items") or []
+	title = title_height_mm(design)
+	if not items:
+		return [{"title": True, "items": [], "height": title}]
+	blocks = [{"title": True, "items": [items[0]], "height": title + item_height_mm(items[0], design)}]
+	blocks.extend({"title": False, "items": [item], "height": item_height_mm(item, design)} for item in items[1:])
+	return blocks
+
+
+def _flow(units, columns, design):
+	"""The blocks of a sheet's groups, filled into its columns one after the other, a column taking about its share.
+
+	Returns the columns, each a list of parts (a group, or the rest of one: its title only where it begins), and the
+	height of each column.
+	"""
+	blocks = []
+	for category in units:
+		for block in _blocks(category, design):
+			blocks.append({**block, "category": category})
+	total = sum(block["height"] for block in blocks)
+	share = total / columns if columns else total
+	columns_parts, heights = [[] for _ in range(columns)], [0.0] * columns
+	at = 0
+	for block in blocks:
+		# Past its share a column gives way to the next, but the last one takes whatever is left
+		if at < columns - 1 and heights[at] and heights[at] + block["height"] / 2 > share:
+			at += 1
+		parts = columns_parts[at]
+		if parts and parts[-1]["category"] is block["category"]:
+			parts[-1]["items"].append(block["items"][0]) if block["items"] else None
+		else:
+			parts.append(
+				{
+					"category": block["category"],
+					"label": block["category"].get("label"),
+					"parent": block["category"].get("parent"),
+					"title": block["title"],
+					"items": list(block["items"]),
+				}
+			)
+		heights[at] += block["height"]
+	return columns_parts, heights
+
+
+def _auto(categories, design):
+	"""No arrangement saved: the groups packed in the card's order, a sheet filled before the next one starts."""
+	columns = min(max(int(design.get("columns") or 1), 1), 3)
+	limit = usable_height_mm(design)
+	sheets, current, used = [], [], 0.0
+	for category in categories:
+		height = group_height_mm(category, design)
+		room = columns * limit - (HEADER_MM if not sheets and not current else 0)
+		# A sheet is not packed to the brim: columns are cut between dishes, and the engine adds a little to each
+		if current and used + height > room * 0.9:
+			sheets.append({"groups": [c["label"] for c in current], "columns": columns})
+			current, used = [], 0.0
+		current.append(category)
+		used += height
+	if current:
+		sheets.append({"groups": [c["label"] for c in current], "columns": columns})
+	return sheets
+
+
+def arrange(categories, design) -> list:
+	"""The sheets of a card, each with its groups, its columns of parts, how full it is and whether it overflows.
+
+	`design.sheets` is the restaurant's arrangement: a group it does not name (added to the card since) is put on the
+	last sheet, a group it names that the card no longer has is dropped, and a sheet left empty is dropped.
+	"""
+	categories = categories or []
+	by_label = {}
+	for category in categories:
+		by_label.setdefault(category.get("label"), []).append(category)
+	spec = clean_spec(design.get("sheets"), int(design.get("columns") or 1))
+	saved = bool(spec)
+	if not spec:
+		spec = _auto(categories, design)
+	seen, kept = set(), []
+	for sheet in spec:
+		labels = []
+		for label in sheet["groups"]:
+			if label in by_label and label not in seen:
+				labels.append(label)
+				seen.add(label)
+		if labels:
+			kept.append({"groups": labels, "columns": sheet["columns"]})
+	loose = [c["label"] for c in categories if c.get("label") not in seen]
+	loose = list(dict.fromkeys(loose))
+	if loose:
+		if kept:
+			kept[-1]["groups"].extend(loose)
+		else:
+			kept.append({"groups": loose, "columns": min(max(int(design.get("columns") or 1), 1), 3)})
+
+	limit = usable_height_mm(design)
+	sheets = []
+	for position, sheet in enumerate(kept):
+		units = [c for label in sheet["groups"] for c in by_label[label]]
+		columns_parts, heights = _flow(units, sheet["columns"], design)
+		room = limit - (HEADER_MM if position == 0 else 0)
+		total = sum(heights)
+		sheets.append(
+			{
+				"position": position + 1,
+				"groups": sheet["groups"],
+				"columns": sheet["columns"],
+				"columns_parts": columns_parts,
+				"height_mm": round(total),
+				"fill": round(100 * total / (sheet["columns"] * room)) if room > 0 else 100,
+				"overflow": max(heights or [0]) > room,
+				"saved": saved,
+			}
+		)
+	return sheets
+
+
+def summary(sheets, categories, design) -> dict:
+	"""What the designer shows: each sheet's groups (with their height) and how full it is, and the groups there are."""
+	heights = {}
+	for category in categories or []:
+		heights[category.get("label")] = heights.get(category.get("label"), 0) + group_height_mm(category, design)
+	parents = {c.get("label"): c.get("parent") for c in categories or []}
+	return {
+		"saved": bool(sheets and sheets[0].get("saved")),
+		"page_mm": usable_height_mm(design),
+		"groups": [
+			{"label": label, "parent": parents.get(label), "height_mm": round(height)}
+			for label, height in heights.items()
+		],
+		"sheets": [
+			{
+				"position": sheet["position"],
+				"columns": sheet["columns"],
+				"fill": sheet["fill"],
+				"overflow": sheet["overflow"],
+				"groups": sheet["groups"],
+			}
+			for sheet in sheets
+		],
+	}

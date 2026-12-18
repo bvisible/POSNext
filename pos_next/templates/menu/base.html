@@ -74,7 +74,8 @@
 					{{ render_price(item, currency, design.price_alignment) }}
 				</div>
 			{%- endif -%}
-			{%- if design.show_descriptions and item.description -%}
+			{#- //// Neoffice — a description that only repeats the dish's name says nothing: not printed -#}
+			{%- if design.show_descriptions and item.description and (item.description|trim|lower) != (item.item_name|trim|lower) -%}
 				<div class="item-description">{{ item.description }}</div>
 			{%- endif -%}
 			<div class="item-meta">
@@ -97,6 +98,45 @@
 			</div>
 		</div>
 	</div>
+{%- endmacro -%}
+
+{#- //// Neoffice — a part of a group in a column of a sheet: the group's title where it begins (`title`), then its dishes -#}
+{%- macro render_part(part, design, currency, site_url, show_currency=false) -%}
+	<div class="menu-category">
+		{%- if part.title -%}
+		<h2 class="category-title{% if part.parent %} category-title--sub{% endif %}">
+			{{ part.label }}
+			{%- if show_currency and design.price_alignment != "inline" %}
+				<span class="category-currency">{{ currency }}</span>
+			{%- endif %}
+		</h2>
+		{%- endif -%}
+		<div class="category-items">
+			{%- for item in part["items"] -%}
+				{{ render_item(item, design, currency, site_url) }}
+			{%- endfor -%}
+		</div>
+	</div>
+{%- endmacro -%}
+
+{#- //// Neoffice — the sheets of the card: a sheet is a printed page (a page break before each but the first), its
+    columns a table cell each (the PDF engine lays out no CSS columns well). Under the preview a dashed line and a tag
+    say where a page ends. -#}
+{%- macro render_sheets(sheets, design, currency, site_url) -%}
+	{%- for sheet in sheets -%}
+		<div class="menu-sheet{% if not loop.first %} menu-sheet--next{% endif %}">
+			<div class="sheet-tag">{{ _("Sheet") }} {{ sheet.position }}</div>
+			<table class="sheet-columns"><tr>
+				{%- for column in sheet.columns_parts -%}
+					<td class="sheet-column" style="width: {{ (100 / sheet.columns)|round(2) }}%;">
+						{%- for part in column -%}
+							{{ render_part(part, design, currency, site_url, true) }}
+						{%- endfor -%}
+					</td>
+				{%- endfor -%}
+			</tr></table>
+		</div>
+	{%- endfor -%}
 {%- endmacro -%}
 
 {%- macro render_category(category, design, currency, site_url, show_currency=false) -%}
@@ -274,6 +314,18 @@
 		p, .item-description {
 			orphans: 3;
 			widows: 3;
+		}
+
+		/* //// Neoffice — the sheets: a page each, a table cell per column */
+		.menu-sheet--next { page-break-before: always; }
+		.sheet-columns { width: 100%; border-collapse: collapse; table-layout: fixed; }
+		.sheet-column { vertical-align: top; padding: 0 4mm; }
+		.sheet-column:first-child { padding-left: 0; }
+		.sheet-column:last-child { padding-right: 0; }
+		.sheet-tag { display: none; }
+		@media screen {
+			.menu-sheet--next { margin-top: 14mm; padding-top: 8mm; border-top: 1px dashed #b9b2a8; }
+			.sheet-tag { display: block; text-align: right; font-size: 7pt; letter-spacing: 1pt; text-transform: uppercase; color: #9a9187; margin-bottom: 2mm; }
 		}
 
 		/* Column layout with table-based fallback for wkhtmltopdf */
@@ -613,11 +665,9 @@
 		{{ render_daily_menus(design, daily_menus, currency) }}
 	{% endblock %}
 
-	<div class="menu-body columns-{{ design.columns | default(1) }}">
+	<div class="menu-body">
 		{% block content %}
-			{%- for category in categories -%}
-				{{ render_category(category, design, currency, site_url, true) }}
-			{%- endfor -%}
+			{{ render_sheets(sheets, design, currency, site_url) }}
 		{% endblock %}
 	</div>
 

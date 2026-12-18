@@ -14,7 +14,7 @@ from frappe import _
 from frappe.utils import cint, cstr
 from markupsafe import escape
 
-from pos_next.restaurant import menu_edit, menu_qr, permissions, scope
+from pos_next.restaurant import menu_edit, menu_qr, menu_sheets, permissions, scope
 
 # What a card's design may hold and override: the fields of a Menu Design Template the templates print, and the option
 # groups to print. Anything else a card or a caller sends is ignored (NeoResto lot 1, task 3; maintenance#2002).
@@ -47,6 +47,8 @@ DESIGN_KEYS = (
 	*DESIGN_TEXTS,
 	"custom_css",
 	"selected_option_groups",
+	# //// Neoffice — the sheets of the printed card: which groups stand on which page, in how many columns (menu_sheets)
+	"sheets",
 )
 DESIGN_DEFAULTS = {"paper_format": "A4 Portrait", "price_alignment": "right"}
 # A font is a family name; a colour a hex code or a CSS colour name
@@ -153,6 +155,7 @@ def _safe_design(design, default_theme) -> dict:
 	safe["selected_option_groups"] = (
 		[escape(group) for group in groups if isinstance(group, str)] if isinstance(groups, list) else []
 	)
+	safe["sheets"] = menu_sheets.clean_spec(design.get("sheets"), safe["columns"])
 	return safe
 
 
@@ -170,7 +173,12 @@ def _escaped(value):
 def _render_menu(data, default_theme):
 	"""The HTML of a menu: the card's data escaped and its design checked (_safe_design). Returns (html, design)."""
 	design = _safe_design(data.get("design"), default_theme)
+	# //// Neoffice — the groups are arranged on the sheets of paper before anything is escaped (the arrangement names the
+	# //// groups by their label); the template prints the sheets, and the design it is given does not carry them
+	sheets = menu_sheets.arrange(data.get("categories"), design)
 	context = _escaped({key: value for key, value in data.items() if key != "design"})
+	context["sheets"] = _escaped(sheets)
+	design = {key: value for key, value in design.items() if key != "sheets"}
 	context["design"] = design
 	return frappe.render_template(f"pos_next/templates/menu/{design['style_theme']}.html", context), design
 
@@ -346,6 +354,29 @@ def get_menu_preview_html(card_name=None, card_names=None, template_name=None, o
 
 	html, _design = _render_menu(_with_overrides(preview_data, overrides), "modern")
 	return html
+
+
+@frappe.whitelist()
+def get_menu_sheets(card_name=None, card_names=None, template_name=None, overrides=None):
+	"""The sheets of the printed card as the designer shows them: each sheet's groups, columns and how full it is.
+
+	Read over the card's own data with the overrides the designer holds (so a change is seen before it is saved).
+	"""
+	if isinstance(card_names, str):
+		try:
+			card_names = json.loads(card_names)
+		except (json.JSONDecodeError, TypeError):
+			card_names = None
+	if not isinstance(card_names, list):
+		card_names = None
+	names = card_names or ([card_name] if card_name else [])
+	_require_cards(*names)
+	if not names:
+		return {"saved": False, "page_mm": 0, "groups": [], "sheets": []}
+	data = _combined(names, template_name) if len(names) > 1 else get_menu_preview_data(names[0], template_name)
+	design = _safe_design(_with_overrides(data, overrides)["design"], "modern")
+	sheets = menu_sheets.arrange(data["categories"], design)
+	return menu_sheets.summary(sheets, data["categories"], design)
 
 
 # //// Neoffice — POST only: a write that commits, and a GET is not checked against CSRF, so a link followed

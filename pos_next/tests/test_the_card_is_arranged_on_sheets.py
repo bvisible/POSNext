@@ -1,0 +1,107 @@
+# //// Neoffice — added file (no upstream equivalent). The printed card is arranged on sheets (asked 18.12.2026).
+import re
+from frappe.tests.utils import FrappeTestCase
+
+from pos_next.api import menu_pdf
+from pos_next.restaurant import menu_sheets
+
+DESIGN = {"style_theme": "elegant", "paper_format": "A4 Portrait", "columns": 1, "show_descriptions": 1}
+
+
+def group(label, count, parent=None, description=True):
+	items = [
+		{
+			"item_name": f"{label} {n}",
+			"description": f"{label} {n} described" if description else f"{label} {n}",
+			"price": 5.0,
+			"badges": [],
+			"product_options": [],
+		}
+		for n in range(count)
+	]
+	return {"label": label, "parent": parent, "menu_items": items}
+
+
+def design(**changes):
+	return {**DESIGN, **changes}
+
+
+class TestTheCardIsArrangedOnSheets(FrappeTestCase):
+	def test_a_card_with_no_arrangement_is_packed_in_its_order_and_every_group_is_printed_once(self):
+		categories = [group(name, 8) for name in ("Soups", "Mains", "Desserts", "Wines", "Beers", "Coffees")]
+		sheets = menu_sheets.arrange(categories, design())
+		self.assertGreater(len(sheets), 1)
+		printed = [label for sheet in sheets for label in sheet["groups"]]
+		self.assertEqual(printed, [c["label"] for c in categories])
+		self.assertTrue(all(not sheet["overflow"] for sheet in sheets), [s["fill"] for s in sheets])
+
+	def test_the_arrangement_of_the_restaurant_is_followed_with_its_columns(self):
+		categories = [group(name, 4) for name in ("Drinks", "Wines", "Food")]
+		sheets = menu_sheets.arrange(
+			categories,
+			design(sheets=[{"groups": ["Food"], "columns": 1}, {"groups": ["Wines", "Drinks"], "columns": 2}]),
+		)
+		self.assertEqual([s["groups"] for s in sheets], [["Food"], ["Wines", "Drinks"]])
+		self.assertEqual([s["columns"] for s in sheets], [1, 2])
+		self.assertEqual(len(sheets[1]["columns_parts"]), 2)
+
+	def test_a_group_the_arrangement_does_not_name_goes_on_the_last_sheet_and_a_vanished_one_is_dropped(self):
+		categories = [group("Drinks", 3), group("Food", 3), group("New", 2)]
+		sheets = menu_sheets.arrange(
+			categories,
+			design(sheets=[{"groups": ["Food", "Gone"], "columns": 1}, {"groups": ["Drinks"], "columns": 1}]),
+		)
+		self.assertEqual([s["groups"] for s in sheets], [["Food"], ["Drinks", "New"]])
+
+	def test_a_sheet_that_is_too_full_says_so(self):
+		sheets = menu_sheets.arrange([group("Wines", 30)], design(sheets=[{"groups": ["Wines"], "columns": 1}]))
+		self.assertTrue(sheets[0]["overflow"])
+		self.assertGreater(sheets[0]["fill"], 100)
+		wide = menu_sheets.arrange([group("Wines", 30)], design(sheets=[{"groups": ["Wines"], "columns": 3}]))
+		self.assertFalse(wide[0]["overflow"])
+
+	def test_the_columns_are_filled_one_after_the_other_and_a_title_stays_with_its_first_dish(self):
+		sheets = menu_sheets.arrange(
+			[group("Wines", 12), group("Beers", 12)], design(sheets=[{"groups": ["Wines", "Beers"], "columns": 2}])
+		)
+		first, second = sheets[0]["columns_parts"]
+		self.assertTrue(first and second)
+		for column in (first, second):
+			self.assertTrue(column[0]["items"], "a column never opens on a lone title")
+		titled = [part["label"] for column in (first, second) for part in column if part["title"]]
+		self.assertEqual(titled, ["Wines", "Beers"])
+		dishes = sum(len(part["items"]) for column in (first, second) for part in column)
+		self.assertEqual(dishes, 24)
+
+	def test_what_a_caller_sends_is_kept_to_texts_and_one_to_three_columns(self):
+		spec = menu_sheets.clean_spec(
+			[{"groups": ["A", 5, None, ""], "columns": 9}, "x", {"groups": "nope", "columns": "z"}], 2
+		)
+		self.assertEqual(spec, [{"groups": ["A"], "columns": 3}, {"groups": [], "columns": 2}])
+		self.assertEqual(menu_sheets.clean_spec("nope"), [])
+
+	def test_a_description_that_only_repeats_the_name_is_not_a_description(self):
+		self.assertFalse(menu_sheets.is_described({"item_name": "Coffee", "description": " coffee "}))
+		self.assertTrue(menu_sheets.is_described({"item_name": "Coffee", "description": "Roasted here"}))
+
+	def test_the_menu_prints_a_page_per_sheet_and_the_tag_of_each(self):
+		categories = [group("Drinks", 3, description=False), group("Food", 3)]
+		data = {
+			"card": {"card_name": "Main", "description": "", "image": ""},
+			"categories": categories,
+			"design": design(sheets=[{"groups": ["Food"], "columns": 1}, {"groups": ["Drinks"], "columns": 2}]),
+			"currency": "CHF",
+			"site_url": "",
+			"restaurant_name": "Test restaurant",
+			"logo": "",
+			"company_logo": "",
+			"company_name": "",
+			"daily_menus": [],
+		}
+		html, _design = menu_pdf._render_menu(data, "modern")
+		self.assertEqual(len(re.findall(r'class="menu-sheet(?: menu-sheet--next)?"', html)), 2)
+		self.assertEqual(html.count("menu-sheet--next\""), 1)
+		self.assertLess(html.index("Food 0"), html.index("Drinks 0"), "the sheets follow the arrangement")
+		self.assertEqual(html.count("sheet-column\""), 3)
+		self.assertNotIn("Drinks 0</div>", html.replace("Drinks 0 described", ""), "a description that repeats the name")
+		self.assertIn("Food 0 described", html)
