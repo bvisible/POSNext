@@ -43,8 +43,11 @@
 				:colors="isOn(settings.settings.tile_colors)"
 				:format-price="formatPrice"
 				arrange
+				editable
+				:open-index="openIndex"
 				:drag-index="drag?.kind === 'tile' ? drag.row : null"
 				:drop-key="over"
+				@edit="(item) => emit('edit', item.editor_index)"
 				@drag-start="onStart"
 				@drag-over="onOver"
 				@drop="onDrop"
@@ -77,8 +80,11 @@ import { chipKey, decideMove, headingKey, headingRowOf, tileKey } from "@/utils/
 const props = defineProps({
 	rows: { type: Array, default: () => [] },
 	formatPrice: { type: Function, default: (value) => String(value) },
+	// The row (in the editor's list) of the dish whose panel is open: its tile is marked
+	openIndex: { type: Number, default: null },
 });
-const emit = defineEmits(["move"]);
+// `edit` says which dish a double-click or a pencil asks to open (its row in the editor's list)
+const emit = defineEmits(["move", "edit"]);
 
 const settings = usePOSSettingsStore();
 // A setting never written is on, as at the till

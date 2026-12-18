@@ -358,7 +358,7 @@
 									</button>
 								</div>
 							</div>
-							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" @move="moveInCardView" />
+							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" :open-index="selectedBadgeItemIdx" @move="moveInCardView" @edit="editFromCard" />
 							</div>
 						</div>
 					</div>
@@ -712,6 +712,7 @@ async function loadCardDetail(name) {
 					is_subcategory: !!i.is_subcategory,
 				})),
 			}
+			loadedStructure = structureOf(cardDetail.value.items)
 			// Load stock data and extra data (description, badges)
 			loadStockData(name)
 			loadItemExtraData(name)
@@ -720,6 +721,13 @@ async function loadCardDetail(name) {
 		showError(__("Failed to load card"))
 	}
 }
+
+//// Neoffice — what the card's rows are and in which order, as the server last gave them (or the editor saved them): what the manager has moved or added since is not saved yet, and a dish saved in
+//// its panel must not read the card again over it (asked on 18.12.2026: the card view makes moving easy, and the reading dropped the moves without a word)
+let loadedStructure = ""
+const structureOf = (items) =>
+	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.menu, row.is_subcategory ? 1 : 0]))
+const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure
 
 async function loadStockData(cardName) {
 	try {
@@ -757,8 +765,15 @@ function onItemEditSaved(changes) {
 				selectedBadgeItem.value.disabled = changes.disabled
 			}
 		}
-		// Reload card detail to get fresh data
-		cardReading = loadCardDetail(cardDetail.value.name)
+		if (rowsAreUnsaved()) {
+			//// Neoffice — rows moved or added and not saved: the card is not read again over them. The dish was saved by its panel, so its other rows on this card follow it here.
+			if (selectedBadgeItem.value && changes?.disabled !== undefined)
+				for (const row of cardDetail.value.items)
+					if (row.item_type === "Item" && row.item === selectedBadgeItem.value.item) row.disabled = !!changes.disabled
+		} else {
+			// Reload card detail to get fresh data
+			cardReading = loadCardDetail(cardDetail.value.name)
+		}
 	}
 	selectedBadgeItemIdx.value = null
 	selectedBadgeItem.value = null
@@ -784,6 +799,7 @@ async function saveCard() {
 		// //// Neoffice — the group the till opens on: a group taken off the card is forgotten (asked on 18.12.2026)
 		doc.default_category = openingCategory(cardDetail.value) || ""
 		await call("frappe.client.save", { doc })
+		loadedStructure = structureOf(cardDetail.value.items)
 		showSuccess(__("Card saved"))
 		loadCards()
 		emit("cards-updated")
@@ -1112,6 +1128,7 @@ function onDrop(targetIdx) {
 	}
 	//// Neoffice — the whole group moves, not its heading alone (it left the dishes behind)
 	moveGroup(cardDetail.value.items, fromIdx, targetIdx)
+	keepOpenDishSelected()
 	dragIdx.value = null
 	dragOverIdx.value = null
 }
@@ -1120,6 +1137,22 @@ function onDrop(targetIdx) {
 function moveInCardView({ from, to, into }) {
 	if (into) moveInto(cardDetail.value.items, from, to)
 	else moveGroup(cardDetail.value.items, from, to)
+	keepOpenDishSelected()
+}
+
+//// Neoffice — a dish opened from the card view (layer 3, asked on 18.12.2026: « un double clic […] un petit crayon »): the same panel as the list's, and the same question when the dish open holds edits.
+//// The dish already open stays open (a click on its row in the list closes it).
+function editFromCard(idx) {
+	const row = cardDetail.value?.items[idx]
+	if (!row || row.item_type !== "Item" || selectedBadgeItemIdx.value === idx) return
+	leaveItem(() => selectItemForBadges(row, idx))
+}
+
+//// Neoffice — the dish open is found again by the row itself after a move: the number of its place changed
+function keepOpenDishSelected() {
+	if (!selectedBadgeItem.value) return
+	const at = cardDetail.value.items.indexOf(selectedBadgeItem.value)
+	selectedBadgeItemIdx.value = at >= 0 ? at : null
 }
 
 onMounted(() => {

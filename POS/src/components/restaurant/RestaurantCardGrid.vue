@@ -60,15 +60,33 @@
 					overhangs(item) ? 'tile--badge' : '',
 					arrange && dragIndex === item.editor_index ? 'opacity-40' : '',
 					arrange && aimedAt(tileKey(item.editor_index)) ? 'ring-2 ring-amber-500' : '',
+					isOpen(item) ? 'ring-2 ring-emerald-400' : '',
 				]"
 				:style="tileStyle(item)"
 				:draggable="arrange ? 'true' : undefined"
+				:data-open="isOpen(item) ? '' : undefined"
 				@click="emit('pick', item)"
+				@dblclick="editable && emit('edit', item)"
 				@dragstart="arrange && emit('drag-start', { kind: 'tile', row: item.editor_index }, $event)"
 				@dragover="arrange && emit('drag-over', { kind: 'tile', row: item.editor_index }, $event)"
 				@drop="arrange && emit('drop', { kind: 'tile', row: item.editor_index }, $event)"
 				@dragend="arrange && emit('drag-end', $event)"
 			>
+				<!-- //// Neoffice — the pencil of the card editor's card view opens the dish's panel with one press, where a double-click is not at hand (a touch screen); the till never shows it -->
+				<button
+					v-if="editable && item.item_type !== 'Menu'"
+					type="button"
+					data-edit-tile
+					:title="__('Edit')"
+					:aria-label="__('Edit')"
+					class="absolute top-1.5 end-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-gray-300 bg-white/90 text-gray-600 shadow-sm hover:bg-white hover:text-gray-900"
+					@click.stop="emit('edit', item)"
+					@dblclick.stop
+				>
+					<svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+					</svg>
+				</button>
 				<button
 					v-if="counted(item)"
 					type="button"
@@ -197,10 +215,14 @@ const props = defineProps({
 	arrange: { type: Boolean, default: false },
 	dragIndex: { type: Number, default: null },
 	dropKey: { type: String, default: null },
+	//// Neoffice — the card view opens a dish's panel by a double-click or by the pencil (layer 3, asked on 18.12.2026); `openIndex` is the row of the dish whose panel is open. The till never sets them.
+	editable: { type: Boolean, default: false },
+	openIndex: { type: Number, default: null },
 })
 
-const emit = defineEmits(["pick", "add-portions", "drag-start", "drag-over", "drop", "drag-end"])
+const emit = defineEmits(["pick", "add-portions", "drag-start", "drag-over", "drop", "drag-end", "edit"])
 const aimedAt = (key) => props.arrange && props.dropKey === key
+const isOpen = (item) => props.editable && props.openIndex !== null && props.openIndex === item.editor_index
 
 const { getStockStatus } = useStock()
 const fixed = computed(() => fixedCount(props.tilesPerRow) !== null)
