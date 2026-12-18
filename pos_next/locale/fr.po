@@ -29130,3 +29130,7 @@ msgstr "Imprimer un ticket à chaque envoi"
 #: pos_next/pos_next/doctype/preparation_station/preparation_station.json
 msgid "Ticked: a ticket comes out by itself each time an order is sent. Unticked: nothing comes out by itself, and the kitchen prints a copy with the printer button of its screen. A station that works on paper alone always prints."
 msgstr "Coché : un ticket sort tout seul à chaque envoi de commande. Non coché : rien ne sort tout seul, et la cuisine imprime une copie avec le bouton imprimante de son écran. Un poste papier seul, sans écran, imprime toujours."
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Fit to screen"
+msgstr "Ajuster à l'écran"

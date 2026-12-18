@@ -16,6 +16,20 @@ import { ref, computed, onMounted, onUnmounted, toValue } from "vue"
 // and its pointer goes on to these gestures, and a tap that shook 4 px moved the plan by 4 px, and saved it
 import { SLOP_PX } from "@/utils/pointerSlop"
 
+//// Neoffice — « fit to screen » (asked 18.12.2026: 100 % is the base scale, it does not adapt to the screen, so a tablet and a Full HD screen show different parts of the plan). The zoom and the offset that make a box (the tables and stations, in plan units) fill the visible plan, centred, with a margin, within the zoom limits. The zoom is rounded down to a hundredth so that the box never overflows.
+export function fitToBox(viewport, box, { margin = 24, min = 0.4, max = 2 } = {}) {
+	if (!box || !(box.width > 0) || !(box.height > 0)) return { zoom: 1, panX: 0, panY: 0 }
+	const availableW = Math.max(1, viewport.width - 2 * margin)
+	const availableH = Math.max(1, viewport.height - 2 * margin)
+	const wanted = Math.min(availableW / box.width, availableH / box.height)
+	const zoom = Math.min(max, Math.max(min, Math.floor(wanted * 100) / 100))
+	return {
+		zoom,
+		panX: Math.round((viewport.width - box.width * zoom) / 2 - box.x * zoom),
+		panY: Math.round((viewport.height - box.height * zoom) / 2 - box.y * zoom),
+	}
+}
+
 export function useCanvasGestures(options = {}) {
 	const {
 		containerRef,
@@ -267,6 +281,23 @@ export function useCanvasGestures(options = {}) {
 		onZoomChange?.(1)
 	}
 
+	//// Neoffice — fit the plan to the visible screen (see fitToBox)
+	function zoomToFit(box, fitOptions = {}) {
+		const rect = containerRef.value?.getBoundingClientRect()
+		if (!rect) return
+		const fit = fitToBox(
+			{ width: rect.width, height: rect.height },
+			box,
+			{ min: zoomMin, max: zoomMax, ...fitOptions },
+		)
+		animateTransition()
+		zoomLevel.value = fit.zoom
+		panX.value = fit.panX
+		panY.value = fit.panY
+		onZoomChange?.(fit.zoom)
+		onViewChange?.(fit.panX, fit.panY, fit.zoom)
+	}
+
 	function resetPan() {
 		panX.value = 0
 		panY.value = 0
@@ -321,6 +352,7 @@ export function useCanvasGestures(options = {}) {
 		zoomIn,
 		zoomOut,
 		zoomReset,
+		zoomToFit,
 		resetPan,
 		cleanup,
 	}

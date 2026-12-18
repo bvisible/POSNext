@@ -30022,3 +30022,7 @@ msgstr ""
 #: pos_next/pos_next/doctype/preparation_station/preparation_station.json
 msgid "Ticked: a ticket comes out by itself each time an order is sent. Unticked: nothing comes out by itself, and the kitchen prints a copy with the printer button of its screen. A station that works on paper alone always prints."
 msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Fit to screen"
+msgstr ""

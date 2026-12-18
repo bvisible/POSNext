@@ -352,6 +352,16 @@
 					class="w-8 h-8 flex items-center justify-center bg-white/90 border border-gray-200 rounded-lg shadow-sm hover:bg-gray-50 text-gray-700 text-lg font-bold transition-colors"
 					:title="__('Zoom out')"
 				>&minus;</button>
+				<!-- //// Neoffice — fit the plan to the visible screen: 100 % is the base scale and does not adapt to the screen (asked 18.12.2026) -->
+				<button
+					@click="fitToScreen"
+					data-fit-to-screen
+					class="w-8 h-8 flex items-center justify-center bg-white/90 border border-gray-200 rounded-lg shadow-sm hover:bg-gray-50 text-gray-700 transition-colors"
+					:title="__('Fit to screen')"
+					:aria-label="__('Fit to screen')"
+				>
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" /></svg>
+				</button>
 			</div>
 			<!-- Empty state -->
 			<!-- //// Neoffice — not while the room is not chosen yet: the plan is about to draw it, its tables are not missing (neoffice-maintenance#2163) -->
@@ -1443,6 +1453,7 @@ const {
 	zoomIn,
 	zoomOut,
 	zoomReset,
+	zoomToFit,
 	resetPan,
 	cleanup: cleanupGestures,
 } = useCanvasGestures({
@@ -1587,6 +1598,23 @@ const filteredStations = computed(() => {
 	if (!selectedArea.value) return areas.value.length ? [] : localStations.value
 	return localStations.value.filter((s) => s.area === selectedArea.value)
 })
+
+//// Neoffice — « Fit to screen »: the box around the tables and stations of the room drawn, in plan units, then the zoom and the offset that make it fill the visible plan
+function fitToScreen() {
+	const items = [
+		...filteredTables.value.map((t) => ({ x: t.pos_x || 0, y: t.pos_y || 0, w: t.width || 100, h: t.height || 100 })),
+		...filteredStations.value.map((st) => ({ x: st.pos_x || 0, y: st.pos_y || 0, w: st.width || 120, h: st.height || 60 })),
+	]
+	if (!items.length) {
+		zoomReset()
+		return
+	}
+	const x = Math.min(...items.map((i) => i.x))
+	const y = Math.min(...items.map((i) => i.y))
+	const right = Math.max(...items.map((i) => i.x + i.w))
+	const bottom = Math.max(...items.map((i) => i.y + i.h))
+	zoomToFit({ x, y, width: right - x, height: bottom - y })
+}
 
 function occupiedCount(areaName) {
 	return restaurantStore.occupiedCountByArea[areaName] || 0
