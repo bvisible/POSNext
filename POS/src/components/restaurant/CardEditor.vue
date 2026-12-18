@@ -331,6 +331,16 @@
 											<div v-if="extraOf(item)?.description" class="text-xs text-gray-400 mt-0.5 truncate max-w-[420px]">
 												{{ extraOf(item).description }}
 											</div>
+											<!-- //// Neoffice — a dish with no description says where to write it (asked 18.12.2026): the button opens the dish's panel on its Description field, which is the article's description, printed under the dish on the card -->
+											<button
+												v-else-if="item.item_type === 'Item' && item.item && restaurantStore.can?.edit_items"
+												type="button"
+												class="text-xs text-blue-600 hover:underline mt-0.5"
+												data-test="add-description"
+												@click.stop="writeDescription(item, idx)"
+											>
+												+ {{ __("Add a description") }}
+											</button>
 											<!-- Stock display -->
 											<div v-if="stockData[item.item]" class="text-xs text-gray-400 mt-0.5">
 												<span v-for="(bin, bi) in stockData[item.item]" :key="bi"
@@ -914,6 +924,20 @@ function selectItemForBadges(item, idx) {
 	} else {
 		selectedBadgeItem.value = item
 		selectedBadgeItemIdx.value = idx
+	}
+}
+
+//// Neoffice — opens the dish's panel and puts the cursor in its Description field
+async function writeDescription(item, idx) {
+	if (selectedBadgeItemIdx.value !== idx) selectItemForBadges(item, idx)
+	for (let tries = 0; tries < 20; tries++) {
+		await nextTick()
+		const field = document.querySelector('[data-test="item-description"]')
+		if (field) {
+			field.focus()
+			return
+		}
+		await new Promise((resolve) => setTimeout(resolve, 100))
 	}
 }
 

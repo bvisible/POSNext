@@ -29293,3 +29293,11 @@ msgstr "Couleur de fond"
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Theme colour"
 msgstr "Couleur du thème"
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Add a description"
+msgstr "Ajouter une description"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "The text under a dish is its article's description: write it in the card editor, on the dish."
+msgstr "Le texte sous un plat est la description de son article : écrivez-le dans l'éditeur de carte, sur le plat."

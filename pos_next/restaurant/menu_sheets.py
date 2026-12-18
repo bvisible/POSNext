@@ -30,8 +30,11 @@ HEADER_MM = 62
 # A group's title, and a dish, by theme (a theme is airier or tighter); a description or the options add a line
 # Measured on a printed card (18.12.2026, elegant theme): a dish takes 11.9 mm and a group title with its space 25.4 mm,
 # in the template's CSS millimetres; the other themes are the same sizes scaled by their own looseness
-TITLE_MM = {"elegant": 25, "modern": 20, "bistrot": 20, "ardoise": 22}
-ITEM_MM = {"elegant": 12, "modern": 9, "bistrot": 9, "ardoise": 10}
+# The other three themes were measured the same way on a printed card of 30 dishes (18.12.2026, the dish pitch and the
+# distance from a group's title to its first dish read off the PDF): modern 14.6 mm and 13.2, bistrot 10.6 and 11.9,
+# ardoise 12.2 and 17.1; a title also carries the space above it (about 8 mm)
+TITLE_MM = {"elegant": 25, "modern": 21, "bistrot": 20, "ardoise": 25}
+ITEM_MM = {"elegant": 12, "modern": 14.5, "bistrot": 10.5, "ardoise": 12}
 # The small title that opens each sheet after the first (its line and the space under it)
 RUNNING_TITLE_MM = 16
 # What the foot takes under the last sheet: the QR code with its caption, and the footer text (also repeated, smaller, on

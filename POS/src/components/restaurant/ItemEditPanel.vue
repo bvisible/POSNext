@@ -115,6 +115,7 @@
 			<div v-if="can.edit_items">
 				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Description') }}</label>
 				<textarea
+					data-test="item-description"
 					v-model="editData.description"
 					rows="2"
 					maxlength="500"

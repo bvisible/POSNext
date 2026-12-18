@@ -369,3 +369,9 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		html = menu_pdf._render_menu(data, "elegant")[0]
 		self.assertEqual(html.count('class="item-name item-name--long"'), 1)
 		self.assertIn('class="item-name">Café', html)
+
+	def test_every_theme_estimates_a_dish_at_least_as_tall_as_it_was_measured_on_paper(self):
+		measured = {"elegant": 11.9, "modern": 14.5, "bistrot": 10.5, "ardoise": 12.1}
+		item = {"item_name": "Dish", "description": "", "price": 5.0, "badges": [], "product_options": []}
+		for theme, mm in measured.items():
+			self.assertGreaterEqual(menu_sheets.item_height_mm(item, {"style_theme": theme}), mm, theme)

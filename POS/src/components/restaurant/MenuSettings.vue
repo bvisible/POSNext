@@ -100,6 +100,10 @@
 						/>
 						{{ __("Descriptions") }}
 					</label>
+					<!-- //// Neoffice — where the text under a dish comes from -->
+					<p v-if="config.show_descriptions" class="ml-6 text-xs text-gray-500">
+						{{ __("The text under a dish is its article's description: write it in the card editor, on the dish.") }}
+					</p>
 					<label class="flex items-center gap-2 text-sm cursor-pointer">
 						<input
 							type="checkbox"
