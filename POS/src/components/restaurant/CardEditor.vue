@@ -222,12 +222,14 @@
 							<!-- //// Neoffice — what a row says without a click (NeoResto lot 1, product owner, 03.11.2026: « sans aucun clic, on ne voit pas grand-chose »): the picture or the colour of the dish, its name and its code,
 							     //// its family, its description and badges, its price (the card's, else the global one in grey), and a heading may be a sub-category, one level under the category above it -->
 							<div class="space-y-1">
+								<!-- //// Neoffice — a heading takes its group along when it is dragged (asked on 18.12.2026: dragging « Drinks » moved the title and left the dishes behind), and a chevron folds a group away while the cards are put in order. The rows of a folded group stay in the page, hidden, so that their places do not change. -->
 								<div v-for="(item, idx) in cardDetail.items" :key="idx"
+									v-show="!hidden[idx]"
 									draggable="true"
 									@dragstart="onDragStart(idx, $event)"
 									@dragover.prevent="onDragOver(idx, $event)"
 									@drop="onDrop(idx)"
-									@dragend="dragIdx = null"
+									@dragend="endDrag"
 									@click="item.item_type === 'Item' && selectItemForBadges(item, idx)"
 									data-card-row
 									class="flex items-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer"
@@ -238,6 +240,7 @@
 												: 'bg-amber-50 border border-amber-200 font-bold text-amber-800 mt-3 first:mt-0')
 											: 'bg-white border border-gray-100 hover:border-gray-200 ' + (levels[idx] === 2 ? 'ml-8' : 'ml-4'),
 										dragOverIdx === idx ? 'border-blue-400 border-2' : '',
+										dragIdx !== null && idx >= dragIdx && idx < dragEnd ? 'opacity-50' : '',
 										item.disabled ? 'opacity-40' : '',
 										selectedBadgeItemIdx === idx ? 'ring-2 ring-emerald-400' : ''
 									]"
@@ -248,10 +251,20 @@
 
 									<!-- Category or Item content -->
 									<template v-if="item.item_type === 'Category'">
+										<!-- Chevron: every group opens unfolded; folding it hides what it holds, and the heading still moves it all -->
+										<button type="button" data-group-toggle @click.stop="toggleGroup(item)"
+											:aria-expanded="!folded.has(item)"
+											:title="folded.has(item) ? __('Expand') : __('Collapse')"
+											class="flex-shrink-0 -ml-1 p-0.5 rounded hover:bg-amber-100 transition-colors">
+											<svg class="w-4 h-4 transition-transform" :class="folded.has(item) ? '-rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+											</svg>
+										</button>
 										<span class="text-sm uppercase tracking-wider flex-1" :class="item.is_subcategory ? 'text-amber-600' : 'text-amber-500 font-bold'">
 											{{ item.label || __("Category") }}
 										</span>
 										<span v-if="item.is_subcategory" class="text-xs font-medium normal-case text-amber-600 bg-amber-50 rounded px-1.5 py-0.5">{{ __("Sub-category") }}</span>
+										<span v-if="folded.has(item)" data-group-count class="text-xs font-medium normal-case text-gray-500">{{ __("{0} items", [dishesIn(cardDetail.items, idx)]) }}</span>
 									</template>
 									<template v-else>
 										<!-- Active indicator -->
@@ -447,7 +460,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from "vue"
+import { ref, reactive, computed, onMounted, watch, nextTick } from "vue"
 import { Button, Dialog, Input } from "frappe-ui"
 import { call } from "@/utils/apiWrapper"
 import { useToast } from "@/composables/useToast"
@@ -460,6 +473,8 @@ import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue"
 import { badgeLabel } from "@/utils/badgeLabel"
 import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
+//// Neoffice — the groups of a card: moved whole, folded by their chevron (asked on 18.12.2026)
+import { dishesIn, groupEnd, hiddenRows, moveGroup } from "@/utils/cardGroupMoves"
 import { tintOf } from "@/utils/ticketFamilies"
 
 // initialCard: the card the editor opens on (the till's settings' « Edit » of a card, NeoResto lot 1, task 13)
@@ -516,9 +531,17 @@ const searchResults = ref([])
 // Create item dialog
 const showCreateItemDialog = ref(false)
 
-// Drag state
+// Drag state: the row held, where its group ends (exclusive), and the row it is over
 const dragIdx = ref(null)
+const dragEnd = ref(0)
 const dragOverIdx = ref(null)
+//// Neoffice — the headings folded away by their chevron. Kept by the row itself and not by its place, which changes when a group moves; a card opens with every group unfolded.
+const folded = reactive(new Set())
+const hidden = computed(() => hiddenRows(cardDetail.value?.items || [], (row) => folded.has(row)))
+function toggleGroup(row) {
+	if (folded.has(row)) folded.delete(row)
+	else folded.add(row)
+}
 
 // Badge panel state
 const selectedBadgeItem = ref(null)
@@ -628,6 +651,7 @@ async function loadCardDetail(name) {
 			name,
 		})
 		if (doc) {
+			folded.clear()
 			cardDetail.value = {
 				name: doc.name,
 				card_name: doc.card_name,
@@ -961,7 +985,14 @@ watch(itemSearchQuery, () => searchItems())
 // --- Drag and Drop ---
 function onDragStart(idx, event) {
 	dragIdx.value = idx
+	//// Neoffice — a heading carries the rows of its group, a dish only itself
+	dragEnd.value = groupEnd(cardDetail.value.items, idx)
 	event.dataTransfer.effectAllowed = "move"
+}
+
+function endDrag() {
+	dragIdx.value = null
+	dragOverIdx.value = null
 }
 
 function onDragOver(idx, event) {
@@ -975,9 +1006,8 @@ function onDrop(targetIdx) {
 		dragOverIdx.value = null
 		return
 	}
-	const items = cardDetail.value.items
-	const [moved] = items.splice(fromIdx, 1)
-	items.splice(targetIdx, 0, moved)
+	//// Neoffice — the whole group moves, not its heading alone (it left the dishes behind)
+	moveGroup(cardDetail.value.items, fromIdx, targetIdx)
 	dragIdx.value = null
 	dragOverIdx.value = null
 }
