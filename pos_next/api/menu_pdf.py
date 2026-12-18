@@ -14,7 +14,7 @@ from frappe import _
 from frappe.utils import cint, cstr
 from markupsafe import escape
 
-from pos_next.restaurant import menu_edit, menu_qr, menu_sheets, permissions, scope
+from pos_next.restaurant import menu_edit, menu_export, menu_qr, menu_sheets, permissions, scope
 
 # What a card's design may hold and override: the fields of a Menu Design Template the templates print, and the option
 # groups to print. Anything else a card or a caller sends is ignored (NeoResto lot 1, task 3; maintenance#2002).
@@ -491,6 +491,21 @@ def generate_menu_pdf(card_name, template_name=None, overrides=None, paper_forma
 
 	frappe.local.response.filename = filename
 	frappe.local.response.filecontent = pdf_bytes
+	frappe.local.response.type = "download"
+
+
+@frappe.whitelist()
+# //// Neoffice — the card as an editable file, for a restaurant that lays its card out itself (asked 18.12.2026)
+def export_menu_file(card_name, file_format="xlsx", template_name=None, overrides=None):
+	"""The card as an Excel workbook (`xlsx`) or a Word document (`docx`): the sheets, groups and dishes of the PDF."""
+	_require_cards(card_name)
+	if file_format not in ("xlsx", "docx"):
+		frappe.throw(_("Choose Excel or Word"))
+	data = _with_overrides(get_menu_preview_data(card_name, template_name), overrides)
+	design = _safe_design(data.get("design"), "elegant")
+	build = menu_export.card_workbook if file_format == "xlsx" else menu_export.card_document
+	frappe.local.response.filename = f"menu_{data['card']['card_name'].replace(' ', '_')}.{file_format}"
+	frappe.local.response.filecontent = build(data, design)
 	frappe.local.response.type = "download"
 
 

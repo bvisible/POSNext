@@ -473,6 +473,25 @@
 				</svg>
 				{{ pdfLabel }}
 			</button>
+			<!-- //// Neoffice — the card as a file the restaurant can lay out itself: Excel (one worksheet a sheet) or Word -->
+			<div class="flex gap-2">
+				<button
+					type="button"
+					data-test="export-xlsx"
+					@click="emit('export-file', { file_format: 'xlsx', template_name: selectedTemplate, overrides: { ...config } })"
+					class="flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+				>
+					{{ __("Export to Excel") }}
+				</button>
+				<button
+					type="button"
+					data-test="export-docx"
+					@click="emit('export-file', { file_format: 'docx', template_name: selectedTemplate, overrides: { ...config } })"
+					class="flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+				>
+					{{ __("Export to Word") }}
+				</button>
+			</div>
 		</div>
 	</div>
 </template>
@@ -508,7 +527,7 @@ const props = defineProps({
 	pdfStatus: { type: String, default: null },
 });
 
-const emit = defineEmits(["update:config", "generate-pdf", "save-design"]);
+const emit = defineEmits(["update:config", "generate-pdf", "save-design", "export-file"]);
 
 const selectedTemplate = ref("");
 const selectedCards = ref([]);

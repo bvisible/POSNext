@@ -34,7 +34,7 @@ HEADER_MM = 62
 # distance from a group's title to its first dish read off the PDF): modern 14.6 mm and 13.2, bistrot 10.6 and 11.9,
 # ardoise 12.2 and 17.1; a title also carries the space above it (about 8 mm)
 TITLE_MM = {"elegant": 25, "modern": 21, "bistrot": 20, "ardoise": 25}
-ITEM_MM = {"elegant": 12, "modern": 14.5, "bistrot": 10.5, "ardoise": 12}
+ITEM_MM = {"elegant": 12, "modern": 14.5, "bistrot": 10.5, "ardoise": 12.2}
 # The small title that opens each sheet after the first (its line and the space under it)
 RUNNING_TITLE_MM = 16
 # What the foot takes under the last sheet: the QR code with its caption, and the footer text (also repeated, smaller, on

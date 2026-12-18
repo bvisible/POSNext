@@ -98,6 +98,7 @@
 									:pdf-status="pdfStatus"
 									@update:config="onConfigUpdate"
 									@generate-pdf="onGeneratePdf"
+									@export-file="onExportFile"
 									@save-design="onSaveDesign"
 								/>
 							</div>
@@ -384,6 +385,37 @@ async function onGeneratePdf({ card_names, template_name, overrides, paper_forma
 	setTimeout(() => {
 		pdfStatus.value = null;
 	}, 3000);
+}
+
+//// Neoffice — the card as an Excel or Word file: the same sheets, groups and dishes as the PDF, to lay out by hand
+async function onExportFile({ file_format, template_name, overrides }) {
+	try {
+		const safeOverrides = JSON.stringify({
+			...Object.fromEntries(Object.entries(overrides || {}).filter(([k]) => k !== "selected_cards")),
+			sheets: sheetsSpec.value,
+			hidden_groups: hiddenGroups.value,
+		});
+		const csrfToken = await currentCSRFToken();
+		const response = await fetch("/api/method/pos_next.api.menu_pdf.export_menu_file", {
+			method: "POST",
+			headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": csrfToken },
+			body: JSON.stringify({
+				card_name: props.cardName,
+				file_format,
+				template_name,
+				overrides: safeOverrides,
+			}),
+		});
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		const blobUrl = URL.createObjectURL(await response.blob());
+		const link = document.createElement("a");
+		link.href = blobUrl;
+		link.download = `menu_${props.cardName.replace(/ /g, "_")}.${file_format}`;
+		link.click();
+		URL.revokeObjectURL(blobUrl);
+	} catch (e) {
+		console.error("Menu export failed:", e);
+	}
 }
 
 onMounted(() => {

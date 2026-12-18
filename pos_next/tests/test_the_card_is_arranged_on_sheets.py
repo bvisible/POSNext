@@ -375,3 +375,28 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		item = {"item_name": "Dish", "description": "", "price": 5.0, "badges": [], "product_options": []}
 		for theme, mm in measured.items():
 			self.assertGreaterEqual(menu_sheets.item_height_mm(item, {"style_theme": theme}), mm, theme)
+
+	def test_the_card_exports_to_excel_and_word_with_the_sheets_and_dishes_of_the_pdf(self):
+		from io import BytesIO
+
+		from docx import Document
+		from openpyxl import load_workbook
+
+		from pos_next.restaurant import menu_export
+
+		categories = [group("Soups", 2), group("Wines", 2), group("Generic", 1)]
+		categories[1]["menu_items"][0]["price"] = 0
+		categories[1]["menu_items"][0]["price_text"] = "market price"
+		categories[2]["menu_items"][0]["price"] = 0
+		data = {"categories": categories, "currency": "CHF", "card": {"card_name": "Main"}, "restaurant_name": "R"}
+		d = design(hidden_groups=["Soups"], sheets=[{"groups": ["Wines", "Generic"], "columns": 1}])
+		rows = menu_export.sheets_of_dishes(data, menu_pdf._safe_design(d, "elegant"))
+		self.assertEqual([g["label"] for g in rows[0]["groups"]], ["Wines"])
+		self.assertEqual([x["price"] for x in rows[0]["groups"][0]["dishes"]], ["market price", "5.00"])
+		safe = menu_pdf._safe_design(d, "elegant")
+		sheet = load_workbook(BytesIO(menu_export.card_workbook(data, safe))).worksheets[0]
+		self.assertEqual([c.value for c in sheet[2]], ["Wines", "Wines 0", "Wines 0 described", "market price"])
+		self.assertEqual(sheet.max_row, 3)
+		text = "\n".join(p.text for p in Document(BytesIO(menu_export.card_document(data, safe))).paragraphs)
+		self.assertIn("Wines 1", text)
+		self.assertNotIn("Soups", text)
