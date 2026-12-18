@@ -34,6 +34,11 @@ DESIGN_NUMBERS = {
 	"columns": (1, 3, 1),
 	"custom_width_mm": (50, 1000, 210),
 	"custom_height_mm": (50, 1000, 297),
+	# //// Neoffice — the margins of the printed page, in millimetres (asked 18.12.2026: there was no way to set them)
+	"margin_top": (5, 60, 20),
+	"margin_right": (5, 60, 20),
+	"margin_bottom": (5, 60, 20),
+	"margin_left": (5, 60, 20),
 }
 DESIGN_FONTS = {"font_header": "Montserrat", "font_body": "Inter"}
 DESIGN_COLORS = ("color_primary", "color_secondary", "color_accent")
@@ -547,10 +552,11 @@ def _get_wkhtmltopdf_options(template):
 		# What Frappe's own get_pdf passes: the engine runs no script and reads no local file
 		"disable-javascript": "",
 		"disable-local-file-access": "",
-		"margin-top": "20mm",
-		"margin-bottom": "20mm",
-		"margin-left": "20mm",
-		"margin-right": "20mm",
+		# //// Neoffice — the margins are the card's (20 mm each unless the designer sets them)
+		"margin-top": f"{template.get('margin_top') or 20}mm",
+		"margin-bottom": f"{template.get('margin_bottom') or 20}mm",
+		"margin-left": f"{template.get('margin_left') or 20}mm",
+		"margin-right": f"{template.get('margin_right') or 20}mm",
 		"print-media-type": "",
 		"encoding": "UTF-8",
 	}

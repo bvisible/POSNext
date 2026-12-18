@@ -40,7 +40,9 @@ def usable_height_mm(design) -> float:
 	_width, height = PAPER_MM.get(design.get("paper_format"), PAPER_MM["A4 Portrait"])
 	if design.get("paper_format") == "Custom":
 		height = design.get("custom_height_mm") or 297
-	return float(height - 2 * MARGIN_MM)
+	top = design.get("margin_top") or MARGIN_MM
+	bottom = design.get("margin_bottom") or MARGIN_MM
+	return float(height - top - bottom)
 
 
 def item_height_mm(item, design) -> float:

@@ -105,3 +105,11 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertEqual(html.count("sheet-column\""), 3)
 		self.assertNotIn("Drinks 0</div>", html.replace("Drinks 0 described", ""), "a description that repeats the name")
 		self.assertIn("Food 0 described", html)
+
+	def test_the_margins_are_the_designs_and_the_page_is_as_tall_as_they_leave_it(self):
+		safe = menu_pdf._safe_design({"margin_top": 12, "margin_left": 999, "margin_bottom": "x"}, "modern")
+		self.assertEqual((safe["margin_top"], safe["margin_left"], safe["margin_bottom"]), (12, 60, 20))
+		options = menu_pdf._get_wkhtmltopdf_options({"paper_format": "A4 Portrait", "margin_top": 12, "margin_right": 8})
+		self.assertEqual((options["margin-top"], options["margin-right"], options["margin-bottom"]), ("12mm", "8mm", "20mm"))
+		self.assertEqual(menu_sheets.usable_height_mm(design()), 257)
+		self.assertEqual(menu_sheets.usable_height_mm(design(margin_top=10, margin_bottom=10)), 277)

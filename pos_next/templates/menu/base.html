@@ -285,7 +285,7 @@
 		/* Preview margins (screen only — PDF uses @page margins) */
 		@media screen {
 			body {
-				padding: 20mm 20mm;
+				padding: {{ design.margin_top | default(20) }}mm {{ design.margin_right | default(20) }}mm {{ design.margin_bottom | default(20) }}mm {{ design.margin_left | default(20) }}mm;
 				max-width: 210mm;
 				margin: 0 auto;
 			}
