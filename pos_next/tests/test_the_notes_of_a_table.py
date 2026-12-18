@@ -963,7 +963,8 @@ class TestPayingANote(NotesCase):
 		self.assertEqual((opened["name"], opened["note"], opened["note_name"]), (second, 2, "Dupont"))
 		self.assertEqual([row["name"] for row in opened["notes"]], [second])
 		card = self.kitchen_order(second)
-		self.assertEqual((card["notes_count"], card["table_label"]), (1, "T1"))
+		# //// Neoffice — the lone open note keeps the name written on it (« T1 · Dupont »): same rule as the label of a lone note
+		self.assertEqual((card["notes_count"], card["table_label"]), (1, "T1 · Dupont"))
 
 
 class TestTheTableIsFreedWhenNoNoteIsOpen(NotesCase):
