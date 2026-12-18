@@ -24,8 +24,16 @@ FONT_SCALE_RANGE = (60, 200)
 # The head of the card (logo, restaurant, card name) stands over the first sheet
 HEADER_MM = 62
 # A group's title, and a dish, by theme (a theme is airier or tighter); a description or the options add a line
-TITLE_MM = {"elegant": 16, "modern": 13, "bistrot": 13, "ardoise": 14}
-ITEM_MM = {"elegant": 11, "modern": 8, "bistrot": 8, "ardoise": 9}
+# Measured on a printed card (18.12.2026, elegant theme): a dish takes 11.9 mm and a group title with its space 25.4 mm,
+# in the template's CSS millimetres; the other themes are the same sizes scaled by their own looseness
+TITLE_MM = {"elegant": 25, "modern": 20, "bistrot": 20, "ardoise": 22}
+ITEM_MM = {"elegant": 12, "modern": 9, "bistrot": 9, "ardoise": 10}
+# The small title that opens each sheet after the first (its line and the space under it)
+RUNNING_TITLE_MM = 16
+# What the foot takes under the last sheet: the QR code with its caption, and the footer text (also repeated, smaller, on
+# the other sheets)
+FOOT_QR_MM = 48
+FOOT_TEXT_MM = 12
 DESCRIPTION_MM = 5
 OPTIONS_MM = 4
 BADGES_MM = 4
@@ -38,6 +46,14 @@ def is_described(item) -> bool:
 	"""Whether a dish prints a description line: one that only repeats its name says nothing."""
 	description = (item.get("description") or "").strip().lower()
 	return bool(description) and description != (item.get("item_name") or "").strip().lower()
+
+
+def foot_height_mm(design, last) -> float:
+	"""What the foot of the card takes at the bottom of a sheet: all of it under the last, the footer text under the others."""
+	text = FOOT_TEXT_MM if design.get("footer_text") else 0
+	if last and design.get("show_menu_qr"):
+		return float(FOOT_QR_MM + text)
+	return float(text)
 
 
 def usable_height_mm(design) -> float:
@@ -229,7 +245,7 @@ def _auto(categories, design):
 	sheets, current, used = [], [], 0.0
 	for category in categories:
 		height = group_height_mm(category, design)
-		room = columns * limit - (HEADER_MM if not sheets else 0)
+		room = columns * limit - (HEADER_MM if not sheets else RUNNING_TITLE_MM)
 		# A sheet is not packed to the brim: columns are cut between dishes, and the engine adds a little to each
 		if current and used + height > room * 0.9:
 			sheets.append({"groups": [c["label"] for c in current], "columns": columns})
@@ -278,7 +294,7 @@ def arrange(categories, design) -> list:
 	for position, sheet in enumerate(kept):
 		units = [c for label in sheet["groups"] for c in by_label[label]]
 		columns_parts, heights = _flow(units, sheet["columns"], design)
-		room = limit - (HEADER_MM if position == 0 else 0)
+		room = limit - (HEADER_MM if position == 0 else RUNNING_TITLE_MM) - foot_height_mm(design, position == len(kept) - 1)
 		total = sum(heights)
 		sheets.append(
 			{

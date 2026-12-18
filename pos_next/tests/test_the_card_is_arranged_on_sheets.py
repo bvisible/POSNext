@@ -205,3 +205,20 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		summary = menu_sheets.summary(sheets, categories, design())
 		self.assertEqual([g["label"] for g in summary["groups"]], ["Wines"])
 
+	def test_a_sheet_that_prints_over_its_page_is_flagged_as_it_was_measured_on_paper(self):
+		# Measured on a printed card: 17 dishes in three groups fill the page at the normal size and run over it at a large one
+		categories = [group("Drinks", 2, description=False), group("Starters", 4, description=False), group("Mains", 11, description=False), group("Desserts", 2, description=False)]
+		sheets = [{"groups": ["Drinks"], "columns": 1}, {"groups": ["Starters", "Mains", "Desserts"], "columns": 1}]
+		page = design(sheets=sheets)
+		self.assertFalse(menu_sheets.arrange(categories, page)[1]["overflow"])
+		self.assertTrue(menu_sheets.arrange(categories, {**page, "font_scale": 125})[1]["overflow"])
+
+	def test_the_foot_of_the_card_takes_room_under_the_last_sheet(self):
+		categories = [group("Drinks", 2, description=False), group("Starters", 4, description=False), group("Mains", 14, description=False)]
+		sheets = [{"groups": ["Drinks"], "columns": 1}, {"groups": ["Starters", "Mains"], "columns": 1}]
+		plain = menu_sheets.arrange(categories, design(sheets=sheets))[1]
+		with_qr = menu_sheets.arrange(categories, design(sheets=sheets, show_menu_qr=1))[1]
+		self.assertFalse(plain["overflow"])
+		self.assertTrue(with_qr["overflow"])
+		self.assertGreater(with_qr["fill"], plain["fill"] - 1)
+

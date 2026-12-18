@@ -325,6 +325,9 @@
 		/* //// Neoffice — the sheets: a page each, a table cell per column */
 		.menu-sheet--next { page-break-before: always; }
 		.sheet-columns { width: 100%; border-collapse: collapse; table-layout: fixed; }
+		/* A sheet too tall for its page runs over onto the next one; left alone, the engine moves the whole table there
+		   and leaves a page with nothing but its title */
+		.sheet-columns, .sheet-columns tr, .sheet-columns td { page-break-inside: auto; }
 		.sheet-column { vertical-align: top; padding: 0 4mm; }
 		.sheet-column:first-child { padding-left: 0; }
 		.sheet-column:last-child { padding-right: 0; }
