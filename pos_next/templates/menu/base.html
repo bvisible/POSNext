@@ -251,8 +251,8 @@
 	"A3 Landscape": "420mm 297mm"
 } -%}
 {%- set page_size = page_sizes.get(design.paper_format, "210mm 297mm") -%}
-{#- //// Neoffice — the page's height in mm, less one so that a sheet never spills a blank page: a sheet is as tall as the page -#}
-{%- set page_h = (design.custom_height_mm | default(297) if design.paper_format == "Custom" else page_size.split(" ")[1] | replace("mm", "")) | float - 1 -%}
+{#- //// Neoffice — the page's height as the engine lays it out (it shrinks the page's content to about 80 % of the CSS size), less a margin of error so that a sheet never spills a blank page -#}
+{%- set page_h = (design.custom_height_mm | default(297) if design.paper_format == "Custom" else page_size.split(" ")[1] | replace("mm", "")) | float * 1.25 - 3 -%}
 
 <!DOCTYPE html>
 <html lang="fr">

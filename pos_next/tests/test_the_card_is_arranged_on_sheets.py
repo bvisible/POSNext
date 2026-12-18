@@ -137,7 +137,7 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		}
 		html, _design = menu_pdf._render_menu(data, "modern")
 		self.assertIn("padding: 12mm 20mm 20mm 8mm", html)
-		self.assertIn("min-height: 296.0mm", html)
+		self.assertIn("min-height: 368.25mm", html)
 		sheet_one, sheet_two = html.split('class="menu-sheet menu-sheet--next"')
 		self.assertIn("Test restaurant", sheet_one)
 		self.assertNotIn("Open every day", sheet_one)
