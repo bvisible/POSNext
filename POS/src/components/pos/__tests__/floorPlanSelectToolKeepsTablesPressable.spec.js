@@ -117,6 +117,7 @@ describe("The floor plan editor with the select tool", () => {
 	}
 
 	beforeEach(() => {
+		Object.assign(toast, { showSuccess: vi.fn(), showError: vi.fn(), handleError: vi.fn() })
 		Object.values(walls).forEach((fn) => fn.mockClear())
 		theStore()
 	})
@@ -158,5 +159,19 @@ describe("The floor plan editor with the select tool", () => {
 		field.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }))
 		field.remove()
 		expect(walls.deleteSelected).toHaveBeenCalledTimes(1)
+	})
+
+	it("takes the background image off the room for good, with a button of its own", async () => {
+		restaurantStore.getFloorPlanBg = () => "/files/room.jpg"
+		restaurantStore.saveFloorPlanBg = vi.fn(async () => {})
+		await editor()
+		const button = wrapper.find('[data-test="remove-floor-bg"]')
+		expect(button.exists()).toBe(true)
+
+		await button.trigger("click")
+		await flushPromises()
+
+		expect(restaurantStore.saveFloorPlanBg).toHaveBeenCalledWith(expect.any(String), "")
+		expect(wrapper.find('[data-test="remove-floor-bg"]').exists()).toBe(false)
 	})
 })

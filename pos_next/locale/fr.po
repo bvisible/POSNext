@@ -29154,3 +29154,15 @@ msgstr "Compter et clôturer toutes les sessions"
 #: POS/src/components/restaurant/MenuEditorDialog.vue
 msgid "No article for sale matches. A dish is an article of the catalogue: create it first."
 msgstr "Aucun article en vente ne correspond. Un plat est un article du catalogue : créez-le d'abord."
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Remove background"
+msgstr "Supprimer l'arrière-plan"
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Background removed"
+msgstr "Arrière-plan supprimé"
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Failed to remove the background"
+msgstr "Impossible de supprimer l'arrière-plan"

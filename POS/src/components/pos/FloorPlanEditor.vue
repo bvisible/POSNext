@@ -306,6 +306,11 @@
 				<input type="checkbox" v-model="showFloorBg" class="w-3 h-3" />
 				{{ __("Background") }}
 			</label>
+			<!-- //// Neoffice — the background could be hidden for the page only, never taken off the room (asked 18.12.2026): this clears it for good -->
+			<button v-if="floorPlanBgUrl" type="button" data-test="remove-floor-bg" @click="removeFloorBg"
+				class="px-2 py-1 text-[10px] font-medium rounded bg-white text-gray-600 border border-gray-200 hover:bg-gray-50">
+				{{ __("Remove background") }}
+			</button>
 			<!-- Upload background image -->
 			<label class="flex items-center gap-1 px-2 py-1 text-[10px] font-medium rounded bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 cursor-pointer">
 				<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2158,6 +2163,18 @@ async function onBgImageUpload(event) {
 		showError(__("Failed to upload image"))
 	}
 	event.target.value = ""
+}
+
+// //// Neoffice — takes the background image off the room (the file stays in the files of the site)
+async function removeFloorBg() {
+	if (!selectedArea.value) return
+	try {
+		await restaurantStore.saveFloorPlanBg(selectedArea.value, "")
+		floorPlanBgUrl.value = ""
+		showSuccess(__("Background removed"))
+	} catch (e) {
+		showError(__("Failed to remove the background"))
+	}
 }
 
 // //// Neoffice — a press anywhere on the plan outside the walls layer ends the selection of a wall, a door or a window (it only left with Escape)

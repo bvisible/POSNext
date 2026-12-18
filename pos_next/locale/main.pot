@@ -30046,3 +30046,15 @@ msgstr ""
 #: POS/src/components/restaurant/MenuEditorDialog.vue
 msgid "No article for sale matches. A dish is an article of the catalogue: create it first."
 msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Remove background"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Background removed"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Failed to remove the background"
+msgstr ""
