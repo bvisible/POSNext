@@ -14,8 +14,13 @@ that does not fit the end of a column goes on to the next one, and it keeps its 
 """
 
 PAPER_MM = {"A4 Portrait": (210, 297), "A4 Landscape": (297, 210), "A3": (297, 420)}
-# The margins the PDF engine is given (menu_pdf._get_wkhtmltopdf_options)
+# The margins when a design gives none; they are padding inside each sheet, in the same millimetres as the dishes
 MARGIN_MM = 20
+# The PDF engine lays a page out at about 80 % of its CSS size, so a page holds 1.25 times its height in CSS millimetres
+# (the template gives a sheet that height, less 3 mm: templates/menu/base.html `page_h`)
+ENGINE_SCALE = 1.25
+ENGINE_SLACK_MM = 3
+FONT_SCALE_RANGE = (60, 200)
 # The head of the card (logo, restaurant, card name) stands over the first sheet
 HEADER_MM = 62
 # A group's title, and a dish, by theme (a theme is airier or tighter); a description or the options add a line
@@ -42,7 +47,17 @@ def usable_height_mm(design) -> float:
 		height = design.get("custom_height_mm") or 297
 	top = design.get("margin_top") or MARGIN_MM
 	bottom = design.get("margin_bottom") or MARGIN_MM
-	return float(height - top - bottom)
+	return float(height * ENGINE_SCALE - ENGINE_SLACK_MM - top - bottom)
+
+
+def font_factor(design) -> float:
+	"""How much taller the text prints than at its normal size (`design.font_scale`, a percentage)."""
+	low, high = FONT_SCALE_RANGE
+	try:
+		scale = int(design.get("font_scale") or 100)
+	except (TypeError, ValueError):
+		scale = 100
+	return min(max(scale, low), high) / 100
 
 
 def item_height_mm(item, design) -> float:
@@ -56,17 +71,24 @@ def item_height_mm(item, design) -> float:
 		height += BADGES_MM
 	if design.get("show_images") and item.get("image"):
 		height += IMAGE_MM
-	return float(height)
+	return float(height) * font_factor(design)
 
 
 def title_height_mm(design) -> float:
-	return float(TITLE_MM.get(design.get("style_theme"), 14))
+	return float(TITLE_MM.get(design.get("style_theme"), 14)) * font_factor(design)
 
 
 def group_height_mm(category, design) -> float:
 	"""The height of a group printed whole."""
 	items = category.get("menu_items") or []
 	return title_height_mm(design) + sum(item_height_mm(item, design) for item in items)
+
+
+def clean_hidden(hidden) -> list:
+	"""The labels of the groups the restaurant leaves off the printed card."""
+	if not isinstance(hidden, list):
+		return []
+	return list(dict.fromkeys(label[:MAX_LABEL] for label in hidden[:200] if isinstance(label, str) and label))
 
 
 def clean_spec(sheets, default_columns=1) -> list:
@@ -189,7 +211,7 @@ def _auto(categories, design):
 	sheets, current, used = [], [], 0.0
 	for category in categories:
 		height = group_height_mm(category, design)
-		room = columns * limit - (HEADER_MM if not sheets and not current else 0)
+		room = columns * limit - (HEADER_MM if not sheets else 0)
 		# A sheet is not packed to the brim: columns are cut between dishes, and the engine adds a little to each
 		if current and used + height > room * 0.9:
 			sheets.append({"groups": [c["label"] for c in current], "columns": columns})
@@ -207,7 +229,8 @@ def arrange(categories, design) -> list:
 	`design.sheets` is the restaurant's arrangement: a group it does not name (added to the card since) is put on the
 	last sheet, a group it names that the card no longer has is dropped, and a sheet left empty is dropped.
 	"""
-	categories = categories or []
+	hidden = set(clean_hidden(design.get("hidden_groups")))
+	categories = [c for c in categories or [] if c.get("label") not in hidden]
 	by_label = {}
 	for category in categories:
 		by_label.setdefault(category.get("label"), []).append(category)
@@ -260,9 +283,11 @@ def summary(sheets, categories, design) -> dict:
 	for category in categories or []:
 		heights[category.get("label")] = heights.get(category.get("label"), 0) + group_height_mm(category, design)
 	parents = {c.get("label"): c.get("parent") for c in categories or []}
+	hidden = clean_hidden(design.get("hidden_groups"))
 	return {
 		"saved": bool(sheets and sheets[0].get("saved")),
 		"page_mm": usable_height_mm(design),
+		"hidden": [label for label in hidden if label in heights],
 		"groups": [
 			{"label": label, "parent": parents.get(label), "height_mm": round(height)}
 			for label, height in heights.items()

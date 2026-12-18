@@ -327,6 +327,8 @@
 		.sheet-column:first-child { padding-left: 0; }
 		.sheet-column:last-child { padding-right: 0; }
 		.sheet-tag { display: none; }
+		/* //// Neoffice — the size of the text, chosen in the designer: the columns of a sheet are zoomed */
+		.sheet-columns { zoom: {{ ((design.font_scale | default(100)) / 100) }}; }
 		@media print {
 			.menu-sheet {
 				min-height: {{ page_h }}mm;

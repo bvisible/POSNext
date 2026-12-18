@@ -112,8 +112,9 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		# The engine adds none (its margins stay white): the margins are padding inside each sheet, so the colour reaches the edge
 		options = menu_pdf._get_wkhtmltopdf_options({"paper_format": "A4 Portrait", "margin_top": 12, "margin_right": 8})
 		self.assertEqual({options[f"margin-{side}"] for side in ("top", "right", "bottom", "left")}, {"0mm"})
-		self.assertEqual(menu_sheets.usable_height_mm(design()), 257)
-		self.assertEqual(menu_sheets.usable_height_mm(design(margin_top=10, margin_bottom=10)), 277)
+		# The engine lays a page out at 80 % of its CSS size: a page holds 297 x 1.25 - 3 CSS millimetres, less the margins
+		self.assertEqual(menu_sheets.usable_height_mm(design()), 328.25)
+		self.assertEqual(menu_sheets.usable_height_mm(design(margin_top=10, margin_bottom=10)), 348.25)
 
 	def test_each_sheet_is_a_page_with_the_margins_inside_it_and_the_header_and_footer_in_the_first_and_last(self):
 		categories = [group("Drinks", 3), group("Food", 3)]
@@ -142,3 +143,27 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertIn("Test restaurant", sheet_one)
 		self.assertNotIn("Open every day", sheet_one)
 		self.assertIn("Open every day", sheet_two)
+
+	def test_a_group_left_off_is_not_printed_and_the_summary_says_so(self):
+		categories = [group("Drinks", 3), group("Snacks", 3), group("Food", 3)]
+		with_hidden = design(hidden_groups=["Snacks", "Gone"])
+		sheets = menu_sheets.arrange(categories, with_hidden)
+		self.assertEqual([label for sheet in sheets for label in sheet["groups"]], ["Drinks", "Food"])
+		summary = menu_sheets.summary(sheets, categories, with_hidden)
+		self.assertEqual(summary["hidden"], ["Snacks"])
+		self.assertIn("Snacks", [g["label"] for g in summary["groups"]])
+		safe = menu_pdf._safe_design({"hidden_groups": ["Snacks", 3, "", "Snacks"]}, "modern")
+		self.assertEqual(safe["hidden_groups"], ["Snacks"])
+
+	def test_a_larger_text_makes_the_sheet_fuller_and_is_kept_in_range(self):
+		categories = [group("Drinks", 8)]
+		normal = menu_sheets.arrange(categories, design())[0]["fill"]
+		large = menu_sheets.arrange(categories, design(font_scale=140))[0]["fill"]
+		self.assertGreater(large, normal)
+		self.assertEqual(menu_pdf._safe_design({"font_scale": 999}, "modern")["font_scale"], 200)
+		self.assertEqual(menu_pdf._safe_design({}, "modern")["font_scale"], 100)
+		html, _design = menu_pdf._render_menu(
+			{"card": {"card_name": "Main"}, "categories": categories, "design": design(font_scale=120), "currency": "CHF"},
+			"modern",
+		)
+		self.assertIn("zoom: 1.2", html)

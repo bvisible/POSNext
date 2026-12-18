@@ -29226,3 +29226,38 @@ msgstr "Droite"
 #: pos_next/templates/menu/base.html
 msgid "Sheet"
 msgstr "Feuille"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Text size"
+msgstr "Taille du texte"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgctxt "Menu text size"
+msgid "Small"
+msgstr "Petit"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgctxt "Menu text size"
+msgid "Medium"
+msgstr "Moyen"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgctxt "Menu text size"
+msgid "Large"
+msgstr "Grand"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Very large"
+msgstr "Très grand"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Not printed"
+msgstr "Non imprimé"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Print again"
+msgstr "Imprimer à nouveau"
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Do not print this group"
+msgstr "Ne pas imprimer ce groupe"

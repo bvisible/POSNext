@@ -39,6 +39,8 @@ DESIGN_NUMBERS = {
 	"margin_right": (5, 60, 20),
 	"margin_bottom": (5, 60, 20),
 	"margin_left": (5, 60, 20),
+	# //// Neoffice — the size of the text, in percent of its normal size (asked 18.12.2026)
+	"font_scale": (60, 200, 100),
 }
 DESIGN_FONTS = {"font_header": "Montserrat", "font_body": "Inter"}
 DESIGN_COLORS = ("color_primary", "color_secondary", "color_accent")
@@ -54,6 +56,8 @@ DESIGN_KEYS = (
 	"selected_option_groups",
 	# //// Neoffice — the sheets of the printed card: which groups stand on which page, in how many columns (menu_sheets)
 	"sheets",
+	# //// Neoffice — the groups left off the printed card (their labels)
+	"hidden_groups",
 )
 DESIGN_DEFAULTS = {"paper_format": "A4 Portrait", "price_alignment": "right"}
 # A font is a family name; a colour a hex code or a CSS colour name
@@ -161,6 +165,7 @@ def _safe_design(design, default_theme) -> dict:
 		[escape(group) for group in groups if isinstance(group, str)] if isinstance(groups, list) else []
 	)
 	safe["sheets"] = menu_sheets.clean_spec(design.get("sheets"), safe["columns"])
+	safe["hidden_groups"] = menu_sheets.clean_hidden(design.get("hidden_groups"))
 	return safe
 
 
@@ -183,7 +188,7 @@ def _render_menu(data, default_theme):
 	sheets = menu_sheets.arrange(data.get("categories"), design)
 	context = _escaped({key: value for key, value in data.items() if key != "design"})
 	context["sheets"] = _escaped(sheets)
-	design = {key: value for key, value in design.items() if key != "sheets"}
+	design = {key: value for key, value in design.items() if key not in ("sheets", "hidden_groups")}
 	context["design"] = design
 	return frappe.render_template(f"pos_next/templates/menu/{design['style_theme']}.html", context), design
 

@@ -30118,3 +30118,38 @@ msgstr ""
 #: pos_next/templates/menu/base.html
 msgid "Sheet"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Text size"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgctxt "Menu text size"
+msgid "Small"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgctxt "Menu text size"
+msgid "Medium"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgctxt "Menu text size"
+msgid "Large"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Very large"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Not printed"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Print again"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSheetsPanel.vue
+msgid "Do not print this group"
+msgstr ""

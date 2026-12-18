@@ -90,6 +90,15 @@
 						</span>
 						<button
 							type="button"
+							class="px-1 text-gray-400 hover:text-red-600"
+							:title="__('Do not print this group')"
+							data-test="group-hide"
+							@click="emit('update:hidden', [...hidden, label])"
+						>
+							✕
+						</button>
+						<button
+							type="button"
 							class="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
 							:disabled="si === 0 && gi === 0"
 							:title="__('Up')"
@@ -120,6 +129,28 @@
 			>
 				{{ __("Drop a group here to start a new sheet") }}
 			</div>
+
+			<div v-if="hidden.length" class="rounded-xl border border-gray-200 bg-gray-50 p-2" data-test="sheets-hidden">
+				<p class="text-xs font-semibold text-gray-700 mb-1.5">{{ __("Not printed") }}</p>
+				<ul class="space-y-1">
+					<li
+						v-for="label in hidden"
+						:key="label"
+						class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white border border-gray-200 text-sm"
+						data-test="hidden-group"
+					>
+						<span class="flex-1 truncate text-gray-500">{{ label }}</span>
+						<button
+							type="button"
+							class="px-2 text-xs text-purple-700 hover:underline"
+							data-test="group-show"
+							@click="emit('update:hidden', hidden.filter((l) => l !== label))"
+						>
+							{{ __("Print again") }}
+						</button>
+					</li>
+				</ul>
+			</div>
 		</div>
 	</div>
 </template>
@@ -131,12 +162,14 @@ import { computed, ref } from "vue";
 const props = defineProps({
 	summary: { type: Object, default: () => ({ sheets: [], groups: [] }) },
 });
-const emit = defineEmits(["update:sheets"]);
+const emit = defineEmits(["update:sheets", "update:hidden"]);
 
 const dragged = ref(null);
 const sheets = computed(() => props.summary?.sheets || []);
 const parents = computed(() => Object.fromEntries((props.summary?.groups || []).map((g) => [g.label, g.parent])));
 const parentOf = (label) => parents.value[label] || "";
+// The groups the restaurant leaves off the printed card
+const hidden = computed(() => props.summary?.hidden || []);
 
 // The arrangement as the server will read it back: sheets of group labels, each with its columns; empty sheets vanish
 function commit(next) {

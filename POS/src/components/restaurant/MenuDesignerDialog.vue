@@ -70,7 +70,11 @@
 						<template v-else>
 							<!-- //// Neoffice — the sheets: beside the preview, which follows every move -->
 							<div v-if="sheetsOpen" class="w-80 flex-shrink-0 border-r overflow-hidden">
-								<MenuSheetsPanel :summary="sheetsSummary" @update:sheets="onSheetsUpdate" />
+								<MenuSheetsPanel
+									:summary="sheetsSummary"
+									@update:sheets="onSheetsUpdate"
+									@update:hidden="onHiddenUpdate"
+								/>
 							</div>
 							<!-- Preview (70%) - renders same HTML as PDF -->
 							<div class="flex-1 overflow-hidden">
@@ -142,7 +146,13 @@ const configOverrides = ref({});
 const sheetsOpen = ref(true);
 const sheetsSpec = ref([]);
 const sheetsSummary = ref({ sheets: [], groups: [] });
-const allOverrides = computed(() => ({ ...configOverrides.value, sheets: sheetsSpec.value }));
+// //// Neoffice — the groups left off the printed card
+const hiddenGroups = ref([]);
+const allOverrides = computed(() => ({
+	...configOverrides.value,
+	sheets: sheetsSpec.value,
+	hidden_groups: hiddenGroups.value,
+}));
 const selectedTemplateName = ref("");
 const previewRefreshKey = ref(0);
 // Button feedback status: null | 'saving' | 'saved' | 'error'
@@ -189,6 +199,8 @@ async function loadData() {
 		// The sheets the card was saved with
 		const savedSheets = previewData.value.design?.sheets;
 		sheetsSpec.value = Array.isArray(savedSheets) ? savedSheets : [];
+		const savedHidden = previewData.value.design?.hidden_groups;
+		hiddenGroups.value = Array.isArray(savedHidden) ? savedHidden : [];
 
 		// Restore saved template selection
 		if (previewData.value.design?.name) {
@@ -200,6 +212,11 @@ async function loadData() {
 	} finally {
 		loading.value = false;
 	}
+}
+
+function onHiddenUpdate(list) {
+	hiddenGroups.value = list;
+	previewRefreshKey.value++;
 }
 
 function onSheetsUpdate(spec) {
@@ -323,6 +340,7 @@ async function onGeneratePdf({ card_names, template_name, overrides, paper_forma
 			),
 			// //// Neoffice — the sheets are printed too
 			sheets: sheetsSpec.value,
+			hidden_groups: hiddenGroups.value,
 		});
 		const args = isMulti
 			? {

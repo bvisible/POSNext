@@ -237,6 +237,34 @@
 				</select>
 			</div>
 
+			<!-- //// Neoffice — the size of the printed text (asked 18.12.2026: « un endroit pour choisir la taille des polices ») -->
+			<div data-test="menu-text-size">
+				<label
+					class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1 block"
+					>{{ __("Text size") }}</label
+				>
+				<div class="flex flex-wrap gap-1">
+					<button
+						v-for="size in textSizes"
+						:key="size.value"
+						type="button"
+						class="px-2.5 h-8 text-xs rounded-lg border transition-colors"
+						:class="
+							config.font_scale === size.value
+								? 'bg-purple-100 border-purple-400 text-purple-700'
+								: 'border-gray-200 hover:border-gray-300'
+						"
+						:data-test="'text-size-' + size.value"
+						@click="
+							config.font_scale = size.value;
+							emitUpdate();
+						"
+					>
+						{{ size.label }}
+					</button>
+				</div>
+			</div>
+
 			<!-- //// Neoffice — the margins of the printed page, in millimetres (there was no way to set them) -->
 			<div data-test="menu-margins">
 				<label
@@ -484,10 +512,18 @@ const config = reactive({
 	margin_right: 20,
 	margin_bottom: 20,
 	margin_left: 20,
+	// //// Neoffice — the size of the text, in percent of its normal size
+	font_scale: 100,
 	header_text: "",
 	footer_text: "",
 });
 
+const textSizes = [
+	{ label: __("Small", null, "Menu text size"), value: 85 },
+	{ label: __("Medium", null, "Menu text size"), value: 100 },
+	{ label: __("Large", null, "Menu text size"), value: 120 },
+	{ label: __("Very large"), value: 140 },
+];
 const marginSides = ["top", "bottom", "left", "right"];
 const marginLabels = {
 	top: __("Top"),
@@ -623,6 +659,7 @@ watch(
 				"margin_right",
 				"margin_bottom",
 				"margin_left",
+				"font_scale",
 				"header_text",
 				"footer_text",
 			];

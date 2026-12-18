@@ -116,4 +116,15 @@ describe("the sheets panel", () => {
 		await wrapper.get('[data-test="sheets-propose"]').trigger("click");
 		expect(last()).toEqual([]);
 	});
+
+	it("leaves a group off the printed card, and prints it again", async () => {
+		panel();
+		await row("Wines").get('[data-test="group-hide"]').trigger("click");
+		expect(wrapper.emitted("update:hidden").at(-1)[0]).toEqual(["Wines"]);
+
+		panel({ ...SUMMARY, hidden: ["Wines"] });
+		expect(wrapper.get('[data-test="sheets-hidden"]').text()).toContain("Wines");
+		await wrapper.get('[data-test="group-show"]').trigger("click");
+		expect(wrapper.emitted("update:hidden").at(-1)[0]).toEqual([]);
+	});
 });
