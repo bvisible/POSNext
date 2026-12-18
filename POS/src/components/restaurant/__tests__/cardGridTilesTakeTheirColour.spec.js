@@ -56,6 +56,22 @@ describe("the tiles of the card", () => {
 		expect(own.attributes("style")).toContain("--tile-edge: #EF4444")
 	})
 
+	// A dish of its own colour is no different on the till from one of its group's colour (asked on 18.12.2026: the one coloured button of a group showed a solid block
+	// inside its pale face, and its name in another ink): its colour only replaces the group's for the edge and the pale face.
+	it("look the same with the item's own colour as with the group's: no solid block, the same ink", () => {
+		const [water, , own] = grid()
+		const well = (tile) => tile.find(".tile-well-picture")
+
+		expect(well(own).attributes("style")).toBe(well(water).attributes("style"))
+		expect(own.find("[data-well-name]").classes()).toEqual(water.find("[data-well-name]").classes())
+	})
+
+	it("keep the solid colour of the item's own where the till shows no colours", () => {
+		const [, , own] = grid({ colors: false })
+
+		expect(own.find(".tile-well-picture").attributes("style")).toContain("background-color: rgb(239, 68, 68)")
+	})
+
 	it("keep the neutral look when neither the item nor its group has a colour", () => {
 		const [, , , plain] = grid()
 

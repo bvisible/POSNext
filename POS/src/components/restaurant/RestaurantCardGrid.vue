@@ -238,18 +238,21 @@ function groupColor(group) {
 
 function wellStyle(item) {
 	if (showsImage(item)) return {}
-	if (item.custom_color) return { backgroundColor: item.custom_color }
-	// A tile of its group's colour shows it through: the well takes none of its own
+	// //// Neoffice — a tile of a colour, the item's own or its group's, shows it on its pale face and its edge and its well takes none of its own (asked on 18.12.2026: the one
+	// //// button of a group with a colour of its own showed a solid block inside its pale face, and its name in another ink). The solid well of the item's own colour stays only
+	// //// where the till shows no colours (`tileColor` is then null).
 	if (tileColor(item)) return { backgroundColor: "transparent" }
+	if (item.custom_color) return { backgroundColor: item.custom_color }
 	return { backgroundColor: "var(--pos-panel)" }
 }
 
 function nameClasses(item) {
 	const base = "font-bold line-clamp-3"
+	// //// Neoffice — the same ink for every tile of a colour, whichever colour it comes from (see `wellStyle`)
+	if (tileColor(item)) return `${base} text-gray-800 text-sm sm:text-base`
 	if (item.custom_color) {
 		return `${base} ${isLightColor(item.custom_color) ? "text-[#141414]" : "text-white"} text-sm sm:text-base`
 	}
-	if (tileColor(item)) return `${base} text-gray-800 text-sm sm:text-base`
 	return `${base} text-gray-500 text-xs sm:text-sm`
 }
 </script>
