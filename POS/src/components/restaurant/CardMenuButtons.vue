@@ -9,9 +9,9 @@
 			:key="row.menu"
 			type="button"
 			data-test="card-menu-button"
-			:title="tipOf(row)"
+			:title="editable ? `${tipOf(row)} — ${__('Edit this menu')}` : tipOf(row)"
 			class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm border border-amber-500 bg-white px-2 py-1.5 text-[10px] font-medium text-gray-900 transition-[background-color,border-color] duration-75 touch-manipulation hover:bg-amber-50 active:bg-amber-100 sm:px-3 sm:py-2 sm:text-xs"
-			@click="emit('pick', row)"
+			@click="editable ? emit('edit', row) : emit('pick', row)"
 		>
 			<svg
 				class="h-3.5 w-3.5 flex-shrink-0 text-amber-500"
@@ -57,8 +57,10 @@ const props = defineProps({
 	formatPrice: { type: Function, default: (value) => String(value) },
 	//// Neoffice — the menu a row stands for, as the till knows it (its days, hours and fewest guests): none says nothing more than the name
 	menuOf: { type: Function, default: () => null },
+	//// Neoffice — in the card editor's card view a click sets the menu (opens the menus window on it) instead of picking it: a menu button stands where the till puts it, there is nothing to move (asked on 18.12.2026)
+	editable: { type: Boolean, default: false },
 });
-const emit = defineEmits(["pick"]);
+const emit = defineEmits(["pick", "edit"]);
 
 // The menu's own name: what the button says when several stand together, and its tooltip when it says « Menu »
 const menuName = (row) => row.menu_name || row.item_name || row.label;

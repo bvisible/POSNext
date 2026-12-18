@@ -16,7 +16,12 @@
 			@drag-end="onEnd"
 		>
 			<template #before>
-				<CardMenuButtons :menus="menuRows" :format-price="formatPrice" />
+				<CardMenuButtons
+					:menus="menuRows"
+					:format-price="formatPrice"
+					:editable="canEditMenus"
+					@edit="(row) => emit('edit-menu', row.menu)"
+				/>
 			</template>
 		</CardFamilyChips>
 		<CardFamilyChips
@@ -89,9 +94,11 @@ const props = defineProps({
 	formatPrice: { type: Function, default: (value) => String(value) },
 	// The row (in the editor's list) of the dish whose panel is open: its tile is marked
 	openIndex: { type: Number, default: null },
+	// Whether the person may write the menus: a menu button then sets its menu; otherwise it does nothing here
+	canEditMenus: { type: Boolean, default: false },
 });
 // `edit` says which dish a double-click or a pencil asks to open (its row in the editor's list)
-const emit = defineEmits(["move", "edit"]);
+const emit = defineEmits(["move", "edit", "edit-menu"]);
 
 const settings = usePOSSettingsStore();
 

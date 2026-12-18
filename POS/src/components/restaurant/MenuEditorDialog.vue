@@ -708,7 +708,11 @@ import {
 import { AT_THE_DIFFERENCE, FREE, NOT_ALLOWED } from "@/utils/menuChange";
 
 // The card being edited: a new menu is put on it, and each menu says whether it is already there
-const props = defineProps({ card: { type: String, default: "" } });
+const props = defineProps({
+	card: { type: String, default: "" },
+	//// Neoffice — the menu to open first (the name of its document), when the card view asks for one of its menus (18.12.2026); none, or one that is not there: the first
+	openMenu: { type: String, default: "" },
+});
 const emit = defineEmits(["close", "saved"]);
 const restaurantStore = useRestaurantStore();
 const { showSuccess, showError } = useToast();
@@ -814,7 +818,7 @@ async function load() {
 		});
 		menus.value = answer.menus || [];
 		today.value = answer.today || 1;
-		if (menus.value.length) select(menus.value[0]);
+		if (menus.value.length) select(menus.value.find((menu) => menu.name === props.openMenu) || menus.value[0]);
 		else startNew();
 	} catch {
 		loadFailed.value = true;

@@ -71,7 +71,7 @@
 
 						<!-- //// Neoffice — the menus (formulas at a fixed price) are edited from here, by whoever may write them (product owner, 13.12.2026) -->
 						<div v-if="restaurantStore.can?.manage_menus && !showNewCard" class="rounded-lg p-2 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">
-							<button data-test="open-menu-editor" @click="showMenuEditor = true" class="text-sm font-medium text-gray-700 flex items-center gap-1 w-full justify-center">
+							<button data-test="open-menu-editor" @click="menuToOpen = ''; showMenuEditor = true" class="text-sm font-medium text-gray-700 flex items-center gap-1 w-full justify-center">
 								{{ __("Edit the menus") }}
 							</button>
 						</div>
@@ -358,7 +358,7 @@
 									</button>
 								</div>
 							</div>
-							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" :open-index="selectedBadgeItemIdx" @move="moveInCardView" @edit="editFromCard" />
+							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" :open-index="selectedBadgeItemIdx" :can-edit-menus="!!restaurantStore.can?.manage_menus" @move="moveInCardView" @edit="editFromCard" @edit-menu="editMenuFromCard" />
 							</div>
 						</div>
 					</div>
@@ -389,6 +389,7 @@
 	<MenuEditorDialog
 		v-if="showMenuEditor"
 		:card="selectedCard || ''"
+		:open-menu="menuToOpen"
 		@close="showMenuEditor = false"
 		@saved="menuSaved"
 	/>
@@ -592,6 +593,8 @@ const selectedBadgeItemIdx = ref(null)
 const showDesigner = ref(false)
 //// Neoffice — the window of the menus, opened from the card editor's list
 const showMenuEditor = ref(false)
+//// Neoffice — the menu the menus window opens on: the one whose button was clicked in the card view, none from the list's button (the first)
+const menuToOpen = ref("")
 
 // Auto-select first card when dialog opens
 watch(show, (val) => {
@@ -619,8 +622,16 @@ const cardSlots = computed(() => {
 
 //// Neoffice — a menu saved from the menu editor may have been put on the card on screen: read the card again, and tell the till
 function menuSaved() {
-	if (selectedCard.value) loadCardDetail(selectedCard.value)
+	//// Neoffice — rows moved or added and not saved are not read over: the card says of its menus (name, price) what is read again, the rows stay as the manager left them
+	if (selectedCard.value && rowsAreUnsaved()) loadItemExtraData(selectedCard.value)
+	else if (selectedCard.value) loadCardDetail(selectedCard.value)
 	emit("cards-updated")
+}
+
+//// Neoffice — a menu button of the card view sets its menu (asked on 18.12.2026: what is in the button, not its place, which is the till's)
+function editMenuFromCard(menu) {
+	menuToOpen.value = menu || ""
+	showMenuEditor.value = true
 }
 
 function selectCard(name) {
