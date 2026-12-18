@@ -80,4 +80,23 @@ describe("what the printing settings save", () => {
 		expect(printingChangesOf(READ, { ...SAME, ticket_per_family: { Kitchen: 0 } })).toBeNull()
 		expect(printingChangesOf(READ, { ...SAME, ticket_per_family: { Kitchen: 1 } }).ticket_per_family).toEqual({ Kitchen: 1 })
 	})
+
+	// //// Neoffice — a station prints at each send until a person turns it off (18.12.2026)
+	it("saves a station set to print only on request", () => {
+		const changes = printingChangesOf(READ, { ...SAME, print_at_send: { Kitchen: 0 } })
+
+		expect(changes.print_at_send).toEqual({ Kitchen: 0 })
+		expect(changes.stations).toBeUndefined()
+	})
+
+	it("counts a station the screen did not read as printing, so ticking it again saves nothing", () => {
+		expect(printingChangesOf(READ, { ...SAME, print_at_send: { Kitchen: 1 } })).toBeNull()
+		expect(printingChangesOf({ ...READ, stationPrintAtSend: { Kitchen: 0 } }, { ...SAME, print_at_send: { Kitchen: 0 } })).toBeNull()
+	})
+
+	it("saves a station given back its automatic ticket", () => {
+		const changes = printingChangesOf({ ...READ, stationPrintAtSend: { Kitchen: 0 } }, { ...SAME, print_at_send: { Kitchen: 1 } })
+
+		expect(changes.print_at_send).toEqual({ Kitchen: 1 })
+	})
 })

@@ -197,6 +197,27 @@
 							{{ __("Starters, mains and desserts come out on their own tickets, numbered in the order of the meal, so that a ticket can leave with its plates.") }}
 						</p>
 					</div>
+					<!-- //// Neoffice — a station may print nothing by itself and keep its printer for the copy button of its screen (asked 18.12.2026: « imprimer de la cuisine, mais sans sortir les tickets par défaut »): a setting of the station, on by default. The explanation is behind the bulb. A paper-only station always prints. -->
+					<div :class="[SUB_CLASS, stationPrinter(station) ? '' : GREYED_CLASS]" data-setting="station_print_at_send">
+						<div class="flex min-h-[30px] items-center gap-2.5">
+							<input
+								:id="`cloudprnt-at-send-${station.station}`"
+								type="checkbox"
+								class="h-[18px] w-[18px] flex-none rounded-[5px] accent-pos-ink text-pos-ink"
+								:checked="stationPrintAtSend(station)"
+								:disabled="!config.can_configure || !stationPrinter(station) || stationPaperOnly(station)"
+								@change="changePrintAtSend(station.station, $event.target.checked)"
+							/>
+							<label :for="`cloudprnt-at-send-${station.station}`" class="text-[13.5px] text-pos-ink">{{
+								__("Print a ticket at each send")
+							}}</label>
+							<HelpBulb
+								v-model:open="openHelp[`at-send:${station.station}`]"
+								:text="printAtSendHelp"
+							/>
+						</div>
+						<p v-if="openHelp[`at-send:${station.station}`]" :class="HELP_CLASS">{{ printAtSendHelp }}</p>
+					</div>
 				</div>
 			</template>
 		</template>
@@ -309,6 +330,23 @@ function stationTicketPerFamily(station) {
 function changeTicketPerFamily(station, on) {
 	change({ ticket_per_family: { ...(draft.value.ticket_per_family || {}), [station]: on ? 1 : 0 } })
 }
+
+// A station prints a ticket at each send as this screen says, else as it does today (it does, until a person turns it off); a paper-only station always does
+function stationPrintAtSend(station) {
+	if (!stationPrinter(station)) return false
+	if (stationPaperOnly(station)) return true
+	const chosen = draft.value.print_at_send || {}
+	if (station.station in chosen) return Boolean(chosen[station.station])
+	return station.print_at_send === undefined ? true : Boolean(Number(station.print_at_send))
+}
+
+function changePrintAtSend(station, on) {
+	change({ print_at_send: { ...(draft.value.print_at_send || {}), [station]: on ? 1 : 0 } })
+}
+
+const printAtSendHelp = computed(() =>
+	__("Ticked: a ticket comes out by itself each time an order is sent. Unticked: nothing comes out by itself, and the kitchen prints a copy with the printer button of its screen. A station that works on paper alone always prints."),
+)
 
 async function testPrint() {
 	testing.value = true

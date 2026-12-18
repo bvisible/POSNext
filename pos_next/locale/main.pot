@@ -30012,3 +30012,13 @@ msgstr ""
 
 msgid "While a ticket waits at this station, its chip on the floor plan blinks and a strip of the till says so on every other screen, so that the person at the till sees it. Only for a station whose screen opens on the till."
 msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "Print a ticket at each send"
+msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "Ticked: a ticket comes out by itself each time an order is sent. Unticked: nothing comes out by itself, and the kitchen prints a copy with the printer button of its screen. A station that works on paper alone always prints."
+msgstr ""

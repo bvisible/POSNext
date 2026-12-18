@@ -610,7 +610,7 @@ const read = ref({})
 const draft = reactive({})
 // The cloudprnt printing as read, and as edited
 const printingRead = ref(null)
-const printingDraft = ref({ receipt_printer: null, auto_print: 0, open_drawer: "Cash payments", stations: {}, paper_only: {}, text_size: {}, ticket_per_family: {} })
+const printingDraft = ref({ receipt_printer: null, auto_print: 0, open_drawer: "Cash payments", stations: {}, paper_only: {}, text_size: {}, ticket_per_family: {}, print_at_send: {} })
 const roleHelpOpen = ref(false)
 const groupHelp = reactive({})
 
@@ -794,6 +794,7 @@ async function loadPrinting() {
 		stationPaperOnly: Object.fromEntries((config.stations || []).map((row) => [row.station, Number(row.paper_only || 0)])),
 		stationTextSize: Object.fromEntries((config.stations || []).map((row) => [row.station, row.text_size || "Medium"])),
 		stationTicketPerFamily: Object.fromEntries((config.stations || []).map((row) => [row.station, Number(row.ticket_per_family || 0)])),
+		stationPrintAtSend: Object.fromEntries((config.stations || []).map((row) => [row.station, row.print_at_send === undefined ? 1 : Number(row.print_at_send)])),
 	}
 	printingDraft.value = {
 		receipt_printer: printingRead.value.receipt_printer,
@@ -803,6 +804,7 @@ async function loadPrinting() {
 		paper_only: {},
 		text_size: {},
 		ticket_per_family: {},
+		print_at_send: {},
 	}
 }
 

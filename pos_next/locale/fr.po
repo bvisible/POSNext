@@ -29120,3 +29120,13 @@ msgstr "Où s'ouvre l'écran de ce poste quand on appuie sur sa pastille sur le 
 
 msgid "While a ticket waits at this station, its chip on the floor plan blinks and a strip of the till says so on every other screen, so that the person at the till sees it. Only for a station whose screen opens on the till."
 msgstr "Pendant qu'un ticket attend à ce poste, sa pastille sur le plan de salle clignote et une bande de la caisse le signale sur tous les autres écrans, pour que la personne à la caisse le voie. Seulement pour un poste dont l'écran s'ouvre sur la caisse."
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "Print a ticket at each send"
+msgstr "Imprimer un ticket à chaque envoi"
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "Ticked: a ticket comes out by itself each time an order is sent. Unticked: nothing comes out by itself, and the kitchen prints a copy with the printer button of its screen. A station that works on paper alone always prints."
+msgstr "Coché : un ticket sort tout seul à chaque envoi de commande. Non coché : rien ne sort tout seul, et la cuisine imprime une copie avec le bouton imprimante de son écran. Un poste papier seul, sans écran, imprime toujours."

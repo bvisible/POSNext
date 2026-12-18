@@ -88,7 +88,10 @@ describe("the printing tab lists the stations of the till by label", () => {
 	it("gives each station's printer its help behind the lightbulb", async () => {
 		const wrapper = await stationsPart()
 
-		const bulbs = wrapper.findAll("button[aria-label='Help']")
+		// The bulb of the printer of each station: the « print at send » setting under it has its own bulb
+		const bulbs = wrapper
+			.findAll("button[aria-label='Help']")
+			.filter((bulb) => !bulb.element.closest('[data-setting="station_print_at_send"]'))
 		expect(bulbs).toHaveLength(PRINTING.stations.length)
 		expect(bulbs[0].attributes("title")).toBe(DEFINITIONS.station_printers.help)
 	})

@@ -29,6 +29,12 @@ export function printingChangesOf(before, after) {
 			([station, flag]) => Number(before.stationTicketPerFamily?.[station] || 0) !== Number(flag || 0),
 		),
 	)
+	// //// Neoffice — a station prints at each send until a person turns it off: a station the screen did not read counts as printing (18.12.2026)
+	const printAtSend = Object.fromEntries(
+		Object.entries(after.print_at_send || {}).filter(
+			([station, flag]) => Number(before.stationPrintAtSend?.[station] ?? 1) !== Number(flag ?? 1),
+		),
+	)
 	const changed =
 		(before.receipt_printer || null) !== (after.receipt_printer || null) ||
 		Number(before.auto_print || 0) !== Number(after.auto_print || 0) ||
@@ -36,7 +42,8 @@ export function printingChangesOf(before, after) {
 		Object.keys(stations).length > 0 ||
 		Object.keys(paperOnly).length > 0 ||
 		Object.keys(textSize).length > 0 ||
-		Object.keys(ticketPerFamily).length > 0
+		Object.keys(ticketPerFamily).length > 0 ||
+		Object.keys(printAtSend).length > 0
 	if (!changed) return null
 	return {
 		receipt_printer: after.receipt_printer || null,
@@ -46,5 +53,6 @@ export function printingChangesOf(before, after) {
 		...(Object.keys(paperOnly).length ? { paper_only: paperOnly } : {}),
 		...(Object.keys(textSize).length ? { text_size: textSize } : {}),
 		...(Object.keys(ticketPerFamily).length ? { ticket_per_family: ticketPerFamily } : {}),
+		...(Object.keys(printAtSend).length ? { print_at_send: printAtSend } : {}),
 	}
 }

@@ -23,6 +23,7 @@
   "chip_blinks",
   "ticket_text_size",
   "ticket_per_family",
+  "print_at_send",
   "section_break_floor_plan",
   "show_on_floor_plan",
   "area",
@@ -129,6 +130,13 @@
    "fieldname": "ticket_per_family",
    "fieldtype": "Check",
    "label": "Ticket per family"
+  },
+  {
+   "default": "1",
+   "description": "Ticked: a ticket comes out by itself each time an order is sent. Unticked: nothing comes out by itself, and the kitchen prints a copy with the printer button of its screen. A station that works on paper alone always prints.",
+   "fieldname": "print_at_send",
+   "fieldtype": "Check",
+   "label": "Print a ticket at each send"
   },
   {
    "fieldname": "section_break_floor_plan",
