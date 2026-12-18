@@ -122,10 +122,12 @@
 {#- //// Neoffice — the sheets of the card: a sheet is a printed page (a page break before each but the first), its
     columns a table cell each (the PDF engine lays out no CSS columns well). Under the preview a dashed line and a tag
     say where a page ends. -#}
-{%- macro render_sheets(sheets, design, currency, site_url, head="", foot="") -%}
+{#- //// Neoffice — the sheets after the first carry a small title at the top (the restaurant and the card, no logo) and the
+    card's footer text at the bottom, unless the design leaves them off (`hide_running_title`) -#}
+{%- macro render_sheets(sheets, design, currency, site_url, head="", foot="", running_title="") -%}
 	{%- for sheet in sheets -%}
 		<div class="menu-sheet{% if not loop.first %} menu-sheet--next{% endif %}">
-			{%- if loop.first %}{{ head }}{% endif %}
+			{%- if loop.first %}{{ head }}{% elif running_title and not design.hide_running_title %}<div class="running-title">{{ running_title }}</div>{% endif %}
 			<div class="sheet-tag">{{ _("Sheet") }} {{ sheet.position }}</div>
 			<table class="sheet-columns"><tr>
 				{%- for column in sheet.columns_parts -%}
@@ -136,7 +138,7 @@
 					</td>
 				{%- endfor -%}
 			</tr></table>
-			{%- if loop.last %}{{ foot }}{% endif %}
+			{%- if loop.last %}{{ foot }}{% elif design.footer_text and not design.hide_running_title %}<p class="footer-text running-foot">{{ design.footer_text }}</p>{% endif %}
 		</div>
 	{%- endfor -%}
 {%- endmacro -%}
@@ -327,6 +329,8 @@
 		.sheet-column:first-child { padding-left: 0; }
 		.sheet-column:last-child { padding-right: 0; }
 		.sheet-tag { display: none; }
+		.running-title { text-align: center; font-size: 11pt; letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 8mm; opacity: 0.8; }
+		.running-foot { margin-top: 8mm; text-align: center; }
 		/* //// Neoffice — the size of the text, chosen in the designer: the columns of a sheet are zoomed */
 		.sheet-columns { zoom: {{ ((design.font_scale | default(100)) / 100) }}; }
 		@media print {
@@ -676,9 +680,11 @@
 		{{ render_daily_menus(design, daily_menus, currency) }}
 	{%- endset -%}
 	{%- set foot_html -%}{{ render_footer(design, menu_qr) }}{%- endset -%}
+	{%- set running_name = design.header_text or restaurant_name or company_name -%}
+	{%- set running_title = ((running_name ~ " · ") if running_name else "") ~ card.card_name -%}
 	<div class="menu-body">
 		{% block content %}
-			{{ render_sheets(sheets, design, currency, site_url, head_html, foot_html) }}
+			{{ render_sheets(sheets, design, currency, site_url, head_html, foot_html, running_title) }}
 		{% endblock %}
 	</div>
 </body>

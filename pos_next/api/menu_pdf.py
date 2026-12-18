@@ -28,6 +28,8 @@ DESIGN_CHECKS = (
 	"show_images",
 	"show_menu_qr",
 	"show_daily_menu",
+	# //// Neoffice — set to leave the title (and the footer text) off the sheets after the first (asked 18.12.2026)
+	"hide_running_title",
 )
 # A number: its lowest, its highest, and what it is when not given
 DESIGN_NUMBERS = {

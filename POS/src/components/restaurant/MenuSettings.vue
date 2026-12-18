@@ -178,6 +178,19 @@
 						/>
 						{{ __("Menu of the day") }}
 					</label>
+					<!-- //// Neoffice — the title and footer text on the sheets after the first (asked 18.12.2026) -->
+					<label class="flex items-center gap-2 text-sm cursor-pointer" data-test="running-title">
+						<input
+							type="checkbox"
+							:checked="!config.hide_running_title"
+							class="rounded"
+							@change="
+								config.hide_running_title = !$event.target.checked;
+								emitUpdate();
+							"
+						/>
+						{{ __("Title on the following sheets") }}
+					</label>
 					<p
 						v-if="config.show_daily_menu && !dailyMenuAvailable"
 						class="ml-6 text-xs text-amber-700"
@@ -503,6 +516,7 @@ const config = reactive({
 	show_images: false,
 	show_menu_qr: false,
 	show_daily_menu: false,
+	hide_running_title: false,
 	price_alignment: "right",
 	columns: 1,
 	paper_format: "A4 Portrait",
@@ -554,6 +568,7 @@ function onTemplateChange() {
 			show_images: !!tpl.show_images,
 			show_menu_qr: !!tpl.show_menu_qr,
 			show_daily_menu: !!tpl.show_daily_menu,
+			hide_running_title: false,
 			price_alignment: tpl.price_alignment || "right",
 			columns: tpl.columns || 1,
 			paper_format: tpl.paper_format || "A4 Portrait",
@@ -625,6 +640,7 @@ watch(
 					show_images: !!tpl.show_images,
 					show_menu_qr: !!tpl.show_menu_qr,
 					show_daily_menu: !!tpl.show_daily_menu,
+					hide_running_title: false,
 					price_alignment: tpl.price_alignment || "right",
 					columns: tpl.columns || 1,
 					paper_format: tpl.paper_format || "A4 Portrait",
@@ -652,6 +668,7 @@ watch(
 				"show_images",
 				"show_menu_qr",
 				"show_daily_menu",
+				"hide_running_title",
 				"price_alignment",
 				"columns",
 				"paper_format",

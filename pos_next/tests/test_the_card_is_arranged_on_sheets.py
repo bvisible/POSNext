@@ -167,3 +167,26 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 			"modern",
 		)
 		self.assertIn("zoom: 1.2", html)
+
+	def test_the_sheets_after_the_first_carry_a_title_and_the_footer_text_unless_left_off(self):
+		categories = [group("Drinks", 3), group("Food", 3)]
+		sheets = [{"groups": ["Drinks"], "columns": 1}, {"groups": ["Food"], "columns": 1}]
+
+		def render(**changes):
+			data = {
+				"card": {"card_name": "Main"},
+				"restaurant_name": "The Bar",
+				"categories": categories,
+				"design": design(sheets=sheets, footer_text="See you soon", **changes),
+				"currency": "CHF",
+			}
+			return menu_pdf._render_menu(data, "modern")[0]
+
+		html = render()
+		self.assertEqual(html.count('class="running-title"'), 1)
+		self.assertIn("The Bar · Main", html)
+		self.assertEqual(html.count('class="footer-text running-foot"'), 1)
+		off = render(hide_running_title=1)
+		self.assertNotIn('class="running-title"', off)
+		self.assertNotIn("running-foot\"", off)
+

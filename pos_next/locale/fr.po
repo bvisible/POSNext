@@ -29261,3 +29261,7 @@ msgstr "Imprimer à nouveau"
 #: POS/src/components/restaurant/MenuSheetsPanel.vue
 msgid "Do not print this group"
 msgstr "Ne pas imprimer ce groupe"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Title on the following sheets"
+msgstr "Titre sur les feuilles suivantes"
