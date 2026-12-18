@@ -328,7 +328,7 @@
 			:class="canvasClass"
 			style="touch-action: none;"
 			:style="canvasBackgroundStyle"
-			@pointerdown="tablePress.otherPointer"
+			@pointerdown="(e) => { tablePress.otherPointer(e); onCanvasPress(e) }"
 			@pointermove="tablePress.move"
 			@pointerup="tablePress.up"
 			@pointercancel="tablePress.cancel()"
@@ -394,7 +394,12 @@
 			/>
 
 			<!-- Zoomable container -->
-			<div :style="gestureTransformStyle" class="w-full h-full relative">
+			<!-- //// Neoffice — in the editor with the select tool, the tables sit above the walls layer and only they catch the pointer: the invisible hit areas of a wall, a door or a window no longer take the press of a table under them (found by the tester on osiris, 18.12.2026) -->
+			<div
+				:style="[gestureTransformStyle, tablesAboveWalls ? { zIndex: 2 } : null]"
+				:class="tablesAboveWalls ? 'pointer-events-none' : ''"
+				class="w-full h-full relative"
+			>
 
 			<!-- Background image -->
 			<img v-if="floorPlanBgUrl && showFloorBg"
@@ -451,6 +456,7 @@
 				:class="[
 					getTableClasses(table),
 					isEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer hover:shadow-lg',
+					tablesAboveWalls ? 'pointer-events-auto' : '',
 				]"
 				:style="getTableStyle(table)"
 				@pointerdown="onTablePointerDown($event, table)"
@@ -551,7 +557,7 @@
 				v-for="station in filteredStations"
 				:key="'station-' + station.name"
 				class="absolute flex flex-col items-center justify-center select-none transition-shadow duration-150 rounded-lg"
-				:class="isEditMode ? 'cursor-grab active:cursor-grabbing border-2 border-dashed' : isPhone ? 'border-2' : 'cursor-pointer hover:shadow-lg border-2'"
+				:class="[tablesAboveWalls ? 'pointer-events-auto' : '', isEditMode ? 'cursor-grab active:cursor-grabbing border-2 border-dashed' : isPhone ? 'border-2' : 'cursor-pointer hover:shadow-lg border-2']"
 				:style="{
 					left: (station.pos_x || 0) + 'px',
 					top: (station.pos_y || 0) + 'px',
@@ -562,7 +568,7 @@
 					'--station-color': station.color,
 					'--station-on-dark': onDark(station.color || '#6B7280'),
 				}"
-				@pointerdown="isEditMode && !$event.target.closest('.edit-btn') ? handleDragStart($event, station) : null"
+				@pointerdown="isEditMode && !$event.target.closest('.edit-btn') ? (wallsRef?.clearSelection?.(), handleDragStart($event, station)) : null"
 				@click="!isEditMode && !isPhone ? openStationKDS(station) : null"
 			>
 				<!-- Station icon -->
@@ -1511,6 +1517,8 @@ const localWindows = ref([])
 const floorPlanBgUrl = ref("")
 const showFloorBg = ref(true)
 const wallsRef = ref(null)
+// The walls layer keeps the pointer only for the drawing tools: with the select tool the tables are above it
+const tablesAboveWalls = computed(() => isEditMode.value && wallTool.value === "select")
 
 const showEditStationDialog = ref(false)
 // Whether the details of the station in the dialog were read from the server. A dialog whose details did not load shows
@@ -2095,6 +2103,8 @@ function getTableClasses(table) {
 
 function onTablePointerDown(event, table) {
 	if (isEditMode.value) {
+		// A press on a table ends the selection of a wall, a door or a window
+		wallsRef.value?.clearSelection?.()
 		// The editor: a press drags the table, and the plan must not pan under it (useCanvasGestures)
 		event.stopPropagation()
 		handleDragStart(event, table)
@@ -2150,14 +2160,24 @@ async function onBgImageUpload(event) {
 	event.target.value = ""
 }
 
+// //// Neoffice — a press anywhere on the plan outside the walls layer ends the selection of a wall, a door or a window (it only left with Escape)
+function onCanvasPress(event) {
+	if (!isEditMode.value) return
+	if (event.target?.closest?.("[data-gesture-ignore]")) return
+	wallsRef.value?.clearSelection?.()
+}
+
 function onWallKeyDown(event) {
 	if (!isEditMode.value) return
 	if (event.key === "Delete" || event.key === "Backspace") {
+		// //// Neoffice — Backspace typed in a field of a window (the name of a table…) must not delete the selected wall
+		const target = event.target
+		if (target?.closest?.("input, textarea, select, [contenteditable='true'], [role='dialog']")) return
 		wallsRef.value?.deleteSelected()
 	}
 	if (event.key === "Escape") {
 		wallsRef.value?.cancelDraw()
-		wallsRef.value?.clearSelection()
+		wallsRef.value?.clearSelection?.()
 		wallTool.value = "select"
 	}
 }
