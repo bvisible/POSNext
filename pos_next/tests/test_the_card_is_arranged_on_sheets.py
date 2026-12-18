@@ -286,3 +286,15 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertIn("margin-bottom: 2.00mm;", render(line_spacing=50))
 		self.assertIn("padding-bottom: 1.00mm;", render(line_spacing=50))
 
+	def test_the_background_colour_of_the_page_is_chosen_checked_and_reaches_the_paper(self):
+		categories = [group("Food", 2)]
+
+		def render(**changes):
+			data = {"card": {"card_name": "Main"}, "categories": categories, "currency": "CHF", "design": design(**changes)}
+			return menu_pdf._render_menu(data, "elegant")[0]
+
+		self.assertNotIn("html, body, .menu-sheet { background-color", render())
+		self.assertIn("html, body, .menu-sheet { background-color: #112233;", render(color_background="#112233"))
+		self.assertNotIn("html, body, .menu-sheet { background-color", render(color_background="red; } body { display:none"))
+		self.assertNotIn("color_background", menu_pdf._safe_design({"color_background": ""}, "elegant"))
+

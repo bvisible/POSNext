@@ -292,6 +292,38 @@
 				</div>
 			</div>
 
+			<!-- //// Neoffice — the colour of the page, saved with the card's design (asked 18.12.2026); empty = the theme's own -->
+			<div data-test="menu-background">
+				<label
+					class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1 block"
+					>{{ __("Background colour") }}</label
+				>
+				<div class="flex items-center gap-2">
+					<input
+						type="color"
+						:value="config.color_background || '#ffffff'"
+						class="h-8 w-12 rounded border border-gray-200 cursor-pointer"
+						data-test="background-colour"
+						@input="
+							config.color_background = $event.target.value;
+							emitUpdate();
+						"
+					/>
+					<button
+						v-if="config.color_background"
+						type="button"
+						class="px-2.5 h-8 text-xs rounded-lg border border-gray-200 hover:border-gray-300"
+						data-test="background-colour-reset"
+						@click="
+							config.color_background = '';
+							emitUpdate();
+						"
+					>
+						{{ __("Theme colour") }}
+					</button>
+				</div>
+			</div>
+
 			<!-- //// Neoffice — the space between two dishes (asked 18.12.2026: tighter to make a full sheet fit, looser when there is room) -->
 			<div data-test="menu-line-spacing">
 				<label
@@ -540,6 +572,7 @@ const config = reactive({
 	show_daily_menu: false,
 	hide_running_title: false,
 	qr_position: "foot",
+	color_background: "",
 	price_alignment: "right",
 	columns: 1,
 	paper_format: "A4 Portrait",
@@ -594,6 +627,7 @@ function onTemplateChange() {
 			show_daily_menu: !!tpl.show_daily_menu,
 			hide_running_title: false,
 			qr_position: "foot",
+			color_background: "",
 			price_alignment: tpl.price_alignment || "right",
 			columns: tpl.columns || 1,
 			paper_format: tpl.paper_format || "A4 Portrait",
@@ -667,6 +701,7 @@ watch(
 					show_daily_menu: !!tpl.show_daily_menu,
 					hide_running_title: false,
 					qr_position: "foot",
+					color_background: "",
 					price_alignment: tpl.price_alignment || "right",
 					columns: tpl.columns || 1,
 					paper_format: tpl.paper_format || "A4 Portrait",
@@ -696,6 +731,7 @@ watch(
 				"show_daily_menu",
 				"hide_running_title",
 				"qr_position",
+				"color_background",
 				"price_alignment",
 				"columns",
 				"paper_format",

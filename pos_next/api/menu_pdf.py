@@ -52,7 +52,8 @@ DESIGN_NUMBERS = {
 # //// Neoffice — where the QR code of the public menu stands: at the foot of the card, or beside its title (asked 18.12.2026)
 QR_POSITIONS = ("foot", "top_right", "top_left")
 DESIGN_FONTS = {"font_header": "Montserrat", "font_body": "Inter"}
-DESIGN_COLORS = ("color_primary", "color_secondary", "color_accent")
+# //// Neoffice — `color_background`: the colour of the page itself (asked 18.12.2026); empty keeps the theme's own
+DESIGN_COLORS = ("color_primary", "color_secondary", "color_accent", "color_background")
 DESIGN_TEXTS = ("header_text", "footer_text")
 DESIGN_KEYS = (
 	*DESIGN_SELECTS,

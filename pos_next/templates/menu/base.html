@@ -685,6 +685,11 @@
 
 		{% block styles %}{% endblock %}
 
+		{#- //// Neoffice — the colour of the page chosen in the designer; the body colour reaches the edge of the paper -#}
+		{%- if design.color_background %}
+		html, body, .menu-sheet { background-color: {{ design.color_background }}; }
+		{%- endif %}
+
 		{#- //// Neoffice — the line spacing chosen in the designer: the space under each dish (margin and padding, by theme) is scaled -#}
 		{%- set line_spacing = ((design.line_spacing | default(100)) / 100) -%}
 		{%- set item_gaps = {"elegant": [4, 2], "modern": [5, 4], "bistrot": [3, 2], "ardoise": [3.5, 2]} -%}

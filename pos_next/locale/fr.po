@@ -29285,3 +29285,11 @@ msgstr "En haut à gauche"
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Line spacing"
 msgstr "Interligne"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Background colour"
+msgstr "Couleur de fond"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Theme colour"
+msgstr "Couleur du thème"

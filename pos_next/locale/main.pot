@@ -30177,3 +30177,11 @@ msgstr ""
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Line spacing"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Background colour"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Theme colour"
+msgstr ""
