@@ -264,6 +264,15 @@
 											{{ item.label || __("Category") }}
 										</span>
 										<span v-if="item.is_subcategory" class="text-xs font-medium normal-case text-amber-600 bg-amber-50 rounded px-1.5 py-0.5">{{ __("Sub-category") }}</span>
+										<!-- //// Neoffice — the group the till shows first when a table is opened (asked on 18.12.2026): one per card, on a category only; a second press gives it up -->
+										<button v-if="!item.is_subcategory" type="button" data-opening-group
+											:aria-pressed="cardDetail.default_category === item.label"
+											:title="cardDetail.default_category === item.label ? __('Click to stop opening the till on this group') : __('When a table is opened, the till shows this group first')"
+											@click.stop="toggleOpeningGroup(item)"
+											class="flex-shrink-0 text-xs font-medium normal-case rounded px-2 py-1 border transition-colors"
+											:class="cardDetail.default_category === item.label ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-amber-300 text-amber-700 hover:bg-amber-100'">
+											{{ cardDetail.default_category === item.label ? __("Opens here") : __("Open on this group") }}
+										</button>
 										<span v-if="folded.has(item)" data-group-count class="text-xs font-medium normal-case text-gray-500">{{ __("{0} items", [dishesIn(cardDetail.items, idx)]) }}</span>
 									</template>
 									<template v-else>
@@ -492,6 +501,7 @@ import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
 //// Neoffice — the groups of a card: moved whole, folded by their chevron (asked on 18.12.2026)
 import { dishesIn, groupEnd, hiddenRows, moveGroup } from "@/utils/cardGroupMoves"
+import { openingCategory } from "@/utils/cardGroups"
 import { spellingsOf } from "@/utils/spellings"
 import { tintOf } from "@/utils/ticketFamilies"
 
@@ -676,6 +686,8 @@ async function loadCardDetail(name) {
 				card_name: doc.card_name,
 				is_permanent: !!doc.is_permanent,
 				is_active: !!doc.is_active,
+				// //// Neoffice — the group the till opens on (asked on 18.12.2026), kept only when it is a category the card has
+				default_category: openingCategory({ default_category: doc.default_category, items: doc.items }) || "",
 				items: (doc.items || []).map((i) => ({
 					item_type: i.item_type,
 					label: i.label,
@@ -757,6 +769,8 @@ async function saveCard() {
 			disabled: item.disabled ? 1 : 0,
 			is_subcategory: item.item_type === "Category" && item.is_subcategory ? 1 : 0,
 		}))
+		// //// Neoffice — the group the till opens on: a group taken off the card is forgotten (asked on 18.12.2026)
+		doc.default_category = openingCategory(cardDetail.value) || ""
 		await call("frappe.client.save", { doc })
 		showSuccess(__("Card saved"))
 		loadCards()
@@ -936,6 +950,11 @@ async function finishRename() {
 		showError(__("Failed to rename card"))
 		cardDetail.value.card_name = oldName
 	}
+}
+
+// //// Neoffice — one group at a time opens the till; pressing the one chosen gives it up (asked on 18.12.2026)
+function toggleOpeningGroup(row) {
+	cardDetail.value.default_category = cardDetail.value.default_category === row.label ? "" : row.label
 }
 
 function addCategory() {

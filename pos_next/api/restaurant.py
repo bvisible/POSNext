@@ -2873,6 +2873,15 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 CARD_FIELDS = ["name", "card_name", "description", "image", "available_from", "available_to", "is_permanent"]
 
 
+# //// Neoffice — the group a card opens on (`default_category`, asked on 18.12.2026) is read once the migration has made its
+# column: a till served before its database is migrated must still list its cards.
+def _card_fields():
+	"""CARD_FIELDS, with the group the card opens on (`default_category`) once the migration has made its column."""
+	if frappe.db.has_column("Restaurant Card", "default_category"):
+		return [*CARD_FIELDS, "default_category"]
+	return CARD_FIELDS
+
+
 def _hours_now():
 	"""The day and the time of day the opening hours are read against, as a date and a time.
 
@@ -3043,7 +3052,7 @@ def get_active_cards(restaurant=None):
 			"Restaurant Card",
 			filters={"is_active": 1},
 			or_filters=scope.restaurant_or_filters(restaurant),
-			fields=CARD_FIELDS,
+			fields=_card_fields(),
 		),
 		restaurant,
 	)
@@ -3094,7 +3103,7 @@ def _cards_outside_hours(restaurant, schedule):
 		"Restaurant Card",
 		filters={"name": ["in", hidden], "is_active": 1, "is_permanent": 0},
 		or_filters=scope.restaurant_or_filters(restaurant),
-		fields=CARD_FIELDS,
+		fields=_card_fields(),
 		order_by="card_name asc",
 	)
 	return [card for card in cards if _card_is_in_its_dates(card, schedule.today)]
@@ -3139,7 +3148,7 @@ def check_card_can_be_opened(card_name, restaurant=None):
 	# By its name, and the record's own rules (a user permission on its restaurant)
 	permissions.require("Restaurant Card", "read", card_name)
 	row = (
-		frappe.db.get_value("Restaurant Card", card_name, [*CARD_FIELDS, "is_active"], as_dict=True)
+		frappe.db.get_value("Restaurant Card", card_name, [*_card_fields(), "is_active"], as_dict=True)
 		if card_name
 		else None
 	)
@@ -3149,7 +3158,7 @@ def check_card_can_be_opened(card_name, restaurant=None):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	if not row.is_active or not _card_is_in_its_dates(row, _hours_now()[0]):
 		frappe.throw(_("This card is not available"))
-	card = frappe._dict({field: row[field] for field in CARD_FIELDS})
+	card = frappe._dict({field: row[field] for field in _card_fields()})
 	return scope.stamp([card], restaurant)[0]
 
 

@@ -14,6 +14,7 @@
   "is_active",
   "is_permanent",
   "is_guest_menu",
+  "default_category",
   "section_break_dates",
   "available_from",
   "column_break_3",
@@ -77,6 +78,12 @@
    "label": "Guest Menu"
   },
   {
+   "description": "The group the till shows first when a table is opened. Chosen in the card editor.",
+   "fieldname": "default_category",
+   "fieldtype": "Data",
+   "label": "Opening Group"
+  },
+  {
    "fieldname": "section_break_dates",
    "fieldtype": "Section Break",
    "label": "Availability",
@@ -110,7 +117,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-29 23:00:00.000000",
+ "modified": "2026-12-18 17:30:00.000000",
  "module": "POS Next",
  "name": "Restaurant Card",
  "naming_rule": "By fieldname",

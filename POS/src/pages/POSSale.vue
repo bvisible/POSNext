@@ -673,10 +673,7 @@
 										<RestaurantCardTabs
 											:cards="restaurantStore.shownCards"
 											:selected="selectedCard"
-											@select="
-												selectedCard = $event;
-												selectedCardCategory = null;
-											"
+											@select="selectCard($event)"
 											@close-card="restaurantStore.closeCardOpenedByHand($event)"
 										/>
 									</template>
@@ -2549,7 +2546,7 @@ import PhoneOrderScreen from "@/components/restaurant/phone/PhoneOrderScreen.vue
 import PhoneOptionsSheet from "@/components/restaurant/phone/PhoneOptionsSheet.vue";
 import { PHONE_MAX_WIDTH, phoneOrderShown as tillShowsPhoneOrder } from "@/utils/phoneCard";
 //// Neoffice — sub-category grouping helpers for the card's rows (7830619 "feat(restaurant): a card has sub-categories, the editor's rows say what they hold, and the item panel gives its family's colour back").
-import { categoriesOfCard, groupsOfCard, liftMenus, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
+import { categoriesOfCard, groupsOfCard, liftMenus, openingCategory, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
 //// Neoffice — what the options of a line loaded from a server draft add to its price (task 27, fix round 1).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
@@ -2842,6 +2839,20 @@ const showMenus = ref(false);
 // Restaurant card selection
 const selectedCard = ref(null);
 const selectedCardCategory = ref(null);
+//// Neoffice — a card opens on the group its manager chose in the card editor, else on every group (asked on 18.12.2026: « un groupe
+//// par défaut d'entrée »): choosing a card shows that group, and so does arriving on a table.
+function selectCard(name) {
+	selectedCard.value = name;
+	selectedCardCategory.value = openingCategory(restaurantStore.shownCards.find((card) => card.name === name));
+}
+watch(
+	() => cartStore.restaurantTable?.name || (cartStore.isTakeaway ? "takeaway" : null),
+	(arrived) => {
+		if (!arrived) return;
+		const opening = openingCategory(restaurantStore.shownCards.find((card) => card.name === selectedCard.value));
+		if (opening) selectedCardCategory.value = opening;
+	}
+);
 
 // QR Self-Ordering state
 //// Neoffice — the QR button of a table shows the table's code at once (NeoResto lot 1): the dialog that shows it and the
@@ -2894,8 +2905,7 @@ watch(
 		//// Neoffice — a selected card that left the list (its time slot ended, it was deactivated) kept the grid
 		//// empty until the cashier clicked another tab; move to the first card instead (maintenance#1754).
 		if (cards.length > 0 && !cards.some((card) => card.name === selectedCard.value)) {
-			selectedCard.value = cards[0].name;
-			selectedCardCategory.value = null;
+			selectCard(cards[0].name);
 		}
 	},
 	{ immediate: true }
@@ -2915,8 +2925,7 @@ watch(
 	() => restaurantStore.lastOpenedCard,
 	(opened) => {
 		if (!opened) return;
-		selectedCard.value = opened.name;
-		selectedCardCategory.value = null;
+		selectCard(opened.name);
 	}
 );
 

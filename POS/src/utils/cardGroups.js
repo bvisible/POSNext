@@ -38,6 +38,18 @@ export function categoriesOfCard(rows) {
 }
 
 /**
+ * The category a card opens on when a table is opened (asked on 18.12.2026: « un groupe par défaut d'entrée »): the one its manager chose in the card editor,
+ * when the card still has it as a category, else none (the till then shows every group). The name is read as the card writes it.
+ * @param {{ default_category?: string, items?: Array<Object> }|null} card - A card of the till's list, with its rows
+ * @returns {string|null}
+ */
+export function openingCategory(card) {
+	const label = String(card?.default_category || "").trim()
+	if (!label) return null
+	return categoriesOfCard(card.items).includes(label) ? label : null
+}
+
+/**
  * The sub-categories of a category, with the colour most of their dishes carry (the first met wins a tie): the second row of chips.
  * @returns {Array<{ label: string, color: string|null }>}
  */
