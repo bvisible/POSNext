@@ -12,7 +12,11 @@
 	<template v-for="(group, groupIndex) in groups" :key="'g' + groupIndex">
 		<div
 			v-if="group.category && showCategories && !group.subcategory"
+			data-card-heading
 			class="bg-white border-b border-gray-200 px-3 py-1.5 mt-3 first:mt-0 rounded-t-lg"
+			:class="aimedAt(headingKey(group.category, null)) ? 'ring-2 ring-amber-500' : ''"
+			@dragover="arrange && emit('drag-over', { kind: 'heading', category: group.category, subcategory: null }, $event)"
+			@drop="arrange && emit('drop', { kind: 'heading', category: group.category, subcategory: null }, $event)"
 		>
 			<h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
 				{{ group.category }}
@@ -23,6 +27,10 @@
 			v-if="group.subcategory && showSubcategories"
 			class="mt-2 first:mt-0 flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-gray-600"
 			data-card-subcategory
+			data-card-heading
+			:class="aimedAt(headingKey(group.category, group.subcategory)) ? 'ring-2 ring-amber-500 rounded' : ''"
+			@dragover="arrange && emit('drag-over', { kind: 'heading', category: group.category, subcategory: group.subcategory }, $event)"
+			@drop="arrange && emit('drop', { kind: 'heading', category: group.category, subcategory: group.subcategory }, $event)"
 		>
 			<span v-if="groupColor(group)" class="h-2 w-2 rounded-full" :style="{ backgroundColor: groupColor(group) }" />
 			{{ group.subcategory }}
@@ -50,9 +58,16 @@
 						: 'cursor-pointer hover:shadow-neo-md ' + (tileColor(item) ? '' : 'hover:border-blue-400'),
 					isText(item) ? 'tile--text' : '',
 					overhangs(item) ? 'tile--badge' : '',
+					arrange && dragIndex === item.editor_index ? 'opacity-40' : '',
+					arrange && aimedAt(tileKey(item.editor_index)) ? 'ring-2 ring-amber-500' : '',
 				]"
 				:style="tileStyle(item)"
+				:draggable="arrange ? 'true' : undefined"
 				@click="emit('pick', item)"
+				@dragstart="arrange && emit('drag-start', { kind: 'tile', row: item.editor_index }, $event)"
+				@dragover="arrange && emit('drag-over', { kind: 'tile', row: item.editor_index }, $event)"
+				@drop="arrange && emit('drop', { kind: 'tile', row: item.editor_index }, $event)"
+				@dragend="arrange && emit('drag-end', $event)"
 			>
 				<button
 					v-if="counted(item)"
@@ -151,6 +166,7 @@ import { computed } from "vue"
 import { useStock } from "@/composables/useStock"
 import { isLightColor } from "@/utils/itemColors"
 import { cardColor, softTint } from "@/utils/phoneCard"
+import { headingKey, tileKey } from "@/utils/cardPreview"
 import { tintOf } from "@/utils/ticketFamilies"
 import { cardGridClasses, tileGridStyle, tileHeightClass, tilesPerRow as fixedCount } from "@/utils/tileGrid"
 
@@ -176,9 +192,15 @@ const props = defineProps({
 	colors: { type: Boolean, default: true },
 	// The sub-category headings show while no sub-category is chosen
 	showSubcategories: { type: Boolean, default: true },
+	//// Neoffice — the card editor's card view arranges the card by dragging (asked on 18.12.2026: « déplacer les boutons »): the tiles are dragged and dropped on, the titles are dropped on. The
+	//// till never sets it. `dragIndex` is the row held, `dropKey` the key (utils/cardPreview.js) of the button aimed at.
+	arrange: { type: Boolean, default: false },
+	dragIndex: { type: Number, default: null },
+	dropKey: { type: String, default: null },
 })
 
-const emit = defineEmits(["pick", "add-portions"])
+const emit = defineEmits(["pick", "add-portions", "drag-start", "drag-over", "drop", "drag-end"])
+const aimedAt = (key) => props.arrange && props.dropKey === key
 
 const { getStockStatus } = useStock()
 const fixed = computed(() => fixedCount(props.tilesPerRow) !== null)

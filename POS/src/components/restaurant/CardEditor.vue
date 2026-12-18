@@ -358,7 +358,7 @@
 									</button>
 								</div>
 							</div>
-							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" />
+							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" @move="moveInCardView" />
 							</div>
 						</div>
 					</div>
@@ -510,7 +510,7 @@ import { badgeLabel } from "@/utils/badgeLabel"
 import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
 //// Neoffice — the groups of a card: moved whole, folded by their chevron (asked on 18.12.2026)
-import { dishesIn, groupEnd, hiddenRows, moveGroup } from "@/utils/cardGroupMoves"
+import { dishesIn, groupEnd, hiddenRows, moveGroup, moveInto } from "@/utils/cardGroupMoves"
 import { openingCategory } from "@/utils/cardGroups"
 import CardPreview from "@/components/restaurant/CardPreview.vue"
 import { rowsAsTheTillGetsThem } from "@/utils/cardPreview"
@@ -1114,6 +1114,12 @@ function onDrop(targetIdx) {
 	moveGroup(cardDetail.value.items, fromIdx, targetIdx)
 	dragIdx.value = null
 	dragOverIdx.value = null
+}
+
+//// Neoffice — a move asked in the card view (layer 2, asked on 18.12.2026: « déplacer les boutons »): the same move as in the list, made in the same list, saved by « Save » like any other
+function moveInCardView({ from, to, into }) {
+	if (into) moveInto(cardDetail.value.items, from, to)
+	else moveGroup(cardDetail.value.items, from, to)
 }
 
 onMounted(() => {

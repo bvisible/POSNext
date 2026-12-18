@@ -1,9 +1,20 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The card as the till shows it, inside the card editor (asked on 18.12.2026: « un côté visuel, voir la carte affichée comme elle est dans la -->
-	<!-- //// caisse »). Layer 1 of the visual editor, seeing only: the menu buttons, the families, the sub-families of the family chosen and the tiles are the till's own components, fed with the rows -->
-	<!-- //// the editor holds (unsaved edits included; see utils/cardPreview.js), so that the one cannot drift from the other. Nothing here edits or moves: the next layers do. -->
+	<!-- //// caisse »). The menu buttons, the families, the sub-families of the family chosen and the tiles are the till's own components, fed with the rows the editor holds (unsaved edits -->
+	<!-- //// included; see utils/cardPreview.js), so that the one cannot drift from the other. Layer 2 (« déplacer les boutons »): the tiles and the family buttons are dragged; this says -->
+	<!-- //// what a drop means (`decideMove`) and the editor makes the move in its list, as it does for the list view. Editing a button is the next layer. -->
 	<div data-card-preview class="overflow-hidden rounded-lg border border-gray-200 bg-white">
-		<CardFamilyChips :families="categories" :selected="category" @select="category = $event">
+		<CardFamilyChips
+			:families="categories"
+			:selected="category"
+			arrange
+			:drop-key="over"
+			@select="category = $event"
+			@drag-start="onStart"
+			@drag-over="onOver"
+			@drop="onDrop"
+			@drag-end="onEnd"
+		>
 			<template #before>
 				<CardMenuButtons :menus="menuRows" :format-price="formatPrice" />
 			</template>
@@ -13,7 +24,13 @@
 			level="sub"
 			:families="subcategories"
 			:selected="sub"
+			arrange
+			:drop-key="over"
 			@select="sub = $event"
+			@drag-start="onStart"
+			@drag-over="onOver"
+			@drop="onDrop"
+			@drag-end="onEnd"
 		/>
 		<div class="p-3" style="background-color: var(--neo-bg)">
 			<RestaurantCardGrid
@@ -25,6 +42,13 @@
 				:pictures="isOn(settings.settings.till_card_pictures)"
 				:colors="isOn(settings.settings.tile_colors)"
 				:format-price="formatPrice"
+				arrange
+				:drag-index="drag?.kind === 'tile' ? drag.row : null"
+				:drop-key="over"
+				@drag-start="onStart"
+				@drag-over="onOver"
+				@drop="onDrop"
+				@drag-end="onEnd"
 			/>
 		</div>
 	</div>
@@ -43,15 +67,18 @@ import {
 	subcategoriesOf,
 	visibleGroups,
 } from "@/utils/cardGroups";
+import { chipKey, decideMove, headingKey, headingRowOf, tileKey } from "@/utils/cardPreview";
 
 /**
  * The rows of the card as the till gets them (`rowsAsTheTillGetsThem` of utils/cardPreview.js) and the till's way of writing a price. The tiles follow the till's own
- * settings (tiles per row, their height, pictures, colours).
+ * settings (tiles per row, their height, pictures, colours). It says which move a drop asks for (`move`, with `{ from, to, into }`: rows of the editor's list, `into` for « first of
+ * that group »); the editor makes it.
  */
 const props = defineProps({
 	rows: { type: Array, default: () => [] },
 	formatPrice: { type: Function, default: (value) => String(value) },
 });
+const emit = defineEmits(["move"]);
 
 const settings = usePOSSettingsStore();
 // A setting never written is on, as at the till
@@ -72,4 +99,66 @@ watch(category, () => {
 const groups = computed(() =>
 	visibleGroups(allGroups.value, { category: category.value, subcategory: sub.value })
 );
+
+// --- Dragging ---
+// What is held: `{ kind, row }` (see `decideMove`); and the key of the button aimed at, for the mark the components draw on it
+const drag = ref(null);
+const over = ref(null);
+
+// What a component says it holds or aims at (a tile's row, a family button's name, a title's names), as `{ kind, row }` in the editor's list
+function resolve(raw) {
+	if (raw.kind === "tile") return { kind: "tile", row: raw.row };
+	if (raw.kind === "heading")
+		return {
+			kind: "heading",
+			row: headingRowOf(props.rows, raw.category || category.value, raw.subcategory),
+		};
+	return {
+		kind: raw.kind,
+		row:
+			raw.kind === "sub"
+				? headingRowOf(props.rows, category.value, raw.label)
+				: headingRowOf(props.rows, raw.label, null),
+	};
+}
+
+function keyOf(raw) {
+	if (raw.kind === "tile") return tileKey(raw.row);
+	if (raw.kind === "heading") return headingKey(raw.category, raw.subcategory);
+	return chipKey(raw.kind, raw.label);
+}
+
+function onStart(raw, event) {
+	const held = resolve(raw);
+	drag.value = held.row >= 0 ? held : null;
+	if (!drag.value || !event?.dataTransfer) return;
+	event.dataTransfer.effectAllowed = "move";
+	// Firefox starts no drag without some data
+	event.dataTransfer.setData?.("text/plain", String(held.row));
+}
+
+function onOver(raw, event) {
+	if (!drag.value || !decideMove(drag.value, resolve(raw))) {
+		over.value = null;
+		return;
+	}
+	// Preventing the default says « dropping here is allowed »
+	event.preventDefault();
+	if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+	over.value = keyOf(raw);
+}
+
+function onDrop(raw, event) {
+	const move = drag.value ? decideMove(drag.value, resolve(raw)) : null;
+	if (move) {
+		event.preventDefault();
+		emit("move", move);
+	}
+	onEnd();
+}
+
+function onEnd() {
+	drag.value = null;
+	over.value = null;
+}
 </script>

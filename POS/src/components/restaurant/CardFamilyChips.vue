@@ -37,11 +37,21 @@
 					data-chip="family"
 					:aria-pressed="selected === chip.label"
 					class="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-neo-sm px-2 py-1.5 text-[10px] font-medium transition-[background-color,border-color] duration-75 touch-manipulation sm:px-3 sm:py-2 sm:text-xs"
-					:class="selected === chip.label ? ON : OFF"
+					:class="[
+						selected === chip.label ? ON : OFF,
+						arrange && dropKey === chipKey(kind, chip.label)
+							? 'ring-2 ring-amber-500'
+							: '',
+					]"
 					:style="
 						chip.color && selected === chip.label ? { borderColor: chip.color } : null
 					"
+					:draggable="arrange ? 'true' : undefined"
 					@click="emit('select', chip.label)"
+					@dragstart="arrange && emit('drag-start', { kind, label: chip.label }, $event)"
+					@dragover="arrange && emit('drag-over', { kind, label: chip.label }, $event)"
+					@drop="arrange && emit('drop', { kind, label: chip.label }, $event)"
+					@dragend="arrange && emit('drag-end', $event)"
 				>
 					<span
 						v-if="chip.color"
@@ -65,6 +75,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { chipKey } from "@/utils/cardPreview";
 
 /**
  * The families of the card: their labels (or `{ label, color }` for a family with a colour), and the one chosen (null = all). It says which one was picked
@@ -74,8 +85,13 @@ const props = defineProps({
 	families: { type: Array, default: () => [] },
 	selected: { type: String, default: null },
 	level: { type: String, default: "top" },
+	//// Neoffice — the card editor's card view arranges the card by dragging (asked on 18.12.2026: « déplacer les boutons »): the buttons are dragged and dropped on. The till never sets it.
+	arrange: { type: Boolean, default: false },
+	dropKey: { type: String, default: null },
 });
-const emit = defineEmits(["select"]);
+const emit = defineEmits(["select", "drag-start", "drag-over", "drop", "drag-end"]);
+// What these buttons are for a drag (utils/cardPreview.js `decideMove`): the categories, or the sub-categories of the one chosen
+const kind = computed(() => (props.level === "sub" ? "sub" : "top"));
 
 // The two looks of a card button of RestaurantCardTabs: the one chosen (2 px border) and the others (1 px)
 const ON = "border-2 border-amber-500 bg-amber-100 text-amber-800 shadow-neo";

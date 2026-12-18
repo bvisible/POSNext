@@ -78,6 +78,22 @@ export function moveGroup(rows, from, target) {
 }
 
 /**
+ * Move the dish at `from` to the top of the group opened by the heading at `heading`: the first row under it, before the dishes it already holds (the card view: a tile dropped on a
+ * group's title or family button). A heading is never moved this way (it takes its group along: `moveGroup`).
+ *
+ * @param {object[]} rows - Moved in place
+ * @param {number} from
+ * @param {number} heading
+ * @returns {boolean} Whether the list changed. A heading cannot be moved here, and a dish already at the top of that group stays.
+ */
+export function moveInto(rows, from, heading) {
+	if (isHeading(rows[from]) || !isHeading(rows[heading]) || from === heading + 1) return false
+	const [row] = rows.splice(from, 1)
+	rows.splice(from < heading ? heading : heading + 1, 0, row)
+	return true
+}
+
+/**
  * Which rows a folded heading hides: every row of its group, under the heading itself.
  *
  * @param {object[]} rows
