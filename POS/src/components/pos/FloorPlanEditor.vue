@@ -1603,7 +1603,10 @@ const filteredStations = computed(() => {
 function fitToScreen() {
 	const items = [
 		...filteredTables.value.map((t) => ({ x: t.pos_x || 0, y: t.pos_y || 0, w: t.width || 100, h: t.height || 100 })),
-		...filteredStations.value.map((st) => ({ x: st.pos_x || 0, y: st.pos_y || 0, w: st.width || 120, h: st.height || 60 })),
+		...filteredStations.value.map((st) => ({ x: st.pos_x || 0, y: st.pos_y || 0, w: st.width || 120, h: st.height || 60 })),		// The walls are the room: a plan fitted without them no longer looks like one (found on osiris, 18.12.2026)
+		...localWalls.value.flatMap((w) => [
+			{ x: Math.min(w.x1, w.x2), y: Math.min(w.y1, w.y2), w: Math.abs(w.x2 - w.x1), h: Math.abs(w.y2 - w.y1) },
+		]),
 	]
 	if (!items.length) {
 		zoomReset()
@@ -1613,7 +1616,8 @@ function fitToScreen() {
 	const y = Math.min(...items.map((i) => i.y))
 	const right = Math.max(...items.map((i) => i.x + i.w))
 	const bottom = Math.max(...items.map((i) => i.y + i.h))
-	zoomToFit({ x, y, width: right - x, height: bottom - y })
+	// 64 px around: the zoom column at the right and the buttons at the bottom stand over the plan
+	zoomToFit({ x, y, width: right - x, height: bottom - y }, { margin: 64 })
 }
 
 function occupiedCount(areaName) {

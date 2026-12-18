@@ -29134,3 +29134,19 @@ msgstr "Coché : un ticket sort tout seul à chaque envoi de commande. Non coch�
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "Fit to screen"
 msgstr "Ajuster à l'écran"
+
+#: POS/src/components/pos/OtherOpenSessionsNotice.vue
+msgid "1 other session is open on this till"
+msgstr "Une autre session est ouverte sur cette caisse"
+
+#: POS/src/components/pos/OtherOpenSessionsNotice.vue
+msgid "{0} other sessions are open on this till"
+msgstr "{0} autres sessions sont ouvertes sur cette caisse"
+
+#: POS/src/components/pos/OtherOpenSessionsNotice.vue
+msgid "Closing only yours leaves them open."
+msgstr "Si vous clôturez seulement la vôtre, les autres restent ouvertes."
+
+#: POS/src/components/pos/OtherOpenSessionsNotice.vue
+msgid "Count and close all sessions"
+msgstr "Compter et clôturer toutes les sessions"

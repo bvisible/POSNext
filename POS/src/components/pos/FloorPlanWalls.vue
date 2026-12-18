@@ -474,6 +474,8 @@ function startDragWall(event, wall) {
 function startDragOpening(event, kind, opening) {
 	if (props.activeTool !== "select") return
 	selectElement(opening.id)
+	// The canvas is read from the press, where the event belongs to the layer: the moves come from the document (found on osiris, 18.12.2026)
+	getSVGCoords(event)
 	dragState = { mode: kind, id: opening.id }
 	document.body.style.cursor = "grabbing"
 	startDocumentDrag(event)

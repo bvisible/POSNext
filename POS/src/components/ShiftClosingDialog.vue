@@ -23,6 +23,14 @@
 			<!-- //// the reconciliation fit on one screen (7d2771d4 + ede9beb4, 2026-07-09 "compact -->
 			<!-- //// shift-closing dialog" / "live amount input, collapsed invoices"). -->
 			<div class="flex flex-col gap-2 md:gap-4">
+				<!-- //// Neoffice — the other sessions open on the till, named at the top of the closing (18.12.2026): the closing of every session was a button of the footer, found only after the counting. -->
+				<OtherOpenSessionsNotice
+					v-if="closingData && !showSuccessReport"
+					:pos-profile="closingData.pos_profile || ''"
+					:opening-shift="openingShift"
+					:can-close-all="canCloseAll"
+					@close-all="showAllShifts = true"
+				/>
 				<div v-if="closingDataResource.loading" class="text-center py-8 md:py-12">
 					<div
 						class="inline-block animate-spin rounded-full h-12 w-12 md:h-16 md:w-16 border-b-4 border-blue-600"
@@ -1658,16 +1666,7 @@
 					>
 						{{ __("Tickets") }}
 					</Button>
-					<!-- //// Neoffice — the main till (14.12.2026): a till manager counts and closes every session open on this till. -->
-					<Button
-						v-if="canCloseAll"
-						variant="subtle"
-						:title="__('Count and close every session open on this till')"
-						:disabled="submitResource.loading || isClosing"
-						@click="showAllShifts = true"
-					>
-						{{ __("All sessions") }}
-					</Button>
+					<!-- //// Neoffice — the closing of every session left the footer for the top of the dialog (18.12.2026, OtherOpenSessionsNotice): two buttons did not lead to the same place. -->
 				</div>
 
 				<div
@@ -1785,6 +1784,8 @@ import { usePOSShiftStore } from "../stores/posShift";
 import EodPrintDialog from "./EodPrintDialog.vue";
 //// Neoffice — the main till: a till manager closes every session open on the till (14.12.2026).
 import AllShiftsClosingDialog from "./AllShiftsClosingDialog.vue";
+//// Neoffice — the other sessions open on the till, at the top of the closing (18.12.2026).
+import OtherOpenSessionsNotice from "./pos/OtherOpenSessionsNotice.vue";
 //// Neoffice — the tickets of a session, to search and to filter (14.12.2026).
 import ShiftTicketsDialog from "./ShiftTicketsDialog.vue";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).

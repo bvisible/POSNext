@@ -28,15 +28,39 @@ def _open_shift_names(pos_profile):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	return frappe.get_all(
 		"POS Opening Shift",
-		filters={
-			"pos_profile": pos_profile,
-			"docstatus": 1,
-			"status": "Open",
-			"pos_closing_shift": ["is", "not set"],
-		},
+		filters=_open_shift_filters(pos_profile),
 		order_by="period_start_date asc, creation asc",
 		pluck="name",
 	)
+
+
+def _open_shift_filters(pos_profile):
+	"""What makes a shift open now: submitted, not closed, no closing document."""
+	return {
+		"pos_profile": pos_profile,
+		"docstatus": 1,
+		"status": "Open",
+		"pos_closing_shift": ["is", "not set"],
+	}
+
+
+@frappe.whitelist()
+def get_open_shifts_roster(pos_profile: str):
+	"""Who has a session open on this till, and which: no figures (18.12.2026).
+
+	The closing dialog names them at its top, so that a till manager sees before counting that closing only their own
+	session leaves the others open. The figures of each session are `get_open_shifts_recap`, read once they are wanted.
+	"""
+	_require_till_manager()
+	rows = frappe.get_all(
+		"POS Opening Shift",
+		filters=_open_shift_filters(pos_profile),
+		fields=["name", "user"],
+		order_by="period_start_date asc, creation asc",
+	)
+	return [
+		{"opening_shift": row.name, "user": row.user, "full_name": _full_name(row.user)} for row in rows
+	]
 
 
 def _full_name(user):
