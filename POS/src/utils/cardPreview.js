@@ -2,6 +2,8 @@
 //// The till draws its tiles from the rows the server lists for it; the editor holds the raw rows of the card and, beside them, what it knows of each dish
 //// (`get_card_items_extra`): this turns the one into the other, so that the same components draw both. It also says what a drag in that view does (layer 2: « déplacer les boutons »).
 
+import { tilesPerRow } from "@/utils/tileGrid";
+
 /**
  * The rows of a card in the editor, as the till gets them: the disabled dishes left out (the till sells none), and each dish or menu with the name, the picture, the
  * colours and the global price the till draws a tile from. The rows given are not changed. Each row also says where it stands in the editor's list (`editor_index`),
@@ -51,6 +53,26 @@ export function headingRowOf(shown, category, subcategory = null) {
 		if (rows[at].item_type === "Category" && rows[at].label === subcategory)
 			return rows[at].editor_index;
 	return -1;
+}
+
+// The narrowest a tile may be in the card view, gap included: the till's grid counts its columns by the screen, the editor's room is the part of it the dish panel leaves
+const NARROWEST_TILE = 92;
+const FEWEST_TILES = 3;
+// What the till's automatic grid shows on a wide screen
+const AUTOMATIC_TILES = 5;
+
+/**
+ * The tiles per row the card view uses, given the room it has (the dish panel open takes half of it, and six tiles then came out 48 px wide, their name cut). The till's own setting
+ * stays when the room holds that many tiles of a decent width; otherwise the row takes as many as fit, three at the fewest.
+ * @param {string|number} setting - The till's `tiles_per_row` ("Automatic" or a number from 3 to 8)
+ * @param {number} width - The room of the grid, in pixels; 0 or less while it is not known
+ * @returns {string|number} The setting itself, or the number of tiles that fit
+ */
+export function tilesThatFit(setting, width) {
+	if (!(width > 0)) return setting;
+	const wanted = tilesPerRow(setting) ?? AUTOMATIC_TILES;
+	const fit = Math.max(FEWEST_TILES, Math.floor(width / NARROWEST_TILE));
+	return fit >= wanted ? setting : fit;
 }
 
 /**

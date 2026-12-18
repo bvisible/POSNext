@@ -32,12 +32,12 @@
 			@drop="onDrop"
 			@drag-end="onEnd"
 		/>
-		<div class="p-3" style="background-color: var(--neo-bg)">
+		<div ref="room" class="p-3" style="background-color: var(--neo-bg)">
 			<RestaurantCardGrid
 				:groups="groups"
 				:show-categories="!category"
 				:show-subcategories="!sub"
-				:tiles-per-row="settings.settings.tiles_per_row"
+				:tiles-per-row="tilesPerRowHere"
 				:tile-height="settings.settings.tile_height"
 				:pictures="isOn(settings.settings.till_card_pictures)"
 				:colors="isOn(settings.settings.tile_colors)"
@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import CardFamilyChips from "@/components/restaurant/CardFamilyChips.vue";
 import CardMenuButtons from "@/components/restaurant/CardMenuButtons.vue";
 import RestaurantCardGrid from "@/components/restaurant/RestaurantCardGrid.vue";
@@ -70,7 +70,14 @@ import {
 	subcategoriesOf,
 	visibleGroups,
 } from "@/utils/cardGroups";
-import { chipKey, decideMove, headingKey, headingRowOf, tileKey } from "@/utils/cardPreview";
+import {
+	chipKey,
+	decideMove,
+	headingKey,
+	headingRowOf,
+	tileKey,
+	tilesThatFit,
+} from "@/utils/cardPreview";
 
 /**
  * The rows of the card as the till gets them (`rowsAsTheTillGetsThem` of utils/cardPreview.js) and the till's way of writing a price. The tiles follow the till's own
@@ -87,6 +94,29 @@ const props = defineProps({
 const emit = defineEmits(["move", "edit"]);
 
 const settings = usePOSSettingsStore();
+
+// The room the grid has, measured by the grid's own box (the dish panel opening or closing changes it; a media query on the window would not see it)
+const room = ref(null);
+const roomWidth = ref(0);
+let watcher = null;
+function measure() {
+	const box = room.value;
+	if (!box) return;
+	const style = typeof getComputedStyle === "function" ? getComputedStyle(box) : null;
+	const padding = style ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : 0;
+	roomWidth.value = Math.max(0, box.clientWidth - (Number.isFinite(padding) ? padding : 0));
+}
+onMounted(() => {
+	measure();
+	if (typeof ResizeObserver !== "undefined" && room.value) {
+		watcher = new ResizeObserver(measure);
+		watcher.observe(room.value);
+	}
+});
+onBeforeUnmount(() => watcher?.disconnect());
+const tilesPerRowHere = computed(() =>
+	tilesThatFit(settings.settings.tiles_per_row, roomWidth.value)
+);
 // A setting never written is on, as at the till
 const isOn = (value) => value === undefined || value === null || Boolean(Number(value));
 

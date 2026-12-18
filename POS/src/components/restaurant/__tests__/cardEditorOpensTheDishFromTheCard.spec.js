@@ -53,6 +53,7 @@ vi.mock("@/stores/posSettings", () => ({
 }));
 
 const { default: CardEditor } = await import("../CardEditor.vue");
+const { tilesThatFit } = await import("@/utils/cardPreview");
 
 // The panel: what it says about itself is set by the test through `panel.touch`
 const panel = vi.hoisted(() => ({ touch: () => {} }));
@@ -269,5 +270,33 @@ describe("a dish saved in its panel, with moves not saved yet", () => {
 		await flushPromises();
 
 		expect(cardReads).toBe(reads + 1);
+	});
+});
+
+describe("the tiles of the card view when its room is small (the dish panel open)", () => {
+	it("keeps the till's setting when the room holds that many tiles", () => {
+		expect(tilesThatFit(6, 700)).toBe(6);
+		expect(tilesThatFit("6", 700)).toBe("6");
+		expect(tilesThatFit("Automatic", 700)).toBe("Automatic");
+	});
+
+	it("takes fewer tiles per row when the room is small, never fewer than three", () => {
+		expect(tilesThatFit(6, 300)).toBe(3);
+		expect(tilesThatFit(6, 400)).toBe(4);
+		expect(tilesThatFit(8, 200)).toBe(3);
+	});
+
+	it("also keeps the automatic grid from squeezing its tiles", () => {
+		expect(tilesThatFit("Automatic", 300)).toBe(3);
+		expect(tilesThatFit("Automatic", 420)).toBe(4);
+	});
+
+	it("keeps the setting while the room is not known (no width yet)", () => {
+		expect(tilesThatFit(6, 0)).toBe(6);
+		expect(tilesThatFit("Automatic", 0)).toBe("Automatic");
+	});
+
+	it("never asks for more tiles than the setting does", () => {
+		expect(tilesThatFit(4, 1200)).toBe(4);
 	});
 });
