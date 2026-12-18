@@ -397,7 +397,10 @@ export function useInvoice() {
 		//// status joined an earlier line that waits, and Pending 3 became an unsent 5 (fix round 2).
 		//// Neoffice — an offered line (task 24) never merges, and nothing merges into an offered row: a unit added
 		//// to the cart is a paid one.
-		const existingItem = (hasModifiers || hasLeftForTheKitchen(item) || isOfferedRow(item))
+		//// Neoffice — `options.separateLine`: a dish that is about to be given its options (the till opens the options dialog on the line
+		//// this adds) is a line of its own. Merged into a plain line it carried the options of the one added to the many already there
+		//// (« 2× Rösti » with the egg), or the dialog opened on another line of that dish (asked on 18.12.2026).
+		const existingItem = (hasModifiers || hasLeftForTheKitchen(item) || isOfferedRow(item) || options.separateLine)
 			? null
 			: invoiceItems.value.find(
 					(i) =>

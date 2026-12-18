@@ -100,7 +100,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue"
+import { ref, computed, watch } from "vue"
 import { Dialog, Button } from "frappe-ui"
 import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
@@ -120,6 +120,12 @@ const serviceFamily = ref("") // the course of the line while the dialog is open
 const cartStore = usePOSCartStore()
 const restaurantStore = useRestaurantStore()
 const shiftStore = usePOSShiftStore()
+
+//// Neoffice — the dialog closed, saved or not: a dish added to be given its options and given none joins its plain line; one given a supplement
+//// stays a line of its own (asked on 18.12.2026)
+watch(show, (open) => {
+	if (!open && item.value) cartStore.settleOptionsLine(item.value)
+})
 
 // The Service choice belongs to a table's order of a restaurant that has set a family; a line the kitchen has keeps its course
 const showServiceChoice = computed(

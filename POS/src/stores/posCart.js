@@ -413,7 +413,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	}
 
 	// Actions
-	function addItem(item, qty = 1, _autoAdd = false, currentProfile = null) {
+	//// Neoffice — `options.asksOptions`: the dish is about to be given its options, which the till asks on the line this adds. The line is
+	//// its own, never merged into a plain one, and is remembered until the options dialog closes (settleOptionsLine); see useInvoice.addItem
+	//// (asked on 18.12.2026: a supplement belongs to one dish, and one dish only).
+	function addItem(item, qty = 1, _autoAdd = false, currentProfile = null, options = {}) {
 		//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 		if (
 			currentProfile &&
@@ -445,7 +448,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// of the same article done by two people stay two lines (NeoSalon, lot G1, product owner, 09.11.2026). Nothing when the option is off, which is the case of every till today.
 		const serving = useWhoServesStore().personForNewLine(item);
 		if (serving) item = { ...item, ...serving };
-		addItemToInvoice(item, qty);
+		addItemToInvoice(item, qty, options.asksOptions ? { separateLine: true } : undefined);
+		if (options.asksOptions) {
+			const added = invoiceItems.value.findLast((line) => line.item_code === item.item_code);
+			if (added) awaitingOptions.add(toRaw(added));
+		}
 		//// Neoffice — and ask once what the item is, for the person it asks for (NeoSalon, lot G1)
 		askTheKindOf(item);
 		//// Neoffice — restaurant editing of a cart line, none of which upstream has. hasUnsentChanges
@@ -469,6 +476,41 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// no longer holds is either one the first pass of the same change merged away (nothing to say) or one a refresh of the cart
 	//// replaced while the dialog was open (the cashier must hear that nothing was changed, once, not once per pass).
 	const settledChanges = new WeakSet();
+
+	//// Neoffice — the lines added to be given their options, which the options dialog has not closed on yet (asked on 18.12.2026)
+	const awaitingOptions = new WeakSet();
+
+	// Whether a line carries a supplement, an option or a remark: the dialog writes « [] » when nothing was chosen
+	function holdsOptions(line) {
+		if (String(line.posa_special_instructions || "").trim()) return true;
+		try {
+			const chosen = JSON.parse(line.posa_item_modifiers || "[]");
+			return Array.isArray(chosen) ? chosen.length > 0 : Boolean(chosen);
+		} catch {
+			return Boolean(line.posa_item_modifiers);
+		}
+	}
+
+	/**
+	 * The options dialog closed on a line the till added to be given its options. A dish given a supplement (or any option, or a remark)
+	 * stays a line of its own, with its supplement under it: the supplement is on that dish and on no other. A dish given nothing joins
+	 * the plain line of that dish, as it would have without the options (asked on 18.12.2026: « 2 rösti avec un œuf en supplément »
+	 * did not say which rösti had the egg).
+	 * @param {Object} row - The cart row the dialog was opened on
+	 * @returns {boolean} Whether the line was merged into a plain one
+	 */
+	function settleOptionsLine(row) {
+		const line = invoiceItems.value.find((l) => l === row || toRaw(l) === toRaw(row));
+		if (!line || !awaitingOptions.has(toRaw(line))) return false;
+		awaitingOptions.delete(toRaw(line));
+		// A dish whose price is still to be typed is not merged: the price dialog follows, on this line
+		if (holdsOptions(line) || !(Number(line.rate) > 0)) return false;
+		const plain = { ...line, posa_item_modifiers: "", posa_special_instructions: "", _modifiers_applied: 0 };
+		const quantity = line.quantity;
+		removeItem(line);
+		addItemToInvoice(plain, quantity);
+		return true;
+	}
 
 	//// Neoffice — the « + » of a dish of a menu has no price of its own to bill (14.12.2026)
 	function warnMenuLineQuantity() {
@@ -3942,6 +3984,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		updateItemQuantity,
 		//// Neoffice — one plain unit more of a dish whose line carries a note, see the function (the product owner, 08.11.2026)
 		addAPlainUnitOf,
+		//// Neoffice — see settleOptionsLine (asked on 18.12.2026)
+		settleOptionsLine,
 		clearCart,
 		setCustomer,
 		setDefaultCustomer: loadDefaultCustomer,

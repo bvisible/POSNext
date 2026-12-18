@@ -3027,7 +3027,7 @@ function handleCardItemClick(cardItem) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
 		const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
 		if (modGroups.length > 0) {
-			cartStore.addItem(item, 1);
+			cartStore.addItem(item, 1, false, null, { asksOptions: true });
 			nextTick(() => {
 				// Use findLast to get the NEWEST item (just added), not the first match
 				const cartItem = cartStore.invoiceItems.findLast(
@@ -3046,10 +3046,11 @@ function handleCardItemClick(cardItem) {
 		return;
 	}
 
-	cartStore.addItem(item, 1);
+	//// Neoffice — a dish that gets its options dialog is a line of its own (asked on 18.12.2026)
+	const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
+	cartStore.addItem(item, 1, false, null, { asksOptions: modGroups.length > 0 });
 
 	// Auto-open modifiers dialog if item has required modifier groups
-	const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
 	if (modGroups.length > 0) {
 		nextTick(() => {
 			// Use findLast to get the NEWEST item (just added), not the first match
@@ -4701,7 +4702,7 @@ function handleItemSelected(item, autoAdd = false) {
 			if (modGroups.length > 0) {
 				// Add item at price 0, then open modifiers dialog
 				try {
-					cartStore.addItem(item, 1, false, shiftStore.currentProfile);
+					cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: true });
 				} catch (error) {
 					uiStore.showError(
 						__("Insufficient Stock"),
@@ -4735,7 +4736,8 @@ function handleItemSelected(item, autoAdd = false) {
 
 	// Add to cart
 	try {
-		cartStore.addItem(item, 1, false, shiftStore.currentProfile);
+		//// Neoffice — a dish that gets its options dialog is a line of its own (asked on 18.12.2026)
+		cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: asksItsOptions(item) });
 	} catch (error) {
 		uiStore.showError(
 			__("Insufficient Stock"),
@@ -4816,6 +4818,13 @@ function handlePriceConfirmed({ item, price }) {
 			__("Item: {0}", [item.item_code])
 		);
 	}
+}
+
+//// Neoffice — whether the till opens the options dialog on a dish it adds: the line is then its own (asked on 18.12.2026)
+function asksItsOptions(item) {
+	return Boolean(
+		restaurantStore.isEnabled && restaurantStore.getModifiersForItem(item.item_code, item.item_group).length > 0
+	);
 }
 
 //// Neoffice — `how` says the phone's options sheet added this dish by a long press (NeoResto lot 1, task 27, fix
@@ -5626,7 +5635,8 @@ async function handleOptionSelected(option) {
 						variant,
 						cartStore.pendingItemQty,
 						false,
-						shiftStore.currentProfile
+						shiftStore.currentProfile,
+						{ asksOptions: asksItsOptions(variant) }
 					);
 					uiStore.showItemSelectionDialog = false;
 					cartStore.clearPendingItem();
@@ -5679,7 +5689,9 @@ async function handleOptionSelected(option) {
 				uiStore.showBatchSerialDialog = true;
 			} else {
 				try {
-					cartStore.addItem(itemToAdd, qty, false, shiftStore.currentProfile);
+					cartStore.addItem(itemToAdd, qty, false, shiftStore.currentProfile, {
+						asksOptions: asksItsOptions(itemToAdd),
+					});
 					uiStore.showItemSelectionDialog = false;
 					cartStore.clearPendingItem();
 					//// Neoffice — and on the UOM path, for the same reason (4df0caf1 2026-03-21; eabe35e7 +
