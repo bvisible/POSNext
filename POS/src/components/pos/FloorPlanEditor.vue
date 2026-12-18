@@ -1470,9 +1470,16 @@ const CANVAS_EDIT =
 const canvasClass = computed(() =>
 	isEditMode.value ? CANVAS_EDIT : CANVAS_VIEW,
 )
+//// Neoffice — magnetic grid (asked 18.12.2026: tables, stations and their sizes could not be aligned by hand). While the plan is edited, a move or a resize lands on the dots: the dots are drawn at the middle of each 20 px tile, so the tile is shifted by half a step to put them on multiples of 20, where the edges land. Alt held while dragging gives the free move back.
+const EDIT_GRID_STEP = 20
 const canvasBackgroundStyle = computed(() => {
-	const gridSize = isEditMode.value ? 20 : 25
-	return { backgroundSize: `${gridSize}px ${gridSize}px` }
+	const gridSize = isEditMode.value ? EDIT_GRID_STEP : 25
+	return {
+		backgroundSize: `${gridSize}px ${gridSize}px`,
+		...(isEditMode.value
+			? { backgroundPosition: `-${EDIT_GRID_STEP / 2}px -${EDIT_GRID_STEP / 2}px` }
+			: {}),
+	}
 })
 const selectedArea = ref(null)
 const showAddTableDialog = ref(false)
@@ -1868,6 +1875,7 @@ function edgePoint(center, w, h, target) {
 const { handleDragStart, handleResizeStart, destroy } = useDraggable({
 	canvasRef,
 	zoomLevel,
+	snapStep: computed(() => (isEditMode.value ? EDIT_GRID_STEP : 0)),
 	onDragEnd: (obj) => {
 		isDirty.value = true
 		// Check if this is a station or table

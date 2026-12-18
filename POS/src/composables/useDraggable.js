@@ -10,7 +10,14 @@
  * Uses native Pointer Events API for unified mouse/touch support.
  */
 export function useDraggable(options = {}) {
-	const { onDragEnd, onResizeEnd, canvasRef, zoomLevel } = options
+	const { onDragEnd, onResizeEnd, canvasRef, zoomLevel, snapStep } = options
+
+	//// Neoffice — magnetic grid (asked 18.12.2026: a plan edited by hand could not be aligned). A position or an edge lands on a multiple of the step (a number or a ref; 0 or nothing = free, as before); Alt held gives the free move back.
+	function snap(value, event) {
+		const step = Number(snapStep?.value ?? snapStep) || 0
+		if (!step || event?.altKey) return value
+		return Math.round(value / step) * step
+	}
 
 	let dragState = null
 	let resizeState = null
@@ -73,8 +80,8 @@ export function useDraggable(options = {}) {
 		const h = dragState.table.height || 100
 
 		const { x, y } = constrain(
-			dragState.startPosX + deltaX,
-			dragState.startPosY + deltaY,
+			snap(dragState.startPosX + deltaX, event),
+			snap(dragState.startPosY + deltaY, event),
 			w,
 			h,
 		)
@@ -146,22 +153,29 @@ export function useDraggable(options = {}) {
 		let newH = resizeState.startH
 		let newX = resizeState.startPosX
 		let newY = resizeState.startPosY
+		// The edge that does not move (right or bottom for a pull on the left or top) stays where it was; the pulled edge goes onto the grid
+		const right = resizeState.startPosX + resizeState.startW
+		const bottom = resizeState.startPosY + resizeState.startH
 
 		if (resizeState.handle.includes("e")) {
-			newW = Math.max(MIN_SIZE, resizeState.startW + deltaX)
+			newW = Math.max(
+				MIN_SIZE,
+				snap(right + deltaX, event) - resizeState.startPosX,
+			)
 		}
 		if (resizeState.handle.includes("w")) {
-			const dw = Math.min(deltaX, resizeState.startW - MIN_SIZE)
-			newW = resizeState.startW - dw
-			newX = resizeState.startPosX + dw
+			newX = Math.min(snap(resizeState.startPosX + deltaX, event), right - MIN_SIZE)
+			newW = right - newX
 		}
 		if (resizeState.handle.includes("s")) {
-			newH = Math.max(MIN_SIZE, resizeState.startH + deltaY)
+			newH = Math.max(
+				MIN_SIZE,
+				snap(bottom + deltaY, event) - resizeState.startPosY,
+			)
 		}
 		if (resizeState.handle.includes("n")) {
-			const dh = Math.min(deltaY, resizeState.startH - MIN_SIZE)
-			newH = resizeState.startH - dh
-			newY = resizeState.startPosY + dh
+			newY = Math.min(snap(resizeState.startPosY + deltaY, event), bottom - MIN_SIZE)
+			newH = bottom - newY
 		}
 
 		// Constrain to canvas
