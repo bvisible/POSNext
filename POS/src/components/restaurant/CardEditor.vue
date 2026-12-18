@@ -215,13 +215,22 @@
 										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
 										{{ __("Item") }}
 									</button>
+									<!-- //// Neoffice — the card as a list to edit, or as the till shows it (asked on 18.12.2026) -->
+									<div class="ms-auto inline-flex overflow-hidden rounded-lg border border-gray-300" data-view-switch role="group" :aria-label="__('View')">
+										<button type="button" data-view="list" :aria-pressed="view === 'list'" @click="view = 'list'"
+											class="px-3 py-1.5 text-sm transition-colors"
+											:class="view === 'list' ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("List") }}</button>
+										<button type="button" data-view="card" :aria-pressed="view === 'card'" @click="view = 'card'"
+											class="border-s border-gray-300 px-3 py-1.5 text-sm transition-colors"
+											:class="view === 'card' ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Card") }}</button>
+									</div>
 								</div>
 							</div>
 							<div class="flex-1 min-h-0 overflow-y-auto p-4">
 							<!-- Card items -->
 							<!-- //// Neoffice — what a row says without a click (NeoResto lot 1, product owner, 03.11.2026: « sans aucun clic, on ne voit pas grand-chose »): the picture or the colour of the dish, its name and its code,
 							     //// its family, its description and badges, its price (the card's, else the global one in grey), and a heading may be a sub-category, one level under the category above it -->
-							<div class="space-y-1">
+							<div v-if="view === 'list'" class="space-y-1">
 								<!-- //// Neoffice — a heading takes its group along when it is dragged (asked on 18.12.2026: dragging « Drinks » moved the title and left the dishes behind), and a chevron folds a group away while the cards are put in order. The rows of a folded group stay in the page, hidden, so that their places do not change. -->
 								<div v-for="(item, idx) in cardDetail.items" :key="idx"
 									v-show="!hidden[idx]"
@@ -349,6 +358,7 @@
 									</button>
 								</div>
 							</div>
+							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" />
 							</div>
 						</div>
 					</div>
@@ -502,6 +512,8 @@ import { cardColor } from "@/utils/phoneCard"
 //// Neoffice — the groups of a card: moved whole, folded by their chevron (asked on 18.12.2026)
 import { dishesIn, groupEnd, hiddenRows, moveGroup } from "@/utils/cardGroupMoves"
 import { openingCategory } from "@/utils/cardGroups"
+import CardPreview from "@/components/restaurant/CardPreview.vue"
+import { rowsAsTheTillGetsThem } from "@/utils/cardPreview"
 import { spellingsOf } from "@/utils/spellings"
 import { tintOf } from "@/utils/ticketFamilies"
 
@@ -981,6 +993,11 @@ function openCategoryDialog(sub) {
 }
 
 // What the server says of the dish of a row, or of the menu of a menu row (see get_card_items_extra)
+//// Neoffice — the card seen as the till draws it (asked on 18.12.2026), layer 1 of the visual editor: the list stays the way to edit, the card is only seen. What it draws is what the list holds now,
+//// not what was saved.
+const view = ref("list")
+const previewRows = computed(() => rowsAsTheTillGetsThem(cardDetail.value?.items || [], extraOf))
+
 function extraOf(item) {
 	return itemExtraData.value[item.item_type === "Menu" ? item.menu : item.item]
 }
