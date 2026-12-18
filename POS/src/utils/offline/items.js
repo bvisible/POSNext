@@ -70,16 +70,19 @@ export const searchCachedItems = async (searchTerm, limit = 50) => {
 			return await db.items.limit(limit).toArray();
 		}
 
+		//// Neoffice — the words of the term are no longer split here: holdsEveryWord reads each of them in every spelling (asked on 18.12.2026)
 		const term = searchTerm.toLowerCase().trim();
 		const allItems = await db.items.limit(limit * 10).toArray();
 
 		// Filter and score items
 		const results = allItems
 			.map((item) => {
+				//// Neoffice — the text is no longer lowercased here: holdsEveryWord ignores the case and the accents itself (asked on 18.12.2026)
 				const searchable = `${item.item_code || ""} ${item.item_name || ""} ${
 					item.description || ""
 				}`;
 
+				//// Neoffice — every word is looked up in each of its spellings, « roesti » finds « Rœsti » (asked on 18.12.2026)
 				// Word-order independent: all words must appear somewhere, in any of their spellings
 				if (!holdsEveryWord(searchable, term)) return null;
 

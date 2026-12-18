@@ -1467,6 +1467,7 @@ def get_items(
 
 			# Combine: match item fields OR match barcode
 			conditions.append(f"(({word_conditions}) OR {barcode_condition})")
+			# //// Neoffice — one value per spelling of each word, in the order of the conditions above (asked on 18.12.2026)
 			params.extend([f"%{form}%" for forms in word_spellings for form in forms])
 			params.append(effective_search_term)  # For barcode matching
 

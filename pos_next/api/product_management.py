@@ -7,6 +7,7 @@ from frappe.model.naming import make_autoname
 from frappe.utils import cint, cstr, flt
 
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
+# //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
 from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions

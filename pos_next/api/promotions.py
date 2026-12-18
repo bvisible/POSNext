@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, getdate, nowdate
 
+# //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
 from pos_next.spellings import spellings
 
 

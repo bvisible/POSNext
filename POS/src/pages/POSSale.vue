@@ -2926,6 +2926,7 @@ watch(
 	() => restaurantStore.lastOpenedCard,
 	(opened) => {
 		if (!opened) return;
+		//// Neoffice — a card opened by hand is chosen through selectCard, which shows the group its manager chose (asked on 18.12.2026)
 		selectCard(opened.name);
 	}
 );
@@ -3037,6 +3038,7 @@ function handleCardItemClick(cardItem) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
 		const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
 		if (modGroups.length > 0) {
+			//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
 			cartStore.addItem(item, 1, false, null, { asksOptions: true });
 			nextTick(() => {
 				// Use findLast to get the NEWEST item (just added), not the first match
@@ -3060,6 +3062,7 @@ function handleCardItemClick(cardItem) {
 	const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
 	cartStore.addItem(item, 1, false, null, { asksOptions: modGroups.length > 0 });
 
+	//// Neoffice — modGroups is read above, before the line is added: it decides whether that line is its own (asked on 18.12.2026)
 	// Auto-open modifiers dialog if item has required modifier groups
 	if (modGroups.length > 0) {
 		nextTick(() => {
@@ -4712,6 +4715,7 @@ function handleItemSelected(item, autoAdd = false) {
 			if (modGroups.length > 0) {
 				// Add item at price 0, then open modifiers dialog
 				try {
+					//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
 					cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: true });
 				} catch (error) {
 					uiStore.showError(
@@ -5645,6 +5649,7 @@ async function handleOptionSelected(option) {
 						variant,
 						cartStore.pendingItemQty,
 						false,
+						//// Neoffice — a variant whose options dialog opens is a line of its own (asked on 18.12.2026)
 						shiftStore.currentProfile,
 						{ asksOptions: asksItsOptions(variant) }
 					);
@@ -5699,6 +5704,7 @@ async function handleOptionSelected(option) {
 				uiStore.showBatchSerialDialog = true;
 			} else {
 				try {
+					//// Neoffice — an item whose options dialog opens is a line of its own (asked on 18.12.2026)
 					cartStore.addItem(itemToAdd, qty, false, shiftStore.currentProfile, {
 						asksOptions: asksItsOptions(itemToAdd),
 					});
