@@ -400,3 +400,16 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		text = "\n".join(p.text for p in Document(BytesIO(menu_export.card_document(data, safe))).paragraphs)
 		self.assertIn("Wines 1", text)
 		self.assertNotIn("Soups", text)
+
+	def test_a_card_with_nothing_to_list_still_prints_its_foot_and_its_code(self):
+		generic = [{"item_name": "Wine", "description": "", "price": 0, "badges": [], "product_options": []}]
+		data = {
+			"categories": [{"label": "Generic", "parent": None, "menu_items": generic}],
+			"currency": "CHF",
+			"card": {"card_name": "Main"},
+			"restaurant_name": "R",
+			"design": design(footer_text="Open every day"),
+		}
+		html, shown = menu_pdf._render_menu(data, "modern")
+		self.assertEqual(shown["sheet_count"], 1)
+		self.assertIn("Open every day", html)

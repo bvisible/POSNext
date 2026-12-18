@@ -315,6 +315,10 @@ def arrange(categories, design) -> list:
 			kept[-1]["groups"].extend(loose)
 		else:
 			kept.append({"groups": loose, "columns": min(max(int(design.get("columns") or 1), 1), 3)})
+	if not kept:
+		# //// Neoffice — a card with nothing to list (only generic articles, or every group hidden) still prints its head,
+		# //// the menus of the day, the QR code and the footer on one empty sheet: they stood on the sheets, and went with them
+		kept.append({"groups": [], "columns": 1})
 
 	limit = usable_height_mm(design)
 	sheets = []
