@@ -33,7 +33,7 @@
 					<div class="w-48 flex-shrink-0 space-y-2 overflow-y-auto">
 						<!-- Normal cards -->
 						<div v-for="card in normalCards" :key="card.name"
-							@click="leaveItem(() => selectCard(card.name))"
+							@click="leaveCard(() => selectCard(card.name))"
 							class="px-3 py-2 rounded-lg cursor-pointer transition-all text-base"
 							:class="selectedCard === card.name
 								? 'bg-amber-100 text-amber-800 font-bold border border-amber-300'
@@ -83,7 +83,7 @@
 
 						<!-- Permanent card -->
 						<div
-							@click="leaveItem(selectOrCreatePermanentCard)"
+							@click="leaveCard(selectOrCreatePermanentCard)"
 							class="px-3 py-2 rounded-lg cursor-pointer transition-all text-base"
 							:class="selectedCard === permanentCardName
 								? 'bg-indigo-100 text-indigo-800 font-bold border border-indigo-300'
@@ -417,11 +417,11 @@
 		@close="showDesigner = false"
 	/>
 
-	<!-- //// Neoffice — the dish panel holds edits that are not saved (asked on 18.12.2026) -->
+	<!-- //// Neoffice — the dish panel holds edits that are not saved, or the card holds moves that are not (asked on 18.12.2026) -->
 	<Dialog v-model="showUnsaved" :options="{ title: __('Unsaved changes'), size: 'sm' }">
 		<template #body-content>
 			<p data-unsaved-question class="text-start text-base text-gray-700">
-				{{ __("This item has changes that are not saved yet.") }}
+				{{ asking === "card" ? __("This card has changes that are not saved yet.") : __("This item has changes that are not saved yet.") }}
 			</p>
 		</template>
 		<template #actions>
@@ -540,10 +540,10 @@ const emit = defineEmits([
 	"open-settings",
 ])
 
-//// Neoffice — closing the editor with a dish panel that holds unsaved edits asks first (asked on 18.12.2026)
+//// Neoffice — closing the editor with a dish panel that holds unsaved edits, or a card whose moves are not saved, asks first (asked on 18.12.2026)
 const show = computed({
 	get: () => props.modelValue,
-	set: (v) => (v ? emit("update:modelValue", v) : leaveItem(() => emit("update:modelValue", false))),
+	set: (v) => (v ? emit("update:modelValue", v) : leaveCard(() => emit("update:modelValue", false))),
 })
 
 function handleClose() {
@@ -828,8 +828,10 @@ async function saveCard() {
 		showSuccess(__("Card saved"))
 		loadCards()
 		emit("cards-updated")
+		return true
 	} catch (error) {
 		showError(__("Failed to save card"))
+		return false
 	} finally {
 		saving.value = false
 	}
@@ -851,7 +853,7 @@ async function createCard() {
 		newCardName.value = ""
 		loadCards()
 		if (doc) {
-			selectCard(doc.name)
+			leaveCard(() => selectCard(doc.name))
 		}
 	} catch (error) {
 		showError(__("Failed to create card"))
@@ -878,6 +880,8 @@ async function deleteCard() {
 const itemPanel = ref(null)
 const showUnsaved = ref(false)
 const savingBeforeLeaving = ref(false)
+//// Neoffice — what the question is about: the dish open in its panel, or the rows of the card (moved or added, not saved)
+const asking = ref("item")
 let afterQuestion = null
 let cardReading = null
 
@@ -889,10 +893,34 @@ function closeItemPanel() {
 function leaveItem(go) {
 	if (selectedBadgeItem.value && itemPanel.value?.hasChanges) {
 		afterQuestion = go
+		asking.value = "item"
 		showUnsaved.value = true
 		return
 	}
 	go()
+}
+
+//// Neoffice — the moves of a card are not lost without a word (asked on 18.12.2026: the card view makes moving easy, and choosing another card on the left,
+//// or closing the editor, dropped them). The dish open is asked about first, then the card. Save and go on, drop and go on, or stay.
+const holdsMoves = () => !!cardDetail.value && rowsAreUnsaved()
+
+function leaveCard(go) {
+	leaveItem(() => {
+		if (holdsMoves()) {
+			afterQuestion = go
+			asking.value = "card"
+			showUnsaved.value = true
+			return
+		}
+		go()
+	})
+}
+
+// The browser asks before the page is left or reloaded, with its own words
+function warnBeforeUnload(event) {
+	if (!props.modelValue || !holdsMoves()) return
+	event.preventDefault()
+	event.returnValue = ""
 }
 
 function goOn() {
@@ -906,6 +934,12 @@ async function saveThenGoOn() {
 	if (savingBeforeLeaving.value) return
 	savingBeforeLeaving.value = true
 	try {
+		if (asking.value === "card") {
+			// the card was refused (the toast says why): it stays, with its moves
+			if (!(await saveCard())) return
+			goOn()
+			return
+		}
 		const saved = await itemPanel.value?.save()
 		if (!saved) return // the panel said why (a refusal, a cancelled question): the dish stays open with its edits
 		// the card is read again after a save: go on with the fresh rows
@@ -956,8 +990,11 @@ function composeWithNora() {
 
 // The opening hours are the till's settings' « Hours and cards » tab (NeoResto lot 1, task 13)
 function openScheduleSettings() {
-	show.value = false
-	emit("open-settings", "hours")
+	//// Neoffice — the editor is left only when the question about its unsaved changes is answered
+	leaveCard(() => {
+		emit("update:modelValue", false)
+		emit("open-settings", "hours")
+	})
 }
 
 async function duplicateCard() {
@@ -968,7 +1005,7 @@ async function duplicateCard() {
 		showSuccess(__("Card duplicated"))
 		await loadCards()
 		if (res) {
-			selectCard(res.name)
+			leaveCard(() => selectCard(res.name))
 		}
 	} catch (error) {
 		showError(__("Failed to duplicate card"))
@@ -1207,8 +1244,10 @@ watch(selectedBadgeItem, (open, before) => {
 	if (!open && before) document.removeEventListener("keydown", onDrawerEscape, true)
 })
 onBeforeUnmount(() => document.removeEventListener("keydown", onDrawerEscape, true))
+onBeforeUnmount(() => window.removeEventListener("beforeunload", warnBeforeUnload))
 
 onMounted(() => {
+	window.addEventListener("beforeunload", warnBeforeUnload)
 	loadCards()
 	loadOpeningHours()
 })
