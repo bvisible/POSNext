@@ -557,7 +557,37 @@ function handleSave() {
 
 const confirmResults = ref({})
 
+//// Neoffice — the card editor asks this panel to save before it moves to another dish, and waits for the answer: true when saved,
+//// false when the save was cancelled or failed (asked on 18.12.2026: the edits of a dish were lost when another dish was opened)
+let saveWaiter = null
+let confirmAnswered = false
+function save() {
+	if (!hasChanges.value) return Promise.resolve(true)
+	return new Promise((resolve) => {
+		saveWaiter = resolve
+		handleSave()
+	})
+}
+function finishSave(saved) {
+	const waiter = saveWaiter
+	saveWaiter = null
+	if (waiter) waiter(saved)
+}
+// The question about the price or the availability was closed without an answer: the save is cancelled
+watch(showSaveConfirm, (open) => {
+	if (open) return
+	if (confirmAnswered) {
+		confirmAnswered = false
+		return
+	}
+	pendingConfirmQueue.value = []
+	confirmResults.value = {}
+	finishSave(false)
+})
+defineExpose({ hasChanges, saving, save })
+
 function onSaveConfirm(result) {
+	confirmAnswered = true
 	showSaveConfirm.value = false
 	confirmResults.value[result.action] = result.scope
 
@@ -658,9 +688,11 @@ async function doSave(confirmations) {
 			image: editData.value.image,
 			color: editData.value.color,
 		})
+		finishSave(true)
 	} catch (e) {
 		console.error("[ItemEditPanel] Save error:", e)
 		showError(__("Failed to save item"))
+		finishSave(false)
 	}
 	saving.value = false
 }

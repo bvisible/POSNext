@@ -33,7 +33,7 @@
 					<div class="w-48 flex-shrink-0 space-y-2 overflow-y-auto">
 						<!-- Normal cards -->
 						<div v-for="card in normalCards" :key="card.name"
-							@click="selectCard(card.name)"
+							@click="leaveItem(() => selectCard(card.name))"
 							class="px-3 py-2 rounded-lg cursor-pointer transition-all text-base"
 							:class="selectedCard === card.name
 								? 'bg-amber-100 text-amber-800 font-bold border border-amber-300'
@@ -83,7 +83,7 @@
 
 						<!-- Permanent card -->
 						<div
-							@click="selectOrCreatePermanentCard"
+							@click="leaveItem(selectOrCreatePermanentCard)"
 							class="px-3 py-2 rounded-lg cursor-pointer transition-all text-base"
 							:class="selectedCard === permanentCardName
 								? 'bg-indigo-100 text-indigo-800 font-bold border border-indigo-300'
@@ -230,7 +230,7 @@
 									@dragover.prevent="onDragOver(idx, $event)"
 									@drop="onDrop(idx)"
 									@dragend="endDrag"
-									@click="item.item_type === 'Item' && selectItemForBadges(item, idx)"
+									@click="item.item_type === 'Item' && leaveItem(() => selectItemForBadges(item, idx))"
 									data-card-row
 									class="flex items-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer"
 									:class="[
@@ -347,6 +347,7 @@
 					<!-- Right: Item Edit Panel -->
 					<div v-if="selectedBadgeItem" class="w-80 h-full flex-shrink-0 border rounded-xl overflow-hidden">
 						<ItemEditPanel
+							ref="itemPanel"
 							:item-code="selectedBadgeItem.item"
 							:item-name="selectedBadgeItem.label || selectedBadgeItem.item_name || selectedBadgeItem.item"
 							:local-price="selectedBadgeItem.price || 0"
@@ -354,7 +355,7 @@
 							:card-display-name="cardLabel(cardDetail)"
 							:is-disabled="!!selectedBadgeItem.disabled"
 							@saved="onItemEditSaved"
-							@close="selectedBadgeItemIdx = null; selectedBadgeItem = null"
+							@close="leaveItem(closeItemPanel)"
 						/>
 					</div>
 				</template>
@@ -381,6 +382,22 @@
 		:cards="cards"
 		@close="showDesigner = false"
 	/>
+
+	<!-- //// Neoffice — the dish panel holds edits that are not saved (asked on 18.12.2026) -->
+	<Dialog v-model="showUnsaved" :options="{ title: __('Unsaved changes'), size: 'sm' }">
+		<template #body-content>
+			<p data-unsaved-question class="text-start text-base text-gray-700">
+				{{ __("This item has changes that are not saved yet.") }}
+			</p>
+		</template>
+		<template #actions>
+			<div class="flex flex-wrap gap-2">
+				<Button variant="solid" data-unsaved-save :loading="savingBeforeLeaving" @click="saveThenGoOn">{{ __("Save and continue") }}</Button>
+				<Button variant="subtle" data-unsaved-drop :disabled="savingBeforeLeaving" @click="goOn">{{ __("Discard changes") }}</Button>
+				<Button variant="subtle" data-unsaved-stay :disabled="savingBeforeLeaving" @click="stayOnItem">{{ __("Stay here") }}</Button>
+			</div>
+		</template>
+	</Dialog>
 
 	<!-- Add Category Dialog -->
 	<Dialog v-model="showCategoryDialog" :options="{ title: newCategoryIsSub ? __('Add Sub-category') : __('Add Category'), size: 'sm' }">
@@ -486,9 +503,10 @@ const emit = defineEmits([
 	"open-settings",
 ])
 
+//// Neoffice — closing the editor with a dish panel that holds unsaved edits asks first (asked on 18.12.2026)
 const show = computed({
 	get: () => props.modelValue,
-	set: (v) => emit("update:modelValue", v),
+	set: (v) => (v ? emit("update:modelValue", v) : leaveItem(() => emit("update:modelValue", false))),
 })
 
 function handleClose() {
@@ -716,7 +734,7 @@ function onItemEditSaved(changes) {
 			}
 		}
 		// Reload card detail to get fresh data
-		loadCardDetail(cardDetail.value.name)
+		cardReading = loadCardDetail(cardDetail.value.name)
 	}
 	selectedBadgeItemIdx.value = null
 	selectedBadgeItem.value = null
@@ -786,6 +804,54 @@ async function deleteCard() {
 	} catch (error) {
 		showError(__("Failed to delete card"))
 	}
+}
+
+//// Neoffice — the edits of a dish are not lost when another dish is opened: the panel says what it holds, and the editor asks
+// (asked on 18.12.2026: « on perd ce qu'on a fait dans le premier »). Save and go on, drop the edits and go on, or stay.
+const itemPanel = ref(null)
+const showUnsaved = ref(false)
+const savingBeforeLeaving = ref(false)
+let afterQuestion = null
+let cardReading = null
+
+function closeItemPanel() {
+	selectedBadgeItemIdx.value = null
+	selectedBadgeItem.value = null
+}
+
+function leaveItem(go) {
+	if (selectedBadgeItem.value && itemPanel.value?.hasChanges) {
+		afterQuestion = go
+		showUnsaved.value = true
+		return
+	}
+	go()
+}
+
+function goOn() {
+	const go = afterQuestion
+	afterQuestion = null
+	showUnsaved.value = false
+	if (go) go()
+}
+
+async function saveThenGoOn() {
+	if (savingBeforeLeaving.value) return
+	savingBeforeLeaving.value = true
+	try {
+		const saved = await itemPanel.value?.save()
+		if (!saved) return // the panel said why (a refusal, a cancelled question): the dish stays open with its edits
+		// the card is read again after a save: go on with the fresh rows
+		if (cardReading) await cardReading
+		goOn()
+	} finally {
+		savingBeforeLeaving.value = false
+	}
+}
+
+function stayOnItem() {
+	afterQuestion = null
+	showUnsaved.value = false
 }
 
 function selectItemForBadges(item, idx) {
