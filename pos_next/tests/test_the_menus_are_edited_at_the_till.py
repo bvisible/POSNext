@@ -379,6 +379,11 @@ class TestSearchingADish(MenuEditCase):
 		self.assertIn(self.soup, found)
 		self.assertNotIn(self.salad, found)
 
+	def test_the_name_of_the_group_finds_its_articles_too(self):
+		# Typing « plat » finds the articles of the group « Plats », as the person at the till means it
+		found = {row["item"] for row in self.find("ME Plat")}
+		self.assertTrue({self.soup, self.salad, self.roast} <= found)
+
 	def test_one_letter_asks_nothing(self):
 		self.assertEqual(self.find("S"), [])
 		self.assertEqual(self.find(None), [])

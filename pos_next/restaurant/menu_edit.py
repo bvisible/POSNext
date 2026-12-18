@@ -572,7 +572,7 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 
 
 def find_dishes(text: str, restaurant: str | None) -> list[dict]:
-	"""The articles for sale whose name holds `text`, for the dish a manager adds to a course (never an internal article)."""
+	"""The articles for sale whose name or group holds `text`, for the dish a manager adds to a course (never an internal article)."""
 	permissions.require(DOCTYPE, "write")
 	permissions.require_not_kept_out(restaurant)
 	permissions.require_restaurant(restaurant)
@@ -586,7 +586,12 @@ def find_dishes(text: str, restaurant: str | None) -> list[dict]:
 	return frappe.get_all(
 		"Item",
 		filters=filters,
-		or_filters=[["item_name", "like", f"%{text}%"], ["name", "like", f"%{text}%"]],
+		# //// Neoffice — and the name of the group (18.12.2026, asked at the till: « plat » found nothing, the only article was named « Menu du jour » in the group « Plats »)
+		or_filters=[
+			["item_name", "like", f"%{text}%"],
+			["name", "like", f"%{text}%"],
+			["item_group", "like", f"%{text}%"],
+		],
 		fields=["name as item", "item_name", "item_group", "standard_rate"],
 		order_by="item_name asc",
 		limit_page_length=FOUND_AT_MOST,
