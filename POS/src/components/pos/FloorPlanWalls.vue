@@ -53,13 +53,16 @@
 
 		<!-- Doors -->
 		<template v-for="door in doors" :key="door.id">
-			<g v-if="getDoorGeometry(door)" @pointerdown.stop="isEditMode && activeTool === 'select' && selectElement(door.id)">
+			<g v-if="getDoorGeometry(door)" @pointerdown.stop="isEditMode && startDragOpening($event, 'door', door)">
 				<path :d="getDoorGeometry(door).arc" stroke="#6B7280" stroke-width="1.5" fill="none"
 					:class="isEditMode && activeTool === 'select' ? 'pointer-events-auto cursor-pointer' : ''" />
 				<line :x1="getDoorGeometry(door).leaf.x1" :y1="getDoorGeometry(door).leaf.y1"
 					:x2="getDoorGeometry(door).leaf.x2" :y2="getDoorGeometry(door).leaf.y2"
 					stroke="#6B7280" stroke-width="2"
 					:class="isEditMode && activeTool === 'select' ? 'pointer-events-auto cursor-pointer' : ''" />
+				<!-- //// Neoffice — a wider invisible hit area to grab the door and slide it -->
+				<circle v-if="isEditMode && activeTool === 'select'" :cx="getDoorGeometry(door).center.x" :cy="getDoorGeometry(door).center.y"
+					r="14" fill="transparent" class="pointer-events-auto cursor-grab" />
 				<!-- Selected highlight -->
 				<circle v-if="selectedId === door.id" :cx="getDoorGeometry(door).center.x" :cy="getDoorGeometry(door).center.y"
 					r="6" fill="none" stroke="#d68a59" stroke-width="2" stroke-dasharray="3,2" />
@@ -68,12 +71,14 @@
 
 		<!-- Windows -->
 		<template v-for="win in windows" :key="win.id">
-			<g v-if="getWindowGeometry(win)" @pointerdown.stop="isEditMode && activeTool === 'select' && selectElement(win.id)">
+			<g v-if="getWindowGeometry(win)" @pointerdown.stop="isEditMode && startDragOpening($event, 'window', win)">
 				<template v-for="(seg, si) in getWindowGeometry(win).lines" :key="win.id + '-wl-' + si">
 					<line :x1="seg.x1" :y1="seg.y1" :x2="seg.x2" :y2="seg.y2"
 						stroke="#93C5FD" stroke-width="2.5"
 						:class="isEditMode && activeTool === 'select' ? 'pointer-events-auto cursor-pointer' : ''" />
 				</template>
+				<circle v-if="isEditMode && activeTool === 'select'" :cx="getWindowGeometry(win).center.x" :cy="getWindowGeometry(win).center.y"
+					r="14" fill="transparent" class="pointer-events-auto cursor-grab" />
 				<circle v-if="selectedId === win.id" :cx="getWindowGeometry(win).center.x" :cy="getWindowGeometry(win).center.y"
 					r="6" fill="none" stroke="#d68a59" stroke-width="2" stroke-dasharray="3,2" />
 			</g>
@@ -96,6 +101,8 @@
 
 <script setup>
 import { ref, computed, toRefs, onUnmounted } from "vue"
+//// Neoffice — a door or a window already placed can be slid along its wall and onto another (asked 18.12.2026)
+import { slideOpening } from "@/utils/openingOnWall"
 
 const props = defineProps({
 	walls: { type: Array, default: () => [] },
@@ -381,6 +388,18 @@ function onDocumentDragMove(event) {
 	event.preventDefault()
 	const { x, y } = getSVGCoords(event)
 
+	if (dragState.mode === "door" || dragState.mode === "window") {
+		// //// Neoffice — the opening follows the pointer along the nearest wall within reach; out of reach it stays where it was
+		const placed = slideOpening(walls.value, x, y)
+		if (!placed) return
+		const list = dragState.mode === "door" ? doors.value : windows.value
+		emit(
+			dragState.mode === "door" ? "update:doors" : "update:windows",
+			list.map((item) => (item.id === dragState.id ? { ...item, wallId: placed.wallId, position: placed.position } : item)),
+		)
+		return
+	}
+
 	if (dragState.mode === "endpoint") {
 		const snapped = findNearEndpoint(x, y, dragState.wall.id) || { x, y }
 		if (dragState.endpoint === "start") {
@@ -447,6 +466,15 @@ function startDragWall(event, wall) {
 	}
 	const { x, y } = getSVGCoords(event)
 	dragState = { mode: "wall", wall, lastX: x, lastY: y }
+	document.body.style.cursor = "grabbing"
+	startDocumentDrag(event)
+}
+
+//// Neoffice — a door or a window is selected and grabbed in one gesture, then slid until the pointer is released
+function startDragOpening(event, kind, opening) {
+	if (props.activeTool !== "select") return
+	selectElement(opening.id)
+	dragState = { mode: kind, id: opening.id }
 	document.body.style.cursor = "grabbing"
 	startDocumentDrag(event)
 }
