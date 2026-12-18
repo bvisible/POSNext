@@ -30157,3 +30157,19 @@ msgstr ""
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Title on the following sheets"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "QR code position"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "At the foot"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Top right"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Top left"
+msgstr ""

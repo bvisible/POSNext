@@ -44,6 +44,8 @@ DESIGN_NUMBERS = {
 	# //// Neoffice — the size of the text, in percent of its normal size (asked 18.12.2026)
 	"font_scale": (60, 200, 100),
 }
+# //// Neoffice — where the QR code of the public menu stands: at the foot of the card, or beside its title (asked 18.12.2026)
+QR_POSITIONS = ("foot", "top_right", "top_left")
 DESIGN_FONTS = {"font_header": "Montserrat", "font_body": "Inter"}
 DESIGN_COLORS = ("color_primary", "color_secondary", "color_accent")
 DESIGN_TEXTS = ("header_text", "footer_text")
@@ -60,6 +62,7 @@ DESIGN_KEYS = (
 	"sheets",
 	# //// Neoffice — the groups left off the printed card (their labels)
 	"hidden_groups",
+	"qr_position",
 )
 DESIGN_DEFAULTS = {"paper_format": "A4 Portrait", "price_alignment": "right"}
 # A font is a family name; a colour a hex code or a CSS colour name
@@ -168,6 +171,7 @@ def _safe_design(design, default_theme) -> dict:
 	)
 	safe["sheets"] = menu_sheets.clean_spec(design.get("sheets"), safe["columns"])
 	safe["hidden_groups"] = menu_sheets.clean_hidden(design.get("hidden_groups"))
+	safe["qr_position"] = design.get("qr_position") if design.get("qr_position") in QR_POSITIONS else "foot"
 	return safe
 
 

@@ -51,7 +51,7 @@ def is_described(item) -> bool:
 def foot_height_mm(design, last) -> float:
 	"""What the foot of the card takes at the bottom of a sheet: all of it under the last, the footer text under the others."""
 	text = FOOT_TEXT_MM if design.get("footer_text") else 0
-	if last and design.get("show_menu_qr"):
+	if last and design.get("show_menu_qr") and design.get("qr_position", "foot") == "foot":
 		return float(FOOT_QR_MM + text)
 	return float(text)
 

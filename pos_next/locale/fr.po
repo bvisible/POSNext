@@ -29265,3 +29265,19 @@ msgstr "Ne pas imprimer ce groupe"
 #: POS/src/components/restaurant/MenuSettings.vue
 msgid "Title on the following sheets"
 msgstr "Titre sur les feuilles suivantes"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "QR code position"
+msgstr "Emplacement du code QR"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "At the foot"
+msgstr "En bas de la carte"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Top right"
+msgstr "En haut à droite"
+
+#: POS/src/components/restaurant/MenuSettings.vue
+msgid "Top left"
+msgstr "En haut à gauche"

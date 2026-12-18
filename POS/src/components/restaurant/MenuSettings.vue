@@ -158,6 +158,20 @@
 						/>
 						{{ __("Menu QR code") }}
 					</label>
+					<!-- //// Neoffice — where the QR code stands: at the foot of the card, or in a corner of its head (asked 18.12.2026) -->
+					<label v-if="config.show_menu_qr" class="ml-6 flex items-center gap-2 text-xs text-gray-600">
+						{{ __("QR code position") }}
+						<select
+							v-model="config.qr_position"
+							class="px-2 py-1 border rounded-lg text-sm bg-white"
+							data-test="qr-position"
+							@change="emitUpdate"
+						>
+							<option value="foot">{{ __("At the foot") }}</option>
+							<option value="top_right">{{ __("Top right") }}</option>
+							<option value="top_left">{{ __("Top left") }}</option>
+						</select>
+					</label>
 					<p
 						v-if="config.show_menu_qr && !menuQrAvailable"
 						class="ml-6 text-xs text-amber-700"
@@ -517,6 +531,7 @@ const config = reactive({
 	show_menu_qr: false,
 	show_daily_menu: false,
 	hide_running_title: false,
+	qr_position: "foot",
 	price_alignment: "right",
 	columns: 1,
 	paper_format: "A4 Portrait",
@@ -569,6 +584,7 @@ function onTemplateChange() {
 			show_menu_qr: !!tpl.show_menu_qr,
 			show_daily_menu: !!tpl.show_daily_menu,
 			hide_running_title: false,
+			qr_position: "foot",
 			price_alignment: tpl.price_alignment || "right",
 			columns: tpl.columns || 1,
 			paper_format: tpl.paper_format || "A4 Portrait",
@@ -641,6 +657,7 @@ watch(
 					show_menu_qr: !!tpl.show_menu_qr,
 					show_daily_menu: !!tpl.show_daily_menu,
 					hide_running_title: false,
+					qr_position: "foot",
 					price_alignment: tpl.price_alignment || "right",
 					columns: tpl.columns || 1,
 					paper_format: tpl.paper_format || "A4 Portrait",
@@ -669,6 +686,7 @@ watch(
 				"show_menu_qr",
 				"show_daily_menu",
 				"hide_running_title",
+				"qr_position",
 				"price_alignment",
 				"columns",
 				"paper_format",

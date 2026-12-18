@@ -161,9 +161,16 @@
 
 {# The header names the restaurant the card belongs to, with its logo: the card's own picture comes first, then #}
 {# the restaurant's logo, then the company's. A restaurant without a name of its own falls back on the company's. #}
-{%- macro render_header(card, design, site_url, company_logo, company_name, restaurant_name="", logo="") -%}
+{%- macro render_header(card, design, site_url, company_logo, company_name, restaurant_name="", logo="", menu_qr=None) -%}
 	{%- set logo_url = card.image or logo or company_logo -%}
 	<header class="menu-header">
+		{#- //// Neoffice — the QR code beside the title instead of at the foot (`qr_position`), small, in the corner -#}
+		{%- if design.show_menu_qr and menu_qr and design.qr_position in ("top_right", "top_left") -%}
+			<div class="header-qr header-qr--{{ design.qr_position }}">
+				<img class="header-qr-code" src="{{ menu_qr.image }}" alt="">
+				<p class="header-qr-caption">{{ _("Scan to see the menu") }}</p>
+			</div>
+		{%- endif -%}
 		{%- if logo_url -%}
 			<div class="header-logo">
 				<img src="{{ site_url }}{{ logo_url }}" alt="{{ card.card_name }}" class="logo-image" />
@@ -187,12 +194,13 @@
     it (`show_menu_qr`) and the menu is public (`menu_qr` is None otherwise): the guest reads the card on paper and scans
     to see it on the phone. The image is a `data:` address; the engine fetches nothing for it. -#}
 {%- macro render_footer(design, menu_qr) -%}
-	{%- if design.footer_text or (design.show_menu_qr and menu_qr) -%}
+	{%- set qr_at_foot = design.show_menu_qr and menu_qr and design.qr_position not in ("top_right", "top_left") -%}
+	{%- if design.footer_text or qr_at_foot -%}
 		<footer class="menu-footer">
 			{%- if design.footer_text -%}
 				<p class="footer-text">{{ design.footer_text }}</p>
 			{%- endif -%}
-			{%- if design.show_menu_qr and menu_qr -%}
+			{%- if qr_at_foot -%}
 				<div class="menu-qr">
 					<img class="menu-qr-code" src="{{ menu_qr.image }}" alt="">
 					<p class="menu-qr-caption">{{ _("Scan to see the menu") }}</p>
@@ -366,7 +374,15 @@
 		.menu-header {
 			text-align: center;
 			margin-bottom: 8mm;
+			position: relative;
 		}
+
+		/* The QR code in the corner of the head: small, the title stays centred between its logo and the other corner */
+		.header-qr { position: absolute; top: 0; width: 24mm; text-align: center; }
+		.header-qr--top_right { right: 0; }
+		.header-qr--top_left { left: 0; }
+		.header-qr-code { width: 22mm; height: 22mm; }
+		.header-qr-caption { margin: 0; font-size: 6pt; line-height: 1.2; }
 
 		.header-logo {
 			margin-bottom: 4mm;
@@ -679,7 +695,7 @@
 	{#- //// Neoffice — the header opens the first sheet and the footer closes the last: each sheet is a whole page, margins
 	    inside it, so the paper's colour runs to the edge (the engine's own margins are left white) -#}
 	{%- set head_html -%}
-		{{ render_header(card, design, site_url, company_logo, company_name, restaurant_name, logo) }}
+		{{ render_header(card, design, site_url, company_logo, company_name, restaurant_name, logo, menu_qr) }}
 		{{ render_daily_menus(design, daily_menus, currency) }}
 	{%- endset -%}
 	{%- set foot_html -%}{{ render_footer(design, menu_qr) }}{%- endset -%}

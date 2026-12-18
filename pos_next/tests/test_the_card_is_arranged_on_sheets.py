@@ -222,3 +222,24 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertTrue(with_qr["overflow"])
 		self.assertGreater(with_qr["fill"], plain["fill"] - 1)
 
+	def test_the_qr_code_stands_at_the_foot_or_beside_the_title_as_chosen(self):
+		categories = [group("Drinks", 2)]
+		qr = {"image": "data:image/png;base64,AAAA", "url": "https://example.test/menu"}
+
+		def render(**changes):
+			data = {"card": {"card_name": "Main"}, "categories": categories, "menu_qr": qr, "currency": "CHF",
+				"design": design(show_menu_qr=1, **changes)}
+			return menu_pdf._render_menu(data, "modern")[0]
+
+		foot = render()
+		self.assertEqual(foot.count('class="menu-qr"'), 1)
+		self.assertNotIn('class="header-qr ', foot)
+		top = render(qr_position="top_right")
+		self.assertEqual(top.count('class="header-qr header-qr--top_right"'), 1)
+		self.assertNotIn('class="menu-qr"', top)
+		self.assertEqual(menu_pdf._safe_design({"qr_position": "<b>"}, "modern")["qr_position"], "foot")
+		# At the top the QR code takes nothing from the last sheet
+		sheets = [{"groups": ["Drinks"], "columns": 1}]
+		self.assertEqual(menu_sheets.foot_height_mm(design(show_menu_qr=1, qr_position="top_left"), True), 0.0)
+		self.assertGreater(menu_sheets.foot_height_mm(design(show_menu_qr=1), True), 0.0)
+
