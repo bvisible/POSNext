@@ -138,7 +138,8 @@ const previewData = ref({
 });
 const configOverrides = ref({});
 // //// Neoffice — the arrangement of the groups on the sheets ([{ groups: [label], columns }]; empty = the server packs them)
-const sheetsOpen = ref(false);
+// //// Neoffice — open from the start: nobody looks for a small button to find that the sheets can be arranged
+const sheetsOpen = ref(true);
 const sheetsSpec = ref([]);
 const sheetsSummary = ref({ sheets: [], groups: [] });
 const allOverrides = computed(() => ({ ...configOverrides.value, sheets: sheetsSpec.value }));
