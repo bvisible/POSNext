@@ -13,6 +13,8 @@
 		<div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
 			<div
 				v-if="chips.length > 0 || $slots.before"
+				ref="row"
+				data-chips-row
 				class="flex min-w-0 flex-[1_1_320px] items-center gap-1 sm:gap-2 overflow-x-auto py-1 -my-1 scrollbar-hide [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			>
 				<!-- //// Neoffice — the menus to sell stand at the very left of the row, before « All » (product owner, 13.12.2026): they were a group of tiles that took a line for one article -->
@@ -62,7 +64,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 /**
  * The families of the card: their labels (or `{ label, color }` for a family with a colour), and the one chosen (null = all). It says which one was picked
@@ -78,6 +80,24 @@ const emit = defineEmits(["select"]);
 // The two looks of a card button of RestaurantCardTabs: the one chosen (2 px border) and the others (1 px)
 const ON = "border-2 border-amber-500 bg-amber-100 text-amber-800 shadow-neo";
 const OFF = "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100";
+
+//// Neoffice — the row keeps the family chosen in sight (asked on 18.12.2026): a card that opens on a group its manager chose showed that group with its button off the
+//// edge of the row, behind the menu buttons. When the family chosen is out of the visible part of the row, the row slides just far enough to show it.
+const row = ref(null);
+function showTheChosen() {
+	const box = row.value;
+	const chip = box?.querySelector('[data-chip="family"][aria-pressed="true"]');
+	if (!box || !chip) return;
+	const outer = box.getBoundingClientRect();
+	const inner = chip.getBoundingClientRect();
+	if (inner.left < outer.left) box.scrollLeft -= outer.left - inner.left;
+	else if (inner.right > outer.right) box.scrollLeft += inner.right - outer.right;
+}
+onMounted(showTheChosen);
+watch(
+	() => props.selected,
+	() => nextTick(showTheChosen)
+);
 
 const chips = computed(() =>
 	props.families.map((family) =>
