@@ -11,6 +11,7 @@ import { ref } from "vue"
 
 const restaurantStore = vi.hoisted(() => ({}))
 const toast = vi.hoisted(() => ({}))
+const gestures = vi.hoisted(() => ({ zoomToFit: null, zoomReset: null }))
 
 vi.hoisted(() => {
 	globalThis.__ = (s) => s
@@ -32,13 +33,14 @@ vi.mock("@/composables/useDraggable", () => ({
 }))
 vi.mock("@/composables/useCanvasGestures", () => ({
 	useCanvasGestures: () => ({
-		zoomLevel: ref(1),
+		zoomLevel: ref(0.8),
 		panX: ref(0),
 		panY: ref(0),
 		transformStyle: ref({}),
 		zoomIn: vi.fn(),
 		zoomOut: vi.fn(),
-		zoomReset: vi.fn(),
+		zoomReset: (gestures.zoomReset = vi.fn()),
+		zoomToFit: (gestures.zoomToFit = vi.fn()),
 		resetPan: vi.fn(),
 		cleanup: vi.fn(),
 	}),
@@ -173,5 +175,18 @@ describe("The floor plan editor with the select tool", () => {
 
 		expect(restaurantStore.saveFloorPlanBg).toHaveBeenCalledWith(expect.any(String), "")
 		expect(wrapper.find('[data-test="remove-floor-bg"]').exists()).toBe(false)
+	})
+
+	it("« 100 % » keeps the plan centred (base scale, same centring as « Fit to screen »), it does not jump to the corner", async () => {
+		await editor()
+		const button = wrapper.findAll("button").find((b) => b.text() === "80%")
+		expect(button).toBeTruthy()
+		await button.trigger("click")
+
+		expect(gestures.zoomToFit).toHaveBeenCalledTimes(1)
+		const [box, options] = gestures.zoomToFit.mock.calls[0]
+		expect(box.width).toBeGreaterThan(0)
+		expect(options).toMatchObject({ min: 1, max: 1, margin: 0 })
+		expect(gestures.zoomReset).not.toHaveBeenCalled()
 	})
 })

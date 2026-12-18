@@ -348,7 +348,7 @@
 				>+</button>
 				<button
 					v-if="zoomLevel !== 1"
-					@click="zoomReset"
+					@click="zoomToHundred"
 					class="w-8 h-8 flex items-center justify-center bg-white/90 border border-gray-200 rounded-lg shadow-sm hover:bg-gray-50 text-gray-500 text-[10px] font-medium transition-colors"
 					:title="__('Reset zoom')"
 				>{{ Math.round(zoomLevel * 100) }}%</button>
@@ -1613,8 +1613,8 @@ const filteredStations = computed(() => {
 	return localStations.value.filter((s) => s.area === selectedArea.value)
 })
 
-//// Neoffice — « Fit to screen »: the box around the tables and stations of the room drawn, in plan units, then the zoom and the offset that make it fill the visible plan
-function fitToScreen() {
+//// Neoffice — the box around the tables, stations and walls of the room drawn, in plan units (null while the room is empty)
+function planBox() {
 	const items = [
 		...filteredTables.value.map((t) => ({ x: t.pos_x || 0, y: t.pos_y || 0, w: t.width || 100, h: t.height || 100 })),
 		...filteredStations.value.map((st) => ({ x: st.pos_x || 0, y: st.pos_y || 0, w: st.width || 120, h: st.height || 60 })),		// The walls are the room: a plan fitted without them no longer looks like one (found on osiris, 18.12.2026)
@@ -1622,16 +1622,27 @@ function fitToScreen() {
 			{ x: Math.min(w.x1, w.x2), y: Math.min(w.y1, w.y2), w: Math.abs(w.x2 - w.x1), h: Math.abs(w.y2 - w.y1) },
 		]),
 	]
-	if (!items.length) {
-		zoomReset()
-		return
-	}
+	if (!items.length) return null
 	const x = Math.min(...items.map((i) => i.x))
 	const y = Math.min(...items.map((i) => i.y))
 	const right = Math.max(...items.map((i) => i.x + i.w))
 	const bottom = Math.max(...items.map((i) => i.y + i.h))
+	return { x, y, width: right - x, height: bottom - y }
+}
+
+//// Neoffice — « Fit to screen »: the zoom and the offset that make the plan fill the visible plan
+function fitToScreen() {
+	const box = planBox()
+	if (!box) return zoomReset()
 	// 64 px around: the zoom column at the right and the buttons at the bottom stand over the plan
-	zoomToFit({ x, y, width: right - x, height: bottom - y }, { margin: 64 })
+	zoomToFit(box, { margin: 64 })
+}
+
+//// Neoffice — « 100 % »: the base scale, with the plan centred as « Fit to screen » centres it. It used to jump to the top left corner of the plan, which shifted the plan under the person's eyes (asked 18.12.2026)
+function zoomToHundred() {
+	const box = planBox()
+	if (!box) return zoomReset()
+	zoomToFit(box, { margin: 0, min: 1, max: 1 })
 }
 
 function occupiedCount(areaName) {
