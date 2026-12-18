@@ -8,28 +8,18 @@
 	<!-- //// edit panel with card/global price, active toggle, header cleanup"; e4769383 the clay -->
 	<!-- //// retheme.) -->
 	<div class="bg-white" style="display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden;">
-		<!-- Header -->
-		<div class="px-3 py-2 border-b bg-gradient-to-r from-blue-50 to-indigo-50" style="flex-shrink: 0;">
-			<div class="flex items-center justify-between">
+		<!-- //// Neoffice — the drawer's head (design system §6.18): the eyebrow, the dish's name as the title, the cross at the right; the ink action is at the foot -->
+		<div class="px-5 pt-4 pb-3 border-b border-gray-200" style="flex-shrink: 0;" data-test="drawer-head">
+			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<h3 class="font-bold text-xs text-gray-800 truncate">{{ __('Edit Item') }}</h3>
-					<p class="text-[10px] text-gray-500 truncate">{{ itemName }}</p>
+					<p class="text-xs uppercase tracking-widest text-gray-500">{{ __('Dish') }}</p>
+					<h3 class="text-2xl text-gray-900 truncate" style="font-family: Forum, Georgia, serif; font-weight: 400;">{{ itemName }}</h3>
 				</div>
-				<div class="flex gap-1.5 flex-shrink-0">
-					<button
-						@click="handleSave"
-						:disabled="saving || !hasChanges"
-						class="px-3 py-1 text-white text-xs font-bold rounded-md transition-colors"
-						:style="{ backgroundColor: saving ? '#9ca3af' : !hasChanges ? '#d1d5db' : '#d68a59' }"
-					>
-						{{ saving ? '...' : __('Save') }}
-					</button>
-					<button @click="$emit('close')" class="text-gray-400 hover:text-gray-600">
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-						</svg>
-					</button>
-				</div>
+				<button @click="$emit('close')" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" :aria-label="__('Close')">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+					</svg>
+				</button>
 			</div>
 		</div>
 
@@ -303,6 +293,22 @@
 					</button>
 				</div>
 			</div>
+		</div>
+
+		<!-- //// Neoffice — the drawer's foot: the way out with its key at the left, the one ink action named by its verb at the right -->
+		<div v-if="!loading" class="px-5 py-3 border-t border-gray-200 bg-white flex items-center justify-between" style="flex-shrink: 0;" data-test="drawer-foot">
+			<button type="button" @click="$emit('close')" class="text-sm text-gray-600 hover:text-gray-900">
+				{{ __('Close') }} <kbd class="ml-1 px-1.5 py-0.5 text-[11px] rounded border border-gray-300 text-gray-500">Esc</kbd>
+			</button>
+			<button
+				@click="handleSave"
+				:disabled="saving || !hasChanges"
+				data-test="drawer-save"
+				class="px-5 py-2 text-sm font-semibold text-white rounded-lg transition-colors"
+				:style="{ backgroundColor: saving || !hasChanges ? '#9ca3af' : '#141414' }"
+			>
+				{{ saving ? '...' : __('Save') }}
+			</button>
 		</div>
 
 		<!-- Image Search Dialog -->

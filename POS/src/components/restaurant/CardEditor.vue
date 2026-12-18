@@ -374,7 +374,10 @@
 					</div>
 
 					<!-- Right: Item Edit Panel -->
-					<div v-if="selectedBadgeItem" class="w-80 h-full flex-shrink-0 border rounded-xl overflow-hidden">
+					<!-- //// Neoffice — a dish's panel is a drawer docked at the right, the height of the screen, over a veil (design system §6.18): it was a 320 px column squeezed beside the list -->
+					<div v-if="selectedBadgeItem" class="fixed inset-0 z-10 flex justify-end" data-test="item-drawer">
+						<div class="absolute inset-0 bg-black/30" @click="leaveItem(closeItemPanel)"></div>
+						<div class="relative h-full bg-white shadow-2xl overflow-hidden" style="width: min(520px, 100vw); border-radius: 20px 0 0 20px;">
 						<ItemEditPanel
 							ref="itemPanel"
 							:item-code="selectedBadgeItem.item"
@@ -386,6 +389,7 @@
 							@saved="onItemEditSaved"
 							@close="leaveItem(closeItemPanel)"
 						/>
+						</div>
 					</div>
 				</template>
 						</div>
@@ -507,7 +511,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch, nextTick } from "vue"
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from "vue"
 import { Button, Dialog, Input } from "frappe-ui"
 import { call } from "@/utils/apiWrapper"
 import { useToast } from "@/composables/useToast"
@@ -1189,6 +1193,20 @@ function keepOpenDishSelected() {
 	const at = cardDetail.value.items.indexOf(selectedBadgeItem.value)
 	selectedBadgeItemIdx.value = at >= 0 ? at : null
 }
+
+//// Neoffice — Esc closes the dish drawer, asking first when it holds unsaved edits (the key is shown in its foot)
+function onDrawerEscape(event) {
+	if (event.key !== "Escape" || !selectedBadgeItem.value) return
+	// A dialog opened from the drawer (image search, save question) takes the key first
+	if (document.querySelector("[role='dialog']")) return
+	event.stopPropagation()
+	leaveItem(closeItemPanel)
+}
+watch(selectedBadgeItem, (open, before) => {
+	if (open && !before) document.addEventListener("keydown", onDrawerEscape, true)
+	if (!open && before) document.removeEventListener("keydown", onDrawerEscape, true)
+})
+onBeforeUnmount(() => document.removeEventListener("keydown", onDrawerEscape, true))
 
 onMounted(() => {
 	loadCards()
