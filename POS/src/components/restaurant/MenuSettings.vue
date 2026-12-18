@@ -217,31 +217,7 @@
 				</div>
 			</div>
 
-			<!-- Columns -->
-			<div>
-				<label
-					class="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1 block"
-					>{{ __("Columns") }}</label
-				>
-				<div class="flex gap-1">
-					<button
-						v-for="n in 3"
-						:key="n"
-						@click="
-							config.columns = n;
-							emitUpdate();
-						"
-						class="w-10 h-8 text-xs rounded-lg border transition-colors"
-						:class="
-							config.columns === n
-								? 'bg-purple-100 border-purple-400 text-purple-700'
-								: 'border-gray-200 hover:border-gray-300'
-						"
-					>
-						{{ n }}
-					</button>
-				</div>
-			</div>
+			<!-- //// Neoffice — the columns are set per sheet in the Sheets panel; `config.columns` stays as the default of a sheet -->
 
 			<!-- Paper format -->
 			<div>
