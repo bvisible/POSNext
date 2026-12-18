@@ -94,11 +94,9 @@
 									:current-template="activeTemplate"
 									:card-name="cardName"
 									:cards="cards"
-									:show-cover-page="showCoverPage"
 									:save-status="saveStatus"
 									:pdf-status="pdfStatus"
 									@update:config="onConfigUpdate"
-									@update:cover-page="showCoverPage = $event"
 									@generate-pdf="onGeneratePdf"
 									@save-design="onSaveDesign"
 								/>
@@ -130,7 +128,6 @@ defineEmits(["close"]);
 
 const loading = ref(true);
 const templates = ref([]);
-const showCoverPage = ref(true);
 const selectedCardNames = ref([]);
 const extraCardData = ref({});
 const previewData = ref({

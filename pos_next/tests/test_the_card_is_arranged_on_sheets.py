@@ -141,8 +141,10 @@ class TestTheCardIsArrangedOnSheets(FrappeTestCase):
 		self.assertIn("min-height: 368.25mm", html)
 		sheet_one, sheet_two = html.split('class="menu-sheet menu-sheet--next"')
 		self.assertIn("Test restaurant", sheet_one)
-		self.assertNotIn("Open every day", sheet_one)
+		# The footer text closes every sheet; the card's head and its QR code only the first and the last
+		self.assertIn("Open every day", sheet_one)
 		self.assertIn("Open every day", sheet_two)
+		self.assertEqual(html.count("Open every day"), 2)
 
 	def test_a_group_left_off_is_not_printed_and_the_summary_says_so(self):
 		categories = [group("Drinks", 3), group("Snacks", 3), group("Food", 3)]

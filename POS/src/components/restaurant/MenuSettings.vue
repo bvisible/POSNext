@@ -369,18 +369,7 @@
 				</div>
 			</div>
 
-			<!-- Cover page toggle -->
-			<div>
-				<label class="flex items-center gap-2 text-sm cursor-pointer">
-					<input
-						type="checkbox"
-						:checked="showCoverPage"
-						@change="$emit('update:cover-page', $event.target.checked)"
-						class="rounded"
-					/>
-					{{ __("Cover page with logo") }}
-				</label>
-			</div>
+			<!-- //// Neoffice — the « Cover page with logo » box is gone: it was wired to nothing (no cover page exists) so ticking or unticking it changed nothing (18.12.2026). The logo, title and card name are the « Header / Title » box above. -->
 		</div>
 
 		<!-- Action buttons -->
@@ -458,12 +447,11 @@ const props = defineProps({
 	currentTemplate: { type: Object, default: () => ({}) },
 	cardName: { type: String, default: "" },
 	cards: { type: Array, default: () => [] },
-	showCoverPage: { type: Boolean, default: true },
 	saveStatus: { type: String, default: null },
 	pdfStatus: { type: String, default: null },
 });
 
-const emit = defineEmits(["update:config", "generate-pdf", "save-design", "update:cover-page"]);
+const emit = defineEmits(["update:config", "generate-pdf", "save-design"]);
 
 const selectedTemplate = ref("");
 const selectedCards = ref([]);
