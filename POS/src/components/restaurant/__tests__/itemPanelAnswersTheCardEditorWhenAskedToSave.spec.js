@@ -120,26 +120,25 @@ describe("the item panel, asked to save by the card editor", () => {
 		expect(wrapper.vm.hasChanges).toBe(true);
 	});
 
-	it("asks the price question first, and saves once it is answered", async () => {
+	it("saves a changed price at once, without a question: the buttons that followed the old price follow it", async () => {
 		const wrapper = await panel();
 		wrapper.vm.editData.globalPrice = 12;
 		await flushPromises();
 
-		const answer = wrapper.vm.save();
-		await flushPromises();
-		expect(updateCalls("pos_next.api.restaurant.update_item_price")).toHaveLength(0);
+		expect(await wrapper.vm.save()).toBe(true);
 
-		const question = wrapper.findComponent({ name: "ItemSaveConfirmDialog" });
-		question.vm.$emit("confirm", { action: "price", scope: "only_global" });
-		await flushPromises();
-
-		expect(await answer).toBe(true);
+		const sent = updateCalls("pos_next.api.restaurant.update_item_price");
+		expect(sent).toHaveLength(1);
+		expect(sent[0][1]).toMatchObject({ item_code: "Soup", price: 12, scope: "global" });
+		expect(wrapper.findComponent({ name: "ItemSaveConfirmDialog" }).props("modelValue")).toBe(
+			false
+		);
 		expect(wrapper.emitted("saved")).toHaveLength(1);
 	});
 
-	it("answers no, and saves nothing, when the price question is closed without an answer", async () => {
+	it("answers no, and saves nothing, when the availability question is closed without an answer", async () => {
 		const wrapper = await panel();
-		wrapper.vm.editData.globalPrice = 12;
+		wrapper.vm.editData.disabled = true;
 		await flushPromises();
 
 		const answer = wrapper.vm.save();

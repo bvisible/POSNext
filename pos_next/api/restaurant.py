@@ -30,6 +30,7 @@ from pos_next.restaurant import (
 	direct_service,
 	figures,
 	guests_left,
+	item_prices,
 	item_texts,
 	item_units,
 	kitchen_alerts,
@@ -4934,11 +4935,12 @@ def update_item_price(
 	card_name: str | None = None,
 	pos_profile: str | None = None,
 ):
-	"""Update item price locally (card only) or globally (price list + optionally all cards).
+	"""Update item price locally (card only) or globally (price list + the buttons that followed it).
 
 	scope = "local": Only update Restaurant Card Item.price for the given card
-	scope = "global": Update Item Price + Item.standard_rate + sync ALL cards
-	scope = "global_only": Update Item Price + Item.standard_rate only (no card sync)
+	scope = "global": Update Item Price + Item.standard_rate, and every card button that still carried the old price
+	(a button set to another price on purpose keeps it: `item_prices.follow`, the same rule as the product screen)
+	scope = "global_only": what the panel sent before 19.12.2026 to leave the cards alone; it follows the same rule now
 	"""
 	# //// Neoffice — its caller is the till (ItemEditPanel), so only the till's users pass
 	# //// (cash_entry.require_till_user).
@@ -4973,8 +4975,10 @@ def update_item_price(
 			)
 			permissions.require("Item Price", "write" if existing else "create", existing)
 
-		# Update Item.standard_rate
-		frappe.db.set_value("Item", item_code, "standard_rate", price)
+		# //// Neoffice — the price the item had, for the card buttons that copied it (asked on 19.12.2026: one rule for the
+		# //// product screen and this panel; a button with a price of its own is never overwritten)
+		rate_before = flt(frappe.db.get_value("Item Price", existing, "price_list_rate")) if existing else 0
+		standard_rate_before = flt(frappe.db.get_value("Item", item_code, "standard_rate"))
 
 		# Update Item Price in selling price list
 		if price_list:
@@ -4988,17 +4992,8 @@ def update_item_price(
 					"price_list_rate": price,
 				}).insert()
 
-		cards_updated = 0
-		if scope == "global":
-			# Sync price in all cards that have this item with a local override
-			cards_with_item = frappe.get_all(
-				"Restaurant Card Item",
-				filters={"item": item_code, "item_type": "Item", "price": [">", 0]},
-				fields=["parent", "name"]
-			)
-			for ci in cards_with_item:
-				frappe.db.set_value("Restaurant Card Item", ci.name, "price", price)
-			cards_updated = len(cards_with_item)
+		# The item's standard rate, and the buttons that carried the old price (what the screen showed: the list price, else the rate)
+		cards_updated = item_prices.follow(item_code, [rate_before, standard_rate_before], price)
 
 		frappe.db.commit()
 		return {"status": "ok", "scope": scope, "cards_updated": cards_updated}

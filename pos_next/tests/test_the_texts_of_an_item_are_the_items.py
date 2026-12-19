@@ -9,7 +9,7 @@ The suite pins:
 - a description that only repeated the old name follows it; a description somebody wrote, or one changed in the same save, is left alone;
 - the card editor's panel reads and writes the description of the item;
 - the product management screen reads the same description, and writes it as it is told;
-- a price changed there reaches the buttons of the cards that followed the old one, and leaves a button with a price of its own;
+- a price changed there, or in the dish panel of the card editor, reaches the buttons of the cards that followed the old one, and leaves a button with a price of its own;
 - the web shop's own descriptions are the shop's: neither screen reads or writes them.
 
 The suite builds everything it needs and rolls back.
@@ -182,6 +182,31 @@ class TestTheTextsOfAnItem(MenuEditCase):
 
 		self.assertEqual(item_prices.follow(self.roast, [22, 22], 22), 0)
 		self.assertEqual(self.price_of_the_button(card, self.roast), 20)
+
+	def test_the_panel_changes_the_item_price_by_the_same_rule_as_the_product_screen(self):
+		card = self.a_card()
+		frappe.db.set_value("Restaurant Card Item", {"parent": card, "item": self.roast}, "price", 20)
+		frappe.db.set_value("Item", self.roast, "standard_rate", 20)
+		other = self.a_card(name="_Test ME Evening card")
+		frappe.db.set_value("Restaurant Card Item", {"parent": other, "item": self.roast}, "price", 26)
+
+		with as_role("client_admin"):
+			answer = till.update_item_price(self.roast, 22, scope="global", card_name=card)
+
+		self.assertEqual(answer["cards_updated"], 1)
+		self.assertEqual(self.price_of_the_button(card, self.roast), 22)
+		self.assertEqual(self.price_of_the_button(other, self.roast), 26)
+		self.assertEqual(frappe.db.get_value("Item", self.roast, "standard_rate"), 22)
+
+	def test_the_panel_that_left_the_cards_alone_follows_the_same_rule_now(self):
+		card = self.a_card()
+		frappe.db.set_value("Restaurant Card Item", {"parent": card, "item": self.roast}, "price", 20)
+		frappe.db.set_value("Item", self.roast, "standard_rate", 20)
+
+		with as_role("client_admin"):
+			till.update_item_price(self.roast, 22, scope="global_only", card_name=card)
+
+		self.assertEqual(self.price_of_the_button(card, self.roast), 22)
 
 	def test_the_web_shop_descriptions_are_not_the_tills(self):
 		with as_role("client_admin"):

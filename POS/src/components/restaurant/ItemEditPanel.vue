@@ -61,6 +61,7 @@
 				>{{ __('Item price in Management') }}</label>
 				<input
 					v-model.number="editData.globalPrice"
+					data-test="item-global-price"
 					type="number"
 					step="0.01"
 					class="w-full px-2.5 py-1.5 border rounded-lg text-sm text-right mt-1 focus:ring-2 focus:ring-blue-400 focus:outline-none"
@@ -389,7 +390,7 @@ const loading = ref(true)
 const saving = ref(false)
 const showImageSearch = ref(false)
 const showSaveConfirm = ref(false)
-const confirmMode = ref("price") // "price" or "active"
+const confirmMode = ref("active") // the question asked: "active"
 const pendingConfirmQueue = ref([]) // queue of confirmations needed
 
 const originalData = ref({})
@@ -560,10 +561,8 @@ async function loadData() {
 function handleSave() {
 	pendingConfirmQueue.value = []
 
-	// Check if global price changed → needs confirmation
-	if (canEditGlobalPrice.value && globalPriceChanged.value) {
-		pendingConfirmQueue.value.push("price")
-	}
+	// //// Neoffice — the item's price no longer asks a question (asked on 19.12.2026): the buttons that carried the old price follow it,
+	// //// a button with a price of its own keeps it, on this panel as on the product screen (item_prices.follow, server side)
 	// Check if active state changed → needs confirmation
 	if (activeChanged.value) {
 		pendingConfirmQueue.value.push("active")
@@ -597,7 +596,7 @@ function finishSave(saved) {
 	saveWaiter = null
 	if (waiter) waiter(saved)
 }
-// The question about the price or the availability was closed without an answer: the save is cancelled
+// The question about the availability was closed without an answer: the save is cancelled
 watch(showSaveConfirm, (open) => {
 	if (open) return
 	if (confirmAnswered) {
@@ -668,11 +667,10 @@ async function doSave(confirmations) {
 
 		// 3. Handle global price change
 		if (canEditGlobalPrice.value && globalPriceChanged.value) {
-			const priceScope = confirmations.price || "only_global"
 			await call("pos_next.api.restaurant.update_item_price", {
 				item_code: props.itemCode,
 				price: editData.value.globalPrice,
-				scope: priceScope === "global" ? "global" : "global_only",
+				scope: "global",
 				card_name: props.cardName,
 				pos_profile: shiftStore.profileName,
 			})
