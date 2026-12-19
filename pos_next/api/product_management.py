@@ -7,7 +7,9 @@ from frappe.model.naming import make_autoname
 from frappe.utils import cint, cstr, flt
 
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
+
 # //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
+from pos_next.restaurant import item_texts
 from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions
@@ -158,7 +160,9 @@ def get_products(
 	if search_term:
 		# //// Neoffice — each spelling of the word is searched (« roesti » finds « Rœsti »), asked on 18.12.2026
 		or_filters = [
-			[field, "like", f"%{form}%"] for form in spellings(search_term) for field in ("name", "item_code", "item_name")
+			[field, "like", f"%{form}%"]
+			for form in spellings(search_term)
+			for field in ("name", "item_code", "item_name")
 		]
 
 	if item_group:
@@ -225,6 +229,20 @@ def get_products(
 # //// Neoffice — POST only: a write that commits, and a GET is not checked against CSRF, so a link followed
 # //// from another site wrote with the session of whoever opened it. The till posts (frappe-ui's `call` and
 # //// `createResource`) (maintenance#2296).
+# //// Neoffice — the texts of a product (its description, and the web shop's short and long ones where the site has them) are read from the item
+# //// itself when a product is opened, so that the screen shows and changes the same text as the card editor (asked on 19.12.2026).
+@frappe.whitelist()
+def get_product_texts(item_code: str | None = None) -> dict:
+	"""The texts of a product as plain text, for the screen that changes them; with no product (one being created), empty texts."""
+	if not item_code:
+		if not frappe.has_permission("Item", "create"):
+			frappe.throw(_("Not permitted to create Item"), frappe.PermissionError)
+		return item_texts.read({})
+	if not frappe.has_permission("Item", "read", item_code):
+		frappe.throw(_("Not permitted to read Item"), frappe.PermissionError)
+	return item_texts.read(frappe.get_doc("Item", item_code))
+
+
 @frappe.whitelist(methods=["POST"])
 def save_product(pos_profile: str, data: str) -> dict:
 	"""Create or update a product for POS"""
@@ -292,6 +310,10 @@ def save_product(pos_profile: str, data: str) -> dict:
 			item.image = image
 
 	item.disabled = data.get("disabled", 0)
+	# //// Neoffice — only the texts the screen sends are written (it sends those the person changed): the others stay as the item has them
+	item_texts.apply(
+		item, data.get("description"), data.get("short_description"), data.get("long_description")
+	)
 	_save_uom_conversions(item, data.get("uom_conversions") or [])
 
 	item.save()

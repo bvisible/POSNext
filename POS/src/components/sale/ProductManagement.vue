@@ -496,6 +496,48 @@
 															</p>
 														</div>
 
+														<!-- //// Neoffice — the texts of the item: the same as the card editor's panel and the desk's item sheet (asked on 19.12.2026) -->
+														<div data-test="product-description">
+															<FormControl
+																type="textarea"
+																:label="__('Description')"
+																:rows="2"
+																v-model="form.description"
+															/>
+														</div>
+														<template v-if="hasWebshopTexts">
+															<div
+																data-test="product-short-description"
+															>
+																<FormControl
+																	type="textarea"
+																	:label="
+																		__(
+																			'Short description (web shop)'
+																		)
+																	"
+																	:rows="2"
+																	v-model="
+																		form.short_description
+																	"
+																/>
+															</div>
+															<div
+																data-test="product-long-description"
+															>
+																<FormControl
+																	type="textarea"
+																	:label="
+																		__(
+																			'Long description (web shop)'
+																		)
+																	"
+																	:rows="5"
+																	v-model="form.long_description"
+																/>
+															</div>
+														</template>
+
 														<div
 															class="grid grid-cols-1 gap-5 min-[1536px]:grid-cols-2"
 														>
@@ -753,6 +795,8 @@ import { formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { useToast } from "@/composables/useToast";
 import { call } from "@/utils/apiWrapper";
 import { useItemSearchStore } from "@/stores/itemSearch";
+//// Neoffice — the texts of an item (its description, and the web shop's short and long ones) are the item's: read from it, and sent when changed
+import { changedTexts, textsOf, withoutTexts } from "@/utils/itemTexts";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -836,7 +880,11 @@ const form = ref({
 	disabled: false,
 	is_stock_item: true,
 	uom_conversions: [],
+	...textsOf(),
 });
+//// Neoffice — what the item said of its texts when the screen read it (only what differs is sent), and whether the site has the web shop's two
+const textsOriginal = ref(textsOf());
+const hasWebshopTexts = ref(false);
 
 // Computed
 //// Neoffice — the group an item already sits in is always offered, even a group node (`is_group` = 1: « Services » holds 30 items on osiris): the list offers the leaf groups only, so the field of such an item read « Select Item Group », it was required, and saving meant picking another group, so moving the item by accident (NeoResto lot 1, 05.11.2026).
@@ -943,10 +991,29 @@ function resetForm() {
 		disabled: false,
 		is_stock_item: true,
 		uom_conversions: [],
+		...textsOf(),
 	};
+	textsOriginal.value = textsOf();
 	selectedFile.value = null;
 	validationErrors.value = {};
 	if (fileInput.value) fileInput.value.value = "";
+}
+
+//// Neoffice — the texts come from the item itself, not from the list (a long text would weigh on every page of the list); the form keeps the
+//// screen's own text until they arrive, and drops them if another product was opened meanwhile
+async function loadTexts(itemCode) {
+	try {
+		const data = await call(
+			"pos_next.api.product_management.get_product_texts",
+			itemCode ? { item_code: itemCode } : {}
+		);
+		if ((form.value.item_code || "") !== (itemCode || "")) return;
+		hasWebshopTexts.value = Boolean(data?.has_webshop_texts);
+		textsOriginal.value = textsOf(data);
+		Object.assign(form.value, textsOf(data));
+	} catch (error) {
+		console.error("[ProductManagement] The texts of the product could not be read:", error);
+	}
 }
 
 function selectProduct(product) {
@@ -965,16 +1032,20 @@ function selectProduct(product) {
 			uom: row.uom,
 			conversion_factor: row.conversion_factor || 1,
 		})),
+		...textsOf(),
 	};
+	textsOriginal.value = textsOf();
 	selectedFile.value = null;
 	validationErrors.value = {};
 	if (fileInput.value) fileInput.value.value = "";
+	loadTexts(product.name);
 }
 
 function handleCreateNew() {
 	selectedProduct.value = null;
 	isCreating.value = true;
 	resetForm();
+	loadTexts(null);
 }
 
 function getDefaultItemGroup() {
@@ -1210,7 +1281,11 @@ async function saveProduct() {
 
 	saveLoading.value = true;
 	try {
-		const payload = { ...form.value };
+		//// Neoffice — the texts are sent apart, and only those the person changed
+		const payload = {
+			...withoutTexts(form.value),
+			...changedTexts(form.value, textsOriginal.value, hasWebshopTexts.value),
+		};
 
 		// 1. Save product
 		const result = await call("pos_next.api.product_management.save_product", {
@@ -1235,6 +1310,7 @@ async function saveProduct() {
 		}
 
 		showSuccess(__("Product saved successfully"));
+		textsOriginal.value = textsOf(form.value);
 		await loadProducts();
 		syncSavedProductToList(itemCode);
 		selectedProduct.value = buildSavedProduct(itemCode);

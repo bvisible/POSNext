@@ -336,6 +336,11 @@ doc_events = {
 			"pos_next.shop_scan.payment.book_on_payment",
 		],
 	},
+	# //// Neoffice — added entry (no upstream equivalent): a dish renamed is renamed in the menus and option groups that copy its name, and its
+	# //// description follows when it only repeated the old name (asked on 19.12.2026: a text changed in one place did not reach the others).
+	"Item": {
+		"on_update": "pos_next.restaurant.item_texts.follow_the_name",
+	},
 	"Restaurant Reservation": {
 		"on_update": "pos_next.restaurant.figures.figures_changed",
 		"on_trash": "pos_next.restaurant.figures.figures_changed",

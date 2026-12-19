@@ -115,6 +115,31 @@
 				<div class="text-[9px] text-gray-400 text-right">{{ (editData.description || '').length }}/500</div>
 			</div>
 
+			<!-- //// Neoffice — the web shop's short and long descriptions of the item, where the site has them: the same item, changed from the till as from the desk (asked on 19.12.2026) -->
+			<template v-if="can.edit_items && hasWebshopTexts">
+				<div>
+					<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Short description (web shop)') }}</label>
+					<textarea
+						data-test="item-short-description"
+						v-model="editData.short_description"
+						rows="2"
+						maxlength="500"
+						class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 resize-none focus:ring-2 focus:ring-blue-400 focus:outline-none"
+					></textarea>
+				</div>
+				<div>
+					<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Long description (web shop)') }}</label>
+					<textarea
+						data-test="item-long-description"
+						v-model="editData.long_description"
+						rows="5"
+						maxlength="5000"
+						class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 resize-y focus:ring-2 focus:ring-blue-400 focus:outline-none"
+					></textarea>
+					<div class="text-[9px] text-gray-400 text-right">{{ (editData.long_description || '').length }}/5000</div>
+				</div>
+			</template>
+
 			<!-- Image -->
 			<div v-if="can.edit_items">
 				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Image') }}</label>
@@ -381,12 +406,16 @@ const confirmMode = ref("price") // "price" or "active"
 const pendingConfirmQueue = ref([]) // queue of confirmations needed
 
 const originalData = ref({})
+// //// Neoffice — whether the site has the web shop's short and long descriptions on its items (the server says it when the panel opens)
+const hasWebshopTexts = ref(false)
 const familyColor = ref("")
 const familyName = ref("")
 const editData = ref({
 	globalPrice: 0,
 	cardPrice: 0,
 	description: "",
+	short_description: "",
+	long_description: "",
 	image: "",
 	color: "",
 	spice_level: 0,
@@ -421,6 +450,8 @@ const hasChanges = computed(() => {
 		editData.value.globalPrice !== snap.globalPrice ||
 		editData.value.cardPrice !== snap.cardPrice ||
 		editData.value.description !== snap.description ||
+		editData.value.short_description !== snap.short_description ||
+		editData.value.long_description !== snap.long_description ||
 		editData.value.image !== snap.image ||
 		editData.value.color !== snap.color ||
 		editData.value.spice_level !== snap.spice_level ||
@@ -442,6 +473,8 @@ const itemSheetChanged = computed(() => {
 	if (!snap) return false
 	return (
 		editData.value.description !== snap.description ||
+		editData.value.short_description !== snap.short_description ||
+		editData.value.long_description !== snap.long_description ||
 		editData.value.image !== snap.image ||
 		editData.value.color !== snap.color
 	)
@@ -507,12 +540,15 @@ async function loadData() {
 		// //// Neoffice — the colour the dish takes from its item group while it has none, and the group's name (see get_item_edit_data)
 		familyColor.value = data.service_color || ""
 		familyName.value = data.item_group || ""
+		hasWebshopTexts.value = Boolean(data.has_webshop_texts)
 
 		const globalPrice = data.price_list_rate || data.standard_rate || 0
 		editData.value = {
 			globalPrice,
 			cardPrice: props.localPrice || globalPrice,
 			description: data.description || "",
+			short_description: data.short_description || "",
+			long_description: data.long_description || "",
 			image: data.image || "",
 			color: data.custom_color || "",
 			spice_level: data.spice_level || 0,
@@ -525,6 +561,8 @@ async function loadData() {
 			globalPrice: editData.value.globalPrice,
 			cardPrice: editData.value.cardPrice,
 			description: editData.value.description,
+			short_description: editData.value.short_description,
+			long_description: editData.value.long_description,
 			image: editData.value.image,
 			color: editData.value.color,
 			spice_level: editData.value.spice_level,
@@ -625,6 +663,14 @@ async function doSave(confirmations) {
 				image: editData.value.image,
 				color: editData.value.color,
 			})
+			// //// Neoffice — the web shop's two texts go only where the site has them, and only when they changed (a long text is stored as paragraphs)
+			const snap = originalEditSnapshot.value
+			if (hasWebshopTexts.value && editData.value.short_description !== snap.short_description) {
+				details.short_description = editData.value.short_description
+			}
+			if (hasWebshopTexts.value && editData.value.long_description !== snap.long_description) {
+				details.long_description = editData.value.long_description
+			}
 		}
 		if (can.value.manage_options && optionGroupsChanged.value) {
 			details.option_groups = JSON.stringify(editData.value.option_groups)
@@ -692,6 +738,8 @@ async function doSave(confirmations) {
 			globalPrice: editData.value.globalPrice,
 			disabled: editData.value.disabled,
 			description: editData.value.description,
+			short_description: editData.value.short_description,
+			long_description: editData.value.long_description,
 			image: editData.value.image,
 			color: editData.value.color,
 		})

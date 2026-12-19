@@ -13,6 +13,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from pos_next.restaurant import beepers as beepers_module
+
 # //// Neoffice — `kitchen_alerts` joined the import: the popup and the sound a till sets for the kitchen and the runner (NeoResto lot 1, Daniel, 01.11)
 # //// Neoffice — so did `call_seen`: the call of the next course the screens of a station took up, carried by each reading of the orders (Daniel, 01.11)
 # //// Neoffice — and `paid_orders`: the orders paid while a dish is still at the kitchen (neoffice-maintenance#2163)
@@ -27,6 +29,7 @@ from pos_next.restaurant import (
 	direct_service,
 	figures,
 	guests_left,
+	item_texts,
 	item_units,
 	kitchen_alerts,
 	kitchen_receipt,
@@ -39,7 +42,6 @@ from pos_next.restaurant import (
 	service_families,
 	tickets,
 )
-from pos_next.restaurant import beepers as beepers_module
 from pos_next.restaurant import covers as covers_module
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
@@ -4799,9 +4801,8 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 		if applicable_items:
 			linked_groups.append(g.name)
 
-	# Strip HTML from description
-	raw_desc = item.get("description") or ""
-	clean_desc = plain_text(raw_desc)
+	# //// Neoffice — the item's texts (description, and the web shop's short and long ones where the site has them), plain text, read from the item itself
+	texts = item_texts.read(item)
 
 	# Check if has image search (stored in site_config.json)
 	has_image_search = bool(frappe.conf.get("pexels_api_key"))
@@ -4809,7 +4810,7 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 	return {
 		"item_code": item.name,
 		"item_name": item.item_name,
-		"description": clean_desc,
+		**texts,
 		"image": item.image or "",
 		"custom_color": item.custom_color or "",
 		# //// Neoffice — the colour the dish takes when it has none of its own: its item group's (its own, else the nearest up the tree), with the group's name, so that the
@@ -4841,6 +4842,8 @@ def update_item_details(
 	option_groups: str | list | None = None,
 	badges=None,
 	spice_level=None,
+	short_description=None,
+	long_description=None,
 ):
 	"""Update an item from the card editor: only what is given changes.
 
@@ -4856,7 +4859,8 @@ def update_item_details(
 	require_till_user()
 	# And whoever manages the cards (the till's `manage_cards`); each other right is checked before anything is written
 	permissions.require_right("manage_cards")
-	sheet_changes = description is not None or image is not None or color is not None
+	# //// Neoffice — the web shop's short and long descriptions are on the item sheet too (asked on 19.12.2026)
+	sheet_changes = item_texts.given(description, short_description, long_description) or image is not None or color is not None
 	if sheet_changes:
 		permissions.require("Item", "write", item_code)
 	if option_groups is not None:
@@ -4865,8 +4869,7 @@ def update_item_details(
 
 	item = frappe.get_doc("Item", item_code)
 
-	if description is not None:
-		item.description = description
+	item_texts.apply(item, description, short_description, long_description)
 	if image is not None:
 		item.image = image
 	if color is not None:
