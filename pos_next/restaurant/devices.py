@@ -753,8 +753,34 @@ def sign_in(device: frappe._dict, paired_by: str) -> None:
 		from frappe.sessions import delete_session
 
 		delete_session(earlier, reason=_("Tablet paired again"))
+	keep_signed_in()
 	for key in ("sid", "user_id", "full_name", "user_image", "home_page", "redirect_to"):
 		frappe.local.response.pop(key, None)
+
+
+# //// Neoffice — a tablet's session lives a long time, counted from its last request: a kitchen tablet is switched off at
+# //// night, and the site's rule (System Settings.session_expiry, 6 hours here) ended its session before the next service, so
+# //// the manager had to show the QR code again every morning. The till's staff already get 30 days
+# //// (pos_next.api.session.keep_signed_in); the device account is no staff of a till and is refused there, so it is
+# //// stamped here, at its one sign-in. Same cap as the till's (90 days).
+DEVICE_SESSION_DAYS = 90
+
+
+def keep_signed_in() -> bool:
+	"""Give the session just opened (the tablet's) a life of DEVICE_SESSION_DAYS, in the database and in its cookie."""
+	from frappe import sessions
+
+	session_obj = getattr(frappe.local, "session_obj", None)
+	if not session_obj or frappe.session.sid == "Guest" or session_obj.user != frappe.session.user:
+		return False
+	stamp = f"{DEVICE_SESSION_DAYS * 24}:00:00"
+	session_obj.data.data.session_expiry = stamp
+	# Without `force`, the session is written to the database every ten minutes at most and the stamp would stay in memory
+	session_obj.update(force=True)
+	frappe.local.cookie_manager.set_cookie(
+		"sid", frappe.session.sid, max_age=sessions.get_expiry_in_seconds(stamp), httponly=True
+	)
+	return True
 
 
 def undo_pairing(pairing: frappe._dict, device: frappe._dict, before: frappe._dict | None) -> None:

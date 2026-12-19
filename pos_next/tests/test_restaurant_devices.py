@@ -388,6 +388,18 @@ class TestMakingAToken(Tablets):
 
 
 class TestRedeemingAToken(Tablets):
+	def test_a_tablet_stays_signed_in_for_weeks_not_for_the_sites_few_hours(self):
+		# A kitchen tablet is off at night: the site's rule (hours) ended its session before the next service
+		token = self.token(station=self.grill)
+		with self.browser():
+			self.redeem(token)
+			data = frappe.db.sql(
+				"select sessiondata from tabSessions where sid = %s", frappe.session.sid, pluck=True
+			)[0]
+			self.assertEqual(frappe.parse_json(data).get("session_expiry"), f"{devices.DEVICE_SESSION_DAYS * 24}:00:00")
+			cookie = frappe.local.cookie_manager.cookies["sid"]
+			self.assertEqual(int(cookie["max-age"]), devices.DEVICE_SESSION_DAYS * 24 * 3600)
+
 	def test_a_token_signs_the_tablet_in_once(self):
 		token = self.token(station=self.grill)
 		with self.browser():
