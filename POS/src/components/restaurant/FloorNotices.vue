@@ -78,7 +78,7 @@ import LucideBellRing from "~icons/lucide/bell-ring"
 import LucideCircleCheck from "~icons/lucide/circle-check"
 import LucideEye from "~icons/lucide/eye"
 import LucideX from "~icons/lucide/x"
-import { KIND_PAYMENT, KIND_PENDING, linesOf } from "@/utils/floorNotices"
+import { KIND_PAYMENT, KIND_PENDING, KIND_READY, linesOf } from "@/utils/floorNotices"
 
 /**
  * The notices of the till when a guest orders or pays (stores/floorNotices).
@@ -119,6 +119,10 @@ function titleOf(notice) {
 	const table = tableTitleOf(notice)
 	if (notice.kind === KIND_PAYMENT) {
 		return notice.partial ? __("{0} — the guest has paid part of the bill", [table]) : __("{0} — the guest has paid", [table])
+	}
+	if (notice.kind === KIND_READY) {
+		const stations = (notice.stations || []).join(", ")
+		return stations ? __("{0} — {1}: ready to serve", [table, stations]) : __("{0} — ready to serve", [table])
 	}
 	if (notice.kind === KIND_PENDING) {
 		return notice.orders > 1 ? __("{0} — {1} orders to validate", [table, notice.orders]) : __("{0} — order to validate", [table])

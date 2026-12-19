@@ -8,6 +8,7 @@ import {
 	KIND_ORDER,
 	KIND_PAYMENT,
 	KIND_PENDING,
+	KIND_READY,
 	LINES_SHOWN,
 	linesOf,
 	noticeOf,
@@ -228,5 +229,35 @@ describe("when an order waiting for validation is handled", () => {
 		const notices = Object.freeze([Object.freeze(pending())])
 
 		expect(() => settleNotices(notices, floor(["t-1", 2]))).not.toThrow()
+	})
+})
+
+//// Neoffice — a dish made ready in a restaurant with no runner (Daniel, 19.12): the notice it makes, and how it sits beside an order to validate.
+describe("a dish is ready", () => {
+	const ready = (over = {}) => ({ restaurant: "The Bistro", table: "t-4", invoice: "ACC-4", items: [WINE], count: 1, stations: ["Bar"], ...over })
+
+	it("names the table, the dishes and the station", () => {
+		expect(noticeOf("ready", ready(), 1)).toMatchObject({ kind: KIND_READY, table: "t-4", items: [WINE], count: 1, stations: ["Bar"] })
+	})
+
+	it("is no news when it names no table or no dish", () => {
+		expect(noticeOf("ready", ready({ table: "" }), 1)).toBeNull()
+		expect(noticeOf("ready", ready({ items: [] }), 1)).toBeNull()
+	})
+
+	it("adds up with the dishes already ready for the same table, and with their stations", () => {
+		const first = noticeOf("ready", ready(), 1)
+		const second = noticeOf("ready", ready({ items: [SOUP], stations: ["Kitchen"] }), 2)
+
+		const [only] = putNotice([first], second)
+
+		expect(only).toMatchObject({ count: 2, items: [WINE, SOUP], stations: ["Bar", "Kitchen"] })
+	})
+
+	it("leaves the order to validate of the same table where it is", () => {
+		const waiting = noticeOf("order", order({ validation_mode: "Server Approval" }), 1)
+		const next = putNotice([waiting], noticeOf("ready", ready({ table: waiting.table }), 2))
+
+		expect(next.map((notice) => notice.kind)).toEqual([KIND_PENDING, KIND_READY])
 	})
 })

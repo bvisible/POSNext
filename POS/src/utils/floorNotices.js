@@ -12,6 +12,9 @@
 export const KIND_ORDER = "order"
 export const KIND_PENDING = "pending"
 export const KIND_PAYMENT = "payment"
+//// Neoffice — a dish the kitchen or the bar has made ready, in a restaurant with no runner: the till carries it (pos_next.restaurant.dish_ready). It goes by itself after READY_SECONDS.
+export const KIND_READY = "ready"
+export const READY_SECONDS = 20
 
 // The restaurant's mode in which the lines of a guest's order are held for the waiter (pos_next.api.guest_ordering)
 const MODE_APPROVAL = "Server Approval"
@@ -48,6 +51,14 @@ export function noticeOf(event, data, seq) {
 	if (!table) return null
 	const base = { key: `${table}|${seq}`, table, orders: 1, partial: false }
 	if (event === "payment") return { ...base, kind: KIND_PAYMENT, items: [], count: 0, partial: data.submitted === false }
+	if (event === "ready") {
+		const dishes = linesOfAlert(data.items)
+		if (!dishes.length) return null
+		const stations = Array.isArray(data.stations) ? data.stations.map((name) => String(name)).filter(Boolean) : []
+		const count = Number(data.count)
+		// Its key says it is a ready notice: the table may have an order to validate at the same time, and that one stays
+		return { ...base, key: `${table}|ready|${seq}`, kind: KIND_READY, items: dishes, count: Number.isFinite(count) && count > 0 ? Math.floor(count) : dishes.length, stations }
+	}
 
 	const items = linesOfAlert(data.items)
 	const told = data.count == null || data.count === "" ? Number.NaN : Number(data.count)
@@ -67,10 +78,20 @@ export function noticeOf(event, data, seq) {
  * @returns {Array<Object>} A new list; the one handed in is not changed
  */
 export function putNotice(notices, notice) {
-	const at = notices.findIndex((other) => other.table === notice.table)
+	// A ready notice and an order to validate are two things a table can have at once: each replaces its own kind only
+	const at = notices.findIndex((other) => other.table === notice.table && (other.kind === KIND_READY) === (notice.kind === KIND_READY))
 	if (at < 0) return [...notices, notice]
 	const same = notices[at]
 	let next = notice
+	if (same.kind === KIND_READY && notice.kind === KIND_READY) {
+		// Dishes ready one after the other for the same table add up, and the stations with them
+		next = {
+			...notice,
+			count: same.count + notice.count,
+			items: [...same.items, ...notice.items].slice(0, LINES_KEPT),
+			stations: [...new Set([...(same.stations || []), ...(notice.stations || [])])],
+		}
+	}
 	if (same.kind === KIND_PENDING && notice.kind === KIND_PENDING) {
 		next = {
 			...notice,

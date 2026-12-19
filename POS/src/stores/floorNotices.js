@@ -8,7 +8,7 @@ import { defineStore } from "pinia"
 import { computed, ref } from "vue"
 import { playAlertSound } from "@/utils/alertSoundPlayer"
 import { readFloorAlerts } from "@/utils/floorAlerts"
-import { KIND_PAYMENT, KIND_PENDING, noticeOf, putNotice, settleNotices } from "@/utils/floorNotices"
+import { KIND_PAYMENT, KIND_PENDING, KIND_READY, READY_SECONDS, noticeOf, putNotice, settleNotices } from "@/utils/floorNotices"
 import { usePOSSettingsStore } from "./posSettings"
 
 export const useFloorNoticesStore = defineStore("floorNotices", () => {
@@ -48,7 +48,7 @@ export const useFloorNoticesStore = defineStore("floorNotices", () => {
 	/**
 	 * Tells the till of a guest's event.
 	 *
-	 * @param {"order"|"payment"} event - `order`: `guest_order_submitted`; `payment`: `guest_payment_received`
+	 * @param {"order"|"payment"|"ready"} event - `order`: `guest_order_submitted`; `payment`: `guest_payment_received`; `ready`: `dish_ready`
 	 * @param {Object} data - The payload of the realtime event
 	 * @returns {Object|null} The notice, null when the event is no news (no table, an order that added no line) or when the popup is off
 	 */
@@ -66,8 +66,10 @@ export const useFloorNoticesStore = defineStore("floorNotices", () => {
 		const kept = new Set(notices.value.map((other) => other.key))
 		for (const old of before) if (!kept.has(old.key)) forget(old.key)
 		// An order to validate stays until it is handled
-		if (popupSeconds > 0 && notice.kind !== KIND_PENDING) {
-			timers.set(notice.key, setTimeout(() => dismiss(notice.key), popupSeconds * 1000))
+		// //// Neoffice — a ready dish goes by itself (Daniel, 19.12: « disparaît seule »): the till's seconds when it set some, else READY_SECONDS
+		const seconds = notice.kind === KIND_READY ? popupSeconds || READY_SECONDS : popupSeconds
+		if (seconds > 0 && notice.kind !== KIND_PENDING) {
+			timers.set(notice.key, setTimeout(() => dismiss(notice.key), seconds * 1000))
 		}
 		return notice
 	}

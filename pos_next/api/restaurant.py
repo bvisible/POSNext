@@ -26,6 +26,7 @@ from pos_next.restaurant import beepers as beepers_module
 from pos_next.restaurant import (
 	call_seen,
 	devices,
+	dish_ready,
 	direct_service,
 	figures,
 	guests_left,
@@ -1247,6 +1248,8 @@ def update_kds_status(invoice_name: str | None, status, station=None):
 		frappe.throw(_("Station {0} not found").format(station))
 
 	has_dish_status = frappe.db.has_column("Sales Invoice Item", "kds_status")
+	# //// Neoffice — the lines as they were, to tell the tills which ones this move made ready (pos_next.restaurant.dish_ready)
+	before_the_move = dish_ready.statuses(invoice_name)
 	if station and has_dish_status:
 		_advance_dishes(invoice_name, status, station)
 		dish_statuses = frappe.get_all(
@@ -1262,6 +1265,7 @@ def update_kds_status(invoice_name: str | None, status, station=None):
 	# //// Neoffice — the whole order delivered from the pass: a paid table kept for it goes to Cleaning (see _follow_the_dishes)
 	_release_the_table_when_served(invoice_name)
 	frappe.db.commit()
+	dish_ready.announce(invoice_name, before_the_move)
 	frappe.publish_realtime("kds_update")
 	frappe.publish_realtime("table_update")
 	return {"status": "success"}
@@ -1917,6 +1921,8 @@ def update_item_kds_status(
 	if row and not items:
 		frappe.throw(_("This line is no longer on the order. The screen reads the orders again."), frappe.DoesNotExistError)
 
+	# //// Neoffice — the lines as they were, to tell the tills which ones this move made ready (pos_next.restaurant.dish_ready)
+	before_the_move = dish_ready.statuses(invoice_name) if restore is None else None
 	if restore is not None:
 		ready, delivered = restore["ready_qty"], restore["delivered_qty"]
 		for item in items:
@@ -1937,6 +1943,8 @@ def update_item_kds_status(
 	# //// delivery taken back left it Delivered and the ticket off the kitchen screen (NeoResto lot 1, task 38b, rulings 78, 79).
 	_follow_the_dishes(invoice_name)
 
+	# //// Neoffice — a restaurant with no runner: the tills are told which dishes are ready (pos_next.restaurant.dish_ready)
+	dish_ready.announce(invoice_name, before_the_move)
 	frappe.publish_realtime("kds_update")
 	return {"status": "success"}
 

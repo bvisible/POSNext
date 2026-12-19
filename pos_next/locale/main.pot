@@ -30205,3 +30205,11 @@ msgstr ""
 #: pos_next/api/menu_pdf.py
 msgid "Choose Excel or Word"
 msgstr ""
+
+#: POS/src/components/restaurant/FloorNotices.vue
+msgid "{0} — ready to serve"
+msgstr ""
+
+#: POS/src/components/restaurant/FloorNotices.vue
+msgid "{0} — {1}: ready to serve"
+msgstr ""

@@ -788,6 +788,11 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			tellTheFloor("payment", data)
 			window.dispatchEvent(new CustomEvent("pos:guest-order-update", { detail: data }))
 		})
+		//// Neoffice — a dish is ready and the restaurant has no runner: the till is told, with the table and the dishes, and the notice goes by itself (pos_next.restaurant.dish_ready; Daniel, 19.12)
+		rt.on("dish_ready", (data) => {
+			if (!isOfThisRestaurant(data)) return
+			tellTheFloor("ready", data)
+		})
 		_cardRealtimeStarted = true
 		log.info("Realtime card listeners started")
 	}

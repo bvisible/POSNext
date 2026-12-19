@@ -323,3 +323,36 @@ describe("the waiter has the paid table in front of him", () => {
 		expect(store.notices).toHaveLength(1)
 	})
 })
+
+//// Neoffice — a dish made ready in a restaurant with no runner goes by itself (Daniel, 19.12: « disparaît seule »).
+describe("a dish is ready", () => {
+	const ready = (over = {}) => ({ restaurant: "The Bistro", table: "t-4", invoice: "ACC-4", items: [WINE], count: 1, stations: ["Bar"], ...over })
+
+	it("makes a notice, rings the till's sound, and goes by itself after twenty seconds", () => {
+		store.tell("ready", ready())
+
+		expect(store.notices).toHaveLength(1)
+		expect(player.play).toHaveBeenCalledTimes(1)
+		vi.advanceTimersByTime(19_000)
+		expect(store.notices).toHaveLength(1)
+		vi.advanceTimersByTime(1_500)
+		expect(store.notices).toHaveLength(0)
+	})
+
+	it("goes after the till's own seconds when it set some", () => {
+		Object.assign(tillSettings, { floor_popup_seconds: 5 })
+
+		store.tell("ready", ready())
+		vi.advanceTimersByTime(5_500)
+
+		expect(store.notices).toHaveLength(0)
+	})
+
+	it("does not take an order waiting for validation away, nor its timer-less life", () => {
+		store.tell("order", pending({ table: "t-4" }))
+		store.tell("ready", ready())
+		vi.advanceTimersByTime(25_000)
+
+		expect(store.notices.map((notice) => notice.kind)).toEqual(["pending"])
+	})
+})

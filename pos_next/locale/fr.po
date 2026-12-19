@@ -29313,3 +29313,11 @@ msgstr "Exporter vers Word"
 #: pos_next/api/menu_pdf.py
 msgid "Choose Excel or Word"
 msgstr "Choisissez Excel ou Word"
+
+#: POS/src/components/restaurant/FloorNotices.vue
+msgid "{0} — ready to serve"
+msgstr "{0} — prêt à être servi"
+
+#: POS/src/components/restaurant/FloorNotices.vue
+msgid "{0} — {1}: ready to serve"
+msgstr "{0} — {1} : prêt à être servi"
