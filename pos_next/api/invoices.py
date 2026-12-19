@@ -80,6 +80,22 @@ def calculate_price_list_rate(item_rate, discount_pct, current_price_list_rate):
 	return current_price_list_rate if current_price_list_rate else item_rate
 
 
+# //// Neoffice — added function (no upstream equivalent). Whether a line whose price the cashier typed is the price of an item
+# //// that has none in the till's price list: a gift card, a generic « Boisson » or « Cuisine » key, a dish of the day. The till
+# //// already lets such an item take an amount when the profile forbids editing prices (EditItemDialog.canEditRate, 85f05bb9);
+# //// the server did not, and answered « Rate editing is not allowed for this POS Profile » at the save (asked on 19.12.2026).
+# //// Both sides must agree: the line says it started from no price (the numpad sends no original rate), and the site finds
+# //// no positive price for the item in the profile's price list, so a client cannot call a priced item open.
+def is_open_price_line(item, pos_profile=None):
+	if flt(item.get(FIELD_ORIGINAL_RATE) or 0) > 0:
+		return False
+	filters = {FIELD_ITEM_CODE: item.get(FIELD_ITEM_CODE), FIELD_PRICE_LIST_RATE: [">", 0]}
+	price_list = frappe.get_cached_value("POS Profile", pos_profile, "selling_price_list") if pos_profile else None
+	if price_list:
+		filters["price_list"] = price_list
+	return not frappe.db.exists("Item Price", filters)
+
+
 def validate_manual_rate_edit(item, pos_profile=None, pos_settings_cache=None):
 	"""
 	Validate manually edited item rates against POS Settings business rules.
@@ -143,7 +159,8 @@ def validate_manual_rate_edit(item, pos_profile=None, pos_settings_cache=None):
 		}
 
 	# Check if rate editing is allowed
-	if not cint(pos_settings.get(FIELD_ALLOW_USER_TO_EDIT_RATE)):
+	# //// Neoffice — an item with no price is priced at the till whatever the profile says (is_open_price_line)
+	if not cint(pos_settings.get(FIELD_ALLOW_USER_TO_EDIT_RATE)) and not is_open_price_line(item, pos_profile):
 		return {"valid": False, "message": _("Rate editing is not allowed for this POS Profile")}
 
 	# Validate against max discount if configured and rate is reduced
