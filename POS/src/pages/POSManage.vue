@@ -1,0 +1,124 @@
+<template>
+	<!-- //// Neoffice — added file (no upstream equivalent). The restaurant's management screen, opened from the desk's settings (asked on 19.12.2026:
+	     « pouvoir faire des choses là-dedans sans devoir ouvrir la caisse »). It is the till's side rail and the panels behind it (floor plan,
+	     cards, options, workflows, items, offers, tips, settings) with no shift to open and nothing to sell: the same panels as the till's, not copies. -->
+	<div class="flex h-screen min-h-0 flex-col bg-[var(--neo-bg)]" data-test="manage-screen">
+		<header class="flex flex-none items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-2.5">
+			<h1 class="font-display text-[22px] leading-tight text-[#141414]">{{ title }}</h1>
+			<a
+				href="/app/resto"
+				data-test="manage-back"
+				class="inline-flex h-10 items-center rounded-[10px] bg-[#141414] px-4 text-sm font-bold text-[#FFFDF8] active:bg-[#2b2b2b]"
+			>
+				{{ __("Back to the office") }}
+			</a>
+		</header>
+
+		<div v-if="state === 'loading'" class="flex flex-1 items-center justify-center text-sm text-gray-500">{{ __("Loading...") }}</div>
+		<div v-else-if="state === 'none'" data-test="manage-none" class="flex flex-1 items-center justify-center px-6 text-center text-sm text-gray-600">
+			{{ __("No restaurant till is set up for your account yet.") }}
+		</div>
+
+		<div v-else class="flex min-h-0 flex-1 overflow-hidden">
+			<ManagementSlider :can-access-product-management="canAccessProductManagement" manage-only @menu-clicked="handleMenuClick" />
+			<main class="min-w-0 flex-1 overflow-hidden">
+				<FloorPlanEditor @table-selected="() => {}" />
+			</main>
+		</div>
+
+		<template v-if="state === 'ready'">
+			<PromotionManagement v-model="showPromotionManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
+			<ProductManagement v-model="showProductManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
+			<POSSettings v-model="showPOSSettings" :pos-profile="profile.pos_profile" :current-warehouse="profile.warehouse" :initial-tab="settingsInitialTab" @open-card="openCardEditor" />
+			<WorkflowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
+			<ProductOptionsEditor v-if="showProductOptionsEditor" v-model="showProductOptionsEditor" />
+			<CardEditor
+				v-if="showCardEditor"
+				v-model="showCardEditor"
+				:initial-card="cardEditorCard"
+				@cards-updated="restaurantStore.fetchActiveCards()"
+				@open-settings="openSettingsTab"
+			/>
+			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
+			<ReservationDialog :show="showReservationDialog" @close="showReservationDialog = false" />
+		</template>
+	</div>
+</template>
+
+<script setup>
+import { call } from "frappe-ui";
+import { computed, onMounted, ref } from "vue";
+import ManagementSlider from "@/components/pos/ManagementSlider.vue";
+import FloorPlanEditor from "@/components/pos/FloorPlanEditor.vue";
+import CardEditor from "@/components/restaurant/CardEditor.vue";
+import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
+import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
+import TipsPanel from "@/components/restaurant/TipsPanel.vue";
+import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+import ProductManagement from "@/components/sale/ProductManagement.vue";
+import PromotionManagement from "@/components/sale/PromotionManagement.vue";
+import POSSettings from "@/components/settings/POSSettings.vue";
+import { usePOSSettingsStore } from "@/stores/posSettings";
+import { useRestaurantStore } from "@/stores/restaurant";
+
+const posSettingsStore = usePOSSettingsStore();
+const restaurantStore = useRestaurantStore();
+
+// loading, ready (a restaurant till was found and its settings are read), none (no till for this account)
+const state = ref("loading");
+const profile = ref({});
+const title = computed(() => restaurantStore.restaurantName || __("Manage the restaurant"));
+
+// Whoever sees the screen is let manage the items: the server refuses a write it does not allow
+const canAccessProductManagement = computed(() => true);
+
+const showPromotionManagement = ref(false);
+const showProductManagement = ref(false);
+const showPOSSettings = ref(false);
+const settingsInitialTab = ref("");
+const showWorkflowEditor = ref(false);
+const showProductOptionsEditor = ref(false);
+const showCardEditor = ref(false);
+const cardEditorCard = ref("");
+const showTipsPanel = ref(false);
+const showReservationDialog = ref(false);
+
+function openSettingsTab(tab) {
+	settingsInitialTab.value = tab || "";
+	showPOSSettings.value = true;
+}
+
+function openCardEditor(card) {
+	cardEditorCard.value = card || "";
+	showCardEditor.value = true;
+}
+
+// The rail's entries, as the till's page answers them (the ones a sale needs are not on this rail)
+function handleMenuClick(item) {
+	if (item === "promotions") showPromotionManagement.value = true;
+	else if (item === "product-management") showProductManagement.value = true;
+	else if (item === "settings") openSettingsTab("");
+	else if (item === "cards") openCardEditor("");
+	else if (item === "options") showProductOptionsEditor.value = true;
+	else if (item === "workflows") showWorkflowEditor.value = true;
+	else if (item === "tips") showTipsPanel.value = true;
+	else if (item === "reservations") showReservationDialog.value = true;
+}
+
+onMounted(async () => {
+	try {
+		const found = await call("pos_next.api.restaurant_manage.get_manage_profile");
+		if (!found?.pos_profile) {
+			state.value = "none";
+			return;
+		}
+		profile.value = found;
+		await posSettingsStore.loadSettings(found.pos_profile);
+		await restaurantStore.fetchFromNetwork();
+		state.value = "ready";
+	} catch (error) {
+		console.warn("[Manage] the management screen could not be prepared", error);
+		state.value = "none";
+	}
+});
+</script>

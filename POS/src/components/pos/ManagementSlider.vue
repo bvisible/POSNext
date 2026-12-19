@@ -40,7 +40,9 @@
 		</button>
 
 		<!-- Stock Lookup -->
+		<!-- //// Neoffice — the management screen has no sale: no stock lookup, no invoices, no cash in/out (asked on 19.12.2026) -->
 		<button
+			v-if="!manageOnly"
 			@click="handleMenuClick('products')"
 			:class="[
 				'w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group',
@@ -79,7 +81,9 @@
 		</button>
 
 		<!-- Invoices -->
+		<!-- //// Neoffice — not on the management screen (see the stock lookup above) -->
 		<button
+			v-if="!manageOnly"
 			@click="handleMenuClick('invoices')"
 			:class="[
 				'w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group',
@@ -134,6 +138,7 @@
 		<!-- //// retail till keeps upstream's bare sidebar. -->
 		<!-- Cash In/Out -->
 		<button
+			v-if="!manageOnly"
 			@click="handleMenuClick('cash-entry')"
 			:class="[
 				'w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group',
@@ -315,6 +320,8 @@ defineProps({
 	appointmentsEnabled: { type: Boolean, default: false },
 	appointmentsOpen: { type: Boolean, default: false },
 	appointmentsToCollect: { type: Number, default: 0 },
+	//// Neoffice — the management screen (/manage): the rail without what only a sale needs (asked on 19.12.2026)
+	manageOnly: { type: Boolean, default: false },
 });
 
 const activeMenu = ref("");

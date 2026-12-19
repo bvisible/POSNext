@@ -414,6 +414,22 @@ def till_settings_entry():
 	}
 
 
+# //// Neoffice — the till's side rail (floor plan, cards, options, workflows, items) without opening a shift (asked on 19.12.2026)
+MANAGE_PAGE = "restaurant-manage"
+
+
+def manage_entry():
+	return {
+		"doctype": "Restaurant",
+		"page": MANAGE_PAGE,
+		"label": _("Manage the restaurant"),
+		"route": "/app/" + MANAGE_PAGE,
+		"description": _(
+			"The floor plan, the cards, the options, the workflows and the items, from the till's side rail, without opening a till."
+		),
+	}
+
+
 def settings_tab():
 	"""What a restaurant sets up: the restaurants themselves, their tills, the preparation."""
 	from neoffice_theme.workspace_spaces.common import settings
@@ -421,7 +437,7 @@ def settings_tab():
 	return _ours(
 		settings(
 			[
-				{"label": _("Restaurants"), "items": ["Restaurant"]},
+				{"label": _("Restaurants"), "items": ["Restaurant", manage_entry()]},
 				{"label": _("Tills"), "items": [till_settings_entry(), "POS Settings", "POS Profile"]},
 				{
 					"label": _("Preparation"),

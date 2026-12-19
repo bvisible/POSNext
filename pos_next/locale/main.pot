@@ -30213,3 +30213,23 @@ msgstr ""
 #: POS/src/components/restaurant/FloorNotices.vue
 msgid "{0} — {1}: ready to serve"
 msgstr ""
+
+#: POS/src/pages/POSManage.vue
+msgid "Back to the office"
+msgstr ""
+
+#: POS/src/pages/POSManage.vue
+msgid "Manage the restaurant"
+msgstr ""
+
+#: POS/src/pages/POSManage.vue
+msgid "No restaurant till is set up for your account yet."
+msgstr ""
+
+#: pos_next/pos_next/page/restaurant_manage/restaurant_manage.js
+msgid "Opening..."
+msgstr ""
+
+#: pos_next/restaurant/neoresto.py
+msgid "The floor plan, the cards, the options, the workflows and the items, from the till's side rail, without opening a till."
+msgstr ""

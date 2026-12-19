@@ -29321,3 +29321,23 @@ msgstr "{0} — prêt à être servi"
 #: POS/src/components/restaurant/FloorNotices.vue
 msgid "{0} — {1}: ready to serve"
 msgstr "{0} — {1} : prêt à être servi"
+
+#: POS/src/pages/POSManage.vue
+msgid "Back to the office"
+msgstr "Retour au bureau"
+
+#: POS/src/pages/POSManage.vue
+msgid "Manage the restaurant"
+msgstr "Gérer le restaurant"
+
+#: POS/src/pages/POSManage.vue
+msgid "No restaurant till is set up for your account yet."
+msgstr "Aucune caisse de restaurant n'est encore configurée pour votre compte."
+
+#: pos_next/pos_next/page/restaurant_manage/restaurant_manage.js
+msgid "Opening..."
+msgstr "Ouverture..."
+
+#: pos_next/restaurant/neoresto.py
+msgid "The floor plan, the cards, the options, the workflows and the items, from the till's side rail, without opening a till."
+msgstr "Le plan de salle, les cartes, les options, les workflows et les articles, depuis le bandeau latéral de la caisse, sans ouvrir de caisse."

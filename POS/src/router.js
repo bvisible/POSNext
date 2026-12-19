@@ -16,6 +16,14 @@ const routes = [
 		name: "POSSale",
 		component: () => import("@/pages/POSSale.vue"),
 	},
+	//// Neoffice — the restaurant's management screen: the till's side rail and its panels with no shift to open, reached from the desk's
+	//// settings (asked on 19.12.2026). It is for a desk account (no allowGuest) and needs a site that runs NeoResto (redirectWhereNeoRestoIsOff).
+	{
+		name: "Manage",
+		path: "/manage",
+		component: () => import("@/pages/POSManage.vue"),
+		meta: { needsNeoResto: true, title: () => __("Manage the restaurant") },
+	},
 	{
 		name: "Login",
 		path: "/account/login",
