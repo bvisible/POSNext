@@ -9,6 +9,7 @@ The suite pins:
 - a description that only repeated the old name follows it; a description somebody wrote, or one changed in the same save, is left alone;
 - the card editor's panel reads and writes the description of the item;
 - the product management screen reads the same description, and writes it as it is told;
+- a price changed there reaches the buttons of the cards that followed the old one, and leaves a button with a price of its own;
 - the web shop's own descriptions are the shop's: neither screen reads or writes them.
 
 The suite builds everything it needs and rolls back.
@@ -18,9 +19,11 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.roles import as_role
+from frappe.utils import flt
 
 from pos_next.api import product_management
 from pos_next.api import restaurant as till
+from pos_next.restaurant import item_prices
 from pos_next.restaurant.text import plain_text
 from pos_next.tests.test_the_menus_are_edited_at_the_till import SOUP, MenuEditCase
 
@@ -148,6 +151,37 @@ class TestTheTextsOfAnItem(MenuEditCase):
 				till.update_item_details(self.soup, item_name=RENAMED)
 
 		self.assertEqual(frappe.db.get_value("Item", self.soup, "item_name"), SOUP)
+
+	def price_of_the_button(self, card, item):
+		return flt(frappe.db.get_value("Restaurant Card Item", {"parent": card, "item": item}, "price"))
+
+	def test_a_price_changed_on_the_product_screen_reaches_the_buttons_that_followed_it(self):
+		card = self.a_card()
+		frappe.db.set_value("Restaurant Card Item", {"parent": card, "item": self.roast}, "price", 20)
+		other = self.a_card(name="_Test ME Evening card")
+		frappe.db.set_value("Restaurant Card Item", {"parent": other, "item": self.roast}, "price", 26)
+
+		followed = item_prices.follow(self.roast, [20, 18], 22)
+
+		self.assertEqual(followed, 1)
+		self.assertEqual(self.price_of_the_button(card, self.roast), 22)
+		self.assertEqual(frappe.db.get_value("Item", self.roast, "standard_rate"), 22)
+
+	def test_a_button_with_a_price_of_its_own_keeps_it(self):
+		card = self.a_card()
+		frappe.db.set_value("Restaurant Card Item", {"parent": card, "item": self.roast}, "price", 26)
+
+		followed = item_prices.follow(self.roast, [20, 18], 22)
+
+		self.assertEqual(followed, 0)
+		self.assertEqual(self.price_of_the_button(card, self.roast), 26)
+
+	def test_a_price_that_did_not_change_writes_no_button(self):
+		card = self.a_card()
+		frappe.db.set_value("Restaurant Card Item", {"parent": card, "item": self.roast}, "price", 20)
+
+		self.assertEqual(item_prices.follow(self.roast, [22, 22], 22), 0)
+		self.assertEqual(self.price_of_the_button(card, self.roast), 20)
 
 	def test_the_web_shop_descriptions_are_not_the_tills(self):
 		with as_role("client_admin"):

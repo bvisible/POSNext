@@ -9,7 +9,7 @@ from frappe.utils import cint, cstr, flt
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
 
 # //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
-from pos_next.restaurant import item_texts
+from pos_next.restaurant import item_prices, item_texts
 from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions
@@ -284,6 +284,8 @@ def save_product(pos_profile: str, data: str) -> dict:
 		if allowed_item_groups and item.item_group not in allowed_item_groups:
 			frappe.throw(_("This product belongs to an Item Group not allowed for this POS Profile"))
 
+	# //// Neoffice — the standard rate the item had, for the card buttons that copied it (item_prices.follow)
+	standard_rate_before = flt(item.get("standard_rate"))
 	item.item_name = item_name
 
 	item.item_group = item_group
@@ -332,8 +334,12 @@ def save_product(pos_profile: str, data: str) -> dict:
 			if not frappe.has_permission("Item Price", "write"):
 				frappe.throw(_("Not permitted to write Item Price"))
 			price_doc = frappe.get_doc("Item Price", existing_price)
+			rate_before = flt(price_doc.price_list_rate)
 			price_doc.price_list_rate = new_price
 			price_doc.save()
+			# //// Neoffice — a price changed here reaches the buttons of the cards that followed the old one (asked on 19.12.2026)
+			if not is_new and rate_before != new_price:
+				item_prices.follow(item.name, [rate_before, standard_rate_before], new_price)
 		else:
 			if not frappe.has_permission("Item Price", "create"):
 				frappe.throw(_("Not permitted to create Item Price"))
