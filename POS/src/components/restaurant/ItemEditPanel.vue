@@ -101,6 +101,18 @@
 				</p>
 			</div>
 
+			<!-- //// Neoffice — the dish's name, the short text the ticket and the button show: it is the ERP's item name, so every screen that shows it follows (asked on 19.12.2026) -->
+			<div v-if="can.edit_items">
+				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Name') }}</label>
+				<input
+					data-test="item-name"
+					type="text"
+					v-model="editData.item_name"
+					maxlength="140"
+					class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+				/>
+			</div>
+
 			<!-- Description, image and colour: the ERP's item sheet, for whoever may edit items there -->
 			<div v-if="can.edit_items">
 				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Description') }}</label>
@@ -114,31 +126,6 @@
 				></textarea>
 				<div class="text-[9px] text-gray-400 text-right">{{ (editData.description || '').length }}/500</div>
 			</div>
-
-			<!-- //// Neoffice — the web shop's short and long descriptions of the item, where the site has them: the same item, changed from the till as from the desk (asked on 19.12.2026) -->
-			<template v-if="can.edit_items && hasWebshopTexts">
-				<div>
-					<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Short description (web shop)') }}</label>
-					<textarea
-						data-test="item-short-description"
-						v-model="editData.short_description"
-						rows="2"
-						maxlength="500"
-						class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 resize-none focus:ring-2 focus:ring-blue-400 focus:outline-none"
-					></textarea>
-				</div>
-				<div>
-					<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Long description (web shop)') }}</label>
-					<textarea
-						data-test="item-long-description"
-						v-model="editData.long_description"
-						rows="5"
-						maxlength="5000"
-						class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 resize-y focus:ring-2 focus:ring-blue-400 focus:outline-none"
-					></textarea>
-					<div class="text-[9px] text-gray-400 text-right">{{ (editData.long_description || '').length }}/5000</div>
-				</div>
-			</template>
 
 			<!-- Image -->
 			<div v-if="can.edit_items">
@@ -406,16 +393,13 @@ const confirmMode = ref("price") // "price" or "active"
 const pendingConfirmQueue = ref([]) // queue of confirmations needed
 
 const originalData = ref({})
-// //// Neoffice — whether the site has the web shop's short and long descriptions on its items (the server says it when the panel opens)
-const hasWebshopTexts = ref(false)
 const familyColor = ref("")
 const familyName = ref("")
 const editData = ref({
 	globalPrice: 0,
 	cardPrice: 0,
+	item_name: "",
 	description: "",
-	short_description: "",
-	long_description: "",
 	image: "",
 	color: "",
 	spice_level: 0,
@@ -449,9 +433,8 @@ const hasChanges = computed(() => {
 		portionsChanged.value ||
 		editData.value.globalPrice !== snap.globalPrice ||
 		editData.value.cardPrice !== snap.cardPrice ||
+		editData.value.item_name !== snap.item_name ||
 		editData.value.description !== snap.description ||
-		editData.value.short_description !== snap.short_description ||
-		editData.value.long_description !== snap.long_description ||
 		editData.value.image !== snap.image ||
 		editData.value.color !== snap.color ||
 		editData.value.spice_level !== snap.spice_level ||
@@ -472,9 +455,8 @@ const itemSheetChanged = computed(() => {
 	const snap = originalEditSnapshot.value
 	if (!snap) return false
 	return (
+		editData.value.item_name !== snap.item_name ||
 		editData.value.description !== snap.description ||
-		editData.value.short_description !== snap.short_description ||
-		editData.value.long_description !== snap.long_description ||
 		editData.value.image !== snap.image ||
 		editData.value.color !== snap.color
 	)
@@ -540,15 +522,13 @@ async function loadData() {
 		// //// Neoffice — the colour the dish takes from its item group while it has none, and the group's name (see get_item_edit_data)
 		familyColor.value = data.service_color || ""
 		familyName.value = data.item_group || ""
-		hasWebshopTexts.value = Boolean(data.has_webshop_texts)
 
 		const globalPrice = data.price_list_rate || data.standard_rate || 0
 		editData.value = {
 			globalPrice,
 			cardPrice: props.localPrice || globalPrice,
+			item_name: data.item_name || "",
 			description: data.description || "",
-			short_description: data.short_description || "",
-			long_description: data.long_description || "",
 			image: data.image || "",
 			color: data.custom_color || "",
 			spice_level: data.spice_level || 0,
@@ -560,9 +540,8 @@ async function loadData() {
 		originalEditSnapshot.value = {
 			globalPrice: editData.value.globalPrice,
 			cardPrice: editData.value.cardPrice,
+			item_name: editData.value.item_name,
 			description: editData.value.description,
-			short_description: editData.value.short_description,
-			long_description: editData.value.long_description,
 			image: editData.value.image,
 			color: editData.value.color,
 			spice_level: editData.value.spice_level,
@@ -663,13 +642,9 @@ async function doSave(confirmations) {
 				image: editData.value.image,
 				color: editData.value.color,
 			})
-			// //// Neoffice — the web shop's two texts go only where the site has them, and only when they changed (a long text is stored as paragraphs)
-			const snap = originalEditSnapshot.value
-			if (hasWebshopTexts.value && editData.value.short_description !== snap.short_description) {
-				details.short_description = editData.value.short_description
-			}
-			if (hasWebshopTexts.value && editData.value.long_description !== snap.long_description) {
-				details.long_description = editData.value.long_description
+			// //// Neoffice — the name goes only when it changed: a save of something else never renames the dish
+			if (editData.value.item_name !== originalEditSnapshot.value.item_name) {
+				details.item_name = editData.value.item_name
 			}
 		}
 		if (can.value.manage_options && optionGroupsChanged.value) {
@@ -737,9 +712,8 @@ async function doSave(confirmations) {
 			cardPrice: editData.value.cardPrice,
 			globalPrice: editData.value.globalPrice,
 			disabled: editData.value.disabled,
+			item_name: editData.value.item_name,
 			description: editData.value.description,
-			short_description: editData.value.short_description,
-			long_description: editData.value.long_description,
 			image: editData.value.image,
 			color: editData.value.color,
 		})

@@ -1,8 +1,8 @@
 /**
- * //// Neoffice — added file (no upstream equivalent). The « Gestion des articles » screen shows and changes the texts of the item
- * //// (asked on 19.12.2026: a dish renamed or described there must read the same everywhere; the long description could not be
- * //// edited from there). It reads them from the item, and sends only those the person changed, so that saving a price never
- * //// rewrites a text.
+ * //// Neoffice — added file (no upstream equivalent). The « Gestion des articles » screen shows and changes the description of the item
+ * //// (asked on 19.12.2026: a dish renamed or described there must read the same everywhere; the description, the text under the dish
+ * //// on the card, could not be edited from there). It reads it from the item, and sends it only when the person changed it, so that
+ * //// saving a price never rewrites it.
  * @vitest-environment jsdom
  */
 import { flushPromises, mount } from "@vue/test-utils";
@@ -47,12 +47,7 @@ const PRODUCT = {
 	is_stock_item: 0,
 	uom_conversions: [],
 };
-const TEXTS = {
-	description: "A hearty soup",
-	has_webshop_texts: true,
-	short_description: "Soup of the day",
-	long_description: "Made every morning.\n\nWith bread.",
-};
+const TEXTS = { description: "A hearty soup" };
 
 let texts;
 
@@ -94,8 +89,8 @@ beforeEach(() => {
 	answers();
 });
 
-describe("the texts of a product, in « Gestion des articles »", () => {
-	it("reads them from the item when a product is opened", async () => {
+describe("the description of a product, in « Gestion des articles »", () => {
+	it("reads it from the item when a product is opened", async () => {
 		const wrapper = await screen();
 		expect(call).toHaveBeenCalledWith("pos_next.api.product_management.get_product_texts", {
 			item_code: "Soup",
@@ -103,25 +98,6 @@ describe("the texts of a product, in « Gestion des articles »", () => {
 		expect(wrapper.get("[data-test=product-description] textarea").element.value).toBe(
 			"A hearty soup"
 		);
-		expect(wrapper.get("[data-test=product-short-description] textarea").element.value).toBe(
-			"Soup of the day"
-		);
-		expect(wrapper.get("[data-test=product-long-description] textarea").element.value).toBe(
-			"Made every morning.\n\nWith bread."
-		);
-	});
-
-	it("shows no web shop text on a site that has none", async () => {
-		texts = {
-			description: "A hearty soup",
-			has_webshop_texts: false,
-			short_description: "",
-			long_description: "",
-		};
-		const wrapper = await screen();
-		expect(wrapper.find("[data-test=product-description]").exists()).toBe(true);
-		expect(wrapper.find("[data-test=product-short-description]").exists()).toBe(false);
-		expect(wrapper.find("[data-test=product-long-description]").exists()).toBe(false);
 	});
 
 	it("sends no text when only something else was changed", async () => {
@@ -132,46 +108,19 @@ describe("the texts of a product, in « Gestion des articles »", () => {
 		const sent = saved();
 		expect(sent.price).toBe(12);
 		expect(sent).not.toHaveProperty("description");
-		expect(sent).not.toHaveProperty("short_description");
-		expect(sent).not.toHaveProperty("long_description");
 	});
 
-	it("sends only the text that was changed", async () => {
-		const wrapper = await screen();
-		await wrapper
-			.get("[data-test=product-long-description] textarea")
-			.setValue("A new long text");
-		await wrapper.vm.saveProduct();
-
-		const sent = saved();
-		expect(sent.long_description).toBe("A new long text");
-		expect(sent).not.toHaveProperty("description");
-		expect(sent).not.toHaveProperty("short_description");
-	});
-
-	it("sends an emptied text, so that it can be emptied", async () => {
-		const wrapper = await screen();
-		await wrapper.get("[data-test=product-short-description] textarea").setValue("");
-		await wrapper.vm.saveProduct();
-
-		expect(saved().short_description).toBe("");
-	});
-
-	it("sends no web shop text on a site that has none", async () => {
-		texts = {
-			description: "A hearty soup",
-			has_webshop_texts: false,
-			short_description: "",
-			long_description: "",
-		};
+	it("sends the description when it was changed, and an emptied one too", async () => {
 		const wrapper = await screen();
 		await wrapper.get("[data-test=product-description] textarea").setValue("A thick soup");
 		await wrapper.vm.saveProduct();
+		expect(saved().description).toBe("A thick soup");
 
-		const sent = saved();
-		expect(sent.description).toBe("A thick soup");
-		expect(sent).not.toHaveProperty("short_description");
-		expect(sent).not.toHaveProperty("long_description");
+		call.mockClear();
+		answers();
+		await wrapper.get("[data-test=product-description] textarea").setValue("");
+		await wrapper.vm.saveProduct();
+		expect(saved().description).toBe("");
 	});
 
 	it("does not resend a text it just saved", async () => {

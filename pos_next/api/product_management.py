@@ -229,11 +229,11 @@ def get_products(
 # //// Neoffice — POST only: a write that commits, and a GET is not checked against CSRF, so a link followed
 # //// from another site wrote with the session of whoever opened it. The till posts (frappe-ui's `call` and
 # //// `createResource`) (maintenance#2296).
-# //// Neoffice — the texts of a product (its description, and the web shop's short and long ones where the site has them) are read from the item
+# //// Neoffice — the text of a product (its description) is read from the item
 # //// itself when a product is opened, so that the screen shows and changes the same text as the card editor (asked on 19.12.2026).
 @frappe.whitelist()
 def get_product_texts(item_code: str | None = None) -> dict:
-	"""The texts of a product as plain text, for the screen that changes them; with no product (one being created), empty texts."""
+	"""The text of a product as plain text, for the screen that changes it; with no product (one being created), an empty text."""
 	if not item_code:
 		if not frappe.has_permission("Item", "create"):
 			frappe.throw(_("Not permitted to create Item"), frappe.PermissionError)
@@ -310,10 +310,8 @@ def save_product(pos_profile: str, data: str) -> dict:
 			item.image = image
 
 	item.disabled = data.get("disabled", 0)
-	# //// Neoffice — only the texts the screen sends are written (it sends those the person changed): the others stay as the item has them
-	item_texts.apply(
-		item, data.get("description"), data.get("short_description"), data.get("long_description")
-	)
+	# //// Neoffice — the description is written only when the screen sends it (it sends it when the person changed it)
+	item_texts.apply(item, data.get("description"))
 	_save_uom_conversions(item, data.get("uom_conversions") or [])
 
 	item.save()

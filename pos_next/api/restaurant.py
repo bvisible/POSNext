@@ -4801,7 +4801,7 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 		if applicable_items:
 			linked_groups.append(g.name)
 
-	# //// Neoffice — the item's texts (description, and the web shop's short and long ones where the site has them), plain text, read from the item itself
+	# //// Neoffice — the item's description, plain text, read from the item itself
 	texts = item_texts.read(item)
 
 	# Check if has image search (stored in site_config.json)
@@ -4842,8 +4842,7 @@ def update_item_details(
 	option_groups: str | list | None = None,
 	badges=None,
 	spice_level=None,
-	short_description=None,
-	long_description=None,
+	item_name=None,
 ):
 	"""Update an item from the card editor: only what is given changes.
 
@@ -4859,8 +4858,8 @@ def update_item_details(
 	require_till_user()
 	# And whoever manages the cards (the till's `manage_cards`); each other right is checked before anything is written
 	permissions.require_right("manage_cards")
-	# //// Neoffice — the web shop's short and long descriptions are on the item sheet too (asked on 19.12.2026)
-	sheet_changes = item_texts.given(description, short_description, long_description) or image is not None or color is not None
+	# //// Neoffice — the name and the description are the item's, written through `item_texts` like on the product screen (asked on 19.12.2026)
+	sheet_changes = item_texts.given(description, item_name) or image is not None or color is not None
 	if sheet_changes:
 		permissions.require("Item", "write", item_code)
 	if option_groups is not None:
@@ -4869,7 +4868,7 @@ def update_item_details(
 
 	item = frappe.get_doc("Item", item_code)
 
-	item_texts.apply(item, description, short_description, long_description)
+	item_texts.apply(item, description, item_name)
 	if image is not None:
 		item.image = image
 	if color is not None:

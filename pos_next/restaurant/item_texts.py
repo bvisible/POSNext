@@ -1,80 +1,43 @@
 # //// Neoffice — added file (no upstream equivalent).
 """The texts of an item, kept in one place: the item (asked on 19.12.2026).
 
-A dish has one name and up to three descriptions, and every screen that shows or changes one reads and writes the ITEM, never a copy of it:
+A dish has one name and one description, and every screen that shows or changes one reads and writes the ITEM, never a copy of it:
 
 - the name (`item_name`): the copies that exist (the dish of a menu's course, the dish of an option group) follow it when it changes;
-- the description (`description`): the line under the dish on the till's card, the card editor and the printed card;
-- the short and the long description of the web shop (`custom_short_description`, `custom_long_description`), on the sites that have them.
+- the description (`description`): the line under the dish on the till's card, the card editor and the printed card.
+
+The web shop's own descriptions (`custom_short_description`, `custom_long_description`) belong to the shop, not to the till: no screen of the
+till reads or writes them.
 
 A description that only repeated the name (the ERP fills it in when it is empty) follows the name when the name changes, so that a renamed dish
 does not print its old name under its new one.
 """
-
-import html
-import re
 
 import frappe
 from frappe import _
 
 from pos_next.restaurant.text import plain_text
 
-SHORT = "custom_short_description"
-LONG = "custom_long_description"
-LENGTH = 5000
-
-
-def webshop_fields() -> list[str]:
-	"""The web shop's text fields this site has on its items (none where the shop is not installed)."""
-	meta = frappe.get_meta("Item")
-	return [field for field in (SHORT, LONG) if meta.has_field(field)]
-
-
-def _text_of(value) -> str:
-	"""A Text Editor field as lines of text: its paragraphs and breaks kept as line breaks, its tags removed."""
-	if not value:
-		return ""
-	spaced = re.sub(r"(?i)<br\s*/?>|</div>|</li>", "\n", str(value))
-	spaced = re.sub(r"(?i)</p>", "\n\n", spaced)
-	lines = [line.strip() for line in plain_text(spaced).split("\n")]
-	return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-
-
-def _paragraphs(text: str) -> str:
-	"""Text as the HTML of a Text Editor field: a blank line starts a paragraph, a line break stays one."""
-	blocks = [block.strip() for block in re.split(r"\n\s*\n", text.strip()) if block.strip()]
-	return "".join("<p>" + html.escape(block).replace("\n", "<br>") + "</p>" for block in blocks)
-
 
 def read(item) -> dict:
-	"""The texts of an item as the screens edit them: plain text, and whether the site has the web shop's two."""
-	fields = webshop_fields()
-	return {
-		"description": plain_text(item.get("description")),
-		"has_webshop_texts": bool(fields),
-		"short_description": _text_of(item.get(SHORT)) if SHORT in fields else "",
-		"long_description": _text_of(item.get(LONG)) if LONG in fields else "",
-	}
+	"""The texts of an item as the screens edit them: plain text."""
+	return {"description": plain_text(item.get("description"))}
 
 
-def given(description=None, short_description=None, long_description=None) -> bool:
-	"""Whether a call names any text to write."""
-	return any(text is not None for text in (description, short_description, long_description))
+def given(description=None, item_name=None) -> bool:
+	"""Whether a call names a text to write."""
+	return description is not None or item_name is not None
 
 
-def apply(item, description=None, short_description=None, long_description=None) -> None:
+def apply(item, description=None, item_name=None) -> None:
 	"""Write the texts named (and only those) on an item that is about to be saved; the others are left as they are."""
+	if item_name is not None:
+		name = str(item_name).strip()
+		if not name:
+			frappe.throw(_("The name of a dish cannot be empty."))
+		item.item_name = name
 	if description is not None:
 		item.description = str(description)
-	for field, text in ((SHORT, short_description), (LONG, long_description)):
-		if text is None:
-			continue
-		if field not in webshop_fields():
-			frappe.throw(_("This site has no web shop text on its items."))
-		text = str(text).strip()
-		if len(text) > LENGTH:
-			frappe.throw(_("A text of an item cannot be longer than {0} characters.").format(LENGTH))
-		item.set(field, _paragraphs(text) if field == LONG else text)
 
 
 def follow_the_name(doc, method=None) -> None:

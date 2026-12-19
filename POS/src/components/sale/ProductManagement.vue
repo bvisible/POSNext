@@ -496,7 +496,7 @@
 															</p>
 														</div>
 
-														<!-- //// Neoffice — the texts of the item: the same as the card editor's panel and the desk's item sheet (asked on 19.12.2026) -->
+														<!-- //// Neoffice — the description of the item: the same as the card editor's panel and the desk's item sheet (asked on 19.12.2026) -->
 														<div data-test="product-description">
 															<FormControl
 																type="textarea"
@@ -505,38 +505,6 @@
 																v-model="form.description"
 															/>
 														</div>
-														<template v-if="hasWebshopTexts">
-															<div
-																data-test="product-short-description"
-															>
-																<FormControl
-																	type="textarea"
-																	:label="
-																		__(
-																			'Short description (web shop)'
-																		)
-																	"
-																	:rows="2"
-																	v-model="
-																		form.short_description
-																	"
-																/>
-															</div>
-															<div
-																data-test="product-long-description"
-															>
-																<FormControl
-																	type="textarea"
-																	:label="
-																		__(
-																			'Long description (web shop)'
-																		)
-																	"
-																	:rows="5"
-																	v-model="form.long_description"
-																/>
-															</div>
-														</template>
 
 														<div
 															class="grid grid-cols-1 gap-5 min-[1536px]:grid-cols-2"
@@ -795,7 +763,7 @@ import { formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { useToast } from "@/composables/useToast";
 import { call } from "@/utils/apiWrapper";
 import { useItemSearchStore } from "@/stores/itemSearch";
-//// Neoffice — the texts of an item (its description, and the web shop's short and long ones) are the item's: read from it, and sent when changed
+//// Neoffice — the description of an item is the item's: read from it, and sent when changed
 import { changedTexts, textsOf, withoutTexts } from "@/utils/itemTexts";
 
 const PAGE_SIZE = 20;
@@ -882,9 +850,8 @@ const form = ref({
 	uom_conversions: [],
 	...textsOf(),
 });
-//// Neoffice — what the item said of its texts when the screen read it (only what differs is sent), and whether the site has the web shop's two
+//// Neoffice — what the item said of its description when the screen read it (only what differs is sent)
 const textsOriginal = ref(textsOf());
-const hasWebshopTexts = ref(false);
 
 // Computed
 //// Neoffice — the group an item already sits in is always offered, even a group node (`is_group` = 1: « Services » holds 30 items on osiris): the list offers the leaf groups only, so the field of such an item read « Select Item Group », it was required, and saving meant picking another group, so moving the item by accident (NeoResto lot 1, 05.11.2026).
@@ -999,8 +966,8 @@ function resetForm() {
 	if (fileInput.value) fileInput.value.value = "";
 }
 
-//// Neoffice — the texts come from the item itself, not from the list (a long text would weigh on every page of the list); the form keeps the
-//// screen's own text until they arrive, and drops them if another product was opened meanwhile
+//// Neoffice — the description comes from the item itself, not from the list (a long text would weigh on every page of the list); the form keeps the
+//// screen's own text until it arrives, and drops it if another product was opened meanwhile
 async function loadTexts(itemCode) {
 	try {
 		const data = await call(
@@ -1008,11 +975,13 @@ async function loadTexts(itemCode) {
 			itemCode ? { item_code: itemCode } : {}
 		);
 		if ((form.value.item_code || "") !== (itemCode || "")) return;
-		hasWebshopTexts.value = Boolean(data?.has_webshop_texts);
 		textsOriginal.value = textsOf(data);
 		Object.assign(form.value, textsOf(data));
 	} catch (error) {
-		console.error("[ProductManagement] The texts of the product could not be read:", error);
+		console.error(
+			"[ProductManagement] The description of the product could not be read:",
+			error
+		);
 	}
 }
 
@@ -1281,10 +1250,10 @@ async function saveProduct() {
 
 	saveLoading.value = true;
 	try {
-		//// Neoffice — the texts are sent apart, and only those the person changed
+		//// Neoffice — the description is sent apart, and only when the person changed it
 		const payload = {
 			...withoutTexts(form.value),
-			...changedTexts(form.value, textsOriginal.value, hasWebshopTexts.value),
+			...changedTexts(form.value, textsOriginal.value),
 		};
 
 		// 1. Save product
