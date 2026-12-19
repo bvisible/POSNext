@@ -21,6 +21,11 @@ dependencies = [
     # //// frappe's pin on every instance. A pypdf upgrade belongs in the frappe fork.
     "erpnext",
     "weasyprint>=59.0",
+    # //// Neoffice — python-docx is ours: pos_next/restaurant/menu_export.py writes the printed card as a Word file and
+    # //// imports docx when it runs. Without this line the export only worked where another app of the bench brought
+    # //// python-docx in (the builder app does, on every instance), and the CI, which installs erpnext and pos_next
+    # //// only, failed with ModuleNotFoundError. openpyxl, used by the same export, comes with frappe.
+    "python-docx",
 ]
 
 [build-system]
