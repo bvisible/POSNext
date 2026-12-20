@@ -670,6 +670,8 @@
 									@covers="covers.ask('change')"
 									@beeper="beeper.ask('change')"
 									:can-add-note="notes.showAddGroup.value"
+									:can-move-table="moveTable.canMove.value"
+									@move-table="moveTable.ask"
 									@add-note="notes.add"
 									:can-name="notes.showName.value"
 									@name="notes.askName"
@@ -1251,6 +1253,8 @@
 						@note-rename="notes.askName"
 						@covers="covers.ask('change')"
 						@beeper="beeper.ask('change')"
+						:can-move-table="moveTable.canMove.value"
+						@move-table="moveTable.ask"
 					/>
 				</div>
 			</div>
@@ -2213,6 +2217,15 @@
 		/>
 
 		<!-- //// Neoffice — « How many people? » (NeoResto lot 1, covers): asked by itself when a table is opened empty and the restaurant asks it, and from the pastille of the table's header. The waiter can dismiss it and order at once. -->
+		<MoveTableDialog
+			v-if="moveTable.asking.value"
+			:from="cartStore.restaurantTable?.name || ''"
+			:label="dialogTable"
+			:tables="restaurantStore.tables"
+			:busy="moveTable.busy.value"
+			@pick="moveTable.pick"
+			@cancel="moveTable.cancel"
+		/>
 		<CoversDialog
 			v-if="covers.asking.value"
 			:table="dialogTable"
@@ -2651,6 +2664,9 @@ import LeaveTableDialog from "@/components/restaurant/LeaveTableDialog.vue";
 import { useLeaveTable } from "@/composables/useLeaveTable";
 //// Neoffice — the number of people at the table: the question, its dialog and the counter of portions per course (NeoResto lot 1, covers).
 import CoversDialog from "@/components/restaurant/CoversDialog.vue";
+//// Neoffice — « Move »: the order of a table goes to another table (asked on 20.12.2026)
+import MoveTableDialog from "@/components/restaurant/MoveTableDialog.vue";
+import { useMoveTable } from "@/composables/useMoveTable";
 //// Neoffice — « Which beeper? » and its question (NeoResto, beepers layer 1)
 import BeeperDialog from "@/components/restaurant/BeeperDialog.vue";
 //// Neoffice — the question on the price of a menu one of whose dishes was taken off (14.12.2026)
@@ -4412,6 +4428,7 @@ function handleLoadServerDraft(order) {
 
 //// Neoffice — the number of people at the table: the question, its dialog and the counter of portions per course (NeoResto lot 1, covers). A table opened empty asks by itself, through useOpenTable.
 const covers = useCovers();
+const moveTable = useMoveTable();
 //// Neoffice — the table the covers' question and the group's name are about, as the header says it (a phone's dimmed header is hidden by the dialog's scrim; product owner, 05.11.2026).
 const dialogTable = computed(() => (cartStore.restaurantTable ? notes.label.value || cartStore.restaurantTable.table_name || "" : ""));
 //// Neoffice — the beeper handed to the guest (NeoResto, beepers layer 1): the question and its window; an order opened empty asks by itself, through useOpenTable, after « How many people? » when both are asked.

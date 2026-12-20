@@ -127,6 +127,18 @@
 						>
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 						</button>
+						<!-- //// Neoffice — « Move »: the order changes table (asked on 20.12.2026). Icon only on the phone, where the header is narrow; only a table whose order exists has it. -->
+						<button
+							v-if="canMoveTable"
+							type="button"
+							data-move-table
+							class="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-[10px] border border-dashed border-[#FFFDF8]/50 text-[#FFFDF8] active:bg-[#FFFDF8]/15"
+							:aria-label="__('Move this order to another table')"
+							:title="__('Move this order to another table')"
+							@click="emit('move-table')"
+						>
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 14 20 9 15 4" /><path d="M4 20v-7a4 4 0 0 1 4-4h12" /></svg>
+						</button>
 						<div class="text-end min-w-0">
 							<div data-table-name class="font-bold text-[16px] leading-tight truncate">{{ orderName }}</div>
 						</div>
@@ -325,6 +337,8 @@ const props = defineProps({
 	greyOut: { type: Boolean, default: true },
 	//// Neoffice — whether the kitchen counts an item by portions (an entry of the card answers): a sold-out one stays touchable, the touch asks for more portions
 	countedBy: { type: Function, default: () => false },
+	//// Neoffice — whether « Move » is offered: the table holds an order that exists (asked on 20.12.2026)
+	canMoveTable: { type: Boolean, default: false },
 })
 
 //// Neoffice — "covers": the pastille of the people at the table was pressed (NeoResto lot 1, covers)
@@ -342,6 +356,8 @@ const emit = defineEmits([
 	"note-select",
 	"note-add",
 	"note-rename",
+	//// Neoffice — « Move » was pressed: the order changes table (asked on 20.12.2026)
+	"move-table",
 ])
 
 const cartStore = usePOSCartStore()

@@ -97,6 +97,19 @@
 				<FeatherIcon name="edit-2" class="h-4 w-4 flex-shrink-0" />
 				<span>{{ __("Name") }}</span>
 			</button>
+			<!-- //// Neoffice — « Move »: the party changes table and keeps its order (asked on 20.12.2026). Only a table whose order is saved and sent has it: an empty table has nothing to move. -->
+			<button
+				v-if="canMoveTable && !isTakeaway"
+				type="button"
+				data-test="move-table"
+				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#BFB5A4] bg-transparent px-2.5 text-sm font-semibold text-[#524B41] transition-colors hover:bg-[#F6F3EC]"
+				:title="__('Move this order to another table')"
+				:aria-label="__('Move this order to another table')"
+				@click="emit('move-table')"
+			>
+				<FeatherIcon name="corner-up-right" class="h-4 w-4 flex-shrink-0" />
+				<span>{{ __("Move order") }}</span>
+			</button>
 		</div>
 		<div
 			v-if="$slots.middle"
@@ -213,10 +226,12 @@ const props = defineProps({
 	canAddNote: { type: Boolean, default: false },
 	//// Neoffice — whether « Name » is offered: a ticket alone at its table, saved or not (NeoResto lot 1, notes)
 	canName: { type: Boolean, default: false },
+	//// Neoffice — whether « Move » is offered: the table holds an order that exists (asked on 20.12.2026)
+	canMoveTable: { type: Boolean, default: false },
 })
 
 //// Neoffice — "add-note": « ＋ Group » was pressed (NeoResto lot 1, notes)
-const emit = defineEmits(["qr", "back", "covers", "beeper", "add-note", "name"])
+const emit = defineEmits(["qr", "back", "covers", "beeper", "add-note", "name", "move-table"])
 
 //// Neoffice — the beeper is shown when it is a valid number (NeoResto, beepers layer 1)
 const hasBeeper = computed(() => normalizeBeeper(props.beeper) !== null)

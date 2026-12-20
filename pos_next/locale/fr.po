@@ -29584,3 +29584,67 @@ msgstr "Récapitulatif de toutes les sessions (PDF)"
 
 msgid "This closing was not made together with the other sessions of the till."
 msgstr "Cette clôture n'a pas été faite en même temps que les autres sessions de la caisse."
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgid "Move order"
+msgstr "Déplacer"
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgid "Move this order to another table"
+msgstr "Déplacer cette commande vers une autre table"
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Move the order of {0} to…"
+msgstr "Déplacer la commande de {0} vers…"
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "The kitchen is told. An occupied table gets it as a group of its own, with its own bill."
+msgstr "La cuisine est prévenue. Une table occupée la reçoit comme un groupe à part, avec sa propre addition."
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Free table"
+msgstr "Table libre"
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Being cleaned"
+msgstr "En cours de nettoyage"
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Becomes {0}.{1}"
+msgstr "Devient {0}.{1}"
+
+#: POS/src/composables/useMoveTable.js
+msgid "Send the new lines to the kitchen first, then move the order."
+msgstr "Envoyez d'abord les nouvelles lignes à la cuisine, puis déplacez la commande."
+
+#: POS/src/composables/useMoveTable.js
+msgid "Order moved to {0}. The kitchen is told."
+msgstr "Commande déplacée vers {0}. La cuisine est prévenue."
+
+#: POS/src/composables/useMoveTable.js
+msgid "The order could not be moved"
+msgstr "La commande n'a pas pu être déplacée"
+
+#: pos_next/api/restaurant.py
+msgid "Choose the order and the table it moves to"
+msgstr "Choisissez la commande et la table vers laquelle elle doit être déplacée"
+
+#: pos_next/api/restaurant.py
+msgid "Only the open order of a table can move to another table"
+msgstr "Seule la commande ouverte d'une table peut être déplacée vers une autre table"
+
+#: pos_next/api/restaurant.py
+msgid "The order is already at this table"
+msgstr "La commande se trouve déjà à cette table"
+
+#: pos_next/api/restaurant.py
+msgid "This table belongs to another restaurant"
+msgstr "Cette table appartient à un autre restaurant"
+
+#: pos_next/api/restaurant.py
+msgid "Table {0} is being cleaned"
+msgstr "La table {0} est en cours de nettoyage"
+
+#: pos_next/api/restaurant.py
+msgid "This table already holds the most groups it can"
+msgstr "Cette table porte déjà le nombre maximal de groupes"

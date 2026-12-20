@@ -855,6 +855,77 @@ def keep_table_for_guests(table_name: str | None):
 	return {"status": "success"}
 
 
+# //// Neoffice — added function (no upstream equivalent). An order moves to another table (asked on 20.12.2026: « ils se déplacent sur une autre table […] ça devient un deuxième
+# //// ticket sur la table […] tu dois aviser la cuisine »): the draft takes the new table, as the first note of a free table or the next note (« T7.1 ») of a table that holds
+# //// one, never merged. The table left is freed when it holds no other open note, the table reached is seated, the codes of the guests follow the order, and the kitchen's
+# //// cards and the floor plan are told. What is refused: whoever may not work at the order's till, an order that is paid or sits at no table, a table of another restaurant,
+# //// the table it is on, and a table that is being cleaned.
+@frappe.whitelist(methods=["POST"])
+def move_order_to_table(invoice: str | None, table: str | None):
+	"""Move the open order of a table to another table of the same restaurant. Answers `{"invoice", "table", "note", "label"}`."""
+	from pos_next.api.cash_entry import require_document_till
+
+	if not isinstance(invoice, str) or not isinstance(table, str):
+		frappe.throw(_("Choose the order and the table it moves to"))
+	require_document_till("Sales Invoice", invoice)
+	order = frappe.db.get_value("Sales Invoice", invoice, ["name", "docstatus", "restaurant_table"], as_dict=True)
+	if not order:
+		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
+	if order.docstatus != 0 or not order.restaurant_table:
+		frappe.throw(_("Only the open order of a table can move to another table"))
+	if not frappe.db.exists("Restaurant Table", table):
+		frappe.throw(_("Table {0} not found").format(table), frappe.DoesNotExistError)
+	if table == order.restaurant_table:
+		frappe.throw(_("The order is already at this table"))
+
+	restaurant = scope.restaurant_of_record("Restaurant Table", order.restaurant_table)
+	permissions.require_restaurant(restaurant)
+	profile = scope.current_profile()
+	if profile and scope.current_restaurant(profile) != restaurant:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if scope.restaurant_of_record("Restaurant Table", table) != restaurant:
+		frappe.throw(_("This table belongs to another restaurant"), frappe.PermissionError)
+
+	# Both tables are locked in a fixed order: two moves that cross each other wait for one another instead of deadlocking
+	for name in sorted({order.restaurant_table, table}):
+		notes_module.lock_table(name)
+	status = frappe.db.get_value("Restaurant Table", table, "status")
+	if status in ("Cleaning", "Paid") and not notes_module.another_note_is_open(table):
+		frappe.throw(_("Table {0} is being cleaned").format(frappe.db.get_value("Restaurant Table", table, "table_name") or table))
+
+	source = order.restaurant_table
+	rank = None
+	if notes_module.has_columns():
+		taken = [rank for _name, rank in notes_module.ranks_of_open_notes([table]).get(table, [])]
+		rank = notes_module.next_free_rank(taken)
+		if rank is None:
+			frappe.throw(_("This table already holds the most groups it can"))
+	values = {"restaurant_table": table}
+	if rank is not None:
+		values[notes_module.FIELD] = rank
+	# The order's own modification time is left alone: the kitchen reads the move from the table, not as an order changed
+	frappe.db.set_value("Sales Invoice", order.name, values, update_modified=False)
+	# A guest who orders from the QR code of this order keeps ordering on it from the new table
+	for code in frappe.get_all("Guest Order Token", filters={"invoice": order.name, "status": "Active"}, pluck="name"):
+		frappe.db.set_value("Guest Order Token", code, "table", table, update_modified=False)
+
+	frappe.db.set_value("Restaurant Table", table, "status", "Occupied")
+	if not notes_module.another_note_is_open(source):
+		_put_table_back(source)
+	figures.figures_changed()
+	frappe.db.commit()
+	frappe.publish_realtime("kds_update")
+	frappe.publish_realtime("table_update")
+	party = frappe.db.get_value("Sales Invoice", order.name, notes_module.NAME_FIELD) if notes_module.has_columns() else None
+	label = notes_module.table_label(
+		frappe.db.get_value("Restaurant Table", table, "table_name") or table,
+		rank,
+		party,
+		len(notes_module.ranks_of_open_notes([table]).get(table, [])),
+	)
+	return {"invoice": order.name, "table": table, "note": rank, "label": label}
+
+
 def _put_table_back(table_name):
 	"""Put a table that has been cleaned back to Empty, ready for the next guests.
 

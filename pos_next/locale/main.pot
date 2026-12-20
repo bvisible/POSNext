@@ -30403,4 +30403,67 @@ msgid "Recap of all sessions (PDF)"
 msgstr ""
 
 msgid "This closing was not made together with the other sessions of the till."
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgid "Move order"
+msgstr ""
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgid "Move this order to another table"
+msgstr ""
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Move the order of {0} to…"
+msgstr ""
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "The kitchen is told. An occupied table gets it as a group of its own, with its own bill."
+msgstr ""
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Free table"
+msgstr ""
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Being cleaned"
+msgstr ""
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "Becomes {0}.{1}"
+msgstr ""
+
+#: POS/src/composables/useMoveTable.js
+msgid "Send the new lines to the kitchen first, then move the order."
+msgstr ""
+
+#: POS/src/composables/useMoveTable.js
+msgid "Order moved to {0}. The kitchen is told."
+msgstr ""
+
+#: POS/src/composables/useMoveTable.js
+msgid "The order could not be moved"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "Choose the order and the table it moves to"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "Only the open order of a table can move to another table"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "The order is already at this table"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "This table belongs to another restaurant"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "Table {0} is being cleaned"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "This table already holds the most groups it can"
 msgstr ""
