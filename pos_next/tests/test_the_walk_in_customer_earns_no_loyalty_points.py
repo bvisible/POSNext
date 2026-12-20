@@ -16,10 +16,11 @@ from pos_next.overrides.sales_invoice import CustomSalesInvoice
 
 class TestTheWalkInCustomerEarnsNoLoyaltyPoints(FrappeTestCase):
 	def invoice(self, customer, profile_customer="Walk-in"):
+		walk_in = customer == profile_customer
 		doc = frappe.new_doc("Sales Invoice")
 		doc.__class__ = CustomSalesInvoice
 		doc.update({"is_pos": 1, "pos_profile": "Any profile", "customer": customer, "loyalty_program": "Any program"})
-		self.enterContext(patch.object(frappe.db, "get_value", return_value=profile_customer))
+		self.enterContext(patch.object(frappe.db, "exists", return_value=walk_in))
 		return doc
 
 	def test_a_sale_to_the_walk_in_customer_writes_no_entry_and_no_tier(self):
@@ -31,6 +32,18 @@ class TestTheWalkInCustomerEarnsNoLoyaltyPoints(FrappeTestCase):
 			doc.set_loyalty_program_tier()
 		entry.assert_not_called()
 		tier.assert_not_called()
+
+	def test_the_hook_that_enrols_a_customer_on_its_first_sale_leaves_the_walk_in_alone(self):
+		from pos_next.api import sales_invoice_hooks
+
+		doc = self.invoice("Walk-in")
+		doc.pos_profile = "Any profile"
+		with patch("pos_next.integrations.registry.is_external_loyalty_mode", return_value=False), patch.object(
+			frappe.db, "set_value"
+		) as enrol:
+			sales_invoice_hooks.auto_assign_loyalty_program_on_invoice(doc)
+		enrol.assert_not_called()
+		self.assertFalse(doc.loyalty_program)
 
 	def test_a_sale_to_a_named_customer_still_earns(self):
 		doc = self.invoice("Jane Doe")

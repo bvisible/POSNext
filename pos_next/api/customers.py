@@ -588,6 +588,12 @@ def auto_assign_loyalty_program(doc, method=None):
 	if doc.loyalty_program:
 		return
 
+	# //// Neoffice — the walk-in customer of a till is never enrolled (asked 20.12.2026)
+	from pos_next.api.sales_invoice_hooks import is_walk_in_customer
+
+	if is_walk_in_customer(doc.name):
+		return
+
 	company, pos_profile = _get_customer_assignment_context()
 	loyalty_program = get_default_loyalty_program_from_settings(
 		company=company,

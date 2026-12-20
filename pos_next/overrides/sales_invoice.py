@@ -395,9 +395,9 @@ class CustomSalesInvoice(SalesInvoice):
 	# //// customer, « Passage ») is nobody: points earned by every anonymous sale piled up on one account, because the
 	# //// program, which every customer carries by default, kept feeding it. A sale to that customer earns no points, whatever program the customer record holds (asked 20.12.2026).
 	def _is_the_walk_in_customer(self):
-		if not cint(self.is_pos) or not self.pos_profile or not self.customer:
-			return False
-		return frappe.db.get_value("POS Profile", self.pos_profile, "customer") == self.customer
+		from pos_next.api.sales_invoice_hooks import is_walk_in_customer
+
+		return bool(cint(self.is_pos)) and is_walk_in_customer(self.customer)
 
 	def update_packing_list(self):
 		super().update_packing_list()

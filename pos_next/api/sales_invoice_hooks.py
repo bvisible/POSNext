@@ -89,6 +89,14 @@ def apply_tax_inclusive(doc):
 		doc.calculate_taxes_and_totals()
 
 
+# //// Neoffice — added function (no upstream equivalent). The walk-in customer is the default customer of a POS
+# //// Profile (« Passage »): any profile of the site, whatever its name, so an instance that calls it otherwise is covered.
+def is_walk_in_customer(customer):
+	if not customer:
+		return False
+	return bool(frappe.db.exists("POS Profile", {"customer": customer}))
+
+
 def auto_assign_loyalty_program_on_invoice(doc):
 	"""
 	Auto-assign loyalty program to customer if loyalty is enabled in POS Settings
@@ -110,6 +118,12 @@ def auto_assign_loyalty_program_on_invoice(doc):
 	from pos_next.integrations.registry import is_external_loyalty_mode
 
 	if is_external_loyalty_mode(doc.pos_profile):
+		return
+
+	# //// Neoffice — the walk-in customer of the till is never enrolled, and its sale carries no program: this hook
+	# //// enrolled it on its first sale, and every anonymous sale after that earned points on one account (asked 20.12.2026).
+	if is_walk_in_customer(doc.customer):
+		doc.loyalty_program = None
 		return
 
 	# Check if customer already has a loyalty program
