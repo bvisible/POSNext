@@ -30348,14 +30348,6 @@ msgstr ""
 msgid "Opening float"
 msgstr ""
 
-#: POS/src/components/ShiftClosingDialog.vue
-msgid "Session details"
-msgstr ""
-
-#: POS/src/components/ShiftClosingDialog.vue
-msgid "Sales, taxes, cash in and out"
-msgstr ""
-
 #: POS/src/components/ClosingFoot.vue
 msgid "View and correct the tickets"
 msgstr ""

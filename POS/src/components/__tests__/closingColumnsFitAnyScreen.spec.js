@@ -29,6 +29,14 @@ describe("the closing of a session on a narrow screen", () => {
 		}
 	});
 
+	it("shows the details of the session at once, behind no chevron and no fold", () => {
+		const details = source.match(/<div\s+class="[^"]*"\s+data-closing-details\s*>/)?.[0] ?? "";
+		expect(details).not.toBe("");
+		expect(details).not.toContain("v-show");
+		expect(source).not.toContain("data-details-toggle");
+		expect(source).not.toContain("detailsOpen");
+	});
+
 	it("lets the line « Opening · Expected » wrap, not cut « Expected » off", () => {
 		const line = source.match(/<p\s+class="text-start text-xs text-gray-500[^"]*"\s*>\s*\{\{ __\("Opening"\) \}\}/)?.[0] ?? "";
 		expect(line).not.toBe("");

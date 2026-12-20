@@ -29454,14 +29454,6 @@ msgstr "Le retrait est supérieur à l'argent compté"
 msgid "Opening float"
 msgstr "Fond de caisse"
 
-#: POS/src/components/ShiftClosingDialog.vue
-msgid "Session details"
-msgstr "Détails de la session"
-
-#: POS/src/components/ShiftClosingDialog.vue
-msgid "Sales, taxes, cash in and out"
-msgstr "Ventes, taxes, entrées et sorties de caisse"
-
 #: POS/src/components/ClosingFoot.vue
 msgid "View and correct the tickets"
 msgstr "Consulter et corriger les tickets"

@@ -109,27 +109,8 @@
 						data-closing-columns
 					>
 					<div class="order-2 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-facts>
-					<!-- //// Neoffice — with the recap table above, the sales, the taxes and the cash in and out fold into one line (20.12.2026); the till that counts blind has no table and shows them as before. -->
-					<button
-						v-if="compactView"
-						type="button"
-						data-details-toggle
-						:aria-expanded="detailsOpen"
-						class="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-start"
-						@click="detailsOpen = !detailsOpen"
-					>
-						<span class="text-sm font-semibold text-gray-900 md:text-base">
-							{{ __("Session details") }}
-							<span class="ms-2 text-xs font-normal text-gray-500">{{ __("Sales, taxes, cash in and out") }}</span>
-						</span>
-						<FeatherIcon
-							name="chevron-down"
-							class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform"
-							:class="detailsOpen ? 'rotate-180' : ''"
-						/>
-					</button>
+					<!-- //// Neoffice — the sales, the taxes and the cash in and out are always shown (20.12.2026): they sat behind a chevron for one day, and the person closing did not find them there. They fill the column at the side of the count, which had nothing else in it. -->
 					<div
-						v-show="detailsOpen || !compactView"
 						class="flex min-w-0 flex-col gap-2 md:gap-4 [&:not(:has(>*))]:hidden"
 						data-closing-details
 					>
@@ -1988,13 +1969,12 @@ const closeTone = computed(() =>
 );
 //// Neoffice — the recap table of this session (20.12.2026), the same table as the main till's with the opening float: asked of the server
 //// when the figures are shown, read again each time they are (a corrected ticket, a still-open order settled). With it, the closing shows
-//// the compact view: the sales, taxes and cash in and out fold into one line; without it (a till that counts blind) nothing changes.
+//// the compact view: the table sits above the count; without it (a till that counts blind) nothing changes.
 const { table: shiftTable, load: loadShiftTable } = useShiftRecapTable(
 	() => props.openingShift,
 	() => shouldShowSummary.value && !showSuccessReport.value
 );
 const compactView = computed(() => Boolean(shiftTable.value) && !showSuccessReport.value);
-const detailsOpen = ref(false);
 watch(closingData, loadShiftTable);
 //// Neoffice — the sentence under the closing button (20.12.2026): how many amounts are left, that all is right, the variance, or why the
 //// button has no colour. A withdrawal larger than the counted cash is told apart: the button is grey for that reason, not for a missing count.
