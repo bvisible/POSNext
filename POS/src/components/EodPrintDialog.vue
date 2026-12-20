@@ -53,7 +53,7 @@
 								? 'border-blue-600 bg-blue-50 text-blue-700'
 								: 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
 						"
-						@click="outputWay = way.value"
+						@click="pickWay(way.value)"
 					>
 						<FeatherIcon :name="way.icon" class="h-5 w-5" />
 						{{ way.label }}
@@ -133,6 +133,9 @@ const props = defineProps({
 	//// Neoffice — the recap of the whole till (14.12.2026): { posProfile, closingShifts }, no closing shifts meaning the X recap of
 	//// the sessions still open.
 	recap: { type: Object, default: null },
+	//// Neoffice — the till the paper is for (20.12.2026): the sale page follows a till's printer only while a session is open, so the
+	//// window of a closed session reads it again from here.
+	posProfile: { type: String, default: "" },
 });
 const isRecap = computed(() => Boolean(props.recap));
 const isX = computed(
@@ -202,6 +205,24 @@ const emailRecipients = ref("");
 const sendingEmail = ref(false);
 const emailMessage = ref("");
 
+//// Neoffice — the sale page stops following the till's printer when the session closes, so the store is empty when the closing report opens:
+//// the till is read again here, and the ticket is offered once its printer is known, unless the person has already chosen a way.
+let wayPicked = false;
+function pickWay(way) {
+	wayPicked = true;
+	outputWay.value = way;
+}
+async function readTillPrinter() {
+	const profile = props.posProfile || props.recap?.posProfile || "";
+	const store = useCloudPrntStore();
+	if (!profile || store.receiptPrinter) return;
+	try {
+		await store.load(profile);
+	} catch {
+		return;
+	}
+	if (props.modelValue && !wayPicked && ticketPrinter.value) outputWay.value = "print";
+}
 watch(
 	() => props.modelValue,
 	(isOpen) => {
@@ -210,7 +231,9 @@ watch(
 		emailMessage.value = "";
 		// A till with a receipt printer starts on the ticket; without one, on the PDF.
 		outputWay.value = ticketPrinter.value ? "print" : "pdf";
+		wayPicked = false;
 		loadEmailDefaults();
+		readTillPrinter();
 	},
 	{ immediate: true }
 );

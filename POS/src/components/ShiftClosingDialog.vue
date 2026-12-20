@@ -1760,9 +1760,11 @@
 			</div>
 		</div>
 	</Teleport>
+	<!-- //// Neoffice — the till of the closed shift is passed on: the sale page no longer follows its printer once the session is closed (20.12.2026). -->
 	<EodPrintDialog
 		v-model="showEodPrint"
 		:closing-shift-name="closedShiftName"
+		:pos-profile="closedProfile"
 		@done="onEodPrinted"
 		@later="onEodLater"
 	/>
@@ -1770,6 +1772,7 @@
 	<EodPrintDialog
 		v-model="showXPrint"
 		:opening-shift="openingShift"
+		:pos-profile="closingData?.pos_profile || ''"
 		@done="showSuccess(__('X ticket printed'))"
 	/>
 	<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026); a ticket corrected there moves the expected amounts: the closing data is read again, the counts typed stay. -->
@@ -1864,6 +1867,8 @@ const errorMessage = ref(""); // User-friendly error message
 //// view (neoffice-maintenance#1235).
 const isClosing = ref(false);
 const closedShiftName = ref("");
+//// Neoffice — the till of the shift just closed, kept with its name: the closing data is gone when the report window opens (20.12.2026).
+const closedProfile = ref("");
 const showEodPrint = ref(false);
 //// Neoffice — the X ticket (14.12.2026): offered while the shift is open and its figures are shown, or to a till manager where the
 //// expected amounts are hidden from the cashier (the server refuses anyone else, see eod_report._the_shift_so_far).
@@ -2137,6 +2142,7 @@ async function submitClosing() {
 		//// Neoffice — keep the closed shift's name so EodPrintDialog can print it now or again
 		//// from the success report (5024c1cd, maintenance#1235).
 		closedShiftName.value = closingShiftName || "";
+		closedProfile.value = closingData.value?.pos_profile || "";
 		if (closingShiftName) {
 			// The shift is closed; the cashier decides where (or whether) to print the report.
 			showEodPrint.value = true;
@@ -2224,6 +2230,7 @@ function closeDialog() {
 	//// Neoffice — reset the closed shift's name too, so a re-opened dialog never offers to
 	//// print the previous shift's report (5024c1cd, maintenance#1235).
 	closedShiftName.value = "";
+	closedProfile.value = "";
 	//// Neoffice — Biome quote pass (458d81a9); the reset below clears the withdrawal field
 	//// so a re-opened dialog never carries the previous amount (5783eb27, 2026-03-28).
 	errorMessage.value = ""; // Clear error messages

@@ -15,9 +15,13 @@ vi.hoisted(() => {
 
 const callMock = vi.hoisted(() => vi.fn());
 const qz = vi.hoisted(() => ({ saved: "" }));
-const store = vi.hoisted(() => ({ receiptPrinter: null }));
+const store = vi.hoisted(() => ({ receiptPrinter: null, load: null, loaded: null }));
 
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
+store.load = vi.fn(async (profile) => {
+	// What the cloudprnt app answers for a till linked to a printer: the store then holds it
+	if (store.loaded && store.loaded.profile === profile) store.receiptPrinter = store.loaded.printer;
+});
 vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
 vi.mock("../../utils/qzTray", () => ({ getSavedPrinterName: () => qz.saved }));
 vi.mock("frappe-ui", () => ({
@@ -46,6 +50,7 @@ const { default: EodPrintDialog } = await import("../EodPrintDialog.vue");
 afterEach(() => {
 	vi.clearAllMocks();
 	store.receiptPrinter = null;
+	store.loaded = null;
 	qz.saved = "";
 	localStorage.clear?.();
 });
@@ -172,5 +177,49 @@ describe("the three ways out of a paper", () => {
 		await flushPromises();
 
 		expect(callMock).not.toHaveBeenCalled();
+	});
+});
+
+describe("the till printer after the session is closed", () => {
+	it("is read again for the till when the store lost it, so the Z report can take the ticket", async () => {
+		// The sale page stops following the till when its session closes: the store is empty when the Z window opens
+		store.loaded = { profile: "Caisse", printer: { label: "Star bar" } };
+		const wrapper = await open({ closingShiftName: "CLOSE-1", posProfile: "Caisse" });
+		expect(store.load).toHaveBeenCalledWith("Caisse");
+		expect(wrapper.get('[data-way="print"]').attributes("aria-checked")).toBe("true");
+		expect(wrapper.get('[data-way="print"]').attributes("disabled")).toBeUndefined();
+		expect(wrapper.text()).toContain("Star bar");
+	});
+
+	it("does not ask again when the store already holds the printer", async () => {
+		store.receiptPrinter = { label: "Star bar" };
+		await open({ closingShiftName: "CLOSE-1", posProfile: "Caisse" });
+		expect(store.load).not.toHaveBeenCalled();
+	});
+
+	it("keeps the way the person picked while the till is read", async () => {
+		store.loaded = { profile: "Caisse", printer: { label: "Star bar" } };
+		let release;
+		store.load.mockImplementationOnce(
+			(profile) =>
+				new Promise((resolve) => {
+					release = () => {
+						store.receiptPrinter = store.loaded.printer;
+						resolve(profile);
+					};
+				})
+		);
+		const wrapper = await open({ closingShiftName: "CLOSE-1", posProfile: "Caisse" });
+		await choose(wrapper, "email");
+		release();
+		await flushPromises();
+		expect(wrapper.get('[data-way="email"]').attributes("aria-checked")).toBe("true");
+	});
+
+	it("stays on the PDF for a till with no printer", async () => {
+		const wrapper = await open({ closingShiftName: "CLOSE-1", posProfile: "Caisse" });
+		expect(store.load).toHaveBeenCalledWith("Caisse");
+		expect(wrapper.get('[data-way="pdf"]').attributes("aria-checked")).toBe("true");
+		expect(wrapper.get('[data-way="print"]').attributes("disabled")).toBeDefined();
 	});
 });
