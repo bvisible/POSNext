@@ -118,3 +118,28 @@ def release_when_served(invoice_name) -> bool:
 	frappe.db.set_value("Restaurant Table", table, "status", "Cleaning")
 	frappe.publish_realtime("table_update")
 	return True
+
+
+def delivered_orders(fields):
+	"""//// Neoffice — the orders, at a table or to take away, written within the hours of a service whose dishes all left the kitchen
+	(at least one delivered, none still at the kitchen), paid or not, with `fields`: what « Show completed » brings back on the
+	kitchen screen (20.12.2026). Empty on a site whose lines have no kitchen status yet."""
+	if not frappe.db.has_column("Sales Invoice Item", "kds_status"):
+		return []
+	names = frappe.db.sql_list(
+		"""
+		select si.name
+		from `tabSales Invoice` si
+		where si.docstatus in (0, 1)
+			and si.modified >= %(since)s
+			and (ifnull(si.restaurant_table, '') != '' or si.is_takeaway = 1)
+			and exists (select 1 from `tabSales Invoice Item` d
+				where d.parent = si.name and d.parenttype = 'Sales Invoice' and d.kds_status = 'Delivered')
+			and not exists (select 1 from `tabSales Invoice Item` l
+				where l.parent = si.name and l.parenttype = 'Sales Invoice' and l.kds_status in %(at_the_kitchen)s)
+		""",
+		{"since": since(), "at_the_kitchen": AT_THE_KITCHEN},
+	)
+	if not names:
+		return []
+	return frappe.get_all("Sales Invoice", filters={"name": ["in", names]}, fields=fields)

@@ -381,7 +381,7 @@ describe("splitting the tickets into the two bands", () => {
 
 	it("drops the delivered tickets, and brings them back AFTER the ones in preparation when asked to, apart from them", () => {
 		// The delivered ones are older than the live one: by arrival they would come first. They are not part of the work
-		// in hand, so they come after it, oldest first among themselves
+		// in hand, so they come after it, the most recent first among themselves (Daniel, 20.12.2026)
 		const done = order(["Delivered"], {
 			name: "DONE",
 			kds_status: "Delivered",
@@ -404,7 +404,7 @@ describe("splitting the tickets into the two bands", () => {
 			splitIntoBands([doneToo, done, live], {
 				includeDelivered: true,
 			}).production.map((o) => o.name),
-		).toEqual(["LIVE", "DONE", "DONE-TOO"])
+		).toEqual(["LIVE", "DONE-TOO", "DONE"])
 	})
 
 	it("returns the very orders it was given, not copies: the ticket's own optimistic updates stay seen by the screen", () => {

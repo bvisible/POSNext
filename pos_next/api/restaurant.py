@@ -1585,7 +1585,7 @@ def get_table_order(table_name: str, note=None):
 	return order
 
 @frappe.whitelist()
-def get_kds_orders(station=None, restaurant=None):
+def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 	"""Fetch the pending and preparing orders of one restaurant for the KDS.
 
 	The restaurant is the one named, else the one of the station asked for (a kitchen screen opened on a station has
@@ -1629,6 +1629,12 @@ def get_kds_orders(station=None, restaurant=None):
 	# //// Neoffice — and the orders already paid whose dishes are still at the kitchen: settling the bill while a plate
 	# //// cooked made its ticket vanish from this screen, undelivered (neoffice-maintenance#2163, restaurant.paid_orders)
 	raw_orders += paid_orders.paid_orders_at_the_kitchen(order_fields)
+	# //// Neoffice — « Show completed »: the orders that went through the kitchen and left, within the hours of a service, only when the screen
+	# //// asks (20.12.2026: the button had nothing to show, the server dropped every order whose dishes were all delivered)
+	include_delivered = cint(include_delivered)
+	if include_delivered:
+		_known = {o.get("name") for o in raw_orders}
+		raw_orders += [o for o in paid_orders.delivered_orders(order_fields) if o.get("name") not in _known]
 
 	# Filter purely in Python - include orders with table OR takeaway orders, of this restaurant
 	orders = [o for o in raw_orders if o.get("restaurant_table") or o.get("is_takeaway")]
@@ -1778,7 +1784,9 @@ def get_kds_orders(station=None, restaurant=None):
 		for order in orders:
 			items = order.get("items", [])
 			has_active = any(i.get("kds_status") not in ["Delivered", "Waiting", ""] for i in items)
-			if has_active or not items:
+			# //// Neoffice — a finished order stays when the screen asked for the finished ones
+			_finished = bool(items) and all(i.get("kds_status") == "Delivered" for i in items)
+			if has_active or not items or (include_delivered and _finished):
 				filtered.append(order)
 			# Mark complete if all items are Ready or Delivered
 			all_ready = all(i.get("kds_status") in ["Ready", "Delivered"] for i in items)

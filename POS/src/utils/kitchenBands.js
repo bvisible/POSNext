@@ -121,6 +121,11 @@ export function bandOf(order) {
 	}
 }
 
+//// Neoffice — the finished tickets « Show completed » brings back stand the most recent first (Daniel, 20.12.2026)
+export function newestFirst(a, b) {
+	return byArrival(b, a)
+}
+
 export function byArrival(a, b) {
 	const first = arrivalOf(a)
 	const second = arrivalOf(b)
@@ -162,7 +167,7 @@ export function splitIntoBands(orders, { includeDelivered = false, withTheRunner
 	const atThePass = sorted.filter((order) => order?.view_state === "at-the-pass")
 	return {
 		waiting: waiting.sort(byArrival),
-		production: [...sorted.filter((order) => order?.view_state !== "at-the-pass"), ...atThePass, ...delivered.sort(byArrival)],
+		production: [...sorted.filter((order) => order?.view_state !== "at-the-pass"), ...atThePass, ...delivered.sort(newestFirst)],
 	}
 }
 

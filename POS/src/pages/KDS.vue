@@ -284,8 +284,12 @@ const selectedArea = ref(urlRoom || localStorage.getItem("pos_kds_area") || "")
 let socket = null
 let stopFollowing = null
 
+//// Neoffice — « Show completed » asks the server for the orders that went through the kitchen and left (20.12.2026: it sent none, the button showed nothing)
+const theFinishedOnes = () => (showDelivered.value ? { include_delivered: 1 } : {})
+
 watch(showDelivered, (val) => {
 	localStorage.setItem("pos_kds_show_delivered", val ? "true" : "false")
+	loadOrders()
 })
 
 // The room that filters the tickets: the one remembered, as long as the restaurant still has it. A room that is gone, or
@@ -515,6 +519,7 @@ async function loadOrders() {
 			call("pos_next.api.restaurant.get_kds_orders", {
 				_: Date.now(),
 				...ofTheRestaurant(),
+				...theFinishedOnes(),
 			}),
 			// Load filtered orders for display
 			readOf
@@ -522,6 +527,7 @@ async function loadOrders() {
 						station: readOf,
 						_: Date.now(),
 						...ofTheRestaurant(),
+						...theFinishedOnes(),
 					})
 				: null,
 		])
