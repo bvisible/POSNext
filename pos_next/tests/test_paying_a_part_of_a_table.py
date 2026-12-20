@@ -9,6 +9,8 @@ The suite pins `restaurant_api.move_lines_to_note` (pos_next.restaurant.note_spl
 - what it refuses: a ticket that no longer matches, a move of everything to a new note, a paid order, a discount on the whole ticket;
 - the way back: the lines of the new note go back to the note they came from, and the empty note is deleted without telling the kitchen a dish
   was cancelled;
+- the kitchen's printers are told which lines moved and which stay (`pos_next_kitchen_move`), so that what they printed goes with the lines: the
+  order the lines join prints nothing again, the order they leave cancels nothing; a printer that fails never undoes the move;
 - who may do it, as the other writes of a table's order: the waiter of the till, a till manager, nobody else.
 
 The people it acts as are the waiter, the till manager and the accounts that must be refused (neoffice-maintenance#2125): never Administrator.
@@ -178,6 +180,48 @@ class TestMovingLinesToANewNote(SplitCase):
 		void.assert_not_called()
 		send.assert_not_called()
 
+	def told_to_the_printers(self, picks, to_note=None, invoice=None, fail=False):
+		"""Move `picks` with a printer listening to the move: what it was told, and the move's answer."""
+		told = []
+
+		def listener(source, target, lines, left):
+			told.append((source, target, lines, left))
+			if fail:
+				raise RuntimeError("the printer cannot say")
+
+		with (
+			patch("pos_next.api.kitchen_events._listeners", return_value=[listener]),
+			patch("pos_next.api.kitchen_events.frappe.log_error") as logged,
+		):
+			answer = self.move(picks, to_note, invoice)
+		return answer, told, logged
+
+	def test_the_printers_are_told_which_lines_moved_and_which_stay(self):
+		answer, told, _logged = self.told_to_the_printers(
+			[self.pick(2, self.penne), self.pick(3, self.cola, 1)]
+		)
+
+		self.assertEqual(len(told), 1)
+		source, target, lines, left = told[0]
+		self.assertEqual((source, target), (self.order, answer["invoice"]))
+		self.assertEqual([(line.item_code, line.qty) for line in lines], [(self.penne, 1), (self.cola, 1)])
+		self.assertEqual(
+			{line.kds_status for line in lines},
+			{"Preparing", "Pending"},
+			"the kitchen's state goes with the line",
+		)
+		self.assertEqual([(line.item_code, line.qty) for line in left], [(self.soup, 1), (self.cola, 2)])
+
+	def test_a_printer_that_fails_does_not_undo_the_move(self):
+		answer, told, logged = self.told_to_the_printers([self.pick(2, self.penne)], fail=True)
+
+		self.assertEqual(len(told), 1)
+		logged.assert_called_once()
+		self.assertEqual([row.item_code for row in self.rows_of(answer["invoice"])], [self.penne])
+		self.assertEqual(
+			sorted(row.item_code for row in self.rows_of(self.order)), sorted([self.soup, self.cola])
+		)
+
 	def test_the_kitchen_and_the_pass_show_a_moved_dish_on_its_new_group_only_and_once(self):
 		answer = self.move([self.pick(2, self.penne)])
 
@@ -297,6 +341,19 @@ class TestTheWayBack(SplitCase):
 			kept = next(r for r in self.rows_of(self.order) if r.item_code == row.item_code)
 			self.assertEqual((kept.kds_status, kept.kds_batch), (row.kds_status, row.kds_batch))
 		self.assertEqual(self.status_of_table(), "Occupied")
+
+	def test_the_printers_are_told_the_lines_go_back_and_that_nothing_stays_on_the_note_they_leave(self):
+		answer = self.move([self.pick(1, self.soup), self.pick(2, self.penne)])
+		told = []
+
+		with patch("pos_next.api.kitchen_events._listeners", return_value=[lambda *args: told.append(args)]):
+			self.move("all", to_note=1, invoice=answer["invoice"])
+
+		self.assertEqual(len(told), 1)
+		source, target, lines, left = told[0]
+		self.assertEqual((source, target), (answer["invoice"], self.order))
+		self.assertEqual(sorted(line.item_code for line in lines), sorted([self.soup, self.penne]))
+		self.assertEqual(left, [], "the note is gone: no line stays on it")
 
 	def test_the_word_all_brings_back_every_line_of_the_note(self):
 		answer = self.move([self.pick(1, self.soup), self.pick(3, self.cola, 2)])

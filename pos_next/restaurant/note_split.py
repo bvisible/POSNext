@@ -211,6 +211,7 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 			frappe.throw(_("This order already holds a payment: it cannot be cut"), frappe.ValidationError)
 	target_was_modified = target.modified if target else None
 
+	lines_moved = []
 	frappe.db.savepoint("note_split")
 	try:
 		if target is None:
@@ -231,6 +232,7 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 					row.kds_ready_qty, row.kds_delivered_qty = kept
 					values["kds_ready_qty"], values["kds_delivered_qty"] = taken
 			values["qty"] = qty
+			lines_moved.append(frappe._dict(values))
 			target.append("items", values)
 			if whole:
 				source.remove(row)
@@ -245,6 +247,18 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 	except Exception:
 		frappe.db.rollback(save_point="note_split")
 		raise
+
+	# //// Neoffice — what the kitchen's printers printed of the lines goes with them: the order they join has no ticket of its own to show it, so its
+	# //// next save would print them again, and the order they left would print them as taken back at its next save. Not in the savepoint: a printer
+	# //// that cannot say it is logged, it never undoes the move.
+	from pos_next.api.kitchen_events import kitchen_move
+
+	kitchen_move(
+		source.name,
+		target.name,
+		lines_moved,
+		[] if nothing_left else [frappe._dict(_values_of_a_saved_row(row)) for row in source.get("items")],
+	)
 
 	# The note is the waiter's, made at the time of the order it comes from: the kitchen counts its ticket from there, not from now
 	frappe.db.set_value(

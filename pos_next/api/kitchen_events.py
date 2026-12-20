@@ -21,6 +21,9 @@ HOOK_REPRINT_STATUS = "pos_next_kitchen_reprint_status"
 HOOK_PRINTERS = "pos_next_kitchen_printers"
 #: a table's draft order that had been at the kitchen is deleted: listener(invoice) cancels on paper what its printers printed
 HOOK_VOID = "pos_next_kitchen_void"
+#: lines of a table's open order moved to another order of the same table (paying a part of the ticket): listener(source, target, lines, left)
+#: carries to `target` what the printers printed of `lines`, so that neither order prints them again nor cancels them
+HOOK_MOVE = "pos_next_kitchen_move"
 
 
 def kitchen_send(invoice, batch):
@@ -34,6 +37,17 @@ def kitchen_send(invoice, batch):
 			frappe.get_attr(method)(invoice, int(batch))
 		except Exception:
 			frappe.log_error(f"POS Next: kitchen-send listener {method} failed", frappe.get_traceback())
+
+
+def kitchen_move(source, target, lines, left):
+	"""Lines of the table's open order `source` were moved to its order `target` (the lines of a part paid, or given back): call every listener
+	of HOOK_MOVE with (source, target, lines, left). `lines` are the rows moved, as values (the kitchen's fields with them), `left` those that stay
+	on `source` (none when it was deleted). A listener's failure is logged and never stops the move."""
+	for listener in _listeners(HOOK_MOVE):
+		try:
+			listener(source, target, lines, left)
+		except Exception:
+			frappe.log_error("POS Next: kitchen-move listener failed", frappe.get_traceback())
 
 
 def kitchen_void(invoice):

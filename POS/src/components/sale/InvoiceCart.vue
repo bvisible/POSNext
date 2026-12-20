@@ -2443,7 +2443,8 @@
 					<!-- //// Neoffice — msgid was the French "Payer", which fr.po had picked up as the -->
 					<!-- //// ENGLISH noun and translated to "Payeur": the Pay button of a French till read -->
 					<!-- //// "Payeur". Reuses the existing "Pay" msgid, already translated "Payer". -->
-					<span>{{ __("Pay") }}</span>
+					<!-- //// Neoffice — at a table too, with something ticked the button says it pays the selection (paying a part of the ticket) -->
+					<span>{{ selection.active && selectionHasPicks ? __("Pay the selection", null, "Cart") : __("Pay") }}</span>
 				</button>
 
 				<!-- //// Neoffice — the kitchen ticket of the table, printed again by the server (NeoResto lot 1, Daniel, 02.11.2026: a kitchen with tickets only): drawn where a station that has lines at the kitchen has a printer (utils/tillKitchenTicket.js) -->
