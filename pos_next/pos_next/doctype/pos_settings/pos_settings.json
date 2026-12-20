@@ -34,6 +34,7 @@
   "kitchen_next_course_sound",
   "runner_ready_sound",
   "kitchen_alert_volume",
+  "station_screens",
   "section_break_floor_alerts",
   "floor_guest_popup",
   "floor_popup_seconds",
@@ -359,6 +360,14 @@
    "fieldtype": "Select",
    "label": "Alert volume",
    "options": "Low\nMedium\nHigh"
+  },
+  {
+   "default": "Automatic",
+   "description": "Where the screen of a station (kitchen, bar) opens when its chip is pressed on the floor plan: Automatic puts it in a panel over the till on a tablet or the installed app and in a tab on a computer; the other two choices force one of them for this till. A station that has a screen of its own always keeps its tab.",
+   "fieldname": "station_screens",
+   "fieldtype": "Select",
+   "label": "Stations screens",
+   "options": "Automatic\\nOn the till\\nIn a tab"
   },
   {
    "collapsible": 1,
@@ -749,7 +758,7 @@
   },
   {
    "default": "Automatic",
-   "description": "How many items each row of the grid shows. \u00ab Automatic \u00bb: as many as the width of the screen allows. A number: always that many, from 3 to 8; an item without a picture shows its name instead.",
+   "description": "How many items each row of the grid shows. « Automatic »: as many as the width of the screen allows. A number: always that many, from 3 to 8; an item without a picture shows its name instead.",
    "fieldname": "tiles_per_row",
    "fieldtype": "Select",
    "label": "Tiles per row",
@@ -782,7 +791,7 @@
   {
    "default": "Standard",
    "depends_on": "eval:doc.enable_restaurant_mode",
-   "description": "How tall the tiles of the restaurant's card are. \u00ab Compact \u00bb: short pictures, and a tile with no picture just high enough for its name, so that more tiles fit without scrolling. \u00ab Large \u00bb: square pictures.",
+   "description": "How tall the tiles of the restaurant's card are. « Compact »: short pictures, and a tile with no picture just high enough for its name, so that more tiles fit without scrolling. « Large »: square pictures.",
    "fieldname": "tile_height",
    "fieldtype": "Select",
    "label": "Tile height",

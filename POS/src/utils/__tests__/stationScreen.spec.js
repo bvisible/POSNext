@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). Where a station's screen opens, when its chip blinks and what waits at each station (Daniel, 17.12.2026).
 import { describe, expect, it } from "vitest"
 import { kitchenStatusOf } from "../kitchenBands"
-import { OPENING_ON_THE_TILL, OPENING_SEPARATE, blinksWhenSomethingWaits, opensOnTheTill, ticketsWaitingByStation } from "../stationScreen"
+import { OPENING_ON_THE_TILL, OPENING_SEPARATE, blinksWhenSomethingWaits, onATouchScreen, opensOnTheTill, screenOpensHere, ticketsWaitingByStation } from "../stationScreen"
 
 describe("where the screen of a station opens", () => {
 	it("opens on the till when the station says so", () => {
@@ -68,5 +68,43 @@ describe("the tickets waiting at each station", () => {
 		const orders = [order("A", [dish("BAR", "Delivered")])]
 
 		expect(ticketsWaitingByStation(orders, ["BAR"], kitchenStatusOf)).toEqual({ BAR: 0 })
+	})
+})
+
+//// Neoffice — the till says where its stations' screens open, and « Automatic » follows the device (Daniel, 20.12.2026): a tablet or the installed app has no tab to
+//// open, a computer has tabs.
+describe("where a station screen opens from this till", () => {
+	const onTheTill = { screen_opening: OPENING_ON_THE_TILL }
+	const separate = { screen_opening: OPENING_SEPARATE }
+
+	it("follows the device when the till says Automatic: a panel on a tablet, a tab on a computer", () => {
+		expect(screenOpensHere(onTheTill, "Automatic", true)).toBe(true)
+		expect(screenOpensHere(onTheTill, "Automatic", false)).toBe(false)
+	})
+
+	it("forces the panel or the tab whatever the device is, when the till says so", () => {
+		expect(screenOpensHere(onTheTill, "On the till", false)).toBe(true)
+		expect(screenOpensHere(onTheTill, "In a tab", true)).toBe(false)
+	})
+
+	it("leaves a station with a screen of its own in a tab, whatever the till says", () => {
+		expect(screenOpensHere(separate, "On the till", true)).toBe(false)
+		expect(screenOpensHere(separate, "Automatic", true)).toBe(false)
+	})
+
+	it("keeps the panel while the till says nothing (a site that has not migrated yet)", () => {
+		expect(screenOpensHere(onTheTill, undefined, false)).toBe(true)
+		expect(screenOpensHere(onTheTill, "", false)).toBe(true)
+	})
+
+	it("takes a touch screen or the installed app for a tablet, and a mouse for a computer", () => {
+		const win = (coarse, standalone) => ({
+			matchMedia: (q) => ({ matches: q.includes("coarse") ? coarse : standalone }),
+			navigator: {},
+		})
+		expect(onATouchScreen(win(true, false))).toBe(true)
+		expect(onATouchScreen(win(false, true))).toBe(true)
+		expect(onATouchScreen(win(false, false))).toBe(false)
+		expect(onATouchScreen({ navigator: {} })).toBe(false)
 	})
 })

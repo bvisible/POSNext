@@ -1154,7 +1154,7 @@ import OpenPhoneDialog from "@/components/restaurant/OpenPhoneDialog.vue"
 import TablesList from "@/components/restaurant/TablesList.vue"
 import { openScreen } from "@/utils/openScreen"
 //// Neoffice — the screen of a station as a panel over the till (Daniel, 17.12.2026): the page hosts the panel (it opens from its strip too), the plan only asks for it
-import { blinksWhenSomethingWaits, opensOnTheTill } from "@/utils/stationScreen"
+import { blinksWhenSomethingWaits, screenOpensHere } from "@/utils/stationScreen"
 import TablesPhoneTop from "@/components/restaurant/TablesPhoneTop.vue"
 import TablesViewSwitch from "@/components/restaurant/TablesViewSwitch.vue"
 import { useTablesView } from "@/composables/useTablesView"
@@ -2263,7 +2263,8 @@ function chipBlinks(station) {
 
 function openStationKDS(station) {
 	//// Neoffice — the screen of a station opens as a PANEL over the till unless the station has a screen of its own (Daniel, 17.12.2026): no tab, the till is not left
-	if (opensOnTheTill(station)) {
+	//// Neoffice — the till's own choice « Stations screens » (Automatic follows the device), not the station alone (Daniel, 20.12.2026)
+	if (screenOpensHere(station, restaurantStore.stationScreens)) {
 		emit("open-station", station.name)
 		return
 	}

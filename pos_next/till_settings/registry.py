@@ -1175,6 +1175,24 @@ SETTINGS = (
 			("High", _lt("High", context="Alert volume")),
 		),
 	),
+	# //// Neoffice — where the screens of the stations open from this till (Daniel, 20.12.2026): kept on the till (its POS Profile), not on the device or the person.
+	Setting(
+		"station_screens",
+		"service",
+		_lt("Stations screens"),
+		_lt(
+			"Where the screen of a station (kitchen, bar) opens when its chip is pressed on the floor plan. Automatic: a panel over the till"
+			" on a tablet or the installed app, a tab on a computer. A station that has a screen of its own always keeps its tab."
+		),
+		"select",
+		doctype=POS_SETTINGS,
+		till=RESTAURANT_TILL,
+		options=(
+			("Automatic", _lt("Automatic", context="Stations screens")),
+			("On the till", _lt("A panel over the till", context="Stations screens")),
+			("In a tab", _lt("A tab", context="Stations screens")),
+		),
+	),
 	# The Listen buttons of the two sounds, drawn by a component of their own (they play the sound chosen above, at the volume chosen above)
 	Setting(
 		"kitchen_alert_listen",

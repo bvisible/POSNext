@@ -903,6 +903,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		}
 	}
 
+	//// Neoffice — where the screens of the stations open from this till (POS Settings « Stations screens »: Automatic, On the till, In a tab; Daniel, 20.12.2026)
+	const stationScreens = computed(() => posSettingsStore.settings.station_screens || "")
 	const runnerEnabled = computed(
 		() =>
 			restaurantSettings.value.enable_runner !== false &&
@@ -968,6 +970,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		restaurantStatus,
 		hasCardWarning,
 		runnerEnabled,
+		stationScreens,
 		serviceRhythm,
 		askCoversOnOpen,
 		useBeepers,

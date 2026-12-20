@@ -198,6 +198,32 @@ describe("the chip of a station opens its screen over the till", () => {
 		expect(chip().attributes("data-blinking")).toBeUndefined()
 	})
 
+	//// Neoffice — the till says where the screens of its stations open (« Stations screens », Daniel, 20.12.2026)
+	it("opens a tab when the till says « In a tab », and a panel when it says « On the till », whatever the device", async () => {
+		restaurantStore.stationScreens = "In a tab"
+		await floorPlan([BAR])
+		await chip().trigger("click")
+		expect(open).toHaveBeenCalledWith("/pos/kds?station=b4rst4t10n&restaurant=The%20Bistro", "_blank")
+		expect(wrapper.emitted("open-station")).toBeUndefined()
+		wrapper.unmount()
+		open.mockClear()
+
+		restaurantStore.stationScreens = "On the till"
+		await floorPlan([BAR])
+		await chip().trigger("click")
+		expect(open).not.toHaveBeenCalled()
+		expect(wrapper.emitted("open-station")).toEqual([["b4rst4t10n"]])
+		delete restaurantStore.stationScreens
+	})
+
+	it("follows the device when the till says Automatic: a computer (no touch screen here) gets a tab", async () => {
+		restaurantStore.stationScreens = "Automatic"
+		await floorPlan([BAR])
+		await chip().trigger("click")
+		expect(open).toHaveBeenCalledWith("/pos/kds?station=b4rst4t10n&restaurant=The%20Bistro", "_blank")
+		delete restaurantStore.stationScreens
+	})
+
 	//// Neoffice — the counts on a blinking chip were clay on signal orange and could not be read (Daniel, 20.12.2026)
 	it("writes the counts of a blinking chip in white on a dark pill, and keeps the clay pill on a chip that does not blink", async () => {
 		const orders = [{ name: "O1", items: [{ preparation_station: "b4rst4t10n", kds_status: "Preparing" }] }]

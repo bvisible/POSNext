@@ -17,6 +17,45 @@ export function opensOnTheTill(station) {
 	return station?.screen_opening !== OPENING_SEPARATE
 }
 
+//// Neoffice — the till says where the screens of its stations open (the POS Settings field « Stations screens », Daniel, 20.12.2026): « Automatic » follows the device,
+//// a panel on a tablet or the installed app (no tab to open), a tab on a computer (it has tabs); the two other values force one or the other for this till.
+export const SCREENS_AUTOMATIC = "Automatic"
+export const SCREENS_ON_THE_TILL = "On the till"
+export const SCREENS_IN_A_TAB = "In a tab"
+
+/**
+ * Whether this device is a tablet or a phone, or the app installed on one: a touch screen is the main pointer, or the page runs as an installed app.
+ * A laptop with a touch screen keeps its mouse as the main pointer, so it counts as a computer.
+ *
+ * @param {object} [win] - The window, handed in for the tests
+ * @returns {boolean}
+ */
+export function onATouchScreen(win = typeof window === "undefined" ? undefined : window) {
+	if (!win || typeof win.matchMedia !== "function") return false
+	return (
+		win.matchMedia("(pointer: coarse)").matches ||
+		win.matchMedia("(display-mode: standalone)").matches ||
+		win.navigator?.standalone === true
+	)
+}
+
+/**
+ * Whether the screen of a station opens as a panel over the till, from this till. A station with a screen of its own always keeps it in a tab. A till that
+ * says nothing (a site that has not migrated yet) keeps the panel, as before.
+ *
+ * @param {{ screen_opening?: string|null }|null|undefined} station
+ * @param {string|null|undefined} tillChoice - The till's field « Stations screens »
+ * @param {boolean} [onATablet] - Whether this device is a touch screen (`onATouchScreen`)
+ * @returns {boolean}
+ */
+export function screenOpensHere(station, tillChoice, onATablet = onATouchScreen()) {
+	if (!opensOnTheTill(station)) return false
+	if (tillChoice === SCREENS_ON_THE_TILL) return true
+	if (tillChoice === SCREENS_IN_A_TAB) return false
+	if (tillChoice === SCREENS_AUTOMATIC) return Boolean(onATablet)
+	return true
+}
+
 /**
  * Whether the chip of a station asks for the cashier's eye when something waits at it. Only a station that opens on the till needs it (a station with a
  * display of its own is watched there), and the station can turn it off (its field « Blink when something waits », on by default): a kitchen far from the
