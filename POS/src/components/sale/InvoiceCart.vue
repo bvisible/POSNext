@@ -1852,8 +1852,10 @@
 									</div>
 									<!-- Quantity stepper (total units, including a carved gift) -->
 									<!-- //// Neoffice — compact cart line, the quantity stepper is placed by the grid (NeoResto lot 1, product owner, 05.11.2026) -->
+									<!-- //// Neoffice — the line's own quantity stepper is hidden while the circles are on: the selection has its own « 2 of 3 » (paying a part of the ticket) -->
 									<div
 										v-else
+										v-show="!selection.active"
 										data-cart-stepper
 										:class="[
 											'flex items-center border rounded-md overflow-hidden',
@@ -2016,9 +2018,11 @@
 									<!-- //// the same item_code sits on several cart lines, and removing by code deleted the wrong -->
 									<!-- //// one (7e1376a3, 2026-03-31 "remove deletes only one item (by ref)"). The line shown is -->
 									<!-- //// a copy (nestFreeRows): emit the cart row behind it, or the bin does nothing (30.10.2026). -->
+									<!-- //// Neoffice — and so is the bin: a line is neither lowered nor removed while the circles choose what is paid (paying a part of the ticket) -->
 									<button
 										type="button"
 										data-cart-remove
+										v-show="!selection.active"
 										@click="$emit('remove-item', cartRowOf(item))"
 										:class="[
 											'w-10 h-10 max-[1100px]:w-11 max-[1100px]:h-11 flex items-center justify-center rounded-md text-gray-500 hover:text-red-700 hover:bg-red-50 touch-manipulation',
