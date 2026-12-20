@@ -848,6 +848,7 @@ const form = ref({
 	disabled: false,
 	is_stock_item: true,
 	uom_conversions: [],
+	//// Neoffice — the form carries the item's texts (asked on 19.12.2026)
 	...textsOf(),
 });
 //// Neoffice — what the item said of its description when the screen read it (only what differs is sent)
@@ -958,8 +959,10 @@ function resetForm() {
 		disabled: false,
 		is_stock_item: true,
 		uom_conversions: [],
+		//// Neoffice — the form carries the item's texts (asked on 19.12.2026)
 		...textsOf(),
 	};
+	//// Neoffice — the texts the screen read, to send only what changes (asked on 19.12.2026)
 	textsOriginal.value = textsOf();
 	selectedFile.value = null;
 	validationErrors.value = {};
@@ -1001,12 +1004,15 @@ function selectProduct(product) {
 			uom: row.uom,
 			conversion_factor: row.conversion_factor || 1,
 		})),
+		//// Neoffice — the form carries the item's texts (asked on 19.12.2026)
 		...textsOf(),
 	};
+	//// Neoffice — the texts the screen read, to send only what changes (asked on 19.12.2026)
 	textsOriginal.value = textsOf();
 	selectedFile.value = null;
 	validationErrors.value = {};
 	if (fileInput.value) fileInput.value.value = "";
+	//// Neoffice — the texts of the item opened are read from the item itself, not from the list (asked on 19.12.2026)
 	loadTexts(product.name);
 }
 
@@ -1014,6 +1020,7 @@ function handleCreateNew() {
 	selectedProduct.value = null;
 	isCreating.value = true;
 	resetForm();
+	//// Neoffice — a new item has no stored texts to read (asked on 19.12.2026)
 	loadTexts(null);
 }
 
@@ -1279,6 +1286,7 @@ async function saveProduct() {
 		}
 
 		showSuccess(__("Product saved successfully"));
+		//// Neoffice — what the saved form said of the item's texts becomes the reference for the next change (asked on 19.12.2026)
 		textsOriginal.value = textsOf(form.value);
 		await loadProducts();
 		syncSavedProductToList(itemCode);

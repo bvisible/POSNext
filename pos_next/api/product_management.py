@@ -334,6 +334,7 @@ def save_product(pos_profile: str, data: str) -> dict:
 			if not frappe.has_permission("Item Price", "write"):
 				frappe.throw(_("Not permitted to write Item Price"))
 			price_doc = frappe.get_doc("Item Price", existing_price)
+			# //// Neoffice — the price before the change, to move the buttons of the cards that followed it (asked on 19.12.2026)
 			rate_before = flt(price_doc.price_list_rate)
 			price_doc.price_list_rate = new_price
 			price_doc.save()
