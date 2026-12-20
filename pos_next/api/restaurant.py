@@ -45,6 +45,7 @@ from pos_next.restaurant import (
 	tickets,
 )
 from pos_next.restaurant import covers as covers_module
+from pos_next.restaurant import routing  # //// Neoffice — the one rule that says where a dish goes (restaurant flow, layer 1)
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
@@ -1692,8 +1693,6 @@ def get_kds_orders(station=None, restaurant=None):
 		item_fields += ["kds_ready_qty", "kds_delivered_qty"]
 
 	# Build station maps for resolving items without explicit preparation_station
-	_station_map = {}
-	_group_station_map = {}
 	_all_stations = frappe.get_all(
 		"Preparation Station",
 		filters={"is_active": 1},
@@ -1701,14 +1700,6 @@ def get_kds_orders(station=None, restaurant=None):
 		fields=["name", "station_name", "color"],
 	)
 	_station_labels = {_st.name: _st.station_name for _st in _all_stations}
-	for _st in _all_stations:
-		_st_items = frappe.get_all("Preparation Station Item", filters={"parent": _st.name}, fields=["item"])
-		for _si in _st_items:
-			_station_map[_si.item] = _st.name
-		_st_groups = frappe.get_all("Preparation Station Item Group", filters={"parent": _st.name}, fields=["item_group"])
-		for _sg in _st_groups:
-			if _sg.item_group not in _group_station_map:
-				_group_station_map[_sg.item_group] = _st.name
 
 	# //// Neoffice — the lines of a station that works on paper alone are on no kitchen screen (NeoResto lot 1, Daniel, 02.11.2026)
 	paper = paper_only_stations()
@@ -1724,15 +1715,11 @@ def get_kds_orders(station=None, restaurant=None):
 		)
 
 		# Resolve and persist preparation_station for items that don't have one
+		# //// Neoffice — through the one routing rule, which also reads the area of the table (restaurant flow, layer 1, 20.12.2026)
+		_order_area = routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table"))
 		for item in items:
 			if not item.get("preparation_station"):
-				resolved_station = None
-				if item.item_code in _station_map:
-					resolved_station = _station_map[item.item_code]
-				else:
-					item_group = frappe.db.get_value("Item", item.item_code, "item_group")
-					if item_group and item_group in _group_station_map:
-						resolved_station = _group_station_map[item_group]
+				resolved_station = routing.station_for(item.item_code, _order_area, restaurant)
 				if resolved_station:
 					item["preparation_station"] = resolved_station
 					# Persist to DB so counts and filters work everywhere
@@ -3937,8 +3924,6 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	item_fields += _ahead_fields()
 
 	# Build station map for enrichment (individual items + item groups)
-	station_map = {}
-	group_station_map = {}
 	all_stations = frappe.get_all(
 		"Preparation Station",
 		filters={"is_active": 1},
@@ -3949,15 +3934,6 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	# The type of each line's station (Kitchen, Bar, Other): the list of tables says « dishes ready » only when a dish is,
 	# a line of a kitchen (NeoResto lot 1, task 26)
 	station_types = {st.name: st.station_type for st in all_stations}
-	for st in all_stations:
-		station_info = {"station_name": st.station_name, "station_color": st.color, "station_id": st.name}
-		st_items = frappe.get_all("Preparation Station Item", filters={"parent": st.name}, fields=["item"])
-		for si in st_items:
-			station_map[si.item] = station_info
-		st_groups = frappe.get_all("Preparation Station Item Group", filters={"parent": st.name}, fields=["item_group"])
-		for sg in st_groups:
-			if sg.item_group not in group_station_map:
-				group_station_map[sg.item_group] = station_info
 
 	workflow_cache = {}
 
@@ -3985,12 +3961,13 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 
 			# Resolve station (individual item > item group fallback)
 			station_id = item.get("preparation_station") or ""
-			if not station_id and item.item_code in station_map:
-				station_id = station_map[item.item_code]["station_id"]
+			# //// Neoffice — through the one routing rule, which also reads the area of the table (restaurant flow, layer 1, 20.12.2026)
 			if not station_id:
-				item_group = frappe.db.get_value("Item", item.item_code, "item_group")
-				if item_group and item_group in group_station_map:
-					station_id = group_station_map[item_group]["station_id"]
+				station_id = routing.station_for(
+					item.item_code,
+					routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table")),
+					restaurant,
+				) or ""
 			# Persist resolved station to DB
 			if station_id and not item.get("preparation_station"):
 				frappe.db.set_value("Sales Invoice Item", item.name, "preparation_station", station_id, update_modified=False)
@@ -4032,11 +4009,11 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 					item["kds_ready_qty"] = flt(item.get("kds_ready_qty"), _QTY_PRECISION)
 					item["kds_delivered_qty"] = flt(item.get("kds_delivered_qty"), _QTY_PRECISION)
 				# Enrich with station info
-				if item.item_code in station_map:
-					item["station_color"] = station_map[item.item_code]["station_color"]
+				# //// Neoffice — the station was resolved above for the table's area: the line shows THAT station, not the first
+				# //// one that holds the item (restaurant flow, layer 1)
+				if station_id:
 					if not item.get("preparation_station"):
-						item["preparation_station"] = station_map[item.item_code]["station_id"]
-				elif station_id:
+						item["preparation_station"] = station_id
 					try:
 						station_doc = frappe.get_cached_doc("Preparation Station", station_id)
 						item["station_color"] = station_doc.color

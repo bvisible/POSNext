@@ -24,6 +24,9 @@
   "ticket_text_size",
   "ticket_per_family",
   "print_at_send",
+  "section_break_reach",
+  "areas",
+  "via_pass",
   "section_break_floor_plan",
   "show_on_floor_plan",
   "area",
@@ -59,7 +62,7 @@
    "fieldname": "station_type",
    "fieldtype": "Select",
    "label": "Station Type",
-   "options": "Kitchen\nBar\nOther",
+   "options": "Kitchen\nBar\nPass\nOther",
    "default": "Kitchen",
    "in_list_view": 1
   },
@@ -210,11 +213,30 @@
    "fieldtype": "Table",
    "label": "Item Groups",
    "options": "Preparation Station Item Group"
+  },
+  {
+   "fieldname": "section_break_reach",
+   "fieldtype": "Section Break",
+   "label": "Where it works"
+  },
+  {
+   "fieldname": "areas",
+   "fieldtype": "Table",
+   "label": "Areas served",
+   "options": "Preparation Station Area",
+   "description": "The areas whose tables send their dishes to this station. Empty: every area."
+  },
+  {
+   "fieldname": "via_pass",
+   "fieldtype": "Link",
+   "label": "Goes through the pass",
+   "options": "Preparation Station",
+   "description": "A finished dish is put on this pass station, and handed on from there."
   }
  ],
  "index_web_link_preview": 0,
  "links": [],
- "modified": "2026-12-17 23:00:00.000000",
+ "modified": "2026-12-20 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Preparation Station",

@@ -7,6 +7,7 @@
  "field_order": [
   "restaurant",
   "area_name",
+  "building",
   "short_code",
   "description",
   "sort_order",
@@ -64,11 +65,18 @@
    "fieldname": "floor_plan_bg",
    "fieldtype": "Attach Image",
    "label": "Floor Plan Background"
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "label": "Building",
+   "options": "Restaurant Building",
+   "description": "Leave empty when the restaurant has one building."
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-31 21:00:00.000000",
+ "modified": "2026-12-20 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant Area",
