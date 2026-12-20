@@ -29519,3 +29519,59 @@ msgstr "Cocher le ticket {0}"
 #, python-brace-format
 msgid "Ticked {0} of {1}"
 msgstr "{0} sur {1} tickets cochés"
+
+#: POS/src/components/ShiftTicketsTools.vue
+msgid "Print the statement"
+msgstr "Imprimer le relevé"
+
+#: POS/src/components/ShiftTicketsTools.vue
+msgid "Making the statement..."
+msgstr "Création du relevé..."
+
+#: POS/src/composables/useShiftTickets.js
+#, python-brace-format
+msgid "Search: {0}"
+msgstr "Recherche : {0}"
+
+#: POS/src/composables/useShiftTickets.js
+#, python-brace-format
+msgid "Date: {0}"
+msgstr "Date : {0}"
+
+#: POS/src/composables/useShiftTickets.js
+#, python-brace-format
+msgid "Cashier: {0}"
+msgstr "Caissier : {0}"
+
+#: POS/src/composables/useShiftTickets.js
+#, python-brace-format
+msgid "Payment: {0}"
+msgstr "Paiement : {0}"
+
+#: POS/src/composables/useShiftTickets.js
+msgid "Unable to make the statement. Please try again."
+msgstr "Impossible de créer le relevé. Veuillez réessayer."
+
+#: pos_next/api/tickets_statement.py
+msgid "Statement of the tickets"
+msgstr "Relevé des tickets"
+
+#: pos_next/api/tickets_statement.py
+msgid "Every ticket of the list"
+msgstr "Chaque ticket de la liste"
+
+#: pos_next/api/tickets_statement.py
+msgid "Ticked"
+msgstr "Cochés"
+
+#: pos_next/api/tickets_statement.py
+msgid "Listed"
+msgstr "Listés"
+
+#: pos_next/api/tickets_statement.py
+msgid "Left to tick"
+msgstr "Reste à cocher"
+
+#: pos_next/api/tickets_statement.py
+msgid "No ticket to print."
+msgstr "Aucun ticket à imprimer."
