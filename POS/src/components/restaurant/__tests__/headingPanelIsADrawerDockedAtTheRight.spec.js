@@ -1,0 +1,40 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The panel of a category or a sub-category in the card editor is a drawer docked at the right, like a dish's (design system §6.18, asked
+ * //// on 20.12.2026: « il faut faire ça beaucoup plus grand, beaucoup plus visuel […] faire plutôt sur le tiroir »): over a veil, the height of the screen, the way out with Esc, the one ink
+ * //// action at its foot, and above the tile pencils like the dish's.
+ */
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { describe, expect, it } from "vitest"
+
+const here = path.dirname(new URL(import.meta.url).pathname)
+const read = (file) => readFileSync(path.join(here, "..", file), "utf8")
+
+describe("the heading panel is a drawer", () => {
+	it("is docked at the right over a veil, as wide as the dish's, and above the tile pencils", () => {
+		const source = read("CardEditor.vue")
+		const from = source.indexOf('data-test="heading-drawer"')
+		const drawer = source.slice(from - 140, from + 900)
+		expect(drawer).toContain("fixed inset-0")
+		expect(drawer).toContain("z-30")
+		expect(drawer).toContain("justify-end")
+		expect(drawer).toContain('@click="closeHeadingDrawer"')
+		expect(drawer).toContain("clamp(860px, 67vw, 960px)")
+		expect(source).toContain('event.key !== "Escape" || !headingRow.value')
+	})
+
+	it("has its head with the eyebrow and the way to the category above, its structure, and its ink action at the foot", () => {
+		const source = read("HeadingPanel.vue")
+		expect(source).toContain('data-test="drawer-head"')
+		expect(source).toContain("data-heading-trail")
+		expect(source).toContain("data-heading-tree")
+		expect(source).toContain('data-test="drawer-foot"')
+		expect(source).toContain("#141414")
+	})
+
+	it("is the only window of a heading: the old small window is gone", () => {
+		const source = read("CardEditor.vue")
+		expect(source).not.toContain("data-heading-save")
+		expect(source).not.toContain("openHeadingWindow")
+	})
+})

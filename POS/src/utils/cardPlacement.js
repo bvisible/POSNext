@@ -3,7 +3,7 @@
 // A card is a flat list of rows (see cardGroupMoves.js). A heading is a "Category" row; a sub-category is a heading one level under the category above it. The dishes of a heading are the
 // rows under it, up to the next heading of any kind: a category's own dishes come before its first sub-category.
 
-import { groupEnd } from "./cardGroupMoves";
+import { categoryStart, groupEnd } from "./cardGroupMoves";
 
 const isHeading = (row) => row?.item_type === "Category";
 
@@ -159,3 +159,40 @@ export function setHeadingLevel(card, at, sub) {
 	row.is_subcategory = Boolean(sub);
 	return true;
 }
+
+/**
+ * The category a sub-category sits under: the nearest category above it, -1 for a heading that is not a sub-category or that has none above it.
+ *
+ * @param {object[]} rows
+ * @param {number} at - The index of the sub-category
+ * @returns {number}
+ */
+export function categoryOf(rows, at) {
+	const row = rows[at];
+	if (!isHeading(row) || !row.is_subcategory) return -1;
+	const start = categoryStart(rows, at);
+	return start < at && isHeading(rows[start]) && !rows[start].is_subcategory ? start : -1;
+}
+
+/**
+ * Move a sub-category, with the dishes it holds, to the end of another category (asked on 20.12.2026: « changer de catégorie facilement »). A sub-category already under that category stays.
+ *
+ * @param {object[]} rows - Changed in place
+ * @param {number} from - The index of the sub-category
+ * @param {number} category - The index of the category that takes it, counted in the list as it is before the move
+ * @returns {number} The index the sub-category has now, -1 when it did not move (not a sub-category, not a category to go under, or already there)
+ */
+export function moveUnder(rows, from, category) {
+	const row = rows[from];
+	const target = rows[category];
+	if (!isHeading(row) || !row.is_subcategory || !isHeading(target) || target.is_subcategory) return -1;
+	if (categoryOf(rows, from) === category) return -1;
+	const end = groupEnd(rows, from);
+	const group = rows.splice(from, end - from);
+	// The category lost the rows of the group when the group came from above it
+	const shifted = category > from ? category - group.length : category;
+	const at = groupEnd(rows, shifted);
+	rows.splice(at, 0, ...group);
+	return at;
+}
+

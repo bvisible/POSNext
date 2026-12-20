@@ -3,7 +3,7 @@
  * //// the groups the till lays out, the two rows of chips (categories, then the sub-categories of the one chosen), and what a choice or a search keeps.
  */
 import { describe, expect, it } from "vitest"
-import { categoriesOfCard, colorOfGroup, groupsOfCard, liftMenus, subcategoriesOf, visibleGroups, withoutClosedMenus } from "../cardGroups"
+import { categoriesOfCard, categoryChipsOf, colorOfGroup, groupsOfCard, headingColorsOf, liftMenus, subcategoriesOf, visibleGroups, withoutClosedMenus } from "../cardGroups"
 
 const category = (label, extra = {}) => ({ item_type: "Category", label, ...extra })
 const sub = (label) => category(label, { is_subcategory: 1 })
@@ -217,5 +217,78 @@ describe("the card of a phone without the menus that cannot be sold now", () => 
 		expect(withoutClosedMenus(rows, () => true)).toEqual(rows)
 		expect(withoutClosedMenus([category("A"), dish("Soup")], () => false)).toEqual([category("A"), dish("Soup")])
 		expect(withoutClosedMenus(null)).toEqual([])
+	})
+})
+
+//// Neoffice — the colour of a heading (asked on 20.12.2026: « il manque encore la couleur » in the window that adds a category)
+describe("the colour of a heading", () => {
+	const COLOURED = [
+		category("Drinks", { color: "#2F7D6D" }),
+		dish("Water"),
+		sub("Wines"),
+		dish("Gamay", { service_color: "#C1372C" }),
+		category("Beers", { is_subcategory: 1, color: "#E0980F" }),
+		dish("Lager"),
+		category("Desserts"),
+		dish("Tiramisu"),
+	]
+
+	it("is read off each row: a heading's own, a dish's from the heading it stands under", () => {
+		expect(headingColorsOf(COLOURED)).toEqual(["#2F7D6D", "#2F7D6D", null, "#2F7D6D", "#E0980F", "#E0980F", null, null])
+	})
+
+	it("lets a sub-category with no colour of its own take that of its category, and not a colourless category's neighbour", () => {
+		const rows = [category("A", { color: "#2F7D6D" }), sub("A1"), dish("x"), category("B"), sub("B1"), dish("y")]
+
+		expect(headingColorsOf(rows)).toEqual(["#2F7D6D", null, "#2F7D6D", null, null, null])
+	})
+
+	it("refuses a colour that is not #RRGGBB, as the till would paint it as a style", () => {
+		expect(headingColorsOf([category("A", { color: "red; background: url(x)" }), dish("x")])).toEqual([null, null])
+	})
+
+	it("is carried by the group, and by the dishes under it as the colour they take when they have none", () => {
+		const groups = groupsOfCard(COLOURED)
+
+		expect(groups.map((g) => [g.category, g.subcategory ?? null, g.color ?? null])).toEqual([
+			["Drinks", null, "#2F7D6D"],
+			["Drinks", "Wines", null],
+			["Drinks", "Beers", "#E0980F"],
+			["Desserts", null, null],
+		])
+		expect(groups[0].items[0].heading_color).toBe("#2F7D6D")
+		expect(groups[1].items[0].heading_color).toBe("#2F7D6D")
+		expect(groups[2].items[0].heading_color).toBe("#E0980F")
+		expect(groups[3].items[0].heading_color).toBeUndefined()
+	})
+
+	it("leaves a card with no heading colour as it always was: no key on a group, none on a dish", () => {
+		const groups = groupsOfCard(CARD)
+
+		expect(groups.every((g) => !("color" in g))).toBe(true)
+		expect(groups.flatMap((g) => g.items).every((item) => !("heading_color" in item))).toBe(true)
+	})
+
+	it("comes before the colour of the dishes in the chips and in the group", () => {
+		const groups = groupsOfCard([category("Wines", { color: "#2F7D6D" }), dish("Gamay", { service_color: "#C1372C" })])
+
+		expect(colorOfGroup(groups[0])).toBe("#2F7D6D")
+		expect(colorOfGroup({ items: [dish("Gamay", { service_color: "#C1372C" })] })).toBe("#C1372C")
+	})
+
+	it("is on the first row of chips, a colourless category staying plain", () => {
+		expect(categoryChipsOf(COLOURED)).toEqual([
+			{ label: "Drinks", color: "#2F7D6D" },
+			{ label: "Desserts", color: null },
+		])
+	})
+
+	it("is on the chip of a sub-category, the one most of its dishes carry only when it has none", () => {
+		const groups = groupsOfCard(COLOURED)
+
+		expect(subcategoriesOf(groups, "Drinks")).toEqual([
+			{ label: "Wines", color: "#C1372C" },
+			{ label: "Beers", color: "#E0980F" },
+		])
 	})
 })

@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). Where a dish goes on a card, and what is done to a heading (asked on 20.12.2026: « quand j'ajoute un article, il me le plante tout au fond », « on peut pas
 //// modifier une catégorie, une sous-catégorie »): a dish goes into the category chosen, after its dishes; a heading is renamed, changes level, or is taken off with or without its dishes.
 import { describe, expect, it } from "vitest"
-import { defaultHeading, endOfOwnDishes, headingOf, headingsOf, insertInto, moveToHeading, removeHeading, renameHeading, setHeadingLevel } from "../cardPlacement"
+import { categoryOf, defaultHeading, endOfOwnDishes, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "../cardPlacement"
 
 const cat = (label, sub = false) => ({ item_type: "Category", label, is_subcategory: sub })
 const dish = (item) => ({ item_type: "Item", item, label: item })
@@ -182,5 +182,51 @@ describe("a heading taken off the card", () => {
 		const c = { items: card(), default_category: "" }
 		expect(removeHeading(c, 1, true)).toBe(0)
 		expect(c.items).toHaveLength(7)
+	})
+})
+
+//// Neoffice — the category a sub-category sits under, and moving it under another (asked on 20.12.2026: « changer de catégorie, de sous-catégorie » from the heading's drawer)
+describe("the category of a sub-category", () => {
+	it("is the nearest category above it, and none for a category or a dish", () => {
+		const rows = card()
+
+		expect(categoryOf(rows, 3)).toBe(0)
+		expect(categoryOf(rows, 0)).toBe(-1)
+		expect(categoryOf(rows, 1)).toBe(-1)
+		expect(categoryOf([cat("Alone", true), dish("a")], 0)).toBe(-1)
+	})
+})
+
+describe("moving a sub-category under another category", () => {
+	it("takes it, with its dishes, to the end of the other category", () => {
+		const rows = card()
+
+		expect(moveUnder(rows, 3, 5)).toBe(5)
+		expect(names(rows)).toBe("[Drinks] water juice [Food] soup [-Wines] red")
+	})
+
+	it("works upwards too, and counts the other category as it was before the move", () => {
+		const rows = [cat("Food"), dish("soup"), cat("Drinks"), dish("water"), cat("Wines", true), dish("red")]
+
+		expect(moveUnder(rows, 4, 0)).toBe(2)
+		expect(names(rows)).toBe("[Food] soup [-Wines] red [Drinks] water")
+	})
+
+	it("puts it after the sub-categories the other category already holds", () => {
+		const rows = [cat("Food"), cat("Hot", true), dish("soup"), cat("Drinks"), cat("Wines", true), dish("red")]
+
+		moveUnder(rows, 4, 0)
+
+		expect(names(rows)).toBe("[Food] [-Hot] soup [-Wines] red [Drinks]")
+	})
+
+	it("leaves a sub-category already under that category where it is, and refuses what is not a sub-category or a category", () => {
+		const rows = card()
+
+		expect(moveUnder(rows, 3, 0)).toBe(-1)
+		expect(moveUnder(rows, 0, 5)).toBe(-1)
+		expect(moveUnder(rows, 3, 4)).toBe(-1)
+		expect(moveUnder(rows, 3, 1)).toBe(-1)
+		expect(names(rows)).toBe(names(card()))
 	})
 })

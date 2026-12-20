@@ -147,7 +147,8 @@ export function cardSections(entries, { familyColours = true } = {}) {
 		if (row.item_type === "Category") {
 			current = `category:${index}`
 			const isSub = Number(row.is_subcategory) && currentTop !== null
-			sections.set(current, { key: current, label: row.label || "", parent: isSub ? currentTop : null, entries: [] })
+			//// Neoffice — the colour a heading was given (asked on 20.12.2026), kept on its section: it colours the chip and the dishes under it that have no colour of their own
+			sections.set(current, { key: current, label: row.label || "", parent: isSub ? currentTop : null, entries: [], color: familyColours ? cardColor(row.color) : null })
 			if (!isSub) currentTop = current
 			return
 		}
@@ -171,7 +172,8 @@ export function cardSections(entries, { familyColours = true } = {}) {
 			key: section.key,
 			label: section.label,
 			parent: section.parent,
-			color: commonColour(withChildren(section), familyColours),
+			// The heading's own colour first, then the one most of its dishes carry, then (a sub-category) that of the category above it
+			color: section.color || commonColour(withChildren(section), familyColours) || (section.parent ? sections.get(section.parent)?.color : null) || null,
 		}))
 	const colourOfChip = new Map(chips.map((chip) => [chip.key, chip.color]))
 	for (const button of buttons) {

@@ -15,26 +15,64 @@ export function groupsOfCard(rows) {
 	let current = { category: null, items: [] }
 	// The category a sub-category stands under: the last one that is not a sub-category
 	let top = null
-	for (const row of rows || []) {
+	//// Neoffice — the colour of a heading (asked on 20.12.2026): a group carries it (`color`), and the dishes under it carry the one they take when they have none of their own (`heading_color`).
+	//// A group with no colour has no such key, so a card with no heading colour reads exactly as before.
+	const colors = headingColorsOf(rows)
+	;(rows || []).forEach((row, at) => {
 		if (row.item_type === "Category") {
 			if (current.items.length > 0 || current.category) groups.push(current)
+			const own = colors[at]
 			if (Number(row.is_subcategory) && top !== null) {
-				current = { category: top, subcategory: row.label, items: [] }
+				current = { category: top, subcategory: row.label, items: [], ...(own ? { color: own } : {}) }
 			} else {
 				top = row.label
-				current = { category: row.label, items: [] }
+				current = { category: row.label, items: [], ...(own ? { color: own } : {}) }
 			}
 		} else {
-			current.items.push(row)
+			current.items.push(colors[at] && row.item_type === "Item" ? { ...row, heading_color: colors[at] } : row)
 		}
-	}
+	})
 	if (current.items.length > 0 || current.category) groups.push(current)
 	return groups
+}
+
+/**
+ * The colour each row of a card has from its headings (asked on 20.12.2026), one entry per row: for a heading the colour it was given (`#RRGGBB`, else null), for a dish the colour it
+ * takes when it has none of its own: that of the heading it stands under, else, under a sub-category with no colour, that of the category above it.
+ * @param {Array<Object>} rows - The rows of a card (Category, Item, Menu)
+ * @returns {Array<string|null>}
+ */
+export function headingColorsOf(rows) {
+	let hasTop = false
+	let topColor = null
+	let inherited = null
+	return (rows || []).map((row) => {
+		if (row.item_type !== "Category") return inherited
+		const own = cardColor(row.color)
+		if (Number(row.is_subcategory) && hasTop) {
+			inherited = own || topColor
+		} else {
+			hasTop = true
+			topColor = own
+			inherited = own
+		}
+		return own
+	})
 }
 
 /** The labels of the categories that are not sub-categories: the first row of chips. */
 export function categoriesOfCard(rows) {
 	return (rows || []).filter((row) => row.item_type === "Category" && !Number(row.is_subcategory)).map((row) => row.label)
+}
+
+/**
+ * The first row of chips with the colour of each heading (asked on 20.12.2026): `{ label, color }`, the colour being the one the heading was given, else none (a category
+ * has no colour of its dishes' to borrow: its chip stays plain until its manager gives it one).
+ * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
+ * @returns {Array<{ label: string, color: string|null }>}
+ */
+export function categoryChipsOf(rows) {
+	return (rows || []).filter((row) => row.item_type === "Category" && !Number(row.is_subcategory)).map((row) => ({ label: row.label, color: cardColor(row.color) }))
 }
 
 /**
@@ -58,8 +96,9 @@ export function subcategoriesOf(groups, category) {
 	return groups.filter((group) => group.category === category && group.subcategory).map((group) => ({ label: group.subcategory, color: colorOfGroup(group) }))
 }
 
-/** The colour most of the dishes of a group carry: their own, else their item group's. */
+/** The colour of a group: the one its heading was given, else the one most of its dishes carry (their own, else their item group's). */
 export function colorOfGroup(group) {
+	if (group.color) return group.color
 	const counts = new Map()
 	for (const item of group.items) {
 		const color = item.item_type === "Menu" ? null : cardColor(item.custom_color) || cardColor(item.service_color)

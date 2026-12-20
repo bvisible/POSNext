@@ -87,7 +87,7 @@ describe("the till's page", () => {
 	})
 
 	it("puts the search and the grid / list switch at the end of the families", () => {
-		const chips = page.match(/<CardFamilyChips\s+:families="cardCategories"[\s\S]*?<\/CardFamilyChips>/)[0]
+		const chips = page.match(/<CardFamilyChips\s+:families="cardCategoryChips"[\s\S]*?<\/CardFamilyChips>/)[0]
 
 		expect(chips).toContain("<template #aside>")
 		expect(chips).toContain("<CardSearchBar")

@@ -85,10 +85,11 @@ const EXTRA = {
 
 let saved
 
-async function editor() {
+async function editor(answers = {}) {
 	saved = null
 	call.mockReset()
 	call.mockImplementation(async (method, args) => {
+		if (answers[method]) return answers[method](args)
 		if (method === "pos_next.api.restaurant.get_restaurant_cards") return [{ name: "Lunch", card_name: "Lunch", is_active: 1, is_permanent: 0 }]
 		if (method === "frappe.client.get" && args.doctype === "Restaurant Card") return { name: "Lunch", card_name: "Lunch", is_active: 1, items: ROWS }
 		if (method === "pos_next.api.restaurant.get_card_items_extra") return EXTRA
@@ -216,5 +217,319 @@ describe("a sub-category in the card editor", () => {
 		expect(rows.find((row) => row.label === "Wines").is_subcategory).toBe(1)
 		expect(rows.find((row) => row.label === "Drinks").is_subcategory).toBe(0)
 		expect(rows.find((row) => row.item === "RED-1").is_subcategory).toBe(0)
+	})
+})
+
+//// Neoffice — the colour of a heading, and a heading started from an item group of the ERP (asked on 20.12.2026: « il manque encore la couleur », « il faut proposer le max »)
+describe("a heading made in the card editor", () => {
+	const FAMILIES = [
+		{ name: "Plats", parent: "", own: 1, total: 4, color: "#C1372C" },
+		{ name: "Viandes", parent: "Plats", own: 2, total: 2, color: "" },
+		{ name: "Pizzas", parent: "Plats", own: 1, total: 1, color: "#E0980F" },
+	]
+	const FAMILY_ITEMS = {
+		own: [{ name: "BREAD-1", item_name: "Bread", standard_rate: 4 }],
+		children: [
+			{ name: "Viandes", color: "", items: [{ name: "STEAK-1", item_name: "Steak", standard_rate: 32 }, { name: "RED-1", item_name: "Gamay", standard_rate: 6.5 }] },
+			{ name: "Pizzas", color: "#E0980F", items: [{ name: "PIZZA-1", item_name: "Margherita", standard_rate: 18 }] },
+		],
+	}
+	const answers = {
+		"pos_next.api.restaurant.get_card_families": () => FAMILIES,
+		"pos_next.api.restaurant.get_family_items": () => FAMILY_ITEMS,
+	}
+
+	it("keeps the colour it was given, as #RRGGBB", async () => {
+		const wrapper = await editor()
+
+		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.newCategoryName = "Cheese"
+		wrapper.vm.newCategoryColor = "#2F7D6D"
+		wrapper.vm.addCategory()
+
+		expect(wrapper.vm.cardDetail.items.at(-1)).toMatchObject({ item_type: "Category", label: "Cheese", color: "#2F7D6D" })
+	})
+
+	it("opens plain each time: no colour, no group chosen, the name empty", async () => {
+		const wrapper = await editor(answers)
+
+		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.newCategoryColor = "#2F7D6D"
+		wrapper.vm.newCategoryName = "Cheese"
+		wrapper.vm.openCategoryDialog(true)
+
+		expect(wrapper.vm.newCategoryColor).toBe("")
+		expect(wrapper.vm.newCategoryName).toBe("")
+		expect(wrapper.vm.newCategoryFamily).toBe("")
+	})
+
+	it("offers the item groups of the ERP that hold articles for sale, each under its parent with its count", async () => {
+		const wrapper = await editor(answers)
+
+		wrapper.vm.openCategoryDialog(false)
+		await flushPromises()
+
+		expect(wrapper.vm.familyOptions.map((family) => [family.name, family.total, family.indent.length])).toEqual([
+			["Plats", 4, 0],
+			["Pizzas", 1, 2],
+			["Viandes", 2, 2],
+		])
+	})
+
+	it("takes the name and the colour of the group chosen, and its articles are listed before anything is made", async () => {
+		const wrapper = await editor(answers)
+
+		wrapper.vm.openCategoryDialog(false)
+		await flushPromises()
+		wrapper.vm.newCategoryFamily = "Plats"
+		await flushPromises()
+
+		expect(wrapper.vm.newCategoryName).toBe("Plats")
+		expect(wrapper.vm.newCategoryColor).toBe("#C1372C")
+		// The Gamay is already on the card: left out, and the window counts it apart
+		expect(wrapper.vm.familyPlan.total).toBe(3)
+		expect(wrapper.vm.familyPlan.already).toBe(1)
+	})
+
+	it("brings its articles and makes its sub-groups sub-categories, under the new category, without the articles already on the card", async () => {
+		const wrapper = await editor(answers)
+
+		wrapper.vm.openCategoryDialog(false)
+		await flushPromises()
+		wrapper.vm.newCategoryFamily = "Plats"
+		await flushPromises()
+		wrapper.vm.addCategory()
+
+		const rows = wrapper.vm.cardDetail.items.slice(7)
+		expect(rows.map((row) => (row.item_type === "Category" ? `[${row.is_subcategory ? "-" : ""}${row.label}]${row.color || ""}` : row.item))).toEqual([
+			"[Plats]#C1372C",
+			"BREAD-1",
+			"[-Viandes]",
+			"STEAK-1",
+			"[-Pizzas]#E0980F",
+			"PIZZA-1",
+		])
+	})
+
+	it("folds the sub-groups in when asked not to make sub-categories, and brings nothing when asked not to bring the articles", async () => {
+		const wrapper = await editor(answers)
+
+		wrapper.vm.openCategoryDialog(false)
+		await flushPromises()
+		wrapper.vm.newCategoryFamily = "Plats"
+		await flushPromises()
+		wrapper.vm.makeSubs = false
+		wrapper.vm.addCategory()
+		expect(wrapper.vm.cardDetail.items.slice(7).map((row) => row.item || row.label)).toEqual(["Plats", "BREAD-1", "STEAK-1", "PIZZA-1"])
+
+		const again = await editor(answers)
+		again.vm.openCategoryDialog(false)
+		await flushPromises()
+		again.vm.newCategoryFamily = "Plats"
+		await flushPromises()
+		again.vm.takeFamilyDishes = false
+		again.vm.addCategory()
+		expect(again.vm.cardDetail.items.slice(7).map((row) => row.label)).toEqual(["Plats"])
+	})
+
+	it("makes a sub-category without sub-categories of its own: a card has two levels", async () => {
+		const wrapper = await editor(answers)
+
+		wrapper.vm.openCategoryDialog(true)
+		await flushPromises()
+		wrapper.vm.newCategoryFamily = "Plats"
+		await flushPromises()
+
+		expect(wrapper.vm.canMakeSubs).toBe(false)
+		expect(wrapper.vm.familyPlan.subs).toEqual([])
+	})
+
+	it("is made as before when the groups cannot be read", async () => {
+		const wrapper = await editor({ "pos_next.api.restaurant.get_card_families": () => { throw new Error("no") } })
+
+		wrapper.vm.openCategoryDialog(false)
+		await flushPromises()
+		wrapper.vm.newCategoryName = "Cheese"
+		wrapper.vm.addCategory()
+
+		expect(wrapper.vm.familyOptions).toEqual([])
+		expect(wrapper.vm.cardDetail.items.at(-1).label).toBe("Cheese")
+	})
+})
+
+//// Neoffice — the panel of a heading is a drawer (asked on 20.12.2026: « il faut faire ça beaucoup plus grand […] qu'on sache où on est », « faire plutôt sur le tiroir »)
+describe("the drawer of a heading", () => {
+	const open = async (wrapper, label) => {
+		await rowOf(wrapper, label).get("[data-heading-edit]").trigger("click")
+		await flushPromises()
+	}
+	const labels = (wrapper) => wrapper.vm.cardDetail.items.map((row) => (row.item_type === "Category" ? `[${row.is_subcategory ? "-" : ""}${row.label}]` : row.item || row.menu)).join(" ")
+
+	it("opens from the pencil of the heading, docked at the right over a veil", async () => {
+		const wrapper = await editor()
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
+
+		await open(wrapper, "Wines")
+
+		const drawer = wrapper.get("[data-test='heading-drawer']")
+		expect(drawer.classes()).toEqual(expect.arrayContaining(["fixed", "inset-0", "justify-end"]))
+		expect(wrapper.get("[data-heading-drawer-shell]").attributes("style")).toContain("clamp(860px, 67vw, 960px)")
+	})
+
+	it("says where a sub-category stands: its category before its name, a way back to it, and the level in the eyebrow", async () => {
+		const wrapper = await editor()
+
+		await open(wrapper, "Wines")
+
+		expect(wrapper.get("[data-heading-parent]").text()).toBe("Drinks")
+		expect(wrapper.get("[data-heading-title]").text()).toBe("Wines")
+		expect(wrapper.get("[data-heading-eyebrow]").text()).toContain("Sub-category")
+
+		await wrapper.get("[data-heading-parent]").trigger("click")
+		expect(wrapper.get("[data-heading-title]").text()).toBe("Drinks")
+		expect(wrapper.find("[data-heading-parent]").exists()).toBe(false)
+		expect(wrapper.get("[data-heading-eyebrow]").text()).toContain("Category")
+	})
+
+	it("shows the structure of the card, the heading open marked, and goes to another one by a click", async () => {
+		const wrapper = await editor()
+
+		await open(wrapper, "Wines")
+		const rows = wrapper.findAll("[data-tree-row]")
+
+		expect(rows.map((row) => [row.get(".truncate").text(), row.findAll("span").at(-1).text()])).toEqual([["Drinks", "2"], ["Wines", "2"], ["Starters", "2"]])
+		expect(rows.map((row) => row.attributes("data-tree-current") !== undefined)).toEqual([false, true, false])
+		expect(rows[1].classes()).toContain("ms-5")
+
+		await rows[2].trigger("click")
+		expect(wrapper.get("[data-heading-title]").text()).toBe("Starters")
+		expect(wrapper.findAll("[data-tree-row]").map((row) => row.attributes("data-tree-current") !== undefined)).toEqual([false, false, true])
+	})
+
+	it("lists the items the heading holds, and the sub-categories a category holds", async () => {
+		const wrapper = await editor()
+
+		await open(wrapper, "Drinks")
+		expect(wrapper.findAll("[data-heading-dish]")).toHaveLength(0)
+		expect(wrapper.findAll("[data-heading-sub]").map((sub) => [sub.get(".truncate").text(), sub.findAll("span").at(-1).text()])).toEqual([["Wines", "2"]])
+
+		await wrapper.get("[data-heading-sub]").trigger("click")
+		expect(wrapper.findAll("[data-heading-dish]").map((dish) => dish.get("[data-heading-dish-open]").text())).toEqual(["Gamay", "Chasselas"])
+	})
+
+	it("renames the heading as it is typed, and refuses an empty name or one the card already has", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Starters")
+
+		await wrapper.get("[data-heading-name]").setValue("Hot starters")
+		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Hot starters")).toBeTruthy()
+		expect(wrapper.find("[data-heading-problem]").exists()).toBe(false)
+
+		await wrapper.get("[data-heading-name]").setValue("")
+		expect(wrapper.get("[data-heading-problem]").exists()).toBe(true)
+		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Hot starters")).toBeTruthy()
+
+		await wrapper.get("[data-heading-name]").setValue("Drinks")
+		expect(wrapper.get("[data-heading-problem]").text()).toContain("already has")
+		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Hot starters")).toBeTruthy()
+	})
+
+	it("changes the level, and refuses a sub-category with no category above it", async () => {
+		const wrapper = await editor()
+
+		await open(wrapper, "Wines")
+		await wrapper.get("[data-level-category]").trigger("click")
+		expect(labels(wrapper)).toContain("[Wines]")
+		expect(wrapper.find("[data-heading-parent]").exists()).toBe(false)
+
+		await open(wrapper, "Drinks")
+		await wrapper.get("[data-level-subcategory]").trigger("click")
+		expect(wrapper.get("[data-heading-problem]").text()).toContain("category above")
+		expect(labels(wrapper)).toContain("[Drinks]")
+	})
+
+	it("moves a sub-category, with its items, under another category from a choice of the categories", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Wines")
+
+		const choices = wrapper.get("[data-heading-under-select]").findAll("option").map((option) => option.text())
+		expect(choices).toEqual(["Drinks", "Starters"])
+		await wrapper.get("[data-heading-under-select]").setValue(String(wrapper.vm.cardDetail.items.findIndex((row) => row.label === "Starters")))
+
+		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 Daily menu [-Wines] RED-1 WHITE-1")
+		expect(wrapper.get("[data-heading-parent]").text()).toBe("Starters")
+		expect(wrapper.get("[data-heading-title]").text()).toBe("Wines")
+	})
+
+	it("gives the heading a colour, shown in the structure and kept by the save; none is the default", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Wines")
+		expect(wrapper.find("[data-color-clear]").exists()).toBe(false)
+
+		await wrapper.get("[data-heading-color] [data-swatch]").trigger("click")
+		const colour = wrapper.get("[data-heading-color] [data-swatch]").attributes("data-color")
+		expect(wrapper.findAll("[data-tree-row]")[1].get("span").attributes("style")).toContain("background-color")
+
+		// Giving it up leaves the heading with none
+		await wrapper.get("[data-color-clear]").trigger("click")
+		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Wines").color).toBe("")
+		await wrapper.get("[data-heading-color] [data-swatch]").trigger("click")
+		await wrapper.vm.saveCard()
+
+		expect(saved.items.find((row) => row.label === "Wines").color).toBe(colour)
+		expect(saved.items.find((row) => row.label === "Drinks").color).toBe("")
+		expect(saved.items.find((row) => row.item === "RED-1").color).toBe("")
+	})
+
+	it("moves one of its items to another heading from the item's own choice", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Wines")
+		const starters = wrapper.vm.cardDetail.items.findIndex((row) => row.label === "Starters")
+
+		await wrapper.findAll("[data-heading-dish-move]")[0].setValue(String(starters))
+
+		expect(labels(wrapper)).toBe("[Drinks] [-Wines] WHITE-1 [Starters] SOUP-1 Daily menu RED-1")
+		expect(wrapper.findAll("[data-heading-dish]")).toHaveLength(1)
+	})
+
+	it("opens one of its items in the item's drawer, which takes its place", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Wines")
+
+		await wrapper.findAll("[data-heading-dish-open]")[0].trigger("click")
+		await flushPromises()
+
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
+		expect(wrapper.find("[data-test='item-drawer']").exists()).toBe(true)
+	})
+
+	it("takes the heading off keeping its items, or with them, saying how many", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Wines")
+		expect(wrapper.get("[data-heading-remove]").text()).toContain("keep its 2 items")
+		expect(wrapper.get("[data-heading-remove-all]").text()).toContain("and its 2 items")
+
+		await wrapper.get("[data-heading-remove]").trigger("click")
+		expect(labels(wrapper)).toBe("[Drinks] RED-1 WHITE-1 [Starters] SOUP-1 Daily menu")
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
+
+		await open(wrapper, "Starters")
+		await wrapper.get("[data-heading-remove-all]").trigger("click")
+		expect(labels(wrapper)).toBe("[Drinks] RED-1 WHITE-1")
+	})
+
+	it("closes with Esc and with the way out, leaving what was changed in the card", async () => {
+		const wrapper = await editor()
+		await open(wrapper, "Starters")
+		await wrapper.get("[data-heading-name]").setValue("Hot starters")
+
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+		await flushPromises()
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
+		expect(wrapper.vm.cardDetail.items.some((row) => row.label === "Hot starters")).toBe(true)
+
+		await open(wrapper, "Hot starters")
+		await wrapper.get("[data-heading-done]").trigger("click")
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
 	})
 })

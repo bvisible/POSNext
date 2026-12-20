@@ -177,3 +177,47 @@ describe("a dish with no picture to show", () => {
 		expect(wine.classes()).not.toContain("tile--text")
 	})
 })
+
+//// Neoffice — the colour of a heading on the till's grid (asked on 20.12.2026)
+describe("the colour of a heading on the grid", () => {
+	const UNCOLOURED = { item: "U", item_type: "Item", item_name: "No colour", price: 3, heading_color: "#2F7D6D" }
+
+	it("paints a tile that has neither a colour of its own nor its group's", () => {
+		const [tile] = grid({}, [UNCOLOURED])
+
+		expect(tile.classes()).toContain("tile--colored")
+		expect(tile.attributes("style")).toContain("--tile-edge: #2F7D6D")
+	})
+
+	it("comes after the colour of the item and the one of its group", () => {
+		const [own, group] = grid({}, [{ ...OWN, heading_color: "#2F7D6D" }, { ...WATER, heading_color: "#2F7D6D" }])
+
+		expect(own.attributes("style")).toContain("--tile-edge: #EF4444")
+		expect(group.attributes("style")).toContain("--tile-edge: #5B9BD5")
+	})
+
+	it("leaves the tile neutral where the till shows no colours", () => {
+		const [tile] = grid({ colors: false }, [UNCOLOURED])
+
+		expect(tile.classes()).not.toContain("tile--colored")
+	})
+
+	it("is a dot on the heading of a category and of a sub-category, only where the till shows colours", () => {
+		const groups = [
+			{ category: "Drinks", color: "#2F7D6D", items: [] },
+			{ category: "Drinks", subcategory: "Wines", color: "#C1372C", items: [WATER] },
+			{ category: "Desserts", items: [PLAIN] },
+		]
+		grid({ groups })
+
+		const dots = wrapper.findAll("[data-heading-dot]")
+		expect(dots).toHaveLength(1)
+		expect(dots[0].attributes("style")).toContain("background-color: rgb(47, 125, 109)")
+		expect(wrapper.get("[data-card-subcategory] span").attributes("style")).toContain("background-color: rgb(193, 55, 44)")
+		wrapper.unmount()
+
+		grid({ groups, colors: false })
+		expect(wrapper.findAll("[data-heading-dot]")).toHaveLength(0)
+	})
+})
+

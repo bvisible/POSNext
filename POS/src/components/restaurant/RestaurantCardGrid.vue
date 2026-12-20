@@ -18,7 +18,9 @@
 			@dragover="arrange && emit('drag-over', { kind: 'heading', category: group.category, subcategory: null }, $event)"
 			@drop="arrange && emit('drop', { kind: 'heading', category: group.category, subcategory: null }, $event)"
 		>
-			<h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+			<!-- //// Neoffice — a category with a colour of its own wears a dot of it, as a sub-category does (asked on 20.12.2026) -->
+			<h3 class="flex items-center gap-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+				<span v-if="colors && group.color" data-heading-dot class="h-2 w-2 rounded-full" :style="{ backgroundColor: group.color }" />
 				{{ group.category }}
 			</h3>
 		</div>
@@ -274,10 +276,11 @@ function isText(item) {
 	return !showsImage(item) && item.item_type !== "Menu"
 }
 
-// The colour of a tile: its item's own, else its item group's (the server hands it as `service_color`); none for a menu, or when the till shows no colours
+// The colour of a tile: its item's own, else its item group's (the server hands it as `service_color`), else the one of the heading it stands under (`heading_color`, asked on 20.12.2026);
+// none for a menu, or when the till shows no colours
 function tileColor(item) {
 	if (!props.colors || item.item_type === "Menu") return null
-	return cardColor(item.custom_color) || cardColor(item.service_color) || null
+	return cardColor(item.custom_color) || cardColor(item.service_color) || cardColor(item.heading_color) || null
 }
 
 // The three shades of a tile's colour, as variables of the tile: the edge, the pale face of the light screen, the dim face of the dark one (see the style below)
@@ -286,8 +289,9 @@ function tileStyle(item) {
 	return color ? { "--tile-edge": color, "--tile-soft": softTint(color), "--tile-dim": tintOf(color) } : {}
 }
 
-// The colour most of the dishes of a group carry (the first met wins a tie): that of its sub-category heading
+// The colour of a heading: the one it was given (asked on 20.12.2026), else the one most of the dishes of the group carry (the first met wins a tie)
 function groupColor(group) {
+	if (props.colors && group.color) return group.color
 	const counts = new Map()
 	for (const item of group.items) {
 		const color = tileColor(item)

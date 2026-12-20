@@ -717,7 +717,7 @@
 									<!-- Category sub-filters -->
 									<!-- //// Neoffice — families sized/shaped like a card button (2d9d148 "feat(restaurant-till): three lines above the dishes instead of four, the families as big as a card button; the editor's menu rows say their name and price") -->
 									<CardFamilyChips
-										:families="cardCategories"
+										:families="cardCategoryChips"
 										:selected="selectedCardCategory"
 										@select="selectedCardCategory = $event"
 									>
@@ -2571,7 +2571,7 @@ import PhoneOrderScreen from "@/components/restaurant/phone/PhoneOrderScreen.vue
 import PhoneOptionsSheet from "@/components/restaurant/phone/PhoneOptionsSheet.vue";
 import { PHONE_MAX_WIDTH, phoneOrderShown as tillShowsPhoneOrder } from "@/utils/phoneCard";
 //// Neoffice — sub-category grouping helpers for the card's rows (7830619 "feat(restaurant): a card has sub-categories, the editor's rows say what they hold, and the item panel gives its family's colour back").
-import { categoriesOfCard, groupsOfCard, liftMenus, openingCategory, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
+import { categoryChipsOf, groupsOfCard, liftMenus, openingCategory, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
 //// Neoffice — what the options of a line loaded from a server draft add to its price (task 27, fix round 1).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
@@ -2898,7 +2898,8 @@ const cardMenusLifted = computed(() =>
 	liftMenus(selectedCardItems.value, (row) => restaurantStore.servedMenus.some((menu) => menu.name === row.menu))
 );
 const cardMenuRows = computed(() => cardMenusLifted.value.menus);
-const cardCategories = computed(() => categoriesOfCard(cardMenusLifted.value.rows));
+//// Neoffice — the chips of the categories, with the colour each heading was given (asked on 20.12.2026)
+const cardCategoryChips = computed(() => categoryChipsOf(cardMenusLifted.value.rows));
 //// Neoffice — what a guest may have instead of a dish of a menu: the dishes of the cards of the till, with their prices (layer 3b, 14.12.2026)
 const menuCardDishes = computed(() => dishesOfCards(restaurantStore.shownCards));
 const selectedCardSub = ref(null);

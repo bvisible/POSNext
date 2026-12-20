@@ -2989,6 +2989,12 @@ def _sub_category_field():
 	return ["is_subcategory"] if frappe.db.has_column("Restaurant Card Item", "is_subcategory") else []
 
 
+# //// Neoffice — the colour of a heading (asked on 20.12.2026): the column is read once the migration has made it, as `is_subcategory` is
+def _heading_color_field():
+	"""The `color` column of the card rows, as a list to spread into a field list: empty until the migration has made it."""
+	return ["color"] if frappe.db.has_column("Restaurant Card Item", "color") else []
+
+
 def _card_with_items(card):
 	"""A card of the till's list with its items, as the till sells from them (the disabled ones left out)."""
 	return _cards_with_items([card])[0]
@@ -3007,7 +3013,7 @@ def _cards_with_items(cards):
 			"Restaurant Card Item",
 			filters={"parent": card.name},
 			# //// Neoffice — a heading may be a sub-category: a second level under the category above it
-			fields=["item_type", "label", "item", "menu", "price", "sort_order", "disabled", *_sub_category_field()],
+			fields=["item_type", "label", "item", "menu", "price", "sort_order", "disabled", *_sub_category_field(), *_heading_color_field()],
 			order_by="sort_order asc, idx asc",
 		)
 		shown.append((card, items))
@@ -4783,6 +4789,108 @@ def search_items_for_card(forms: str | None = None, pos_profile: str | None = No
 	for row in found:
 		row["standard_rate"] = rates.get(row.name, 0)
 	return found
+
+
+# //// Neoffice — the item groups of the ERP a heading of a card may start from (asked on 20.12.2026: « il faut proposer le max »). A heading of a card is a text of the card, with no link
+# //// to the ERP; this lists the groups that hold articles for sale, each with how many (its own and those of the groups under it), the colour its dishes take and the group above it, so
+# //// that the window of a new heading can start from one: its name, its colour, its articles.
+@frappe.whitelist()
+def get_card_families(pos_profile: str | None = None):
+	"""The Item Groups that hold articles for sale, or have groups under them that do: `[{name, parent, own, total, color}]`.
+
+	`own` counts the articles of the group itself, `total` those of its sub-groups as well; `color` is the one its dishes take (its own, else the nearest up the tree), `""` for none.
+	The root of the tree is left out: it holds everything."""
+	from pos_next.api.cash_entry import require_till_user
+
+	require_till_user(pos_profile)
+	permissions.require_right("manage_cards")
+	permissions.require("Item", "read")
+	permissions.require("Item Group", "read")
+	rows = frappe.get_list(
+		"Item",
+		filters=_dishes_for_sale_filters(),
+		fields=["item_group", "count(name) as dishes"],
+		group_by="item_group",
+		limit_page_length=0,
+	)
+	own = {row.item_group: row.dishes for row in rows if row.item_group}
+	tree = _item_group_tree()
+	total = {}
+	for group, count in own.items():
+		seen = set()
+		while group and group not in seen:
+			seen.add(group)
+			total[group] = total.get(group, 0) + count
+			group = tree.get(group)
+	colors = service_families.group_colors() if total else {}
+	return [
+		{"name": group, "parent": tree.get(group) or "", "own": own.get(group, 0), "total": count, "color": colors.get(group, "")}
+		for group, count in sorted(total.items())
+		if tree.get(group)
+	]
+
+
+def _item_group_tree():
+	"""`{group: its parent group}` of every Item Group (the root has none)."""
+	return {row.name: row.parent_item_group or "" for row in frappe.get_list("Item Group", fields=["name", "parent_item_group"], limit_page_length=0)}
+
+
+def _dishes_for_sale_filters():
+	"""The filters of the articles a manager may put on a card: enabled, for sale, not a template, not an internal article."""
+	filters = [["disabled", "=", 0], ["is_sales_item", "=", 1], ["has_variants", "=", 0]]
+	if frappe.get_meta("Item").has_field("is_internal_item"):
+		filters.append(["is_internal_item", "!=", 1])
+	return filters
+
+
+# //// Neoffice — the articles of one item group, to put them on the card under their heading in one go (asked on 20.12.2026), with the price the till sells them at, as the editor's search gives it:
+# //// the group's own, and each sub-group under it with all the articles it holds (a card has two levels, so what lies deeper is folded into the sub-group).
+@frappe.whitelist()
+def get_family_items(item_group: str | None = None, pos_profile: str | None = None):
+	"""The articles for sale of one Item Group: `{own: [...], children: [{name, color, items: [...]}]}`, each article `{name, item_name, item_group, standard_rate}`, by name, 600 at the most."""
+	from pos_next.api.cash_entry import require_till_user
+
+	require_till_user(pos_profile)
+	permissions.require_right("manage_cards")
+	permissions.require("Item", "read")
+	permissions.require("Item Group", "read")
+	if not item_group or not isinstance(item_group, str):
+		return {"own": [], "children": []}
+	tree = _item_group_tree()
+	if item_group not in tree:
+		return {"own": [], "children": []}
+
+	def child_under(group):
+		"""The sub-group of `item_group` that `group` sits in, `None` when it is not under it."""
+		seen = set()
+		while group and group not in seen:
+			seen.add(group)
+			if tree.get(group) == item_group:
+				return group
+			group = tree.get(group)
+		return None
+
+	under = [group for group in tree if group == item_group or child_under(group)]
+	found = frappe.get_list(
+		"Item",
+		filters=[*_dishes_for_sale_filters(), ["item_group", "in", under]],
+		fields=["name", "item_name", "item_group"],
+		order_by="item_name asc",
+		limit_page_length=600,
+	)
+	rates = item_prices.selling_rates([row.name for row in found], pos_profile)
+	for row in found:
+		row["standard_rate"] = rates.get(row.name, 0)
+	own = [row for row in found if row.item_group == item_group]
+	by_child = {}
+	for row in found:
+		if row.item_group != item_group:
+			by_child.setdefault(child_under(row.item_group), []).append(row)
+	colors = service_families.group_colors() if by_child else {}
+	return {
+		"own": own,
+		"children": [{"name": child, "color": colors.get(child, ""), "items": by_child[child]} for child in sorted(by_child)],
+	}
 
 
 # //// Neoffice — the colour of a family, set from the card editor (asked on 20.12.2026: « on ne peut pas choisir la couleur de la catégorie depuis là »). A family is an Item Group:

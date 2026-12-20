@@ -5,7 +5,7 @@
 	<!-- //// what a drop means (`decideMove`) and the editor makes the move in its list, as it does for the list view. Editing a button is the next layer. -->
 	<div data-card-preview class="overflow-hidden rounded-lg border border-gray-200 bg-white">
 		<CardFamilyChips
-			:families="categories"
+			:families="categoryChips"
 			:selected="category"
 			arrange
 			:drop-key="over"
@@ -80,7 +80,7 @@ import CardMenuButtons from "@/components/restaurant/CardMenuButtons.vue";
 import RestaurantCardGrid from "@/components/restaurant/RestaurantCardGrid.vue";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 import {
-	categoriesOfCard,
+	categoryChipsOf,
 	groupsOfCard,
 	liftMenus,
 	subcategoriesOf,
@@ -146,7 +146,7 @@ const isEmpty = computed(
 	() => !props.rows.some((row) => row.item_type !== "Category" && !row.disabled)
 );
 const allGroups = computed(() => groupsOfCard(lifted.value.rows));
-const categories = computed(() => categoriesOfCard(lifted.value.rows));
+const categoryChips = computed(() => categoryChipsOf(lifted.value.rows));
 
 const category = ref(null);
 const sub = ref(null);

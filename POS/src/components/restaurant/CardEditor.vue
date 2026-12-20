@@ -258,7 +258,7 @@
 										item.disabled ? 'opacity-40' : '',
 										selectedBadgeItemIdx === idx ? 'ring-2 ring-emerald-400' : ''
 									]"
-									:style="item.item_type === 'Item' && colorOf(item) ? { borderLeft: `4px solid ${colorOf(item)}` } : null">
+									:style="rowEdge(item, idx)">
 
 									<!-- Drag handle -->
 									<span class="text-gray-300 cursor-grab active:cursor-grabbing select-none">&#x2807;</span>
@@ -274,7 +274,8 @@
 												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
 											</svg>
 										</button>
-										<span class="text-sm uppercase tracking-wider flex-1" :class="item.is_subcategory ? 'text-amber-600' : 'text-amber-500 font-bold'">
+										<span class="text-sm uppercase tracking-wider flex-1 flex items-center gap-1.5" :class="item.is_subcategory ? 'text-amber-600' : 'text-amber-500 font-bold'">
+											<span v-if="cardColor(item.color)" data-heading-dot class="h-2.5 w-2.5 flex-shrink-0 rounded-full" :style="{ backgroundColor: cardColor(item.color) }" />
 											{{ item.label || __("Category") }}
 										</span>
 										<span v-if="item.is_subcategory" class="text-xs font-medium normal-case text-amber-600 bg-amber-50 rounded px-1.5 py-0.5">{{ __("Sub-category") }}</span>
@@ -294,7 +295,7 @@
 											<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
 											{{ __("Item") }}
 										</button>
-										<button type="button" data-heading-edit :title="item.is_subcategory ? __('Edit the sub-category') : __('Edit the category')" :aria-label="item.is_subcategory ? __('Edit the sub-category') : __('Edit the category')" @click.stop="openHeadingWindow(idx)"
+										<button type="button" data-heading-edit :title="item.is_subcategory ? __('Edit the sub-category') : __('Edit the category')" :aria-label="item.is_subcategory ? __('Edit the sub-category') : __('Edit the category')" @click.stop="openHeadingDrawer(idx)"
 											class="flex-shrink-0 p-1 rounded text-amber-700 hover:bg-amber-100 transition-colors">
 											<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2 2 0 112.828 2.828L11.828 15.83a2 2 0 01-.89.514L7 17l.656-3.938a2 2 0 01.514-.89L9 13z" /></svg>
 										</button>
@@ -308,7 +309,7 @@
 										<img v-if="extraOf(item)?.image" :src="extraOf(item).image" alt="" loading="lazy"
 											class="w-10 h-10 rounded-lg object-cover flex-shrink-0" data-row-image />
 										<span v-else class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-sm font-bold text-gray-600"
-											:style="{ backgroundColor: colorOf(item) ? tintOf(colorOf(item)) : '#F3F4F6' }" data-row-initial>
+											:style="{ backgroundColor: colorOf(item, idx) ? tintOf(colorOf(item, idx)) : '#F3F4F6' }" data-row-initial>
 											{{ initialOf(item) }}
 										</span>
 										<div class="flex-1 min-w-0">
@@ -388,6 +389,32 @@
 						</div>
 					</div>
 
+					<!-- //// Neoffice — a heading's panel is a drawer docked at the right, like the dish's (asked on 20.12.2026: « faire plutôt sur le tiroir »): where it stands, the structure of the card, and what it holds -->
+					<div v-if="headingRow && headingAt >= 0" class="fixed inset-0 z-30 flex justify-end" data-test="heading-drawer">
+						<div class="absolute inset-0 bg-black/30" @click="closeHeadingDrawer"></div>
+						<div class="relative h-full bg-white shadow-2xl overflow-hidden" data-heading-drawer-shell style="width: min(100vw, clamp(860px, 67vw, 960px)); border-radius: 20px 0 0 20px;">
+							<HeadingPanel
+								:rows="cardDetail.items"
+								:at="headingAt"
+								:card-label="cardLabel(cardDetail)"
+								:name="headingName"
+								:problem="headingProblem"
+								:dish-name="nameOf"
+								:dish-color="colorOf"
+								:dish-price="dishPriceText"
+								@close="closeHeadingDrawer"
+								@select="selectHeading"
+								@rename="renameOpenHeading"
+								@level="setOpenHeadingLevel"
+								@under="moveOpenHeadingUnder"
+								@color="colourOpenHeading"
+								@remove="removeOpenHeading"
+								@open-dish="openDishOfHeading"
+								@move-dish="moveDishOfHeading"
+							/>
+						</div>
+					</div>
+
 					<!-- Right: Item Edit Panel -->
 					<!-- //// Neoffice — a dish's panel is a drawer docked at the right, the height of the screen, over a veil (design system §6.18): it was a 320 px column squeezed beside the list -->
 					<div v-if="selectedBadgeItem" class="fixed inset-0 z-30 flex justify-end" data-test="item-drawer">
@@ -455,6 +482,14 @@
 	<!-- Add Category Dialog -->
 	<Dialog v-model="showCategoryDialog" :options="{ title: newCategoryIsSub ? __('Add Sub-category') : __('Add Category'), size: 'sm' }">
 		<template #body-content>
+			<!-- //// Neoffice — a heading can start from an item group of the ERP (asked on 20.12.2026: « il faut proposer le max »): its name, its colour and its items. The heading stays a text of the card, free of the group afterwards. -->
+			<div v-if="familyOptions.length" class="mb-3" data-new-heading-family>
+				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Start from an item group") }}</label>
+				<select v-model="newCategoryFamily" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+					<option value="">{{ __("None, I type the name") }}</option>
+					<option v-for="family in familyOptions" :key="family.name" :value="family.name">{{ family.indent }}{{ family.name }} ({{ family.total }})</option>
+				</select>
+			</div>
 			<div>
 				<label class="block text-start text-base font-medium text-gray-700 mb-1">
 					{{ __("Category Name") }} <span class="text-red-500">*</span>
@@ -481,6 +516,21 @@
 				<select v-model="newCategoryParent" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
 					<option v-for="heading in topCategories" :key="heading.at" :value="heading.at">{{ heading.label }}</option>
 				</select>
+			</div>
+			<!-- //// Neoffice — the colour of the heading (asked on 20.12.2026): the dishes under it that have no colour of their own, and none from their group, take it -->
+			<div class="mt-3" data-new-heading-color>
+				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Colour") }}</label>
+				<ColorSwatches v-model="newCategoryColor" :label="__('Colour of this heading')" :clear-label="__('None')" :clear-title="__('No colour: the dishes keep their own')" />
+			</div>
+			<div v-if="newCategoryFamily && familyPlan.total" class="mt-3 flex flex-col gap-1.5 text-start text-sm text-gray-700" data-new-heading-bring>
+				<label class="flex items-start gap-2">
+					<input v-model="takeFamilyDishes" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300" data-bring-dishes />
+					<span>{{ familyPlan.already ? __("Add its {0} items under this heading ({1} already on the card)", [familyPlan.total, familyPlan.already]) : __("Add its {0} items under this heading", [familyPlan.total]) }}</span>
+				</label>
+				<label v-if="canMakeSubs" class="flex items-start gap-2">
+					<input v-model="makeSubs" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300" data-bring-subs />
+					<span>{{ __("Keep its {0} sub-groups as sub-categories", [familyChildren.length]) }}</span>
+				</label>
 			</div>
 			<p class="mt-3 text-start text-sm text-gray-600" data-new-heading-where>{{ whereTheNewCategoryGoes }}</p>
 		</template>
@@ -555,41 +605,7 @@
 		@item-created="handleItemCreated"
 	/>
 
-	<!-- //// Neoffice — the window of a category or a sub-category (asked on 20.12.2026: it could be made, never changed): its name, its level, and taking it off the card. A small window, centred: it asks one thing. -->
-	<Dialog v-model="showHeadingWindow" :options="{ title: headingSub ? __('Edit the sub-category') : __('Edit the category'), size: 'sm' }">
-		<template #body-content>
-			<div class="flex flex-col gap-3" data-heading-window>
-				<div>
-					<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Category Name") }} <span class="text-red-500">*</span></label>
-					<Input v-model="headingName" type="text" data-heading-name @keydown.enter="saveHeading" />
-				</div>
-				<div>
-					<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Level") }}</label>
-					<div class="inline-flex overflow-hidden rounded-lg border border-gray-300" role="group" data-heading-level>
-						<button type="button" :aria-pressed="!headingSub" @click="headingSub = false"
-							class="px-3 py-1.5 text-sm transition-colors" :class="!headingSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Category") }}</button>
-						<button type="button" :aria-pressed="headingSub" @click="headingSub = true"
-							class="border-s border-gray-300 px-3 py-1.5 text-sm transition-colors" :class="headingSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Sub-category") }}</button>
-					</div>
-				</div>
-				<p v-if="headingProblem" class="text-start text-sm text-red-600" data-heading-problem>{{ headingProblem }}</p>
-				<div class="mt-1 flex flex-col items-start gap-1 border-t border-gray-100 pt-3">
-					<button type="button" data-heading-remove class="text-sm text-gray-600 hover:text-red-600 hover:underline" @click="removeEditedHeading(false)">
-						{{ headingDishes ? __("Remove this heading and keep its {0} items", [headingDishes]) : __("Remove this heading") }}
-					</button>
-					<button v-if="headingDishes" type="button" data-heading-remove-all class="text-sm text-gray-600 hover:text-red-600 hover:underline" @click="removeEditedHeading(true)">
-						{{ __("Remove this heading and its {0} items", [headingDishes]) }}
-					</button>
-				</div>
-			</div>
-		</template>
-		<template #actions>
-			<div class="flex gap-2">
-				<Button variant="subtle" @click="showHeadingWindow = false">{{ __("Cancel") }}</Button>
-				<Button variant="solid" data-heading-save :disabled="!headingName.trim()" @click="saveHeading">{{ __("Save") }}</Button>
-			</div>
-		</template>
-	</Dialog>
+	
 </template>
 
 <script setup>
@@ -601,6 +617,8 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSShiftStore } from "@/stores/posShift"
 import CreateItemDialog from "@/components/restaurant/CreateItemDialog.vue"
 import ItemEditPanel from "@/components/restaurant/ItemEditPanel.vue"
+//// Neoffice — the panel of a heading, a drawer like the dish's (asked on 20.12.2026)
+import HeadingPanel from "@/components/restaurant/HeadingPanel.vue"
 import MenuDesignerDialog from "@/components/restaurant/MenuDesignerDialog.vue"
 //// Neoffice — the menus edited at the till (13.12.2026)
 import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue"
@@ -609,9 +627,11 @@ import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
 //// Neoffice — the groups of a card: moved whole, folded by their chevron (asked on 18.12.2026)
 import { dishesIn, groupEnd, hiddenRows, landing, moveGroup, moveInto } from "@/utils/cardGroupMoves"
-import { openingCategory } from "@/utils/cardGroups"
+import { headingColorsOf, openingCategory } from "@/utils/cardGroups"
+//// Neoffice — the colour choice, wider (asked on 20.12.2026)
+import ColorSwatches from "@/components/restaurant/ColorSwatches.vue"
 //// Neoffice — where a dish goes on a card: into the category chosen, not at the end (asked on 20.12.2026)
-import { defaultHeading, headingOf, headingsOf, insertInto, moveToHeading, removeHeading, renameHeading, setHeadingLevel } from "@/utils/cardPlacement"
+import { defaultHeading, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "@/utils/cardPlacement"
 import CardPreview from "@/components/restaurant/CardPreview.vue"
 import { rowsAsTheTillGetsThem } from "@/utils/cardPreview"
 import { spellingsOf } from "@/utils/spellings"
@@ -664,6 +684,13 @@ const isPermanentCard = computed(
 const showCategoryDialog = ref(false)
 const newCategoryIsSub = ref(false)
 const newCategoryName = ref("")
+//// Neoffice — the colour of the heading being made, and the item group of the ERP it may start from, with the items that come with it (asked on 20.12.2026)
+const newCategoryColor = ref("")
+const cardFamilies = ref([])
+const newCategoryFamily = ref("")
+const familyItems = ref({ own: [], children: [] })
+const takeFamilyDishes = ref(true)
+const makeSubs = ref(true)
 
 // Item search dialog
 const showItemSearchDialog = ref(false)
@@ -873,6 +900,7 @@ async function loadCardDetail(name) {
 					sort_order: i.sort_order,
 					disabled: !!i.disabled,
 					is_subcategory: !!i.is_subcategory,
+					color: cardColor(i.color) || "",
 				})),
 			}
 			loadedStructure = structureOf(cardDetail.value.items)
@@ -889,7 +917,7 @@ async function loadCardDetail(name) {
 //// its panel must not read the card again over it (asked on 18.12.2026: the card view makes moving easy, and the reading dropped the moves without a word)
 let loadedStructure = ""
 const structureOf = (items) =>
-	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.menu, row.is_subcategory ? 1 : 0]))
+	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.menu, row.is_subcategory ? 1 : 0, cardColor(row.color) || ""]))
 const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure
 
 async function loadStockData(cardName) {
@@ -958,6 +986,8 @@ async function saveCard() {
 			sort_order: idx,
 			disabled: item.disabled ? 1 : 0,
 			is_subcategory: item.item_type === "Category" && item.is_subcategory ? 1 : 0,
+			//// Neoffice — the colour of a heading (asked on 20.12.2026)
+			color: item.item_type === "Category" ? cardColor(item.color) || "" : "",
 		}))
 		// //// Neoffice — the group the till opens on: a group taken off the card is forgotten (asked on 18.12.2026)
 		doc.default_category = openingCategory(cardDetail.value) || ""
@@ -1208,6 +1238,61 @@ const whereTheNewCategoryGoes = computed(() => {
 	return __("It goes at the end of the card. Drag it to move it.")
 })
 
+//// Neoffice — the item groups of the ERP that hold articles for sale, as the options of the window, in the order of their tree (a group under its parent, indented), each with the number of its articles
+const familyOptions = computed(() => {
+	const known = new Set(cardFamilies.value.map((family) => family.name))
+	const out = []
+	const walk = (parent, depth) => {
+		for (const family of cardFamilies.value.filter((f) => (known.has(f.parent) ? f.parent : "") === parent).sort((a, b) => a.name.localeCompare(b.name))) {
+			out.push({ ...family, indent: "\u00a0\u00a0".repeat(depth) })
+			walk(family.name, depth + 1)
+		}
+	}
+	walk("", 0)
+	return out
+})
+const familyChildren = computed(() => familyItems.value.children || [])
+// A sub-group becomes a sub-category only under a category: a card has two levels
+const canMakeSubs = computed(() => !newCategoryIsSub.value && familyChildren.value.some((child) => child.items.length))
+// What the group chosen brings: its own articles, and its sub-groups as sub-categories or folded in, the articles already on the card left out
+const familyPlan = computed(() => {
+	const onCard = new Set((cardDetail.value?.items || []).filter((row) => row.item_type === "Item").map((row) => row.item))
+	const fresh = (list) => (list || []).filter((dish) => !onCard.has(dish.name))
+	const everything = (familyItems.value.own?.length || 0) + familyChildren.value.reduce((sum, child) => sum + child.items.length, 0)
+	const own = fresh(familyItems.value.own)
+	let subs = []
+	let folded = []
+	if (canMakeSubs.value && makeSubs.value) subs = familyChildren.value.map((child) => ({ label: child.name, color: child.color, items: fresh(child.items) })).filter((child) => child.items.length)
+	else folded = familyChildren.value.flatMap((child) => fresh(child.items))
+	const total = own.length + folded.length + subs.reduce((sum, sub) => sum + sub.items.length, 0)
+	return { own: [...own, ...folded], subs, total, already: everything - (own.length + familyChildren.value.reduce((sum, child) => sum + fresh(child.items).length, 0)) }
+})
+
+async function loadFamilies() {
+	try {
+		cardFamilies.value = (await call("pos_next.api.restaurant.get_card_families", { pos_profile: shiftStore.profileName })) || []
+	} catch {
+		cardFamilies.value = []
+	}
+}
+
+// Choosing a group fills the name and the colour, and reads its articles
+watch(newCategoryFamily, async (name) => {
+	familyItems.value = { own: [], children: [] }
+	if (!name) return
+	newCategoryName.value = name
+	const family = cardFamilies.value.find((f) => f.name === name)
+	if (family?.color) newCategoryColor.value = family.color
+	try {
+		const answer = await call("pos_next.api.restaurant.get_family_items", { item_group: name, pos_profile: shiftStore.profileName })
+		if (newCategoryFamily.value === name) familyItems.value = { own: answer?.own || [], children: answer?.children || [] }
+	} catch {
+		/* the heading is made without the articles */
+	}
+})
+
+const dishRowOf = (dish) => ({ item_type: "Item", label: dish.item_name, item: dish.name, menu: null, price: dish.standard_rate || 0, disabled: false })
+
 function addCategory() {
 	if (newCategoryName.value) {
 		const row = {
@@ -1219,11 +1304,28 @@ function addCategory() {
 			disabled: false,
 			// //// Neoffice — a sub-category: a second level under the category above it
 			is_subcategory: newCategoryIsSub.value,
+			//// Neoffice — the colour the heading was given (asked on 20.12.2026)
+			color: cardColor(newCategoryColor.value) || "",
 		}
 		const items = cardDetail.value.items
+		//// Neoffice — what a group of the ERP brings, read before the heading goes in (the articles already on the card are left out)
+		const plan = takeFamilyDishes.value && newCategoryFamily.value ? familyPlan.value : { own: [], subs: [] }
+		let at
 		//// Neoffice — a sub-category goes at the end of the category chosen, a category at the end of the card (asked on 20.12.2026)
-		if (newCategoryIsSub.value && newCategoryParent.value >= 0 && newCategoryParent.value < items.length) items.splice(groupEnd(items, newCategoryParent.value), 0, row)
-		else items.push(row)
+		if (newCategoryIsSub.value && newCategoryParent.value >= 0 && newCategoryParent.value < items.length) {
+			at = groupEnd(items, newCategoryParent.value)
+			items.splice(at, 0, row)
+		} else {
+			items.push(row)
+			at = items.length - 1
+		}
+		for (const dish of plan.own) insertInto(items, at, dishRowOf(dish))
+		//// Neoffice — the sub-groups of the group, as sub-categories one after the other at the end of the new category
+		for (const sub of plan.subs) {
+			const subAt = groupEnd(items, at)
+			items.splice(subAt, 0, { item_type: "Category", label: sub.label, item: null, menu: null, price: 0, disabled: false, is_subcategory: true, color: cardColor(sub.color) || "" })
+			for (const dish of sub.items) insertInto(items, subAt, dishRowOf(dish))
+		}
 		newCategoryName.value = ""
 		showCategoryDialog.value = false
 	}
@@ -1232,6 +1334,13 @@ function addCategory() {
 // //// Neoffice — what a row of the card says without a click (see the template): the colour, the name, the initial, the price, and the level of a row under a category or a sub-category
 function openCategoryDialog(sub) {
 	newCategoryIsSub.value = Boolean(sub)
+	//// Neoffice — a fresh window each time: no colour, no group chosen, the groups of the ERP read again (asked on 20.12.2026)
+	newCategoryColor.value = ""
+	newCategoryName.value = ""
+	newCategoryFamily.value = ""
+	takeFamilyDishes.value = true
+	makeSubs.value = true
+	loadFamilies()
 	//// Neoffice — the category a sub-category goes under: the one the dish selected sits in, else the last one of the card
 	const here = defaultHeading(cardDetail.value?.items || [], selectedBadgeItemIdx.value)
 	const tops = topCategories.value.filter((heading) => here < 0 || heading.at <= here)
@@ -1239,57 +1348,118 @@ function openCategoryDialog(sub) {
 	showCategoryDialog.value = true
 }
 
-//// Neoffice — the window of a heading (asked on 20.12.2026): its name, its level, taking it off the card. The changes are made to the list and saved by the card's « Save » like any other.
-const showHeadingWindow = ref(false)
-const editedHeading = ref(null)
+//// Neoffice — the panel of a heading is a drawer docked at the right, like the dish's (asked on 20.12.2026: « il faut faire ça beaucoup plus grand, beaucoup plus visuel, qu'on sache où on est »,
+//// « faire plutôt sur le tiroir »). It shows where the heading stands and the structure of the card, and what is changed in it is made to the card's list at once, saved by the card's « Save ».
+//// The heading is held by its row, not by its place, which changes when a group moves.
+const headingRow = ref(null)
 const headingName = ref("")
-const headingSub = ref(false)
 const headingProblem = ref("")
-const headingDishes = computed(() => (editedHeading.value === null || !cardDetail.value ? 0 : dishesIn(cardDetail.value.items, editedHeading.value)))
+const headingAt = computed(() => (headingRow.value && cardDetail.value ? cardDetail.value.items.indexOf(headingRow.value) : -1))
+// Another card opened, or the heading taken off: there is no heading to show any more
+watch(headingAt, (at) => {
+	if (at < 0 && headingRow.value) headingRow.value = null
+})
 
-function openHeadingWindow(idx) {
+function openHeadingDrawer(idx) {
 	const row = cardDetail.value?.items[idx]
 	if (!row || row.item_type !== "Category") return
-	editedHeading.value = idx
+	headingRow.value = row
 	headingName.value = row.label || ""
-	headingSub.value = Boolean(row.is_subcategory)
 	headingProblem.value = ""
-	showHeadingWindow.value = true
 }
 
-function saveHeading() {
-	const idx = editedHeading.value
+function closeHeadingDrawer() {
+	headingRow.value = null
+	headingProblem.value = ""
+}
+
+// Another heading of the card, one click from the structure
+function selectHeading(at) {
+	openHeadingDrawer(at)
+}
+
+// A change is tried on a copy of the list first: a name another heading of the same place already has, or a level the place does not allow, is refused with its reason and changes nothing
+function headingChangeProblem(change) {
 	const card = cardDetail.value
-	const name = headingName.value.trim()
-	if (idx === null || !card || !name) return
-	// Tried on a copy first: a name another heading of the same place already has, or a level the place does not allow, is refused with its reason and changes nothing
+	const at = headingAt.value
+	if (!card || at < 0) return ""
 	const copy = { items: card.items.map((row) => ({ ...row })), default_category: card.default_category }
-	renameHeading(copy, idx, name)
-	if (headingSub.value !== Boolean(copy.items[idx].is_subcategory) && !setHeadingLevel(copy, idx, headingSub.value)) {
-		headingProblem.value = __("A sub-category needs a category above it")
-		return
-	}
-	const texts = headingsOf(copy.items).map((heading) => heading.text)
-	const mine = headingsOf(copy.items).find((heading) => heading.at === idx)?.text
-	if (texts.filter((text) => text === mine).length > 1) {
-		headingProblem.value = __("This card already has a category with this name")
-		return
-	}
-	renameHeading(card, idx, name)
-	setHeadingLevel(card, idx, headingSub.value)
-	showHeadingWindow.value = false
+	const moved = change(copy, at)
+	if (moved === false) return __("A sub-category needs a category above it")
+	const headings = headingsOf(copy.items)
+	const mine = headings.find((heading) => heading.at === (typeof moved === "number" ? moved : at))?.text
+	if (headings.filter((heading) => heading.text === mine).length > 1) return __("This card already has a category with this name")
+	return ""
 }
 
-function removeEditedHeading(withDishes) {
-	const idx = editedHeading.value
-	if (idx === null || !cardDetail.value) return
+function renameOpenHeading(value) {
+	headingName.value = value
+	const name = value.trim()
+	if (!name) {
+		headingProblem.value = __("A category needs a name")
+		return
+	}
+	headingProblem.value = headingChangeProblem((copy, at) => {
+		renameHeading(copy, at, name)
+	})
+	if (!headingProblem.value) renameHeading(cardDetail.value, headingAt.value, name)
+}
+
+function setOpenHeadingLevel(sub) {
+	if (Boolean(headingRow.value?.is_subcategory) === sub) return
+	headingProblem.value = headingChangeProblem((copy, at) => setHeadingLevel(copy, at, sub))
+	if (!headingProblem.value) setHeadingLevel(cardDetail.value, headingAt.value, sub)
+}
+
+// A sub-category goes, with its items, to the end of another category
+function moveOpenHeadingUnder(category) {
+	headingProblem.value = headingChangeProblem((copy, at) => moveUnder(copy.items, at, category))
+	if (!headingProblem.value) moveUnder(cardDetail.value.items, headingAt.value, category)
+}
+
+function colourOpenHeading(value) {
+	if (headingRow.value) headingRow.value.color = cardColor(value) || ""
+}
+
+function removeOpenHeading(withDishes) {
+	const at = headingAt.value
+	if (at < 0 || !cardDetail.value) return
 	// The dish open may be one of those that leave: its panel closes with it
 	const open = selectedBadgeItem.value
-	removeHeading(cardDetail.value, idx, withDishes)
+	removeHeading(cardDetail.value, at, withDishes)
 	if (open && !cardDetail.value.items.includes(open)) closeItemPanel()
 	else keepOpenDishSelected()
-	showHeadingWindow.value = false
+	closeHeadingDrawer()
 }
+
+// A dish of the heading opens in its own drawer, which takes the place of this one
+function openDishOfHeading(at) {
+	const row = cardDetail.value?.items[at]
+	if (!row) return
+	closeHeadingDrawer()
+	leaveItem(() => selectItemForBadges(row, cardDetail.value.items.indexOf(row)))
+}
+
+function moveDishOfHeading({ from, to }) {
+	const rows = cardDetail.value?.items
+	if (!rows || to === headingAt.value) return
+	moveToHeading(rows, from, to)
+}
+
+const dishPriceText = (row) => (Number(row.price) ? formatPrice(row.price) : formatPrice(extraOf(row)?.default_price || 0))
+
+//// Neoffice — Esc closes the heading drawer, as it closes the dish's
+function onHeadingEscape(event) {
+	if (event.key !== "Escape" || !headingRow.value) return
+	if (document.querySelector("[role='dialog']")) return
+	event.stopPropagation()
+	closeHeadingDrawer()
+}
+watch(headingRow, (open, before) => {
+	if (open && !before) document.addEventListener("keydown", onHeadingEscape, true)
+	if (!open && before) document.removeEventListener("keydown", onHeadingEscape, true)
+})
+onBeforeUnmount(() => document.removeEventListener("keydown", onHeadingEscape, true))
 
 
 
@@ -1303,9 +1473,17 @@ function extraOf(item) {
 	return itemExtraData.value[item.item_type === "Menu" ? item.menu : item.item]
 }
 
-function colorOf(item) {
+//// Neoffice — a dish with no colour of its own, and none from its group, takes the colour of its heading (asked on 20.12.2026)
+const rowColors = computed(() => headingColorsOf(cardDetail.value?.items || []))
+function colorOf(item, idx) {
 	const extra = extraOf(item) || {}
-	return cardColor(extra.custom_color) || cardColor(extra.service_color) || null
+	return cardColor(extra.custom_color) || cardColor(extra.service_color) || (idx === undefined ? null : rowColors.value[idx]) || null
+}
+
+// The coloured edge of a row of the list: a dish's colour, or the colour a heading was given
+function rowEdge(item, idx) {
+	const color = item.item_type === "Category" ? cardColor(item.color) : item.item_type === "Item" ? colorOf(item, idx) : null
+	return color ? { borderLeft: `4px solid ${color}` } : null
 }
 
 function nameOf(item) {

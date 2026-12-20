@@ -416,3 +416,52 @@ describe("the sub-categories of a card on the phone", () => {
 		expect(chips).toEqual([expect.objectContaining({ label: "A", parent: null })])
 	})
 })
+
+//// Neoffice — the colour of a heading on the waiter's phone (asked on 20.12.2026)
+describe("the chips and buttons of a card whose headings have a colour", () => {
+	const rows = [
+		{ item_type: "Category", label: "Drinks", color: "#2F7D6D" },
+		dish("Water"),
+		dish("Gamay", { custom_color: "#C1372C" }),
+		{ item_type: "Category", label: "Wines", is_subcategory: 1 },
+		dish("Chasselas"),
+		{ item_type: "Category", label: "Beers", is_subcategory: 1, color: "#E0980F" },
+		dish("Lager"),
+		category("Desserts"),
+		dish("Tiramisu"),
+	]
+
+	it("give the chip of a heading its colour, before the colour most of its dishes carry", () => {
+		const { chips } = cardSections(rows)
+		const colourOf = (label) => chips.find((chip) => chip.label === label).color
+
+		expect(colourOf("Drinks")).toBe("#2F7D6D")
+		expect(colourOf("Beers")).toBe("#E0980F")
+	})
+
+	it("give a sub-category with no colour that of its category, and a colourless category none", () => {
+		const { chips } = cardSections(rows)
+
+		expect(chips.find((chip) => chip.label === "Wines").color).toBe("#2F7D6D")
+		expect(chips.find((chip) => chip.label === "Desserts").color).toBeNull()
+	})
+
+	it("paint a dish with no colour of its own in its heading's, and keep the colour of one that has its own", () => {
+		const { buttons } = cardSections(rows)
+		const colourOf = (name) => buttons.find((button) => button.entry.item_name === name).color
+
+		expect(colourOf("Water")).toBe("#2F7D6D")
+		expect(colourOf("Gamay")).toBe("#C1372C")
+		expect(colourOf("Chasselas")).toBe("#2F7D6D")
+		expect(colourOf("Lager")).toBe("#E0980F")
+		expect(colourOf("Tiramisu")).toBeNull()
+	})
+
+	it("leave the colour of the headings out when the till shows no family colours", () => {
+		const { chips, buttons } = cardSections(rows, { familyColours: false })
+		const painted = [...chips, ...buttons].map((entry) => entry.color)
+
+		expect(painted).not.toContain("#2F7D6D")
+		expect(painted).not.toContain("#E0980F")
+	})
+})
