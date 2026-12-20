@@ -5,6 +5,7 @@
 //// unnecessary), so the body and the buttons are two components that read the same state (AllShiftsClosingBody / AllShiftsClosingActions).
 import { computed, reactive, ref } from "vue";
 import { call } from "@/utils/apiWrapper";
+import { varianceTone } from "@/utils/closingTone";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { useToast } from "./useToast";
 
@@ -130,6 +131,40 @@ export function useAllShiftsClosing(posProfile) {
 			)
 	);
 
+	// What the card of the closing drawer adds up over every session (20.12.2026), as the closing of one session does over its modes:
+	// what is expected, what is counted so far (a mode not counted yet is zero) and the variance; ready once everyone is counted.
+	const totals = computed(() => {
+		let expected = 0;
+		let actual = 0;
+		for (const shift of recap.value?.shifts || []) {
+			for (const payment of countable(shift)) {
+				expected += Number(payment.expected_amount) || 0;
+				actual += isCounted(shift, payment) ? Number(typed(shift, payment)) || 0 : 0;
+			}
+		}
+		const round = (value) => Math.round(value * 100) / 100;
+		return {
+			expected: round(expected),
+			actual: round(actual),
+			difference: round(actual - expected),
+			ready: everyoneCounted.value,
+		};
+	});
+
+	// How many amounts are still to enter, over every session: the sentence under the closing button says it
+	const missingCount = computed(() => {
+		let missing = 0;
+		for (const shift of recap.value?.shifts || []) {
+			for (const payment of countable(shift)) if (!isCounted(shift, payment)) missing += 1;
+		}
+		return missing;
+	});
+
+	// The tone of a row, as the closing of one session colours its rows: grey until counted, then balanced, over or short
+	function rowTone(shift, payment) {
+		return isCounted(shift, payment) ? varianceTone(differenceOf(shift, payment)) : "idle";
+	}
+
 	function since(started) {
 		const date = new Date(started);
 		return Number.isNaN(date.getTime())
@@ -181,6 +216,9 @@ export function useAllShiftsClosing(posProfile) {
 		differenceClass,
 		setCounted,
 		typed,
+		rowTone,
+		totals,
+		missingCount,
 		everyoneCounted,
 		since,
 		closeAll,

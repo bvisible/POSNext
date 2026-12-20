@@ -100,6 +100,27 @@ def _the_shift_in_figures(opening_shift):
 	}
 
 
+def _recap_line(row):
+	"""One shift, as the figures of _the_shift_in_figures, in the shape the recap table takes."""
+	return {
+		"name": row["full_name"] or row["user"],
+		"tickets": row["tickets"],
+		"grand_total": row["grand_total"],
+		"tips_total": row["tips_total"],
+		"average_ticket": row["average_ticket"],
+		"payments": row["payments"],
+		"closed": False,
+	}
+
+
+@frappe.whitelist()
+def get_shift_recap_table(opening_shift: str):
+	"""The recap table of ONE open shift (20.12.2026): the same row, with the same columns, as the main till's table, for a closing of
+	a single session. The access is the shift's own (a cashier reads theirs, a till manager any), and a till that hides the expected
+	amounts gives it to a till manager only, as the X ticket does (_the_shift_so_far refuses anyone else)."""
+	return recap_table([_recap_line(_the_shift_in_figures(opening_shift))], is_x=True)
+
+
 @frappe.whitelist()
 def get_open_shifts_recap(pos_profile: str):
 	"""Every open shift of a till, person by person, with the totals of the whole till (a till manager's view)."""
@@ -118,21 +139,7 @@ def get_open_shifts_recap(pos_profile: str):
 		"pos_profile": pos_profile,
 		"shifts": rows,
 		# The same table the A4 recap prints: a row per person, a column per mode of payment, the total of the till
-		"table": recap_table(
-			[
-				{
-					"name": row["full_name"] or row["user"],
-					"tickets": row["tickets"],
-					"grand_total": row["grand_total"],
-					"tips_total": row["tips_total"],
-					"average_ticket": row["average_ticket"],
-					"payments": row["payments"],
-					"closed": False,
-				}
-				for row in rows
-			],
-			is_x=True,
-		),
+		"table": recap_table([_recap_line(row) for row in rows], is_x=True),
 		"totals": {
 			"sessions": len(rows),
 			"invoices": tickets,
@@ -276,13 +283,14 @@ def recap_table(lines, is_x):
 
 	def figures(line):
 		received = {mode: 0.0 for mode in modes}
-		drawer = difference = 0.0
+		drawer = difference = opening = 0.0
 		for payment in line["payments"]:
 			mode = payment["mode_of_payment"]
 			if mode in received:
 				received[mode] += flt(payment.get("expected_amount")) - flt(payment.get("opening_amount"))
 			if mode in cash_modes:
 				drawer += flt(payment.get("expected_amount"))
+				opening += flt(payment.get("opening_amount"))
 			difference += flt(payment.get("difference"))
 		sales = flt(line["grand_total"]) - flt(line["tips_total"])
 		return {
@@ -291,6 +299,7 @@ def recap_table(lines, is_x):
 			"average": flt(line["average_ticket"]),
 			"received": received,
 			"tips": flt(line["tips_total"]),
+			"opening": opening,
 			"drawer": drawer,
 			"difference": difference,
 		}
@@ -303,6 +312,8 @@ def recap_table(lines, is_x):
 		{"label": _("Average ticket"), "numeric": True},
 		*({"label": mode, "numeric": True} for mode in modes),
 		{"label": _("Tips"), "numeric": True},
+		# The float each drawer was opened with (20.12.2026): what it must keep, and what the day adds to it
+		{"label": _("Opening float"), "numeric": True, "key": "opening_float"},
 		{"label": _("Expected drawer"), "numeric": True},
 		*([] if is_x else [{"label": _("Difference"), "numeric": True}]),
 		{"label": _("Status")},
@@ -316,6 +327,7 @@ def recap_table(lines, is_x):
 			_figure(f["average"]),
 			*(_figure(f["received"][mode]) for mode in modes),
 			_figure(f["tips"]),
+			_figure(f["opening"]),
 			_figure(f["drawer"]),
 			*([] if is_x else [_figure(f["difference"])]),
 			status,
@@ -333,6 +345,7 @@ def recap_table(lines, is_x):
 		"average": flt(sales / tickets, 2) if tickets else 0.0,
 		"received": {mode: sum(f["received"][mode] for _line, f in per_person) for mode in modes},
 		"tips": sum(f["tips"] for _line, f in per_person),
+		"opening": sum(f["opening"] for _line, f in per_person),
 		"drawer": sum(f["drawer"] for _line, f in per_person),
 		"difference": sum(f["difference"] for _line, f in per_person),
 	}
@@ -342,7 +355,8 @@ def recap_table(lines, is_x):
 		"total": cells(_("Total"), total, ""),
 		"note": _(
 			"Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, "
-			"tips included. Expected drawer is the cash the drawer should hold, the opening float included."
+			"tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, "
+			"the opening float included."
 		),
 	}
 

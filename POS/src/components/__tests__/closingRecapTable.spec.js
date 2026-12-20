@@ -1,0 +1,56 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The recap table of the closing (20.12.2026): a row per person and a column per
+ * //// mode of payment, with the opening float; the same table for one session and for every session of the till.
+ * @vitest-environment jsdom
+ */
+import { mount } from "@vue/test-utils";
+import { describe, expect, it } from "vitest";
+import ClosingRecapTable from "../ClosingRecapTable.vue";
+
+const table = {
+	columns: [
+		{ label: "Person" },
+		{ label: "Tickets", numeric: true },
+		{ label: "Opening float", numeric: true, key: "opening_float" },
+		{ label: "Status" },
+	],
+	rows: [["Ana", "2", "150.00", "Session open"]],
+	total: ["Total", "2", "150.00", ""],
+};
+
+const show = (props) => mount(ClosingRecapTable, { props: { table, ...props } });
+
+describe("the recap table of the closing", () => {
+	it("draws the heads, a row per person and a total row", () => {
+		const wrapper = show();
+
+		expect(wrapper.findAll("th").map((cell) => cell.text())).toEqual([
+			"Person",
+			"Tickets",
+			"Opening float",
+			"Status",
+		]);
+		expect(wrapper.findAll("tbody tr")).toHaveLength(2);
+		expect(wrapper.findAll("tbody tr")[0].text()).toContain("Ana");
+		expect(wrapper.find("[data-total]").text()).toContain("Total");
+	});
+
+	it("leaves the total row out when there is a single person, whose row is the total", () => {
+		const wrapper = show({ showTotal: false });
+
+		expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+		expect(wrapper.find("[data-total]").exists()).toBe(false);
+	});
+
+	it("marks the opening float column so that it stands out", () => {
+		const wrapper = show();
+
+		expect(wrapper.findAll("th")[2].attributes("data-float")).toBe("true");
+		expect(wrapper.findAll("tbody tr")[0].findAll("td")[2].attributes("data-float")).toBe("true");
+		expect(wrapper.findAll("th")[1].attributes("data-float")).toBeUndefined();
+	});
+
+	it("draws nothing without a table", () => {
+		expect(mount(ClosingRecapTable, { props: { table: null } }).find("table").exists()).toBe(false);
+	});
+});

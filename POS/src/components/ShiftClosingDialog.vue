@@ -90,6 +90,49 @@
 					<!-- //// that an opening without a sale is seen at the closing; nothing without any (maintenance#1935). -->
 					<CashDrawerSummary :opening-shift="openingShift" />
 
+					<!-- //// Neoffice — the compact closing (20.12.2026): the orders still open first, then the recap table of the session (the same table as the main till's, with the opening float), then the count at the left and the session details, folded, at the right. -->
+					<!-- //// Neoffice — « Still open » (NeoResto lot 1, 08.11.2026): the orders still open on tables and the tickets held on this -->
+					<!-- //// device, which this closing does not count or which signing out erases. Informs, blocks nothing. The cash hint is -->
+					<!-- //// given only where the difference is shown (not in the blind count). -->
+					<ClosingStillOpen
+						v-if="!showSuccessReport"
+						:active="open"
+						:cash-is-over="shouldShowSummary && getTotalDifference > 0"
+						@settled="loadClosingData"
+					/>
+
+					<ClosingRecapTable v-if="compactView" :table="shiftTable" :show-total="false" />
+
+					<!-- //// Neoffice — two columns when the width allows (20.12.2026): what happened at the left (the summary, the sales, the open orders), what is done at the right (the count, the taxes, the cash withdrawal). One column on a phone and on a narrow drawer: the grid wraps by itself under 2 × 26 rem, the left column first as before. A column with nothing in it is not drawn (a till that counts blind has no summary). -->
+					<div
+						class="grid grid-cols-[repeat(auto-fit,minmax(26rem,1fr))] items-start gap-2 md:gap-4"
+						data-closing-columns
+					>
+					<div class="order-2 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-facts>
+					<!-- //// Neoffice — with the recap table above, the sales, the taxes and the cash in and out fold into one line (20.12.2026); the till that counts blind has no table and shows them as before. -->
+					<button
+						v-if="compactView"
+						type="button"
+						data-details-toggle
+						:aria-expanded="detailsOpen"
+						class="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-start"
+						@click="detailsOpen = !detailsOpen"
+					>
+						<span class="text-sm font-semibold text-gray-900 md:text-base">
+							{{ __("Session details") }}
+							<span class="ms-2 text-xs font-normal text-gray-500">{{ __("Sales, taxes, cash in and out") }}</span>
+						</span>
+						<FeatherIcon
+							name="chevron-down"
+							class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform"
+							:class="detailsOpen ? 'rotate-180' : ''"
+						/>
+					</button>
+					<div
+						v-show="detailsOpen || !compactView"
+						class="flex min-w-0 flex-col gap-2 md:gap-4 [&:not(:has(>*))]:hidden"
+						data-closing-details
+					>
 					<!-- Shift Summary Header (hidden in entry mode when hideExpectedAmount is enabled) -->
 					<!-- //// Neoffice — summary header tightened (p-3 md:p-6 to md:p-4, mb-3 md:mb-6 to mb-2 -->
 					<!-- //// md:mb-3), same tablet compaction (7d2771d4, 2026-07-09). -->
@@ -949,16 +992,7 @@
 						</ul>
 					</div>
 
-					<!-- //// Neoffice — « Still open » (NeoResto lot 1, 08.11.2026): the orders still open on tables and the tickets held on this -->
-					<!-- //// device, which this closing does not count or which signing out erases. Informs, blocks nothing. The cash hint is -->
-					<!-- //// given only where the difference is shown (not in the blind count). -->
-					<ClosingStillOpen
-						v-if="!showSuccessReport"
-						:active="open"
-						:cash-is-over="shouldShowSummary && getTotalDifference > 0"
-						@settled="loadClosingData"
-					/>
-
+					<!-- //// Neoffice — the « Still open » notice moved above the columns (20.12.2026), see there. -->
 					<!-- //// ▲▲▲ Neoffice — end of the sections added to the closing report. -->
 					<!-- POS Expenses Summary -->
 					<div
@@ -1039,6 +1073,67 @@
 						</div>
 					</div>
 
+<!-- //// Neoffice — the tax summary, moved here from below the count (20.12.2026): it belongs to the details of the session. -->
+					<!-- Tax Summary (hidden in entry mode when hideExpectedAmount is enabled) -->
+					<div
+						v-if="
+							shouldShowSummary && closingData.taxes && closingData.taxes.length > 0
+						"
+						class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+					>
+						<!-- //// Neoffice — tax summary header padding md:px-6 md:py-4 becomes md:px-5 md:py-3 -->
+						<!-- //// (7d2771d4, 2026-07-09). -->
+						<div
+							class="px-3 py-2.5 md:px-5 md:py-3 bg-gray-50 border-b border-gray-200"
+						>
+							<h3 class="text-sm md:text-lg font-medium text-gray-900">
+								{{ __("Tax Summary") }}
+							</h3>
+						</div>
+						<!-- //// Neoffice — tax summary body padding md:p-6 becomes md:p-4, same compaction (7d2771d4). -->
+						<div class="p-3 md:p-4">
+							<div class="flex flex-col gap-2 md:gap-3">
+								<div
+									v-for="(tax, idx) in closingData.taxes"
+									:key="idx"
+									class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
+								>
+									<div>
+										<p class="text-xs md:text-sm font-medium text-gray-900">
+											{{ tax.account_head }}
+										</p>
+										<!-- //// Neoffice — rate shown only when the tax row has one. With item tax templates -->
+										<!-- //// (Swiss VAT at 8.1 / 2.6 / 3.8 %), the row's own rate is 0 and the dialog read -->
+										<!-- //// "0%" under every VAT account. Same rule as the end-of-day print format. -->
+										<p v-if="Number(tax.rate)" class="text-xs text-gray-500">
+											{{ formatQuantity(tax.rate) }}%
+										</p>
+									</div>
+									<div class="text-end">
+										<p
+											class="text-sm md:text-base font-semibold text-gray-900"
+										>
+											{{ formatCurrency(tax.amount) }}
+										</p>
+									</div>
+								</div>
+							</div>
+							<div class="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-gray-200">
+								<div class="flex items-center justify-between">
+									<span class="text-xs md:text-sm font-medium text-gray-700">{{
+										__("Total Tax Collected")
+									}}</span>
+									<span class="text-base md:text-lg font-bold text-gray-900">{{
+										formatCurrency(totalTax)
+									}}</span>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					</div>
+					</div>
+					<div class="order-1 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-count>
 					<!-- Payment Reconciliation -->
 					<div
 						class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm"
@@ -1371,63 +1466,7 @@
 						</div>
 					</div>
 
-					<!-- Tax Summary (hidden in entry mode when hideExpectedAmount is enabled) -->
-					<div
-						v-if="
-							shouldShowSummary && closingData.taxes && closingData.taxes.length > 0
-						"
-						class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm"
-					>
-						<!-- //// Neoffice — tax summary header padding md:px-6 md:py-4 becomes md:px-5 md:py-3 -->
-						<!-- //// (7d2771d4, 2026-07-09). -->
-						<div
-							class="px-3 py-2.5 md:px-5 md:py-3 bg-gray-50 border-b border-gray-200"
-						>
-							<h3 class="text-sm md:text-lg font-medium text-gray-900">
-								{{ __("Tax Summary") }}
-							</h3>
-						</div>
-						<!-- //// Neoffice — tax summary body padding md:p-6 becomes md:p-4, same compaction (7d2771d4). -->
-						<div class="p-3 md:p-4">
-							<div class="flex flex-col gap-2 md:gap-3">
-								<div
-									v-for="(tax, idx) in closingData.taxes"
-									:key="idx"
-									class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
-								>
-									<div>
-										<p class="text-xs md:text-sm font-medium text-gray-900">
-											{{ tax.account_head }}
-										</p>
-										<!-- //// Neoffice — rate shown only when the tax row has one. With item tax templates -->
-										<!-- //// (Swiss VAT at 8.1 / 2.6 / 3.8 %), the row's own rate is 0 and the dialog read -->
-										<!-- //// "0%" under every VAT account. Same rule as the end-of-day print format. -->
-										<p v-if="Number(tax.rate)" class="text-xs text-gray-500">
-											{{ formatQuantity(tax.rate) }}%
-										</p>
-									</div>
-									<div class="text-end">
-										<p
-											class="text-sm md:text-base font-semibold text-gray-900"
-										>
-											{{ formatCurrency(tax.amount) }}
-										</p>
-									</div>
-								</div>
-							</div>
-							<div class="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-gray-200">
-								<div class="flex items-center justify-between">
-									<span class="text-xs md:text-sm font-medium text-gray-700">{{
-										__("Total Tax Collected")
-									}}</span>
-									<span class="text-base md:text-lg font-bold text-gray-900">{{
-										formatCurrency(totalTax)
-									}}</span>
-								</div>
-							</div>
-						</div>
-					</div>
-
+					<!-- //// Neoffice — the tax summary moved into the session details (20.12.2026), see there. -->
 					<!-- //// Neoffice ▼▼▼ — cash withdrawal at closing; no upstream equivalent. A Swiss shop -->
 					<!-- //// takes the day's takings out of the drawer and leaves a float behind. The cashier -->
 					<!-- //// types what they remove and sees what stays; on submit the server posts a Journal -->
@@ -1589,6 +1628,8 @@
 					</div>
 
 					<!-- //// ▲▲▲ Neoffice — end of the cash-withdrawal block. -->
+					</div>
+					</div>
 					<!-- Error Display -->
 					<div
 						v-if="submitResource.error || (errorMessage && !closingDataResource.error)"
@@ -1665,32 +1706,8 @@
 				<p v-if="closingData?.pos_profile" class="mt-1 text-xl font-semibold text-gray-900">
 					{{ closingData.pos_profile }}
 				</p>
-				<dl v-if="!allShiftsMode && closingData && shouldShowSummary" class="mt-4 flex flex-col gap-3 text-sm">
-					<div class="flex justify-between gap-3">
-						<dt class="text-gray-600">{{ __("Total Expected") }}</dt>
-						<dd class="font-semibold tabular-nums text-gray-900">{{ formatCurrency(getTotalExpected) }}</dd>
-					</div>
-					<div class="flex justify-between gap-3">
-						<dt class="text-gray-600">{{ __("Total Actual") }}</dt>
-						<dd class="font-semibold tabular-nums text-gray-900">{{ formatCurrency(getTotalActual) }}</dd>
-					</div>
-					<div class="flex justify-between gap-3 border-t border-gray-200 pt-3">
-						<dt class="text-gray-600">{{ __("Net Variance") }}</dt>
-						<dd
-							class="text-lg font-bold tabular-nums"
-							:class="
-								getTotalDifference === 0
-									? 'text-green-600'
-									: getTotalDifference > 0
-									? 'text-blue-600'
-									: 'text-red-600'
-							"
-						>
-							{{ getTotalDifference === 0 ? "✓ " : getTotalDifference > 0 ? "+" : ""
-							}}{{ formatCurrency(Math.abs(getTotalDifference)) }}
-						</dd>
-					</div>
-				</dl>
+				<!-- //// Neoffice — the card's figures (20.12.2026): the net variance large, the total expected and the total counted. -->
+				<ClosingCardFigures v-if="cardFigures" v-bind="cardFigures" />
 			</div>
 		</template>
 
@@ -1707,103 +1724,41 @@
 				<kbd class="rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium">Esc</kbd>
 			</button>
 			<template v-else>
-			<!-- //// Neoffice — the buttons of the all-sessions mode (20.12.2026); the closing's own buttons are hidden, not removed. -->
+			<!-- //// Neoffice — the buttons of the closing (20.12.2026): real buttons, the closing one big and in the colour of the count, then the X ticket, the tickets and the way out; the closing of every session and the closing of one session share them (ClosingFoot). The closing's own buttons stay in place, hidden in the all-sessions mode. -->
 			<AllShiftsClosingActions
 				v-if="allShiftsMode"
-				class="neo-foot"
 				:model="allShifts"
 				@back="backToOwnClosing"
 				@finish="finishAllShifts"
 				@tickets="step = 'tickets'"
 			/>
-			<!-- //// Neoffice — the closing's own buttons stay in place, hidden in the all-sessions mode (20.12.2026). -->
-			<div
+			<!-- //// Neoffice — the closing's own buttons, as the shared ClosingFoot (20.12.2026). -->
+			<ClosingFoot
 				v-show="!allShiftsMode"
-				class="neo-foot flex w-full gap-2"
-			>
-				<!-- Left side - Cancel/Close button -->
-				<!-- //// Neoffice — also disabled while isClosing so the cashier can't dismiss the dialog mid-close (5024c1cd, maintenance#1235). -->
-				<!-- //// Neoffice — and the X ticket beside it (14.12.2026): the shift so far on paper, before the closing; it closes nothing. -->
-				<div class="flex flex-wrap items-center gap-2">
-					<Button
-						variant="subtle"
-						@click="closeDialog"
-						:disabled="submitResource.loading || isClosing"
-					>
-						{{ showSuccessReport ? __("Close") : __("Cancel") }}
-					</Button>
-					<Button
-						v-if="canAskForX"
-						variant="subtle"
-						:title="__('Prints the shift so far, without closing it')"
-						:disabled="submitResource.loading || isClosing"
-						@click="showXPrint = true"
-					>
-						{{ __("X ticket") }}
-					</Button>
-					<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026): finds the ticket behind a difference in a payment mode. -->
-					<Button
-						v-if="canAskForX"
-						variant="subtle"
-						:title="__('Searchable list of the tickets of this session')"
-						:disabled="submitResource.loading || isClosing"
-						@click="step = 'tickets'"
-					>
-						{{ __("Tickets") }}
-					</Button>
-					<!-- //// Neoffice — the closing of every session left the footer for the top of the dialog (18.12.2026, OtherOpenSessionsNotice): two buttons did not lead to the same place. -->
-				</div>
-
-				<div class="flex flex-col items-stretch gap-2">
-					<!-- Validation Warning (only in entry mode) -->
-					<div
-						v-if="!canSubmit && closingData && !showSuccessReport"
-						class="text-xs md:text-sm text-yellow-600 font-medium text-center sm:text-end"
-					>
-						{{ __("Please enter all closing amounts") }}
-					</div>
-
-					<!-- Success message (shown in report view) -->
-					<div
-						v-if="showSuccessReport"
-						class="text-xs md:text-sm text-green-600 font-medium text-center sm:text-end"
-					>
-						{{ __("✓ Shift closed successfully") }}
-					</div>
-
-					<!-- //// Neoffice — removed the "EOD report pending print" banner (shown when the old -->
-					<!-- //// automatic print failed); printing is now an explicit choice via EodPrintDialog, -->
-					<!-- //// not a retry after a failed auto-print (5024c1cd, maintenance#1235). -->
-
-					<!-- Submit/Close button (only shown in entry mode) -->
-					<!-- //// Neoffice — also disabled/loading while isClosing, so a double-click can't resubmit mid-close (5024c1cd, maintenance#1235). -->
-					<Button
-						v-if="!showSuccessReport"
-						variant="solid"
-						theme="gray"
-						class="neo-foot-primary"
-						@click="submitClosing"
-						:loading="submitResource.loading || isClosing"
-						:disabled="!canSubmit || isClosing"
-					>
-						{{ submitResource.loading ? __("Closing Shift...") : __("Close Shift") }}
-					</Button>
-
-					<!-- //// Neoffice — this button used to retry a failed automatic print (eodPrintFailed / -->
-					<!-- //// retryEodPrint); it now opens EodPrintDialog so the cashier picks the printer or -->
-					<!-- //// defers printing (5024c1cd, maintenance#1235). -->
-					<Button
-						v-if="showSuccessReport && closedShiftName"
-						variant="solid"
-						theme="gray"
-						class="neo-foot-primary"
-						@click="showEodPrint = true"
-					>
-						<!-- //// Neoffice — label matches the on-demand print flow above (5024c1cd). -->
-						{{ __("Print the end-of-day report") }}
-					</Button>
-				</div>
-			</div>
+				:primary-label="
+					showSuccessReport
+						? __('Print the end-of-day report')
+						: submitResource.loading
+						? __('Closing Shift...')
+						: __('Close Shift')
+				"
+				:tone="showSuccessReport ? 'ink' : closeTone"
+				:primary-disabled="showSuccessReport ? false : !canSubmit || isClosing"
+				:primary-loading="!showSuccessReport && (submitResource.loading || isClosing)"
+				:show-primary="showSuccessReport ? Boolean(closedShiftName) : true"
+				:hint="closeHint.text"
+				:hint-tone="closeHint.tone"
+				:way-out-label="showSuccessReport ? __('Close') : __('Cancel')"
+				:show-tickets="canAskForX"
+				:tickets-title="__('Searchable list of the tickets of this session')"
+				:recap-label="canAskForX ? __('X ticket') : ''"
+				:recap-title="__('Prints the shift so far, without closing it')"
+				:busy="submitResource.loading || isClosing"
+				@way-out="closeDialog"
+				@tickets="step = 'tickets'"
+				@recap="showXPrint = true"
+				@primary="showSuccessReport ? (showEodPrint = true) : submitClosing()"
+			/>
 			<!-- //// Neoffice — end of the foot's step A (20.12.2026): the closing's own buttons, then the drawer. -->
 			</template>
 		</template>
@@ -1874,6 +1829,13 @@ import NeoDrawer from "./NeoDrawer.vue";
 import ShiftTicketsCard from "./ShiftTicketsCard.vue";
 import ShiftTicketsList from "./ShiftTicketsList.vue";
 import ShiftTicketsTools from "./ShiftTicketsTools.vue";
+//// Neoffice — the buttons and the figures of the closing drawer's card (20.12.2026), the same for one session and for every session.
+import ClosingFoot from "./ClosingFoot.vue";
+import ClosingCardFigures from "./ClosingCardFigures.vue";
+import ClosingRecapTable from "./ClosingRecapTable.vue";
+import { useShiftRecapTable } from "../composables/useShiftRecapTable";
+import { closingHint, closingTone } from "../utils/closingTone";
+import { getPaymentIcon } from "../utils/paymentIcon";
 import { useShiftTickets } from "../composables/useShiftTickets";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
@@ -1991,6 +1953,73 @@ const closingSteps = computed(() =>
 		  ]
 		: []
 );
+//// Neoffice — the figures at the top of the card (20.12.2026): of this session, or added over every session; none while the till counts blind.
+const cardFigures = computed(() => {
+	if (allShiftsMode.value) {
+		const recap = allShifts.recap.value;
+		if (allShifts.result.value || !recap?.shifts.length) return null;
+		return {
+			...allShifts.totals.value,
+			sub: `${__("{0} open sessions", [recap.totals.sessions])} · ${__("{0} invoices", [
+				recap.totals.invoices,
+			])}`,
+		};
+	}
+	if (!closingData.value || !shouldShowSummary.value) return null;
+	return {
+		expected: getTotalExpected.value,
+		actual: getTotalActual.value,
+		difference: getTotalDifference.value,
+		ready: showSuccessReport.value || canSubmit.value,
+		sub: "",
+	};
+});
+//// Neoffice — the colour of the closing button (20.12.2026): grey until everything is counted, then green when the count balances and
+//// red when it does not; ink for a till that counts blind, whose button must not tell what the figures hide.
+const closeTone = computed(() =>
+	closingTone({
+		ready: canSubmit.value,
+		difference: getTotalDifference.value,
+		blind: isInEntryMode.value,
+	})
+);
+//// Neoffice — the recap table of this session (20.12.2026), the same table as the main till's with the opening float: asked of the server
+//// when the figures are shown, read again each time they are (a corrected ticket, a still-open order settled). With it, the closing shows
+//// the compact view: the sales, taxes and cash in and out fold into one line; without it (a till that counts blind) nothing changes.
+const { table: shiftTable, load: loadShiftTable } = useShiftRecapTable(
+	() => props.openingShift,
+	() => shouldShowSummary.value && !showSuccessReport.value
+);
+const compactView = computed(() => Boolean(shiftTable.value) && !showSuccessReport.value);
+const detailsOpen = ref(false);
+watch(closingData, loadShiftTable);
+//// Neoffice — the sentence under the closing button (20.12.2026): how many amounts are left, that all is right, the variance, or why the
+//// button has no colour. A withdrawal larger than the counted cash is told apart: the button is grey for that reason, not for a missing count.
+const missingAmounts = computed(
+	() =>
+		(closingData.value?.payment_reconciliation || []).filter(
+			(payment) =>
+				!(
+					payment._touched &&
+					payment.closing_amount !== null &&
+					payment.closing_amount !== undefined &&
+					payment.closing_amount !== ""
+				)
+		).length
+);
+const closeHint = computed(() => {
+	if (showSuccessReport.value) return { text: __("✓ Shift closed successfully"), tone: "ok" };
+	if (!closingData.value) return { text: "", tone: "muted" };
+	if (!missingAmounts.value && withdrawalExceedsCash.value) {
+		return { text: __("The withdrawal is larger than the cash counted"), tone: "bad" };
+	}
+	return closingHint({
+		tone: closeTone.value,
+		missing: missingAmounts.value,
+		difference: getTotalDifference.value,
+		format: (value) => (value > 0 ? "+" : value < 0 ? "-" : "") + formatCurrency(Math.abs(value)),
+	});
+});
 const ticketsModel = reactive(
 	useShiftTickets(
 		() => ({
@@ -2519,30 +2548,5 @@ function getShiftDuration() {
 	return __("{0}m", [minutes]);
 }
 
-function getPaymentIcon(method) {
-	const methodLower = method.toLowerCase();
-
-	if (methodLower.includes("cash")) {
-		return { icon: "💵", color: "bg-green-500" };
-	} else if (
-		methodLower.includes("card") ||
-		methodLower.includes("credit") ||
-		methodLower.includes("debit")
-	) {
-		return { icon: "💳", color: "bg-blue-500" };
-	} else if (
-		methodLower.includes("mobile") ||
-		methodLower.includes("wallet") ||
-		methodLower.includes("upi") ||
-		methodLower.includes("phone")
-	) {
-		return { icon: "📱", color: "bg-purple-500" };
-	} else if (methodLower.includes("bank") || methodLower.includes("transfer")) {
-		return { icon: "🏦", color: "bg-indigo-500" };
-	} else if (methodLower.includes("cheque") || methodLower.includes("check")) {
-		return { icon: "📝", color: "bg-yellow-500" };
-	} else {
-		return { icon: "💰", color: "bg-gray-500" };
-	}
-}
+//// Neoffice — getPaymentIcon moved to utils/paymentIcon.js, shared with the closing of every session (20.12.2026).
 </script>

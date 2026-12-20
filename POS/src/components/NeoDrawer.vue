@@ -263,21 +263,44 @@ const stepLetter = (index) => String.fromCharCode(65 + index);
 </script>
 
 <style>
-/* The foot is written once and lies two ways: in the card it is a column with the ink action first (neo-foot-primary fills the card's width); in the
-   bar under the work, when the card is folded, it is a row, the way out at the left and the ink action at the right. */
+/* The foot is written once and lies two ways. In the card it is a column with the main action first, then the others stacked, the way out
+   last (the markup lists the others before the main action, the column reverses them); the buttons fill the card's width. In the bar under
+   the work, when the card is folded, it is a row: the others at the left, the main action at the right. */
 .neo-foot {
 	display: flex;
 	flex-direction: column-reverse;
 	align-items: stretch;
+	gap: 0.75rem;
+}
+.neo-foot-secondary {
+	display: flex;
+	flex-direction: column-reverse;
 	gap: 0.5rem;
 }
-[data-drawer-card] .neo-foot-primary {
+.neo-foot-main {
+	display: flex;
+	/* the sentence is written before the button and shown under it, as it says why the button is grey, green or red */
+	flex-direction: column-reverse;
+	gap: 0.5rem;
+}
+[data-drawer-card] .neo-foot-primary,
+[data-drawer-card] .neo-foot-btn {
 	width: 100%;
 }
 [data-drawer-bar] .neo-foot {
 	flex-direction: row;
 	align-items: center;
 	justify-content: space-between;
+}
+[data-drawer-bar] .neo-foot-secondary {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+}
+[data-drawer-bar] .neo-foot-main {
+	flex-direction: row;
+	align-items: center;
+	gap: 0.75rem;
 }
 
 /* The drawer slides in from the right; the veil fades. No motion when the device asks for none. */

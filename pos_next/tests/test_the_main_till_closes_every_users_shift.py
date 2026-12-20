@@ -104,6 +104,40 @@ class TestTheMainTillClosesEveryUsersShift(FrappeTestCase):
 		self.assertEqual(self._status(self.shift).status, "Open")
 		self.assertEqual(self._status(self.other_shift).status, "Open")
 
+	# ------------------------------------------------------------------------------------------------ the table of one shift
+	def test_one_shift_gets_the_recap_table_for_itself_with_the_opening_float(self):
+		table = _as(TILL, open_shifts.get_shift_recap_table, self.shift)
+
+		labels = [column["label"] for column in table["columns"]]
+		self.assertEqual(len(table["rows"]), 1)
+		row = table["rows"][0]
+		self.assertEqual(row[0], frappe.db.get_value("User", TILL, "full_name") or TILL)
+		self.assertEqual(row[labels.index(_("Opening float"))], "20.00")
+		self.assertEqual(row[labels.index(_("Expected drawer"))], "20.00")
+		self.assertEqual(row[-1], _("Session open"))
+
+	def test_a_cashier_gets_the_table_of_their_own_shift_only_and_a_manager_of_any(self):
+		with self.assertRaises(frappe.PermissionError):
+			_as(TILL, open_shifts.get_shift_recap_table, self.other_shift)
+
+		table = _as(MANAGER, open_shifts.get_shift_recap_table, self.other_shift)
+		self.assertEqual(len(table["rows"]), 1)
+
+	def test_a_till_that_hides_the_expected_amounts_gives_the_table_to_a_manager_only(self):
+		frappe.db.set_value(
+			"POS Settings", {"pos_profile": PROFILE}, {"enabled": 1, "hide_expected_amount": 1}
+		)
+
+		with self.assertRaises(frappe.PermissionError):
+			_as(TILL, open_shifts.get_shift_recap_table, self.shift)
+		self.assertEqual(len(_as(MANAGER, open_shifts.get_shift_recap_table, self.shift)["rows"]), 1)
+
+	def test_a_closed_shift_has_no_table_to_give(self):
+		_as(TILL, shifts.submit_closing_shift, json.dumps(_closing(TILL, self.shift, self.till)))
+
+		with self.assertRaises(frappe.ValidationError):
+			_as(TILL, open_shifts.get_shift_recap_table, self.shift)
+
 	def test_a_till_that_does_not_exist_is_refused(self):
 		with self.assertRaises(frappe.PermissionError):
 			_as(MANAGER, open_shifts.get_open_shifts_recap, "No such till")
@@ -327,7 +361,8 @@ class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
 
 		labels = [column["label"] for column in table["columns"]]
 		self.assertEqual(labels[:4], [_("Person"), _("Tickets"), _("Sales"), _("Average ticket")])
-		self.assertEqual(labels[-3:], [_("Tips"), _("Expected drawer"), _("Status")])
+		# The opening float is a column of its own (20.12.2026): what each drawer was opened with, before what the day brought
+		self.assertEqual(labels[-4:], [_("Tips"), _("Opening float"), _("Expected drawer"), _("Status")])
 		self.assertNotIn(_("Difference"), labels)
 		self.assertEqual({row[0] for row in table["rows"]}, self._names())
 		for row in table["rows"]:
@@ -338,6 +373,11 @@ class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
 		self.assertEqual([row[drawer] for row in table["rows"]], ["20.00", "20.00"])
 		self.assertEqual(table["total"][0], _("Total"))
 		self.assertEqual(table["total"][drawer], "40.00")
+		opening_float = labels.index(_("Opening float"))
+		# The screen finds the column by its key, not by its translated label
+		self.assertEqual(table["columns"][opening_float]["key"], "opening_float")
+		self.assertEqual([row[opening_float] for row in table["rows"]], ["20.00", "20.00"])
+		self.assertEqual(table["total"][opening_float], "40.00")
 		cash = labels.index(self.cash)
 		self.assertEqual(table["total"][cash], "0.00")
 

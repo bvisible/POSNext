@@ -30319,3 +30319,47 @@ msgstr ""
 #: POS/src/components/ShiftClosingDialog.vue
 msgid "Back to the count"
 msgstr ""
+
+#: POS/src/utils/closingTone.js
+msgid "1 amount left to enter"
+msgstr ""
+
+#: POS/src/utils/closingTone.js
+msgid "{0} amounts left to enter"
+msgstr ""
+
+#: POS/src/utils/closingTone.js
+msgid "✓ Everything is counted and right"
+msgstr ""
+
+#: POS/src/utils/closingTone.js
+msgid "Net variance {0}: count again, or close with the variance"
+msgstr ""
+
+#: POS/src/utils/closingTone.js
+msgid "The expected amounts are hidden: the variance shows after the closing"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "The withdrawal is larger than the cash counted"
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Opening float"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Session details"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Sales, taxes, cash in and out"
+msgstr ""
+
+#: POS/src/components/ClosingFoot.vue
+msgid "View and correct the tickets"
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, the opening float included."
+msgstr ""

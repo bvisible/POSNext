@@ -29425,3 +29425,47 @@ msgstr "Ce qui sera clôturé"
 #: POS/src/components/ShiftClosingDialog.vue
 msgid "Back to the count"
 msgstr "Retour au comptage"
+
+#: POS/src/utils/closingTone.js
+msgid "1 amount left to enter"
+msgstr "1 montant reste à saisir"
+
+#: POS/src/utils/closingTone.js
+msgid "{0} amounts left to enter"
+msgstr "{0} montants restent à saisir"
+
+#: POS/src/utils/closingTone.js
+msgid "✓ Everything is counted and right"
+msgstr "✓ Tout est compté et juste"
+
+#: POS/src/utils/closingTone.js
+msgid "Net variance {0}: count again, or close with the variance"
+msgstr "Écart net {0} : recomptez, ou clôturez avec cet écart"
+
+#: POS/src/utils/closingTone.js
+msgid "The expected amounts are hidden: the variance shows after the closing"
+msgstr "Les montants attendus sont masqués : l'écart s'affiche après la clôture"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "The withdrawal is larger than the cash counted"
+msgstr "Le retrait est supérieur à l'argent compté"
+
+#: pos_next/api/open_shifts.py
+msgid "Opening float"
+msgstr "Fond de caisse"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Session details"
+msgstr "Détails de la session"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Sales, taxes, cash in and out"
+msgstr "Ventes, taxes, entrées et sorties de caisse"
+
+#: POS/src/components/ClosingFoot.vue
+msgid "View and correct the tickets"
+msgstr "Consulter et corriger les tickets"
+
+#: pos_next/api/open_shifts.py
+msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, the opening float included."
+msgstr "Les ventes et le ticket moyen excluent les pourboires. Les colonnes des modes de paiement indiquent les encaissements de chaque mode, pourboires inclus. Le fond de caisse est le montant avec lequel chaque tiroir a été ouvert. Le tiroir attendu est l'argent que le tiroir doit contenir, fond de caisse compris."

@@ -166,7 +166,7 @@ describe("the main till's closing of every session", () => {
 		const close = () => button(wrapper, "Close 2 sessions");
 
 		expect(close().attributes("disabled")).toBeDefined();
-		expect(wrapper.text()).toContain("Please enter all closing amounts");
+		expect(wrapper.text()).toContain("4 amounts left to enter");
 
 		await typeAll(wrapper, ["160", "60", "160"]);
 		expect(close().attributes("disabled")).toBeDefined();
@@ -335,7 +335,7 @@ describe("the main till's closing of every session", () => {
 	it("opens the tickets step for every open session before anything is closed: the button says so and the drawer lists those sessions", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
 
-		await button(wrapper, "Tickets").trigger("click");
+		await button(wrapper, "View and correct the tickets").trigger("click");
 
 		expect(wrapper.emitted("tickets")).toHaveLength(1);
 		expect(wrapper.vm.model.ticketShifts.value).toEqual(["OS-1", "OS-2"]);
@@ -372,10 +372,101 @@ describe("the main till's closing of every session", () => {
 		await button(wrapper, "Close 2 sessions").trigger("click");
 		await flushPromises();
 
-		await button(wrapper, "Tickets").trigger("click");
+		await button(wrapper, "View and correct the tickets").trigger("click");
 
 		expect(wrapper.emitted("tickets")).toHaveLength(1);
 		expect(wrapper.vm.model.ticketShifts.value).toEqual(["OS-1", "OS-2"]);
+	});
+
+	it("colours each row as the closing of one session does: grey until counted, then green balanced, red short, blue over", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		const rows = () => wrapper.findAll("[data-mode-row]");
+
+		// Cash and Card hold money; Twint holds none and is not counted
+		expect(rows()).toHaveLength(2);
+		expect(rows()[0].classes()).toContain("bg-gray-50");
+		expect(rows()[0].find("[data-mode-status]").exists()).toBe(false);
+
+		await typeAll(wrapper, ["160", "50"]);
+		expect(rows()[0].classes()).toContain("bg-green-50");
+		expect(rows()[0].find("[data-mode-status]").text()).toBe("✓ Balanced");
+		expect(rows()[1].classes()).toContain("bg-red-50");
+		expect(rows()[1].find("[data-mode-status]").text()).toBe("-CHF 10.00");
+
+		await typeAll(wrapper, ["160", "70"]);
+		expect(rows()[1].classes()).toContain("bg-blue-50");
+		expect(rows()[1].find("[data-mode-status]").text()).toBe("+CHF 10.00");
+	});
+
+	it("selects the whole amount on entering a count field, once the click has placed its caret", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		const input = wrapper.find("input[type=number]");
+		const select = vi.spyOn(input.element, "select");
+
+		await input.trigger("focus");
+		// Not at once: the mouse button going up after the click would put the caret back in the middle of the figures
+		expect(select).not.toHaveBeenCalled();
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		expect(select).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks for the decimal keypad on a phone and draws no spin arrows on a computer", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		const input = wrapper.find("input[type=number]");
+
+		expect(input.attributes("inputmode")).toBe("decimal");
+		expect(input.classes().join(" ")).toContain("[appearance:textfield]");
+		expect(input.classes().join(" ")).toContain("[&::-webkit-inner-spin-button]:appearance-none");
+	});
+
+	it("says the opening and the expected amount on each row, with the icon of the mode", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		const first = wrapper.findAll("[data-mode-row]")[0];
+
+		expect(first.text()).toContain("Cash");
+		expect(first.text()).toContain("Opening CHF 100.00 · Expected CHF 160.00");
+		expect(first.find("[data-mode-icon]").exists()).toBe(true);
+	});
+
+	it("adds up what is expected, what is counted and the variance over every session, for the card", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		const totals = () => wrapper.vm.model.totals.value;
+
+		expect(totals()).toEqual({ expected: 440, actual: 0, difference: -440, ready: false });
+
+		await typeAll(wrapper, ["165", "60", "160", "60"]);
+		expect(totals()).toEqual({ expected: 440, actual: 445, difference: 5, ready: true });
+	});
+
+	it("shows the closing button grey until everyone is counted, then green when it all balances and red when it does not", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana")));
+		const primary = () => wrapper.find("[data-primary]");
+
+		expect(primary().text()).toBe("Close 1 sessions");
+		expect(primary().classes()).toContain("bg-gray-200");
+
+		await typeAll(wrapper, ["160", "60"]);
+		expect(primary().classes()).toContain("bg-green-600");
+
+		await typeAll(wrapper, ["150", "60"]);
+		expect(primary().classes()).toContain("bg-red-600");
+	});
+
+	it("says under the closing button why it is grey, green or red, and how many amounts are left", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		const hint = () => wrapper.find("[data-hint]");
+
+		expect(hint().text()).toBe("4 amounts left to enter");
+		await typeAll(wrapper, ["160", "60", "160"]);
+		expect(hint().text()).toBe("1 amount left to enter");
+
+		await typeAll(wrapper, ["160", "60", "160", "60"]);
+		expect(hint().text()).toBe("✓ Everything is counted and right");
+		expect(hint().classes()).toContain("text-green-600");
+
+		await typeAll(wrapper, ["160", "60", "150", "60"]);
+		expect(hint().text()).toBe("Net variance -CHF 10.00: count again, or close with the variance");
+		expect(hint().classes()).toContain("text-red-600");
 	});
 
 	it("reads the expected amounts again when a ticket is corrected from the list, and keeps what was counted", async () => {
@@ -411,7 +502,7 @@ describe("the main till's closing of every session", () => {
 	it("offers no tickets when no session is open", async () => {
 		const wrapper = await open(recap());
 
-		expect(button(wrapper, "Tickets")).toBeUndefined();
+		expect(button(wrapper, "View and correct the tickets")).toBeUndefined();
 	});
 
 	it("shows the day so far as one table, a row per person and the total of the till", async () => {

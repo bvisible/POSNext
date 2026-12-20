@@ -63,63 +63,13 @@
 				{{ __("No session is open on this till.") }}
 			</p>
 			<!-- The day so far in one table, as the X recap prints it: a row per person, a column per mode of payment -->
-			<div
-				v-if="recap.table && recap.shifts.length"
-				class="overflow-x-auto rounded-lg border border-gray-200 bg-white"
-			>
-				<table class="w-full text-xs">
-					<thead>
-						<tr class="text-gray-500">
-							<th
-								v-for="column in recap.table.columns"
-								:key="column.label"
-								class="px-2 py-1.5 font-medium uppercase tracking-wide"
-								:class="column.numeric ? 'text-end' : 'text-start'"
-							>
-								{{ column.label }}
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							v-for="row in recap.table.rows"
-							:key="row[0]"
-							class="border-t border-gray-100"
-						>
-							<td
-								v-for="(value, index) in row"
-								:key="index"
-								class="px-2 py-1.5"
-								:class="
-									recap.table.columns[index].numeric
-										? 'text-end tabular-nums'
-										: ''
-								"
-							>
-								{{ value }}
-							</td>
-						</tr>
-						<tr class="border-t-2 border-gray-900 font-semibold">
-							<td
-								v-for="(value, index) in recap.table.total"
-								:key="index"
-								class="px-2 py-1.5"
-								:class="
-									recap.table.columns[index].numeric
-										? 'text-end tabular-nums'
-										: ''
-								"
-							>
-								{{ value }}
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
+			<ClosingRecapTable v-if="recap.shifts.length" :table="recap.table" />
+			<!-- The sessions flow in as many columns as the width allows (26 rem at least each): one column on a phone (20.12.2026) -->
+			<div v-if="recap.shifts.length" class="columns-[26rem] gap-3" data-sessions>
 			<div
 				v-for="shift in recap.shifts"
 				:key="shift.opening_shift"
-				class="rounded-lg border border-gray-200 bg-white px-3 py-2.5"
+				class="mb-3 break-inside-avoid rounded-lg border border-gray-200 bg-white px-3 py-2.5"
 			>
 				<div class="flex items-start justify-between gap-3">
 					<div>
@@ -162,51 +112,74 @@
 					{{ __("Unfinished orders left open: {0}", [shift.open_drafts]) }}
 				</p>
 
-				<div class="mt-2 flex flex-col gap-1.5">
+				<!-- The same row as the closing of one session: the icon of the mode, « Opening · Expected », the count, and balanced / over / short in colour -->
+				<div class="mt-2 flex flex-col gap-2">
 					<div
 						v-for="payment in countable(shift)"
 						:key="payment.mode_of_payment"
-						class="flex items-center justify-between gap-3 rounded-md bg-gray-50 px-2.5 py-1.5"
+						data-mode-row
+						class="rounded-lg border px-2.5 py-2 transition-colors"
+						:class="ROW[rowTone(shift, payment)]"
 					>
-						<div>
-							<p class="text-sm font-medium text-gray-900">
-								{{ payment.mode_of_payment }}
-							</p>
-							<p class="text-xs text-gray-500">
-								{{ __("Expected") }}
-								{{ formatCurrency(payment.expected_amount) }}
-							</p>
-						</div>
-						<div class="flex items-center gap-3">
-							<span
-								v-if="isCounted(shift, payment)"
-								class="text-xs font-medium"
-								:class="differenceClass(differenceOf(shift, payment))"
-							>
-								{{ formatCurrency(differenceOf(shift, payment)) }}
-							</span>
-							<input
-								type="number"
-								step="0.01"
-								min="0"
-								inputmode="decimal"
-								placeholder="0.00"
-								:value="
-									counted[shift.opening_shift]?.[payment.mode_of_payment] ?? ''
-								"
-								:disabled="closing"
-								:aria-label="
-									__('Enter actual amount for {0}', [
-										`${shift.full_name} · ${payment.mode_of_payment}`,
-									])
-								"
-								class="w-28 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-center text-base font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-								@focus="(event) => event.target.select()"
-								@input="(event) => setCounted(shift, payment, event.target.value)"
-							/>
+						<div class="flex items-center justify-between gap-2">
+							<div class="flex min-w-0 items-center gap-2">
+								<div
+									data-mode-icon
+									class="flex-shrink-0 rounded-lg p-1.5"
+									:class="getPaymentIcon(payment.mode_of_payment).color"
+								>
+									<span class="text-base">{{ getPaymentIcon(payment.mode_of_payment).icon }}</span>
+								</div>
+								<div class="min-w-0">
+									<p class="truncate text-sm font-semibold text-gray-900">
+										{{ payment.mode_of_payment }}
+									</p>
+									<p class="truncate text-xs text-gray-500">
+										{{ __("Opening") }}
+										{{ formatCurrency(payment.opening_amount) }} ·
+										{{ __("Expected") }}
+										<span class="font-medium text-gray-700">{{
+											formatCurrency(payment.expected_amount)
+										}}</span>
+									</p>
+								</div>
+							</div>
+							<div class="flex flex-shrink-0 items-center gap-2">
+								<input
+									type="number"
+									step="0.01"
+									min="0"
+									inputmode="decimal"
+									placeholder="0.00"
+									:value="counted[shift.opening_shift]?.[payment.mode_of_payment] ?? ''"
+									:disabled="closing"
+									:aria-label="
+										__('Enter actual amount for {0}', [
+											`${shift.full_name} · ${payment.mode_of_payment}`,
+										])
+									"
+									class="w-24 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-end text-sm font-semibold text-gray-900 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-blue-500 md:w-28 md:text-base [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+									@focus="selectAmount"
+									@input="(event) => setCounted(shift, payment, event.target.value)"
+								/>
+								<span
+									v-if="isCounted(shift, payment)"
+									data-mode-status
+									class="w-16 whitespace-nowrap text-end text-xs font-semibold md:w-20 md:text-sm"
+									:class="STATUS[rowTone(shift, payment)]"
+								>
+									{{
+										rowTone(shift, payment) === "balanced"
+											? __("✓ Balanced")
+											: (rowTone(shift, payment) === "over" ? "+" : "-") +
+											  formatCurrency(Math.abs(differenceOf(shift, payment)))
+									}}
+								</span>
+							</div>
 						</div>
 					</div>
 				</div>
+			</div>
 			</div>
 
 			<div
@@ -238,6 +211,9 @@
 
 <script setup>
 import { useFormatters } from "../composables/useFormatters";
+import { getPaymentIcon } from "../utils/paymentIcon";
+import { selectAmount } from "../utils/selectAmount";
+import ClosingRecapTable from "./ClosingRecapTable.vue";
 import { useToast } from "../composables/useToast";
 import EodPrintDialog from "./EodPrintDialog.vue";
 
@@ -252,6 +228,15 @@ const props = defineProps({
 const { formatCurrency } = useFormatters();
 const { showSuccess } = useToast();
 
+// The colours of a row and of its status, by tone: as the closing of one session draws them
+const ROW = {
+	idle: "border-gray-200 bg-gray-50",
+	balanced: "border-green-200 bg-green-50",
+	over: "border-blue-200 bg-blue-50",
+	short: "border-red-200 bg-red-50",
+};
+const STATUS = { balanced: "text-green-700", over: "text-blue-700", short: "text-red-700" };
+
 // Refs of the model stay refs: the template reads them as plain values.
 const {
 	loading,
@@ -265,6 +250,7 @@ const {
 	isCounted,
 	differenceOf,
 	differenceClass,
+	rowTone,
 	setCounted,
 	since,
 	closing,
