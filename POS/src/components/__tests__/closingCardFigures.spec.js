@@ -45,7 +45,7 @@ describe("the figures of the closing card", () => {
 	it("turn it red when short and blue, with a plus, when over", async () => {
 		const wrapper = figures({ actual: 50, difference: -12.9, ready: true });
 		expect(variance(wrapper).classes()).toContain("text-red-600");
-		expect(variance(wrapper).text()).toBe("CHF 12.90");
+		expect(variance(wrapper).text()).toBe("-CHF 12.90");
 		await wrapper.setProps({ actual: 70, difference: 7.1 });
 		expect(variance(wrapper).classes()).toContain("text-blue-600");
 		expect(variance(wrapper).text()).toBe("+CHF 7.10");

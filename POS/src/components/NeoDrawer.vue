@@ -302,6 +302,36 @@ const stepLetter = (index) => String.fromCharCode(65 + index);
 	align-items: center;
 	gap: 0.75rem;
 }
+/* On a phone the bar is a column, as the card is: the main action across the whole width with its sentence under it, then the way out and
+   the ticket at the same height, and the long « view and correct the tickets » across the width. Measured at 390 px (20.12.2026): in a row the
+   sentence was squeezed into four lines and the main button to a third of the width. */
+@media (max-width: 639px) {
+	[data-drawer-bar] .neo-foot {
+		flex-direction: column-reverse;
+		align-items: stretch;
+		gap: 0.5rem;
+	}
+	[data-drawer-bar] .neo-foot-main {
+		flex-direction: column-reverse;
+		align-items: stretch;
+		gap: 0.25rem;
+		text-align: center;
+	}
+	[data-drawer-bar] .neo-foot-primary {
+		width: 100%;
+	}
+	[data-drawer-bar] .neo-foot-secondary {
+		gap: 0.5rem;
+	}
+	[data-drawer-bar] .neo-foot-secondary > * {
+		flex: 1 1 40%;
+		min-width: 0;
+	}
+	[data-drawer-bar] .neo-foot-secondary > [data-tickets] {
+		order: 3;
+		flex-basis: 100%;
+	}
+}
 
 /* The drawer slides in from the right; the veil fades. No motion when the device asks for none. */
 .neo-drawer[data-state="open"] {

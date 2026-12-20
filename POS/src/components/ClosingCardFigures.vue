@@ -46,7 +46,8 @@ const tone = computed(() => varianceTone(props.difference));
 const sign = computed(() => {
 	if (!props.ready) return "";
 	if (tone.value === "balanced") return "✓ ";
-	return tone.value === "over" ? "+" : "";
+	// Short reads with a minus, like the sentence under the closing button and the rows: one sign everywhere
+	return tone.value === "over" ? "+" : "-";
 });
 const varianceClass = computed(() => {
 	if (!props.ready) return "text-gray-400";

@@ -105,7 +105,7 @@
 
 					<!-- //// Neoffice — two columns when the width allows (20.12.2026): what happened at the left (the summary, the sales, the open orders), what is done at the right (the count, the taxes, the cash withdrawal). One column on a phone and on a narrow drawer: the grid wraps by itself under 2 × 26 rem, the left column first as before. A column with nothing in it is not drawn (a till that counts blind has no summary). -->
 					<div
-						class="grid grid-cols-[repeat(auto-fit,minmax(26rem,1fr))] items-start gap-2 md:gap-4"
+						class="grid grid-cols-[repeat(auto-fit,minmax(min(26rem,100%),1fr))] items-start gap-2 md:gap-4"
 						data-closing-columns
 					>
 					<div class="order-2 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-facts>
@@ -1247,6 +1247,7 @@
 										<!-- //// 3cc8535f, 2026-07-09). -->
 										<!-- Live native input (updates on each keystroke, no blur needed) -->
 										<!-- //// select-all on focus so a pre-filled 0 is typed over, not appended -->
+										<!-- //// Neoffice — no spin arrows on the count field (20.12.2026): they hide the figure and move it by 10 on a wheel turn; the decimal keypad stays. -->
 										<input
 											:id="`payment-${idx}`"
 											:value="payment.closing_amount"
@@ -1265,7 +1266,7 @@
 													payment.mode_of_payment,
 												])
 											"
-											class="w-32 md:w-40 px-2.5 py-1.5 text-base md:text-lg text-center font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+											class="w-32 md:w-40 px-2.5 py-1.5 text-base md:text-lg text-center font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 										/>
 									</div>
 								</div>
@@ -1315,8 +1316,9 @@
 													{{ payment.mode_of_payment }}
 												</h4>
 												<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
+												<!-- //// Neoffice — the line wraps instead of cutting « Expected » off in the narrow column of the compact closing (20.12.2026). -->
 												<p
-													class="text-start text-xs text-gray-500 truncate"
+													class="text-start text-xs text-gray-500"
 												>
 													{{ __("Opening") }}
 													{{ formatCurrency(payment.opening_amount) }} ·
@@ -1346,6 +1348,7 @@
 											class="flex items-center gap-2 md:gap-3 flex-shrink-0"
 										>
 											<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
+											<!-- //// Neoffice — no spin arrows on the count field either (20.12.2026), same reason as the entry-mode field. -->
 											<input
 												:value="payment.closing_amount"
 												@input="
@@ -1369,7 +1372,7 @@
 														payment.mode_of_payment,
 													])
 												"
-												class="w-24 md:w-32 px-2.5 py-1.5 text-sm md:text-base text-end font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+												class="w-24 md:w-32 px-2.5 py-1.5 text-sm md:text-base text-end font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 											/>
 											<!-- //// Neoffice — inline balanced / over / short instead of upstream's difference alert. The -->
 											<!-- //// empty-string test comes with the 'not counted yet' default: a method that expects -->
