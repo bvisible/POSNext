@@ -15,6 +15,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from pos_next.has_permission_answer import no_objection
+
 # What kind of tip settings a sale was rung up with: the restaurant's (as before), or a shop till's
 KIND_TILL = "till"
 
@@ -500,10 +502,10 @@ def may_read_tip(doc, ptype=None, user=None, debug=False):
 	if ptype != "create" and not _tip_of_the_bound_companies(doc, user):
 		return False
 	if ptype == "create" or _sees_every_tip(user):
-		return None
+		return no_objection()
 	till = doc.get("pos_profile")
 	if not till or till not in _tills_where_each_sees_their_own():
-		return None
+		return no_objection()
 	if doc.get("server") == user or (doc.get("employee") and doc.get("employee") in _own_employees(user)):
-		return None
+		return no_objection()
 	return False

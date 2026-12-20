@@ -13,6 +13,8 @@ system) is not narrowed: nothing changes for them. The till's own endpoints keep
 
 import frappe
 
+from pos_next.has_permission_answer import no_objection
+
 CASHIER = "POSNext Cashier"
 SHIFTS = ("POS Opening Shift", "POS Closing Shift")
 
@@ -52,7 +54,7 @@ def may_work_on_shift(doc, ptype=None, user=None, debug=False):
 	other rules decide), and it leaves a creation alone: the till creates its shifts itself, with permissions off."""
 	user = user or frappe.session.user
 	if ptype == "create" or not _is_narrowed(user, doc.get("doctype")):
-		return None
+		return no_objection()
 	if doc.get("user") and doc.get("user") != user:
 		return False
-	return None
+	return no_objection()
