@@ -8,6 +8,7 @@
 //// module" → 4fdb5df4 2026-04-04; see 0ebfda03, 4087a695, aae45a6e, 831857f2, 4df0caf1,
 //// 9f4e85df, f2392119, 32f2415d, a750c5e3, 951b53f3, 823cd5d8, a1da8cc0, 34ee11a8,
 //// eabe35e7, 644ad918, 3939a848, 34751a29, 032298a3, 27a85667)
+import { routeDish } from "@/utils/stationRouting"
 import { defineStore } from "pinia"
 import { ref, computed, toRaw, watch } from "vue"
 import { usePOSSettingsStore } from "./posSettings"
@@ -89,6 +90,9 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	const floorStations = ref([])
 	const stationItemsMap = ref({})
 	const stationGroupsMap = ref({})
+	//// Neoffice — every station that prepares an item or a group, with its areas (restaurant flow, layer 1)
+	const stationItemCandidates = ref({})
+	const stationGroupCandidates = ref({})
 	const modifierGroups = ref([])
 	const activeMenus = ref([])
 	//// Neoffice — the clock the menus served on certain days or hours are judged by (the till's own), read again at each fetch and at each
@@ -472,6 +476,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 				if (res.items && res.groups) {
 					stationItemsMap.value = res.items
 					stationGroupsMap.value = res.groups
+					stationItemCandidates.value = res.item_candidates || {}
+					stationGroupCandidates.value = res.group_candidates || {}
 				} else {
 					// Backward compat: old flat format
 					stationItemsMap.value = res
@@ -842,7 +848,20 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		return area?.area_name || areaId || ""
 	}
 
-	function getStationForItem(itemCode, itemGroup) {
+	//// Neoffice — the station that prepares a dish for the AREA of its table, and whether any does (restaurant flow, layer 1,
+	//// 20.12.2026): the stations that prepare the item (else its group) are narrowed to those that serve the area.
+	function routeItem(itemCode, itemGroup, areaId = null) {
+		const candidates =
+			stationItemCandidates.value[itemCode] ||
+			(itemGroup ? stationGroupCandidates.value[itemGroup] : null)
+		return routeDish(candidates, areaId)
+	}
+
+	function getStationForItem(itemCode, itemGroup, areaId = null) {
+		// A map from a server that does not send the candidates yet reads as it always did
+		if (stationItemCandidates.value[itemCode] || (itemGroup && stationGroupCandidates.value[itemGroup])) {
+			return routeItem(itemCode, itemGroup, areaId).station
+		}
 		// Priority 1: individual item match
 		const itemMatch = stationItemsMap.value[itemCode]
 		if (itemMatch) return itemMatch
@@ -925,6 +944,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		floorStations,
 		stationItemsMap,
 		stationGroupsMap,
+		stationItemCandidates,
+		stationGroupCandidates,
 		modifierGroups,
 		activeMenus,
 		servedMenus,
@@ -978,6 +999,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		fetchStationItemsMap,
 		fetchGroupFamilies,
 		getStationForItem,
+		routeItem,
 		fetchModifierGroups,
 		getModifiersForItem,
 		fetchActiveMenus,

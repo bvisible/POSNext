@@ -163,6 +163,7 @@ function getStationName(item) {
 	const stationInfo = restaurantStore.getStationForItem(
 		item.item_code,
 		item.item_group,
+		cartStore.restaurantTable?.area || null,
 	)
 	return stationInfo?.station_name || ""
 }
@@ -286,6 +287,7 @@ function sendSelected() {
 				const stationInfo = restaurantStore.getStationForItem(
 					cartItem.item_code,
 					cartItem.item_group,
+					cartStore.restaurantTable?.area || null,
 				)
 				if (stationInfo) {
 					cartItem.preparation_station = stationInfo.station

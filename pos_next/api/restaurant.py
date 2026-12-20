@@ -1356,16 +1356,23 @@ def get_station_items_map(restaurant=None):
 		"Preparation Station",
 		filters={"is_active": 1},
 		or_filters=scope.restaurant_or_filters(restaurant),
-		fields=["name", "station_name", "color", *_paper_only_field()]
+		fields=["name", "station_name", "color", *_paper_only_field()],
+		# //// Neoffice — the oldest station first, as the routing rule (restaurant/routing.py) reads them (restaurant flow, layer 1)
+		order_by="creation asc, name asc",
 	)
 	items_map = {}
 	groups_map = {}
+	# //// Neoffice — every station that prepares an item or a group, with the areas it serves: the till picks the one that serves the
+	# //// area of the table (restaurant flow, layer 1, 20.12.2026)
+	item_candidates = {}
+	group_candidates = {}
 
 	for station in stations:
 		station_info = {
 			"station": station.name,
 			"station_name": station.station_name,
 			"color": station.color,
+			"areas": [row.area for row in frappe.get_all("Preparation Station Area", filters={"parent": station.name}, fields=["area"])],
 			# //// Neoffice — the cart shows no kitchen state on the lines of a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
 			"paper_only": station.get("paper_only") or 0,
 		}
@@ -1378,6 +1385,7 @@ def get_station_items_map(restaurant=None):
 		)
 		for item in items:
 			item_ref = item.item
+			item_candidates.setdefault(item_ref, []).append(station_info)
 			items_map[item_ref] = station_info
 			item_data = frappe.db.get_value("Item", item_ref, ["name", "item_code", "item_name"], as_dict=True)
 			if not item_data:
@@ -1396,10 +1404,16 @@ def get_station_items_map(restaurant=None):
 			fields=["item_group"]
 		)
 		for group in groups:
+			group_candidates.setdefault(group.item_group, []).append(station_info)
 			if group.item_group not in groups_map:
 				groups_map[group.item_group] = station_info
 
-	return {"items": items_map, "groups": groups_map}
+	return {
+		"items": items_map,
+		"groups": groups_map,
+		"item_candidates": item_candidates,
+		"group_candidates": group_candidates,
+	}
 
 
 def _offered_fields():

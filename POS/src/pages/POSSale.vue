@@ -3051,7 +3051,7 @@ function handleCardItemClick(cardItem) {
 	}
 	//// Neoffice — was an inline object that carried no unit at all: see cardItemToCartItem (NeoResto lot 1, task 22).
 	const item = cardItemToCartItem(cardItem);
-	const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group);
+	const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, cartStore.restaurantTable?.area || null);
 	if (stationInfo) {
 		item.preparation_station = stationInfo.station;
 	}
@@ -4619,7 +4619,8 @@ async function handleOrderHeldLines(which) {
 			// A held line was given its station when it was added; one that has none yet gets it as the dialog gives it
 			prepare: (row) => {
 				if (row.preparation_station) return;
-				const stationInfo = restaurantStore.getStationForItem(row.item_code, row.item_group);
+				//// Neoffice — the station that serves the area of the table (restaurant flow, layer 1)
+				const stationInfo = restaurantStore.getStationForItem(row.item_code, row.item_group, cartStore.restaurantTable?.area || null);
 				if (stationInfo) row.preparation_station = stationInfo.station;
 			},
 		});
@@ -4641,9 +4642,11 @@ function handleItemSelected(item, autoAdd = false) {
 			//// station-item relation into Preparation Station child table"; 34ee11a8, 2026-03-25).
 			// Assign preparation station from restaurant store map
 			if (restaurantStore.isEnabled && !item.preparation_station) {
+				//// Neoffice — the station that serves the area of the table (restaurant flow, layer 1)
 				const stationInfo = restaurantStore.getStationForItem(
 					item.item_code,
-					item.item_group
+					item.item_group,
+					cartStore.restaurantTable?.area || null,
 				);
 				if (stationInfo) {
 					item.preparation_station = stationInfo.station;
@@ -4708,7 +4711,7 @@ function handleItemSelected(item, autoAdd = false) {
 	//// 2026-03-21; 34ee11a8, 2026-03-25).
 	// Assign preparation station from restaurant store map
 	if (restaurantStore.isEnabled && !item.preparation_station) {
-		const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group);
+		const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, cartStore.restaurantTable?.area || null);
 		if (stationInfo) {
 			item.preparation_station = stationInfo.station;
 		}
