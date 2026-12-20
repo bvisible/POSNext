@@ -43,6 +43,18 @@
 						class="sticky top-0 z-[1] bg-white text-xs uppercase tracking-wide text-gray-500"
 					>
 						<tr>
+							<!-- The box of the head ticks, or unticks, every ticket in front of the person (20.12.2026) -->
+							<th class="w-10 px-2 py-2 sm:px-3">
+								<label class="flex h-8 w-8 cursor-pointer items-center justify-center">
+									<input
+										type="checkbox"
+										class="h-5 w-5 cursor-pointer accent-gray-900"
+										:checked="allShownChecked"
+										:aria-label="__('Tick all the tickets shown')"
+										@change="checkShown($event.target.checked)"
+									/>
+								</label>
+							</th>
 							<th
 								:aria-sort="ariaSort('date')"
 								class="px-2 py-2 sm:px-3 text-start font-medium"
@@ -109,7 +121,20 @@
 							v-for="ticket in shown"
 							:key="ticket.name"
 							class="border-t border-gray-100 align-top"
+							:class="isChecked(ticket) ? 'bg-green-50' : ''"
 						>
+							<!-- A box to tick the ticket off against the card terminal's slip: kept on this device -->
+							<td class="w-10 px-2 py-2 sm:px-3">
+								<label class="flex h-8 w-8 cursor-pointer items-center justify-center">
+									<input
+										type="checkbox"
+										class="h-5 w-5 cursor-pointer accent-gray-900"
+										:checked="isChecked(ticket)"
+										:aria-label="__('Tick ticket {0}', [ticket.name])"
+										@change="check(ticket, $event.target.checked)"
+									/>
+								</label>
+							</td>
 							<td
 								class="whitespace-nowrap px-2 py-2 sm:px-3 font-medium tabular-nums text-gray-900"
 							>
@@ -185,7 +210,8 @@
 							</td>
 							<td
 								v-if="data.can_correct"
-								class="sticky right-0 whitespace-nowrap bg-white px-2 py-2 sm:px-3 text-end"
+								class="sticky right-0 whitespace-nowrap px-2 py-2 sm:px-3 text-end"
+								:class="isChecked(ticket) ? 'bg-green-50' : 'bg-white'"
 							>
 								<!-- A ticket that cannot be corrected keeps its button, muted: a tap says why -->
 								<button
@@ -237,7 +263,9 @@ import TicketCorrectionDialog from "./TicketCorrectionDialog.vue";
 
 const props = defineProps({ model: { type: Object, required: true } });
 // The state is one reactive object: its refs are read here as refs, so that the template reads and writes them by name
-const { loading, loadError, data, mode, done, whyNot, shown, sort, showCorrection, picked } = toRefs(props.model);
-const { sortBy, ariaSort, sortClass, correct, onCorrected } = props.model;
+const { loading, loadError, data, mode, done, whyNot, shown, sort, showCorrection, picked, allShownChecked } = toRefs(
+	props.model
+);
+const { sortBy, ariaSort, sortClass, correct, onCorrected, isChecked, check, checkShown } = props.model;
 const { formatCurrency } = useFormatters();
 </script>

@@ -118,7 +118,7 @@ async function open(data, props = {}) {
 
 const rows = (wrapper) => wrapper.findAll("tbody tr");
 // The number of a ticket, without the figure the number's cell carries on a phone
-const numberOf = (row) => row.findAll("td")[2].text().split(" ")[0];
+const numberOf = (row) => row.findAll("td")[3].text().split(" ")[0];
 const chip = (wrapper, text) => wrapper.findAll("button").find((b) => b.text() === text);
 const search = async (wrapper, text) => {
 	await wrapper.find("input[type=search]").setValue(text);
@@ -142,7 +142,7 @@ describe("the tickets of a session", () => {
 	it("lists the tickets as the server gives them, newest first, with what each was paid with", async () => {
 		const wrapper = await open(listing());
 
-		expect(rows(wrapper).map((row) => row.findAll("td")[1].text())).toEqual([
+		expect(rows(wrapper).map((row) => row.findAll("td")[2].text())).toEqual([
 			"14:32",
 			"12:05",
 			"11:40",
@@ -159,8 +159,8 @@ describe("the tickets of a session", () => {
 		for (const row of rows(wrapper)) {
 			const cells = row.findAll("td");
 			// the number's cell carries the figure for the small screens only...
-			expect(cells[2].find(".sm\\:hidden").exists()).toBe(true);
-			expect(cells[2].text()).toMatch(/CHF \d+\.\d{2}/);
+			expect(cells[3].find(".sm\\:hidden").exists()).toBe(true);
+			expect(cells[3].text()).toMatch(/CHF \d+\.\d{2}/);
 		}
 		// ...and the Total column itself is the one that gives way
 		const total = wrapper.findAll("th").find((th) => th.text() === "Total");
@@ -427,8 +427,8 @@ describe("the tickets of a closing that covers several days", () => {
 	it("gives every ticket its day, in a column before the time, as day.month.year", async () => {
 		const wrapper = await open(twoDays());
 		const heads = wrapper.findAll("th").map((th) => th.text());
-		expect(heads.slice(0, 3)).toEqual(["Date", "Time", "Number"]);
-		expect(rows(wrapper)[0].findAll("td")[0].text()).toBe("20.12.2026");
+		expect(heads.slice(1, 4)).toEqual(["Date", "Time", "Number"]);
+		expect(rows(wrapper)[0].findAll("td")[1].text()).toBe("20.12.2026");
 	});
 
 	it("puts the newest first, by day and then by time, whatever order the server gave", async () => {

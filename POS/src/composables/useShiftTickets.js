@@ -20,6 +20,34 @@ function unwrap(response) {
 	return response?.message ?? response;
 }
 
+// The tickets a person has checked off, kept on the device per till: { ticket number: when it was ticked }. A tick is forgotten after two weeks, so that the
+// memory of a tablet does not grow with every closing; the closing's own tickets are far younger than that.
+const CHECKED_KEY = "pos_next.tickets_checked.";
+const CHECKED_KEPT_FOR = 14 * 24 * 60 * 60 * 1000;
+
+function readChecked(profile) {
+	if (!profile) return {};
+	try {
+		const stored = JSON.parse(localStorage.getItem(CHECKED_KEY + profile) || "{}") || {};
+		const now = Date.now();
+		return Object.fromEntries(
+			Object.entries(stored).filter(([, at]) => now - Number(at) < CHECKED_KEPT_FOR)
+		);
+	} catch {
+		return {};
+	}
+}
+
+function writeChecked(profile, ticks) {
+	if (!profile) return;
+	try {
+		if (Object.keys(ticks).length) localStorage.setItem(CHECKED_KEY + profile, JSON.stringify(ticks));
+		else localStorage.removeItem(CHECKED_KEY + profile);
+	} catch {
+		// a device that refuses to remember still lets the person tick: the ticks last until the window is closed
+	}
+}
+
 export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => {} } = {}) {
 	const loading = ref(false);
 	const loadError = ref("");
@@ -36,6 +64,8 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 	const picked = ref(null);
 	const done = ref("");
 	const whyNot = ref("");
+	// The tickets checked off: { number: time ticked }, read from the device when the list is read, and written back at every tick
+	const checked = ref({});
 
 	const multiple = computed(() => (getArgs().openingShifts || []).length > 1);
 	const title = computed(() =>
@@ -77,6 +107,40 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		)
 	);
 	const count = computed(() => shown.value.length);
+
+	// What is ticked among the tickets in front of the person, and what it adds up to: the figure to hold against the terminal's slip
+	const isChecked = (ticket) => Boolean(checked.value[ticket.name]);
+	const checkedShown = computed(() => shown.value.filter(isChecked));
+	const checkedCount = computed(() => checkedShown.value.length);
+	const checkedSummary = computed(() => summarize(checkedShown.value));
+	const allShownChecked = computed(() => count.value > 0 && checkedCount.value === count.value);
+
+	function saveChecked() {
+		writeChecked(getArgs().posProfile, checked.value);
+	}
+	// One ticket ticked or unticked
+	function check(ticket, on) {
+		const next = { ...checked.value };
+		if (on) next[ticket.name] = Date.now();
+		else delete next[ticket.name];
+		checked.value = next;
+		saveChecked();
+	}
+	// The tickets in front of the person ticked or unticked together: the others, out of sight, keep what they had
+	function checkShown(on) {
+		const next = { ...checked.value };
+		const now = Date.now();
+		for (const ticket of shown.value) {
+			if (on) next[ticket.name] = next[ticket.name] || now;
+			else delete next[ticket.name];
+		}
+		checked.value = next;
+		saveChecked();
+	}
+	function uncheckAll() {
+		checked.value = {};
+		saveChecked();
+	}
 
 	function chipClass(active) {
 		return [
@@ -140,6 +204,9 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 			done.value = "";
 			whyNot.value = "";
 		}
+		// The ticks of the device, the old ones forgotten (and the memory tidied at once)
+		checked.value = readChecked(posProfile);
+		writeChecked(posProfile, checked.value);
 		try {
 			data.value = unwrap(
 				await call("pos_next.api.shift_tickets.get_shift_tickets", {
@@ -182,6 +249,14 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		summary,
 		otherModes,
 		count,
+		checked,
+		isChecked,
+		checkedCount,
+		checkedSummary,
+		allShownChecked,
+		check,
+		checkShown,
+		uncheckAll,
 		chipClass,
 		sortBy,
 		ariaSort,
