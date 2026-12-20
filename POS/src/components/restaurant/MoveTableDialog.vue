@@ -34,7 +34,7 @@
 							:class="view === mode ? 'bg-[#141414] text-white' : 'bg-white text-[#141414]'"
 							@click="setView(mode)"
 						>
-							{{ mode === "plan" ? __("Plan") : __("List") }}
+							{{ mode === "plan" ? __("Plan", null, "Floor plan view") : __("List") }}
 						</button>
 					</div>
 					<button
