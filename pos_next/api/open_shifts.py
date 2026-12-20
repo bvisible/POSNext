@@ -579,6 +579,7 @@ def get_recap_html(pos_profile: str, closing_shifts=None):
 @frappe.whitelist()
 def get_recap_pdf(pos_profile: str, closing_shifts=None):
 	"""The recap of the till as a PDF to save (the A4 sheet), a till manager's."""
+	_require_till_manager()
 	eod_report.pdf_download(
 		f"recap-{frappe.scrub(pos_profile)}.pdf", get_recap_html(pos_profile, closing_shifts)["html"]
 	)
@@ -587,6 +588,7 @@ def get_recap_pdf(pos_profile: str, closing_shifts=None):
 @frappe.whitelist()
 def send_recap_email(pos_profile: str, recipients: str, closing_shifts=None, message: str | None = None):
 	"""E-mail the recap of the till (the A4 sheet as a PDF), a till manager's."""
+	_require_till_manager()
 	html = get_recap_html(pos_profile, closing_shifts)["html"]
 	return eod_report.mail_the_pdf(
 		recipients,

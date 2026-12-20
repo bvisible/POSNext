@@ -24,6 +24,7 @@
 		}"
 	>
 		<template #body-content>
+			<!-- //// Neoffice — the closing of every session, shown in this window when its mode is on (20.12.2026): it replaces the stacked pop-up that opened over this one. -->
 			<AllShiftsClosingBody
 				v-if="allShiftsMode"
 				:model="allShifts"
@@ -1654,6 +1655,7 @@
 				@back="backToOwnClosing"
 				@finish="finishAllShifts"
 			/>
+			<!-- //// Neoffice — the closing's own buttons stay in place, hidden in the all-sessions mode (20.12.2026). -->
 			<div
 				v-show="!allShiftsMode"
 				class="flex flex-col sm:flex-row justify-between w-full items-stretch sm:items-center gap-2 sm:gap-0"
@@ -1776,6 +1778,7 @@
 		:pos-profile="closingData?.pos_profile || ''"
 		@corrected="reloadClosingDataKeepingCounts"
 	/>
+	<!-- //// Neoffice — the stacked closing-of-every-session pop-up that stood here is gone (20.12.2026): it is a mode of this window now, above. -->
 </template>
 
 <script setup>
@@ -1901,7 +1904,7 @@ const canCloseAll = computed(
 		Boolean(closingData.value?.pos_profile) &&
 		Boolean(restaurantStore.can?.manage_till_settings),
 );
-// The window can be left by its cross or a click beside it as well: the till is told of what was closed whichever way.
+//// Neoffice — the window can be left by its cross or a click beside it as well: the till is told of what was closed whichever way (20.12.2026).
 watch(open, (isOpen) => {
 	if (isOpen || !allShiftsMode.value) return;
 	const outcome = allShifts.result.value;
