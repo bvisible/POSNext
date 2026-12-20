@@ -297,10 +297,25 @@ def get_x_report_html(opening_shift: str):
 # //// Neoffice — the X ticket and the recap of the whole till as a file and a mail (20.12.2026): a till worked from a computer has no
 # //// receipt printer, and the boss wants the figures by mail. The PDF is the A4 sheet; one helper serves both papers, so that the
 # //// two do not drift apart. The caller has already read its access (the paper's own gate) before it gets here.
-def pdf_download(file_name, html):
+# //// Neoffice — a sheet that needs its own margins or its own paper (the statement of the tickets, the recap of a till) goes through
+# //// Chrome, the engine of the print formats of the theme: it takes the margins in mm and the paper as a width and a height, and it never
+# //// cuts the top of a page nor the right of a table the way wkhtmltopdf does with a body that has no margin (20.12.2026).
+def chrome_pdf(html, options):
+	"""The PDF of an html page made by Chrome, with the page options given (margins in mm, `page-width`, `page-height`)."""
+	from frappe.utils.pdf import get_chrome_pdf
+
+	return get_chrome_pdf(None, html, dict(options), None, pdf_generator="chrome")
+
+
+def pdf_of(html, chrome_options=None):
+	"""The PDF of a sheet: wkhtmltopdf's for the A4 sheet that pads itself, Chrome's when the sheet asks for options."""
+	return chrome_pdf(html, chrome_options) if chrome_options else get_pdf(html)
+
+
+def pdf_download(file_name, html, chrome_options=None):
 	"""Answer the request with the PDF of an A4 sheet, as a file to save."""
 	frappe.local.response.filename = file_name
-	frappe.local.response.filecontent = get_pdf(html)
+	frappe.local.response.filecontent = pdf_of(html, chrome_options)
 	frappe.local.response.type = "pdf"
 
 

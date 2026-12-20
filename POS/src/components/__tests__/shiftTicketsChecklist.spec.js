@@ -1,7 +1,8 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). Checking the tickets off before a closing (20.12.2026): a till that is not wired to its
  * card terminal gets a payment mode wrong now and then (cash typed for card), and the manager finds it by holding the list of tickets against
- * the terminal's own slip, ticket by ticket. The list gives a box to tick on every ticket and remembers the ticks on the device.
+ * the terminal's own slip, ticket by ticket. The list gives a box to tick on every ticket, remembers the ticks on the device, and prints the
+ * list as it stands (filters and order) with its boxes, ticked or empty, as a statement the manager can mark with a pen.
  * @vitest-environment jsdom
  */
 import { flushPromises, mount } from "@vue/test-utils";
@@ -16,6 +17,7 @@ vi.hoisted(() => {
 const callMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
+vi.mock("@/utils/csrf", () => ({ currentCSRFToken: async () => "token-1" }));
 vi.mock("../../composables/useFormatters", () => ({
 	useFormatters: () => ({ formatCurrency: (value) => `CHF ${Number(value).toFixed(2)}` }),
 }));
@@ -79,10 +81,20 @@ const listing = () => ({
 	],
 });
 
+let tab;
+let fetchMock;
 beforeEach(() => {
 	localStorage.clear();
+	tab = { location: { href: "" }, close: vi.fn() };
+	vi.spyOn(window, "open").mockReturnValue(tab);
+	URL.createObjectURL = vi.fn(() => "blob:statement");
+	URL.revokeObjectURL = vi.fn();
+	fetchMock = vi.fn(async () => ({ ok: true, blob: async () => new Blob(["%PDF-1.4"]) }));
+	vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 	vi.clearAllMocks();
 });
 
@@ -99,6 +111,7 @@ async function open(data = listing(), props = {}) {
 const boxes = (wrapper) => wrapper.findAll("tbody input[type=checkbox]");
 const headBox = (wrapper) => wrapper.find("thead input[type=checkbox]");
 const chip = (wrapper, text) => wrapper.findAll("button").find((b) => b.text() === text);
+const printButton = (wrapper) => wrapper.find("[data-test=print-statement]");
 const stored = () => JSON.parse(localStorage.getItem(KEY) || "{}");
 
 describe("ticking the tickets off", () => {
@@ -188,5 +201,97 @@ describe("ticking the tickets off", () => {
 		localStorage.setItem("pos_next.tickets_checked.Other", JSON.stringify({ "INV-3": Date.now() }));
 		const wrapper = await open();
 		expect(boxes(wrapper).map((box) => box.element.checked)).toEqual([false, false, false]);
+	});
+});
+
+describe("printing the statement of the tickets", () => {
+	it("sends the tickets in front of the person, in their order, with the ticked ones and the filters in words", async () => {
+		const wrapper = await open(listing(), { openingShifts: ["OS-1", "OS-2"] });
+		await chip(wrapper, "Card").trigger("click");
+		await boxes(wrapper)[1].setValue(true); // INV-1
+
+		await printButton(wrapper).trigger("click");
+		await flushPromises();
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe("/api/method/pos_next.api.tickets_statement.get_statement_pdf");
+		expect(init.method).toBe("POST");
+		expect(init.headers["X-Frappe-CSRF-Token"]).toBe("token-1");
+		expect(JSON.parse(init.body)).toEqual({
+			pos_profile: "Till",
+			opening_shifts: ["OS-1", "OS-2"],
+			tickets: ["INV-3", "INV-1"],
+			checked: ["INV-1"],
+			filters: ["Payment: Card"],
+		});
+		// the tab was opened in the tap itself and given the file once it was made
+		expect(window.open).toHaveBeenCalledWith("", "_blank");
+		expect(tab.location.href).toBe("blob:statement");
+	});
+
+	it("says in words the search, the day and the cashier that narrow the list", async () => {
+		const wrapper = await open();
+		await wrapper.find("input[type=search]").setValue("12");
+		await wrapper.findAll("select").find((s) => s.attributes("aria-label") === "Cashier").setValue(ana.user);
+
+		await printButton(wrapper).trigger("click");
+		await flushPromises();
+
+		expect(JSON.parse(fetchMock.mock.calls[0][1].body).filters).toEqual([
+			"Search: 12",
+			"Cashier: Ana Keller",
+		]);
+	});
+
+	it("sends only the ticks of the tickets in front of the person", async () => {
+		const wrapper = await open();
+		await boxes(wrapper)[0].setValue(true); // INV-3, a card ticket
+		await chip(wrapper, "Cash").trigger("click");
+
+		await printButton(wrapper).trigger("click");
+		await flushPromises();
+
+		const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+		expect(sent.tickets).toEqual(["INV-2"]);
+		expect(sent.checked).toEqual([]);
+	});
+
+	it("prints nothing when no ticket is in front of the person", async () => {
+		const wrapper = await open();
+		await wrapper.find("input[type=search]").setValue("no such ticket");
+		expect(printButton(wrapper).attributes("disabled")).toBeDefined();
+		await printButton(wrapper).trigger("click");
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("says what the server said when it refuses, and leaves no empty tab behind", async () => {
+		fetchMock.mockResolvedValueOnce({
+			ok: false,
+			status: 403,
+			json: async () => ({
+				exc_type: "PermissionError",
+				_server_messages: JSON.stringify([JSON.stringify({ message: "This till hides the expected amounts." })]),
+			}),
+		});
+		const wrapper = await open();
+
+		await printButton(wrapper).trigger("click");
+		await flushPromises();
+
+		expect(wrapper.text()).toContain("This till hides the expected amounts.");
+		expect(tab.close).toHaveBeenCalled();
+		expect(tab.location.href).toBe("");
+	});
+
+	it("gives the file to a download when the browser would not let a tab open", async () => {
+		window.open.mockReturnValue(null);
+		const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		const wrapper = await open();
+
+		await printButton(wrapper).trigger("click");
+		await flushPromises();
+
+		expect(click).toHaveBeenCalledTimes(1);
 	});
 });

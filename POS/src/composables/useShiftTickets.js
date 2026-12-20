@@ -12,6 +12,7 @@ import {
 	summarize,
 } from "@/utils/shiftTickets";
 import { failureSentence } from "@/utils/ticketCorrection";
+import { fetchStatement } from "@/utils/ticketsStatement";
 
 // The way a column sorts when its title is clicked the first time; a second click turns it round
 const FIRST_DIRECTION = { date: "desc", number: "desc", cashier: "asc", total: "desc" };
@@ -66,6 +67,9 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 	const whyNot = ref("");
 	// The tickets checked off: { number: time ticked }, read from the device when the list is read, and written back at every tick
 	const checked = ref({});
+	// The statement being made, and why it could not be
+	const printing = ref(false);
+	const printError = ref("");
 
 	const multiple = computed(() => (getArgs().openingShifts || []).length > 1);
 	const title = computed(() =>
@@ -142,6 +146,57 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		saveChecked();
 	}
 
+	// What narrows the list, in words, for the head of the statement
+	const filterWords = computed(() => {
+		const words = [];
+		if (term.value.trim()) words.push(__("Search: {0}", [term.value.trim()]));
+		if (day.value) words.push(__("Date: {0}", [formatTicketDate(day.value)]));
+		if (user.value) {
+			const person = data.value?.cashiers?.find((cashier) => cashier.user === user.value);
+			words.push(__("Cashier: {0}", [person?.full_name || user.value]));
+		}
+		if (mode.value) words.push(__("Payment: {0}", [mode.value]));
+		return words;
+	});
+
+	// The statement of the tickets in front of the person, in their order, with its boxes: a PDF in a tab of its own
+	async function printStatement() {
+		if (printing.value || !shown.value.length) return;
+		printing.value = true;
+		printError.value = "";
+		// The tab is opened in the tap itself: a browser lets a page open one then, not after a wait for the server
+		const tab = window.open("", "_blank");
+		try {
+			const { posProfile, openingShifts = [] } = getArgs();
+			const blob = await fetchStatement({
+				pos_profile: posProfile,
+				opening_shifts: openingShifts.length ? openingShifts : undefined,
+				tickets: shown.value.map((ticket) => ticket.name),
+				checked: checkedShown.value.map((ticket) => ticket.name),
+				filters: filterWords.value,
+			});
+			const url = URL.createObjectURL(blob);
+			if (tab) {
+				tab.location.href = url;
+			} else {
+				// No tab could be opened (a browser that refuses pop-ups): the file is saved instead
+				const link = document.createElement("a");
+				link.href = url;
+				link.download = "tickets.pdf";
+				link.click();
+			}
+			setTimeout(() => URL.revokeObjectURL(url), 60000);
+		} catch (error) {
+			tab?.close();
+			printError.value = failureSentence(
+				error,
+				__("Unable to make the statement. Please try again.")
+			);
+		} finally {
+			printing.value = false;
+		}
+	}
+
 	function chipClass(active) {
 		return [
 			"rounded-full border px-3 py-1 text-sm transition-colors",
@@ -171,6 +226,7 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 	function correct(ticket) {
 		done.value = "";
 		whyNot.value = "";
+		printError.value = "";
 		if (!ticket.correctable) {
 			whyNot.value = ticket.why_not;
 			return;
@@ -203,6 +259,7 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 			sort.value = { key: "date", dir: "desc" };
 			done.value = "";
 			whyNot.value = "";
+			printError.value = "";
 		}
 		// The ticks of the device, the old ones forgotten (and the memory tidied at once)
 		checked.value = readChecked(posProfile);
@@ -250,6 +307,8 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		otherModes,
 		count,
 		checked,
+		printing,
+		printError,
 		isChecked,
 		checkedCount,
 		checkedSummary,
@@ -257,6 +316,8 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		check,
 		checkShown,
 		uncheckAll,
+		filterWords,
+		printStatement,
 		chipClass,
 		sortBy,
 		ariaSort,
