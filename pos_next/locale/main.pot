@@ -30472,3 +30472,7 @@ msgstr ""
 msgctxt "Table order"
 msgid "Move"
 msgstr ""
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "No table in this room"
+msgstr ""

@@ -29653,3 +29653,7 @@ msgstr "Cette table porte déjà le nombre maximal de groupes"
 msgctxt "Table order"
 msgid "Move"
 msgstr "Déplacer"
+
+#: POS/src/components/restaurant/MoveTableDialog.vue
+msgid "No table in this room"
+msgstr "Aucune table dans cette salle"

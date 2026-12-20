@@ -2222,6 +2222,8 @@
 			:from="cartStore.restaurantTable?.name || ''"
 			:label="dialogTable"
 			:tables="restaurantStore.tables"
+			:areas="restaurantStore.areas"
+			:site-timezone="bootstrapStore.data?.system_timezone || ''"
 			:busy="moveTable.busy.value"
 			@pick="moveTable.pick"
 			@cancel="moveTable.cancel"
