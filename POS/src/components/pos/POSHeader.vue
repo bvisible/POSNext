@@ -57,9 +57,10 @@
 					v-if="showExitDialog"
 					class="fixed inset-0 z-[9999] flex items-center justify-center"
 				>
+					<!-- //// Neoffice — while the way back to the back office loads, a tap outside does not close the question. -->
 					<div
 						class="absolute inset-0 bg-black/40"
-						@click="showExitDialog = false"
+						@click="!isLeaving && (showExitDialog = false)"
 					></div>
 					<div
 						class="relative bg-white rounded-neo-lg shadow-neo-lg p-6 max-w-sm w-full mx-4"
@@ -71,17 +72,29 @@
 							{{ __("You will be redirected to the Neoffice back-office.") }}
 						</p>
 						<div class="flex gap-3">
+							<!-- //// Neoffice — « Cancel » is off while the way back to the back office loads. -->
 							<button
 								@click="showExitDialog = false"
-								class="flex-1 py-2.5 px-4 rounded-neo-md text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+								:disabled="isLeaving"
+								class="flex-1 py-2.5 px-4 rounded-neo-md text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
 							>
 								{{ __("Cancel") }}
 							</button>
+							<!-- //// Neoffice — the back office takes 5 to 10 s to open and nothing showed it: « Leave » turns into a spinner and « Leaving… » at once (asked on 2026-12-20). -->
 							<button
 								@click="navigateToBackOffice"
-								class="flex-1 py-2.5 px-4 rounded-neo-md text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+								:disabled="isLeaving"
+								:aria-busy="isLeaving ? 'true' : undefined"
+								data-test="leave-pos"
+								class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-neo-md text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:cursor-wait disabled:hover:bg-blue-600"
 							>
-								{{ __("Leave") }}
+								<!-- //// Neoffice — the spinner of « Leaving… ». -->
+								<span
+									v-if="isLeaving"
+									data-test="leave-pos-loader"
+									class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+								></span>
+								{{ isLeaving ? __("Leaving…") : __("Leave") }}
 							</button>
 						</div>
 					</div>
@@ -574,7 +587,8 @@ import SoundUnlockChip from "@/components/restaurant/SoundUnlockChip.vue";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher.vue";
 import { DEFAULT_LOCALE } from "@/utils/currency";
 //// Neoffice — computed added for the CloudPRNT printer state (maintenance#1935).
-import { computed, ref } from "vue";
+//// Neoffice — nextTick, onMounted and onBeforeUnmount: the « Leaving… » spinner is painted before the page changes, and is reset when the browser brings the till back from its back/forward cache.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 //// Neoffice — the till's full-screen switch (NeoResto lot 1, 05.11.2026)
 import { useFullscreen } from "@/composables/useFullscreen";
 import { version } from "../../../package.json";
@@ -608,11 +622,27 @@ const appVersion = version;
 const neofficeMarkLight = "/assets/pos_next/images/neoffice-mark.svg";
 const neofficeMarkDark = "/assets/pos_next/images/neoffice-mark-dark.svg";
 
-function navigateToBackOffice() {
+//// Neoffice — the back office takes 5 to 10 s to answer; until it does, « Leave » shows a spinner (asked on 2026-12-20).
+const isLeaving = ref(false);
+
+async function navigateToBackOffice() {
 	//// Neoffice — never from the phone of a waiter (the product owner, 08.11.2026)
-	if (!props.mayLeave) return;
+	if (!props.mayLeave || isLeaving.value) return;
+	isLeaving.value = true;
+	// Let the spinner reach the screen before the browser starts to leave the page.
+	await nextTick();
 	window.location.href = "/app/retail";
 }
+
+//// Neoffice — the Back button of the browser can bring this very page back untouched: the question must not stay stuck on « Leaving… ».
+function resetLeavingOnReturn(event) {
+	if (event.persisted) {
+		isLeaving.value = false;
+		showExitDialog.value = false;
+	}
+}
+onMounted(() => window.addEventListener("pageshow", resetLeavingOnReturn));
+onBeforeUnmount(() => window.removeEventListener("pageshow", resetLeavingOnReturn));
 
 function openCustomerDisplay() {
 	// Pin the display to THIS cashier's exact opening entry (+ profile). The
