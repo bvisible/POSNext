@@ -464,8 +464,14 @@ const bandsClass = computed(() =>
 // Count orders from ALL orders (not filtered by station) of the room chosen that have items for a station
 function getStationOrderCount(stationName) {
 	return allOrdersOfTheRoom.value.filter(
+		//// Neoffice — only a line still to work counts (as the server keeps a station's ticket): « Cuisine (5) » stood over one ticket to do, the others held a delivered line of it (20.12.2026)
 		(o) =>
-			o.items && o.items.some((i) => i.preparation_station === stationName),
+			o.items &&
+			o.items.some(
+				(i) =>
+					i.preparation_station === stationName &&
+					!["Delivered", "Waiting", ""].includes(i.kds_status || ""),
+			),
 	).length
 }
 

@@ -143,14 +143,17 @@
 						<span v-if="station.area !== selectedArea" class="text-[9px] opacity-50">
 							({{ getAreaName(station.area) }})
 						</span>
+						<!-- //// Neoffice — on the blinking chip (signal-coloured) the counts were clay on orange and could not be read (Daniel, 20.12.2026): white ink on a dark pill there -->
 						<span v-if="getStationPreparingCount(station.name) > 0"
-							class="text-[9px] font-bold px-1 py-0.5 rounded"
-							:style="{ backgroundColor: '#d68a5920', color: '#d68a59' }">
+							data-test="station-chip-preparing"
+							class="text-[10px] font-bold px-1.5 py-0.5 rounded"
+							:style="chipBlinks(station) ? { backgroundColor: '#141414', color: '#FFFFFF' } : { backgroundColor: '#d68a5920', color: '#d68a59' }">
 							{{ getStationPreparingCount(station.name) }}p
 						</span>
 						<span v-if="getStationReadyCount(station.name) > 0"
-							class="text-[9px] font-bold px-1 py-0.5 rounded animate-pulse"
-							:style="{ backgroundColor: '#22C55E30', color: '#16A34A' }">
+							data-test="station-chip-ready"
+							class="text-[10px] font-bold px-1.5 py-0.5 rounded animate-pulse"
+							:style="chipBlinks(station) ? { backgroundColor: '#141414', color: '#86EFAC' } : { backgroundColor: '#22C55E30', color: '#16A34A' }">
 							{{ getStationReadyCount(station.name) }}✓
 						</span>
 					</div>

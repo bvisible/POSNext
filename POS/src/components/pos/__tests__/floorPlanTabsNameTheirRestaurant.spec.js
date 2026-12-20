@@ -7,6 +7,7 @@
 import { flushPromises, mount } from "@vue/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ref } from "vue"
+import { call } from "@/utils/apiWrapper"
 
 const restaurantStore = vi.hoisted(() => ({}))
 
@@ -195,5 +196,21 @@ describe("the chip of a station opens its screen over the till", () => {
 
 		await floorPlan([{ ...BAR, screen_opening: "Separate screen" }], { stationWaiting: { b4rst4t10n: 2 } })
 		expect(chip().attributes("data-blinking")).toBeUndefined()
+	})
+
+	//// Neoffice — the counts on a blinking chip were clay on signal orange and could not be read (Daniel, 20.12.2026)
+	it("writes the counts of a blinking chip in white on a dark pill, and keeps the clay pill on a chip that does not blink", async () => {
+		const orders = [{ name: "O1", items: [{ preparation_station: "b4rst4t10n", kds_status: "Preparing" }] }]
+		call.mockImplementation(async (method) => (method.endsWith("get_kds_orders") ? orders : []))
+
+		await floorPlan([BAR], { stationWaiting: { b4rst4t10n: 2 } })
+		const blinking = wrapper.get('[data-test="station-chip-preparing"]')
+		expect(blinking.attributes("style")).toContain("rgb(20, 20, 20)")
+		expect(blinking.attributes("style")).toContain("color: rgb(255, 255, 255)")
+		wrapper.unmount()
+
+		await floorPlan([BAR], { stationWaiting: { b4rst4t10n: 0 } })
+		expect(wrapper.get('[data-test="station-chip-preparing"]').attributes("style")).not.toContain("rgb(20, 20, 20)")
+		call.mockImplementation(async () => [])
 	})
 })

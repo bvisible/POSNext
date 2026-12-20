@@ -232,6 +232,21 @@ describe("the rooms of the kitchen screen", () => {
 })
 
 describe("the counts of the kitchen screen", () => {
+	//// Neoffice — « Cuisine (5) » over one ticket to do (Daniel, 20.12.2026): a station's count was of the tickets that held ANY line of it, a delivered line included
+	it("counts a station's tickets that still have a line to work for it, not the ones whose lines of it are delivered", async () => {
+		ORDERS = [
+			ticket("MIX", "r1", ["bar", "kit"], {}),
+			ticket("ONLY-BAR", "r1", ["bar"]),
+			ticket("TODO", "r1", ["kit"]),
+		]
+		ORDERS[0].items[1].kds_status = "Delivered"
+		const wrapper = await open()
+
+		const stationCounts = wrapper.findAll('[data-test="station-count"]').map((c) => c.text())
+		// Bar: MIX and ONLY-BAR. Kitchen: only TODO (MIX's kitchen line is delivered)
+		expect(stationCounts).toEqual(["(2)", "(1)"])
+	})
+
 	it("read as plain text in parentheses in the tone of their chip, as the station chips always did: nothing green", async () => {
 		const wrapper = await open()
 
