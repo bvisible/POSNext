@@ -209,7 +209,8 @@ class TestTheMainTillClosesEveryUsersShift(FrappeTestCase):
 
 		again = self._close_all(counted={})
 
-		self.assertEqual(again, {"closed": [], "failed": []})
+		# The closing of every session also answers what it took out of the till in cash: nothing, when nothing was closed
+		self.assertEqual(again, {"closed": [], "failed": [], "cash_withdrawn": 0.0})
 
 
 class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):

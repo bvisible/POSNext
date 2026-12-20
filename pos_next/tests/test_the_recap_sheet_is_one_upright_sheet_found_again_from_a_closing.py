@@ -162,7 +162,7 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 
 		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
 
-		section = next(s for s in report["sections"] if s["kind"] == "withdrawal")
+		section = next(s for s in report["sections"] if s.get("kind") == "withdrawal")
 		self.assertEqual(section["rows"][0], {"label": _("Cash Withdrawal"), "value": "10.00", "bold": True})
 
 	def test_a_recap_with_no_withdrawal_has_no_withdrawal_block(self):
