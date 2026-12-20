@@ -351,6 +351,30 @@
 						</svg>
 						<span>{{ __("Keyboard shortcuts") }}</span>
 					</button>
+					<!-- //// Neoffice — added: « Contact support » (19.12). Opens the theme's support window (a question by e-mail, or remote -->
+					<!-- //// assistance for someone already in touch with the support team). Upstream has no such entry. Shown only once the -->
+					<!-- //// theme's assistance client is loaded (desk users, loadNeoAssist in main.js): a till account without desk access never -->
+					<!-- //// sees it. The slot is read when the menu opens, so the client may arrive after the till did. -->
+					<button
+						v-if="supportAvailable()"
+						@click="openSupport()"
+						class="w-full text-start px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
+					>
+						<svg
+							class="w-5 h-5 text-gray-600"
+							fill="none"
+							stroke="currentColor"
+							viewBox="0 0 24 24"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"
+							/>
+						</svg>
+						<span>{{ __("Contact support") }}</span>
+					</button>
 					<hr class="my-1 border-gray-100" />
 					<!-- //// Neoffice — the entries of the lock (NeoResto lot 1, product owner, 01.11.2026): "Lock" (at once, whatever the auto-lock -->
 					<!-- //// setting says; it replaces upstream's "Lock Screen" button, which called lock() directly), "Set my till code" and -->
@@ -3180,6 +3204,16 @@ useTillTabTitle();
 
 //// Neoffice — open state of the keyboard shortcuts help (user menu entry), see the import above.
 const { isOpen: showShortcutsDialog } = useDialog("shortcuts");
+
+//// Neoffice — « Contact support » in the user menu (19.12). The window is the theme's own (assist_client.js, loaded
+//// by loadNeoAssist in main.js): the till only opens it. Nothing is shown until that client is there and says that
+//// assistance is set up on this site.
+function supportAvailable() {
+	return Boolean(window.neo_assist && window.neo_assist.available && window.neo_assist.available());
+}
+function openSupport() {
+	if (supportAvailable()) window.neo_assist.open_request();
+}
 
 // Restaurant editors
 const showCardEditor = ref(false);
