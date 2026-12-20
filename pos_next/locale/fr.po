@@ -25044,6 +25044,14 @@ msgstr "Rapport de caisse"
 msgid "Cash report (PDF)"
 msgstr "Rapport de caisse (PDF)"
 
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "Send the end-of-day report by e-mail"
+msgstr "Envoyer le rapport de fin de journée par e-mail"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "The report was sent to the receipt printer."
+msgstr "Le rapport a été envoyé à l'imprimante à ticket."
+
 #: POS/src/components/restaurant/CardEditor.vue:310
 msgid "Global"
 msgstr "Général"

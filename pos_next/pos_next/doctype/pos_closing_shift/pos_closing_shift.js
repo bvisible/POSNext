@@ -28,32 +28,38 @@ frappe.ui.form.on("POS Closing Shift", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1) return;
 
-		frm.add_custom_button(
-			__("Print EOD Report"),
-			() => {
-				frappe.utils.print(
-					frm.doctype,
-					frm.docname,
-					"POS Next EOD Report",
-					frm.doc.letter_head,
-					frm.doc.language || frappe.boot.lang
-				);
-			},
-			__("Print")
-		);
+		//// Neoffice — with the theme's head (20.12.2026) the end-of-day report and the cash report are two pills of the head,
+		//// registered below, and no longer two lines behind its « … » menu; stock Frappe keeps the two buttons of the « Print » group.
+		if (!papers_are_in_the_head()) {
+			frm.add_custom_button(
+				__("Print EOD Report"),
+				() => {
+					frappe.utils.print(
+						frm.doctype,
+						frm.docname,
+						"POS Next EOD Report",
+						frm.doc.letter_head,
+						frm.doc.language || frappe.boot.lang
+					);
+				},
+				__("Print")
+			);
 
-		//// Neoffice — the cash report of this closing on A4 paper: the register narrowed to what the closing
-		//// counted (neopos_register.apply_closing) with the drawer's cash control. Upstream prints only the 80 mm EOD ticket,
-		//// and its Payments and Cash Control report lists the closings without a sheet to print.
+			//// Neoffice — the cash report of this closing on A4 paper: the register narrowed to what the closing
+			//// counted (neopos_register.apply_closing) with the drawer's cash control. Upstream prints only the 80 mm EOD ticket,
+			//// and its Payments and Cash Control report lists the closings without a sheet to print.
+			frm.add_custom_button(
+				__("Cash report (PDF)"),
+				() => open_cash_report(frm),
+				__("Print")
+			);
+		}
+
+		//// Neoffice — the same report by e-mail, as the till's window offers it (20.12.2026). It waits behind « … » with the
+		//// linked documents: the head keeps its three gestures, and a menu of one line is no menu.
 		frm.add_custom_button(
-			__("Cash report (PDF)"),
-			() => {
-				window.open(
-					"/api/method/pos_next.pos_next.report.neopos_register.neopos_register.export_cash_report_pdf?filters=" +
-						encodeURIComponent(JSON.stringify({ pos_closing_shift: frm.docname })),
-					"_blank"
-				);
-			},
+			__("Send the end-of-day report by e-mail"),
+			() => send_report_by_email(frm),
 			__("Print")
 		);
 	},
@@ -113,6 +119,114 @@ frappe.ui.form.on("POS Closing Shift", {
 		});
 	},
 });
+
+//// Neoffice — the papers of a closed session, in the head of the document (20.12.2026). The end-of-day report was a line behind the
+//// « … » menu that printed a small file in the format of a ticket (the 80 mm print format of the roll): it is now a pill with its two
+//// ways, the ticket on the till's receipt printer (the same call as the till's window) and the PDF on an A4 sheet; the cash report (A4)
+//// is the pill beside it. `keep` holds them in the row of the head, before « Linked documents » and next to « Print ».
+const EOD_PRINT_FORMAT = "POS Next EOD Report";
+
+function papers_are_in_the_head() {
+	return Boolean(frappe.ui.form.add_hero_step_action && frappe.ui.form.show_hero_menu);
+}
+
+function open_eod_pdf(frm) {
+	window.open(
+		"/api/method/frappe.utils.print_format.download_pdf?doctype=" +
+			encodeURIComponent(frm.doctype) +
+			"&name=" +
+			encodeURIComponent(frm.docname) +
+			"&format=" +
+			encodeURIComponent(EOD_PRINT_FORMAT) +
+			"&no_letterhead=1&paper=a4&language=" +
+			encodeURIComponent(frm.doc.language || frappe.boot.lang || ""),
+		"_blank"
+	);
+}
+
+function print_eod_on_the_till_printer(frm) {
+	frappe.call({
+		method: "pos_next.api.eod_report.print_on_till_printer",
+		args: { closing_shift: frm.docname },
+		freeze: true,
+		callback: () =>
+			frappe.show_alert({
+				message: __("The report was sent to the receipt printer."),
+				indicator: "green",
+			}),
+	});
+}
+
+function open_cash_report(frm) {
+	window.open(
+		"/api/method/pos_next.pos_next.report.neopos_register.neopos_register.export_cash_report_pdf?filters=" +
+			encodeURIComponent(JSON.stringify({ pos_closing_shift: frm.docname })),
+		"_blank"
+	);
+}
+
+function send_report_by_email(frm) {
+	frappe.call({
+		method: "pos_next.api.eod_report.get_eod_email_defaults",
+		args: { closing_shift: frm.docname },
+		callback: (r) => {
+			frappe.prompt(
+				[
+					{
+						fieldname: "recipients",
+						fieldtype: "Small Text",
+						label: __("Recipients"),
+						reqd: 1,
+						default: (r.message || {}).recipients || "",
+					},
+				],
+				(values) =>
+					frappe.call({
+						method: "pos_next.api.eod_report.send_eod_email",
+						args: { closing_shift: frm.docname, recipients: values.recipients },
+						freeze: true,
+						callback: () =>
+							frappe.show_alert({
+								message: __("The report was sent by e-mail."),
+								indicator: "green",
+							}),
+					}),
+				__("Send by e-mail"),
+				__("Send")
+			);
+		},
+	});
+}
+
+if (papers_are_in_the_head()) {
+	const FILE_ICON =
+		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>';
+	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
+		frm.doc.docstatus === 1
+			? {
+					label: __("End-of-day report"),
+					icon: "print",
+					menu: true,
+					keep: true,
+					run: (anchor) =>
+						frappe.ui.form.show_hero_menu(anchor, [
+							{ label: __("Ticket"), run: () => print_eod_on_the_till_printer(frm) },
+							{ label: __("PDF"), run: () => open_eod_pdf(frm) },
+						]),
+			  }
+			: null
+	);
+	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
+		frm.doc.docstatus === 1
+			? {
+					label: __("Cash report (PDF)"),
+					icon_svg: FILE_ICON,
+					keep: true,
+					run: () => open_cash_report(frm),
+			  }
+			: null
+	);
+}
 
 frappe.ui.form.on("POS Closing Shift Detail", {
 	closing_amount: (frm, cdt, cdn) => {
