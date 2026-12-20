@@ -23,7 +23,8 @@ vi.mock("@/utils/apiWrapper", () => ({
 	}),
 }))
 
-const line = (over = {}) => ({ item_code: "A", item_name: "A", uom: "Nos", quantity: 1, rate: 10, amount: 10, ...over })
+// A line of the order the server holds: it has been through a send, so it carries a kitchen status
+const line = (over = {}) => ({ item_code: "A", item_name: "A", uom: "Nos", quantity: 1, rate: 10, amount: 10, kds_status: "Pending", ...over })
 const table = { name: "T5" }
 
 function setup(rows) {
@@ -79,6 +80,31 @@ describe("cutting the group before the payment", () => {
 		expect(ctx.openTable).toHaveBeenCalledWith(table, { note: 2 })
 		expect(ctx.selection.tableSplit).toEqual({ invoice: "SINV-2", note: 2, fromNote: 1, table })
 		expect(ctx.selection.active).toBe(false)
+	})
+
+	it("refuses to cut while a line added since the circles were turned on is not sent, and keeps the ticks", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		ctx.cartStore.invoiceItems.push(line({ item_code: "SALAD", kds_status: undefined }))
+
+		expect(await ctx.cutTheTicket()).toBe(false)
+
+		expect(calls).toEqual([])
+		expect(ctx.showWarning).toHaveBeenCalledWith("Send the new lines to the kitchen first, then choose what to pay")
+		expect(ctx.selection.active).toBe(true)
+		expect(ctx.selection.isPicked(ctx.cartStore.invoiceItems[0])).toBe(true)
+		expect(ctx.cartStore.invoiceItems).toHaveLength(3)
+	})
+
+	it("refuses to cut while a sent dish taken off since is not told to the kitchen", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		ctx.cartStore.removedSentLines = [line({ item_code: "TART" })]
+
+		expect(await ctx.cutTheTicket()).toBe(false)
+
+		expect(calls).toEqual([])
+		expect(ctx.showWarning).toHaveBeenCalledTimes(1)
 	})
 
 	it("moves nothing when nothing is ticked: the whole group is paid as always", async () => {

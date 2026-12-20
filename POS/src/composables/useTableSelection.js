@@ -3,6 +3,7 @@
 //// (`move_lines_to_note`): it holds the lines already sent to the kitchen, which a save of the till never moves, and it takes their kitchen state along (nothing is sent
 //// again, nothing is cancelled). Closing the payment window without paying sends the lines back to the group they came from, and deletes the group made for them.
 import { call } from "@/utils/apiWrapper"
+import { linesNotSentYet } from "@/utils/removedSentLines"
 import { picksForTheServer } from "@/utils/selectionPayment"
 
 /** The words the server gave for a refusal, else the error's own. */
@@ -43,6 +44,11 @@ export function useTableSelection({ cartStore, selectionStore, openTable, showEr
 		if (!picks.length || everything || !table || !invoice) {
 			selectionStore.exit()
 			return true
+		}
+		// A line added (or a sent dish taken off) since the circles were turned on is not on the server's order: the cut would leave it behind and the ticket read again would not have it
+		if (linesNotSentYet(cartStore.invoiceItems).length > 0 || (cartStore.removedSentLines || []).length > 0) {
+			showWarning(__("Send the new lines to the kitchen first, then choose what to pay", null, "Cart"))
+			return false
 		}
 		busy = true
 		try {
