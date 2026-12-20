@@ -390,7 +390,7 @@
 
 					<!-- Right: Item Edit Panel -->
 					<!-- //// Neoffice — a dish's panel is a drawer docked at the right, the height of the screen, over a veil (design system §6.18): it was a 320 px column squeezed beside the list -->
-					<div v-if="selectedBadgeItem" class="fixed inset-0 z-10 flex justify-end" data-test="item-drawer">
+					<div v-if="selectedBadgeItem" class="fixed inset-0 z-30 flex justify-end" data-test="item-drawer">
 						<div class="absolute inset-0 bg-black/30" @click="leaveItem(closeItemPanel)"></div>
 						<!-- //// Neoffice — the drawer is the standard one of the design system (§6.18): 67 % of the screen between 860 and 960 px (asked on 20.12.2026: « le tiroir n'est pas assez grand »), and the whole screen on a narrow one -->
 						<div class="relative h-full bg-white shadow-2xl overflow-hidden" data-item-drawer-shell style="width: min(100vw, clamp(860px, 67vw, 960px)); border-radius: 20px 0 0 20px;">
@@ -465,6 +465,16 @@
 					:placeholder="__('e.g. Desserts, Boissons...')"
 				/>
 			</div>
+			<!-- //// Neoffice — the level is chosen here, not only by the button that opened the window, and the window says where the heading will stand (asked on 20.12.2026: « on ne sait pas où va cette catégorie, sous-catégorie ») -->
+			<div class="mt-3" data-new-heading-level>
+				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Level") }}</label>
+				<div class="inline-flex overflow-hidden rounded-lg border border-gray-300" role="group">
+					<button type="button" :aria-pressed="!newCategoryIsSub" data-level-category @click="newCategoryIsSub = false"
+						class="px-3 py-1.5 text-sm transition-colors" :class="!newCategoryIsSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Category") }}</button>
+					<button type="button" :aria-pressed="newCategoryIsSub" data-level-subcategory @click="newCategoryIsSub = true"
+						class="border-s border-gray-300 px-3 py-1.5 text-sm transition-colors" :class="newCategoryIsSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Sub-category") }}</button>
+				</div>
+			</div>
 			<!-- //// Neoffice — a sub-category goes under a category of the card, at the end of it, not at the end of the card (asked on 20.12.2026) -->
 			<div v-if="newCategoryIsSub && topCategories.length" class="mt-3" data-sub-parent>
 				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Under the category") }}</label>
@@ -472,6 +482,7 @@
 					<option v-for="heading in topCategories" :key="heading.at" :value="heading.at">{{ heading.label }}</option>
 				</select>
 			</div>
+			<p class="mt-3 text-start text-sm text-gray-600" data-new-heading-where>{{ whereTheNewCategoryGoes }}</p>
 		</template>
 		<template #actions>
 			<div class="flex gap-2">
@@ -1187,6 +1198,15 @@ async function finishRename() {
 function toggleOpeningGroup(row) {
 	cardDetail.value.default_category = cardDetail.value.default_category === row.label ? "" : row.label
 }
+
+//// Neoffice — where the heading being added will stand, said in words under the choices (asked on 20.12.2026)
+const whereTheNewCategoryGoes = computed(() => {
+	if (newCategoryIsSub.value && topCategories.value.length) {
+		const parent = topCategories.value.find((heading) => heading.at === newCategoryParent.value)
+		if (parent) return __("It goes at the end of « {0} ».", [parent.label])
+	}
+	return __("It goes at the end of the card. Drag it to move it.")
+})
 
 function addCategory() {
 	if (newCategoryName.value) {

@@ -186,6 +186,27 @@ describe("a sub-category in the card editor", () => {
 		expect(added).toMatchObject({ item_type: "Category", label: "Beers", is_subcategory: true })
 	})
 
+	it("is chosen in the window of any new heading, which says where the heading will stand", async () => {
+		const wrapper = await editor()
+
+		await wrapper.get("[data-add-category]").trigger("click")
+		expect(wrapper.vm.newCategoryIsSub).toBe(false)
+		expect(wrapper.vm.whereTheNewCategoryGoes).toContain("end of the card")
+
+		// the level is flipped inside the window: the category it goes under is named, and the heading stands at the end of it
+		wrapper.vm.newCategoryIsSub = true
+		expect(wrapper.vm.whereTheNewCategoryGoes).toContain("end of « Starters »")
+		wrapper.vm.newCategoryParent = wrapper.vm.topCategories[0].at
+		expect(wrapper.vm.whereTheNewCategoryGoes).toContain("end of « Drinks »")
+		wrapper.vm.newCategoryName = "Beers"
+		wrapper.vm.addCategory()
+
+		const items = wrapper.vm.cardDetail.items
+		const at = items.findIndex((row) => row.label === "Beers")
+		expect(items[at]).toMatchObject({ item_type: "Category", is_subcategory: true })
+		expect(items[at + 1].label).toBe("Starters")
+	})
+
 	it("is kept by the save", async () => {
 		const wrapper = await editor()
 

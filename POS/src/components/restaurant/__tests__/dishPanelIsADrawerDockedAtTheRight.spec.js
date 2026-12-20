@@ -21,6 +21,14 @@ describe("the dish panel is a drawer", () => {
 		expect(source).toContain('event.key !== "Escape"')
 	})
 
+	it("stands above the tile pencils and badges, which are drawn at z-20 on the card view", () => {
+		// The drawer now covers most of the card view: at z-10 the pencils of the tiles showed through it
+		const source = read("CardEditor.vue")
+		const from = source.indexOf('data-test="item-drawer"')
+		expect(source.slice(from - 120, from)).toContain("z-30")
+		expect(read("RestaurantCardGrid.vue")).toContain("z-20")
+	})
+
 	it("has its ink action at the foot and its eyebrow in the head", () => {
 		const source = read("ItemEditPanel.vue")
 		expect(source).toContain('data-test="drawer-foot"')
