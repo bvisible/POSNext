@@ -107,9 +107,12 @@ class TestTheGroupsOfTheErpAHeadingStartsFrom(MenuEditCase):
 		self.assertEqual((families[self.meat]["own"], families[self.meat]["total"]), (1, 2))
 		self.assertEqual((families[self.grill]["own"], families[self.grill]["total"]), (1, 1))
 		self.assertEqual(families[self.fish]["parent"], self.plats)
-		# a group with nothing under it, and the root of the tree, are not offered
+		# a group with nothing under it, and the root of the site's tree (the one group without a parent), are not offered
 		self.assertNotIn(self.empty, families)
-		self.assertNotIn(self.root, families)
+		site_roots = [group.name for group in frappe.get_all("Item Group", fields=["name", "parent_item_group"]) if not group.parent_item_group]
+		self.assertTrue(site_roots)
+		for site_root in site_roots:
+			self.assertNotIn(site_root, families)
 
 	def test_a_disabled_or_internal_article_is_not_counted(self):
 		frappe.db.set_value("Item", self.trout, "disabled", 1)
