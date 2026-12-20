@@ -1859,38 +1859,17 @@
 						:class="isCompactMode ? 'mb-2' : 'mb-3'"
 						data-test="cash-block"
 					>
-						<div v-if="!splitMode" class="flex items-center gap-1.5 mb-2" data-test="cash-part">
-							<span class="text-xs font-medium text-gray-600 whitespace-nowrap">{{ __("To collect", null, "Cash") }}</span>
-							<input
-								v-model="cashPartText"
-								inputmode="decimal"
-								autocomplete="off"
-								data-test="cash-part-input"
-								:placeholder="(cashRemainingCents / 100).toFixed(2)"
-								class="w-24 h-8 px-2 text-sm text-end rounded-neo-sm border border-gray-200 bg-white"
-							/>
-							<template v-if="!restaurantStore?.isEnabled">
-								<button
-									v-for="n in [2, 3, 4]"
-									:key="n"
-									type="button"
-									data-test="cash-part-share"
-									@click="setCashPartShare(n)"
-									class="h-8 px-2 text-xs font-semibold rounded-neo-sm border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50"
-								>
-									÷{{ n }}
-								</button>
-							</template>
-							<button
-								v-if="cashPartIsAPart"
-								type="button"
-								data-test="cash-part-all"
-								@click="cashPartText = ''"
-								class="h-8 px-2 text-xs font-semibold rounded-neo-sm border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50"
-							>
-								{{ __("All", null, "Cash") }}
-							</button>
-						</div>
+						<!-- //// Neoffice — « To collect » is a choice made of words, a component of its own (CashPartChoice.vue): the figure shows only when it differs from the whole. -->
+						<CashPartChoice
+							v-if="!splitMode"
+							ref="cashPartChoice"
+							v-model="cashPartText"
+							class="mb-2"
+							:remaining="cashRemainingCents"
+							:due="cashDueCents"
+							:restaurant="!!restaurantStore?.isEnabled"
+							:format="formatCurrency"
+						/>
 						<CashTender
 							ref="cashBlock"
 							:due="cashDueCents"
@@ -2449,25 +2428,27 @@
 					<div
 						:class="['hidden lg:flex flex-col gap-1 flex-none', isCompactMode ? 'mt-2' : 'mt-4']"
 					>
-						<!-- //// Neoffice — with the cash block shown, « Add » (what the block holds) and the main button share ONE line: the window
-						     keeps the height it would lose to a second row (asked on 2026-12-20). `contents` leaves the stacked layout as it was. -->
+						<!-- //// Neoffice — with the cash block shown, ONE button says what it does (« Collect » pays what the block holds and completes the sale; « Collect this part » adds a part and stays open for the rest) and the other action of the window stands on the same line, so the window keeps its height (asked on 2026-12-20: the two buttons « Add » and « Exact cash » were the same thing to the eye). `contents` leaves the stacked layout as it was. -->
 						<div :class="showCashBlock ? 'flex gap-2' : 'contents'">
 						<button
 							v-if="showCashBlock"
 							type="button"
-							data-test="cash-add"
-							@click="cashBlock?.add()"
+							data-test="cash-collect"
+							@click="cashBlock?.enter()"
 							:disabled="!cashBlock?.enough() || isSubmitting || cashDueCents <= 0"
 							:class="[
-								'w-full min-w-0 inline-flex items-center justify-center gap-2 transition-colors focus:outline-none',
+								'flex-1 min-w-0 inline-flex items-center justify-center gap-2 transition-colors focus:outline-none',
 								dynamicButtonHeight,
-								'text-sm font-semibold px-3 rounded-neo-md',
+								'text-sm font-semibold px-4 rounded-neo-md',
 								!cashBlock?.enough() || isSubmitting || cashDueCents <= 0
-									? 'bg-gray-100 border-2 border-gray-200 text-gray-400 cursor-not-allowed'
-									: 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400',
+									? 'bg-blue-300 text-white cursor-not-allowed'
+									: 'bg-blue-700 text-white hover:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-400',
 							]"
 						>
-							<span dir="auto" class="truncate">{{ __("Add") }} · {{ formatCurrency(cashDueCents / 100) }}</span>
+							<!-- //// Neoffice — what the button says: the whole, or a part. -->
+							<FeatherIcon name="check" class="w-4 h-4" />
+							<span dir="auto" class="truncate">{{ cashPartIsAPart ? __("Collect this part", null, "Cash") : __("Collect", null, "Cash") }}</span>
+							<kbd class="text-[11px] font-mono bg-blue-600 rounded px-1.5 py-0.5">Enter</kbd>
 						</button>
 						<!-- //// Neoffice — upstream develop's "Exact cash" button (Enter) is taken and comes first -->
 						<!-- //// while nothing is entered, full width like Complete Payment in our stacked layout. -->
@@ -2475,7 +2456,7 @@
 						<!-- //// (2584aa58), with upstream's second-click confirmation and sales-person check. -->
 						<!-- Exact cash (Enter): the primary action while nothing is entered -->
 						<button
-							v-if="exactCashMethod"
+							v-if="exactCashMethod && !showCashBlock"
 							@click="payExactCash"
 							:disabled="isSubmitting"
 							:class="[
@@ -2502,7 +2483,7 @@
 						<!-- //// rounded-lg (87f168fe). Marked above the opening tag because the changed line -->
 						<!-- //// is inside the :class array — a comment between attributes would break the tag. -->
 						<button
-							v-else
+							v-else-if="!showCashBlock"
 							@click="completePayment"
 							:disabled="!canComplete || isSubmitting"
 							:class="[
@@ -2545,7 +2526,39 @@
 								isSubmitting ? __("Processing...") : paymentButtonText
 							}}</span>
 						</button>
-						<!-- //// Neoffice — end of the one line of « Add » and the main button. -->
+						<!-- //// Neoffice — the window's other action, on the line of « Collect »: with something already paid, « Partial payment » (close the sale with what was paid, the rest stays owed). -->
+						<button
+							v-if="showCashBlock && allowPartialPayment && totalPaid > 0"
+							type="button"
+							data-test="cash-partial-payment"
+							@click="completePayment"
+							:disabled="!canComplete || isSubmitting"
+							:class="[
+								'flex-none whitespace-nowrap inline-flex items-center justify-center transition-colors focus:outline-none',
+								dynamicButtonHeight,
+								'text-sm font-semibold px-4 rounded-neo-md border-2 border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed',
+							]"
+						>
+							<!-- //// Neoffice — the same words as the upstream button that closes a sale with something still owed. -->
+							{{ __("Partial Payment") }}
+						</button>
+						<!-- //// Neoffice — « On the room » (hotel restaurant) is a real button on the line of the main one, no longer a small link under it (asked on 2026-12-20): shown only where a hotel app says it is on, locked with its reason while the hotel's accounts are off, never while offline (a room must be looked up). -->
+						<button
+							v-if="roomCharge.offered && paymentEntries.length === 0 && !isOffline"
+							type="button"
+							data-test="room-charge-link"
+							:disabled="isSubmitting || !isSalesPersonValid || !roomCharge.available"
+							:title="roomCharge.available ? '' : roomCharge.reason || ''"
+							:class="[
+								'inline-flex items-center justify-center transition-colors focus:outline-none',
+								dynamicButtonHeight,
+								'text-sm font-semibold px-4 rounded-neo-md border-2 border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed',
+								showCashBlock ? 'flex-none whitespace-nowrap' : 'w-full',
+							]"
+							@click="openRoomCharge"
+						>
+							{{ __("On the room") }}
+						</button>
 						</div>
 						<!-- //// Neoffice — 'Pay on Account' as a discrete link rather than a second solid -->
 						<!-- //// button: it is a credit sale, an exception, and it must not be one careless tap -->
@@ -2558,18 +2571,6 @@
 							class="text-xs text-gray-600 hover:text-gray-800 transition-colors py-1 text-center"
 						>
 							{{ creditConfirming ? __("Click again to confirm") : __("Pay on Account") }}
-						</button>
-						<!-- //// Neoffice — « On the room » (hotel restaurant), the same discrete link as « Pay on Account »: shown only where a hotel app says it is on, locked with its reason while the hotel's accounts are off, never while offline (a room must be looked up). -->
-						<button
-							v-if="roomCharge.offered && paymentEntries.length === 0 && !isOffline"
-							type="button"
-							data-test="room-charge-link"
-							:disabled="isSubmitting || !isSalesPersonValid || !roomCharge.available"
-							:title="roomCharge.available ? '' : roomCharge.reason || ''"
-							class="text-xs text-gray-600 hover:text-gray-800 transition-colors py-1 text-center disabled:opacity-60"
-							@click="openRoomCharge"
-						>
-							{{ __("On the room") }}
 						</button>
 						<p v-if="roomCharge.offered && !roomCharge.available && roomCharge.reason && paymentEntries.length === 0 && !isOffline" class="text-xs text-gray-500 text-center leading-snug" data-test="room-charge-reason">{{ roomCharge.reason }}</p>
 					</div>
@@ -2813,6 +2814,7 @@ import { exactPaymentMethod } from "@/utils/exactPayment";
 import PaymentEntries from "@/components/sale/PaymentEntries.vue";
 //// Neoffice — the cash-received block of the payment window (design system readme §6.27) and its rules (utils/cashTender.js)
 import CashTender from "@/components/sale/CashTender.vue";
+import CashPartChoice from "@/components/sale/CashPartChoice.vue";
 import { cashEntryOf, parseCashAmount } from "@/utils/cashTender";
 import { lockedEntries, withoutEntry } from "@/utils/paymentEntries";
 import { offlineWorker } from "@/utils/offline/workerClient";
@@ -4299,6 +4301,8 @@ function isQuickAmountDisabled(amount) {
 const cashBlock = ref(null);
 // What the cashier typed in « To collect »; "" means the whole of what is left
 const cashPartText = ref("");
+//// Neoffice — the choice of « To collect » (All, 1/2, 1/3, 1/4, Other amount) is held by CashPartChoice.vue; the dialog keeps the amount.
+const cashPartChoice = ref(null);
 const cashRemainingCents = computed(() => Math.max(0, Math.round(remainingAmount.value * 100)));
 // Desktop layout, cash picked, something left to collect
 const showCashBlock = computed(
@@ -4317,9 +4321,10 @@ const cashDueCents = computed(() => {
 });
 const cashPartIsAPart = computed(() => cashDueCents.value < cashRemainingCents.value);
 
-// A share of what is left, rounded to 5 centimes (the last share is « All »)
-function setCashPartShare(people) {
-	cashPartText.value = (Math.round(cashRemainingCents.value / people / 5) * 5 / 100).toFixed(2);
+//// Neoffice — « To collect » starts again on the whole of what is left (the choice shown by CashPartChoice.vue goes with it).
+function resetCashPart() {
+	cashPartText.value = "";
+	cashPartChoice.value?.reset();
 }
 
 // What was handed over is added as the payment: the part when it is smaller than what is left (the rest stays owed),
@@ -4332,22 +4337,32 @@ function cashTenderAdd(receivedCents) {
 	// With a card or TWINT already in the sale, exact-amount mode keeps cash to what is owed: the change is given back, never booked
 	const netOnly = isExactAmountModeActive.value && hasNonCashPayment.value;
 	const cents = netOnly ? Math.min(entry.amount, cashDueCents.value) : entry.amount;
-	cashPartText.value = "";
-	addCustomPayment(method, cents / 100);
+	//// Neoffice — the part starts again on the whole, and the promise goes back to « Collect », which completes the sale once the payment is in.
+	resetCashPart();
+	return addCustomPayment(method, cents / 100);
 }
 
-// Enter: the exact amount of the whole sale keeps the till's one-key path (pay and complete), anything else is added
-function cashTenderEnter(receivedCents) {
+//// Neoffice — « Collect » (the button, and Enter): what the block holds is added; when it covers all that is left, the sale is completed in the
+//// same gesture, as « Exact cash » did for the exact amount (the cashier has read the change in the block). Two cases keep the window open:
+//// a part (the rest is still to collect) and a restaurant tip proposed on the overpayment (the cashier answers « No tip » or not first).
+async function cashTenderEnter(receivedCents) {
 	if (
-		receivedCents === cashDueCents.value &&
-		cashDueCents.value === cashRemainingCents.value &&
-		exactCashMethod.value &&
-		isCashPaymentMethod(exactCashMethod.value)
+		isTerminalPaymentActive({
+			terminalDialogShown: terminalDialogOnScreen.value,
+			terminalInFlight: terminalInFlight.value,
+		})
 	) {
-		payExactCash();
+		//// Neoffice — nothing is collected while a card or TWINT terminal owns the sale (the guard of payExactCash).
 		return;
 	}
-	cashTenderAdd(receivedCents);
+	//// Neoffice — what the block holds is added; the sale completes at once only when it covers all that is left.
+	const coversTheRest = !cashPartIsAPart.value && receivedCents >= cashDueCents.value;
+	const paidBefore = totalPaid.value;
+	await cashTenderAdd(receivedCents);
+	if (!coversTheRest || totalPaid.value <= paidBefore) return;
+	await nextTick();
+	const tipProposed = changeAmount.value > 0 && allowsOverpayment.value && showTipDetection.value;
+	if (remainingAmount.value === 0 && canComplete.value && !tipProposed) completePayment();
 }
 
 // The digits typed with nothing focused go into the block's field, not into the hidden numpad
@@ -4366,7 +4381,8 @@ onMounted(() => window.addEventListener("keydown", cashKeyboard, true));
 onUnmounted(() => window.removeEventListener("keydown", cashKeyboard, true));
 // Another method, or a new sale: the part starts again on the whole
 watch([() => lastSelectedMethod.value?.mode_of_payment, () => props.modelValue], () => {
-	cashPartText.value = "";
+	//// Neoffice — the choice of « To collect » goes back to « All » with the amount.
+	resetCashPart();
 });
 
 //// Neoffice — another till's list says nothing of this one's: the list of the new profile is not read yet (neoffice-maintenance#3109)

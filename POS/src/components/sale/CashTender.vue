@@ -160,7 +160,7 @@ function add() {
 	if (!enough.value || props.disabled || props.due <= 0) return;
 	emit("add", received.value);
 }
-// The Enter key: the dialog decides (the exact amount of the whole sale pays and completes, anything else is added)
+// The Enter key does what the window's « Collect » button does: the dialog decides (what covers the rest pays and completes, a part is added)
 function enter() {
 	if (!enough.value || props.disabled || props.due <= 0) return;
 	emit("enter", received.value);
