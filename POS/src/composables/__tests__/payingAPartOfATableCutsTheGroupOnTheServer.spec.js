@@ -1,0 +1,180 @@
+/**
+ * @vitest-environment jsdom
+ */
+//// Neoffice — added file (no upstream equivalent). Paying a part of a restaurant table's ticket (composables/useTableSelection.js): the ticked lines are asked of the
+//// server by their place on the ticket, the group they land on is put in front of the waiter, nothing is moved when nothing or everything is ticked, a refusal leaves the
+//// waiter on a ticket read again, and closing the payment window unpaid sends the lines back to the group they came from.
+import { createPinia, setActivePinia } from "pinia"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { usePOSSelectionStore } from "@/stores/posSelection"
+import { picksForTheServer } from "@/utils/selectionPayment"
+import { useTableSelection } from "../useTableSelection"
+
+// The translation function the page provides: the words as written, the {0} filled
+globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_match, index) => args[index]) : text)
+
+const calls = []
+let answer
+vi.mock("@/utils/apiWrapper", () => ({
+	call: vi.fn(async (method, params) => {
+		calls.push({ method, params })
+		if (answer instanceof Error) throw answer
+		return answer
+	}),
+}))
+
+const line = (over = {}) => ({ item_code: "A", item_name: "A", uom: "Nos", quantity: 1, rate: 10, amount: 10, ...over })
+const table = { name: "T5" }
+
+function setup(rows) {
+	setActivePinia(createPinia())
+	const selection = usePOSSelectionStore()
+	const cartStore = { invoiceItems: rows, restaurantTable: table, currentDraftId: "SINV-1", restaurantNote: 1 }
+	const openTable = vi.fn(async () => true)
+	const showError = vi.fn()
+	const showWarning = vi.fn()
+	selection.enter()
+	return { selection, cartStore, openTable, showError, showWarning, ...useTableSelection({ cartStore, selectionStore: selection, openTable, showError, showWarning }) }
+}
+
+beforeEach(() => {
+	calls.length = 0
+	answer = { message: { invoice: "SINV-2", note: 2, from_note: 1, deleted: false } }
+})
+
+describe("what the server is asked to move", () => {
+	it("each ticked line by its place, item and units; everything ticked is no cut", () => {
+		const rows = [line({ item_code: "SOUP" }), line({ item_code: "BEER", quantity: 3 }), line({ item_code: "TART" })]
+		const ticked = { SOUP: 1, BEER: 2 }
+
+		const part = picksForTheServer(rows, (row) => ticked[row.item_code] || 0)
+		const all = picksForTheServer(rows, (row) => row.quantity)
+
+		expect(part.picks).toEqual([
+			{ pos: 1, item_code: "SOUP", qty: 1 },
+			{ pos: 2, item_code: "BEER", qty: 2 },
+		])
+		expect(part.everything).toBe(false)
+		expect(all.everything).toBe(true)
+	})
+
+	it("a line that cannot be ticked keeps the ticket from being whole", () => {
+		const rows = [line({ item_code: "SOUP" }), line({ item_code: "MENU", menu_group: "g1" })]
+
+		expect(picksForTheServer(rows, (row) => row.quantity).everything).toBe(false)
+	})
+})
+
+describe("cutting the group before the payment", () => {
+	it("moves the ticked lines, reads the group they land on and remembers where they came from", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER", quantity: 3 })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+
+		const opens = await ctx.cutTheTicket()
+
+		expect(opens).toBe(true)
+		expect(calls).toEqual([
+			{ method: "pos_next.api.restaurant.move_lines_to_note", params: { invoice: "SINV-1", picks: [{ pos: 1, item_code: "SOUP", qty: 1 }] } },
+		])
+		expect(ctx.openTable).toHaveBeenCalledWith(table, { note: 2 })
+		expect(ctx.selection.tableSplit).toEqual({ invoice: "SINV-2", note: 2, fromNote: 1, table })
+		expect(ctx.selection.active).toBe(false)
+	})
+
+	it("moves nothing when nothing is ticked: the whole group is paid as always", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+
+		expect(await ctx.cutTheTicket()).toBe(true)
+
+		expect(calls).toEqual([])
+		expect(ctx.selection.tableSplit).toBe(null)
+		expect(ctx.selection.active).toBe(false)
+	})
+
+	it("moves nothing when every line is ticked", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER", quantity: 2 })])
+		ctx.cartStore.invoiceItems.forEach((row) => ctx.selection.toggle(row))
+
+		expect(await ctx.cutTheTicket()).toBe(true)
+
+		expect(calls).toEqual([])
+		expect(ctx.selection.tableSplit).toBe(null)
+	})
+
+	it("a refusal tells the waiter why, reads the ticket again and does not open the payment", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		const refusal = new Error("refused")
+		refusal._server_messages = JSON.stringify([JSON.stringify({ message: "The ticket changed: tick the lines again" })])
+		answer = refusal
+
+		expect(await ctx.cutTheTicket()).toBe(false)
+
+		expect(ctx.showError).toHaveBeenCalledWith("The ticket changed: tick the lines again")
+		expect(ctx.openTable).toHaveBeenCalledWith(table, { note: 1 })
+		expect(ctx.selection.tableSplit).toBe(null)
+		expect(ctx.selection.active).toBe(false)
+	})
+
+	it("a second call while the first is on its way changes nothing", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+
+		const [first, second] = await Promise.all([ctx.cutTheTicket(), ctx.cutTheTicket()])
+
+		expect(first).toBe(true)
+		expect(second).toBe(false)
+		expect(calls.length).toBe(1)
+	})
+})
+
+describe("giving the lines back", () => {
+	it("sends every line of the group made for the payment back to the group it came from and reads that group", async () => {
+		const ctx = setup([line({ item_code: "SOUP" })])
+		ctx.selection.tableSplit = { invoice: "SINV-2", note: 2, fromNote: 1, table }
+		answer = { message: { invoice: "SINV-1", note: 1, from_note: 2, deleted: true } }
+
+		await ctx.giveTheLinesBack()
+
+		expect(calls).toEqual([
+			{ method: "pos_next.api.restaurant.move_lines_to_note", params: { invoice: "SINV-2", picks: "all", to_note: 1 } },
+		])
+		expect(ctx.openTable).toHaveBeenCalledWith(table, { note: 1 })
+		expect(ctx.selection.tableSplit).toBe(null)
+		expect(ctx.selection.hasAPart).toBe(false)
+	})
+
+	it("when the lines cannot go back they stay on their group, and the waiter is told", async () => {
+		const ctx = setup([line({ item_code: "SOUP" })])
+		ctx.selection.tableSplit = { invoice: "SINV-2", note: 2, fromNote: 1, table }
+		answer = new Error("down")
+
+		await ctx.giveTheLinesBack()
+
+		expect(ctx.showWarning).toHaveBeenCalled()
+		expect(ctx.openTable).toHaveBeenCalledWith(table, { note: 2 })
+		expect(ctx.selection.tableSplit).toBe(null)
+	})
+
+	it("does nothing when no group was made", async () => {
+		const ctx = setup([line()])
+
+		await ctx.giveTheLinesBack()
+
+		expect(calls).toEqual([])
+	})
+})
+
+describe("the store knows a table's group is waiting for its payment", () => {
+	it("a payment can start once, and finishing the group frees the store", () => {
+		const ctx = setup([line()])
+		ctx.selection.tableSplit = { invoice: "SINV-2", note: 2, fromNote: 1, table }
+
+		expect(ctx.selection.hasAPart).toBe(true)
+		expect(ctx.selection.startSale()).toBe(true)
+		expect(ctx.selection.startSale()).toBe(false)
+		ctx.selection.finishTableSplit()
+		expect(ctx.selection.hasAPart).toBe(false)
+		expect(ctx.selection.settling).toBe(false)
+	})
+})

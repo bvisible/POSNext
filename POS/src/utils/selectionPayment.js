@@ -21,6 +21,8 @@ const roundQuantity = (qty) => Math.round(qty * 10000) / 10000
 export function isPickable(row) {
 	if (!row || quantityOf(row) <= 0) return false
 	if (row.is_free_item || isOfferedRow(row) || isMenuLine(row)) return false
+	//// Neoffice — a dish the waiter holds back (« Waiting ») has not been ordered yet: it is no part of a bill that is paid before it goes to the kitchen
+	if (row.kds_status === "Waiting") return false
 	return !row.customer_package
 }
 
@@ -136,4 +138,23 @@ export function whatIsPaidNow(rows, pickedOf) {
  */
 export function hasASelection(rows, pickedOf) {
 	return (rows || []).some((row) => isPickable(row) && (pickedOf(row) || 0) > 0)
+}
+
+/**
+ * What a restaurant's server is asked to move for the selection: each ticked line by its place on the ticket (from 1, the order the
+ * server holds the lines in), its item and how many units, and whether everything is ticked (then the table's ticket is paid whole, as
+ * a ticket that is not cut).
+ * @param {Array<Object>} rows - The cart's lines
+ * @param {(row: Object) => number} pickedOf
+ * @returns {{ picks: Array<{pos: number, item_code: string, qty: number}>, everything: boolean }}
+ */
+export function picksForTheServer(rows, pickedOf) {
+	const picks = []
+	let everything = (rows || []).length > 0
+	;(rows || []).forEach((row, index) => {
+		const picked = isPickable(row) ? Math.min(Math.max(pickedOf(row) || 0, 0), quantityOf(row)) : 0
+		if (picked > 0) picks.push({ pos: index + 1, item_code: row.item_code, qty: roundQuantity(picked) })
+		if (picked < quantityOf(row) - 0.00005) everything = false
+	})
+	return { picks, everything }
 }

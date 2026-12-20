@@ -552,6 +552,46 @@ def set_table_note_name(invoice, note_name):
 	return {"note_name": name}
 
 
+# //// Neoffice — added function (no upstream equivalent). Paying a part of a table's ticket (NeoResto lot 1, asked on 20.12.2026): the lines the waiter ticked move to a note of their own
+# //// (or back to the one they came from), dishes already sent to the kitchen included, which the till's save never moves. POST only, a write of the waiter's till: the rule of
+# //// `set_table_note_name`. The work is pos_next.restaurant.note_split.
+@frappe.whitelist(methods=["POST"])
+def move_lines_to_note(invoice, picks, to_note=None):
+	"""Move lines of a table's open note to another note of the table, the kitchen's state of each going with it.
+
+	`picks` is a list of `{"pos": position of the line on the ticket (from 1), "item_code": its item, "qty": how many units}`; `to_note` is the rank of
+	the open note they join, nothing for a new one. Answers `{"invoice", "note", "from_note", "deleted"}` (see `note_split.move_lines`).
+
+	Refused: whoever may not work at the order's till, a restaurant that is not the caller's, an invoice that is submitted, sits at no table or already holds
+	a payment, a ticket that no longer matches the lines asked for, a ticket with a discount on the whole, and a move of everything to a new note.
+	"""
+	from pos_next.api.cash_entry import require_document_till
+	from pos_next.restaurant import note_split
+
+	require_document_till("Sales Invoice", invoice)
+	# A body that is not a name (a JSON list or dict would be read by the query as a filter) names no invoice
+	if not isinstance(invoice, str):
+		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
+	order = frappe.db.get_value("Sales Invoice", invoice, ["name", "docstatus", "restaurant_table"], as_dict=True)
+	if not order:
+		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
+	if order.docstatus != 0 or not order.restaurant_table:
+		frappe.throw(_("Only the open order of a table can be cut"))
+
+	restaurant = scope.restaurant_of_record("Restaurant Table", order.restaurant_table)
+	permissions.require_restaurant(restaurant)
+	# The caller's own till, when he has one open, is that of this restaurant
+	profile = scope.current_profile()
+	if profile and scope.current_restaurant(profile) != restaurant:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	result = note_split.move_lines(order.name, picks, to_note)
+	frappe.db.commit()
+	frappe.publish_realtime("kds_update")
+	frappe.publish_realtime("table_update")
+	return result
+
+
 @frappe.whitelist()
 def get_table_payment_summary(table_name: str):
 	"""Get payment summary for a Paid/Cleaning table (for the server dialog)."""

@@ -2741,6 +2741,8 @@ import { useOfferedItemsStore } from "@/stores/offeredItems";
 import { kitchenFollowers, offeredSourceFields } from "@/utils/offeredRows";
 //// Neoffice — paying a part of the ticket (asked on 2026-12-20): the selection's own store, see stores/posSelection.js
 import { restLeftOnTheDevice, usePOSSelectionStore } from "@/stores/posSelection";
+//// Neoffice — paying a part of a table's ticket: the lines ticked move to a group of their own, on the server, and that group is paid
+import { useTableSelection } from "@/composables/useTableSelection";
 
 // Initialize stores
 const cartStore = usePOSCartStore();
@@ -4449,6 +4451,8 @@ const notes = useTableNotes();
 
 //// Neoffice — « Back » from a table, on the tablet's header and on the phone's screen alike: with a dish taken off after it had left for the kitchen it asks first (see composables/useLeaveTable), else it clears the cart as it always did.
 const { openTable } = useOpenTable();
+//// Neoffice — paying a part of a table's ticket (asked on 2026-12-20): cutting the group before the payment window opens, and giving the lines back when it closes unpaid
+const tableSelection = useTableSelection({ cartStore, selectionStore, openTable, showError, showWarning });
 //// Neoffice — and nothing of this page takes the phone of a waiter out of the app: the Back stays on the page (the product owner, 08.11.2026)
 const waiterLock = useWaiterLock();
 useStayInTheApp(() => waiterLock.locked.value);
@@ -5050,13 +5054,17 @@ function handleProceedToPayment() {
 //// Neoffice — added function (no upstream equivalent). Paying a part of the ticket: with the circles on and something ticked, the ticket is
 //// cut here, just before the payment window opens (every check above has passed): the cart keeps the ticked part, which the ordinary payment
 //// path then pays as a sale of its own, and the rest waits in the selection store. Nothing ticked, or the circles off: the whole ticket, as always.
-function openThePaymentWindow() {
+async function openThePaymentWindow() {
 	if (selectionStore.active && !restaurantStore.isEnabled) {
 		if (selectionStore.begin(cartStore)) {
 			previousCartHash = computeCartHash();
 		} else {
 			selectionStore.exit();
 		}
+	} else if (selectionStore.active) {
+		//// Neoffice — a table's ticket: the lines ticked move to a group of their own (on the server, the kitchen's state with them), and the window opens on that group
+		if (!(await tableSelection.cutTheTicket())) return;
+		previousCartHash = computeCartHash();
 	}
 	uiStore.showPaymentDialog = true;
 }
@@ -5064,6 +5072,14 @@ function openThePaymentWindow() {
 //// Neoffice — added function (no upstream equivalent). The sale of a selection is booked (or given up): the rest of the ticket goes back on the cart,
 //// once the cart has been emptied, and the cashier is told what was paid. With no rest set aside it does nothing, so an ordinary sale is untouched.
 async function putTheRestOfTheTicketBack(cartCleared, paid) {
+	//// Neoffice — a table's group made for the selection: paid, nothing is left to do; not paid, its lines go back to the group they came from
+	if (selectionStore.tableSplit) {
+		await cartCleared;
+		if (paid) selectionStore.finishTableSplit();
+		else await tableSelection.giveTheLinesBack();
+		previousCartHash = computeCartHash();
+		return;
+	}
 	if (!selectionStore.hasStash) return;
 	await cartCleared;
 	await selectionStore.putBack(cartStore, paid);
@@ -5074,7 +5090,8 @@ async function putTheRestOfTheTicketBack(cartCleared, paid) {
 watch(
 	() => uiStore.showPaymentDialog,
 	async (open) => {
-		if (open || !selectionStore.hasStash || selectionStore.settling) return;
+		//// Neoffice — a table's group made for the selection waits for its payment too (hasAPart: the rest aside, or that group)
+		if (open || !selectionStore.hasAPart || selectionStore.settling) return;
 		await putTheRestOfTheTicketBack(null, null);
 		showWarning(__("Payment cancelled. The ticket is whole again."));
 	}
@@ -5173,7 +5190,7 @@ async function processPayment(paymentData) {
 			return;
 		}
 		//// Neoffice — the payment of a selection starts: the window that closes from here on is not a cancel (see the watcher above)
-		if (selectionStore.hasStash) selectionStore.settling = true;
+		if (selectionStore.hasAPart) selectionStore.settling = true;
 
 		//// Neoffice — $patch, same production-build hazard as above (dd33c2f6, 2026-03-21).
 		cartStore.$patch({ payments: [] });
@@ -5660,7 +5677,7 @@ async function processPayment(paymentData) {
 				console.timeEnd("[Payment] Total");
 			}
 			//// Neoffice — paying a part of the ticket: a payment that gave no result leaves the ticked lines and the rest as one ticket again
-			if (selectionStore.hasStash) await putTheRestOfTheTicketBack(null, null);
+			if (selectionStore.hasAPart) await putTheRestOfTheTicketBack(null, null);
 			//// Neoffice — drop the processing overlay on the success path (2584aa58, 2026-03-24).
 			isProcessingPayment.value = false;
 			if (!(await backToTheDirectTable(paidTable))) backToTheTablesOnAPhone();
@@ -5672,7 +5689,7 @@ async function processPayment(paymentData) {
 		log.error("Error submitting invoice:", error);
 		uiStore.showPaymentDialog = false;
 		//// Neoffice — paying a part of the ticket: the sale failed, so the ticked lines and the rest are one ticket again
-		if (selectionStore.hasStash) await putTheRestOfTheTicketBack(null, null);
+		if (selectionStore.hasAPart) await putTheRestOfTheTicketBack(null, null);
 
 		// Checkout failed mid-edit — clear the edit context so the NEXT
 		// checkout doesn't supersede the wrong row on a fresh, unrelated sale.

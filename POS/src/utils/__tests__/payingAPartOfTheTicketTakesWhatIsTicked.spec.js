@@ -27,6 +27,10 @@ describe("which lines can be ticked", () => {
 		expect(isPickable(line({ posa_is_offered: 1 }))).toBe(false)
 		expect(isPickable(line({ menu_group: "g1" }))).toBe(false)
 		expect(isPickable(line({ customer_package: "PKG-1" }))).toBe(false)
+		// a dish held back at a table has not been ordered: it is not paid before it goes
+		expect(isPickable(line({ kds_status: "Waiting" }))).toBe(false)
+		expect(isPickable(line({ kds_status: "Delivered" }))).toBe(true)
+		expect(isPickable(line({ kds_status: "Preparing" }))).toBe(true)
 		expect(isPickable(null)).toBe(false)
 		expect(isPickable(line({ quantity: 0 }))).toBe(false)
 	})

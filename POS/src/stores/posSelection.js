@@ -50,6 +50,11 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 	const notice = ref(null)
 
 	const hasStash = computed(() => !!stash.value)
+	// A restaurant's table cut for a payment: { invoice, note, fromNote, table } — the lines ticked went to the group `note` of the table (the server holds
+	// them), the rest stays on the group `fromNote`. Kept only while that group is being paid; closing the payment window sends the lines back.
+	const tableSplit = ref(null)
+	// A part of a ticket waits for its payment: the rest aside (a shop ticket) or the group made for it (a table)
+	const hasAPart = computed(() => !!stash.value || !!tableSplit.value)
 
 	function pickedOf(row) {
 		const ticked = picked.value[rowKeyOf(row)] || 0
@@ -165,9 +170,14 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 	 * @returns {boolean} True when this call started the sale, false when there is no selection or a sale is already on its way
 	 */
 	function startSale() {
-		if (!stash.value || settling.value) return false
+		if (!hasAPart.value || settling.value) return false
 		settling.value = true
 		return true
+	}
+	/** The group made for a table's selection is paid (or given back): nothing waits any more */
+	function finishTableSplit() {
+		tableSplit.value = null
+		settling.value = false
 	}
 	/** A sale started by startSale() that did not start after all (no slot, no customer): closing the window is a cancel again */
 	function giveUpSale() {
@@ -199,6 +209,9 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		picked,
 		stash,
 		hasStash,
+		tableSplit,
+		hasAPart,
+		finishTableSplit,
 		settling,
 		notice,
 		pickedOf,

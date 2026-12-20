@@ -770,7 +770,7 @@
 						class="inline-flex items-center rounded-lg px-2 py-1.5 max-sm:py-1 text-gray-600 hover:bg-gray-50 transition-colors touch-manipulation"
 						:title="__('Pay part of the ticket', null, 'Cart')"
 						:aria-label="__('Pay part of the ticket', null, 'Cart')"
-						@click="selection.enter()"
+						@click="startChoosingWhatToPay()"
 					>
 						<FeatherIcon name="check-square" class="h-4 w-4" />
 					</button>
@@ -2774,6 +2774,9 @@ import { courseGroupLabel, groupCartByCourse, isDeliveredLine, toggleKey } from 
 //// Neoffice — paying a part of the ticket (asked on 2026-12-20): the circles, the stepper and the figures of the selection (stores/posSelection.js, utils/selectionPayment.js)
 import { usePOSSelectionStore } from "@/stores/posSelection";
 import { canTakeAPart, isPickable } from "@/utils/selectionPayment";
+//// Neoffice — paying a part of a table's ticket: the lines the kitchen has not been told of, and the toast that says so
+import { linesNotSentYet } from "@/utils/removedSentLines";
+import { useToast } from "@/composables/useToast";
 
 /**
  * ============================================================================
@@ -2788,16 +2791,31 @@ const offersStore = usePOSOffersStore(); // Pinia store for offers/promotions
 const customerSearchStore = useCustomerSearchStore(); // Pinia store for customer search
 //// Neoffice — feat: Phase 1 restaurant module - header toggle, UI cleanup, multi-room tabs (8aa35c29, 2026-03-20).
 const restaurantStore = useRestaurantStore(); // Pinia store for restaurant features
-//// Neoffice — paying a part of the ticket: on a till with plain lines (no table, no appointment, no phone's cart), an icon at the top of the cart turns on the
-//// circles; nothing ticked pays the whole ticket as always. A restaurant's table has its own notes for separate bills, so the control is not offered there.
+//// Neoffice — paying a part of the ticket: on a till with plain lines (no appointment, no phone's cart), an icon at the top of the cart turns on the
+//// circles; nothing ticked pays the whole ticket as always. At a restaurant it is offered on a table's order that exists on the server (the lines ticked
+//// move to a group of their own, the kitchen's state with them: composables/useTableSelection); a counter sale of a restaurant has none.
 const selection = usePOSSelectionStore();
 const selectionOffered = computed(
 	() =>
-		!restaurantStore.isEnabled &&
+		//// Neoffice — at a restaurant: a table's order that exists on the server (a counter sale has none to cut)
+		(!restaurantStore.isEnabled || (!!cartStore.restaurantTable && !!cartStore.currentDraftId)) &&
 		!cartStore.appointment &&
 		!cartStore.shopCartInvoice &&
 		cartStore.invoiceItems.some((row) => isPickable(row))
 );
+const { showWarning: showCartWarning } = useToast();
+//// Neoffice — a table's order is cut on the server, which holds the lines already sent: lines added since the table was opened (not validated yet) and dishes taken off
+//// that the kitchen has not been told of would not be found there, so the circles wait until the waiter has validated them.
+function startChoosingWhatToPay() {
+	if (
+		restaurantStore.isEnabled &&
+		(linesNotSentYet(cartStore.invoiceItems).length > 0 || (cartStore.removedSentLines || []).length > 0)
+	) {
+		showCartWarning(__("Send the new lines to the kitchen first, then choose what to pay", null, "Cart"));
+		return;
+	}
+	selection.enter();
+}
 const selectionFigures = computed(() => selection.figures(cartStore.invoiceItems));
 const selectionHasPicks = computed(() => selection.hasSelection(cartStore.invoiceItems));
 const lineCanBeTicked = (item) => selection.active && isPickable(cartRowOf(item));
@@ -3459,7 +3477,9 @@ watch(
 );
 const cartEntries = computed(() => {
 	if (!courseView.value) return [{ key: "all", group: null, rows: displayCartItems.value }];
-	return groupCartByCourse(displayCartItems.value, { amountOf: getLineAmount, expanded: openedCourses.value }).map(
+	//// Neoffice — paying a part of a table's ticket: while the circles are on, no course is folded (a delivered line is paid like any other, so it needs its circle)
+	const expanded = selection.active ? { has: () => true } : openedCourses.value;
+	return groupCartByCourse(displayCartItems.value, { amountOf: getLineAmount, expanded }).map(
 		(group) => ({ key: group.key, group, rows: group.visibleRows })
 	);
 });
