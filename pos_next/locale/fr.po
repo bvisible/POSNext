@@ -15111,16 +15111,8 @@ msgid "Browser print dialog (any printer)"
 msgstr "Fenêtre d'impression du navigateur (toute imprimante)"
 
 #: POS/src/components/EodPrintDialog.vue
-msgid "Looking for printers..."
-msgstr "Recherche des imprimantes..."
-
-#: POS/src/components/EodPrintDialog.vue
 msgid "QZ Tray was not found: only the browser print dialog is available."
 msgstr "QZ Tray est introuvable : seule la fenêtre d'impression du navigateur est disponible."
-
-#: POS/src/components/EodPrintDialog.vue
-msgid "The report did not print. Pick another printer or the browser dialog, or print it later."
-msgstr "Le rapport ne s'est pas imprimé. Choisissez une autre imprimante ou la fenêtre du navigateur, ou imprimez-le plus tard."
 
 #: POS/src/components/EodPrintDialog.vue
 msgid "Print later"
@@ -27139,14 +27131,6 @@ msgctxt "Gesture"
 msgid "The tables and who is seated"
 msgstr "Les tables et qui est installé"
 
-#: POS/src/components/EodPrintDialog.vue
-msgid "Till receipt printer ({0})"
-msgstr "Imprimante de tickets de la caisse ({0})"
-
-#: POS/src/components/EodPrintDialog.vue
-msgid "Normal printer, A4 sheet (print dialog)"
-msgstr "Imprimante normale, feuille A4 (fenêtre d'impression)"
-
 #: pos_next/api/eod_report.py
 msgid "The till has no receipt printer to print the report on"
 msgstr "Cette caisse n'a pas d'imprimante de tickets sur laquelle imprimer le rapport"
@@ -29355,10 +29339,6 @@ msgid "The report opens as a PDF file (A4 sheet), to save or to print."
 msgstr "Le rapport s'ouvre sous forme de fichier PDF (feuille A4), à enregistrer ou à imprimer."
 
 #: POS/src/components/EodPrintDialog.vue
-msgid "Paper"
-msgstr "Papier"
-
-#: POS/src/components/EodPrintDialog.vue
 msgid "PDF"
 msgstr ""
 
@@ -29401,3 +29381,19 @@ msgstr "Veuillez trouver ci-joint le rapport."
 #: pos_next/api/eod_report.py
 msgid "Recipients are required"
 msgstr "Les destinataires sont obligatoires"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Ticket"
+msgstr "Ticket"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The report goes to the till's receipt printer ({0})."
+msgstr "Le rapport est envoyé à l'imprimante à ticket de la caisse ({0})."
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "This till has no receipt printer: take the PDF, or send it by e-mail."
+msgstr "Cette caisse n'a pas d'imprimante à ticket : prenez le PDF ou envoyez-le par e-mail."
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The report did not print. Check the receipt printer, or take the PDF or the e-mail."
+msgstr "Le rapport n'a pas pu être imprimé. Vérifiez l'imprimante à ticket ou utilisez le PDF ou l'e-mail."

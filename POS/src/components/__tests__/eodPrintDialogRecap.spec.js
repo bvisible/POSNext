@@ -17,12 +17,12 @@ const callMock = vi.hoisted(() => vi.fn());
 const printEODReport = vi.hoisted(() => vi.fn());
 const printXReport = vi.hoisted(() => vi.fn());
 const printRecap = vi.hoisted(() => vi.fn());
-const findPrinters = vi.hoisted(() => vi.fn());
+const qz = vi.hoisted(() => ({ saved: "" }));
 const store = vi.hoisted(() => ({ receiptPrinter: null }));
 
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
 vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
-vi.mock("../../utils/qzTray", () => ({ findPrinters }));
+vi.mock("../../utils/qzTray", () => ({ getSavedPrinterName: () => qz.saved }));
 vi.mock("../../utils/printEod", async () => {
 	const actual = await vi.importActual("../../utils/printEod");
 	return { ...actual, printEODReport, printXReport, printRecap };
@@ -56,10 +56,10 @@ const { default: EodPrintDialog } = await import("../EodPrintDialog.vue");
 afterEach(() => {
 	vi.clearAllMocks();
 	store.receiptPrinter = null;
+	qz.saved = "";
 });
 
 async function openRecap(closingShifts = []) {
-	findPrinters.mockResolvedValue(["Office QZ printer"]);
 	const wrapper = mount(EodPrintDialog, {
 		props: { modelValue: true, recap: { posProfile: "Till", closingShifts } },
 		global: { mocks: { __: globalThis.__ } },
@@ -69,19 +69,24 @@ async function openRecap(closingShifts = []) {
 }
 
 describe("the recap of the whole till in the print dialog", () => {
-	it("offers the till's printer first and an A4 sheet, no QZ Tray printer", async () => {
+	it("goes to the till's printer with no list, and proposes the address for the till", async () => {
 		store.receiptPrinter = { label: "Star kitchen" };
 		const wrapper = await openRecap();
 
-		expect(wrapper.findAll("option").map((option) => option.text())).toEqual([
-			"Till receipt printer (Star kitchen)",
-			"Normal printer, A4 sheet (print dialog)",
-		]);
-		expect(findPrinters).not.toHaveBeenCalled();
+		expect(wrapper.find("select").exists()).toBe(false);
+		expect(wrapper.text()).toContain("The report goes to the till's receipt printer (Star kitchen).");
 		// the address proposed for the mail is asked for the till, as a till manager
 		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.get_eod_email_defaults", {
 			pos_profile: "Till",
 		});
+	});
+
+	it("greys Ticket without the till's printer: a QZ Tray one does not take the recap", async () => {
+		qz.saved = "Office QZ";
+		const wrapper = await openRecap();
+
+		expect(wrapper.get('[data-way="print"]').attributes("disabled")).toBeDefined();
+		expect(wrapper.get('[data-way="pdf"]').attributes("aria-checked")).toBe("true");
 	});
 
 	it("says the sessions are still open for the X recap, and closed together for the recap", async () => {
@@ -105,16 +110,17 @@ describe("the recap of the whole till in the print dialog", () => {
 			.trigger("click");
 		await flushPromises();
 
-		expect(printRecap).toHaveBeenCalledWith(
-			{ posProfile: "Till", closingShifts: ["CLO-1", "CLO-2"] },
-			"__till__"
-		);
+		expect(printRecap).toHaveBeenCalledWith({
+			posProfile: "Till",
+			closingShifts: ["CLO-1", "CLO-2"],
+		});
 		expect(printEODReport).not.toHaveBeenCalled();
 		expect(printXReport).not.toHaveBeenCalled();
 		expect(wrapper.emitted("done")).toHaveLength(1);
 	});
 
 	it("says it when the recap did not print, and does not say done", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
 		printRecap.mockRejectedValue(new Error("no printer"));
 		const wrapper = await openRecap();
 

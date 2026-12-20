@@ -14,12 +14,12 @@ vi.hoisted(() => {
 });
 
 const callMock = vi.hoisted(() => vi.fn());
-const findPrinters = vi.hoisted(() => vi.fn());
+const qz = vi.hoisted(() => ({ saved: "" }));
 const store = vi.hoisted(() => ({ receiptPrinter: null }));
 
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
 vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
-vi.mock("../../utils/qzTray", () => ({ findPrinters }));
+vi.mock("../../utils/qzTray", () => ({ getSavedPrinterName: () => qz.saved }));
 vi.mock("frappe-ui", () => ({
 	FeatherIcon: defineComponent({
 		props: ["name"],
@@ -46,12 +46,12 @@ const { default: EodPrintDialog } = await import("../EodPrintDialog.vue");
 afterEach(() => {
 	vi.clearAllMocks();
 	store.receiptPrinter = null;
+	qz.saved = "";
 	localStorage.clear?.();
 });
 
 async function open(props) {
 	callMock.mockResolvedValue({ message: { recipients: "boss@example.com" } });
-	findPrinters.mockResolvedValue([]);
 	const wrapper = mount(EodPrintDialog, {
 		props: { modelValue: true, ...props },
 		global: { mocks: { __: globalThis.__ } },
@@ -65,7 +65,8 @@ const mainButton = (wrapper, label) =>
 	wrapper.findAll("button").find((button) => button.text() === label);
 
 describe("the three ways out of a paper", () => {
-	it("starts on print, and the main button follows the way chosen", async () => {
+	it("starts on Ticket, and the main button follows the way chosen", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
 		const wrapper = await open({ openingShift: "OPEN-1" });
 		expect(wrapper.get('[data-way="print"]').attributes("aria-checked")).toBe("true");
 		expect(mainButton(wrapper, "Print")).toBeTruthy();

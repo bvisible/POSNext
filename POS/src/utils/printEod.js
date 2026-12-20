@@ -1,19 +1,18 @@
-//// Neoffice — now also imports browserPrintDoc, used below for the browser-print-dialog
-//// choice (5024c1cd, maintenance#1235).
+//// Neoffice — the papers of the end of the day: on the till's receipt printer, on a QZ Tray one, as a PDF, by e-mail
+//// (maintenance#1235; the browser print dialog is gone, 20.12.2026).
 import { call } from "@/utils/apiWrapper";
 import { silentPrintDoc } from "./printInvoice";
 
 const EOD_PRINT_FORMAT = "POS Next EOD Report";
 
 //// Neoffice — the end-of-day report no longer always goes silently to the printer saved in
-//// the settings: the cashier picks a QZ Tray printer or the browser's print dialog, or
-//// prints later from the shift history (neoffice-maintenance#1235).
-/** Value of the printer menu meaning "browser print dialog" (not a QZ Tray printer name). */
-export const EOD_BROWSER_PRINTER = "__browser__";
+//// the settings: it goes to the receipt printer of the till (the Star one, or the QZ Tray one saved on the device), or the cashier
+//// prints it later from the shift history (neoffice-maintenance#1235). A normal printer takes the PDF: the browser's print dialog
+//// and its A4 sheet are gone (20.12.2026), so is the list of printers to pick from.
 
 //// Neoffice — the report on the till's own receipt printer, the Star CloudPRNT one (the server queues it, the printer
 //// fetches it): no QZ Tray and no browser needed, so it works from a tablet.
-/** Value of the printer menu meaning "the till's own receipt printer" (not a QZ Tray printer name). */
+/** Value meaning "the till's own receipt printer" (not a QZ Tray printer name). */
 export const EOD_TILL_PRINTER = "__till__";
 
 const EOD_PRINTER_STORAGE_KEY = "pos_eod_printer";
@@ -26,20 +25,14 @@ export function getSavedEodPrinter() {
 	}
 }
 
-export function saveEodPrinter(value) {
-	try {
-		localStorage.setItem(EOD_PRINTER_STORAGE_KEY, value || "");
-	} catch {
-		// localStorage can be blocked; the choice then only lasts for this dialog.
-	}
-}
+//// Neoffice — no `saveEodPrinter` any more (20.12.2026): the dialog picks nothing, the receipt printer is the till's. A QZ Tray printer
+//// picked there before stays readable above, for a device that has no printer saved in the POS settings.
 
 /**
  * Print a POS Closing Shift end-of-day report.
  * @param {string} closingShiftName
- * @param {string} [printer] - a QZ Tray printer name, EOD_BROWSER_PRINTER for the browser dialog
- *   (A4 sheet) or EOD_TILL_PRINTER for the till's receipt printer. Empty falls back to the QZ Tray
- *   printer saved in the POS settings.
+ * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, or a QZ Tray printer name.
+ *   Empty falls back to the QZ Tray printer saved in the POS settings.
  */
 export async function printEODReport(closingShiftName, printer = "") {
 	//// Neoffice — the till's own receipt printer (the Star CloudPRNT one): the server queues the report and nothing runs on this device; see EOD_TILL_PRINTER above.
@@ -49,100 +42,32 @@ export async function printEODReport(closingShiftName, printer = "") {
 		});
 		return;
 	}
-	if (printer === EOD_BROWSER_PRINTER) {
-		//// Neoffice — the browser dialog goes through `printOnPaper` (an A4 sheet, defined below) instead of upstream's `browserPrintDoc`, which prints the roll's 80 mm column.
-		await printOnPaper(() => fetchReportHTML(closingShiftName));
-		return;
-	}
+	//// Neoffice — no browser print dialog and no A4 sheet from here any more (20.12.2026): a normal printer takes the PDF (`pdfUrlOf` below).
 	await silentPrintDoc("POS Closing Shift", closingShiftName, EOD_PRINT_FORMAT, printer);
 }
 
-//// Neoffice — the report through the browser's own print dialog, on a normal printer: the print format lays it out for an
-//// A4 sheet when the request says `paper=a4`, where the shared browserPrintDoc (printInvoice.js) sends no such parameter and
-//// prints the roll's 80 mm column. It lives here and not in printInvoice.js so that this upstream file stays as it is.
-//// On an Android tablet the print goes through a tab of its own: Chrome for Android prints the whole till page for
-//// `iframe.contentWindow.print()` rather than the iframe, and the tab is what hands the sheet to Mopria or the system's
-//// print service. The tab is opened before the report is fetched, while the tap still counts for the popup blocker.
-//// Not checked on a tablet yet.
-//// Neoffice — the sheet is read by the caller (`getHtml`): the closing's report, or the X ticket of the open shift (14.12.2026).
-async function printOnPaper(getHtml) {
-	const tab = isAndroidBrowser() ? window.open("", "_blank") : null;
-	let html;
-	try {
-		//// Neoffice — see above: not always the closing report any more.
-		html = await getHtml();
-	} catch (err) {
-		tab?.close();
-		throw err;
-	}
-	if (tab) {
-		tab.document.open();
-		tab.document.write(html);
-		tab.document.close();
-		tab.focus();
-		// The sheet needs a moment to lay out before the system's print dialog takes it.
-		setTimeout(() => tab.print(), 300);
-		return;
-	}
-	await new Promise((resolve, reject) => {
-		const frame = document.createElement("iframe");
-		frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-		frame.onload = () => {
-			try {
-				frame.contentWindow.focus();
-				frame.contentWindow.print();
-				resolve();
-			} catch (err) {
-				reject(err);
-			} finally {
-				setTimeout(() => frame.remove(), 60_000);
-			}
-		};
-		frame.srcdoc = html;
-		document.body.appendChild(frame);
-	});
-}
-
 //// Neoffice — the X ticket (14.12.2026): the shift so far, printed before the closing and closing nothing. It goes to the till's own
-//// receipt printer, or to an A4 sheet through the browser; there is no closing yet, so it is named by its open shift, not by a closing.
+//// receipt printer; there is no closing yet, so it is named by its open shift, not by a closing. A normal printer takes its PDF (20.12.2026).
 /**
- * Print the X ticket of an open shift.
+ * Print the X ticket of an open shift on the till's receipt printer.
  * @param {string} openingShift - the POS Opening Shift still open
- * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, anything else for the A4 sheet
  */
-export async function printXReport(openingShift, printer = EOD_BROWSER_PRINTER) {
-	if (printer === EOD_TILL_PRINTER) {
-		await call("pos_next.api.eod_report.print_x_on_till_printer", { opening_shift: openingShift });
-		return;
-	}
-	await printOnPaper(() => fetchXReportHTML(openingShift));
+export async function printXReport(openingShift) {
+	//// Neoffice — the till's receipt printer only (20.12.2026): a normal printer takes the PDF, with no browser print dialog.
+	await call("pos_next.api.eod_report.print_x_on_till_printer", { opening_shift: openingShift });
 }
 
 //// Neoffice — the recap of the whole till (14.12.2026): one sheet for every session, person by person. `recap` is { posProfile,
 //// closingShifts }: the closings of the sessions closed together, or none for the X recap of the sessions still open.
 /**
- * Print the recap of the whole till.
+ * Print the recap of the whole till on the till's receipt printer.
  * @param {{posProfile: string, closingShifts?: string[]}} recap
- * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, anything else for the A4 sheet
  */
-export async function printRecap(recap, printer = EOD_BROWSER_PRINTER) {
-	const params = {
+export async function printRecap(recap) {
+	//// Neoffice — the till's receipt printer only (20.12.2026): a normal printer takes the PDF, with no browser print dialog.
+	await call("pos_next.api.open_shifts.print_recap_on_till_printer", {
 		pos_profile: recap.posProfile,
 		closing_shifts: JSON.stringify(recap.closingShifts || []),
-	};
-	if (printer === EOD_TILL_PRINTER) {
-		await call("pos_next.api.open_shifts.print_recap_on_till_printer", params);
-		return;
-	}
-	await printOnPaper(async () => {
-		const result = await call("pos_next.api.open_shifts.get_recap_html", params);
-		const html = result?.html || result?.message?.html;
-		if (!html) throw new Error("Failed to get the recap from the server");
-		return `<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"></head>
-<body>${html}</body>
-</html>`;
 	});
 }
 
@@ -192,35 +117,5 @@ export function emailDefaultsArgsOf({ closingShift = "", openingShift = "", reca
 	return { opening_shift: openingShift };
 }
 
-async function fetchXReportHTML(openingShift) {
-	const result = await call("pos_next.api.eod_report.get_x_report_html", { opening_shift: openingShift });
-	const html = result?.html || result?.message?.html;
-	if (!html) throw new Error("Failed to get the X ticket from the server");
-	return `<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"></head>
-<body>${html}</body>
-</html>`;
-}
-
-async function fetchReportHTML(closingShiftName) {
-	const result = await call("frappe.www.printview.get_html_and_style", {
-		doc: "POS Closing Shift",
-		name: closingShiftName,
-		print_format: EOD_PRINT_FORMAT,
-		no_letterhead: 1,
-		paper: "a4",
-	});
-	const html = result?.html || result?.message?.html;
-	const style = result?.style || result?.message?.style || "";
-	if (!html) throw new Error("Failed to get print HTML from server");
-	return `<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"><style>${style}</style></head>
-<body>${html}</body>
-</html>`;
-}
-
-function isAndroidBrowser() {
-	return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "");
-}
+//// Neoffice — the A4 sheets that the browser print dialog read from the server (`fetchReportHTML`, `fetchXReportHTML`) and its Android tab
+//// are gone (20.12.2026): the PDF routes lay the same sheets out on the server.

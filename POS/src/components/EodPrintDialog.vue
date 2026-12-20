@@ -7,7 +7,9 @@
 <!-- //// It also prints the X ticket (14.12.2026): given the open shift and no closing, the same choices of printer without the QZ Tray -->
 <!-- //// ones, and no PDF or e-mail, the shift being still open. -->
 <!-- //// It also prints the recap of the whole till (14.12.2026): given `recap`, the same choices, no PDF or e-mail either. -->
-<!-- //// And every paper goes out three ways (20.12.2026): printed, as a PDF to save, or by e-mail: a till worked from a computer has no receipt printer. -->
+<!-- //// And every paper goes out three ways (20.12.2026): as a ticket, as a PDF to save, or by e-mail: a till worked from a computer has no receipt printer. -->
+<!-- //// The ticket goes to the receipt printer of the till, with no list of printers to pick from (the browser's A4 sheet and the list are gone): -->
+<!-- //// a normal printer takes the PDF. A till with no receipt printer has the ticket greyed and starts on the PDF. -->
 <template>
 	<Dialog v-model="open" :options="{ title: dialogTitle, size: 'md' }">
 		<template #body-content>
@@ -29,7 +31,7 @@
 						)
 					}}
 				</p>
-				<!-- //// Neoffice — print, PDF or e-mail: three ways out, the choice of the person (20.12.2026) -->
+				<!-- //// Neoffice — ticket, PDF or e-mail: three ways out, the choice of the person (20.12.2026) -->
 				<div
 					class="grid grid-cols-3 gap-2"
 					role="radiogroup"
@@ -43,8 +45,9 @@
 						data-output-way
 						:data-way="way.value"
 						:aria-checked="outputWay === way.value"
-						:disabled="printing || sendingEmail"
-						class="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors"
+						:disabled="printing || sendingEmail || way.disabled"
+						:title="way.disabled ? noTicketPrinterText : undefined"
+						class="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
 						:class="
 							outputWay === way.value
 								? 'border-blue-600 bg-blue-50 text-blue-700'
@@ -56,33 +59,16 @@
 						{{ way.label }}
 					</button>
 				</div>
-				<template v-if="outputWay === 'print'">
-					<label class="flex flex-col gap-1 text-sm font-medium text-gray-700">
-						{{ __("Printer") }}
-						<select
-							v-model="selectedPrinter"
-							:disabled="loadingPrinters || printing"
-							class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
-						>
-							<option v-if="tillPrinter" :value="TILL">
-								{{ __("Till receipt printer ({0})", [tillPrinter.label]) }}
-							</option>
-							<option :value="BROWSER">
-								{{ __("Normal printer, A4 sheet (print dialog)") }}
-							</option>
-							<option v-for="name in noQz ? [] : printers" :key="name" :value="name">
-								{{ name }}
-							</option>
-						</select>
-					</label>
-					<p v-if="loadingPrinters" class="text-xs text-gray-500">
-						{{ __("Looking for printers...") }}
-					</p>
-				</template>
+				<p v-if="!ticketPrinter" class="text-sm text-gray-600">
+					{{ noTicketPrinterText }}
+				</p>
+				<p v-if="outputWay === 'print' && ticketPrinter" class="text-sm text-gray-600">
+					{{ __("The report goes to the till's receipt printer ({0}).", [ticketPrinter.label]) }}
+				</p>
 				<p v-else-if="outputWay === 'pdf'" class="text-sm text-gray-600">
 					{{ __("The report opens as a PDF file (A4 sheet), to save or to print.") }}
 				</p>
-				<div v-else class="flex flex-col gap-1">
+				<div v-else-if="outputWay === 'email'" class="flex flex-col gap-1">
 					<label class="text-sm font-medium text-gray-700" for="eod-recipients">
 						{{ __("E-mail address(es), separated by commas") }}
 					</label>
@@ -121,7 +107,6 @@
 import { Button, Dialog, FeatherIcon } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import {
-	EOD_BROWSER_PRINTER,
 	EOD_TILL_PRINTER,
 	emailDefaultsArgsOf,
 	emailPaper,
@@ -130,16 +115,14 @@ import {
 	printEODReport,
 	printXReport,
 	printRecap,
-	saveEodPrinter,
 } from "../utils/printEod";
 import { call } from "@/utils/apiWrapper";
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
-import { findPrinters } from "../utils/qzTray";
+import { getSavedPrinterName } from "../utils/qzTray";
 
-const BROWSER = EOD_BROWSER_PRINTER;
 const TILL = EOD_TILL_PRINTER;
 
-// The Star receipt printer of the till, when it has one: the report goes there first.
+// The Star receipt printer of the till, when it has one: a ticket goes there.
 const tillPrinter = computed(() => useCloudPrntStore().receiptPrinter);
 
 const props = defineProps({
@@ -155,13 +138,24 @@ const isRecap = computed(() => Boolean(props.recap));
 const isX = computed(
 	() => !isRecap.value && Boolean(props.openingShift) && !props.closingShiftName
 );
-// An X ticket and a recap have no QZ Tray printer to look for (the server lays them out), and no later: the shift is still open
+// An X ticket and a recap have no QZ Tray printer (the server lays them out for the Star), and no later: the shift is still open
 const noReport = computed(() => isX.value || isRecap.value);
-const noQz = noReport;
-//// Neoffice — the three ways out of a paper (20.12.2026): printed, as a PDF file, or by e-mail.
+//// Neoffice — the receipt printer a ticket goes to, with no list to pick from (20.12.2026): the till's own Star one, or, for the end-of-day
+//// report only, the QZ Tray printer saved on this device (the POS settings, or one picked in this dialog before). None: no ticket from here.
+const ticketPrinter = computed(() => {
+	if (tillPrinter.value) return { value: TILL, label: tillPrinter.value.label };
+	if (noReport.value) return null;
+	const picked = getSavedEodPrinter();
+	const name = getSavedPrinterName() || (picked && !picked.startsWith("__") ? picked : "");
+	return name ? { value: name, label: name } : null;
+});
+const noTicketPrinterText = computed(() =>
+	__("This till has no receipt printer: take the PDF, or send it by e-mail.")
+);
+//// Neoffice — the three ways out of a paper (20.12.2026): a ticket, a PDF file, or an e-mail.
 const outputWay = ref("print");
 const ways = computed(() => [
-	{ value: "print", label: __("Paper"), icon: "printer" },
+	{ value: "print", label: __("Ticket"), icon: "printer", disabled: !ticketPrinter.value },
 	{ value: "pdf", label: __("PDF"), icon: "file-text" },
 	{ value: "email", label: __("E-mail"), icon: "mail" },
 ]);
@@ -202,9 +196,6 @@ const open = computed({
 	set: (value) => emit("update:modelValue", value),
 });
 
-const printers = ref([]);
-const selectedPrinter = ref(BROWSER);
-const loadingPrinters = ref(false);
 const printing = ref(false);
 const errorMessage = ref("");
 const emailRecipients = ref("");
@@ -213,31 +204,20 @@ const emailMessage = ref("");
 
 watch(
 	() => props.modelValue,
-	async (isOpen) => {
+	(isOpen) => {
 		if (!isOpen) return;
 		errorMessage.value = "";
 		emailMessage.value = "";
-		outputWay.value = "print";
-		selectedPrinter.value = tillPrinter.value ? TILL : BROWSER;
+		// A till with a receipt printer starts on the ticket; without one, on the PDF.
+		outputWay.value = ticketPrinter.value ? "print" : "pdf";
 		loadEmailDefaults();
-		if (noQz.value) return;
-		loadingPrinters.value = true;
-		try {
-			printers.value = await findPrinters();
-		} catch {
-			printers.value = [];
-		} finally {
-			loadingPrinters.value = false;
-		}
-		// A till with its own printer starts on it, whatever was picked last time; without one, the last pick.
-		if (tillPrinter.value) return;
-		const saved = getSavedEodPrinter();
-		if (saved === BROWSER || printers.value.includes(saved)) {
-			selectedPrinter.value = saved;
-		}
 	},
 	{ immediate: true }
 );
+// The ticket goes grey when the printer goes away while it is picked: the PDF takes over
+watch(ticketPrinter, (printer) => {
+	if (!printer && outputWay.value === "print") outputWay.value = "pdf";
+});
 
 async function loadEmailDefaults() {
 	try {
@@ -282,24 +262,24 @@ function go() {
 }
 
 async function print() {
-	if (!props.closingShiftName && !noReport.value) return;
+	const target = ticketPrinter.value;
+	if (!target || (!props.closingShiftName && !noReport.value)) return;
 	printing.value = true;
 	errorMessage.value = "";
 	try {
 		if (isRecap.value) {
-			await printRecap(props.recap, selectedPrinter.value);
+			await printRecap(props.recap);
 		} else if (isX.value) {
-			await printXReport(props.openingShift, selectedPrinter.value);
+			await printXReport(props.openingShift);
 		} else {
-			await printEODReport(props.closingShiftName, selectedPrinter.value);
-			saveEodPrinter(selectedPrinter.value);
+			await printEODReport(props.closingShiftName, target.value);
 		}
 		open.value = false;
 		emit("done");
 	} catch (err) {
 		console.warn("[eod] print failed", err);
 		errorMessage.value = __(
-			"The report did not print. Pick another printer or the browser dialog, or print it later."
+			"The report did not print. Check the receipt printer, or take the PDF or the e-mail."
 		);
 	} finally {
 		printing.value = false;

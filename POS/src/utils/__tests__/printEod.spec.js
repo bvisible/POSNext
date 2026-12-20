@@ -1,6 +1,6 @@
 /**
- * //// Neoffice — added file (no upstream equivalent). The end-of-day report goes to the till's own Star printer, or to a
- * //// normal printer as an A4 sheet through the browser (a tablet hands it to Mopria or the system's print service).
+ * //// Neoffice — added file (no upstream equivalent). The end-of-day report, the X ticket and the recap go to the till's own Star
+ * //// printer, queued by the server; the report also to the QZ Tray printer saved on the device. A normal printer takes the PDF.
  * //// Upstream printed it silently through QZ Tray, which a tablet does not have, and as an 80 mm column wherever it went.
  * @vitest-environment jsdom
  */
@@ -27,7 +27,7 @@ const qzPrintHTML = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/qzTray", () => ({ printHTML: qzPrintHTML }));
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings: {} }) }));
 
-const { EOD_BROWSER_PRINTER, EOD_TILL_PRINTER, printEODReport } = await import("../printEod");
+const { EOD_TILL_PRINTER, printEODReport, printRecap, printXReport } = await import("../printEod");
 
 const REPORT_ANSWER = { message: { html: "<div>report</div>", style: "" } };
 
@@ -64,70 +64,35 @@ describe("the end-of-day report on the till's receipt printer", () => {
 	});
 });
 
-describe("the end-of-day report on a normal printer", () => {
-	it("asks the print format for the A4 sheet", async () => {
-		callMock.mockResolvedValue(REPORT_ANSWER);
-		const printed = vi.fn();
-		vi.spyOn(HTMLIFrameElement.prototype, "contentWindow", "get").mockReturnValue({
-			focus: vi.fn(),
-			print: printed,
+describe("the X ticket and the recap on the till's receipt printer", () => {
+	it("queues the X ticket of the open shift, and only that", async () => {
+		callMock.mockResolvedValue({ message: { success: true } });
+
+		await printXReport("POS-OPEN-1");
+
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.print_x_on_till_printer", {
+			opening_shift: "POS-OPEN-1",
 		});
-
-		const done = printEODReport("POS-CLO-1", EOD_BROWSER_PRINTER);
-		await vi.waitFor(() => expect(document.querySelector("iframe")).not.toBeNull());
-		document.querySelector("iframe").onload();
-		await done;
-
-		const [, params] = printViewCalls()[0];
-		expect(params.paper).toBe("a4");
-		expect(params.print_format).toBe("POS Next EOD Report");
-		expect(printed).toHaveBeenCalled();
 	});
 
-	it("goes through a tab of its own on an Android tablet, opened before the report is fetched", async () => {
-		vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
-			"Mozilla/5.0 (Linux; Android 14; Tablet) Chrome/126"
-		);
-		const order = [];
-		const tab = {
-			document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
-			focus: vi.fn(),
-			print: vi.fn(),
-			close: vi.fn(),
-		};
-		vi.spyOn(window, "open").mockImplementation(() => {
-			order.push("open");
-			return tab;
-		});
-		callMock.mockImplementation(async () => {
-			order.push("fetch");
-			return REPORT_ANSWER;
-		});
-		vi.useFakeTimers();
+	it("queues the recap of the till with the closings it covers", async () => {
+		callMock.mockResolvedValue({ message: { success: true } });
 
-		await printEODReport("POS-CLO-1", EOD_BROWSER_PRINTER);
-		await vi.advanceTimersByTimeAsync(400);
-		vi.useRealTimers();
+		await printRecap({ posProfile: "Till 1", closingShifts: ["CLO-1", "CLO-2"] });
 
-		expect(order).toEqual(["open", "fetch"]);
-		expect(tab.document.write).toHaveBeenCalledWith(
-			expect.stringContaining("<div>report</div>")
-		);
-		expect(tab.print).toHaveBeenCalledTimes(1);
-		expect(document.querySelector("iframe")).toBeNull();
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.open_shifts.print_recap_on_till_printer", {
+			pos_profile: "Till 1",
+			closing_shifts: '["CLO-1","CLO-2"]',
+		});
 	});
 
-	it("closes the tab it opened when the report cannot be fetched", async () => {
-		vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
-			"Mozilla/5.0 (Linux; Android 14) Chrome/126"
-		);
-		const tab = { document: {}, close: vi.fn() };
-		vi.spyOn(window, "open").mockReturnValue(tab);
-		callMock.mockRejectedValue(new Error("offline"));
+	it("does not read as printed when the server refuses", async () => {
+		callMock.mockRejectedValue(new Error("No CloudPRNT printer"));
 
-		await expect(printEODReport("POS-CLO-1", EOD_BROWSER_PRINTER)).rejects.toThrow("offline");
-
-		expect(tab.close).toHaveBeenCalled();
+		await expect(printXReport("POS-OPEN-1")).rejects.toThrow();
+		await expect(printRecap({ posProfile: "Till 1" })).rejects.toThrow();
 	});
 });
 

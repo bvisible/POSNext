@@ -16,12 +16,12 @@ vi.hoisted(() => {
 const callMock = vi.hoisted(() => vi.fn());
 const printEODReport = vi.hoisted(() => vi.fn());
 const printXReport = vi.hoisted(() => vi.fn());
-const findPrinters = vi.hoisted(() => vi.fn());
+const qz = vi.hoisted(() => ({ saved: "" }));
 const store = vi.hoisted(() => ({ receiptPrinter: null }));
 
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
 vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
-vi.mock("../../utils/qzTray", () => ({ findPrinters }));
+vi.mock("../../utils/qzTray", () => ({ getSavedPrinterName: () => qz.saved }));
 vi.mock("../../utils/printEod", async () => {
 	const actual = await vi.importActual("../../utils/printEod");
 	return { ...actual, printEODReport, printXReport };
@@ -55,12 +55,12 @@ const { default: EodPrintDialog } = await import("../EodPrintDialog.vue");
 afterEach(() => {
 	vi.clearAllMocks();
 	store.receiptPrinter = null;
+	qz.saved = "";
 	localStorage.clear?.();
 });
 
 async function openX() {
 	callMock.mockResolvedValue({ message: { recipients: "" } });
-	findPrinters.mockResolvedValue(["Office QZ printer"]);
 	const wrapper = mount(EodPrintDialog, {
 		props: { modelValue: true, openingShift: "POS-OPEN-1" },
 		global: { mocks: { __: globalThis.__ } },
@@ -70,24 +70,27 @@ async function openX() {
 }
 
 describe("the X ticket in the print dialog", () => {
-	it("offers the till's printer first and an A4 sheet, and no QZ Tray printer", async () => {
+	it("goes to the till's printer, with no list of printers", async () => {
 		store.receiptPrinter = { label: "Star kitchen" };
 		const wrapper = await openX();
 
-		const options = wrapper.findAll("option").map((option) => option.text());
-		expect(options).toEqual([
-			"Till receipt printer (Star kitchen)",
-			"Normal printer, A4 sheet (print dialog)",
-		]);
-		expect(wrapper.find("select").element.value).toBe("__till__");
-		expect(findPrinters).not.toHaveBeenCalled();
+		expect(wrapper.find("select").exists()).toBe(false);
+		expect(wrapper.text()).toContain("The report goes to the till's receipt printer (Star kitchen).");
+	});
+
+	it("does not take a QZ Tray printer for the X ticket: the server lays it out for the Star only", async () => {
+		qz.saved = "Office QZ";
+		const wrapper = await openX();
+
+		expect(wrapper.get('[data-way="print"]').attributes("disabled")).toBeDefined();
+		expect(wrapper.get('[data-way="pdf"]').attributes("aria-checked")).toBe("true");
 	});
 
 	it("offers the PDF and the e-mail too, says the shift stays open, and proposes an address for the shift", async () => {
 		const wrapper = await openX();
 
 		expect(wrapper.findAll("[data-output-way]").map((way) => way.text())).toEqual([
-			"Paper",
+			"Ticket",
 			"PDF",
 			"E-mail",
 		]);
@@ -108,12 +111,13 @@ describe("the X ticket in the print dialog", () => {
 			.trigger("click");
 		await flushPromises();
 
-		expect(printXReport).toHaveBeenCalledWith("POS-OPEN-1", "__till__");
+		expect(printXReport).toHaveBeenCalledWith("POS-OPEN-1");
 		expect(printEODReport).not.toHaveBeenCalled();
 		expect(wrapper.emitted("done")).toHaveLength(1);
 	});
 
 	it("says it when the ticket did not print, and does not say done", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
 		printXReport.mockRejectedValue(new Error("no printer"));
 		const wrapper = await openX();
 

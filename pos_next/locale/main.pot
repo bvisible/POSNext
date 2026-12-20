@@ -11692,11 +11692,6 @@ msgstr ""
 msgid "Looking for invoice in database"
 msgstr ""
 
-#: POS/src/components/EodPrintDialog.vue:24
-#: pos_next/public/pos/assets/ShiftOpeningDialog-BKFkTcwe.js:214
-msgid "Looking for printers..."
-msgstr ""
-
 #. Option for the 'Alert volume' (Select) field in DocType 'POS Settings'
 #: pos_next/pos_next/doctype/pos_settings/pos_settings.json:360
 #: pos_next/till_settings/registry.py:1104
@@ -23491,11 +23486,6 @@ msgstr ""
 msgid "The receivable account where the wallets of the customers are kept."
 msgstr ""
 
-#: POS/src/components/EodPrintDialog.vue:170
-#: pos_next/public/pos/assets/ShiftOpeningDialog-BKFkTcwe.js:214
-msgid "The report did not print. Pick another printer or the browser dialog, or print it later."
-msgstr ""
-
 #: pos_next/till_settings/registry.py:2111
 msgid "The report goes to these addresses as soon as the shift is closed, without the cashier doing anything."
 msgstr ""
@@ -30243,10 +30233,6 @@ msgid "The report opens as a PDF file (A4 sheet), to save or to print."
 msgstr ""
 
 #: POS/src/components/EodPrintDialog.vue
-msgid "Paper"
-msgstr ""
-
-#: POS/src/components/EodPrintDialog.vue
 msgid "PDF"
 msgstr ""
 
@@ -30288,4 +30274,20 @@ msgstr ""
 
 #: pos_next/api/eod_report.py
 msgid "Recipients are required"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Ticket"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The report goes to the till's receipt printer ({0})."
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "This till has no receipt printer: take the PDF, or send it by e-mail."
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The report did not print. Check the receipt printer, or take the PDF or the e-mail."
 msgstr ""
