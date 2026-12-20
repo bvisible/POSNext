@@ -2721,11 +2721,15 @@ import { shouldValidateItemStock } from "@/utils/stockValidator";
 //// draft loaders keeping them offered, and the kitchen taking them with their dish.
 import { useOfferedItemsStore } from "@/stores/offeredItems";
 import { kitchenFollowers, offeredSourceFields } from "@/utils/offeredRows";
+//// Neoffice — paying a part of the ticket (asked on 2026-12-20): the selection's own store, see stores/posSelection.js
+import { usePOSSelectionStore } from "@/stores/posSelection";
 
 // Initialize stores
 const cartStore = usePOSCartStore();
 const shiftStore = usePOSShiftStore();
 const uiStore = usePOSUIStore();
+//// Neoffice — paying a part of the ticket: what is ticked is paid as a sale of its own, the rest waits in this store and comes back after
+const selectionStore = usePOSSelectionStore();
 //// Neoffice — what became of what the customer had paid online beyond her sale, for the dialog of the sale just booked ({ type, text } or null; voie 4, 19.11.2026)
 const lastOnlineSurplusSaid = ref(null);
 const offlineStore = usePOSSyncStore();
@@ -3827,6 +3831,14 @@ onMounted(async () => {
 		}
 
 		_initializedKey = `${shiftStore.profileName}::${shiftStore.currentShift?.name}`;
+
+		//// Neoffice — paying a part of the ticket: a reload in the middle of a payment of a selection left the rest of the ticket on the device, it goes back on the cart
+		selectionStore
+			.recover(cartStore)
+			.then((putBack) => {
+				if (putBack) showWarning(__("The rest of the ticket you were paying is back in the cart."));
+			})
+			.catch((error) => log.warn("Could not put back the rest of a ticket:", error));
 	}
 });
 
@@ -5000,13 +5012,46 @@ function handleProceedToPayment() {
 	//// lets its cashiers change a discount, and approved by a manager where a rule asks for it.
 	if (offeredItems.needsCheckBeforePayment()) {
 		offeredItems.checkBeforePayment().then((go) => {
-			if (go) uiStore.showPaymentDialog = true;
+			if (go) openThePaymentWindow();
 		});
 		return;
 	}
 
+	openThePaymentWindow();
+}
+
+//// Neoffice — added function (no upstream equivalent). Paying a part of the ticket: with the circles on and something ticked, the ticket is
+//// cut here, just before the payment window opens (every check above has passed): the cart keeps the ticked part, which the ordinary payment
+//// path then pays as a sale of its own, and the rest waits in the selection store. Nothing ticked, or the circles off: the whole ticket, as always.
+function openThePaymentWindow() {
+	if (selectionStore.active && !restaurantStore.isEnabled) {
+		if (selectionStore.begin(cartStore)) {
+			previousCartHash = computeCartHash();
+		} else {
+			selectionStore.exit();
+		}
+	}
 	uiStore.showPaymentDialog = true;
 }
+
+//// Neoffice — added function (no upstream equivalent). The sale of a selection is booked (or given up): the rest of the ticket goes back on the cart,
+//// once the cart has been emptied, and the cashier is told what was paid. With no rest set aside it does nothing, so an ordinary sale is untouched.
+async function putTheRestOfTheTicketBack(cartCleared, paid) {
+	if (!selectionStore.hasStash) return;
+	await cartCleared;
+	await selectionStore.putBack(cartStore, paid);
+	previousCartHash = computeCartHash();
+}
+
+//// Neoffice — the payment window closed with no payment started (cancelled, or the customer was missing): the ticked lines and the rest are one ticket again
+watch(
+	() => uiStore.showPaymentDialog,
+	async (open) => {
+		if (open || !selectionStore.hasStash || selectionStore.settling) return;
+		await putTheRestOfTheTicketBack(null, null);
+		showWarning(__("Payment cancelled. The ticket is whole again."));
+	}
+);
 
 async function handleDeleteFailedInvoice() {
 	if (!uiStore.errorRetryActionData?.failedInvoiceId) return;
@@ -5087,6 +5132,8 @@ async function processPayment(paymentData) {
 			uiStore.showCustomerDialog = true;
 			return;
 		}
+		//// Neoffice — the payment of a selection starts: the window that closes from here on is not a cancel (see the watcher above)
+		if (selectionStore.hasStash) selectionStore.settling = true;
 
 		//// Neoffice — $patch, same production-build hazard as above (dd33c2f6, 2026-03-21).
 		cartStore.$patch({ payments: [] });
@@ -5289,11 +5336,14 @@ async function processPayment(paymentData) {
 			// Notify customer display that sale is complete (even offline)
 			notifySaleComplete(cartStore.roundedGrandTotal, `OFFLINE-${Date.now()}`);
 
-			cartStore.clearCart({ returnSerials: false });
+			//// Neoffice — the clearing is kept to be awaited before the rest of a selection's ticket goes back on the cart (paying a part of the ticket)
+			const cartClearedOffline = cartStore.clearCart({ returnSerials: false });
 			// Reset cart hash after successful payment
 			previousCartHash = "";
 			//// Neoffice — the sale is booked offline: a restaurant's phone goes back to the tables (kitchen test, 01.11)
 			if (!(await backToTheDirectTable(paidTable))) backToTheTablesOnAPhone();
+			//// Neoffice — paying a part of the ticket: the rest comes back on the empty cart
+			await putTheRestOfTheTicketBack(cartClearedOffline, { paid: paymentData.paid_amount ?? grandTotal, invoice: offlineReceiptName });
 
 			// Delete draft after successful save
 			if (draftIdToDelete) {
@@ -5465,9 +5515,11 @@ async function processPayment(paymentData) {
 				//// now closed before the call, together with raising the processing overlay, so the
 				//// cashier never faces a live dialog over a request already in flight (2584aa58,
 				//// 2026-03-24 "processing overlay with spinner").
-				cartStore.clearCart({ returnSerials: false });
+				const cartClearedOnline = cartStore.clearCart({ returnSerials: false });
 				// Reset cart hash after successful payment
 				previousCartHash = "";
+				//// Neoffice — paying a part of the ticket: the rest comes back on the empty cart, with what was paid said once
+				await putTheRestOfTheTicketBack(cartClearedOnline, { paid: invoiceTotal, invoice: invoiceName });
 
 				//// Neoffice — restaurant drafts are server-side Sales Invoices, not local drafts, so
 				//// deleting a local draft here raised "Draft not found" on every table sale (c89fb981,
@@ -5562,6 +5614,8 @@ async function processPayment(paymentData) {
 				//// Neoffice — end of the payment timing probe (2584aa58, 2026-03-24).
 				console.timeEnd("[Payment] Total");
 			}
+			//// Neoffice — paying a part of the ticket: a payment that gave no result leaves the ticked lines and the rest as one ticket again
+			if (selectionStore.hasStash) await putTheRestOfTheTicketBack(null, null);
 			//// Neoffice — drop the processing overlay on the success path (2584aa58, 2026-03-24).
 			isProcessingPayment.value = false;
 			if (!(await backToTheDirectTable(paidTable))) backToTheTablesOnAPhone();
@@ -5572,6 +5626,8 @@ async function processPayment(paymentData) {
 		isProcessingPayment.value = false;
 		log.error("Error submitting invoice:", error);
 		uiStore.showPaymentDialog = false;
+		//// Neoffice — paying a part of the ticket: the sale failed, so the ticked lines and the rest are one ticket again
+		if (selectionStore.hasStash) await putTheRestOfTheTicketBack(null, null);
 
 		// Checkout failed mid-edit — clear the edit context so the NEXT
 		// checkout doesn't supersede the wrong row on a fresh, unrelated sale.

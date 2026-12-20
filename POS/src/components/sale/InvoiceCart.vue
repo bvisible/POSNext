@@ -750,6 +750,30 @@
 						</svg>
 						<span>{{ __("Clear") }}</span>
 					</button>
+					<!-- //// Neoffice — paying a part of the ticket: a small icon turns on the circles; while on, a pill says so and turns them off (asked on 2026-12-20) -->
+					<button
+						v-if="selection.active"
+						type="button"
+						data-test="pay-part-pill"
+						class="inline-flex items-center gap-1 rounded-full bg-gray-900 px-2.5 py-1 text-xs font-semibold text-white touch-manipulation"
+						:title="__('Stop choosing the lines to pay')"
+						@click="selection.exit()"
+					>
+						<span>{{ __("Pay part", null, "Cart") }}</span>
+						<FeatherIcon name="x" class="h-3.5 w-3.5" />
+					</button>
+					<!-- //// Neoffice — the icon alone, next to « Clear » and « Sort » (the words go in its title) -->
+					<button
+						v-else-if="selectionOffered"
+						type="button"
+						data-test="pay-part-toggle"
+						class="inline-flex items-center rounded-lg px-2 py-1.5 max-sm:py-1 text-gray-600 hover:bg-gray-50 transition-colors touch-manipulation"
+						:title="__('Pay part of the ticket', null, 'Cart')"
+						:aria-label="__('Pay part of the ticket', null, 'Cart')"
+						@click="selection.enter()"
+					>
+						<FeatherIcon name="check-square" class="h-4 w-4" />
+					</button>
 					<!-- //// Neoffice — « Replier les services livrés » (NeoResto lot 1, Daniel, 01.11): the device's choice to draw a table's order by course and fold the courses that are all delivered. A small switch -->
 					<!-- //// next to « Trier », only where it does something (a table's order of a restaurant that uses courses). The button is 44px for a finger and takes no height from the row (-my-1.5). ON is -->
 					<!-- //// the ink (paper in dark), OFF a neutral track: no colour of the till's dark remap is used, so the two states stay apart there. -->
@@ -1299,6 +1323,40 @@
 			</div>
 
 			<div v-else ref="cartListRef" class="flex flex-col gap-1">
+				<!-- //// Neoffice — what the last payment of a selection said, once: what was paid, and that the rest of the ticket is here (paying a part of the ticket) -->
+				<div
+					v-if="selection.notice"
+					data-test="pay-part-notice"
+					role="status"
+					class="flex items-start justify-between gap-2 rounded-neo-sm border border-[#0f7a4a] bg-[#e8f5ee] px-2.5 py-1.5 text-xs text-[#0b5a36]"
+				>
+					<span>
+						{{ __("{0} paid. An invoice was made for this selection; the rest of the ticket is below.", [formatCurrency(selection.notice.paid)], "Cart") }}
+					</span>
+					<button type="button" class="font-semibold underline" data-test="pay-part-notice-close" @click="selection.dismissNotice()">{{ __("OK", null, "Cart") }}</button>
+				</div>
+				<!-- //// Neoffice — the band of the selection: what is ticked next to the whole ticket, and the way to untick it all (paying a part of the ticket) -->
+				<div
+					v-if="selection.active"
+					data-test="pay-part-band"
+					class="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-neo-sm border border-gray-300 bg-gray-50 px-2.5 py-1.5 text-xs"
+				>
+					<span class="text-gray-700">
+						<template v-if="selectionHasPicks">
+							<span data-test="pay-part-picked" data-picked-amount>{{ __("Selected: {0} of {1}", [formatCurrency(selectionFigures.picked), formatCurrency(selectionFigures.total)], "Cart") }}</span>
+						</template>
+						<template v-else>{{ __("Tick the lines to pay now. Nothing ticked: the whole ticket.", null, "Cart") }}</template>
+					</span>
+					<button
+						v-if="selectionHasPicks"
+						type="button"
+						data-test="pay-part-untick"
+						class="font-semibold text-gray-900 underline"
+						@click="selection.untickAll()"
+					>
+						{{ __("Untick all", null, "Cart") }}
+					</button>
+				</div>
 				<!-- //// Neoffice — the key names the ROW too: the same dish and unit can sit on two lines (the one the kitchen has, the -->
 				<!-- //// one that waits), and a key they shared let a field's focus and the quantity typed into it land on the other -->
 				<!-- //// row (NeoResto lot 1, task 22, fix round 3). -->
@@ -1442,7 +1500,7 @@
 					<div
 						v-else
 						:data-line-key="lineKey(item)"
-						@click="openEditDialog(item)"
+						@click="/* //// Neoffice — with the circles on, a line is ticked instead of opened */ onLineClick(item)"
 						:class="[
 							'rounded-neo-sm border bg-white p-2 cursor-pointer motion-safe:transition-colors motion-safe:duration-500',
 							flashKey === lineKey(item)
@@ -1455,6 +1513,21 @@
 						>
 							<!-- //// Neoffice — the compact line of a restaurant till (NeoResto lot 1, product owner, 05.11.2026: « une ligne par article »): the `data-cart-*` marks tell the style below which part is which; it only lays them out in a grid when the card carries `cart-line--compact` (utils/cartLayout.js). -->
 							<div class="flex gap-2 cart-line-body">
+							<!-- //// Neoffice — the circle of a line while a part of the ticket is paid: empty, or ticked with the check (a line that cannot be ticked has none) -->
+							<button
+								v-if="lineCanBeTicked(item)"
+								type="button"
+								data-test="pick-line"
+								:aria-pressed="lineIsTicked(item) ? 'true' : 'false'"
+								:aria-label="__('Pay this line now', null, 'Cart')"
+								:class="[
+									'mt-0.5 flex h-6 w-6 flex-none items-center justify-center self-start rounded-full border-2 transition-colors',
+									lineIsTicked(item) ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-transparent',
+								]"
+								@click.stop="selection.toggle(cartRowOf(item))"
+							>
+								<FeatherIcon name="check" class="h-3.5 w-3.5" />
+							</button>
 							<!-- Item Image Thumbnail -->
 							<!-- //// Neoffice — [IMG] the cart thumbnail paints the Item's custom_color when it -->
 							<!-- //// has no photo; upstream drew a placeholder icon, which made a restaurant cart -->
@@ -1540,6 +1613,13 @@
 											}}
 										</div>
 									</div>
+								</div>
+
+								<!-- //// Neoffice — a line of several units that is ticked: how many of them are paid now (« 1 of 3 »), a unit at a time -->
+								<div v-if="lineHasAStepper(item)" data-test="pick-stepper" class="mt-1 inline-flex items-center gap-1.5 text-xs" @click.stop>
+									<button type="button" data-test="pick-less" class="flex h-6 w-6 items-center justify-center rounded-full border border-gray-300 bg-white font-bold text-gray-700" :aria-label="__('One unit less to pay now', null, 'Cart')" @click.stop="selection.step(cartRowOf(item), -1)">−</button>
+									<span class="tabular-nums font-semibold text-gray-900" data-test="pick-count">{{ __("{0} of {1}", [formatQuantity(lineTickedQuantity(item)), formatQuantity(item.quantity)], "Cart") }}</span>
+									<button type="button" data-test="pick-more" class="flex h-6 w-6 items-center justify-center rounded-full border border-gray-300 bg-white font-bold text-gray-700" :aria-label="__('One unit more to pay now', null, 'Cart')" @click.stop="selection.step(cartRowOf(item), 1)">+</button>
 								</div>
 
 								<!-- Meta row: unit price, gift split, batch, serial, unit -->
@@ -2235,6 +2315,25 @@
 				</div>
 			</div>
 
+			<!-- //// Neoffice — what the selection pays now and what stays on the ticket (paying a part of the ticket) -->
+			<div
+				v-if="selection.active && selectionHasPicks"
+				data-test="pay-part-totals"
+				class="mb-2 rounded-neo-sm border border-gray-200 bg-white px-3 py-2 text-xs"
+			>
+				<div class="flex items-center justify-between text-gray-600">
+					<span>{{ __("Quantity to pay", null, "Cart") }}</span>
+					<span class="tabular-nums" data-test="pay-part-units">{{ formatQuantity(selectionFigures.units) }}</span>
+				</div>
+				<div class="flex items-center justify-between text-gray-600">
+					<span>{{ __("Left on the ticket", null, "Cart") }}</span>
+					<span class="tabular-nums" data-test="pay-part-rest">{{ formatCurrency(selectionFigures.rest) }}</span>
+				</div>
+				<div class="mt-1 flex items-center justify-between border-t border-gray-100 pt-1 text-sm font-bold text-gray-900">
+					<span>{{ __("To pay now", null, "Cart") }}</span>
+					<span class="tabular-nums" data-test="pay-part-now">{{ formatCurrency(selectionFigures.picked) }}</span>
+				</div>
+			</div>
 			<!-- Action Buttons -->
 			<!-- //// Neoffice — [R] added: the restaurant/takeaway action bar, shown instead of -->
 			<!-- //// the retail Checkout+Hold pair. Validate sends the round to the preparation -->
@@ -2527,14 +2626,16 @@
 							d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
 						/>
 					</svg>
-					<span>{{ __("Checkout") }}</span>
+					<!-- //// Neoffice — with something ticked, the button says it pays the selection (paying a part of the ticket) -->
+					<span>{{ selection.active && selectionHasPicks ? __("Pay the selection", null, "Cart") : __("Checkout") }}</span>
 				</button>
 
 				<!-- Hold Order Button (Secondary - 50% width) -->
 				<!-- //// Neoffice — [D] Neoffice theme tokens on the class below, not stock Tailwind (87f168fe). -->
+				<!-- //// Neoffice — no « Hold » while the circles are on: what is held is the whole ticket, not a selection (paying a part of the ticket) -->
 				<button
 					type="button"
-					v-if="items.length > 0"
+					v-if="items.length > 0 && !selection.active"
 					@click="$emit('save-draft')"
 					class="flex-1 py-2.5 px-2 rounded-neo-md font-semibold text-xs text-orange-700 bg-orange-50 hover:bg-orange-100 active:bg-orange-200 transition-all touch-manipulation active:scale-[0.98] flex items-center justify-center"
 					:aria-label="__('Hold')"
@@ -2666,6 +2767,9 @@ import CartCourseHeader from "./CartCourseHeader.vue";
 import LucideChevronsDownUp from "~icons/lucide/chevrons-down-up";
 import { useFoldDelivered } from "@/composables/useFoldDelivered";
 import { courseGroupLabel, groupCartByCourse, isDeliveredLine, toggleKey } from "@/utils/cartCourses";
+//// Neoffice — paying a part of the ticket (asked on 2026-12-20): the circles, the stepper and the figures of the selection (stores/posSelection.js, utils/selectionPayment.js)
+import { usePOSSelectionStore } from "@/stores/posSelection";
+import { canTakeAPart, isPickable } from "@/utils/selectionPayment";
 
 /**
  * ============================================================================
@@ -2680,6 +2784,36 @@ const offersStore = usePOSOffersStore(); // Pinia store for offers/promotions
 const customerSearchStore = useCustomerSearchStore(); // Pinia store for customer search
 //// Neoffice — feat: Phase 1 restaurant module - header toggle, UI cleanup, multi-room tabs (8aa35c29, 2026-03-20).
 const restaurantStore = useRestaurantStore(); // Pinia store for restaurant features
+//// Neoffice — paying a part of the ticket: on a till with plain lines (no table, no appointment, no phone's cart), an icon at the top of the cart turns on the
+//// circles; nothing ticked pays the whole ticket as always. A restaurant's table has its own notes for separate bills, so the control is not offered there.
+const selection = usePOSSelectionStore();
+const selectionOffered = computed(
+	() =>
+		!restaurantStore.isEnabled &&
+		!cartStore.appointment &&
+		!cartStore.shopCartInvoice &&
+		cartStore.invoiceItems.some((row) => isPickable(row))
+);
+const selectionFigures = computed(() => selection.figures(cartStore.invoiceItems));
+const selectionHasPicks = computed(() => selection.hasSelection(cartStore.invoiceItems));
+const lineCanBeTicked = (item) => selection.active && isPickable(cartRowOf(item));
+const lineIsTicked = (item) => selection.isPicked(cartRowOf(item));
+const lineTickedQuantity = (item) => selection.pickedOf(cartRowOf(item));
+const lineHasAStepper = (item) => lineCanBeTicked(item) && lineIsTicked(item) && canTakeAPart(cartRowOf(item));
+function onLineClick(item) {
+	if (selection.active) {
+		if (lineCanBeTicked(item)) selection.toggle(cartRowOf(item));
+		return;
+	}
+	openEditDialog(item);
+}
+// The cart emptied or changed under the circles (a sale was cleared, held, loaded): the ticks mean nothing any more
+watch(
+	() => cartStore.invoiceItems.length,
+	(count) => {
+		if (count === 0 && selection.active && !selection.hasStash) selection.exit();
+	}
+);
 //// Neoffice — how the lines of the cart look at a restaurant till (NeoResto lot 1, product owner, 05.11.2026): compact lines (one row per article) and their pictures, two settings of the till (utils/cartLayout.js)
 const cartCompact = computed(() => cartIsCompact(settingsStore.settings, restaurantStore.isEnabled));
 const cartPictures = computed(() => cartShowsPictures(settingsStore.settings));

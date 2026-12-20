@@ -7,6 +7,7 @@
  */
 import { mount } from "@vue/test-utils"
 import { describe, expect, it, vi } from "vitest"
+import { createPinia, setActivePinia } from "pinia"
 import { toRaw } from "vue"
 
 vi.hoisted(() => {
@@ -21,6 +22,9 @@ const offered = vi.hoisted(() => ({
 }))
 
 //// Neoffice — the cart reads the packages of its customer (NeoSalon lots G11, voie 1); this file is about something else, with no package: a double that offers none.
+//// Neoffice — paying a part of the ticket: the cart reads its selection store, the real one, with nothing ticked.
+setActivePinia(createPinia())
+
 vi.mock("@/stores/customerPackages", () => ({
 	covers: () => false,
 	useCustomerPackagesStore: () => ({ usable: false, available: false, packages: [], load: vi.fn(), anyCovers: () => false }),
