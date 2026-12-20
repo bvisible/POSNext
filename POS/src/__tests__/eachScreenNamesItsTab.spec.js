@@ -41,6 +41,8 @@ vi.mock("@/pages/GuestReservation.vue", () => ({
 	default: { template: "<div />" },
 }))
 vi.mock("@/pages/ShopScan.vue", () => ({ default: { template: "<div />" } }))
+//// Neoffice — the management screen of 19.12.2026 has a title of its own, so it has a line below
+vi.mock("@/pages/POSManage.vue", () => ({ default: { template: "<div />" } }))
 
 const { default: router } = await import("../router")
 const { refreshTabTitle } = await import("@/utils/tabTitle")
@@ -55,6 +57,7 @@ const FRENCH = {
 	Reservation: "Réservation",
 	// A bare word ERPNext's catalogue says (pos_next leaves it empty, so as not to cover it)
 	Shop: "Boutique",
+	"Manage the restaurant": "Gérer le restaurant",
 }
 
 // [the screen, its address, its tab in English, its tab in French]
@@ -97,6 +100,12 @@ const SCREENS = [
 		"/shop/KEY",
 		"Shop · Neopos",
 		"Boutique · Neopos",
+	],
+	[
+		"the management screen of the restaurant",
+		"/manage",
+		"Manage the restaurant · Neopos",
+		"Gérer le restaurant · Neopos",
 	],
 ]
 

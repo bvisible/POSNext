@@ -162,6 +162,8 @@ describe("what the hours decide is what is offered for sale, nothing else", () =
 			"components/settings/TillSettingsScreen.vue",
 			"composables/useCardPicker.js",
 			"composables/useRealtimeCards.js",
+			//// Neoffice — the management screen (19.12.2026) lays out the till's cards in its side rail, as the sale page does
+			"pages/POSManage.vue",
 			"pages/POSSale.vue",
 			"stores/restaurant.js",
 		])
