@@ -2722,7 +2722,7 @@ import { shouldValidateItemStock } from "@/utils/stockValidator";
 import { useOfferedItemsStore } from "@/stores/offeredItems";
 import { kitchenFollowers, offeredSourceFields } from "@/utils/offeredRows";
 //// Neoffice — paying a part of the ticket (asked on 2026-12-20): the selection's own store, see stores/posSelection.js
-import { usePOSSelectionStore } from "@/stores/posSelection";
+import { restLeftOnTheDevice, usePOSSelectionStore } from "@/stores/posSelection";
 
 // Initialize stores
 const cartStore = usePOSCartStore();
@@ -3833,10 +3833,18 @@ onMounted(async () => {
 		_initializedKey = `${shiftStore.profileName}::${shiftStore.currentShift?.name}`;
 
 		//// Neoffice — paying a part of the ticket: a reload in the middle of a payment of a selection left the rest of the ticket on the device, it goes back on the cart
+		const partBeingPaid = Number(restLeftOnTheDevice()?.part) || 0;
 		selectionStore
 			.recover(cartStore)
 			.then((putBack) => {
-				if (putBack) showWarning(__("The rest of the ticket you were paying is back in the cart."));
+				//// Neoffice — the part that was being paid is named, so nobody believes it was paid or sells it twice
+				if (putBack)
+					showWarning(
+						__(
+							"The page closed while a part of the ticket ({0}) was being paid. The rest is back in the cart: check in the tickets of the session that the part was paid.",
+							[formatSiteCurrency(partBeingPaid, shiftStore.currency || "CHF")]
+						)
+					);
 			})
 			.catch((error) => log.warn("Could not put back the rest of a ticket:", error));
 	}
@@ -5102,7 +5110,9 @@ async function handlePaymentCompleted(paymentData) {
 	//// Neoffice — paying a part of the ticket: the payment window closes the instant it hands the payment over, while the checkout slot below is
 	//// still awaited. From here the closing is no cancel: without this, the rest of the ticket went back on the cart under the payment (the
 	//// whole ticket was booked while the window had asked for the ticked part only).
-	if (selectionStore.hasStash) selectionStore.settling = true;
+	//// Neoffice — only the hand-over that starts the sale may give it up again: a second one (a double click on « Collect ») while the first is
+	//// on its way must change nothing, or it put the rest of the ticket back under the payment and the whole ticket was booked.
+	const startedTheSale = selectionStore.startSale();
 	const slot = await checkoutTabGuard.acquire(
 		checkoutGuardName({
 			posProfile: cartStore.posProfile,
@@ -5112,8 +5122,8 @@ async function handlePaymentCompleted(paymentData) {
 	);
 	if (!slot.ok) {
 		//// Neoffice — paying a part of the ticket: no payment starts, so the closing of the window is a cancel again (the ticket is whole again if it closed)
-		if (selectionStore.hasStash) {
-			selectionStore.settling = false;
+		if (startedTheSale) {
+			selectionStore.giveUpSale();
 			if (!uiStore.showPaymentDialog) await putTheRestOfTheTicketBack(null, null);
 		}
 		if (slot.reason === "other_tab") {
@@ -5138,7 +5148,7 @@ async function processPayment(paymentData) {
 		if (!customerValue && !shiftStore.profileCustomer) {
 			showWarning(__("Please select a customer before proceeding"));
 			//// Neoffice — paying a part of the ticket: no payment starts, the window that closes is a cancel (the ticket is whole again)
-			selectionStore.settling = false;
+			selectionStore.giveUpSale();
 			uiStore.showPaymentDialog = false;
 			uiStore.showCustomerDialog = true;
 			return;
@@ -5526,11 +5536,13 @@ async function processPayment(paymentData) {
 				//// now closed before the call, together with raising the processing overlay, so the
 				//// cashier never faces a live dialog over a request already in flight (2584aa58,
 				//// 2026-03-24 "processing overlay with spinner").
+				//// Neoffice — paying a part of the ticket: the notice says what the window asked (rounded to 5 centimes), not the raw total of the invoice
+				const dueAtTheTill = Number(cartStore.roundedGrandTotal) || 0;
 				const cartClearedOnline = cartStore.clearCart({ returnSerials: false });
 				// Reset cart hash after successful payment
 				previousCartHash = "";
 				//// Neoffice — paying a part of the ticket: the rest comes back on the empty cart, with what was paid said once
-				await putTheRestOfTheTicketBack(cartClearedOnline, { paid: invoiceTotal, invoice: invoiceName });
+				await putTheRestOfTheTicketBack(cartClearedOnline, { paid: dueAtTheTill ? Math.min(Number(paidAmount) || 0, dueAtTheTill) : invoiceTotal, invoice: invoiceName });
 
 				//// Neoffice — restaurant drafts are server-side Sales Invoices, not local drafts, so
 				//// deleting a local draft here raised "Draft not found" on every table sale (c89fb981,

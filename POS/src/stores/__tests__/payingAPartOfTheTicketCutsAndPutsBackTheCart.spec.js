@@ -145,3 +145,57 @@ describe("after the payment", () => {
 		expect(cart.addItem).not.toHaveBeenCalled()
 	})
 })
+
+describe("when the payment is handed over twice (a double click on « Collect »)", () => {
+	it("only the first hand-over starts the sale, so only the first may give it up again", async () => {
+		const s = usePOSSelectionStore()
+		const rows = ticket()
+		const cart = fakeCart(rows)
+		s.toggle(rows[1])
+		s.begin(cart)
+		expect(s.startSale()).toBe(true)
+		// the second hand-over of the same click pair: the sale is already on its way, it changes nothing
+		expect(s.startSale()).toBe(false)
+		expect(s.settling).toBe(true)
+		// a second hand-over that is refused must not put the rest back under the first one
+		expect(s.hasStash).toBe(true)
+		expect(cart.addItem).not.toHaveBeenCalled()
+	})
+
+	it("with no selection there is no sale of a part to start", () => {
+		const s = usePOSSelectionStore()
+		expect(s.startSale()).toBe(false)
+		expect(s.settling).toBe(false)
+	})
+
+	it("a sale that did not start after all makes the closing of the window a cancel again", () => {
+		const s = usePOSSelectionStore()
+		const rows = ticket()
+		s.toggle(rows[1])
+		s.begin(fakeCart(rows))
+		expect(s.startSale()).toBe(true)
+		s.giveUpSale()
+		expect(s.settling).toBe(false)
+		expect(s.startSale()).toBe(true)
+	})
+})
+
+describe("a reload in the middle of the payment", () => {
+	it("keeps the customer whole and what was being paid, and gives the rest back to that customer", async () => {
+		const s = usePOSSelectionStore()
+		const rows = ticket()
+		const cart = fakeCart(rows, { name: "CUST-7", customer_name: "Cliente Sept" })
+		s.toggle(rows[1]) // B, 47.50
+		s.begin(cart)
+		const saved = restLeftOnTheDevice()
+		expect(saved.part).toBe(47.5)
+		expect(saved.customer).toEqual({ name: "CUST-7", customer_name: "Cliente Sept" })
+		// the page is reloaded: a new store, an empty cart on the default customer
+		setActivePinia(createPinia())
+		const again = usePOSSelectionStore()
+		const fresh = fakeCart([], { name: "CUST-DEFAULT" })
+		expect(await again.recover(fresh)).toBe(true)
+		expect(fresh.invoiceItems.map((r) => [r.item_code, r.quantity])).toEqual([["A", 3], ["C", 2]])
+		expect(fresh.customer.name).toBe("CUST-7")
+	})
+})

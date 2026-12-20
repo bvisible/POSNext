@@ -111,7 +111,13 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		if (!hasASelection(rows, pickedOf)) return false
 		const stays = whatStaysOnTheTicket(rows, pickedOf)
 		stash.value = { stays, customer: cart.customer || null }
-		remember({ stays, customer: cart.customer?.name || cart.customer || null, at: Date.now() })
+		// The customer is written whole (a name alone gave the rest back to the default customer after a reload), with what was being paid
+		remember({
+			stays,
+			customer: cart.customer ? JSON.parse(JSON.stringify(cart.customer)) : null,
+			part: selectionFigures(rows, pickedOf).picked,
+			at: Date.now(),
+		})
 		for (const { row, quantity } of whatIsPaidNow(rows, pickedOf)) {
 			if (quantity <= 0) cart.removeItem(row)
 			else if (quantity < (Number.parseFloat(row.quantity) || 0)) cart.updateItemQuantity(row.item_code, quantity, row.uom || null, row)
@@ -154,6 +160,21 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 	}
 
 	/**
+	 * The payment of the selection is handed over. A second hand-over while the first is on its way (a double click on « Collect »)
+	 * must change nothing: only the call that starts the sale may give it up again.
+	 * @returns {boolean} True when this call started the sale, false when there is no selection or a sale is already on its way
+	 */
+	function startSale() {
+		if (!stash.value || settling.value) return false
+		settling.value = true
+		return true
+	}
+	/** A sale started by startSale() that did not start after all (no slot, no customer): closing the window is a cancel again */
+	function giveUpSale() {
+		settling.value = false
+	}
+
+	/**
 	 * A reload came in the middle of a payment of a selection: the rest of that ticket was written on the device. It goes back on
 	 * the cart when the cart is empty (the ticked part was being paid, or is lost with the reload as any unsaved cart is).
 	 * @param {Object} cart - The cart store
@@ -167,8 +188,7 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 			remember(null)
 			return false
 		}
-		// The customer was written as a name only: the cart keeps the one it has
-		stash.value = { stays: saved.stays, customer: null }
+		stash.value = { stays: saved.stays, customer: saved.customer || null }
 		await putBack(cart, { paid: 0 })
 		notice.value = null
 		return true
@@ -193,6 +213,8 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		begin,
 		putBack,
 		dismissNotice,
+		startSale,
+		giveUpSale,
 		recover,
 	}
 })
