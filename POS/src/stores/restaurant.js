@@ -211,7 +211,9 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		}
 	}
 
-	async function fetchFromNetwork() {
+	//// Neoffice — the tables, the rooms and the stations alone, in ONE call: what a phone reads again when it wakes, when its connection comes back and at a slow pace in between (asked on
+	//// 20.12.2026: « les pads ne se rafraîchissent pas »). It was the first half of fetchFromNetwork, which also reads the cards, the menus and the settings: seven calls for a table's status.
+	async function fetchTables() {
 		if (!isEnabled.value) return
 
 		try {
@@ -251,7 +253,12 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		} catch (error) {
 			log.error("Failed to fetch tables from network:", error)
 		}
+	}
 
+	async function fetchFromNetwork() {
+		if (!isEnabled.value) return
+
+		await fetchTables()
 		await fetchStationItemsMap()
 		await fetchGroupFamilies()
 		await fetchModifierGroups()
@@ -983,6 +990,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		totalOccupiedCount,
 		loadTablesAndAreas,
 		fetchFromNetwork,
+		fetchTables,
 		updateTableStatus,
 		freeCleaningTables,
 		updateTablePosition,

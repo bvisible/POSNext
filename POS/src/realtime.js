@@ -136,7 +136,8 @@ export async function initRealtime() {
 
 		socket = io(`${url}${namespace}`, {
 			withCredentials: true,
-			reconnectionAttempts: 5,
+			//// Neoffice — upstream gave up after 5 attempts: a phone that slept for a while never heard the floor again until the page was reloaded (asked on 20.12.2026). It keeps trying, at most 5 s apart.
+			reconnectionAttempts: Infinity,
 			reconnectionDelay: 1000,
 			reconnectionDelayMax: 5000,
 			timeout: 20000,

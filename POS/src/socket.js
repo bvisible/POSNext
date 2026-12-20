@@ -41,7 +41,9 @@ export function initSocket(siteNameOverride) {
 
 		socket = io(url, {
 			withCredentials: true,
-			reconnectionAttempts: 3,
+			//// Neoffice — upstream gave up after 3 attempts, about ten seconds: a waiter's phone that sleeps or loses its network for longer never heard the floor again until the page was
+			//// reloaded (asked on 20.12.2026: « les pads ne se rafraîchissent pas »). It keeps trying, at most 5 s apart, for as long as the page is open.
+			reconnectionAttempts: Infinity,
 			autoConnect: false, // Lazy connect - only connect when explicitly needed
 		});
 

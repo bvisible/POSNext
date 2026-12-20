@@ -1138,6 +1138,7 @@ import { roomCode } from "@/utils/kitchenRoomCode"
 //// Neoffice — a station's colour lightened for a dark canvas (smoke-test fix; task 46's helper, as the runner's plan uses it)
 import { onDark } from "@/utils/stationColors"
 import { initSocket } from "@/socket"
+import { followLiveReading } from "@/utils/followLiveReading" //// Neoffice — the floor reads again when the phone wakes or its connection comes back (asked on 20.12.2026)
 //// Neoffice — opening a table (and the Paid/Cleaning rule that goes with it) is one function now, shared with the notices of a guest's order (composables/useOpenTable.js; Daniel, 01.11). It carried « Offert » (NeoResto lot 1, task 24): what an offered row of a table's draft keeps when the table is opened.
 import { useOpenTable } from "@/composables/useOpenTable"
 //// Neoffice — how many groups (.1, .2) a table seats, from its order summary (NeoResto lot 1, notes)
@@ -1198,6 +1199,23 @@ const draftsStore = usePOSDraftsStore()
 const shiftStore = usePOSShiftStore()
 const { openTable } = useOpenTable()
 let floorSocket = null
+//// Neoffice — one handler per signal, so that leaving the floor lets go of ITS listeners only: `off("kds_update")` with no handler removed the listeners of every screen of the page
+//// (the strip that counts the tickets of a station listens to the same connection)
+const onTableUpdate = () => restaurantStore.fetchFromNetwork()
+const onKdsUpdate = () => {
+	loadRunnerOrders()
+	loadKdsOrders()
+	if (restaurantStore.takeawayEnabled) restaurantStore.fetchTakeawayOrders()
+}
+const onTakeawayUpdate = () => {
+	if (restaurantStore.takeawayEnabled) restaurantStore.fetchTakeawayOrders()
+}
+//// Neoffice — what the floor reads again when a signal was lost: the tables, and what the list of tables reads beside them
+function readTheFloorAgain() {
+	restaurantStore.fetchTables()
+	onKdsUpdate()
+}
+let stopFollowingTheFloor = null
 const { showSuccess, showError, showInfo, handleError } = useToast()
 
 const canvasRef = ref(null)
@@ -2844,20 +2862,15 @@ onMounted(async () => {
 	floorSocket = window.frappe?.realtime || initSocket()
 	if (floorSocket) {
 		if (floorSocket.disconnected) floorSocket.connect()
-		floorSocket.on("table_update", () => {
-			restaurantStore.fetchFromNetwork()
-		})
-		floorSocket.on("kds_update", () => {
-			loadRunnerOrders()
-			loadKdsOrders()
-			if (restaurantStore.takeawayEnabled) restaurantStore.fetchTakeawayOrders()
-		})
-		floorSocket.on("takeaway_update", () => {
-			if (restaurantStore.takeawayEnabled) restaurantStore.fetchTakeawayOrders()
-		})
+		floorSocket.on("table_update", onTableUpdate)
+		floorSocket.on("kds_update", onKdsUpdate)
+		floorSocket.on("takeaway_update", onTakeawayUpdate)
 		// A reservation taken, seated or cancelled elsewhere: « Soon » of the list (task 26)
 		floorSocket.on("reservation_update", onReservationUpdate)
 	}
+	//// Neoffice — a signal that arrives while a phone sleeps or has no network is lost for good: the floor also reads again when the connection comes back, when the page is looked at again,
+	//// and every 30 s (every 4 s while the connection is down), as the kitchen's screens do (asked on 20.12.2026: « les pads ne se rafraîchissent pas »)
+	stopFollowingTheFloor = followLiveReading({ socket: floorSocket, events: [], read: readTheFloorAgain, everyMs: 30000 })
 
 	// The list of the tables: its reservations, and the clock of its minutes (task 26)
 	loadReservations()
@@ -2923,10 +2936,12 @@ onUnmounted(() => {
 	stopListeningToTheMenu()
 	letTheTapGo?.()
 	if (floorSocket) {
-		floorSocket.off("table_update")
-		floorSocket.off("kds_update")
+		floorSocket.off("table_update", onTableUpdate)
+		floorSocket.off("kds_update", onKdsUpdate)
+		floorSocket.off("takeaway_update", onTakeawayUpdate)
 		floorSocket.off("reservation_update", onReservationUpdate)
 	}
+	stopFollowingTheFloor?.()
 	clearInterval(clockTimer)
 	destroy()
 	cleanupGestures()
