@@ -29397,3 +29397,23 @@ msgstr "Cette caisse n'a pas d'imprimante à ticket : prenez le PDF ou envoyez-l
 #: POS/src/components/EodPrintDialog.vue
 msgid "The report did not print. Check the receipt printer, or take the PDF or the e-mail."
 msgstr "Le rapport n'a pas pu être imprimé. Vérifiez l'imprimante à ticket ou utilisez le PDF ou l'e-mail."
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "All dates"
+msgstr "Toutes les dates"
+
+#: POS/src/components/NeoDrawer.vue
+msgid "Fold the side panel"
+msgstr "Replier le panneau latéral"
+
+#: POS/src/components/NeoDrawer.vue
+msgid "Unfold the side panel"
+msgstr "Déplier le panneau latéral"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "What the list adds up to"
+msgstr "Ce que la liste totalise"
+
+#: POS/src/components/ShiftTicketsDialog.vue
+msgid "Search by date, time, amount, number, customer or table"
+msgstr "Rechercher par date, heure, montant, numéro, client ou table"

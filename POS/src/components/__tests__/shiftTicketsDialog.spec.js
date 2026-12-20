@@ -27,14 +27,20 @@ vi.mock("frappe-ui", () => ({
 			() =>
 				h("button", { onClick: () => emit("click") }, slots.default?.()),
 	}),
-	Dialog: defineComponent({
-		props: ["modelValue", "options"],
+}));
+
+// The drawer has its own spec: here it only gives out what it was handed, slot by slot
+vi.mock("../NeoDrawer.vue", () => ({
+	default: defineComponent({
+		props: ["modelValue", "title", "eyebrow"],
 		setup:
 			(props, { slots }) =>
 			() =>
-				h("div", { "data-title": props.options?.title }, [
-					slots["body-content"]?.(),
-					slots.actions?.(),
+				h("div", { "data-title": props.title, "data-eyebrow": props.eyebrow }, [
+					slots.tools?.(),
+					slots.default?.(),
+					h("div", { "data-card": true }, slots.card?.()),
+					h("div", { "data-foot": true }, slots.foot?.()),
 				]),
 	}),
 }));
@@ -111,6 +117,8 @@ async function open(data, props = {}) {
 }
 
 const rows = (wrapper) => wrapper.findAll("tbody tr");
+// The number of a ticket, without the figure the number's cell carries on a phone
+const numberOf = (row) => row.findAll("td")[2].text().split(" ")[0];
 const chip = (wrapper, text) => wrapper.findAll("button").find((b) => b.text() === text);
 const search = async (wrapper, text) => {
 	await wrapper.find("input[type=search]").setValue(text);
@@ -134,7 +142,7 @@ describe("the tickets of a session", () => {
 	it("lists the tickets as the server gives them, newest first, with what each was paid with", async () => {
 		const wrapper = await open(listing());
 
-		expect(rows(wrapper).map((row) => row.find("td").text())).toEqual([
+		expect(rows(wrapper).map((row) => row.findAll("td")[1].text())).toEqual([
 			"14:32",
 			"12:05",
 			"11:40",
@@ -151,8 +159,8 @@ describe("the tickets of a session", () => {
 		for (const row of rows(wrapper)) {
 			const cells = row.findAll("td");
 			// the number's cell carries the figure for the small screens only...
-			expect(cells[1].find(".sm\\:hidden").exists()).toBe(true);
-			expect(cells[1].text()).toMatch(/CHF \d+\.\d{2}/);
+			expect(cells[2].find(".sm\\:hidden").exists()).toBe(true);
+			expect(cells[2].text()).toMatch(/CHF \d+\.\d{2}/);
 		}
 		// ...and the Total column itself is the one that gives way
 		const total = wrapper.findAll("th").find((th) => th.text() === "Total");
@@ -201,10 +209,10 @@ describe("the tickets of a session", () => {
 
 		await chip(wrapper, "Card").trigger("click");
 
-		const summary = wrapper.find(".bg-gray-100").text();
+		const summary = wrapper.find("[data-card]").text();
 		// 3 tickets paid with a card: 40 + 45.50 + 12 = 97.50 (not their total of 117.50)
 		expect(summary).toContain("3 tickets · Card CHF 97.50");
-		expect(summary).toContain("Cash CHF 20.00");
+		expect(summary).toMatch(/Cash\s*CHF 20\.00/);
 		expect(summary).not.toContain("CHF 117.50");
 	});
 
@@ -397,5 +405,124 @@ describe("correcting a ticket", () => {
 		expect(wrapper.emitted("corrected")).toEqual([
 			[{ cancelled: "INV-2", corrected: "INV-2-1" }],
 		]);
+	});
+});
+
+const ticketOn = (name, date, time, total = 10) =>
+	ticket(name, time, ana, [{ mode_of_payment: "Cash", amount: total }], { date });
+
+const twoDays = () =>
+	listing({
+		// The server's order is not the screen's: the screen sorts
+		tickets: [
+			ticketOn("INV-5", "2026-12-19", "18:12", 45.5),
+			ticketOn("INV-8", "2026-12-20", "13:37", 26),
+			ticketOn("INV-4", "2026-12-19", "09:15", 22),
+			ticketOn("INV-7", "2026-12-20", "13:40", 2.9),
+		],
+		cashiers: [{ user: ana.user, full_name: ana.cashier }],
+	});
+
+describe("the tickets of a closing that covers several days", () => {
+	it("gives every ticket its day, in a column before the time, as day.month.year", async () => {
+		const wrapper = await open(twoDays());
+		const heads = wrapper.findAll("th").map((th) => th.text());
+		expect(heads.slice(0, 3)).toEqual(["Date", "Time", "Number"]);
+		expect(rows(wrapper)[0].findAll("td")[0].text()).toBe("20.12.2026");
+	});
+
+	it("puts the newest first, by day and then by time, whatever order the server gave", async () => {
+		const wrapper = await open(twoDays());
+		expect(rows(wrapper).map(numberOf)).toEqual([
+			"INV-7",
+			"INV-8",
+			"INV-5",
+			"INV-4",
+		]);
+		expect(wrapper.find("th[aria-sort]").text()).toBe("Date");
+		expect(wrapper.find("th[aria-sort]").attributes("aria-sort")).toBe("descending");
+	});
+
+	it("sorts on a click on a title: the first click puts the biggest total first, the second the smallest", async () => {
+		const wrapper = await open(twoDays());
+		const head = (text) => wrapper.findAll("th button").find((b) => b.text() === text);
+
+		await head("Total").trigger("click");
+		expect(rows(wrapper).map(numberOf)).toEqual([
+			"INV-5",
+			"INV-8",
+			"INV-4",
+			"INV-7",
+		]);
+		expect(wrapper.find("th[aria-sort]").attributes("aria-sort")).toBe("descending");
+
+		await head("Total").trigger("click");
+		expect(numberOf(rows(wrapper)[0])).toBe("INV-7");
+		expect(wrapper.find("th[aria-sort]").attributes("aria-sort")).toBe("ascending");
+
+		// Back on the date: the oldest first the second time, since the newest came first by default
+		await head("Date").trigger("click");
+		expect(numberOf(rows(wrapper)[0])).toBe("INV-7");
+		await head("Date").trigger("click");
+		expect(numberOf(rows(wrapper)[0])).toBe("INV-4");
+	});
+
+	it("offers a day filter when there are several days, newest day first, and narrows to the day picked", async () => {
+		const wrapper = await open(twoDays());
+		const days = wrapper.find("select[aria-label='Date']");
+		expect(days.exists()).toBe(true);
+		expect(days.findAll("option").map((o) => o.text())).toEqual([
+			"All dates",
+			"20.12.2026",
+			"19.12.2026",
+		]);
+
+		await days.setValue("2026-12-19");
+		expect(rows(wrapper)).toHaveLength(2);
+		expect(wrapper.text()).toContain("2 tickets");
+		expect(wrapper.text()).toContain("CHF 67.50");
+	});
+
+	it("offers no day filter for a single day", async () => {
+		const wrapper = await open(listing());
+		expect(wrapper.find("select[aria-label='Date']").exists()).toBe(false);
+	});
+
+	it("finds a day by what is typed of it", async () => {
+		const wrapper = await open(twoDays());
+		await search(wrapper, "19.12");
+		expect(rows(wrapper)).toHaveLength(2);
+	});
+
+	it("says in its card the days the list covers", async () => {
+		const wrapper = await open(twoDays());
+		expect(wrapper.find("[data-card]").text()).toContain("19.12.2026");
+		expect(wrapper.find("[data-card]").text()).toContain("20.12.2026");
+
+		const one = await open(listing());
+		expect(one.find("[data-card]").text()).toContain("13.12.2026");
+		expect(one.find("[data-card]").text()).not.toContain("–");
+	});
+
+	it("keeps what the list adds up to in the card, mode by mode", async () => {
+		const wrapper = await open(listing());
+		const card = wrapper.find("[data-card]").text();
+		expect(card).toContain("3 tickets");
+		expect(card).toContain("CHF 87.50");
+		expect(card).toContain("Card");
+		expect(card).toContain("CHF 57.50");
+	});
+
+	it("names the till and the number of sessions in its eyebrow", async () => {
+		const several = await open(listing(), { openingShifts: ["OS-1", "OS-2"] });
+		expect(several.find("[data-eyebrow]").attributes("data-eyebrow")).toBe("Till · 2 sessions");
+		const one = await open(listing());
+		expect(one.find("[data-eyebrow]").attributes("data-eyebrow")).toBe("Till");
+	});
+
+	it("closes from the foot, the ink action", async () => {
+		const wrapper = await open(listing());
+		await wrapper.find("[data-foot] button").trigger("click");
+		expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
 	});
 });

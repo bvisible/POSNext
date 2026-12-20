@@ -3,7 +3,16 @@
  * what a person types (a time, an amount, a number, a customer, a table, a cashier, a payment mode) and what they pick (a mode, a cashier).
  */
 import { describe, expect, it } from "vitest";
-import { filterTickets, hasMode, matchesSearch, summarize } from "../shiftTickets";
+import {
+	dateRange,
+	daysOf,
+	filterTickets,
+	formatTicketDate,
+	hasMode,
+	matchesSearch,
+	sortTickets,
+	summarize,
+} from "../shiftTickets";
 
 const ticket = (name, overrides = {}) => ({
 	name,
@@ -120,5 +129,89 @@ describe("what the list in front of the person adds up to", () => {
 			payments: [{ mode_of_payment: "Cash", amount: -30 }],
 		});
 		expect(summarize([tickets[1], back])).toMatchObject({ total: 0, byMode: { Cash: 0 } });
+	});
+});
+
+// A closing can cover several days: the date is read, searched, picked and sorted on, as well as the time (20.12.2026)
+const onTwoDays = [
+	ticket("INV-0101", { date: "2026-12-19", time: "09:15", total: 22, cashier: "Bob Meier", user: "bob@example.test" }),
+	ticket("INV-0102", { date: "2026-12-20", time: "13:37", total: 2.9 }),
+	ticket("INV-0103", { date: "2026-12-19", time: "18:12", total: 45.5 }),
+	ticket("INV-0104", { date: "2026-12-20", time: "13:37", total: 26 }),
+];
+
+describe("the date of a ticket", () => {
+	it("is written day, month, year, whatever the language of the till", () => {
+		expect(formatTicketDate("2026-12-20")).toBe("20.12.2026");
+		expect(formatTicketDate("2026-01-05")).toBe("05.01.2026");
+		expect(formatTicketDate("")).toBe("");
+		expect(formatTicketDate(undefined)).toBe("");
+	});
+
+	it("is found by what a person types of it: « 20.12 », « 19.12.2026 »", () => {
+		expect(filterTickets(onTwoDays, { term: "20.12" }).map((t) => t.name)).toEqual(["INV-0102", "INV-0104"]);
+		expect(filterTickets(onTwoDays, { term: "19.12.2026" }).map((t) => t.name)).toEqual(["INV-0101", "INV-0103"]);
+	});
+
+	it("narrows the list to one day when a day is picked", () => {
+		expect(filterTickets(onTwoDays, { date: "2026-12-19" }).map((t) => t.name)).toEqual(["INV-0101", "INV-0103"]);
+		expect(filterTickets(onTwoDays, { date: "" })).toHaveLength(4);
+	});
+
+	it("lists the days of the tickets, the newest first, each once", () => {
+		expect(daysOf(onTwoDays)).toEqual(["2026-12-20", "2026-12-19"]);
+		expect(daysOf([])).toEqual([]);
+	});
+
+	it("gives the first and the last day of a list", () => {
+		expect(dateRange(onTwoDays)).toEqual({ from: "2026-12-19", to: "2026-12-20" });
+		expect(dateRange([onTwoDays[1]])).toEqual({ from: "2026-12-20", to: "2026-12-20" });
+		expect(dateRange([])).toEqual({ from: "", to: "" });
+	});
+});
+
+describe("sorting the tickets of a session", () => {
+	const names = (list) => list.map((t) => t.name);
+
+	it("puts the newest first by default: by day, then by time, then by number", () => {
+		expect(names(sortTickets(onTwoDays))).toEqual(["INV-0104", "INV-0102", "INV-0103", "INV-0101"]);
+	});
+
+	it("puts the oldest first when the direction is ascending", () => {
+		expect(names(sortTickets(onTwoDays, { key: "date", dir: "asc" }))).toEqual([
+			"INV-0101",
+			"INV-0103",
+			"INV-0102",
+			"INV-0104",
+		]);
+	});
+
+	it("sorts by total as numbers, not as text", () => {
+		expect(names(sortTickets(onTwoDays, { key: "total", dir: "desc" }))).toEqual([
+			"INV-0103",
+			"INV-0104",
+			"INV-0101",
+			"INV-0102",
+		]);
+		expect(names(sortTickets(onTwoDays, { key: "total", dir: "asc" }))[0]).toBe("INV-0102");
+	});
+
+	it("sorts by number and by cashier, keeping the newest first inside a cashier", () => {
+		expect(names(sortTickets(onTwoDays, { key: "number", dir: "asc" }))).toEqual([
+			"INV-0101",
+			"INV-0102",
+			"INV-0103",
+			"INV-0104",
+		]);
+		const byCashier = sortTickets(onTwoDays, { key: "cashier", dir: "asc" });
+		expect(byCashier[0].cashier).toBe("Ana Keller");
+		expect(names(byCashier).slice(0, 3)).toEqual(["INV-0104", "INV-0102", "INV-0103"]);
+		expect(names(byCashier)[3]).toBe("INV-0101");
+	});
+
+	it("leaves the list it was given as it was", () => {
+		const before = names(onTwoDays);
+		sortTickets(onTwoDays, { key: "total", dir: "asc" });
+		expect(names(onTwoDays)).toEqual(before);
 	});
 });

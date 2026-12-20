@@ -1,0 +1,289 @@
+<!--
+  //// Neoffice — added file (no upstream equivalent). The till's wide drawer (20.12.2026), after the large drawer of the desk's window model
+  //// (design system readme §6.18, « Fixed rules of placement »): a window wider than a question docks at the right, the height of the screen,
+  //// the screen less 5 %, its left corners rounded; the room the screen leaves is at the left only, on the veil. One anatomy: the head at the
+  //// top left (eyebrow, title, steps and « ← Back »), under it the tools that stay in place and the work that scrolls, and at the right one
+  //// card, 12 px from the edges, as tall as the window, that says what the window is about and holds the foot with the ink action. Under 1 400 px
+  //// of screen the card folds by itself to a strip (the cross and an arrow), the foot becomes a bar under the work, and the choice is kept for
+  //// every drawer. Built on reka-ui's dialog like the till's other windows, so a window opened from it (a correction) stacks the same way.
+  //// Slots: `tools` (stays in place above the work), the default slot (the work, the only part that scrolls), `card`, `foot`.
+-->
+<template>
+	<DialogRoot :open="modelValue" @update:open="(value) => emit('update:modelValue', value)">
+		<DialogPortal>
+			<DialogOverlay class="neo-drawer-veil fixed inset-0 bg-black/45" />
+			<DialogContent
+				data-neo-drawer
+				:aria-describedby="undefined"
+				class="neo-drawer fixed inset-y-0 right-0 flex w-[95vw] overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
+			>
+				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+					<header class="shrink-0 px-5 pt-5 md:px-7">
+						<button
+							v-if="canGoBack"
+							type="button"
+							data-drawer-back
+							class="mb-1 flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
+							@click="emit('back')"
+						>
+							<svg
+								viewBox="0 0 24 24"
+								class="h-4 w-4"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M19 12H5" />
+								<path d="m12 19-7-7 7-7" />
+							</svg>
+							{{ __("Back") }}
+						</button>
+						<p
+							v-if="eyebrow"
+							data-drawer-eyebrow
+							class="text-[11px] font-semibold uppercase tracking-wider text-gray-500"
+						>
+							{{ eyebrow }}
+						</p>
+						<div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+							<DialogTitle
+								as="h2"
+								data-drawer-title
+								class="text-xl font-semibold text-gray-900 md:text-2xl"
+							>
+								{{ title }}
+							</DialogTitle>
+							<ol v-if="steps.length" class="flex items-center gap-3" aria-label="">
+								<li
+									v-for="(item, index) in steps"
+									:key="item.key"
+									data-drawer-step
+									:aria-current="item.key === step ? 'step' : undefined"
+									class="flex items-center gap-1.5 text-sm font-medium"
+									:class="item.key === step ? 'text-gray-900' : 'text-gray-500'"
+								>
+									<span
+										class="flex h-5 w-5 items-center justify-center rounded-full text-[11px]"
+										:class="
+											item.key === step
+												? 'bg-gray-900 text-white'
+												: 'bg-gray-200 text-gray-700'
+										"
+										>{{ stepLetter(index) }}</span
+									>
+									{{ item.label }}
+								</li>
+							</ol>
+						</div>
+					</header>
+
+					<div v-if="$slots.tools" class="shrink-0 px-5 pb-3 pt-3 md:px-7">
+						<slot name="tools" />
+					</div>
+
+					<div class="min-h-0 flex-1 overflow-y-auto px-5 pb-4 md:px-7">
+						<slot />
+					</div>
+
+					<!-- Folded: the foot is a bar under the work, the links at the left, the ink action at the right -->
+					<div
+						v-if="folded"
+						data-drawer-bar
+						class="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-3 md:px-7"
+					>
+						<slot name="foot" />
+					</div>
+				</div>
+
+				<aside
+					v-if="!folded"
+					data-drawer-card
+					class="relative m-3 flex w-80 shrink-0 flex-col rounded-2xl bg-gray-100 p-4 max-lg:w-72 max-md:m-0 max-md:w-auto max-md:rounded-none max-md:border-t max-md:border-gray-200"
+				>
+					<button
+						type="button"
+						data-drawer-close
+						:aria-label="__('Close')"
+						class="absolute right-3 top-3 rounded-md p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
+						@click="emit('update:modelValue', false)"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-4 w-4"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							aria-hidden="true"
+						>
+							<path d="M18 6 6 18" />
+							<path d="m6 6 12 12" />
+						</svg>
+					</button>
+					<button
+						type="button"
+						data-drawer-fold
+						:aria-label="__('Fold the side panel')"
+						class="absolute -left-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-600 shadow-sm hover:text-gray-900 max-md:hidden"
+						@click="setFolded(true)"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-3.5 w-3.5"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="m9 18 6-6-6-6" />
+						</svg>
+					</button>
+					<div class="min-h-0 flex-1 overflow-y-auto pe-6">
+						<slot name="card" />
+					</div>
+					<div data-drawer-foot class="mt-3 flex shrink-0 flex-col gap-2">
+						<slot name="foot" />
+					</div>
+				</aside>
+
+				<aside
+					v-else
+					data-drawer-strip
+					class="relative m-3 flex w-14 shrink-0 flex-col items-center rounded-2xl bg-gray-100 py-3 max-md:hidden"
+				>
+					<button
+						type="button"
+						data-drawer-close
+						:aria-label="__('Close')"
+						class="rounded-md p-1.5 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
+						@click="emit('update:modelValue', false)"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-4 w-4"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							aria-hidden="true"
+						>
+							<path d="M18 6 6 18" />
+							<path d="m6 6 12 12" />
+						</svg>
+					</button>
+					<button
+						type="button"
+						data-drawer-fold
+						:aria-label="__('Unfold the side panel')"
+						class="my-auto flex h-6 w-6 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-600 shadow-sm hover:text-gray-900"
+						@click="setFolded(false)"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-3.5 w-3.5"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="m15 18-6-6 6-6" />
+						</svg>
+					</button>
+				</aside>
+			</DialogContent>
+		</DialogPortal>
+	</DialogRoot>
+</template>
+
+<script setup>
+import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
+import { ref } from "vue";
+
+defineProps({
+	modelValue: { type: Boolean, required: true },
+	title: { type: String, required: true },
+	// What the drawer is about, above the title (« Closing · Till 1 »)
+	eyebrow: { type: String, default: "" },
+	// The steps of a window that goes on in the same drawer: [{ key, label }], and the key in hand
+	steps: { type: Array, default: () => [] },
+	step: { type: String, default: "" },
+	// A step after the first has a way back to the one before
+	canGoBack: { type: Boolean, default: false },
+});
+const emit = defineEmits(["update:modelValue", "back"]);
+
+const KEY = "pos_drawer_card_folded";
+// Under 1 400 px the card folds by itself; what a person chose once (the arrow) is kept for every drawer
+const FOLD_UNDER = 1400;
+function initialFold() {
+	try {
+		const stored = localStorage.getItem(KEY);
+		if (stored === "1" || stored === "0") return stored === "1";
+	} catch {
+		// No storage (private mode): the screen decides
+	}
+	return typeof window !== "undefined" && window.innerWidth < FOLD_UNDER;
+}
+const folded = ref(initialFold());
+function setFolded(value) {
+	folded.value = value;
+	try {
+		localStorage.setItem(KEY, value ? "1" : "0");
+	} catch {
+		// Not kept: the next drawer is folded by its screen again
+	}
+}
+
+const stepLetter = (index) => String.fromCharCode(65 + index);
+</script>
+
+<style>
+/* The drawer slides in from the right; the veil fades. No motion when the device asks for none. */
+.neo-drawer[data-state="open"] {
+	animation: neo-drawer-in 200ms ease-out;
+}
+.neo-drawer[data-state="closed"] {
+	animation: neo-drawer-out 160ms ease-in;
+}
+.neo-drawer-veil[data-state="open"] {
+	animation: neo-drawer-veil-in 200ms ease-out;
+}
+.neo-drawer-veil[data-state="closed"] {
+	animation: neo-drawer-veil-out 160ms ease-in;
+}
+@keyframes neo-drawer-in {
+	from {
+		transform: translateX(24px);
+		opacity: 0;
+	}
+}
+@keyframes neo-drawer-out {
+	to {
+		transform: translateX(24px);
+		opacity: 0;
+	}
+}
+@keyframes neo-drawer-veil-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes neo-drawer-veil-out {
+	to {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.neo-drawer,
+	.neo-drawer-veil {
+		animation: none !important;
+	}
+}
+</style>
