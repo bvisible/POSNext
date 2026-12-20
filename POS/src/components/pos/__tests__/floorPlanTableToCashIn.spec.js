@@ -312,3 +312,57 @@ describe("a table to cash in, on the plan", () => {
 	})
 })
 
+//// Neoffice — the words of a table follow its shape (asked on 20.12.2026: « quand tu as une table en hauteur, il s'en sort pas »)
+describe("the words of a table on the plan follow its shape", () => {
+	it("are stacked one under the other on a table taller than wide, and run in a line that wraps on the others", async () => {
+		const tall = aTable("t4bl3h4sh6", "Table 6", "Occupied", { width: 80, height: 130 })
+		await floorPlan({ width: 1180, store: { tables: [T1, tall] } })
+
+		const words = (label) => planTable(label).find('[data-test="table-words"]')
+		expect(words("Table 6").attributes("data-stacked")).toBeDefined()
+		expect(words("Table 6").classes()).toContain("flex-col")
+		expect(words("Table 1").attributes("data-stacked")).toBeUndefined()
+		expect(words("Table 1").classes()).toContain("flex-wrap")
+		expect(words("Table 1").classes()).not.toContain("flex-col")
+	})
+})
+
+//// Neoffice — the seats of a table stand where its proportions or its choice say (asked on 20.12.2026: « les deux points l'un en face de l'autre »)
+describe("the seats of a table on the plan", () => {
+	// Where each seat of a table is, as the plan draws it: how far from the left and from the top of the table, in pixels
+	const seatsOf = (label) =>
+		planTable(label)
+			.findAll('[data-test="table-seat"]')
+			.map((seat) => ({ left: parseFloat(seat.element.style.left), top: parseFloat(seat.element.style.top) }))
+
+	it("face each other on a table for two, and not at twelve and three o'clock", async () => {
+		const two = aTable("t4bl3h4sh7", "Table 7", "Empty", { capacity: 2, width: 100, height: 100 })
+		await floorPlan({ width: 1180, store: { tables: [two] } })
+
+		const seats = seatsOf("Table 7")
+		expect(seats).toHaveLength(2)
+		// The same distance from the left edge, one on the top edge and one on the bottom edge
+		expect(seats[0].left).toBe(seats[1].left)
+		expect(seats.map((seat) => seat.top).sort((a, b) => a - b)).toEqual([-2, 98])
+	})
+
+	it("stand two above and two below a long table of four", async () => {
+		const long = aTable("t4bl3h4sh8", "Table 8", "Empty", { capacity: 4, width: 170, height: 55 })
+		await floorPlan({ width: 1180, store: { tables: [long] } })
+
+		const seats = seatsOf("Table 8")
+		expect(seats.filter((seat) => seat.top === -2)).toHaveLength(2)
+		expect(seats.filter((seat) => seat.top === 55 - 4 + 2)).toHaveLength(2)
+		expect(seats.filter((seat) => seat.left < 0 || seat.left > 166)).toHaveLength(0)
+	})
+
+	it("stand where the manager chose, whatever the table looks like", async () => {
+		const chosen = aTable("t4bl3h4sh9", "Table 9", "Empty", { capacity: 2, width: 170, height: 55, seat_layout: "Left and right" })
+		await floorPlan({ width: 1180, store: { tables: [chosen] } })
+
+		const seats = seatsOf("Table 9")
+		expect(seats.map((seat) => seat.left).sort((a, b) => a - b)).toEqual([-2, 168])
+		expect(seats[0].top).toBe(seats[1].top)
+	})
+})
+

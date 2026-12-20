@@ -471,6 +471,7 @@
 				<div
 					v-for="(seat, si) in getSeatPositions(table)"
 					:key="'seat-' + si"
+					data-test="table-seat"
 					class="absolute w-3.5 h-3.5 rounded-sm border-2 pointer-events-none"
 					:class="table.status === 'Occupied' ? 'bg-gray-400 border-gray-500 dark:bg-ds-sand-400 dark:border-ds-sand-300' : 'bg-white border-gray-300'"
 					:style="seat"
@@ -504,9 +505,15 @@
 
 				<!-- Table info -->
 				<!-- //// Neoffice — dark mode (smoke-test fix): the words on a tile were written for a light tile. On the dark tile, in the system's dark ramp: the free, in-service and reserved words in the dark ramp's success, danger and warning colours (the light ones read 3.5:1 or less), the order's count in the pale red on its red wash, the waiting count in ink on its orange (white on it was 3.2:1), and the time in the system's secondary text colour (the till's remap of `text-gray-500` is `!important`, so `[&&]` doubles the selector for this variant to outrank it). The Paid words and the opened-by initials keep the clay the till's remap gives `text-blue-600`, which reads on the dark tile; the Cleaning words (no emerald in this build) are the neutral's secondary colour. Light mode keeps every class it had. -->
-				<span class="font-bold text-sm text-gray-900 dark:text-white leading-tight text-center">{{ table.table_name }}</span>
+				<span class="font-bold text-sm text-gray-900 dark:text-white leading-tight text-center max-w-full break-words px-1">{{ table.table_name }}</span>
 				<template v-if="table.order_summary && !isEditMode">
-					<div class="flex items-center gap-1 mt-0.5">
+					<!-- //// Neoffice — the words of the tile follow the shape of the table (asked on 20.12.2026): one under the other on a table taller than wide, in a line that wraps on the others, never over the edges -->
+					<div
+						data-test="table-words"
+						:data-stacked="stacksItsWords(table) ? '' : undefined"
+						class="flex items-center max-w-full mt-0.5"
+						:class="stacksItsWords(table) ? 'flex-col gap-0.5' : 'flex-wrap justify-center gap-x-1 gap-y-0.5'"
+					>
 						<span class="text-[9px] font-semibold bg-red-100 text-red-700 dark:text-ds-danger-soft px-1 rounded">{{ table.order_summary.item_count }}</span>
 						<!-- //// Neoffice — the bill of this table is settled and its dishes are not all served: the tile says so instead of looking like a table with an open order (the product owner, 08.11.2026) -->
 						<span v-if="table.order_summary.paid" data-test="table-paid" class="text-[9px] font-bold text-blue-600">{{ __("Paid") }}</span>
@@ -737,6 +744,22 @@
 							>{{ __("Round") }}</button>
 						</div>
 					</div>
+					<!-- //// Neoffice — where the seats stand around a rectangular table: by its proportions, or the manager's choice for this table (asked on 20.12.2026: « choisir dans quel sens on le veut ») -->
+					<div v-if="newTable.shape !== 'Round'" data-test="new-table-seat-layout">
+						<label class="block text-sm font-medium text-gray-700 mb-1">{{ __("Where the seats stand") }}</label>
+						<div class="grid grid-cols-2 gap-2">
+							<button
+								v-for="choice in SEAT_LAYOUTS"
+								:key="choice"
+								type="button"
+								:data-seat-layout="choice"
+								@click="newTable.seat_layout = choice"
+								class="py-2 text-sm font-medium rounded-lg border-2 transition-colors"
+								:class="newTable.seat_layout === choice ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600'"
+							>{{ seatLayoutLabel(choice) }}</button>
+						</div>
+						<p class="text-xs text-gray-500 mt-1">{{ __("Automatic follows the shape of the table: facing each other along its long sides.") }}</p>
+					</div>
 				</div>
 			</template>
 			<template #actions>
@@ -773,6 +796,22 @@
 								:class="editTable.shape === 'Round' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600'"
 							>{{ __("Round") }}</button>
 						</div>
+					</div>
+					<!-- //// Neoffice — where the seats stand around a rectangular table: by its proportions, or the manager's choice for this table (asked on 20.12.2026: « choisir dans quel sens on le veut ») -->
+					<div v-if="editTable.shape !== 'Round'" data-test="edit-table-seat-layout">
+						<label class="block text-sm font-medium text-gray-700 mb-1">{{ __("Where the seats stand") }}</label>
+						<div class="grid grid-cols-2 gap-2">
+							<button
+								v-for="choice in SEAT_LAYOUTS"
+								:key="choice"
+								type="button"
+								:data-seat-layout="choice"
+								@click="editTable.seat_layout = choice"
+								class="py-2 text-sm font-medium rounded-lg border-2 transition-colors"
+								:class="editTable.seat_layout === choice ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600'"
+							>{{ seatLayoutLabel(choice) }}</button>
+						</div>
+						<p class="text-xs text-gray-500 mt-1">{{ __("Automatic follows the shape of the table: facing each other along its long sides.") }}</p>
 					</div>
 					<!-- //// Neoffice — a table of direct service: a bar, a counter, a window where the ticket is typed and paid in one go (the product owner, 08.11.2026) -->
 					<div>
@@ -1090,6 +1129,8 @@ import { useDraggable } from "@/composables/useDraggable"
 import { useCanvasGestures } from "@/composables/useCanvasGestures"
 import { useToast } from "@/composables/useToast"
 import { call } from "@/utils/apiWrapper"
+import { SEAT_LAYOUTS, seatsOf } from "@/utils/tableSeats" //// Neoffice — where the seats stand around a table (asked on 20.12.2026)
+import { stacksItsWords } from "@/utils/floorTableWords" //// Neoffice — the words of a tile follow the shape of the table (asked on 20.12.2026)
 import { roomCode } from "@/utils/kitchenRoomCode"
 //// Neoffice — a station's colour lightened for a dark canvas (smoke-test fix; task 46's helper, as the runner's plan uses it)
 import { onDark } from "@/utils/stationColors"
@@ -1506,7 +1547,7 @@ const canvasBackgroundStyle = computed(() => {
 })
 const selectedArea = ref(null)
 const showAddTableDialog = ref(false)
-const newTable = ref({ table_name: "", capacity: 4, shape: "Square" })
+const newTable = ref({ table_name: "", capacity: 4, shape: "Square", seat_layout: "Automatic" })
 const showAddStationDialog = ref(false)
 const newStation = ref({
 	station_name: "",
@@ -1554,6 +1595,7 @@ const editTable = ref({
 	table_name: "",
 	capacity: 4,
 	shape: "Square",
+	seat_layout: "Automatic",
 	direct_service: false,
 })
 const showAddAreaDialog = ref(false)
@@ -2005,71 +2047,39 @@ const { handleDragStart, handleResizeStart, destroy } = useDraggable({
 /**
  * Calculate seat positions around a table.
  * For round tables: seats are distributed in a circle.
- * For square tables: seats are distributed along the 4 sides.
+ * For rectangular tables: seats stand along the sides the table's proportions or its choice say (utils/tableSeats.js).
  */
+//// Neoffice — the seats are placed by the rule of utils/tableSeats.js: two facing each other for a table of two, along the long sides of an elongated table, round a square one, or where the manager
+//// chose (asked on 20.12.2026). They used to go one per side in turn, which put the two seats of a table for two at twelve and three o'clock.
 function getSeatPositions(table) {
-	const count = table.capacity || 4
 	const w = table.width || 100
 	const h = table.height || 100
-	const seatSize = 14 // 3.5 tailwind = 14px
 	// Border width of the table element (border-2 = 2px)
 	// Absolute children are positioned relative to the padding box,
 	// so we need to offset by -border to reach the visual outer edge
 	const b = 2
-
-	if (table.shape === "Round") {
-		const seats = []
-		const cx = (w - 2 * b) / 2
-		const cy = (h - 2 * b) / 2
-		const rx = w / 2
-		const ry = h / 2
-		for (let i = 0; i < count; i++) {
-			const angle = (2 * Math.PI * i) / count - Math.PI / 2
-			seats.push({
-				left: `${cx + rx * Math.cos(angle)}px`,
-				top: `${cy + ry * Math.sin(angle)}px`,
-				transform: "translate(-50%, -50%)",
-			})
-		}
-		return seats
-	}
-
-	// Square table: distribute seats along sides
-	const seats = []
-	// Split seats across 4 sides: top, right, bottom, left
-	const sides = [[], [], [], []] // top, right, bottom, left
-	for (let i = 0; i < count; i++) {
-		sides[i % 4].push(i)
-	}
-
-	// All seats use transform to center on the visual outer edge
-	// Absolute children are positioned from the padding box, so we offset by -b to reach the border edge
 	const t = "translate(-50%, -50%)"
 	const innerW = w - 2 * b // padding box width
 	const innerH = h - 2 * b // padding box height
+	const cx = innerW / 2
+	const cy = innerH / 2
 
-	// Top side — visual outer edge is at top: -b
-	sides[0].forEach((_, idx) => {
-		const x = (innerW / (sides[0].length + 1)) * (idx + 1)
-		seats.push({ left: `${x}px`, top: `${-b}px`, transform: t })
+	return seatsOf(table).map((seat) => {
+		if (seat.side === "round") {
+			// From twelve o'clock, clockwise, on the table's own ellipse
+			const angle = seat.angle - Math.PI / 2
+			return {
+				left: `${cx + (w / 2) * Math.cos(angle)}px`,
+				top: `${cy + (h / 2) * Math.sin(angle)}px`,
+				transform: t,
+			}
+		}
+		// All seats use transform to center on the visual outer edge
+		if (seat.side === "top") return { left: `${innerW * seat.along}px`, top: `${-b}px`, transform: t }
+		if (seat.side === "bottom") return { left: `${innerW * seat.along}px`, top: `${innerH + b}px`, transform: t }
+		if (seat.side === "left") return { left: `${-b}px`, top: `${innerH * seat.along}px`, transform: t }
+		return { left: `${innerW + b}px`, top: `${innerH * seat.along}px`, transform: t }
 	})
-	// Bottom side — visual outer edge is at top: innerH + b
-	sides[2].forEach((_, idx) => {
-		const x = (innerW / (sides[2].length + 1)) * (idx + 1)
-		seats.push({ left: `${x}px`, top: `${innerH + b}px`, transform: t })
-	})
-	// Left side — visual outer edge is at left: -b
-	sides[3].forEach((_, idx) => {
-		const y = (innerH / (sides[3].length + 1)) * (idx + 1)
-		seats.push({ left: `${-b}px`, top: `${y}px`, transform: t })
-	})
-	// Right side — visual outer edge is at left: innerW + b
-	sides[1].forEach((_, idx) => {
-		const y = (innerH / (sides[1].length + 1)) * (idx + 1)
-		seats.push({ left: `${innerW + b}px`, top: `${y}px`, transform: t })
-	})
-
-	return seats
 }
 
 function getTableStyle(table) {
@@ -2374,11 +2384,13 @@ async function handleAddTable() {
 			area: selectedArea.value,
 			capacity: newTable.value.capacity || 4,
 			shape: newTable.value.shape || "Square",
+			//// Neoffice — where the seats stand around the table (asked on 20.12.2026)
+			seat_layout: newTable.value.seat_layout || "Automatic",
 			pos_x,
 			pos_y,
 		})
 		showAddTableDialog.value = false
-		newTable.value = { table_name: "", capacity: 4, shape: "Square" }
+		newTable.value = { table_name: "", capacity: 4, shape: "Square", seat_layout: "Automatic" }
 		syncLocalTables()
 		showSuccess(__("Table added"))
 	} catch (error) {
@@ -2592,12 +2604,22 @@ async function handleAddStation() {
 	}
 }
 
+//// Neoffice — the words of the choices of the seats (the values stored are the English ones)
+function seatLayoutLabel(choice) {
+	if (choice === "Top and bottom") return __("Top and bottom")
+	if (choice === "Left and right") return __("Left and right")
+	if (choice === "All around") return __("All around")
+	return __("Automatic")
+}
+
 function openEditTableDialog(table) {
 	editTable.value = {
 		name: table.name,
 		table_name: table.table_name,
 		capacity: table.capacity || 4,
 		shape: table.shape || "Square",
+		//// Neoffice — where the seats stand around the table (asked on 20.12.2026)
+		seat_layout: table.seat_layout || "Automatic",
 		//// Neoffice — a table of direct service (a bar, a counter), see the editor's checkbox (the product owner, 08.11.2026)
 		direct_service: Boolean(table.direct_service),
 	}
@@ -2613,6 +2635,8 @@ async function handleEditTable() {
 			table_name: editTable.value.table_name,
 			capacity: editTable.value.capacity,
 			shape: editTable.value.shape,
+			//// Neoffice — where the seats stand around the table (asked on 20.12.2026)
+			seat_layout: editTable.value.seat_layout || "Automatic",
 			//// Neoffice — the Check travels as 0 or 1 (the product owner, 08.11.2026)
 			direct_service: editTable.value.direct_service ? 1 : 0,
 		})

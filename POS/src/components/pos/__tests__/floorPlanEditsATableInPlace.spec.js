@@ -18,7 +18,8 @@ vi.hoisted(() => {
 
 vi.mock("frappe-ui", () => ({
 	Button: { template: "<button><slot /></button>" },
-	Dialog: { template: "<div />" },
+	//// Neoffice — the body of a window is drawn, to read the choices it offers (asked on 20.12.2026)
+	Dialog: { template: '<div><slot name="body-content" /></div>' },
 }))
 vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn(async () => []) }))
 vi.mock("@/socket", () => ({ initSocket: () => null }))
@@ -134,6 +135,8 @@ describe("Edit table edits the table that was opened", () => {
 			table_name: "T1",
 			capacity: 4,
 			shape: "Square",
+			// A table that never had the choice stands its seats by its proportions (asked on 20.12.2026)
+			seat_layout: "Automatic",
 			// A table of direct service (a bar, a counter) is the editor's checkbox; a table of the floor is not one
 			direct_service: false,
 		})
@@ -163,7 +166,7 @@ describe("Edit table edits the table that was opened", () => {
 		expect(callsTo("pos_next.api.restaurant.update_table")).toEqual([
 			[
 				"pos_next.api.restaurant.update_table",
-				{ name: TABLE.name, table_name: "T1 bis", capacity: 6, shape: "Round", direct_service: 0 },
+				{ name: TABLE.name, table_name: "T1 bis", capacity: 6, shape: "Round", seat_layout: "Automatic", direct_service: 0 },
 			],
 		])
 		expect(callsTo("pos_next.api.restaurant.create_table")).toEqual([])
@@ -242,6 +245,47 @@ describe("Edit table edits the table that was opened", () => {
 		)
 		expect(toast.showSuccess).toHaveBeenCalledWith("Table added")
 		expect(toast.handleError).not.toHaveBeenCalled()
+	})
+
+	//// Neoffice — where the seats stand around a table is chosen in the same window (asked on 20.12.2026: « choisir dans quel sens on le veut »)
+	it("opens on the seats' side the table has, and saves the one that is picked", async () => {
+		const editor = await editorOpenOn({ ...TABLE, seat_layout: "Left and right" })
+		expect(editor.editTable.seat_layout).toBe("Left and right")
+
+		editor.editTable.seat_layout = "All around"
+		await editor.handleEditTable()
+
+		expect(callsTo("pos_next.api.restaurant.update_table")[0][1]).toMatchObject({ seat_layout: "All around" })
+	})
+
+	it("offers the four choices, none for a round table, and picks one with a tap", async () => {
+		const editor = await editorOpenOn(TABLE)
+		await flushPromises()
+		const choices = () => wrapper.findAll('[data-test="edit-table-seat-layout"] [data-seat-layout]')
+
+		expect(choices().map((button) => button.attributes("data-seat-layout"))).toEqual([
+			"Automatic",
+			"Top and bottom",
+			"Left and right",
+			"All around",
+		])
+		await choices()[2].trigger("click")
+		expect(editor.editTable.seat_layout).toBe("Left and right")
+
+		editor.editTable.shape = "Round"
+		await flushPromises()
+		expect(wrapper.find('[data-test="edit-table-seat-layout"]').exists()).toBe(false)
+	})
+
+	it("adds a table with the side of its seats", async () => {
+		await editorOpenOn(TABLE)
+		wrapper.vm.newTable = { table_name: "T9", capacity: 2, shape: "Square", seat_layout: "Top and bottom" }
+
+		await wrapper.vm.handleAddTable()
+
+		expect(restaurantStore.addTable).toHaveBeenCalledWith(
+			expect.objectContaining({ table_name: "T9", seat_layout: "Top and bottom" }),
+		)
 	})
 
 	it("calls nothing when no table is open", async () => {
