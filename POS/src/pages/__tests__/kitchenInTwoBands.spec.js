@@ -319,7 +319,7 @@ describe("the two bands of the kitchen screen", () => {
 		const wrapper = await open()
 		expect(namesIn(wrapper, "production")).toEqual(["LIVE"])
 
-		await wrapper.get('input[type="checkbox"]').setValue(true)
+		await wrapper.get('[data-test="completed-toggle"]').trigger("click")
 
 		// DONE is the older of the two: it still comes after the ticket in hand
 		expect(namesIn(wrapper, "production")).toEqual(["LIVE", "DONE"])

@@ -117,33 +117,12 @@ beforeEach(() => {
 })
 afterEach(() => opened.forEach((wrapper) => wrapper.unmount()))
 
-describe("the 'Show completed' box in dark mode (task 46)", () => {
-	const dark = [
-		"dark:[&:not(:checked)]:bg-transparent",
-		"dark:[&:not(:checked)]:ring-1",
-		"dark:[&:not(:checked)]:ring-inset",
-		"dark:[&:not(:checked)]:ring-ds-sand-400",
-	]
-	const light = [
-		"rounded",
-		"border-gray-300",
-		"text-blue-600",
-		"focus:ring-blue-500",
-	]
+describe("the 'Show completed' button in dark mode (task 46, a button since 20.12.2026)", () => {
+	// Off, it is an outline with a visible ring in dark; on, it is filled with the ink that reads on the dark header
+	const off = ["border-gray-300", "dark:border-gray-600", "dark:text-gray-300"]
+	const on = ["bg-gray-800", "text-white", "dark:bg-white", "dark:text-gray-900"]
 
-	it("is empty with a ring when it is not checked, on the runner screen: only an UNCHECKED box, a checked one keeps its fill", async () => {
-		const box = (await runner()).get('input[type="checkbox"]')
-
-		expect(names(box)).toEqual(expect.arrayContaining([...light, ...dark]))
-		// Every dark variant of the box is for the unchecked state: a variant without it would paint over the clay of a checked box
-		expect(
-			names(box).filter(
-				(name) => name.startsWith("dark:") && !name.includes(":not(:checked)"),
-			),
-		).toEqual([])
-	})
-
-	it("is the same on the kitchen screen", async () => {
+	async function kitchen() {
 		serve()
 		const wrapper = mount(KDS, {
 			global: {
@@ -153,10 +132,21 @@ describe("the 'Show completed' box in dark mode (task 46)", () => {
 		})
 		opened.push(wrapper)
 		await flushPromises()
+		return wrapper
+	}
 
-		expect(names(wrapper.get('input[type="checkbox"]'))).toEqual(
-			expect.arrayContaining([...light, ...dark]),
-		)
+	it.each([
+		["runner", runner],
+		["kitchen", kitchen],
+	])("is an outline when off and filled in ink when on, on the %s screen", async (_name, open) => {
+		const button = (await open()).get('[data-test="completed-toggle"]')
+
+		expect(names(button)).toEqual(expect.arrayContaining(off))
+		expect(names(button)).not.toContain("bg-gray-800")
+		await button.trigger("click")
+		await flushPromises()
+		expect(names(button)).toEqual(expect.arrayContaining(on))
+		expect(names(button)).not.toContain("border-gray-300")
 	})
 })
 

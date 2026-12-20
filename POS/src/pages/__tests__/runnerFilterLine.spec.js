@@ -378,8 +378,7 @@ describe("the beep for new ready dishes", () => {
 		await refresh(wrapper)
 		await choose(wrapper, "stations", "Kitchen")
 		await refresh(wrapper)
-		const completed = wrapper.find("input[type=checkbox]")
-		await completed.setValue(true)
+		await wrapper.get('[data-test="completed-toggle"]').trigger("click")
 		await refresh(wrapper)
 
 		expect(beeps.count).toBe(0)

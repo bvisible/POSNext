@@ -213,7 +213,7 @@ import { useRunnerTickets } from "@/composables/useRunnerTickets"
 import PrintCopySettings from "@/components/restaurant/PrintCopySettings.vue"
 import { usePrintCopy } from "@/composables/usePrintCopy"
 import { ticketCounts } from "@/utils/screenAwake"
-import { pinFlashing, splitIntoBands } from "@/utils/kitchenBands"
+import { kitchenStatusOf, pinFlashing, splitIntoBands } from "@/utils/kitchenBands"
 //// Neoffice — the kitchen's last action follows the station's runner setting (task 38a-1, ruling 112)
 import {
 	countDishes,
@@ -304,7 +304,9 @@ const waitingForRooms = computed(() => !!selectedArea.value && !areasRead.value)
 const inTheRoom = (order) =>
 	!activeArea.value || order.area === activeArea.value
 const ordersOfTheRoom = computed(() => orders.value.filter(inTheRoom))
-const allOrdersOfTheRoom = computed(() => allOrders.value.filter(inTheRoom))
+//// Neoffice — the counts of the filter line are of the tickets still open: the finished ones « Show completed » brings back are shown, never counted (20.12.2026)
+const stillOpen = (order) => kitchenStatusOf(order) !== "Delivered"
+const allOrdersOfTheRoom = computed(() => allOrders.value.filter((o) => inTheRoom(o) && stillOpen(o)))
 
 //// Neoffice — the next course of a table is ordered (NeoResto lot 1, Daniel, 01.11: « quand on commande la suite il doit y avoir un popup à la cuisine, et aussi un son »). Each reading of the orders below goes through the rule
 //// (utils/nextCourseWatch): a ticket already on the screen with a newer send. What is done about it is the till's setting (POS Settings, "Kitchen alerts"), read for the restaurant of the screen: a sound, and the ticket flashing in the « To do » band
@@ -475,7 +477,7 @@ const filterRooms = computed(() =>
 	areas.value.map((area) => ({
 		name: area.name,
 		label: area.area_name,
-		count: orders.value.filter((o) => o.area === area.name).length,
+		count: orders.value.filter((o) => o.area === area.name && stillOpen(o)).length,
 	})),
 )
 //// Neoffice — a station that works on paper alone has no screen, so it gets no chip (NeoResto lot 1, Daniel, 02.11.2026)

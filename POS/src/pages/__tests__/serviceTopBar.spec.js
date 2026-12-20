@@ -256,27 +256,37 @@ describe.each([
 		expect(wrapper.findAll("h1")).toHaveLength(1)
 	})
 
-	it("keeps « Show completed » a real checkbox, with its words above 1024 px and an eye of 44 px at 1024 px and below", async () => {
+	it("makes « Show completed » a toggle button: outline when off, filled when on, the words above 1024 px and the eye alone at 1024 px and below", async () => {
 		const wrapper = await openIt()
 
 		const toggle = wrapper.get('[data-test="completed-toggle"]')
-		const box = toggle.get('input[type="checkbox"]')
-		// Under 1024 px the box and the words are read by a screen reader only, and the eye is what is drawn
-		expect(box.classes()).toContain("max-[1024px]:sr-only")
+		expect(toggle.element.tagName).toBe("BUTTON")
+		expect(wrapper.find('[data-test="completed-toggle"] input[type="checkbox"]').exists()).toBe(false)
+		expect(toggle.attributes("aria-pressed")).toBe("false")
+		expect(toggle.classes()).not.toContain("bg-gray-800")
+		// Under 1024 px the words are read by a screen reader only, and the eye is what is drawn
 		expect(toggle.get('[data-test="completed-label"]').classes()).toContain(
 			"max-[1024px]:sr-only",
 		)
-		const eye = toggle.get('[data-test="completed-eye"]')
-		expect(eye.classes()).toEqual(
-			expect.arrayContaining([
-				"hidden",
-				"max-[1024px]:inline-flex",
-				"h-11",
-				"w-11",
-			]),
+		expect(toggle.classes()).toEqual(
+			expect.arrayContaining(["h-11", "max-md:h-10", "max-[1024px]:w-11"]),
 		)
 		// The words of the control stay in the page for whoever cannot see the eye
 		expect(toggle.text()).toContain("Show completed")
+	})
+
+	it("lights « Show completed » when it is pressed, and a second press turns it off", async () => {
+		const wrapper = await openIt()
+
+		const toggle = wrapper.get('[data-test="completed-toggle"]')
+		await toggle.trigger("click")
+		await flushPromises()
+		expect(toggle.attributes("aria-pressed")).toBe("true")
+		expect(toggle.classes()).toContain("bg-gray-800")
+		await toggle.trigger("click")
+		await flushPromises()
+		expect(toggle.attributes("aria-pressed")).toBe("false")
+		expect(toggle.classes()).not.toContain("bg-gray-800")
 	})
 
 	it("has the theme button, a 44 px button between the size of the text and the refresh", async () => {

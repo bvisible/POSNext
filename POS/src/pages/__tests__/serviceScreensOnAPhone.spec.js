@@ -235,10 +235,7 @@ describe("the top bar below 768 px: three lines that wrap, and a line from 768 p
 			)
 		const toggle = wrapper.get('[data-test="completed-toggle"]')
 		expect(toggle.classes()).toEqual(
-			expect.arrayContaining(["h-11", "max-md:h-10"]),
-		)
-		expect(toggle.get('[data-test="completed-eye"]').classes()).toEqual(
-			expect.arrayContaining(["h-11", "w-11", "max-md:h-10", "max-md:w-10"]),
+			expect.arrayContaining(["h-11", "max-md:h-10", "max-[1024px]:w-11", "max-md:w-10"]),
 		)
 	})
 

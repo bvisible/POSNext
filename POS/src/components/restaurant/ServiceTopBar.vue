@@ -36,24 +36,26 @@
 
 				<slot name="chip" />
 
-				<!-- //// Neoffice — « show completed » stays a real checkbox (it is the control, the label and the eye are what is drawn around it). Above 1024 px it is the words and the box; at 1024 px and below the words give way to an eye of 44 px that lights while the box is checked, so that the row keeps its room. -->
-				<label data-test="completed-toggle" class="flex h-11 flex-none max-md:h-10 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap px-1 text-sm text-gray-900 dark:text-gray-100 max-[1024px]:px-0">
-					<!-- //// Neoffice — dark mode (task 46): an unchecked box was a solid white disc, which reads as "on" next to the clay fill of a checked one; in dark it is empty with a ring of the system's tertiary text colour (3:1 or more on the header). A checked box keeps its fill. -->
-					<input
-						type="checkbox"
-						:checked="completed"
-						class="peer rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:[&:not(:checked)]:bg-transparent dark:[&:not(:checked)]:ring-1 dark:[&:not(:checked)]:ring-inset dark:[&:not(:checked)]:ring-ds-sand-400 max-[1024px]:sr-only"
-						@change="emit('update:completed', $event.target.checked)"
-					/>
-					<span data-test="completed-label" class="max-[1024px]:sr-only">{{ __("Show completed") }}</span>
-					<span
-						data-test="completed-eye"
-						aria-hidden="true"
-						class="hidden h-11 w-11 max-md:h-10 max-md:w-10 items-center justify-center rounded-[10px] border border-gray-300 text-gray-700 peer-checked:border-gray-800 peer-checked:bg-gray-800 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 max-[1024px]:inline-flex dark:border-gray-600 dark:text-gray-300 dark:peer-checked:border-white dark:peer-checked:bg-white dark:peer-checked:text-gray-800"
-					>
+				<!-- //// Neoffice — « show completed » is a toggle BUTTON, not a box (Daniel, 20.12.2026): off it is an outline, on it is filled in ink with the eye lit, and a screen reader reads it as pressed. Above 1024 px the eye carries the words; at 1024 px and below the words give way to the eye alone (44 px) so that the row keeps its room. -->
+				<button
+					type="button"
+					data-test="completed-toggle"
+					role="switch"
+					:aria-checked="completed ? 'true' : 'false'"
+					:aria-pressed="completed ? 'true' : 'false'"
+					:class="[
+						'flex h-11 flex-none max-md:h-10 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-[1024px]:w-11 max-[1024px]:px-0 max-md:w-10',
+						completed
+							? 'border-gray-800 bg-gray-800 text-white dark:border-white dark:bg-white dark:text-gray-900'
+							: 'border-gray-300 bg-transparent text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800',
+					]"
+					@click="emit('update:completed', !completed)"
+				>
+					<span data-test="completed-eye" aria-hidden="true" class="inline-flex h-5 w-5 items-center justify-center">
 						<LucideEye class="h-5 w-5" />
 					</span>
-				</label>
+					<span data-test="completed-label" class="max-[1024px]:sr-only">{{ __("Show completed") }}</span>
+				</button>
 
 				<!-- //// Neoffice — the text size, one tap, kept on the device (task 38a-1, ruling 109), now in the bar: Aa and one pip more lit at each size -->
 				<button
