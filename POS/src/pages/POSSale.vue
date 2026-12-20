@@ -5099,6 +5099,10 @@ async function handleErrorRetry() {
  * as the submit gate always did.
  */
 async function handlePaymentCompleted(paymentData) {
+	//// Neoffice — paying a part of the ticket: the payment window closes the instant it hands the payment over, while the checkout slot below is
+	//// still awaited. From here the closing is no cancel: without this, the rest of the ticket went back on the cart under the payment (the
+	//// whole ticket was booked while the window had asked for the ticked part only).
+	if (selectionStore.hasStash) selectionStore.settling = true;
 	const slot = await checkoutTabGuard.acquire(
 		checkoutGuardName({
 			posProfile: cartStore.posProfile,
@@ -5107,6 +5111,11 @@ async function handlePaymentCompleted(paymentData) {
 		})
 	);
 	if (!slot.ok) {
+		//// Neoffice — paying a part of the ticket: no payment starts, so the closing of the window is a cancel again (the ticket is whole again if it closed)
+		if (selectionStore.hasStash) {
+			selectionStore.settling = false;
+			if (!uiStore.showPaymentDialog) await putTheRestOfTheTicketBack(null, null);
+		}
 		if (slot.reason === "other_tab") {
 			showWarning(
 				__(
@@ -5128,6 +5137,8 @@ async function processPayment(paymentData) {
 		const customerValue = cartStore.customer?.name || cartStore.customer;
 		if (!customerValue && !shiftStore.profileCustomer) {
 			showWarning(__("Please select a customer before proceeding"));
+			//// Neoffice — paying a part of the ticket: no payment starts, the window that closes is a cancel (the ticket is whole again)
+			selectionStore.settling = false;
 			uiStore.showPaymentDialog = false;
 			uiStore.showCustomerDialog = true;
 			return;
