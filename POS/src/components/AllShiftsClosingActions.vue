@@ -47,6 +47,7 @@ const {
 	ticketShifts,
 	everyoneCounted,
 	totals,
+	withdrawalExceedsCash,
 	missingCount,
 	closeAll,
 } = props.model;
@@ -62,12 +63,21 @@ const primaryLabel = computed(() =>
 const tone = computed(() =>
 	result.value
 		? "ink"
-		: closingTone({ ready: everyoneCounted.value, difference: totals.value.difference })
+		: closingTone({
+				ready: everyoneCounted.value && !withdrawalExceedsCash.value,
+				difference: totals.value.difference,
+		  })
 );
-const primaryDisabled = computed(() => !result.value && (!everyoneCounted.value || closing.value));
+const primaryDisabled = computed(
+	() => !result.value && (!everyoneCounted.value || closing.value || withdrawalExceedsCash.value)
+);
 // Why the button is grey, green or red, in a sentence under it; nothing once the closing is done
 const hint = computed(() => {
 	if (result.value || !showPrimary.value) return { text: "", tone: "muted" };
+	// As the closing of one session says it: the button is grey for that reason, not for a missing count
+	if (everyoneCounted.value && withdrawalExceedsCash.value) {
+		return { text: __("The withdrawal is larger than the cash counted"), tone: "bad" };
+	}
 	const difference = totals.value.difference;
 	return closingHint({
 		tone: tone.value,

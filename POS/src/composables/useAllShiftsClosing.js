@@ -13,6 +13,8 @@ function unwrap(response) {
 	return response?.message ?? response;
 }
 
+const roundCents = (value) => Math.round(value * 100) / 100;
+
 /**
  * @param {() => string} posProfile the till whose sessions are listed
  */
@@ -26,6 +28,9 @@ export function useAllShiftsClosing(posProfile) {
 	const result = ref(null);
 	// {opening shift: {payment mode: the text typed}}: a text, so an empty field is told from a counted zero.
 	const counted = reactive({});
+	// The cash taken out of the drawers when the till is closed (20.12.2026): one amount for the whole till, a text so that an empty
+	// field is told from a zero typed on purpose.
+	const withdrawal = ref("");
 	// The recap sheet: of the sessions still open (X) before the closing, of the closings after it.
 	const showRecapPrint = ref(false);
 	// The tickets of the sessions in front of the person: those still open, or the ones just closed (the closing drawer lists them in its « Tickets » step)
@@ -52,6 +57,7 @@ export function useAllShiftsClosing(posProfile) {
 		loadError.value = "";
 		recap.value = null;
 		result.value = null;
+		withdrawal.value = "";
 		Object.keys(counted).forEach((key) => delete counted[key]);
 		try {
 			recap.value = await readRecap();
@@ -88,6 +94,7 @@ export function useAllShiftsClosing(posProfile) {
 		result.value = null;
 		closing.value = false;
 		showRecapPrint.value = false;
+		withdrawal.value = "";
 		Object.keys(counted).forEach((key) => delete counted[key]);
 	}
 
@@ -123,6 +130,10 @@ export function useAllShiftsClosing(posProfile) {
 		};
 	}
 
+	function setWithdrawal(value) {
+		withdrawal.value = value;
+	}
+
 	const everyoneCounted = computed(
 		() =>
 			Boolean(recap.value?.shifts.length) &&
@@ -150,6 +161,29 @@ export function useAllShiftsClosing(posProfile) {
 			ready: everyoneCounted.value,
 		};
 	});
+
+	// The tax summary of the whole till: the taxes of every session added up, one line per account and rate, as one closing lists them
+	const taxes = computed(() => recap.value?.taxes || []);
+	const totalTax = computed(() =>
+		roundCents(taxes.value.reduce((sum, tax) => sum + (Number(tax.amount) || 0), 0))
+	);
+
+	// The cash withdrawal, as the closing of one session offers it (20.12.2026): only where the till has a template to book it with,
+	// from the cash counted over every session, and never more than that cash.
+	const canWithdraw = computed(() => Boolean(recap.value?.closing_withdrawal_template));
+	const cashCounted = computed(() => {
+		const mode = recap.value?.cash_mode_of_payment;
+		if (!mode) return 0;
+		let sum = 0;
+		for (const shift of recap.value?.shifts || []) {
+			const payment = shift.payments.find((row) => row.mode_of_payment === mode);
+			if (payment && isCounted(shift, payment)) sum += Number(typed(shift, payment)) || 0;
+		}
+		return roundCents(sum);
+	});
+	const withdrawalAmount = computed(() => (canWithdraw.value ? Number(withdrawal.value) || 0 : 0));
+	const cashRemaining = computed(() => Math.max(0, roundCents(cashCounted.value - withdrawalAmount.value)));
+	const withdrawalExceedsCash = computed(() => withdrawalAmount.value > cashCounted.value);
 
 	// How many amounts are still to enter, over every session: the sentence under the closing button says it
 	const missingCount = computed(() => {
@@ -184,12 +218,9 @@ export function useAllShiftsClosing(posProfile) {
 					])
 				);
 			}
-			result.value = unwrap(
-				await call("pos_next.api.open_shifts.close_open_shifts", {
-					pos_profile: posProfile(),
-					counted: JSON.stringify(figures),
-				})
-			);
+			const params = { pos_profile: posProfile(), counted: JSON.stringify(figures) };
+			if (withdrawalAmount.value > 0) params.withdrawal = withdrawalAmount.value;
+			result.value = unwrap(await call("pos_next.api.open_shifts.close_open_shifts", params));
 		} catch (error) {
 			showError(__("Error submitting closing shift: {0}", [error?.message || ""]));
 		} finally {
@@ -204,6 +235,8 @@ export function useAllShiftsClosing(posProfile) {
 		closing,
 		result,
 		counted,
+		withdrawal,
+		setWithdrawal,
 		showRecapPrint,
 		ticketShifts,
 		recapToPrint,
@@ -218,6 +251,13 @@ export function useAllShiftsClosing(posProfile) {
 		typed,
 		rowTone,
 		totals,
+		taxes,
+		totalTax,
+		canWithdraw,
+		cashCounted,
+		cashRemaining,
+		withdrawalAmount,
+		withdrawalExceedsCash,
 		missingCount,
 		everyoneCounted,
 		since,
