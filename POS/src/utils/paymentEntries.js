@@ -41,3 +41,19 @@ export function withoutEntry(entries, index) {
 export function lockedEntries(entries) {
 	return (entries || []).filter(isLockedEntry)
 }
+
+/**
+ * The entry a new payment is added to, or null when it is a line of its own (product owner, 20.12.2026). Upstream adds every payment of a mode to
+ * the one line of that mode, so a customer who passes the card three times for one ticket (10, 12 and 8) leaves one line of 30 and the three slips of the card
+ * terminal cannot be found again against the ticket. A cash payment is only a number the cashier typed and keeps being added to its line; every other mode
+ * (card, TWINT, a provider's terminal) is a slip: each pass stays a line of its own, in the order it was made, on the ticket, the list of the tickets and the receipt.
+ *
+ * @param {Array<{ mode_of_payment?: string, is_customer_credit?: boolean }>} entries
+ * @param {string} mode The mode of payment of the new payment
+ * @param {boolean} isCash Whether that mode is the cash one
+ * @returns {object|null} The entry to add the amount to, or null for a new line
+ */
+export function entryToAddTo(entries, mode, isCash) {
+	if (!isCash) return null
+	return (entries || []).find((entry) => entry?.mode_of_payment === mode && !entry?.is_customer_credit) || null
+}

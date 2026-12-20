@@ -3,7 +3,7 @@
  * //// back and paid again with another method, an entry a terminal captured (card, TWINT) is never taken back.
  */
 import { describe, expect, it } from "vitest"
-import { entryRows, isLockedEntry, lockedEntries, withoutEntry } from "../paymentEntries"
+import { entryRows, entryToAddTo, isLockedEntry, lockedEntries, withoutEntry } from "../paymentEntries"
 
 const CASH = { mode_of_payment: "Espèce", amount: 70 }
 const CARD = { mode_of_payment: "Carte de crédit", amount: 16.5, is_locked: true, type: "Card" }
@@ -59,5 +59,28 @@ describe("clearing all", () => {
 		expect(lockedEntries([CASH, CARD, { mode_of_payment: "Espèce", amount: 5 }, TWINT])).toEqual([CARD, TWINT])
 		expect(lockedEntries([CASH])).toEqual([])
 		expect(lockedEntries(undefined)).toEqual([])
+	})
+})
+
+describe("adding a payment to a line, or starting a line of its own", () => {
+	const PASS = { mode_of_payment: "Carte de crédit", amount: 10, type: "Bank" }
+
+	it("starts a new line for every pass of the card, so that each slip of the terminal is found again on the ticket", () => {
+		// Three passes for one ticket: 10, 12 and 8 stay three lines, not one line of 30
+		expect(entryToAddTo([], "Carte de crédit", false)).toBeNull()
+		expect(entryToAddTo([PASS], "Carte de crédit", false)).toBeNull()
+		expect(entryToAddTo([PASS, { ...PASS, amount: 12 }], "Carte de crédit", false)).toBeNull()
+	})
+
+	it("keeps adding a cash payment to the line of cash", () => {
+		const cash = { mode_of_payment: "Espèce", amount: 20 }
+		expect(entryToAddTo([PASS, cash], "Espèce", true)).toBe(cash)
+	})
+
+	it("starts a line of cash when there is none, and never adds to a line of another mode or to a customer credit", () => {
+		const credit = { mode_of_payment: "Espèce", amount: 5, is_customer_credit: true }
+		expect(entryToAddTo([PASS], "Espèce", true)).toBeNull()
+		expect(entryToAddTo([credit], "Espèce", true)).toBeNull()
+		expect(entryToAddTo(undefined, "Espèce", true)).toBeNull()
 	})
 })

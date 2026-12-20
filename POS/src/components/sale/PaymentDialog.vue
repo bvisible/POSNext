@@ -2816,7 +2816,8 @@ import PaymentEntries from "@/components/sale/PaymentEntries.vue";
 import CashTender from "@/components/sale/CashTender.vue";
 import CashPartChoice from "@/components/sale/CashPartChoice.vue";
 import { cashEntryOf, parseCashAmount } from "@/utils/cashTender";
-import { lockedEntries, withoutEntry } from "@/utils/paymentEntries";
+//// Neoffice — entryToAddTo added to this import: only cash is added to the line of its mode (see _upsertPaymentEntry)
+import { entryToAddTo, lockedEntries, withoutEntry } from "@/utils/paymentEntries";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
 //// Neoffice — Button pulled in for the partial-payment confirmation dialog added
@@ -5063,7 +5064,7 @@ function switchToNextPaymentMethod(partialAmount) {
 }
 
 // Consolidate payment entries: if a row with the same mode already exists,
-// add to it instead of creating a duplicate row.
+// add to it instead of creating a duplicate row (cash only here, see below).
 function _upsertPaymentEntry(method, amt) {
 	if (isReceivablePaymentMethod(method) && !hasCustomerForPayment.value) {
 		showWarning(
@@ -5072,9 +5073,10 @@ function _upsertPaymentEntry(method, amt) {
 		return;
 	}
 
-	const existing = paymentEntries.value.find(
-		(e) => e.mode_of_payment === method.mode_of_payment && !e.is_customer_credit
-	);
+	//// Neoffice — a pass of the card stays a line of its own (utils/paymentEntries.js, entryToAddTo; product owner, 20.12.2026). Upstream adds the amount to the line of
+	//// the same mode: three passes of the card for one ticket became one amount, and the slips of the card terminal could not be found against the ticket.
+	//// Upstream: paymentEntries.value.find((e) => e.mode_of_payment === method.mode_of_payment && !e.is_customer_credit). Cash keeps being added to its line.
+	const existing = entryToAddTo(paymentEntries.value, method.mode_of_payment, isCashPaymentMethod(method));
 	if (existing) {
 		existing.amount = roundCurrency((existing.amount || 0) + amt);
 	} else {

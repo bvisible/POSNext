@@ -65,7 +65,7 @@ def _day(iso: str) -> str:
 
 
 def _payments(ticket) -> str:
-	"""What the ticket was paid with: « Card 45.50 », one line per mode, a payment made online said so."""
+	"""What the ticket was paid with: « Card 45.50 », one line per payment (a pass of a card each), online said so."""
 	lines = []
 	for payment in ticket["payments"]:
 		text = f"{escape_html(payment['mode_of_payment'])} {eod_report._figure(payment['amount'])}"
