@@ -15,7 +15,7 @@
 							<button type="button" class="text-gray-400 hover:text-gray-700 hover:underline truncate max-w-[40%]" data-heading-parent :title="__('Go to this category')" @click="emit('select', parent.at)">{{ parent.label }}</button>
 							<span class="text-gray-300" aria-hidden="true">›</span>
 						</template>
-						<span class="truncate" data-heading-title>{{ heading?.label }}</span>
+						<span class="truncate min-w-0" data-heading-title :title="heading?.label">{{ heading?.label }}</span>
 					</h3>
 				</div>
 				<button type="button" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" :aria-label="__('Close')" @click="emit('close')">
@@ -59,6 +59,7 @@
 								:value="name"
 								type="text"
 								data-heading-name
+								:maxlength="HEADING_MAX"
 								class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
 								@input="emit('rename', $event.target.value)"
 							/>
@@ -135,7 +136,7 @@
 import { computed } from "vue"
 import ColorSwatches from "@/components/restaurant/ColorSwatches.vue"
 import { categoryStart, dishesIn, groupEnd } from "@/utils/cardGroupMoves"
-import { endOfOwnDishes, headingsOf } from "@/utils/cardPlacement"
+import { HEADING_MAX, endOfOwnDishes, headingsOf } from "@/utils/cardPlacement"
 import { cardColor } from "@/utils/phoneCard"
 
 const props = defineProps({

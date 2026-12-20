@@ -196,3 +196,23 @@ export function moveUnder(rows, from, category) {
 	return at;
 }
 
+//// Neoffice — a heading is at most as long as the column that stores it (Data, 140): a longer one was refused by the save, with the whole card left unsaved (found by the independent test, 20.12.2026)
+export const HEADING_MAX = 140;
+
+/**
+ * Whether another heading of the card already has this name where the new one would stand: a category among the categories, a sub-category among those of the same category. Capitals,
+ * and the spaces round the name, do not make two names.
+ *
+ * @param {object[]} rows
+ * @param {string} name
+ * @param {boolean} sub - The heading is a sub-category
+ * @param {string} [parent] - The label of the category a sub-category goes under
+ * @param {number} [except] - The index of the heading that is being renamed, which is not another one
+ * @returns {boolean}
+ */
+export function headingNameTaken(rows, name, sub, parent = "", except = -1) {
+	const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+	if (!String(name || "").trim()) return false;
+	return headingsOf(rows).some((heading) => heading.at !== except && Boolean(heading.isSub) === Boolean(sub) && (!sub || same(heading.parent, parent)) && same(heading.label, name));
+}
+

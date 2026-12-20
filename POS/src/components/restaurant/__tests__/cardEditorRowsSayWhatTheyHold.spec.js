@@ -429,7 +429,7 @@ describe("the drawer of a heading", () => {
 		expect(wrapper.get("[data-heading-problem]").exists()).toBe(true)
 		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Hot starters")).toBeTruthy()
 
-		await wrapper.get("[data-heading-name]").setValue("Drinks")
+		await wrapper.get("[data-heading-name]").setValue("drinks")
 		expect(wrapper.get("[data-heading-problem]").text()).toContain("already has")
 		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Hot starters")).toBeTruthy()
 	})
@@ -531,5 +531,54 @@ describe("the drawer of a heading", () => {
 		await open(wrapper, "Hot starters")
 		await wrapper.get("[data-heading-done]").trigger("click")
 		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
+	})
+})
+
+//// Neoffice — what the independent test found in the window that adds a heading (20.12.2026): a name of 300 characters, and « entrées » beside « Entrées »
+describe("the name of a new heading", () => {
+	it("is cut to 140 characters, the length the card stores", async () => {
+		const wrapper = await editor()
+
+		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.newCategoryName = "x".repeat(300)
+		wrapper.vm.addCategory()
+
+		expect(wrapper.vm.cardDetail.items.at(-1).label).toHaveLength(140)
+	})
+
+	it("is refused when the card already has it, capitals aside, and says so before « Add »", async () => {
+		const wrapper = await editor()
+
+		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.newCategoryName = "drinks"
+		expect(wrapper.vm.newCategoryProblem).toContain("already has")
+		const before = wrapper.vm.cardDetail.items.length
+		wrapper.vm.addCategory()
+
+		expect(wrapper.vm.cardDetail.items).toHaveLength(before)
+		wrapper.vm.newCategoryName = "Snacks"
+		expect(wrapper.vm.newCategoryProblem).toBe("")
+	})
+
+	it("may repeat the name of a sub-category that stands under another category", async () => {
+		const wrapper = await editor()
+
+		wrapper.vm.openCategoryDialog(true)
+		wrapper.vm.newCategoryParent = wrapper.vm.topCategories.find((heading) => heading.label === "Starters").at
+		wrapper.vm.newCategoryName = "Wines"
+		expect(wrapper.vm.newCategoryProblem).toBe("")
+
+		wrapper.vm.newCategoryParent = wrapper.vm.topCategories.find((heading) => heading.label === "Drinks").at
+		expect(wrapper.vm.newCategoryProblem).toContain("already has")
+	})
+
+	it("is held to 140 characters in the drawer too", async () => {
+		const wrapper = await editor()
+		await rowOf(wrapper, "Starters").get("[data-heading-edit]").trigger("click")
+		await flushPromises()
+
+		expect(wrapper.get("[data-heading-name]").attributes("maxlength")).toBe("140")
+		await wrapper.get("[data-heading-name]").setValue("y".repeat(200))
+		expect(wrapper.vm.cardDetail.items.some((row) => row.label === "y".repeat(140))).toBe(true)
 	})
 })

@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). Where a dish goes on a card, and what is done to a heading (asked on 20.12.2026: « quand j'ajoute un article, il me le plante tout au fond », « on peut pas
 //// modifier une catégorie, une sous-catégorie »): a dish goes into the category chosen, after its dishes; a heading is renamed, changes level, or is taken off with or without its dishes.
 import { describe, expect, it } from "vitest"
-import { categoryOf, defaultHeading, endOfOwnDishes, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "../cardPlacement"
+import { HEADING_MAX, categoryOf, defaultHeading, endOfOwnDishes, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "../cardPlacement"
 
 const cat = (label, sub = false) => ({ item_type: "Category", label, is_subcategory: sub })
 const dish = (item) => ({ item_type: "Item", item, label: item })
@@ -228,5 +228,39 @@ describe("moving a sub-category under another category", () => {
 		expect(moveUnder(rows, 3, 4)).toBe(-1)
 		expect(moveUnder(rows, 3, 1)).toBe(-1)
 		expect(names(rows)).toBe(names(card()))
+	})
+})
+
+//// Neoffice — a heading's name is cut to what the card stores, and a name the card already has where the heading stands is refused, capitals and spaces aside (found by the independent test, 20.12.2026)
+describe("the name of a heading", () => {
+	it("is at most the 140 characters the card stores", () => {
+		expect(HEADING_MAX).toBe(140)
+	})
+
+	it("is taken when another category has it, whatever its capitals and the spaces round it", () => {
+		const rows = card()
+
+		expect(headingNameTaken(rows, "Food", false)).toBe(true)
+		expect(headingNameTaken(rows, "  food ", false)).toBe(true)
+		expect(headingNameTaken(rows, "DRINKS", false)).toBe(true)
+		expect(headingNameTaken(rows, "Snacks", false)).toBe(false)
+	})
+
+	it("is taken by a sub-category only under the same category: « Wines » may stand under two categories", () => {
+		const rows = card()
+
+		expect(headingNameTaken(rows, "wines", true, "Drinks")).toBe(true)
+		expect(headingNameTaken(rows, "Wines", true, "Food")).toBe(false)
+		// a sub-category and a category do not clash
+		expect(headingNameTaken(rows, "Wines", false)).toBe(false)
+		expect(headingNameTaken(rows, "Food", true, "Drinks")).toBe(false)
+	})
+
+	it("is not taken by the heading that is being renamed, and an empty name is never taken", () => {
+		const rows = card()
+
+		expect(headingNameTaken(rows, "Food", false, "", 5)).toBe(false)
+		expect(headingNameTaken(rows, "", false)).toBe(false)
+		expect(headingNameTaken(rows, "   ", false)).toBe(false)
 	})
 })

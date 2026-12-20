@@ -274,9 +274,10 @@
 												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
 											</svg>
 										</button>
-										<span class="text-sm uppercase tracking-wider flex-1 flex items-center gap-1.5" :class="item.is_subcategory ? 'text-amber-600' : 'text-amber-500 font-bold'">
+										<!-- //// Neoffice — a long title is cut with an ellipsis on its line, so that the buttons of the heading stay on it (found by the independent test, 20.12.2026) -->
+										<span class="text-sm uppercase tracking-wider flex-1 min-w-0 flex items-center gap-1.5" :class="item.is_subcategory ? 'text-amber-600' : 'text-amber-500 font-bold'">
 											<span v-if="cardColor(item.color)" data-heading-dot class="h-2.5 w-2.5 flex-shrink-0 rounded-full" :style="{ backgroundColor: cardColor(item.color) }" />
-											{{ item.label || __("Category") }}
+											<span class="truncate" :title="item.label">{{ item.label || __("Category") }}</span>
 										</span>
 										<span v-if="item.is_subcategory" class="text-xs font-medium normal-case text-amber-600 bg-amber-50 rounded px-1.5 py-0.5">{{ __("Sub-category") }}</span>
 										<!-- //// Neoffice — the group the till shows first when a table is opened (asked on 18.12.2026): one per card, on a category only; a second press gives it up -->
@@ -497,8 +498,11 @@
 				<Input
 					v-model="newCategoryName"
 					type="text"
+					:maxlength="HEADING_MAX"
 					:placeholder="__('e.g. Desserts, Boissons...')"
 				/>
+				<!-- //// Neoffice — a name the card already has, where this heading would stand, is said before « Add » (found by the independent test, 20.12.2026) -->
+				<p v-if="newCategoryProblem" class="mt-1 text-start text-sm text-red-600" data-new-heading-problem>{{ newCategoryProblem }}</p>
 			</div>
 			<!-- //// Neoffice — the level is chosen here, not only by the button that opened the window, and the window says where the heading will stand (asked on 20.12.2026: « on ne sait pas où va cette catégorie, sous-catégorie ») -->
 			<div class="mt-3" data-new-heading-level>
@@ -537,7 +541,7 @@
 		<template #actions>
 			<div class="flex gap-2">
 				<Button variant="subtle" @click="showCategoryDialog = false">{{ __("Cancel") }}</Button>
-				<Button variant="solid" :disabled="!newCategoryName" @click="addCategory">{{ __("Add") }}</Button>
+				<Button variant="solid" :disabled="!newCategoryName || !!newCategoryProblem" @click="addCategory">{{ __("Add") }}</Button>
 			</div>
 		</template>
 	</Dialog>
@@ -631,7 +635,7 @@ import { headingColorsOf, openingCategory } from "@/utils/cardGroups"
 //// Neoffice — the colour choice, wider (asked on 20.12.2026)
 import ColorSwatches from "@/components/restaurant/ColorSwatches.vue"
 //// Neoffice — where a dish goes on a card: into the category chosen, not at the end (asked on 20.12.2026)
-import { defaultHeading, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "@/utils/cardPlacement"
+import { HEADING_MAX, defaultHeading, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "@/utils/cardPlacement"
 import CardPreview from "@/components/restaurant/CardPreview.vue"
 import { rowsAsTheTillGetsThem } from "@/utils/cardPreview"
 import { spellingsOf } from "@/utils/spellings"
@@ -1293,11 +1297,19 @@ watch(newCategoryFamily, async (name) => {
 
 const dishRowOf = (dish) => ({ item_type: "Item", label: dish.item_name, item: dish.name, menu: null, price: dish.standard_rate || 0, disabled: false })
 
+//// Neoffice — the name asked for, cut to the length the card stores, and refused when the card already has it there
+const newCategoryProblem = computed(() => {
+	const name = newCategoryName.value.trim()
+	if (!name) return ""
+	const parent = newCategoryIsSub.value ? topCategories.value.find((heading) => heading.at === newCategoryParent.value)?.label || "" : ""
+	return headingNameTaken(cardDetail.value?.items || [], name, Boolean(parent), parent) ? __("This card already has a category with this name") : ""
+})
+
 function addCategory() {
-	if (newCategoryName.value) {
+	if (newCategoryName.value.trim() && !newCategoryProblem.value) {
 		const row = {
 			item_type: "Category",
-			label: newCategoryName.value,
+			label: newCategoryName.value.trim().slice(0, HEADING_MAX),
 			item: null,
 			menu: null,
 			price: 0,
@@ -1388,13 +1400,13 @@ function headingChangeProblem(change) {
 	if (moved === false) return __("A sub-category needs a category above it")
 	const headings = headingsOf(copy.items)
 	const mine = headings.find((heading) => heading.at === (typeof moved === "number" ? moved : at))?.text
-	if (headings.filter((heading) => heading.text === mine).length > 1) return __("This card already has a category with this name")
+	if (headings.filter((heading) => String(heading.text).trim().toLowerCase() === String(mine).trim().toLowerCase()).length > 1) return __("This card already has a category with this name")
 	return ""
 }
 
 function renameOpenHeading(value) {
 	headingName.value = value
-	const name = value.trim()
+	const name = value.trim().slice(0, HEADING_MAX)
 	if (!name) {
 		headingProblem.value = __("A category needs a name")
 		return
