@@ -5536,13 +5536,16 @@ async function processPayment(paymentData) {
 				//// now closed before the call, together with raising the processing overlay, so the
 				//// cashier never faces a live dialog over a request already in flight (2584aa58,
 				//// 2026-03-24 "processing overlay with spinner").
-				//// Neoffice — paying a part of the ticket: the notice says what the window asked (rounded to 5 centimes), not the raw total of the invoice
-				const dueAtTheTill = Number(cartStore.roundedGrandTotal) || 0;
+				//// Neoffice — paying a part of the ticket: the notice says what the invoice took from the customer (paid minus change, as the server booked it),
+				//// so the 5-centime rounding reads 28.15 and not the raw total 28.16.
+				const paidOnTheInvoice = Number(result.paid_amount ?? result.message?.paid_amount);
+				const changeGiven = Number(result.change_amount ?? result.message?.change_amount) || 0;
+				const paidForTheNotice = Number.isFinite(paidOnTheInvoice) ? Math.max(0, paidOnTheInvoice - changeGiven) : invoiceTotal;
 				const cartClearedOnline = cartStore.clearCart({ returnSerials: false });
 				// Reset cart hash after successful payment
 				previousCartHash = "";
 				//// Neoffice — paying a part of the ticket: the rest comes back on the empty cart, with what was paid said once
-				await putTheRestOfTheTicketBack(cartClearedOnline, { paid: dueAtTheTill ? Math.min(Number(paidAmount) || 0, dueAtTheTill) : invoiceTotal, invoice: invoiceName });
+				await putTheRestOfTheTicketBack(cartClearedOnline, { paid: paidForTheNotice, invoice: invoiceName });
 
 				//// Neoffice — restaurant drafts are server-side Sales Invoices, not local drafts, so
 				//// deleting a local draft here raised "Draft not found" on every table sale (c89fb981,
