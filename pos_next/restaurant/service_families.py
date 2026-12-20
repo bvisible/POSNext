@@ -77,6 +77,11 @@ def _color(value) -> str:
 	return value if isinstance(value, str) and _COLOR.fullmatch(value) else ""
 
 
+def valid_color(value) -> str:
+	"""A color the screens may put in a style (`#RRGGBB`), `""` for anything else: the rule `set_family_color` writes by."""
+	return _color(value)
+
+
 def _rank(family) -> int:
 	"""The place of a food family in the meal (1, 2, 3); 0 for a drink or no family: they follow no course."""
 	return COURSES.index(family) + 1 if family in COURSES else 0

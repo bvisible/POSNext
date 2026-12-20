@@ -128,6 +128,7 @@ NORA_CARD_ON = {"neoresto_card_with_nora_active": 1}
 MANAGER_IS_TOLD = {
 	**dict.fromkeys(EVERY_RIGHT, True),
 	"edit_items": False,
+	"edit_families": False,
 	"edit_prices": False,
 	"create_items": False,
 	"manage_till_settings": False,

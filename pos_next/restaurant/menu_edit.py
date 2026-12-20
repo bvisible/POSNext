@@ -583,7 +583,7 @@ def find_dishes(text: str, restaurant: str | None) -> list[dict]:
 	if frappe.get_meta("Item").has_field("is_internal_item"):
 		# An internal article is hidden from the lists of whoever is not an administrator: `!= 1` also keeps the ones with no value
 		filters.append(["is_internal_item", "!=", 1])
-	return frappe.get_all(
+	found = frappe.get_all(
 		"Item",
 		filters=filters,
 		# //// Neoffice — and the name of the group (18.12.2026, asked at the till: « plat » found nothing, the only article was named « Menu du jour » in the group « Plats »)
@@ -596,6 +596,13 @@ def find_dishes(text: str, restaurant: str | None) -> list[dict]:
 		order_by="item_name asc",
 		limit_page_length=FOUND_AT_MOST,
 	)
+	# //// Neoffice — the price shown is the one of the till's price list, else the standard rate (a dish made by the card step has the first only; asked on 20.12.2026)
+	from pos_next.restaurant import item_prices
+
+	rates = item_prices.selling_rates([row["item"] for row in found])
+	for row in found:
+		row["standard_rate"] = rates.get(row["item"], 0)
+	return found
 
 
 # What the till does when a dish of a composed menu is taken off, the restaurant's choice (`Restaurant.menu_dish_removal`, asked on

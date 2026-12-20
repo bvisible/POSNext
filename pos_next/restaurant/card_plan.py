@@ -30,7 +30,7 @@ from frappe import _
 from frappe.utils import cint, flt
 from frappe.utils.nestedset import get_descendants_of, get_root_of
 
-from pos_next.restaurant import permissions
+from pos_next.restaurant import item_prices, permissions
 from pos_next.restaurant.settings import default_restaurant
 
 # The group a restaurant's families are made under: it carries the VAT, the groups below inherit it
@@ -926,6 +926,9 @@ def apply(plan: dict) -> dict:
 						}
 					).insert(ignore_permissions=True)
 					manifest["prices"].append(price.name)
+					# //// Neoffice — a dish the step makes gets its price as standard rate too: the lists beside the list of prices (the card editor's search, the item list) read that one (asked on 20.12.2026)
+					if item["status"] == "new":
+						item_prices.keep_standard_rate(code, item["price"])
 	_write_card(resolved, manifest)
 	_write_hours(resolved, manifest)
 	return manifest

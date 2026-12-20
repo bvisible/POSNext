@@ -15,6 +15,7 @@
   "width",
   "height",
   "shape",
+  "seat_layout",
   "direct_service"
  ],
  "fields": [
@@ -88,6 +89,14 @@
    "options": "Square\nRound"
   },
   {
+   "default": "Automatic",
+   "description": "Where the seats stand around a rectangular table. Automatic follows the proportions of the table.",
+   "fieldname": "seat_layout",
+   "fieldtype": "Select",
+   "label": "Seat Layout",
+   "options": "Automatic\nTop and bottom\nLeft and right\nAll around"
+  },
+  {
    "default": "0",
    "fieldname": "direct_service",
    "fieldtype": "Check",
@@ -96,7 +105,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-08 15:00:00.000000",
+ "modified": "2026-12-20 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant Table",

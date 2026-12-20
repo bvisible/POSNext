@@ -44,6 +44,8 @@ from pos_next.restaurant import (
 	service_families,
 	tickets,
 )
+# //// Neoffice — and `seat_layout`, aliased: the editor's argument of that name would hide the module (asked on 20.12.2026: the seats of a table, where they stand)
+from pos_next.restaurant import seat_layout as seat_layouts
 from pos_next.restaurant import covers as covers_module
 from pos_next.restaurant import routing  # //// Neoffice — the one rule that says where a dish goes (restaurant flow, layer 1)
 from pos_next.restaurant import notes as notes_module
@@ -187,7 +189,7 @@ def get_tables(restaurant=None):
 			or_filters=of_the_restaurant,
 			# //// Neoffice — and whether the table is one of direct service (a bar, a counter): the till comes back to it after every ticket (the product owner, 08.11.2026)
 			# //// Neoffice — and its last write, which says since when a table waits to be cleaned (« Guests left? », pos_next.restaurant.guests_left)
-			fields=["name", "table_name", "area", "capacity", "status", "pos_x", "pos_y", "width", "height", "shape", "modified", *direct_service.fields()],
+			fields=["name", "table_name", "area", "capacity", "status", "pos_x", "pos_y", "width", "height", "shape", "modified", *direct_service.fields(), *seat_layouts.fields()],
 		),
 		restaurant,
 	)
@@ -198,6 +200,8 @@ def get_tables(restaurant=None):
 	for table in tables:
 		table["area_name"] = area_labels.get(table.area) or table.area
 		table["area_code"] = area_codes.get(table.area) or ""
+		# //// Neoffice — where the seats stand around the table: nothing stored, or a site not migrated yet, is « Automatic » (asked on 20.12.2026)
+		table["seat_layout"] = seat_layouts.of(table.get("seat_layout"))
 
 	# Fetch stations that should appear on floor plan
 	stations = []
@@ -2148,7 +2152,7 @@ def _seats(capacity):
 
 
 @frappe.whitelist()
-def create_table(table_name, area, capacity=4, shape="Square", pos_x=0, pos_y=0, direct_service=None):
+def create_table(table_name, area, capacity=4, shape="Square", pos_x=0, pos_y=0, direct_service=None, seat_layout=None):
 	"""Create a new restaurant table, in the restaurant of its room."""
 	permissions.require("Restaurant Table", "create")
 
@@ -2167,13 +2171,16 @@ def create_table(table_name, area, capacity=4, shape="Square", pos_x=0, pos_y=0,
 	# //// Neoffice — a table of direct service (a bar, a counter), where the ticket is typed and paid in one go (the product owner, 08.11.2026)
 	if direct_service not in (None, "") and _direct_service_column():
 		doc.direct_service = _as_a_check(direct_service)
+	# //// Neoffice — where the seats stand around the table; nothing sent is « Automatic », a choice that is none of the four is refused (asked on 20.12.2026)
+	if seat_layout not in (None, "") and seat_layouts.has_column():
+		doc.seat_layout = seat_layouts.checked(seat_layout)
 	doc.insert()
 	return doc.as_dict()
 
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def update_table(name: str | None, table_name=None, capacity=None, shape=None, direct_service=None):
+def update_table(name: str | None, table_name=None, capacity=None, shape=None, direct_service=None, seat_layout=None):
 	"""Edit a restaurant table in place: its label, its seats or its shape. What is not passed stays as it is.
 
 	The table is the same record afterwards (the orders, the reservations and the guest tokens link to it by name), and
@@ -2197,6 +2204,9 @@ def update_table(name: str | None, table_name=None, capacity=None, shape=None, d
 	# //// Neoffice — whether the table is one of direct service (a bar, a counter): nothing sent is no change (the product owner, 08.11.2026)
 	if direct_service not in (None, "") and _direct_service_column():
 		doc.direct_service = _as_a_check(direct_service)
+	# //// Neoffice — where the seats stand around the table: nothing sent is no change; a choice that is none of the four is refused before anything is saved (asked on 20.12.2026)
+	if seat_layout not in (None, "") and seat_layouts.has_column():
+		doc.seat_layout = seat_layouts.checked(seat_layout)
 	doc.save()
 	answer = {
 		"name": doc.name,
@@ -2215,6 +2225,8 @@ def update_table(name: str | None, table_name=None, capacity=None, shape=None, d
 		"shape": doc.shape,
 		# //// Neoffice — see above: the floor plan reads it back as it reads the other fields of the table
 		"direct_service": 1 if doc.get("direct_service") else 0,
+		# //// Neoffice — see above: where the seats stand, as get_tables says it
+		"seat_layout": seat_layouts.of(doc.get("seat_layout")),
 		"modified": doc.modified,
 	}
 	# //// Neoffice — and since when it waits to be cleaned, « Guests left? » included, stamped as get_tables stamps it: the till puts this
@@ -3023,6 +3035,8 @@ def _cards_with_items(cards):
 			)
 		}
 	units = item_units.units_of(item_codes, {name: row.stock_uom for name, row in item_rows.items()})
+	# //// Neoffice — the price of a dish is the one of the till's price list, else its standard rate (a dish made by the card step has the first only; asked on 20.12.2026)
+	rates = item_prices.selling_rates(item_codes)
 	# //// Neoffice — the colour of each dish's item group (its own, else the nearest up the tree), read once for the call: the till's and the phone's tiles take it
 	# //// when the dish has no colour of its own (neoffice-maintenance#2163 follow-up; product owner, 03.11.2026: « des couleurs par famille, pour retrouver vite un produit »)
 	colors = service_families.group_colors() if item_rows else {}
@@ -3037,7 +3051,7 @@ def _cards_with_items(cards):
 					ci["custom_color"] = item_data.custom_color
 					ci["item_group"] = item_data.item_group
 					ci["service_color"] = colors.get(item_data.item_group, "")
-					ci["default_price"] = item_data.standard_rate or 0
+					ci["default_price"] = rates.get(ci.item, 0)
 					ci["is_stock_item"] = item_data.is_stock_item
 					ci["has_variants"] = item_data.has_variants
 					ci["stock_uom"] = units[ci.item]["stock_uom"]
@@ -3244,17 +3258,8 @@ def get_active_menus(restaurant=None):
 	units = item_units.units_of([course.get("item") for _menu, courses in shown for course in courses])
 	# //// Neoffice — and the price of each dish alone: another dish may be had at the difference of the prices (layer 3b, 14.12.2026)
 	codes = list({course.get("item") for _menu, courses in shown for course in courses if course.get("item")})
-	prices = dict(
-		frappe.get_all(
-			"Item",
-			filters={"name": ["in", codes]},
-			fields=["name", "standard_rate"],
-			as_list=True,
-			limit_page_length=0,
-		)
-		if codes
-		else []
-	)
+	# //// Neoffice — the price of the till's price list first, else the standard rate (a dish made by the card step has the first only; asked on 20.12.2026)
+	prices = item_prices.selling_rates(codes)
 
 	result = []
 	for menu, courses in shown:
@@ -4545,6 +4550,8 @@ def get_item_creation_defaults(pos_profile: str | None = None):
 		"default_warehouse": default_warehouse,
 		"warehouses": [w.name for w in warehouses],
 		"has_image_search": bool(frappe.conf.get("pexels_api_key")),
+		# //// Neoffice — the colour a new dish takes from each family (its own, else the nearest up the tree), shown beside the family chosen (asked on 20.12.2026)
+		"item_group_colors": service_families.group_colors(),
 	}
 
 
@@ -4739,6 +4746,72 @@ def get_card_items_stock(card_name: str | None):
 
 
 # ─── Item Edit Panel APIs ────────────────────────────────────────────────────
+
+
+# //// Neoffice — the card editor's « Add item » list (asked on 20.12.2026): the articles for sale whose name holds one of the spellings of the word, each with the price
+# //// the till sells it at (its price list, else its standard rate): the list read the standard rate alone and showed « 0 » beside a dish that has a price.
+@frappe.whitelist()
+def search_items_for_card(forms: str | None = None, pos_profile: str | None = None):
+	"""The articles a manager may put on a card whose name holds one of `forms` (a JSON list of spellings of the word typed), with their price."""
+	import json
+
+	from pos_next.api.cash_entry import require_till_user
+
+	require_till_user(pos_profile)
+	permissions.require_right("manage_cards")
+	permissions.require("Item", "read")
+	try:
+		words = json.loads(forms) if isinstance(forms, str) else (forms or [])
+	except ValueError:
+		words = []
+	words = [" ".join(word.split()) for word in words if isinstance(word, str)][:8]
+	words = [word for word in words if len(word) >= 2]
+	if not words:
+		return []
+	filters = [["disabled", "=", 0], ["is_sales_item", "=", 1]]
+	if frappe.get_meta("Item").has_field("is_internal_item"):
+		filters.append(["is_internal_item", "!=", 1])
+	found = frappe.get_list(
+		"Item",
+		filters=filters,
+		or_filters=[["item_name", "like", f"%{word}%"] for word in words],
+		fields=["name", "item_name", "item_group"],
+		order_by="item_name asc",
+		limit_page_length=10,
+	)
+	rates = item_prices.selling_rates([row.name for row in found], pos_profile)
+	for row in found:
+		row["standard_rate"] = rates.get(row.name, 0)
+	return found
+
+
+# //// Neoffice — the colour of a family, set from the card editor (asked on 20.12.2026: « on ne peut pas choisir la couleur de la catégorie depuis là »). A family is an Item Group:
+# //// the colour is the one its dishes take on the card and on the tickets while they have none of their own, so a new dish put in it takes it. Written as the user, so that
+# //// whoever may not write an Item Group in the ERP does not write one from the till either.
+@frappe.whitelist(methods=["POST"])
+def set_family_color(item_group: str | None, color: str | None = None):
+	"""Set the color of an Item Group (`#RRGGBB`), or give it up (an empty color): its dishes then take the color of the nearest group up the tree.
+
+	Answers the group's name and the color its dishes take now, its own or the one it inherits."""
+	from pos_next.api.cash_entry import require_till_user
+
+	require_till_user()
+	permissions.require_right("manage_cards")
+	permissions.require("Item Group", "write", item_group)
+	if not item_group or not isinstance(item_group, str) or not frappe.db.exists("Item Group", item_group):
+		frappe.throw(_("Item Group {0} not found").format(item_group), frappe.DoesNotExistError)
+	if not frappe.db.has_column("Item Group", service_families.COLOR_FIELD):
+		frappe.throw(_("The colours of the families are not set up on this site yet"))
+	if color is not None and not isinstance(color, str):
+		frappe.throw(_("A colour is written as #RRGGBB"), frappe.ValidationError)
+	# Strict, with no clean-up first: a colour with a trailing newline or a space is refused, not mended
+	color = color or ""
+	if color and service_families.valid_color(color) != color:
+		frappe.throw(_("A colour is written as #RRGGBB"), frappe.ValidationError)
+	group = frappe.get_doc("Item Group", item_group)
+	group.set(service_families.COLOR_FIELD, color or None)
+	group.save()
+	return {"item_group": item_group, "service_color": service_families.color_of_group(item_group)}
 
 
 @frappe.whitelist()
@@ -5056,6 +5129,8 @@ def get_card_items_extra(card_name: str | None):
 	card = frappe.get_doc("Restaurant Card", card_name)
 	result = {}
 	colors = service_families.group_colors()
+	# //// Neoffice — the price of a dish is the one of the till's price list, else its standard rate (asked on 20.12.2026: « il marque un prix à 0, mais il y a quand même le prix »)
+	rates = item_prices.selling_rates([ci.item for ci in card.items if ci.get("item")])
 
 	for ci in card.items:
 		# //// Neoffice — a menu row of the card (« Menu du jour ») says its name, its picture and its price too, under the name of the menu
@@ -5114,7 +5189,7 @@ def get_card_items_extra(card_name: str | None):
 			"custom_color": item_doc.get("custom_color") or "",
 			"service_color": colors.get(item_doc.item_group, ""),
 			"item_group": item_doc.item_group,
-			"default_price": flt(item_doc.get("standard_rate")),
+			"default_price": rates.get(ci.item, 0),
 		}
 
 	return result
@@ -5277,7 +5352,7 @@ def get_card_items_with_badges(card_name: str | None):
 				except Exception:
 					pass
 
-		price = card_item.price or item_doc.get("standard_rate") or 0
+		price = card_item.price or item_prices.selling_rates([card_item.item]).get(card_item.item) or 0
 		price_text = card_item.get("custom_price_text") or ""
 
 		# Strip HTML tags from description

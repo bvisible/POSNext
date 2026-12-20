@@ -289,6 +289,8 @@ class TestAStepIsWritten(CardPlanCase):
 			"Item Price", {"item_code": "_Test CP Espresso", "price_list": self.price_list}, "price_list_rate"
 		)
 		self.assertEqual(rate, 4.2)
+		# the lists beside the price list read the standard rate: the step gives the article it makes the same price (asked on 20.12.2026)
+		self.assertEqual(frappe.db.get_value("Item", "_Test CP Espresso", "standard_rate"), 4.2)
 		self.assertFalse(frappe.db.exists("Item Price", {"item_code": "_Test CP Decaf"}))
 
 	def test_a_new_card_holds_a_heading_and_its_rows_and_a_dish_without_a_price_is_switched_off(self):

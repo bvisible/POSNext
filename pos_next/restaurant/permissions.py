@@ -72,6 +72,8 @@ RIGHTS = {
 	"manage_settings": ("Restaurant", "write"),
 	"view_tips": ("Restaurant Tip", "read"),
 	"edit_items": ("Item", "write"),
+	# //// Neoffice — the colour of a family of dishes is the Item Group's: the card editor sets it for whoever may write an Item Group (asked on 20.12.2026)
+	"edit_families": ("Item Group", "write"),
 	"edit_prices": ("Item Price", "write"),
 	"create_items": ("Item", "create"),
 }

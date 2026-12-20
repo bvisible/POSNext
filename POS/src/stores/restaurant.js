@@ -47,6 +47,8 @@ export const RESTAURANT_RIGHTS = [
 	"manage_settings",
 	"view_tips",
 	"edit_items",
+	//// Neoffice — the colour of a family of dishes (an Item Group), set from the card editor (asked on 20.12.2026)
+	"edit_families",
 	"edit_prices",
 	"create_items",
 	// Who opens the till's settings, for THIS till: its own (its managers', product owner, 30.10.2026), its restaurant's

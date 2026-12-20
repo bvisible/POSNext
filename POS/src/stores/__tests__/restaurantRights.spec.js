@@ -47,6 +47,8 @@ describe("the restaurant store knows what the user may manage", () => {
 			"manage_settings",
 			"view_tips",
 			"edit_items",
+			//// Neoffice — the colour of a family (an Item Group), set from the card editor (asked on 20.12.2026)
+			"edit_families",
 			"edit_prices",
 			"create_items",
 			"manage_till_settings",
