@@ -495,9 +495,11 @@
 				<label class="block text-start text-base font-medium text-gray-700 mb-1">
 					{{ __("Category Name") }} <span class="text-red-500">*</span>
 				</label>
+				<!-- //// Neoffice — the Input of frappe-ui hands its text over when the field is left, so « Add » stayed grey and the « already on the card » line stayed hidden while the name was typed: the text is taken at each key (found on screen, 20.12.2026) -->
 				<Input
 					v-model="newCategoryName"
 					type="text"
+					@input="newCategoryName = $event"
 					:maxlength="HEADING_MAX"
 					:placeholder="__('e.g. Desserts, Boissons...')"
 				/>

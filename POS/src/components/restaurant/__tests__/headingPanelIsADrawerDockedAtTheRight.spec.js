@@ -38,3 +38,16 @@ describe("the heading panel is a drawer", () => {
 		expect(source).not.toContain("openHeadingWindow")
 	})
 })
+
+//// Neoffice — the name asked for in the window that adds a heading is taken at each key: the frappe-ui Input only hands its text over when the field is left (found on screen, 20.12.2026)
+describe("the window that adds a heading", () => {
+	it("takes the name at each key, so that « Add » and the « already on the card » line follow what is typed", () => {
+		const source = read("CardEditor.vue")
+		const tag = source.slice(source.indexOf('v-model="newCategoryName"') - 20, source.indexOf('v-model="newCategoryName"') + 260)
+		expect(tag).toContain('@input="newCategoryName = $event"')
+		expect(tag).toContain(':maxlength="HEADING_MAX"')
+		expect(source).toContain('data-new-heading-problem')
+		expect(source).toContain(':disabled="!newCategoryName || !!newCategoryProblem"')
+	})
+})
+
