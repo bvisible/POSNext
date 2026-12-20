@@ -72,6 +72,9 @@ class GuestOrderToken(Document):
 		if self.invoice and not frappe.db.exists("Sales Invoice", self.invoice):
 			self.invoice = None
 		self.status = "Expired"
+		# //// Neoffice — a code outlives the till and the account that made it: when either was deleted, saving the code failed on its links
+		# //// and the table could not be freed (« LinkValidationError » on « Available », 20.12.2026). Expiring only changes the status.
+		self.flags.ignore_links = True
 		self.flags.ignore_validate = True
 		self.flags.ignore_version = True
 		self.save(ignore_permissions=True)

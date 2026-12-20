@@ -367,7 +367,7 @@
    "fieldname": "station_screens",
    "fieldtype": "Select",
    "label": "Stations screens",
-   "options": "Automatic\\nOn the till\\nIn a tab"
+   "options": "Automatic\nOn the till\nIn a tab"
   },
   {
    "collapsible": 1,
