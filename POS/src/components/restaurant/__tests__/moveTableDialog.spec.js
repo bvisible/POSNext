@@ -31,9 +31,10 @@ const { default: MoveTableDialog } = await import("../MoveTableDialog.vue")
 const { useMoveTable } = await import("@/composables/useMoveTable")
 
 const TABLES = [
-	{ name: "t3", table_name: "T3", status: "Occupied", notes_count: 1 },
-	{ name: "t7", table_name: "T7", status: "Occupied", notes_count: 1 },
+	{ name: "t3", table_name: "T3", status: "Occupied", order_summary: { notes_count: 1 } },
+	{ name: "t7", table_name: "T7", status: "Occupied", order_summary: { notes_count: 1 } },
 	{ name: "t2", table_name: "T2", status: "Empty", notes_count: 0 },
+	{ name: "t5", table_name: "T5", status: "Occupied" },
 	{ name: "t9", table_name: "T9", status: "Cleaning", notes_count: 0 },
 ]
 let wrapper
@@ -60,9 +61,11 @@ describe("the choice of the table an order moves to", () => {
 	it("offers the free tables first, then the seated ones, and says what the order becomes on a seated table", () => {
 		show()
 		const order = wrapper.findAll("[data-test^='move-to-']").map((b) => b.attributes("data-test"))
-		expect(order).toEqual(["move-to-t2", "move-to-t9", "move-to-t7"])
+		expect(order).toEqual(["move-to-t2", "move-to-t9", "move-to-t5", "move-to-t7"])
 		expect(part("move-to-t2").text()).toContain("Free")
 		expect(part("move-to-t7").text()).toContain("Becomes T7.1")
+		// Seated with no summary yet: never shown as free
+		expect(part("move-to-t5").text()).not.toContain("Free table")
 	})
 
 	it("shows a table being cleaned but does not offer it", async () => {

@@ -108,7 +108,7 @@
 				@click="emit('move-table')"
 			>
 				<FeatherIcon name="corner-up-right" class="h-4 w-4 flex-shrink-0" />
-				<span>{{ __("Move order") }}</span>
+				<span>{{ __("Move", null, "Table order") }}</span>
 			</button>
 		</div>
 		<div

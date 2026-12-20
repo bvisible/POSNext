@@ -64,7 +64,8 @@ const options = computed(() =>
 	props.tables
 		.filter((table) => table.name !== props.from)
 		.map((table) => {
-			const groups = Number(table.notes_count) || 0
+			// The groups a table holds are in its order summary (the floor plan's tile), none when nobody is seated; a table marked Occupied with no summary still holds one
+			const groups = Number(table.order_summary?.notes_count) || (table.status === "Occupied" ? 1 : 0)
 			const cleaning = ["Cleaning", "Paid"].includes(table.status) && groups === 0
 			const occupied = groups > 0
 			let hint = __("Free table")

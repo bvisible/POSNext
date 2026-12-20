@@ -30467,3 +30467,8 @@ msgstr ""
 #: pos_next/api/restaurant.py
 msgid "This table already holds the most groups it can"
 msgstr ""
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgctxt "Table order"
+msgid "Move"
+msgstr ""

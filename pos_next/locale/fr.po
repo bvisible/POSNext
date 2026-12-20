@@ -29648,3 +29648,8 @@ msgstr "La table {0} est en cours de nettoyage"
 #: pos_next/api/restaurant.py
 msgid "This table already holds the most groups it can"
 msgstr "Cette table porte déjà le nombre maximal de groupes"
+
+#: POS/src/components/restaurant/TableHeaderBar.vue
+msgctxt "Table order"
+msgid "Move"
+msgstr "Déplacer"
