@@ -138,5 +138,7 @@ describe("the cash report of a closing", () => {
 			)
 		);
 		expect(report.roles.map((entry) => entry.role)).toContain("POSNext Manager");
+		// A standard report is synced again only when its file is newer than the row of the instance: the date moves with the roles.
+		expect(report.modified >= "2026-12-20").toBe(true);
 	});
 });
