@@ -30367,3 +30367,34 @@ msgstr ""
 #: pos_next/api/ticket_correction.py
 msgid "This till hides the expected amounts: ask a till manager to correct a ticket."
 msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Stations screens"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Where the screen of a station (kitchen, bar) opens when its chip is pressed on the floor plan. Automatic: a panel over the till on a tablet or the installed app, a tab on a computer. A station that has a screen of its own always keeps its tab."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "Where the screen of a station (kitchen, bar) opens when its chip is pressed on the floor plan: Automatic puts it in a panel over the till on a tablet or the installed app and in a tab on a computer; the other two choices force one of them for this till. A station that has a screen of its own always keeps its tab."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "In a tab"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgctxt "Stations screens"
+msgid "Automatic"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgctxt "Stations screens"
+msgid "A panel over the till"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgctxt "Stations screens"
+msgid "A tab"
+msgstr ""
