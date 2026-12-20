@@ -227,15 +227,51 @@ class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
 		)
 
 	# ------------------------------------------------------------------------------------------------ who may
-	def test_a_cashier_cannot_correct_a_ticket_not_even_their_own(self):
+	def test_a_cashier_corrects_a_ticket_of_their_own_session(self):
+		# Asked on 20.12.2026: a till with no device linked to its card terminal has the cashier type the amount, so the cashier is the one
+		# who sees the mistake, before the closing
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30}, at="12:05:00")
+
+		done = self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}], user=TILL)
+
+		old = frappe.get_doc("Sales Invoice", sold.name)
+		new = frappe.get_doc("Sales Invoice", done["corrected"])
+		self.assertEqual((old.docstatus, new.docstatus), (2, 1))
+		self.assertEqual([(p.mode_of_payment, flt(p.amount)) for p in new.payments], [(self.card, 30)])
+		self.assertEqual((new.owner, new.posa_pos_opening_shift), (TILL, self.shift))
+		# Both tickets say who did it
+		said = frappe.get_all(
+			"Comment",
+			filters={"reference_doctype": "Sales Invoice", "reference_name": ["in", [old.name, new.name]]},
+			pluck="content",
+		)
+		self.assertEqual(len(said), 2)
+		self.assertTrue(all(TILL in text for text in said), said)
+
+	def test_a_cashier_cannot_correct_a_ticket_of_another_session(self):
 		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
 		before = self._sessions_tickets()
 
-		for user in (TILL, OTHER_TILL):
-			with self.assertRaises(frappe.PermissionError):
-				self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}], user=user)
+		with self.assertRaises(frappe.PermissionError):
+			self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}], user=OTHER_TILL)
 
 		self._assert_untouched(sold.name, before)
+
+	def test_a_till_that_hides_the_expected_amounts_keeps_the_correction_for_its_manager(self):
+		# The correction moves money from one mode to another: a cashier who cannot see what the drawer expects must not be able to
+		# make it match what was counted
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+		frappe.db.set_value(
+			"POS Settings", {"pos_profile": PROFILE}, {"enabled": 1, "hide_expected_amount": 1}
+		)
+		before = self._sessions_tickets()
+
+		with self.assertRaises(frappe.PermissionError):
+			self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}], user=TILL)
+		self._assert_untouched(sold.name, before)
+
+		done = self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+		self.assertEqual(frappe.db.get_value("Sales Invoice", done["corrected"], "docstatus"), 1)
 
 	def test_a_visitor_cannot_correct_a_ticket(self):
 		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
@@ -603,13 +639,15 @@ class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
 		self.assertEqual([(row.posa_is_offered, flt(row.rate)) for row in new.items], [(0, 30), (1, 0)])
 
 	# ------------------------------------------------------------------------------------------------ what the list offers
-	def test_the_list_offers_the_correction_to_a_till_manager_only(self):
+	def test_the_list_offers_the_correction_to_the_cashier_of_the_session_and_to_a_till_manager(self):
 		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
 
 		as_cashier = _as(TILL, shift_tickets.get_shift_tickets, PROFILE, None)
 		as_manager = _as(MANAGER, shift_tickets.get_shift_tickets, PROFILE, json.dumps([self.shift]))
 
-		self.assertFalse(as_cashier["can_correct"])
+		self.assertTrue(as_cashier["can_correct"])
+		self.assertTrue(as_cashier["tickets"][0]["correctable"])
+		self.assertIn(self.card, as_cashier["correct_modes"])
 		self.assertTrue(as_manager["can_correct"])
 		self.assertTrue(as_manager["tickets"][0]["correctable"])
 		self.assertEqual(as_manager["tickets"][0]["why_not"], "")

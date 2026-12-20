@@ -4,8 +4,11 @@
 # //// same session at the same time, with the right modes, and both tickets keep who did it and why.
 """Cancel a ticket and sell it again with the right modes of payment.
 
-Only a till manager corrects, only a ticket of a session still open (the closing of a closed session has been counted), and only what
-nothing outside the till knows about. A sale paid through a payment provider (a card or TWINT payment that the provider debited) is never
+The cashier of a session corrects the tickets of their own session, and a till manager those of any session (asked on 20.12.2026: a till with
+no device linked to its card terminal has the cashier type the amount, so the cashier is the first to see the mistake). Only a ticket of a
+session still open (the closing of a closed session has been counted), only what nothing outside the till knows about, and, on a till that
+hides the expected amounts, a till manager only: the correction moves money from one mode to another, and a cashier who cannot see what
+the drawer expects must not be able to make it match what was counted. Who did it and why stay on both tickets. A sale paid through a payment provider (a card or TWINT payment that the provider debited) is never
 corrected here: cancelling it would leave the customer debited with no ticket, so it goes back as a return, which refunds the customer
 through the provider, and is sold again. The same goes for what a cancel and a new submit would not give back as it was: a coupon, a gift
 card, loyalty points (redeemed, or turned into wallet balance), a customer balance, a tip already handed out, a sale not paid in full, a
@@ -353,8 +356,6 @@ def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import require_shift_access
 
 	require_system_user()
-	if not is_till_manager():
-		frappe.throw(_("Only a till manager can correct a ticket."), frappe.PermissionError)
 	if not isinstance(invoice, str) or not invoice:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	found = frappe.db.get_value(
@@ -363,7 +364,16 @@ def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 	if not found or not found.pos_profile or not found.posa_pos_opening_shift:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	require_till_access(found.pos_profile)
+	# A cashier reaches their own session only, a till manager any (the rule of every endpoint that reads a session)
 	opening = require_shift_access(found.posa_pos_opening_shift)
+	blind = frappe.db.get_value(
+		"POS Settings", {"pos_profile": found.pos_profile, "enabled": 1}, "hide_expected_amount"
+	)
+	if cint(blind) and not is_till_manager():
+		frappe.throw(
+			_("This till hides the expected amounts: ask a till manager to correct a ticket."),
+			frappe.PermissionError,
+		)
 
 	reason = cstr(reason).strip()
 	if not reason:
@@ -394,7 +404,7 @@ def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 		# Copied before the cancel, which makes ERPNext forget the batch of a line
 		taken = _numbers_taken(old)
 		new = frappe.copy_doc(old)
-		# The rights were asked above, for a till manager: the sale is the till's to cancel and to sell again
+		# The rights were asked above, for the cashier of the session or a till manager: the sale is the till's to cancel and to sell again
 		old.flags.ignore_permissions = True
 		old.cancel()
 

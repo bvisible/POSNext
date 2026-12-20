@@ -1,6 +1,6 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). Correcting how a ticket was paid (14.12.2026): a card terminal that is not wired to the
-  //// till takes its amount from the person, who then chose the wrong mode in the till. A till manager types the modes the ticket was really
+  //// till takes its amount from the person, who then chose the wrong mode in the till. The person who corrects (the cashier of the session, or a till manager) types the modes the ticket was really
   //// paid with; the ticket is cancelled and sold again, the same, in the same session at the same time, and both keep who did it and why.
   //// Nobody is refunded here: a ticket a payment provider took is refunded with a return (the server refuses it, and the list says so).
 -->

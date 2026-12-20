@@ -2,7 +2,7 @@
   //// Neoffice — added file (no upstream equivalent). The tickets of a session, to search and to filter (14.12.2026): when what a payment
   //// mode holds is not what was counted (a card terminal that is not wired to the till, a mode chosen by mistake), the ticket is found
   //// here by its time, its amount or its number, and the list is narrowed to one payment mode and one cashier. A till manager lists
-  //// every session of the till (`openingShifts`), a cashier their own. A till manager also corrects how a ticket was paid from here: the ticket is
+  //// every session of the till (`openingShifts`), a cashier their own. A cashier also corrects how a ticket of their own session was paid from here, and a till manager any session's: the ticket is
   //// cancelled and sold again with the right payment modes (TicketCorrectionDialog); the list says why a ticket cannot be.
   //// It is the till's wide drawer (NeoDrawer, 20.12.2026; its pieces are shared with the « Tickets » step of the closing drawer): a closing can cover several days, so every ticket shows its day, the list sorts on a click
   //// on a title (the newest first by default), the search and the filters stay in place above the list, and the card at the right adds up what the

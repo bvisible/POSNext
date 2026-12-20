@@ -30363,3 +30363,7 @@ msgstr ""
 #: pos_next/api/open_shifts.py
 msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, the opening float included."
 msgstr ""
+
+#: pos_next/api/ticket_correction.py
+msgid "This till hides the expected amounts: ask a till manager to correct a ticket."
+msgstr ""

@@ -123,8 +123,9 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
 
 	sessions = _sessions(pos_profile, opening_shifts)
-	# Only a till manager corrects a ticket: the others are not offered the way to, and are not told why a ticket could not be
-	can_correct = bool(is_till_manager())
+	# Whoever reaches these sessions corrects their tickets: a cashier their own (the sessions above are theirs only), a till manager any.
+	# A till that hides the expected amounts has already refused the list to a cashier.
+	can_correct = True
 	result = {
 		"pos_profile": pos_profile,
 		"sessions": sessions,

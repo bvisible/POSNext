@@ -1,5 +1,5 @@
 //// Neoffice — added file (no upstream equivalent). The correction of a ticket's payments, worked out in the till (14.12.2026).
-//// A till manager changes how a ticket was paid (a card terminal that is not wired to the till, a mode chosen by mistake): the ticket is
+//// A cashier changes how a ticket of their own session was paid, and a till manager any session's (a card terminal that is not wired to the till, a mode chosen by mistake): the ticket is
 //// cancelled and sold again with the modes typed here (pos_next.api.ticket_correction.correct_ticket). The server checks everything again;
 //// this only tells the person, as they type, whether what they typed can be sent, and what is missing.
 
