@@ -380,14 +380,24 @@ class CustomSalesInvoice(SalesInvoice):
 		original invoice. If that original has loyalty_program=None,
 		get_loyalty_program_details_with_points does get_doc("Loyalty Program", None).
 		"""
-		if not self.loyalty_program:
+		# //// Neoffice — no point entry for the walk-in customer of the till (see _is_the_walk_in_customer below)
+		if not self.loyalty_program or self._is_the_walk_in_customer():
 			return
 		return super().make_loyalty_point_entry()
 
 	def set_loyalty_program_tier(self):
-		if not self.loyalty_program:
+		# //// Neoffice — no tier for the walk-in customer of the till (see _is_the_walk_in_customer below)
+		if not self.loyalty_program or self._is_the_walk_in_customer():
 			return
 		return super().set_loyalty_program_tier()
+
+	# //// Neoffice — added method (no upstream equivalent). The walk-in customer of the till (the POS Profile's default
+	# //// customer, « Passage ») is nobody: points earned by every anonymous sale piled up on one account, because the
+	# //// program, which every customer carries by default, kept feeding it. A sale to that customer earns no points, whatever program the customer record holds (asked 20.12.2026).
+	def _is_the_walk_in_customer(self):
+		if not cint(self.is_pos) or not self.pos_profile or not self.customer:
+			return False
+		return frappe.db.get_value("POS Profile", self.pos_profile, "customer") == self.customer
 
 	def update_packing_list(self):
 		super().update_packing_list()
