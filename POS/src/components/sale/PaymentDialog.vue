@@ -1848,8 +1848,62 @@
 					</div>
 
 					<!-- Quick Amounts Area (Desktop) - Consistent layout for all payment methods -->
+					<!-- //// Neoffice — the cash-received block (design system readme §6.27): while cash is the method and something is left, it
+					     replaces the quick amounts and the numpad of the desktop layout. The field opens on what is collected, the change is
+					     read before the payment is added, a part of the ticket can be collected on its own (the rest stays owed). The mobile
+					     layout keeps its quick amounts and its amount field. -->
+					<!-- //// Neoffice — the block itself, and the quick amounts below it turned into its v-else-if. -->
 					<div
-						v-if="lastSelectedMethod && remainingAmount > 0"
+						v-if="showCashBlock"
+						class="hidden lg:block"
+						:class="isCompactMode ? 'mb-2' : 'mb-3'"
+						data-test="cash-block"
+					>
+						<div v-if="!splitMode" class="flex items-center gap-1.5 mb-2" data-test="cash-part">
+							<span class="text-xs font-medium text-gray-600 whitespace-nowrap">{{ __("To collect", null, "Cash") }}</span>
+							<input
+								v-model="cashPartText"
+								inputmode="decimal"
+								autocomplete="off"
+								data-test="cash-part-input"
+								:placeholder="(cashRemainingCents / 100).toFixed(2)"
+								class="w-24 h-8 px-2 text-sm text-end rounded-neo-sm border border-gray-200 bg-white"
+							/>
+							<template v-if="!restaurantStore?.isEnabled">
+								<button
+									v-for="n in [2, 3, 4]"
+									:key="n"
+									type="button"
+									data-test="cash-part-share"
+									@click="setCashPartShare(n)"
+									class="h-8 px-2 text-xs font-semibold rounded-neo-sm border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50"
+								>
+									÷{{ n }}
+								</button>
+							</template>
+							<button
+								v-if="cashPartIsAPart"
+								type="button"
+								data-test="cash-part-all"
+								@click="cashPartText = ''"
+								class="h-8 px-2 text-xs font-semibold rounded-neo-sm border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50"
+							>
+								{{ __("All", null, "Cash") }}
+							</button>
+						</div>
+						<CashTender
+							ref="cashBlock"
+							:due="cashDueCents"
+							:currency="currencySymbol"
+							:format="formatCurrency"
+							:compact="isCompactMode"
+							:disabled="isSubmitting"
+							@add="cashTenderAdd"
+							@enter="cashTenderEnter"
+						/>
+					</div>
+					<div
+						v-else-if="lastSelectedMethod && remainingAmount > 0"
 						class="hidden lg:block"
 						:class="isCompactMode ? 'mb-2' : 'mb-3'"
 					>
@@ -2222,7 +2276,9 @@
 					<!-- //// grid and the handlers are upstream's, untouched (87f168fe, 2026-03-20 "align -->
 					<!-- //// POS design with Neoffice theme"). 11 hunks are covered by this block. ▼▼▼ -->
 					<!-- Numeric Keypad (Desktop only) -->
+					<!-- //// Neoffice — not while the cash block is shown (it has its own field and tray). -->
 					<div
+						v-if="!showCashBlock"
 						:class="[
 							'hidden lg:block bg-white rounded-neo-md border border-gray-200',
 							isCompactMode ? 'p-2' : 'p-3',
@@ -2733,6 +2789,9 @@ import { tipRules } from "@/utils/tillTips";
 import { exactPaymentMethod } from "@/utils/exactPayment";
 //// Neoffice — the payments typed so far, with the cash ones taken back before the ticket is closed (NeoResto lot 1, product owner, 05.11.2026; utils/paymentEntries.js)
 import PaymentEntries from "@/components/sale/PaymentEntries.vue";
+//// Neoffice — the cash-received block of the payment window (design system readme §6.27) and its rules (utils/cashTender.js)
+import CashTender from "@/components/sale/CashTender.vue";
+import { cashEntryOf, parseCashAmount } from "@/utils/cashTender";
 import { lockedEntries, withoutEntry } from "@/utils/paymentEntries";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
@@ -2740,7 +2799,8 @@ import { logger } from "@/utils/logger";
 //// below (f295bbeb, 2026-03-26 "payment = auto-validate + partial payment
 //// confirmation dialog"). Upstream imports Dialog/FeatherIcon/createResource/call.
 import { Dialog, Button, FeatherIcon, createResource, call } from "frappe-ui";
-import { computed, ref, watch, nextTick } from "vue";
+//// Neoffice — onMounted / onUnmounted: the cash block's keyboard capture (see cashKeyboard)
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { useToast } from "@/composables/useToast";
 import { useLongPress } from "@/composables/useLongPress";
 import { usePaymentNumpad } from "@/composables/usePaymentNumpad";
@@ -3210,6 +3270,11 @@ watch(
 
 // Handle Enter key from numpad keyboard input
 function handleNumpadEnter(value) {
+	//// Neoffice — the cash block answers Enter itself: what it shows is what is added (or paid, when it shows the exact amount)
+	if (showCashBlock.value && cashBlock.value) {
+		cashBlock.value.enter();
+		return;
+	}
 	if (value > 0 && lastSelectedMethod.value) {
 		numpadAddPayment();
 	} else if (!value && exactCashMethod.value) {
@@ -4207,6 +4272,80 @@ function isQuickAmountDisabled(amount) {
 		amount !== roundCurrency(remainingAmount.value)
 	);
 }
+
+//// Neoffice — the cash-received block (design system readme §6.27, rules in utils/cashTender.js). Amounts are in CENTIMES here.
+const cashBlock = ref(null);
+// What the cashier typed in « To collect »; "" means the whole of what is left
+const cashPartText = ref("");
+const cashRemainingCents = computed(() => Math.max(0, Math.round(remainingAmount.value * 100)));
+// Desktop layout, cash picked, something left to collect
+const showCashBlock = computed(
+	() =>
+		!!lastSelectedMethod.value &&
+		isCashPaymentMethod(lastSelectedMethod.value) &&
+		cashRemainingCents.value > 0 &&
+		!isMobileView.value
+);
+// What is collected now: a split share, a part typed or picked, or the whole of what is left
+const cashDueCents = computed(() => {
+	const left = cashRemainingCents.value;
+	if (splitMode.value && splitAmount.value > 0) return Math.min(left, Math.round(splitAmount.value * 100));
+	const part = parseCashAmount(cashPartText.value);
+	return part > 0 ? Math.min(left, part) : left;
+});
+const cashPartIsAPart = computed(() => cashDueCents.value < cashRemainingCents.value);
+
+// A share of what is left, rounded to 5 centimes (the last share is « All »)
+function setCashPartShare(people) {
+	cashPartText.value = (Math.round(cashRemainingCents.value / people / 5) * 5 / 100).toFixed(2);
+}
+
+// What was handed over is added as the payment: the part when it is smaller than what is left (the rest stays owed),
+// else what was received (the till's overpayment path: the change follows in the window).
+function cashTenderAdd(receivedCents) {
+	const method = lastSelectedMethod.value;
+	if (!method || !showCashBlock.value) return;
+	const entry = cashEntryOf(receivedCents, cashDueCents.value, cashRemainingCents.value);
+	if (!entry) return;
+	// With a card or TWINT already in the sale, exact-amount mode keeps cash to what is owed: the change is given back, never booked
+	const netOnly = isExactAmountModeActive.value && hasNonCashPayment.value;
+	const cents = netOnly ? Math.min(entry.amount, cashDueCents.value) : entry.amount;
+	cashPartText.value = "";
+	addCustomPayment(method, cents / 100);
+}
+
+// Enter: the exact amount of the whole sale keeps the till's one-key path (pay and complete), anything else is added
+function cashTenderEnter(receivedCents) {
+	if (
+		receivedCents === cashDueCents.value &&
+		cashDueCents.value === cashRemainingCents.value &&
+		exactCashMethod.value &&
+		isCashPaymentMethod(exactCashMethod.value)
+	) {
+		payExactCash();
+		return;
+	}
+	cashTenderAdd(receivedCents);
+}
+
+// The digits typed with nothing focused go into the block's field, not into the hidden numpad
+function cashKeyboard(event) {
+	if (!showCashBlock.value || !props.modelValue || !cashBlock.value) return;
+	if (event.ctrlKey || event.metaKey || event.altKey) return;
+	if (!/^[0-9.,]$/.test(event.key)) return;
+	const active = document.activeElement;
+	if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) return;
+	if (terminalDialogOnScreen.value || terminalInFlight.value) return;
+	event.preventDefault();
+	event.stopImmediatePropagation();
+	cashBlock.value.typeIn(event.key === "," ? "." : event.key);
+}
+onMounted(() => window.addEventListener("keydown", cashKeyboard, true));
+onUnmounted(() => window.removeEventListener("keydown", cashKeyboard, true));
+// Another method, or a new sale: the part starts again on the whole
+watch([() => lastSelectedMethod.value?.mode_of_payment, () => props.modelValue], () => {
+	cashPartText.value = "";
+});
 
 //// Neoffice — another till's list says nothing of this one's: the list of the new profile is not read yet (neoffice-maintenance#3109)
 watch(

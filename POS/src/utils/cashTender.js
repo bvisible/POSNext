@@ -1,0 +1,73 @@
+//// Neoffice — added file (no upstream equivalent). The rules of the cash-received block of the payment window (design system
+//// readme §6.27, 20.12.2026): what goes back is the surplus rounded to 5 centimes and said in notes then coins, the pills are the
+//// exact amount then the next round amounts. Every number is the design system's `cash-tender.contract.json`, the same as the
+//// desk's (neoffice_theme `cash_tender.js`); the spec of this file fails when they differ. All amounts here are in CENTIMES.
+
+export const CASH_NOTES = [1000, 2000, 5000, 10000, 20000, 100000];
+export const CASH_COINS = [500, 200, 100, 50, 20, 10, 5];
+export const CASH_ROUND_STEPS = [1000, 5000, 10000, 20000];
+export const CASH_MAX_ROUND = 3;
+export const CASH_GRID = 5;
+
+/** What goes back: the surplus rounded to 5 centimes, never negative (nothing smaller than 5 centimes is given back). */
+export function cashChange(received, due) {
+	const surplus = Math.round(received) - Math.round(due);
+	return surplus <= 0 ? 0 : Math.round(surplus / CASH_GRID) * CASH_GRID;
+}
+
+function take(left, kinds) {
+	const out = [];
+	[...kinds]
+		.sort((a, b) => b - a)
+		.forEach((kind) => {
+			while (left >= kind) {
+				out.push(kind);
+				left -= kind;
+			}
+		});
+	return { out, left };
+}
+
+/** What goes back, said in pieces: notes from the largest, then coins from the largest. */
+export function cashPieces(cents) {
+	const notes = take(cents, CASH_NOTES);
+	const coins = take(notes.left, CASH_COINS);
+	return { notes: notes.out, coins: coins.out, left: coins.left };
+}
+
+/** The pills under the field: the exact amount, then the next round amounts above it (three at most, no duplicate). */
+export function cashQuickAmounts(due) {
+	const rounds = [...new Set(CASH_ROUND_STEPS.map((step) => Math.ceil(due / step) * step))].filter((v) => v > due);
+	return [due, ...rounds.slice(0, CASH_MAX_ROUND)];
+}
+
+/** A piece said short: « 50 » for a 50 note, « 20 ct » for a 20-centime coin. */
+export const cashPieceLabel = (cents) => (cents >= 100 ? String(cents / 100) : `${cents} ct`);
+
+/** What a person types: « 1'000.50 », « 50,10 », « 50.1 » → centimes. Nothing readable is 0. */
+export function parseCashAmount(text) {
+	return Math.round(parseFloat(String(text || "").replace(/['\u2019\s]/g, "").replace(",", ".")) * 100) || 0;
+}
+
+/** The pieces tapped, said short and without a word to translate: « 50 + 2 × 20 + 10 ct ». */
+export function cashMadeOf(taps) {
+	return Object.keys(taps)
+		.map(Number)
+		.sort((a, b) => b - a)
+		.map((kind) => (taps[kind] > 1 ? `${taps[kind]} × ` : "") + cashPieceLabel(kind))
+		.join(" + ");
+}
+
+/**
+ * What the cash block adds to the payment entries, from the part collected now and what was handed over (centimes).
+ * - the part is the whole of what is left: the entry is what was received, as the till always did with an overpayment, and the
+ *   window's own change figure follows;
+ * - a smaller part: the entry is the part, the rest stays owed, and what was received and given back is kept on the entry.
+ * Below the part there is nothing to add.
+ */
+export function cashEntryOf(received, part, remaining) {
+	if (!(part > 0) || received < part) return null;
+	const change = cashChange(received, part);
+	if (part >= remaining) return { amount: received, received: null, change: null };
+	return { amount: part, received, change };
+}

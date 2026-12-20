@@ -1,0 +1,90 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The cash-received block of the payment window: the change goes back rounded to
+ * //// 5 centimes, said in notes then coins; a part collected now keeps the rest owed. The numbers are the design system's
+ * //// `cash-tender.contract.json` (compared here when the design-system folder is on the machine), the same as the desk's block.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+	CASH_COINS,
+	CASH_GRID,
+	CASH_MAX_ROUND,
+	CASH_NOTES,
+	CASH_ROUND_STEPS,
+	cashChange,
+	cashEntryOf,
+	cashMadeOf,
+	cashPieces,
+	cashQuickAmounts,
+	parseCashAmount,
+} from "../cashTender";
+
+describe("the change a customer is given back", () => {
+	it("is the surplus: 50.10 handed over for 20.10 gives back 30.00", () => {
+		expect(cashChange(5010, 2010)).toBe(3000);
+	});
+
+	it("is rounded to 5 centimes, never negative", () => {
+		expect(cashChange(5000, 2288)).toBe(2710);
+		expect(cashChange(5000, 2292)).toBe(2710);
+		expect(cashChange(1000, 2010)).toBe(0);
+	});
+
+	it("is said in notes from the largest, then coins from the largest", () => {
+		expect(cashPieces(2800)).toEqual({ notes: [2000], coins: [500, 200, 100], left: 0 });
+		expect(cashPieces(3000)).toEqual({ notes: [2000, 1000], coins: [], left: 0 });
+		expect(cashPieces(2710)).toEqual({ notes: [2000], coins: [500, 200, 10], left: 0 });
+	});
+});
+
+describe("the pills under the field", () => {
+	it("are the exact amount then the next round amounts above it, three at most", () => {
+		expect(cashQuickAmounts(2010)).toEqual([2010, 3000, 5000, 10000]);
+		expect(cashQuickAmounts(51075)).toEqual([51075, 52000, 55000, 60000]);
+		expect(cashQuickAmounts(10000)).toEqual([10000, 20000]);
+	});
+});
+
+describe("what is typed and tapped", () => {
+	it("reads an amount the way a person writes it", () => {
+		expect(parseCashAmount("1'000.50")).toBe(100050);
+		expect(parseCashAmount("50,10")).toBe(5010);
+		expect(parseCashAmount("50.1")).toBe(5010);
+		expect(parseCashAmount("")).toBe(0);
+	});
+
+	it("says the pieces tapped, largest first", () => {
+		expect(cashMadeOf({ 2000: 2, 5000: 1, 10: 1 })).toBe("50 + 2 × 20 + 10 ct");
+	});
+});
+
+describe("what the block adds to the payment entries", () => {
+	it("is what was received when the part is all that is left (the till's overpayment, its change follows)", () => {
+		expect(cashEntryOf(5010, 2010, 2010)).toEqual({ amount: 5010, received: null, change: null });
+	});
+
+	it("is the part when the part is smaller than what is left: 22 of 102 with a 50 note, 28 back, 80 stay owed", () => {
+		expect(cashEntryOf(5000, 2200, 10200)).toEqual({ amount: 2200, received: 5000, change: 2800 });
+	});
+
+	it("is nothing below the part", () => {
+		expect(cashEntryOf(1000, 2200, 10200)).toBeNull();
+		expect(cashEntryOf(1000, 0, 10200)).toBeNull();
+	});
+});
+
+// The design system's numbers, when its folder is on this machine (the CI has none: the desk's spec does the same comparison there).
+const contractPath = join(homedir(), "GitHub/neoffice-design-system/components/forms/cash-tender.contract.json");
+describe.skipIf(!existsSync(contractPath))("the design system's contract", () => {
+	const contract = existsSync(contractPath) ? JSON.parse(readFileSync(contractPath, "utf8")) : {};
+
+	it("gives the same notes, coins, rounding and pills as the till", () => {
+		expect(contract.notes.tray).toEqual(CASH_NOTES);
+		expect(contract.coins.tray).toEqual(CASH_COINS);
+		expect(contract.change.rounding_centimes).toBe(CASH_GRID);
+		expect(contract.quick.round_steps).toEqual(CASH_ROUND_STEPS);
+		expect(contract.quick.max_round).toBe(CASH_MAX_ROUND);
+	});
+});
