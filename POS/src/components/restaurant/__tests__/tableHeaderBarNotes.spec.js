@@ -41,11 +41,11 @@ describe("« ＋ Group » of the header bar", () => {
 		expect(wrapper.find('[data-test="table-header-notes"]').exists()).toBe(false)
 	})
 
-	it("is drawn beside the people pastille when the page offers it, with its word and its title", () => {
+	it("is drawn beside the people pastille when the page offers it, as a symbol with its title", () => {
 		bar({ canAddNote: true })
 
 		expect(add().exists()).toBe(true)
-		expect(add().text()).toBe("Group")
+		expect(add().text()).toBe("")
 		expect(add().attributes("title")).toBe("Add a group to this table")
 		expect(add().attributes("aria-label")).toBe("Add a group to this table")
 		const cluster = wrapper.find('[data-test="covers-chip"]').element.parentElement
@@ -113,11 +113,11 @@ describe("« Name » of the header bar", () => {
 		expect(nameButton().exists()).toBe(false)
 	})
 
-	it("is drawn when the page offers it, with its word and its title, and asks for the name on a click", async () => {
+	it("is drawn when the page offers it, as a symbol with its title, and asks for the name on a click", async () => {
 		bar({ canName: true })
 
 		expect(nameButton().exists()).toBe(true)
-		expect(nameButton().text()).toBe("Name")
+		expect(nameButton().text()).toBe("")
 		expect(nameButton().attributes("title")).toBe("Name of the group")
 		await nameButton().trigger("click")
 		expect(wrapper.emitted("name")).toHaveLength(1)

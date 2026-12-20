@@ -105,7 +105,7 @@
 				<slot name="trailing" />
 			</div>
 			<!-- //// Neoffice — where the row holds no card of the hours (only the permanent one, or cards opened by hand), the « ⋯ » says in words what it opens (Daniel, 02.11: he could not find it) -->
-			<CardPickerMenu :labelled="!cards.some((card) => !card.is_permanent && !card.opened_by_hand)" />
+			<CardPickerMenu />
 		</div>
 	</div>
 </template>

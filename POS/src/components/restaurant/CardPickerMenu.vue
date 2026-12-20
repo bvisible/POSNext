@@ -12,7 +12,7 @@
 				'inline-flex items-center justify-center rounded-lg transition-colors touch-manipulation',
 				labelled
 					? 'h-9 gap-1.5 px-2.5 text-sm font-medium whitespace-nowrap text-gray-700 bg-gray-100 hover:bg-gray-200 dark:text-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
-					: 'w-8 h-8 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-500 dark:hover:text-gray-300 dark:hover:bg-gray-800',
+					: 'w-8 h-8 sm:w-[34px] sm:h-[34px] text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:text-gray-500 dark:hover:text-gray-300 dark:hover:bg-gray-800',
 			]"
 			aria-haspopup="menu"
 			:aria-expanded="open"

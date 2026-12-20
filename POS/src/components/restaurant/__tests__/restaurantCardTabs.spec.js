@@ -148,13 +148,13 @@ describe("a card opened by hand", () => {
 
 describe("the end of the row", () => {
 	//// Neoffice — where no card of the hours stands in the row (only the permanent one, or none), the « ⋯ » is given a label so that it is found (Daniel, 02.11)
-	it("asks the « ⋯ » to say what it opens when the row holds no card of the hours", () => {
+	it("keeps the « ⋯ » a symbol whether or not the row holds a card of the hours (20.12.2026: room is short, the title says what it opens)", () => {
 		theRow({ cards: [PERMANENT], selected: "Permanent items" })
-		expect(wrapper.get('[data-test="card-more-menu-stub"]').attributes("data-labelled")).toBe("yes")
+		expect(wrapper.get('[data-test="card-more-menu-stub"]').attributes("data-labelled")).toBe("no")
 		wrapper.unmount()
 
 		theRow({ cards: [SATURDAY, PERMANENT] })
-		expect(wrapper.get('[data-test="card-more-menu-stub"]').attributes("data-labelled")).toBe("yes")
+		expect(wrapper.get('[data-test="card-more-menu-stub"]').attributes("data-labelled")).toBe("no")
 		wrapper.unmount()
 
 		theRow({ cards: [LUNCH, PERMANENT] })

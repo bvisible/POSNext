@@ -81,34 +81,31 @@
 				:aria-label="__('Add a group to this table')"
 				@click="emit('add-note')"
 			>
-				<svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-				<span>{{ __("Group") }}</span>
+				<FeatherIcon name="user-plus" class="h-4 w-4 flex-shrink-0" />
 			</button>
 			<!-- //// Neoffice — « Name » (NeoResto lot 1, notes): the way to write a name or a reference (« Jules ») on the ticket in front of the waiter, drawn from the first item on, before the first « Valider ». Until now the name could only be reached from the row of pills, which exists from two groups on. Same dashed outline as « ＋ Group ». -->
 			<button
 				v-if="canName && !isTakeaway"
 				type="button"
 				data-test="name-note"
-				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#BFB5A4] bg-transparent px-2.5 text-sm font-semibold text-[#524B41] transition-colors hover:bg-[#F6F3EC]"
+				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#BFB5A4] bg-transparent px-2.5 sm:h-[34px] sm:min-h-[34px] text-sm font-semibold text-[#524B41] transition-colors hover:bg-[#F6F3EC]"
 				:title="__('Name of the group')"
 				:aria-label="__('Name of the group')"
 				@click="emit('name')"
 			>
 				<FeatherIcon name="edit-2" class="h-4 w-4 flex-shrink-0" />
-				<span>{{ __("Name") }}</span>
 			</button>
 			<!-- //// Neoffice — « Move »: the party changes table and keeps its order (asked on 20.12.2026). Only a table whose order is saved and sent has it: an empty table has nothing to move. -->
 			<button
 				v-if="canMoveTable && !isTakeaway"
 				type="button"
 				data-test="move-table"
-				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#BFB5A4] bg-transparent px-2.5 text-sm font-semibold text-[#524B41] transition-colors hover:bg-[#F6F3EC]"
+				class="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#BFB5A4] bg-transparent px-2.5 sm:h-[34px] sm:min-h-[34px] text-sm font-semibold text-[#524B41] transition-colors hover:bg-[#F6F3EC]"
 				:title="__('Move this order to another table')"
 				:aria-label="__('Move this order to another table')"
 				@click="emit('move-table')"
 			>
 				<FeatherIcon name="corner-up-right" class="h-4 w-4 flex-shrink-0" />
-				<span>{{ __("Move", null, "Table order") }}</span>
 			</button>
 		</div>
 		<div
