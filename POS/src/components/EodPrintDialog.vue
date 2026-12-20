@@ -7,6 +7,7 @@
 <!-- //// It also prints the X ticket (14.12.2026): given the open shift and no closing, the same choices of printer without the QZ Tray -->
 <!-- //// ones, and no PDF or e-mail, the shift being still open. -->
 <!-- //// It also prints the recap of the whole till (14.12.2026): given `recap`, the same choices, no PDF or e-mail either. -->
+<!-- //// And every paper goes out three ways (20.12.2026): printed, as a PDF to save, or by e-mail: a till worked from a computer has no receipt printer. -->
 <template>
 	<Dialog v-model="open" :options="{ title: dialogTitle, size: 'md' }">
 		<template #body-content>
@@ -28,69 +29,88 @@
 						)
 					}}
 				</p>
-				<label class="flex flex-col gap-1 text-sm font-medium text-gray-700">
-					{{ __("Printer") }}
-					<select
-						v-model="selectedPrinter"
-						:disabled="loadingPrinters || printing"
-						class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+				<!-- //// Neoffice — print, PDF or e-mail: three ways out, the choice of the person (20.12.2026) -->
+				<div
+					class="grid grid-cols-3 gap-2"
+					role="radiogroup"
+					:aria-label="__('How to get the report')"
+				>
+					<button
+						v-for="way in ways"
+						:key="way.value"
+						type="button"
+						role="radio"
+						data-output-way
+						:data-way="way.value"
+						:aria-checked="outputWay === way.value"
+						:disabled="printing || sendingEmail"
+						class="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors"
+						:class="
+							outputWay === way.value
+								? 'border-blue-600 bg-blue-50 text-blue-700'
+								: 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
+						"
+						@click="outputWay = way.value"
 					>
-						<option v-if="tillPrinter" :value="TILL">
-							{{ __("Till receipt printer ({0})", [tillPrinter.label]) }}
-						</option>
-						<option :value="BROWSER">
-							{{ __("Normal printer, A4 sheet (print dialog)") }}
-						</option>
-						<option v-for="name in noReport ? [] : printers" :key="name" :value="name">
-							{{ name }}
-						</option>
-					</select>
-				</label>
-				<p v-if="loadingPrinters" class="text-xs text-gray-500">
-					{{ __("Looking for printers...") }}
-				</p>
-				<p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
-				<!-- PDF: download, or send by e-mail (recipients set in the POS settings) -->
-				<div v-if="!noReport" class="flex flex-col gap-2 border-t border-gray-200 pt-3">
-					<span class="text-sm font-medium text-gray-700">{{
-						__("Or keep it as a PDF")
-					}}</span>
-					<div class="flex items-center gap-2">
-						<input
-							v-model="emailRecipients"
-							type="text"
-							:disabled="sendingEmail"
-							:placeholder="__('E-mail address(es), separated by commas')"
-							class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm"
-						/>
-						<Button
-							variant="subtle"
-							:loading="sendingEmail"
-							:disabled="!emailRecipients.trim()"
-							@click="sendEmail"
-						>
-							{{ __("Send by e-mail") }}
-						</Button>
-					</div>
-					<p v-if="emailMessage" class="text-sm text-green-700">{{ emailMessage }}</p>
-					<a
-						:href="pdfUrl"
-						target="_blank"
-						rel="noopener"
-						class="text-sm text-blue-600 hover:underline"
-					>
-						{{ __("Download the PDF") }}
-					</a>
+						<FeatherIcon :name="way.icon" class="h-5 w-5" />
+						{{ way.label }}
+					</button>
 				</div>
+				<template v-if="outputWay === 'print'">
+					<label class="flex flex-col gap-1 text-sm font-medium text-gray-700">
+						{{ __("Printer") }}
+						<select
+							v-model="selectedPrinter"
+							:disabled="loadingPrinters || printing"
+							class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+						>
+							<option v-if="tillPrinter" :value="TILL">
+								{{ __("Till receipt printer ({0})", [tillPrinter.label]) }}
+							</option>
+							<option :value="BROWSER">
+								{{ __("Normal printer, A4 sheet (print dialog)") }}
+							</option>
+							<option v-for="name in noQz ? [] : printers" :key="name" :value="name">
+								{{ name }}
+							</option>
+						</select>
+					</label>
+					<p v-if="loadingPrinters" class="text-xs text-gray-500">
+						{{ __("Looking for printers...") }}
+					</p>
+				</template>
+				<p v-else-if="outputWay === 'pdf'" class="text-sm text-gray-600">
+					{{ __("The report opens as a PDF file (A4 sheet), to save or to print.") }}
+				</p>
+				<div v-else class="flex flex-col gap-1">
+					<label class="text-sm font-medium text-gray-700" for="eod-recipients">
+						{{ __("E-mail address(es), separated by commas") }}
+					</label>
+					<input
+						id="eod-recipients"
+						v-model="emailRecipients"
+						type="text"
+						:disabled="sendingEmail"
+						class="rounded-md border border-gray-300 px-3 py-2 text-sm"
+					/>
+				</div>
+				<p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
+				<p v-if="emailMessage" class="text-sm text-green-700">{{ emailMessage }}</p>
 			</div>
 		</template>
 		<template #actions>
 			<div class="flex justify-end gap-2 w-full">
-				<Button variant="subtle" :disabled="printing" @click="later">
-					{{ noReport ? __("Cancel") : __("Print later") }}
+				<Button variant="subtle" :disabled="printing || sendingEmail" @click="later">
+					{{ emailMessage ? __("Close") : noReport ? __("Cancel") : __("Print later") }}
 				</Button>
-				<Button variant="solid" theme="blue" :loading="printing" @click="print">
-					{{ __("Print") }}
+				<Button
+					variant="solid"
+					theme="blue"
+					:loading="printing || sendingEmail"
+					:disabled="outputWay === 'email' && !emailRecipients.trim()"
+					@click="go"
+				>
+					{{ goLabel }}
 				</Button>
 			</div>
 		</template>
@@ -98,12 +118,15 @@
 </template>
 
 <script setup>
-import { Button, Dialog } from "frappe-ui";
+import { Button, Dialog, FeatherIcon } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import {
 	EOD_BROWSER_PRINTER,
 	EOD_TILL_PRINTER,
+	emailDefaultsArgsOf,
+	emailPaper,
 	getSavedEodPrinter,
+	pdfUrlOf,
 	printEODReport,
 	printXReport,
 	printRecap,
@@ -132,16 +155,35 @@ const isRecap = computed(() => Boolean(props.recap));
 const isX = computed(
 	() => !isRecap.value && Boolean(props.openingShift) && !props.closingShiftName
 );
-// An X ticket and a recap have neither a PDF to mail nor a QZ Tray printer to look for
+// An X ticket and a recap have no QZ Tray printer to look for (the server lays them out), and no later: the shift is still open
 const noReport = computed(() => isX.value || isRecap.value);
+const noQz = noReport;
+//// Neoffice — the three ways out of a paper (20.12.2026): printed, as a PDF file, or by e-mail.
+const outputWay = ref("print");
+const ways = computed(() => [
+	{ value: "print", label: __("Paper"), icon: "printer" },
+	{ value: "pdf", label: __("PDF"), icon: "file-text" },
+	{ value: "email", label: __("E-mail"), icon: "mail" },
+]);
+const goLabel = computed(() =>
+	outputWay.value === "pdf"
+		? __("Download the PDF")
+		: outputWay.value === "email"
+		? __("Send by e-mail")
+		: __("Print")
+);
+// The paper this dialog is about, as the helpers of printEod.js name it
+const paper = computed(() => ({
+	closingShift: isRecap.value || isX.value ? "" : props.closingShiftName,
+	openingShift: isX.value ? props.openingShift : "",
+	recap: isRecap.value ? props.recap : null,
+}));
 const recapIsX = computed(() => isRecap.value && !props.recap.closingShifts?.length);
 const dialogTitle = computed(() => {
 	if (isRecap.value) {
-		return recapIsX.value
-			? __("Print the X recap of all sessions")
-			: __("Print the recap of all sessions");
+		return recapIsX.value ? __("X recap of all sessions") : __("Recap of all sessions");
 	}
-	return isX.value ? __("Print the X ticket") : __("Print the end-of-day report");
+	return isX.value ? __("X ticket") : __("End-of-day report");
 });
 const recapHint = computed(() =>
 	recapIsX.value
@@ -169,24 +211,16 @@ const emailRecipients = ref("");
 const sendingEmail = ref(false);
 const emailMessage = ref("");
 
-const pdfUrl = computed(
-	() =>
-		`/api/method/frappe.utils.print_format.download_pdf?doctype=${encodeURIComponent(
-			"POS Closing Shift"
-		)}&name=${encodeURIComponent(props.closingShiftName)}&format=${encodeURIComponent(
-			"POS Next EOD Report"
-		)}&no_letterhead=1&paper=a4`
-);
-
 watch(
 	() => props.modelValue,
 	async (isOpen) => {
 		if (!isOpen) return;
 		errorMessage.value = "";
 		emailMessage.value = "";
+		outputWay.value = "print";
 		selectedPrinter.value = tillPrinter.value ? TILL : BROWSER;
-		if (noReport.value) return;
 		loadEmailDefaults();
+		if (noQz.value) return;
 		loadingPrinters.value = true;
 		try {
 			printers.value = await findPrinters();
@@ -207,9 +241,10 @@ watch(
 
 async function loadEmailDefaults() {
 	try {
-		const result = await call("pos_next.api.eod_report.get_eod_email_defaults", {
-			closing_shift: props.closingShiftName,
-		});
+		const result = await call(
+			"pos_next.api.eod_report.get_eod_email_defaults",
+			emailDefaultsArgsOf(paper.value)
+		);
 		emailRecipients.value = (result?.message || result)?.recipients || "";
 	} catch {
 		emailRecipients.value = "";
@@ -217,15 +252,12 @@ async function loadEmailDefaults() {
 }
 
 async function sendEmail() {
-	if (!props.closingShiftName || !emailRecipients.value.trim()) return;
+	if (!emailRecipients.value.trim()) return;
 	sendingEmail.value = true;
 	errorMessage.value = "";
 	emailMessage.value = "";
 	try {
-		await call("pos_next.api.eod_report.send_eod_email", {
-			closing_shift: props.closingShiftName,
-			recipients: emailRecipients.value,
-		});
+		await emailPaper(paper.value, emailRecipients.value);
 		emailMessage.value = __("The report was sent by e-mail.");
 	} catch (err) {
 		console.warn("[eod] e-mail failed", err);
@@ -233,6 +265,20 @@ async function sendEmail() {
 	} finally {
 		sendingEmail.value = false;
 	}
+}
+
+// The PDF opens in a tab of its own: the cashier saves it or prints it from there
+function openPdf() {
+	errorMessage.value = "";
+	emailMessage.value = "";
+	window.open(pdfUrlOf(paper.value), "_blank", "noopener");
+}
+
+// The button of the dialog does what the chosen way says
+function go() {
+	if (outputWay.value === "pdf") return openPdf();
+	if (outputWay.value === "email") return sendEmail();
+	return print();
 }
 
 async function print() {

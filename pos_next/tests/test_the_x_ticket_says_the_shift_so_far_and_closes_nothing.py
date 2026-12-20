@@ -121,6 +121,30 @@ class TestTheXTicketSaysTheShiftSoFarAndClosesNothing(FrappeTestCase):
 				self.assertNotIn(f">{_(said)}<", html)
 		self.assertNotIn(_("END-OF-DAY REPORT"), html)
 
+	def _layout(self):
+		"""The print format as the repository ships it (the database holds it only after a migrate or a reload-doc)."""
+		path = frappe.get_app_path(
+			"pos_next", "pos_next", "print_format", "pos_next_eod_report", "pos_next_eod_report.json"
+		)
+		with open(path) as handle:
+			return json.load(handle)["html"]
+
+	def test_no_paper_lists_the_items_sold(self):
+		# The roll, the A4 sheet and the PDF are the recap: a busy till sells a hundred different items, and their list made the ticket metres long.
+		doc = self._x_doc()
+		doc.flags.is_x_report = True
+
+		for paper in ("", "a4"):
+			with self.subTest(paper=paper), patch.dict(frappe.local.form_dict, {"paper": paper}):
+				html = frappe.render_template(self._layout(), {"doc": doc, "no_letterhead": 1})
+				self.assertNotIn(_("Items Sold"), html)
+				self.assertIn(_("Final Summary"), html)
+
+	def test_the_ticket_for_the_receipt_printer_lists_no_item(self):
+		report = eod_report.build_ticket_report(self._x_doc())
+
+		self.assertNotIn(_("Items Sold"), [section["title"] for section in report["sections"]])
+
 	# ------------------------------------------------------------------------------------------------ what it writes
 	def test_it_closes_nothing_and_leaves_a_printed_bill_as_it_is(self):
 		bill = _draft(self.shift, self.till)

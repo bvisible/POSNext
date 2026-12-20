@@ -26,6 +26,10 @@ vi.mock("../../utils/printEod", async () => {
 	return { ...actual, printEODReport };
 });
 vi.mock("frappe-ui", () => ({
+	FeatherIcon: defineComponent({
+		props: ["name"],
+		setup: (props) => () => h("i", { "data-icon": props.name }),
+	}),
 	Button: defineComponent({
 		emits: ["click"],
 		setup:
@@ -101,9 +105,18 @@ describe("the end-of-day report dialog", () => {
 		expect(printEODReport).toHaveBeenCalledWith("POS-CLO-1", "__till__");
 	});
 
-	it("links the PDF as an A4 sheet", async () => {
+	it("opens the PDF as an A4 sheet", async () => {
+		const open = vi.spyOn(window, "open").mockReturnValue(null);
 		const wrapper = await openDialog();
 
-		expect(wrapper.get("a").attributes("href")).toContain("paper=a4");
+		await wrapper.get('[data-way="pdf"]').trigger("click");
+		await wrapper
+			.findAll("button")
+			.find((b) => b.text() === "Download the PDF")
+			.trigger("click");
+
+		expect(open.mock.calls[0][0]).toContain("paper=a4");
+		expect(open.mock.calls[0][0]).toContain("POS-CLO-1");
+		open.mockRestore();
 	});
 });

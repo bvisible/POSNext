@@ -28,6 +28,10 @@ vi.mock("../../utils/printEod", async () => {
 	return { ...actual, printEODReport, printXReport, printRecap };
 });
 vi.mock("frappe-ui", () => ({
+	FeatherIcon: defineComponent({
+		props: ["name"],
+		setup: (props) => () => h("i", { "data-icon": props.name }),
+	}),
 	Button: defineComponent({
 		emits: ["click"],
 		setup:
@@ -65,7 +69,7 @@ async function openRecap(closingShifts = []) {
 }
 
 describe("the recap of the whole till in the print dialog", () => {
-	it("offers the till's printer first and an A4 sheet, no QZ Tray printer, no PDF, no e-mail", async () => {
+	it("offers the till's printer first and an A4 sheet, no QZ Tray printer", async () => {
 		store.receiptPrinter = { label: "Star kitchen" };
 		const wrapper = await openRecap();
 
@@ -74,22 +78,19 @@ describe("the recap of the whole till in the print dialog", () => {
 			"Normal printer, A4 sheet (print dialog)",
 		]);
 		expect(findPrinters).not.toHaveBeenCalled();
-		expect(wrapper.text()).not.toContain("Send by e-mail");
-		expect(wrapper.text()).not.toContain("Download the PDF");
-		expect(callMock).not.toHaveBeenCalled();
+		// the address proposed for the mail is asked for the till, as a till manager
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.get_eod_email_defaults", {
+			pos_profile: "Till",
+		});
 	});
 
 	it("says the sessions are still open for the X recap, and closed together for the recap", async () => {
 		const x = await openRecap();
-		expect(x.find("[data-title]").attributes("data-title")).toBe(
-			"Print the X recap of all sessions"
-		);
+		expect(x.find("[data-title]").attributes("data-title")).toBe("X recap of all sessions");
 		expect(x.text()).toContain("The sessions stay open");
 
 		const closed = await openRecap(["CLO-1"]);
-		expect(closed.find("[data-title]").attributes("data-title")).toBe(
-			"Print the recap of all sessions"
-		);
+		expect(closed.find("[data-title]").attributes("data-title")).toBe("Recap of all sessions");
 		expect(closed.text()).toContain("every session closed together");
 	});
 

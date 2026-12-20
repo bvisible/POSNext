@@ -111,11 +111,19 @@ def _rows(report, title):
 class TestEodReportOnTheTillPrinter(unittest.TestCase):
 	"""The report laid out for the till's Star receipt printer (cloudprnt app) says what the print format says."""
 
+	def test_the_roll_ticket_is_the_recap_and_lists_no_item(self):
+		# A closing at a busy till sold a hundred different items: their list made a ticket metres long.
+		report = _report(_closing_doc())
+		self.assertNotIn("Items Sold", [section["title"] for section in report["sections"]])
+		self.assertNotIn(
+			"Coffee", [row.get("text") for section in report["sections"] for row in section["rows"]]
+		)
+
 	def test_the_sections_come_in_the_print_formats_order(self):
 		titles = [section["title"] for section in _report(_closing_doc())["sections"]]
 		self.assertEqual(
 			titles,
-			["Session", "Sales Totals", "Items Sold", "Taxes", "Payments", "Final Summary"],
+			["Session", "Sales Totals", "Taxes", "Payments", "Final Summary"],
 		)
 
 	def test_the_totals_carry_the_figures_of_the_shift(self):

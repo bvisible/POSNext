@@ -146,6 +146,52 @@ export async function printRecap(recap, printer = EOD_BROWSER_PRINTER) {
 	});
 }
 
+//// Neoffice — the report as a file and as a mail, whatever the till has for a printer (20.12.2026): a till worked from a computer has no
+//// receipt printer, and the boss wants the figures by mail. The same three papers as above: the closing's report, the X ticket, the recap.
+/**
+ * The address that gives the PDF (A4 sheet) of a paper, to open in a tab.
+ * @param {{closingShift?: string, openingShift?: string, recap?: {posProfile: string, closingShifts?: string[]}}} paper
+ */
+export function pdfUrlOf({ closingShift = "", openingShift = "", recap = null }) {
+	if (recap) {
+		const shifts = encodeURIComponent(JSON.stringify(recap.closingShifts || []));
+		return `/api/method/pos_next.api.open_shifts.get_recap_pdf?pos_profile=${encodeURIComponent(recap.posProfile)}&closing_shifts=${shifts}`;
+	}
+	if (closingShift) {
+		return `/api/method/frappe.utils.print_format.download_pdf?doctype=${encodeURIComponent(
+			"POS Closing Shift"
+		)}&name=${encodeURIComponent(closingShift)}&format=${encodeURIComponent(
+			EOD_PRINT_FORMAT
+		)}&no_letterhead=1&paper=a4`;
+	}
+	return `/api/method/pos_next.api.eod_report.get_x_report_pdf?opening_shift=${encodeURIComponent(openingShift)}`;
+}
+
+/**
+ * Mail the PDF of a paper (same argument as pdfUrlOf, plus the addresses).
+ * @returns {Promise<void>}
+ */
+export async function emailPaper({ closingShift = "", openingShift = "", recap = null }, recipients) {
+	if (recap) {
+		await call("pos_next.api.open_shifts.send_recap_email", {
+			pos_profile: recap.posProfile,
+			closing_shifts: JSON.stringify(recap.closingShifts || []),
+			recipients,
+		});
+	} else if (closingShift) {
+		await call("pos_next.api.eod_report.send_eod_email", { closing_shift: closingShift, recipients });
+	} else {
+		await call("pos_next.api.eod_report.send_x_report_email", { opening_shift: openingShift, recipients });
+	}
+}
+
+/** The arguments that tell the server whose recipients to propose for a paper. */
+export function emailDefaultsArgsOf({ closingShift = "", openingShift = "", recap = null }) {
+	if (recap) return { pos_profile: recap.posProfile };
+	if (closingShift) return { closing_shift: closingShift };
+	return { opening_shift: openingShift };
+}
+
 async function fetchXReportHTML(openingShift) {
 	const result = await call("pos_next.api.eod_report.get_x_report_html", { opening_shift: openingShift });
 	const html = result?.html || result?.message?.html;

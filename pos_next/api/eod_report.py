@@ -8,6 +8,7 @@ from contextlib import contextmanager
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, format_datetime, now_datetime, validate_email_address
+from frappe.utils.pdf import get_pdf
 
 EOD_PRINT_FORMAT = "POS Next EOD Report"
 
@@ -175,13 +176,25 @@ def enqueue_after_close(doc, method=None):
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def get_eod_email_defaults(closing_shift: str | None = None):
+# //// Neoffice — also for the X ticket of an open shift and for the recap of a till (20.12.2026): the profile of the paper decides, the access is the paper's.
+def get_eod_email_defaults(
+	closing_shift: str | None = None, opening_shift: str | None = None, pos_profile: str | None = None
+):
 	"""Recipients pre-filled in the e-mail form: the profile's configured list, else the
 	signed-in user's own address."""
 	configured = []
 	if closing_shift:
 		_require_closing_shift_access(closing_shift)
 		pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")
+	elif opening_shift:
+		from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import require_shift_access
+
+		pos_profile = require_shift_access(opening_shift).pos_profile
+	elif pos_profile:
+		from pos_next.api.open_shifts import _require_till_manager
+
+		_require_till_manager()
+	if pos_profile:
 		configured, _automatic = _configured_recipients(pos_profile)
 	own = frappe.db.get_value("User", frappe.session.user, "email") or ""
 	return {"recipients": ", ".join(configured) or own}
@@ -281,6 +294,53 @@ def get_x_report_html(opening_shift: str):
 		return {"html": frappe.render_template(print_format.html, {"doc": doc, "no_letterhead": 1})}
 
 
+# //// Neoffice — the X ticket and the recap of the whole till as a file and a mail (20.12.2026): a till worked from a computer has no
+# //// receipt printer, and the boss wants the figures by mail. The PDF is the A4 sheet; one helper serves both papers, so that the
+# //// two do not drift apart. The caller has already read its access (the paper's own gate) before it gets here.
+def pdf_download(file_name, html):
+	"""Answer the request with the PDF of an A4 sheet, as a file to save."""
+	frappe.local.response.filename = file_name
+	frappe.local.response.filecontent = get_pdf(html)
+	frappe.local.response.type = "pdf"
+
+
+def mail_the_pdf(recipients, subject, message, file_name, html, reference_doctype, reference_name):
+	"""Mail the PDF of an A4 sheet to the addresses (already checked), filed under the document it is about."""
+	recipients = _parse_recipients(recipients)
+	if not recipients:
+		frappe.throw(_("Recipients are required"))
+	frappe.sendmail(
+		recipients=recipients,
+		subject=subject,
+		message=message or _("Please find the report attached."),
+		attachments=[{"fname": file_name, "fcontent": get_pdf(html)}],
+		reference_doctype=reference_doctype,
+		reference_name=reference_name,
+	)
+	return {"success": True, "recipients": recipients}
+
+
+@frappe.whitelist()
+def get_x_report_pdf(opening_shift: str):
+	"""The X ticket of an open shift as a PDF to save (the A4 sheet)."""
+	pdf_download(f"X-{opening_shift}.pdf", get_x_report_html(opening_shift)["html"])
+
+
+@frappe.whitelist()
+def send_x_report_email(opening_shift: str, recipients: str, message: str | None = None):
+	"""E-mail the X ticket of an open shift (the A4 sheet as a PDF); it closes nothing."""
+	html = get_x_report_html(opening_shift)["html"]
+	return mail_the_pdf(
+		recipients,
+		_("X ticket {0}").format(opening_shift),
+		message or _("Please find the X ticket attached."),
+		f"X-{opening_shift}.pdf",
+		html,
+		"POS Opening Shift",
+		opening_shift,
+	)
+
+
 def _figure(value):
 	return f"{flt(value):.2f}"
 
@@ -300,14 +360,15 @@ def build_ticket_report(doc):
 	(cloudprnt.report_ticket). It says what the print format "POS Next EOD Report" says, section for section.
 
 	//// Neoffice — an X report (the shift so far, see _the_shift_so_far) has no closing yet: no closing name, no closing time,
-	//// nothing counted, so no difference either; it says the expected amounts and that nothing was closed."""
+	//// nothing counted, so no difference either; it says the expected amounts and that nothing was closed.
+
+	//// Neoffice — the report is the recap: it lists no item sold, on the roll as on the A4 sheet (the print format) and the PDF. A busy
+	//// till sells a hundred different items and their list made the ticket metres long (20.12.2026)."""
 	from pos_next.closing_figures import get_closing_figures
 	from pos_next.offered import get_offered_line
 	from pos_next.paid_online import get_paid_online
-	from pos_next.pos_next.utils.pos_closing_print import get_items_sold
 
 	is_x = bool(doc.flags.get("is_x_report"))
-	items_sold = get_items_sold(doc)
 	figures = get_closing_figures(doc)
 	taxes = doc.get("taxes") or []
 	payments = doc.get("payment_reconciliation") or []
@@ -360,14 +421,6 @@ def build_ticket_report(doc):
 			{"text": _("Bills printed, not paid yet (not counted): {0}").format(doc.flags.waiting_bills)}
 		)
 	sections.append({"title": _("Sales Totals"), "rows": totals})
-
-	item_rows = []
-	for item in items_sold:
-		item_rows.append({"text": item.get("item_name") or item.get("item_code"), "bold": True})
-		item_rows.append(
-			{"label": f"{_('Qty')}: {_figure(item.get('qty'))}", "value": _figure(item.get("amount"))}
-		)
-	sections.append({"title": _("Items Sold"), "rows": item_rows or [{"text": _("No item rows found")}]})
 
 	tax_rows = [
 		{

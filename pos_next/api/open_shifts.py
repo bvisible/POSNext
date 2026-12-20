@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, flt, format_datetime, now_datetime
 
+from pos_next.api import eod_report
 from pos_next.api.eod_report import _figure, _on_a4, _the_shift_so_far
 
 
@@ -58,9 +59,7 @@ def get_open_shifts_roster(pos_profile: str):
 		fields=["name", "user"],
 		order_by="period_start_date asc, creation asc",
 	)
-	return [
-		{"opening_shift": row.name, "user": row.user, "full_name": _full_name(row.user)} for row in rows
-	]
+	return [{"opening_shift": row.name, "user": row.user, "full_name": _full_name(row.user)} for row in rows]
 
 
 def _full_name(user):
@@ -575,6 +574,29 @@ def get_recap_html(pos_profile: str, closing_shifts=None):
 	report = get_recap_report(pos_profile, closing_shifts)
 	with _on_a4():
 		return {"html": render_report_html(report)}
+
+
+@frappe.whitelist()
+def get_recap_pdf(pos_profile: str, closing_shifts=None):
+	"""The recap of the till as a PDF to save (the A4 sheet), a till manager's."""
+	eod_report.pdf_download(
+		f"recap-{frappe.scrub(pos_profile)}.pdf", get_recap_html(pos_profile, closing_shifts)["html"]
+	)
+
+
+@frappe.whitelist()
+def send_recap_email(pos_profile: str, recipients: str, closing_shifts=None, message: str | None = None):
+	"""E-mail the recap of the till (the A4 sheet as a PDF), a till manager's."""
+	html = get_recap_html(pos_profile, closing_shifts)["html"]
+	return eod_report.mail_the_pdf(
+		recipients,
+		_("Recap of all sessions - {0}").format(pos_profile),
+		message or _("Please find the recap attached."),
+		f"recap-{frappe.scrub(pos_profile)}.pdf",
+		html,
+		"POS Profile",
+		pos_profile,
+	)
 
 
 @frappe.whitelist()

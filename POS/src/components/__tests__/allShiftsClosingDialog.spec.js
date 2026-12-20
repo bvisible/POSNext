@@ -2,7 +2,8 @@
  * //// Neoffice — added file (no upstream equivalent). The main till (14.12.2026): a till manager sees every session open on the till,
  * //// person by person, counts each person's drawer and closes them all in one go. Nothing is sent until every person who holds money
  * //// has been counted; each person's amounts go with their own session; what came back is shown person by person, and the till is told
- * //// of what was closed however the dialog is left.
+ * //// of what was closed when the person is done. Since 20.12.2026 it is a mode of the closing dialog (a body and its buttons that read the same
+ * //// state, `useAllShiftsClosing`), not a pop-up of its own: the spec mounts the two together, as the closing dialog does.
  * @vitest-environment jsdom
  */
 import { flushPromises, mount } from "@vue/test-utils";
@@ -76,7 +77,32 @@ vi.mock("frappe-ui", () => ({
 	}),
 }));
 
-const { default: AllShiftsClosingDialog } = await import("../AllShiftsClosingDialog.vue");
+const { default: AllShiftsClosingBody } = await import("../AllShiftsClosingBody.vue");
+const { default: AllShiftsClosingActions } = await import("../AllShiftsClosingActions.vue");
+const { useAllShiftsClosing } = await import("../../composables/useAllShiftsClosing");
+
+// What the closing dialog does with the two: the state is read once, « Close » tells the till what was closed, « ← Back » leaves the mode.
+const AllShiftsClosingDialog = defineComponent({
+	props: ["posProfile", "ownShift"],
+	emits: ["done", "back"],
+	setup(props, { emit }) {
+		const model = useAllShiftsClosing(() => props.posProfile);
+		model.load();
+		return () =>
+			h("div", [
+				h(AllShiftsClosingBody, {
+					model,
+					posProfile: props.posProfile,
+					ownShift: props.ownShift,
+				}),
+				h(AllShiftsClosingActions, {
+					model,
+					onFinish: () => emit("done", model.result.value),
+					onBack: () => emit("back"),
+				}),
+			]);
+	},
+});
 
 afterEach(() => vi.clearAllMocks());
 
@@ -119,7 +145,7 @@ async function open(data, props = {}) {
 		return { message: { closed: [], failed: [] } };
 	});
 	const wrapper = mount(AllShiftsClosingDialog, {
-		props: { modelValue: true, posProfile: "Till", ownShift: "OS-1", ...props },
+		props: { posProfile: "Till", ownShift: "OS-1", ...props },
 		global: { mocks: { __: globalThis.__ } },
 	});
 	await flushPromises();
@@ -210,7 +236,7 @@ describe("the main till's closing of every session", () => {
 		expect(inputs(wrapper)).toHaveLength(0);
 	});
 
-	it("tells the till what was closed when the dialog is left", async () => {
+	it("tells the till what was closed when the person is done", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana")));
 		await typeAll(wrapper, ["160", "60"]);
 		const outcome = {
@@ -228,10 +254,26 @@ describe("the main till's closing of every session", () => {
 		callMock.mockResolvedValue({ message: outcome });
 		await button(wrapper, "Close 1 sessions").trigger("click");
 		await flushPromises();
+		// Closed: no way back to the counting, the button of the window says « Close »
+		expect(button(wrapper, "← Back")).toBeUndefined();
 
-		await wrapper.setProps({ modelValue: false });
+		await button(wrapper, "Close").trigger("click");
 
 		expect(wrapper.emitted("done")).toEqual([[outcome]]);
+	});
+
+	it("goes back to one's own closing before anything is closed, and sends nothing", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		await typeAll(wrapper, ["160"]);
+
+		await button(wrapper, "← Back").trigger("click");
+
+		expect(wrapper.emitted("back")).toHaveLength(1);
+		expect(wrapper.emitted("done")).toBeUndefined();
+		expect(callMock).not.toHaveBeenCalledWith(
+			"pos_next.api.open_shifts.close_open_shifts",
+			expect.anything()
+		);
 	});
 
 	it("says it when the sessions cannot be listed, and when none is open", async () => {
@@ -243,7 +285,7 @@ describe("the main till's closing of every session", () => {
 			)
 		);
 		const refused = mount(AllShiftsClosingDialog, {
-			props: { modelValue: true, posProfile: "Till" },
+			props: { posProfile: "Till" },
 			global: { mocks: { __: globalThis.__ } },
 		});
 		await flushPromises();

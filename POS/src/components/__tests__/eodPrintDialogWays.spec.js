@@ -1,0 +1,175 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The report dialog gives three ways out for each of its three papers (the closing's
+ * //// report, the X ticket of a shift, the recap of the whole till): print, a PDF to save, an e-mail (20.12.2026). A till worked from a computer
+ * //// has no receipt printer; the person picks the way, and the main button says what it will do.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
+});
+
+const callMock = vi.hoisted(() => vi.fn());
+const findPrinters = vi.hoisted(() => vi.fn());
+const store = vi.hoisted(() => ({ receiptPrinter: null }));
+
+vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
+vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
+vi.mock("../../utils/qzTray", () => ({ findPrinters }));
+vi.mock("frappe-ui", () => ({
+	FeatherIcon: defineComponent({
+		props: ["name"],
+		setup: (props) => () => h("i", { "data-icon": props.name }),
+	}),
+	Button: defineComponent({
+		emits: ["click"],
+		setup:
+			(_, { slots, emit }) =>
+			() =>
+				h("button", { onClick: () => emit("click") }, slots.default?.()),
+	}),
+	Dialog: defineComponent({
+		props: ["modelValue", "options"],
+		setup:
+			(_, { slots }) =>
+			() =>
+				h("div", [slots["body-content"]?.(), slots.actions?.()]),
+	}),
+}));
+
+const { default: EodPrintDialog } = await import("../EodPrintDialog.vue");
+
+afterEach(() => {
+	vi.clearAllMocks();
+	store.receiptPrinter = null;
+	localStorage.clear?.();
+});
+
+async function open(props) {
+	callMock.mockResolvedValue({ message: { recipients: "boss@example.com" } });
+	findPrinters.mockResolvedValue([]);
+	const wrapper = mount(EodPrintDialog, {
+		props: { modelValue: true, ...props },
+		global: { mocks: { __: globalThis.__ } },
+	});
+	await flushPromises();
+	return wrapper;
+}
+
+const choose = (wrapper, way) => wrapper.get(`[data-way="${way}"]`).trigger("click");
+const mainButton = (wrapper, label) =>
+	wrapper.findAll("button").find((button) => button.text() === label);
+
+describe("the three ways out of a paper", () => {
+	it("starts on print, and the main button follows the way chosen", async () => {
+		const wrapper = await open({ openingShift: "OPEN-1" });
+		expect(wrapper.get('[data-way="print"]').attributes("aria-checked")).toBe("true");
+		expect(mainButton(wrapper, "Print")).toBeTruthy();
+
+		await choose(wrapper, "pdf");
+		expect(wrapper.get('[data-way="pdf"]').attributes("aria-checked")).toBe("true");
+		expect(mainButton(wrapper, "Download the PDF")).toBeTruthy();
+		expect(wrapper.find("select").exists()).toBe(false);
+
+		await choose(wrapper, "email");
+		expect(mainButton(wrapper, "Send by e-mail")).toBeTruthy();
+		expect(wrapper.find("input[type=text]").element.value).toBe("boss@example.com");
+	});
+
+	it("opens the PDF of the X ticket of the shift", async () => {
+		const open_ = vi.spyOn(window, "open").mockReturnValue(null);
+		const wrapper = await open({ openingShift: "OPEN-1" });
+
+		await choose(wrapper, "pdf");
+		await mainButton(wrapper, "Download the PDF").trigger("click");
+
+		expect(open_.mock.calls[0][0]).toBe(
+			"/api/method/pos_next.api.eod_report.get_x_report_pdf?opening_shift=OPEN-1"
+		);
+		open_.mockRestore();
+	});
+
+	it("opens the PDF of the recap of the till, with the closings it covers", async () => {
+		const open_ = vi.spyOn(window, "open").mockReturnValue(null);
+		const wrapper = await open({ recap: { posProfile: "Till 1", closingShifts: ["CLO-1"] } });
+
+		await choose(wrapper, "pdf");
+		await mainButton(wrapper, "Download the PDF").trigger("click");
+
+		const url = open_.mock.calls[0][0];
+		expect(url).toContain("pos_next.api.open_shifts.get_recap_pdf");
+		expect(url).toContain("pos_profile=Till%201");
+		expect(decodeURIComponent(url)).toContain('closing_shifts=["CLO-1"]');
+		open_.mockRestore();
+	});
+
+	it("mails the X ticket to the addresses written", async () => {
+		const wrapper = await open({ openingShift: "OPEN-1" });
+		await choose(wrapper, "email");
+		callMock.mockClear();
+		callMock.mockResolvedValue({ message: { success: true } });
+
+		await wrapper.find("input[type=text]").setValue("a@example.com, b@example.com");
+		await mainButton(wrapper, "Send by e-mail").trigger("click");
+		await flushPromises();
+
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.send_x_report_email", {
+			opening_shift: "OPEN-1",
+			recipients: "a@example.com, b@example.com",
+		});
+		expect(wrapper.text()).toContain("The report was sent by e-mail.");
+	});
+
+	it("mails the recap of the till, and the closing's report through its own route", async () => {
+		const recap = await open({ recap: { posProfile: "Till 1", closingShifts: [] } });
+		await choose(recap, "email");
+		callMock.mockClear();
+		callMock.mockResolvedValue({ message: { success: true } });
+		await mainButton(recap, "Send by e-mail").trigger("click");
+		await flushPromises();
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.open_shifts.send_recap_email", {
+			pos_profile: "Till 1",
+			closing_shifts: "[]",
+			recipients: "boss@example.com",
+		});
+
+		const closing = await open({ closingShiftName: "CLO-9" });
+		await choose(closing, "email");
+		callMock.mockClear();
+		callMock.mockResolvedValue({ message: { success: true } });
+		await mainButton(closing, "Send by e-mail").trigger("click");
+		await flushPromises();
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.send_eod_email", {
+			closing_shift: "CLO-9",
+			recipients: "boss@example.com",
+		});
+	});
+
+	it("says it when the mail did not go, and keeps the address", async () => {
+		const wrapper = await open({ openingShift: "OPEN-1" });
+		await choose(wrapper, "email");
+		callMock.mockRejectedValue(new Error("smtp down"));
+
+		await mainButton(wrapper, "Send by e-mail").trigger("click");
+		await flushPromises();
+
+		expect(wrapper.text()).toContain("The e-mail was not sent");
+		expect(wrapper.find("input[type=text]").element.value).toBe("boss@example.com");
+	});
+
+	it("sends nothing without an address", async () => {
+		const wrapper = await open({ openingShift: "OPEN-1" });
+		await choose(wrapper, "email");
+		callMock.mockClear();
+
+		await wrapper.find("input[type=text]").setValue("   ");
+		await mainButton(wrapper, "Send by e-mail").trigger("click");
+		await flushPromises();
+
+		expect(callMock).not.toHaveBeenCalled();
+	});
+});

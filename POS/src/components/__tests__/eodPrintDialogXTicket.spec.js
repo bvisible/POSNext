@@ -1,7 +1,7 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). The print dialog of the end-of-day report also prints the X ticket, the shift
  * //// so far (14.12.2026): given the open shift and no closing, it offers the till's own printer and an A4 sheet, no QZ Tray printer,
- * //// no PDF and no e-mail (nothing is closed, so there is no report to keep), and sends the ticket through printXReport.
+ * //// and sends the ticket through printXReport; as a PDF and by e-mail too since 20.12.2026 (see eodPrintDialogWays.spec.js).
  * @vitest-environment jsdom
  */
 import { flushPromises, mount } from "@vue/test-utils";
@@ -27,6 +27,10 @@ vi.mock("../../utils/printEod", async () => {
 	return { ...actual, printEODReport, printXReport };
 });
 vi.mock("frappe-ui", () => ({
+	FeatherIcon: defineComponent({
+		props: ["name"],
+		setup: (props) => () => h("i", { "data-icon": props.name }),
+	}),
 	Button: defineComponent({
 		emits: ["click"],
 		setup:
@@ -79,17 +83,18 @@ describe("the X ticket in the print dialog", () => {
 		expect(findPrinters).not.toHaveBeenCalled();
 	});
 
-	it("has no PDF, no e-mail, and says the shift stays open", async () => {
+	it("offers the PDF and the e-mail too, says the shift stays open, and proposes an address for the shift", async () => {
 		const wrapper = await openX();
 
-		expect(wrapper.find("input[type=text]").exists()).toBe(false);
-		expect(wrapper.text()).not.toContain("Send by e-mail");
-		expect(wrapper.text()).not.toContain("Download the PDF");
+		expect(wrapper.findAll("[data-output-way]").map((way) => way.text())).toEqual([
+			"Paper",
+			"PDF",
+			"E-mail",
+		]);
 		expect(wrapper.text()).toContain("The shift stays open");
-		expect(callMock).not.toHaveBeenCalledWith(
-			"pos_next.api.eod_report.get_eod_email_defaults",
-			expect.anything()
-		);
+		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.get_eod_email_defaults", {
+			opening_shift: "POS-OPEN-1",
+		});
 	});
 
 	it("prints the X ticket of the shift on the chosen printer and says it is done", async () => {

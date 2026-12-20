@@ -29345,3 +29345,59 @@ msgstr "Le plan de salle, les cartes, les options, les workflows et les articles
 #: POS/src/pages/POSSale.vue
 msgid "Contact support"
 msgstr "Contacter le support"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "How to get the report"
+msgstr "Comment obtenir le rapport"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The report opens as a PDF file (A4 sheet), to save or to print."
+msgstr "Le rapport s'ouvre sous forme de fichier PDF (feuille A4), à enregistrer ou à imprimer."
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Paper"
+msgstr "Papier"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "PDF"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "E-mail"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "X recap of all sessions"
+msgstr "Récapitulatif X de toutes les sessions"
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Recap of all sessions"
+msgstr "Récapitulatif de toutes les sessions"
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "← Back"
+msgstr "← Retour"
+
+#: pos_next/api/eod_report.py
+msgid "X ticket {0}"
+msgstr "Ticket X {0}"
+
+#: pos_next/api/eod_report.py
+msgid "Please find the X ticket attached."
+msgstr "Veuillez trouver ci-joint le ticket X."
+
+#: pos_next/api/open_shifts.py
+msgid "Recap of all sessions - {0}"
+msgstr "Récapitulatif de toutes les sessions - {0}"
+
+#: pos_next/api/open_shifts.py
+msgid "Please find the recap attached."
+msgstr "Veuillez trouver ci-joint le récapitulatif."
+
+#: pos_next/api/eod_report.py
+msgid "Please find the report attached."
+msgstr "Veuillez trouver ci-joint le rapport."
+
+#: pos_next/api/eod_report.py
+msgid "Recipients are required"
+msgstr "Les destinataires sont obligatoires"

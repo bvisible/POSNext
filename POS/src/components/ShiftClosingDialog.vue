@@ -15,21 +15,35 @@
   //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a + 5783eb2
 -->
 <template>
-	<Dialog v-model="open" :options="{ title: __('Close POS Shift'), size: '4xl' }">
+	<!-- //// Neoffice — the closing of every session is a MODE of this window (20.12.2026): the title changes, the body and the buttons are those of the main till; « ← Back » returns to one's own closing, as it was. It was a second pop-up over this one. -->
+	<Dialog
+		v-model="open"
+		:options="{
+			title: allShiftsMode ? __('Close all sessions') : __('Close POS Shift'),
+			size: '4xl',
+		}"
+	>
 		<template #body-content>
+			<AllShiftsClosingBody
+				v-if="allShiftsMode"
+				:model="allShifts"
+				:pos-profile="closingData?.pos_profile || ''"
+				:own-shift="openingShift"
+			/>
 			<!-- //// Neoffice — upstream sizes this dialog for a desktop till. Our clients close the -->
 			<!-- //// shift on a 10-inch tablet, so the whole dialog was made mobile-first: every gap -->
 			<!-- //// and padding shrinks behind md: breakpoints, so the summary, the ticket list and -->
 			<!-- //// the reconciliation fit on one screen (7d2771d4 + ede9beb4, 2026-07-09 "compact -->
 			<!-- //// shift-closing dialog" / "live amount input, collapsed invoices"). -->
-			<div class="flex flex-col gap-2 md:gap-4">
-				<!-- //// Neoffice — the other sessions open on the till, named at the top of the closing (18.12.2026): the closing of every session was a button of the footer, found only after the counting. -->
+			<!-- //// Neoffice — hidden, not removed, in the all-sessions mode (20.12.2026): what the person typed stays where it is. -->
+			<div v-show="!allShiftsMode" class="flex flex-col gap-2 md:gap-4">
+				<!-- //// Neoffice — the other sessions open on the till, named at the top of the closing (18.12.2026): the closing of every session was a button of the footer, found only after the counting. Its button turns this window into the all-sessions mode (20.12.2026). -->
 				<OtherOpenSessionsNotice
 					v-if="closingData && !showSuccessReport"
 					:pos-profile="closingData.pos_profile || ''"
 					:opening-shift="openingShift"
 					:can-close-all="canCloseAll"
-					@close-all="showAllShifts = true"
+					@close-all="startAllShifts"
 				/>
 				<div v-if="closingDataResource.loading" class="text-center py-8 md:py-12">
 					<div
@@ -1633,7 +1647,15 @@
 		</template>
 
 		<template #actions>
+			<!-- //// Neoffice — the buttons of the all-sessions mode (20.12.2026); the closing's own buttons are hidden, not removed. -->
+			<AllShiftsClosingActions
+				v-if="allShiftsMode"
+				:model="allShifts"
+				@back="backToOwnClosing"
+				@finish="finishAllShifts"
+			/>
 			<div
+				v-show="!allShiftsMode"
 				class="flex flex-col sm:flex-row justify-between w-full items-stretch sm:items-center gap-2 sm:gap-0"
 			>
 				<!-- Left side - Cancel/Close button -->
@@ -1754,13 +1776,6 @@
 		:pos-profile="closingData?.pos_profile || ''"
 		@corrected="reloadClosingDataKeepingCounts"
 	/>
-	<!-- //// Neoffice — the main till (14.12.2026): every session open on this till, counted and closed in one go. -->
-	<AllShiftsClosingDialog
-		v-model="showAllShifts"
-		:pos-profile="closingData?.pos_profile || ''"
-		:own-shift="openingShift"
-		@done="onAllShiftsClosed"
-	/>
 </template>
 
 <script setup>
@@ -1782,8 +1797,10 @@ import { useRestaurantStore } from "../stores/restaurant";
 import { usePOSShiftStore } from "../stores/posShift";
 //// Neoffice — the end-of-day report is printed through EodPrintDialog (printer choice, or later).
 import EodPrintDialog from "./EodPrintDialog.vue";
-//// Neoffice — the main till: a till manager closes every session open on the till (14.12.2026).
-import AllShiftsClosingDialog from "./AllShiftsClosingDialog.vue";
+//// Neoffice — the main till: a till manager closes every session open on the till (14.12.2026), in this same window since 20.12.2026.
+import AllShiftsClosingBody from "./AllShiftsClosingBody.vue";
+import AllShiftsClosingActions from "./AllShiftsClosingActions.vue";
+import { useAllShiftsClosing } from "../composables/useAllShiftsClosing";
 //// Neoffice — the other sessions open on the till, at the top of the closing (18.12.2026).
 import OtherOpenSessionsNotice from "./pos/OtherOpenSessionsNotice.vue";
 //// Neoffice — the tickets of a session, to search and to filter (14.12.2026).
@@ -1859,13 +1876,39 @@ const canAskForX = computed(
 );
 //// Neoffice — the main till (14.12.2026): a till manager counts and closes every session open on this till, this one included.
 //// When this device's own session was among them, the till leaves it as it does after its own closing.
-const showAllShifts = ref(false);
+//// Neoffice — 20.12.2026: it is a mode of THIS window, not a second pop-up over it. The state of the sessions lives in a composable.
+const allShiftsMode = ref(false);
+const allShifts = useAllShiftsClosing(() => closingData.value?.pos_profile || "");
+function startAllShifts() {
+	allShiftsMode.value = true;
+	allShifts.load();
+}
+// « ← Back »: one's own closing again, as it was left (what was counted stays where it was typed)
+function backToOwnClosing() {
+	allShiftsMode.value = false;
+	allShifts.reset();
+}
+// « Close » once the sessions are closed: the till is told of what was closed; one's own closing goes on only if its session is still open
+function finishAllShifts() {
+	const outcome = allShifts.result.value;
+	allShiftsMode.value = false;
+	allShifts.reset();
+	if (outcome) onAllShiftsClosed(outcome);
+}
 const canCloseAll = computed(
 	() =>
 		!showSuccessReport.value &&
 		Boolean(closingData.value?.pos_profile) &&
 		Boolean(restaurantStore.can?.manage_till_settings),
 );
+// The window can be left by its cross or a click beside it as well: the till is told of what was closed whichever way.
+watch(open, (isOpen) => {
+	if (isOpen || !allShiftsMode.value) return;
+	const outcome = allShifts.result.value;
+	allShiftsMode.value = false;
+	allShifts.reset();
+	if (outcome) onAllShiftsClosed(outcome);
+});
 function onAllShiftsClosed(outcome) {
 	if (!outcome?.closed?.some((row) => row.opening_shift === props.openingShift)) return;
 	shiftState.value = {

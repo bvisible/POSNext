@@ -30233,3 +30233,59 @@ msgstr ""
 #: pos_next/restaurant/neoresto.py
 msgid "The floor plan, the cards, the options, the workflows and the items, from the till's side rail, without opening a till."
 msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "How to get the report"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "The report opens as a PDF file (A4 sheet), to save or to print."
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Paper"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "PDF"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "E-mail"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "X recap of all sessions"
+msgstr ""
+
+#: POS/src/components/EodPrintDialog.vue
+msgid "Recap of all sessions"
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "← Back"
+msgstr ""
+
+#: pos_next/api/eod_report.py
+msgid "X ticket {0}"
+msgstr ""
+
+#: pos_next/api/eod_report.py
+msgid "Please find the X ticket attached."
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Recap of all sessions - {0}"
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Please find the recap attached."
+msgstr ""
+
+#: pos_next/api/eod_report.py
+msgid "Please find the report attached."
+msgstr ""
+
+#: pos_next/api/eod_report.py
+msgid "Recipients are required"
+msgstr ""
