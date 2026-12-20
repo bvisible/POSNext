@@ -190,6 +190,8 @@ function theStore(overrides = {}) {
 		defaultArea: ROOM.name,
 		ofTheRestaurant: () => ({ restaurant: "The Bistro" }),
 		fetchFromNetwork: vi.fn(async () => {}),
+		//// Neoffice — the tables alone, read every 30 s by the floor (asked on 20.12.2026)
+		fetchTables: vi.fn(async () => {}),
 		fetchTakeawayOrders: vi.fn(async () => {}),
 		freeCleaningTables: vi.fn(async () => 0),
 		startStatusPolling: vi.fn(),

@@ -172,6 +172,8 @@ function theStore(overrides = {}) {
 		defaultArea: ROOM.name,
 		ofTheRestaurant: () => ({ restaurant: "The Bistro" }),
 		fetchFromNetwork: vi.fn(async () => {}),
+		//// Neoffice — the tables alone: what the floor reads again when a phone wakes, and every 30 s (asked on 20.12.2026)
+		fetchTables: vi.fn(async () => {}),
 		fetchTakeawayOrders: vi.fn(async () => {}),
 		freeCleaningTables: vi.fn(async () => 0),
 		startStatusPolling: vi.fn(),
@@ -622,17 +624,32 @@ describe("« Soon » and the realtime of the plan", () => {
 		)
 	})
 
-	it("polls nothing of its own: the clock only moves the minutes on the screen", async () => {
+	//// Neoffice — the floor used to read nothing between two signals; a phone that sleeps misses them for good, so it now reads the tables alone every 30 s, as the kitchen's screens do (asked on 20.12.2026)
+	it("reads the tables alone every 30 s, never the whole set, and the clock never asks for the reservations", async () => {
 		await floorPlan()
-		const asked = server.calls.length
+		const reservations = called("get_reservations").length
+		const whole = restaurantStore.fetchFromNetwork.mock.calls.length
 
 		vi.advanceTimersByTime(10 * 60 * 1000)
 		await flushPromises()
 
-		expect(server.calls.length).toBe(asked)
+		expect(restaurantStore.fetchTables).toHaveBeenCalledTimes(20)
+		expect(restaurantStore.fetchFromNetwork.mock.calls.length).toBe(whole)
+		expect(called("get_reservations").length).toBe(reservations)
 		expect(cards()[1].find('[data-test="card-details"]').text()).toContain(
 			"For 1 h 00",
 		)
+	})
+
+	it("reads the floor again when its connection comes back or the page is looked at again", async () => {
+		await floorPlan()
+		const before = restaurantStore.fetchTables.mock.calls.length
+
+		for (const handler of socket.handlers.connect || []) handler()
+		expect(restaurantStore.fetchTables.mock.calls.length).toBe(before + 1)
+
+		document.dispatchEvent(new Event("visibilitychange"))
+		expect(restaurantStore.fetchTables.mock.calls.length).toBe(before + 2)
 	})
 
 	it("stops hearing the reservations once gone", async () => {
