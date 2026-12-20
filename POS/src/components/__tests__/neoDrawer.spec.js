@@ -159,6 +159,25 @@ describe("the card folds to a strip on a narrow screen", () => {
 		expect(document.body.querySelectorAll("[data-drawer-strip]")).toHaveLength(1);
 	});
 
+	it("reads the screen again each time it opens: a drawer mounted wide and opened after the tablet was turned folds", async () => {
+		const wrapper = open({ modelValue: false });
+		await nextTick();
+		setScreen(1280);
+		await wrapper.setProps({ modelValue: true });
+		await nextTick();
+		expect($("[data-drawer-card]")).toBeNull();
+		expect(document.body.querySelectorAll("[data-drawer-strip]")).toHaveLength(1);
+
+		// And back to a wide screen: it opens unfolded again, since nobody chose anything
+		await wrapper.setProps({ modelValue: false });
+		await nextTick();
+		setScreen(1440);
+		await wrapper.setProps({ modelValue: true });
+		await nextTick();
+		expect($("[data-drawer-card]")).toBeTruthy();
+		expect($("[data-drawer-strip]")).toBeNull();
+	});
+
 	it("moves the foot to a bar under the work when folded, and keeps the cross on the strip", async () => {
 		setScreen(1280);
 		open();

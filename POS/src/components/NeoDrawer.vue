@@ -207,7 +207,7 @@
 
 <script setup>
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
-import { ref } from "vue";
+import { ref, watch } from "vue";
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -235,6 +235,14 @@ function initialFold() {
 	return typeof window !== "undefined" && window.innerWidth < FOLD_UNDER;
 }
 const folded = ref(initialFold());
+// The drawer stays mounted between uses, so the screen is read again each time it opens (a tablet turned since, a window resized);
+// a choice made with the arrow still wins over the screen
+watch(
+	() => props.modelValue,
+	(open) => {
+		if (open) folded.value = initialFold();
+	}
+);
 function setFolded(value) {
 	folded.value = value;
 	try {
