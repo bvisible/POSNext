@@ -2449,6 +2449,26 @@
 					<div
 						:class="['hidden lg:flex flex-col gap-1 flex-none', isCompactMode ? 'mt-2' : 'mt-4']"
 					>
+						<!-- //// Neoffice — with the cash block shown, « Add » (what the block holds) and the main button share ONE line: the window
+						     keeps the height it would lose to a second row (asked on 2026-12-20). `contents` leaves the stacked layout as it was. -->
+						<div :class="showCashBlock ? 'flex gap-2' : 'contents'">
+						<button
+							v-if="showCashBlock"
+							type="button"
+							data-test="cash-add"
+							@click="cashBlock?.add()"
+							:disabled="!cashBlock?.enough() || isSubmitting || cashDueCents <= 0"
+							:class="[
+								'w-full min-w-0 inline-flex items-center justify-center gap-2 transition-colors focus:outline-none',
+								dynamicButtonHeight,
+								'text-sm font-semibold px-3 rounded-neo-md',
+								!cashBlock?.enough() || isSubmitting || cashDueCents <= 0
+									? 'bg-gray-100 border-2 border-gray-200 text-gray-400 cursor-not-allowed'
+									: 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400',
+							]"
+						>
+							<span dir="auto" class="truncate">{{ __("Add") }} · {{ formatCurrency(cashDueCents / 100) }}</span>
+						</button>
 						<!-- //// Neoffice — upstream develop's "Exact cash" button (Enter) is taken and comes first -->
 						<!-- //// while nothing is entered, full width like Complete Payment in our stacked layout. -->
 						<!-- //// Its outlined "Pay on Account" button is not: ours stays the discrete link below -->
@@ -2525,6 +2545,8 @@
 								isSubmitting ? __("Processing...") : paymentButtonText
 							}}</span>
 						</button>
+						<!-- //// Neoffice — end of the one line of « Add » and the main button. -->
+						</div>
 						<!-- //// Neoffice — 'Pay on Account' as a discrete link rather than a second solid -->
 						<!-- //// button: it is a credit sale, an exception, and it must not be one careless tap -->
 						<!-- //// away from the normal path (2584aa58, 2026-03-24 "UX improvements"). -->

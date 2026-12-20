@@ -41,19 +41,21 @@
 
 		<div class="till-cash__well" data-test="cash-well">
 			<div class="till-cash__sum">
-				<b>{{ __("To give back", null, "Cash") }}</b>
-				<span data-test="cash-change">{{ enough ? format(change / 100) : "–" }}</span>
+				<div class="till-cash__figure">
+					<b>{{ __("To give back", null, "Cash") }}</b>
+					<span data-test="cash-change">{{ enough ? format(change / 100) : "–" }}</span>
+				</div>
+				<div v-if="enough && said.length" class="till-cash__said">
+					<span v-for="(kind, i) in said" :key="i" class="till-cash__piece" :class="kind >= 1000 ? 'till-cash__piece--note' : 'till-cash__piece--coin'">{{
+						label(kind)
+					}}</span>
+				</div>
 			</div>
-			<div v-if="enough && said.length" class="till-cash__said">
-				<span v-for="(kind, i) in said" :key="i" class="till-cash__piece" :class="kind >= 1000 ? 'till-cash__piece--note' : 'till-cash__piece--coin'">{{
-					label(kind)
-				}}</span>
-			</div>
-			<p v-else-if="!enough" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
+			<p v-if="!enough" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
 		</div>
 
 		<div class="till-cash__tray">
-			<div>
+			<div class="till-cash__kind">
 				<div class="till-cash__eyebrow">{{ __("Notes", null, "Cash") }}</div>
 				<div class="till-cash__pieces">
 					<button v-for="kind in CASH_NOTES" :key="kind" type="button" class="till-cash__piece till-cash__piece--note" :data-piece="kind" @click="tap(kind)">
@@ -61,7 +63,7 @@
 					</button>
 				</div>
 			</div>
-			<div>
+			<div class="till-cash__kind">
 				<div class="till-cash__eyebrow">{{ __("Coins", null, "Cash") }}</div>
 				<div class="till-cash__pieces">
 					<button v-for="kind in CASH_COINS" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :data-piece="kind" @click="tap(kind)">
@@ -71,15 +73,6 @@
 			</div>
 		</div>
 
-		<button
-			type="button"
-			class="till-cash__add"
-			data-test="cash-add"
-			:disabled="!enough || disabled || due <= 0"
-			@click="add"
-		>
-			{{ __("Add") }} · {{ format(due / 100) }}
-		</button>
 	</div>
 </template>
 
@@ -107,6 +100,7 @@ const props = defineProps({
 	compact: { type: Boolean, default: false },
 	disabled: { type: Boolean, default: false },
 });
+// « Add » is the payment window's own button, on one line with its main button (it calls `add()` below)
 const emit = defineEmits(["add", "enter"]);
 
 const inputId = `till-cash-received-${Math.random().toString(36).slice(2, 8)}`;
@@ -124,7 +118,10 @@ const said = computed(() => {
 	const pieces = cashPieces(change.value);
 	return [...pieces.notes, ...pieces.coins];
 });
-const made = computed(() => cashMadeOf(taps.value));
+// « 50 + 2 × 20 »: said only when more than one piece was tapped (one piece is what the field already shows)
+const made = computed(() =>
+	Object.values(taps.value).reduce((sum, n) => sum + n, 0) > 1 ? cashMadeOf(taps.value) : ""
+);
 const shown = computed(() => (typed.value !== null ? typed.value : (received.value / 100).toFixed(2)));
 const label = cashPieceLabel;
 
@@ -319,17 +316,24 @@ defineExpose({
 	background: var(--cash-well-bg);
 	color: var(--pos-ink);
 }
+/* The figure and the pieces said back share one line (they wrap under it when there are many): the window keeps its height. */
 .till-cash__sum {
 	display: flex;
-	align-items: baseline;
+	flex-wrap: wrap;
+	align-items: center;
 	justify-content: space-between;
+	gap: 6px 16px;
+}
+.till-cash__figure {
+	display: flex;
+	align-items: baseline;
 	gap: 12px;
 }
-.till-cash__sum b {
+.till-cash__figure b {
 	font-size: 15px;
 	font-weight: 600;
 }
-.till-cash__sum span {
+.till-cash__figure span {
 	font-family: "Forum", Georgia, serif;
 	font-size: 36px;
 	line-height: 1;
@@ -338,8 +342,9 @@ defineExpose({
 .till-cash__said {
 	display: flex;
 	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 6px;
-	margin-top: 8px;
+	margin-inline-start: auto;
 }
 .till-cash__below {
 	margin: 6px 0 0;
@@ -350,12 +355,19 @@ defineExpose({
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: 10px 12px;
+	padding: 8px 12px;
 	border-radius: 12px;
 	background: var(--cash-tray-bg);
 }
+/* The words « Notes » and « Coins » stand at the left of their row, not above it */
+.till-cash__kind {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
 .till-cash__eyebrow {
-	margin-bottom: 4px;
+	flex: none;
+	width: 56px;
 	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.1em;
@@ -420,25 +432,5 @@ button.till-cash__piece:focus-visible {
 	color: var(--cash-ink-on);
 	font: 600 12px/20px system-ui, sans-serif;
 	text-align: center;
-}
-.till-cash__add {
-	height: var(--cash-pill-h);
-	border: 2px solid var(--pos-action);
-	border-radius: 14px;
-	background: var(--pos-action);
-	color: #fff;
-	font-size: 16px;
-	font-weight: 700;
-	cursor: pointer;
-}
-.till-cash__add:hover:not(:disabled) {
-	background: var(--pos-action-hover);
-	border-color: var(--pos-action-hover);
-}
-.till-cash__add:disabled {
-	border-color: var(--pos-line);
-	background: var(--pos-panel);
-	color: var(--pos-ink-muted);
-	cursor: not-allowed;
 }
 </style>

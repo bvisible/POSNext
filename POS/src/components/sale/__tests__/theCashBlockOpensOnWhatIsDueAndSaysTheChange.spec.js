@@ -20,7 +20,7 @@ describe("the cash block of the till", () => {
 		const wrapper = block();
 		expect(wrapper.find("[data-test=cash-received]").element.value).toBe("55.60");
 		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 0.00");
-		expect(wrapper.find("[data-test=cash-add]").attributes("disabled")).toBeUndefined();
+		expect(wrapper.vm.enough()).toBe(true);
 	});
 
 	it("replaces the amount with the first piece tapped and adds the next ones", async () => {
@@ -44,16 +44,16 @@ describe("the cash block of the till", () => {
 		const wrapper = block(2288);
 		await piece(wrapper, 1000).trigger("click");
 		expect(wrapper.find("[data-test=cash-change]").text()).toBe("–");
-		expect(wrapper.find("[data-test=cash-add]").attributes("disabled")).toBeDefined();
+		expect(wrapper.vm.enough()).toBe(false);
 		expect(wrapper.text()).toContain("The amount received is below what is owed.");
-		await wrapper.find("[data-test=cash-add]").trigger("click");
+		wrapper.vm.add();
 		expect(wrapper.emitted("add")).toBeUndefined();
 	});
 
 	it("adds what was received, in centimes", async () => {
 		const wrapper = block(2010);
 		await piece(wrapper, 5000).trigger("click");
-		await wrapper.find("[data-test=cash-add]").trigger("click");
+		wrapper.vm.add();
 		expect(wrapper.emitted("add")).toEqual([[5000]]);
 	});
 
