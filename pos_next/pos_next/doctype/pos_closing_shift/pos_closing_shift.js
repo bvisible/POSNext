@@ -53,6 +53,11 @@ frappe.ui.form.on("POS Closing Shift", {
 				() => open_cash_report(frm),
 				__("Print")
 			);
+
+			//// Neoffice — the recap of the whole till, found again from a closing made with the other sessions (20.12.2026).
+			if (frm.doc.closing_batch) {
+				frm.add_custom_button(__("Recap of all sessions (PDF)"), () => open_recap(frm), __("Print"));
+			}
 		}
 
 		//// Neoffice — the same report by e-mail, as the till's window offers it (20.12.2026). It waits behind « … » with the
@@ -165,6 +170,14 @@ function open_cash_report(frm) {
 	);
 }
 
+//// Neoffice — the recap sheet of every session closed together with this closing: the same A4 sheet the closing window printed.
+function open_recap(frm) {
+	window.open(
+		"/api/method/pos_next.api.open_shifts.get_closing_recap_pdf?closing_shift=" + encodeURIComponent(frm.docname),
+		"_blank"
+	);
+}
+
 function send_report_by_email(frm) {
 	frappe.call({
 		method: "pos_next.api.eod_report.get_eod_email_defaults",
@@ -223,6 +236,17 @@ if (papers_are_in_the_head()) {
 					icon_svg: FILE_ICON,
 					keep: true,
 					run: () => open_cash_report(frm),
+			  }
+			: null
+	);
+	//// Neoffice — a third pill when this closing was made with the other sessions of the till (20.12.2026): their recap sheet.
+	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
+		frm.doc.docstatus === 1 && frm.doc.closing_batch
+			? {
+					label: __("Recap of all sessions (PDF)"),
+					icon_svg: FILE_ICON,
+					keep: true,
+					run: () => open_recap(frm),
 			  }
 			: null
 	);

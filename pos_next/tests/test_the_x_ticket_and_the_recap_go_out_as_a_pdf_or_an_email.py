@@ -48,6 +48,17 @@ class TestTheXTicketAndTheRecapGoOutAsAPdfOrAnEmail(FrappeTestCase):
 		pdf = patch.object(eod_report, "get_pdf", side_effect=lambda html: self.rendered.append(html) or PDF)
 		pdf.start()
 		self.addCleanup(pdf.stop)
+		# The recap sheet is made by Chrome (its own paper and margins): the same stand-in, which also keeps the options it was given
+		self.chrome_options = []
+		chrome = patch.object(
+			eod_report,
+			"chrome_pdf",
+			side_effect=lambda html, options: self.rendered.append(html)
+			or self.chrome_options.append(options)
+			or PDF,
+		)
+		chrome.start()
+		self.addCleanup(chrome.stop)
 		self.mails = []
 		sendmail = patch.object(frappe, "sendmail", side_effect=lambda **kwargs: self.mails.append(kwargs))
 		sendmail.start()
@@ -119,6 +130,11 @@ class TestTheXTicketAndTheRecapGoOutAsAPdfOrAnEmail(FrappeTestCase):
 		self.assertEqual(frappe.local.response.filecontent, PDF)
 		self.assertTrue(frappe.local.response.filename.endswith(".pdf"))
 		self.assertIn(_("X RECAP OF ALL SESSIONS (NOT CLOSED)"), self.rendered[0])
+		# One upright A4 sheet with a margin on every side, in mm
+		self.assertEqual(self.chrome_options[0], open_shifts.RECAP_PDF_OPTIONS)
+		self.assertEqual(
+			(self.chrome_options[0]["page-width"], self.chrome_options[0]["page-height"]), ("210mm", "297mm")
+		)
 		with self.assertRaises(frappe.PermissionError):
 			_as(TILL, open_shifts.get_recap_pdf, PROFILE)
 

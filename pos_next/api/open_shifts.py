@@ -6,10 +6,11 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, flt, format_datetime, now_datetime
+from frappe.utils import cint, escape_html, flt, format_datetime, formatdate, now_datetime
 
 from pos_next.api import eod_report
 from pos_next.api.eod_report import _figure, _on_a4, _the_shift_so_far
+from pos_next.pos_next.report.neopos_register import cash_report
 
 
 def _require_till_manager():
@@ -205,7 +206,7 @@ def _counted_by_shift(counted):
 	return counted if isinstance(counted, dict) else {}
 
 
-def _closing_payload(opening_shift, counted_modes, withdrawal=0):
+def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch=""):
 	"""What the cashier's own closing dialog would send for this shift, each mode counted as given, and `withdrawal` of the
 	cash taken out of the drawer (what the manager withdrew from the whole till falls on the sessions, see `_withdrawal_shares`)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
@@ -221,12 +222,18 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=0):
 	rows = payload["payment_reconciliation"]
 	cash_mode = _get_cash_mode_of_payment(payload["pos_profile"])
 	cash = next((row for row in rows if cash_mode and row["mode_of_payment"] == cash_mode), None) or next(
-		(row for row in rows if frappe.db.get_value("Mode of Payment", row["mode_of_payment"], "type") == "Cash"),
+		(
+			row
+			for row in rows
+			if frappe.db.get_value("Mode of Payment", row["mode_of_payment"], "type") == "Cash"
+		),
 		None,
 	)
 	# What is withdrawn leaves the drawer and is booked by the closing; what stays in it is offered as the next opening's float.
 	payload["cash_withdrawal_amount"] = flt(withdrawal)
 	payload["cash_remaining_balance"] = max(0, flt(cash["closing_amount"]) - flt(withdrawal)) if cash else 0
+	# The closings of one « close every session » carry the same batch: from any of them the recap of the whole till is found again
+	payload["closing_batch"] = batch
 	return payload
 
 
@@ -294,6 +301,7 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0):
 		)
 	shares = _withdrawal_shares(pos_profile, names, counted, flt(withdrawal, 2))
 
+	batch = frappe.generate_hash(length=12)
 	closed, failed = [], []
 	for name in names:
 		who = frappe.db.get_value("POS Opening Shift", name, "user")
@@ -301,7 +309,9 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0):
 		frappe.db.savepoint(savepoint)
 		try:
 			closing = submit_closing_shift(
-				json.dumps(_closing_payload(name, counted.get(name) or {}, shares.get(name, 0)), default=str)
+				json.dumps(
+					_closing_payload(name, counted.get(name) or {}, shares.get(name, 0), batch), default=str
+				)
 			)
 		except Exception as error:
 			frappe.db.rollback(save_point=savepoint)
@@ -403,7 +413,8 @@ def recap_table(lines, is_x):
 		{"label": _("Opening float"), "numeric": True, "key": "opening_float"},
 		{"label": _("Expected drawer"), "numeric": True},
 		*([] if is_x else [{"label": _("Difference"), "numeric": True}]),
-		{"label": _("Status")},
+		# The A4 sheet leaves it out (every row says the same), the screen keeps it
+		{"label": _("Status"), "key": "status"},
 	]
 
 	def cells(name, f, status):
@@ -479,6 +490,22 @@ def build_recap_report(docs, is_x, pos_profile):
 	if address:
 		header.append(f"{address.address_line1 or ''}, {address.pincode or ''} {address.city or ''}")
 
+	company = docs[0].company if docs else None
+	currency = (company and frappe.db.get_value("Company", company, "default_currency")) or ""
+	withdrawn = flt(sum(flt(doc.get("cash_withdrawal_amount")) for doc in docs), 2)
+	left_in_drawer = flt(sum(flt(doc.get("cash_remaining_balance")) for doc in docs), 2)
+	taxes = _taxes_of(
+		[
+			{
+				"taxes": [
+					{"account_head": row.account_head, "rate": flt(row.rate), "amount": flt(row.amount)}
+					for row in doc.get("taxes") or []
+				]
+			}
+			for doc in docs
+		]
+	)
+
 	totals = [
 		{"label": _("Profile"), "value": pos_profile},
 		{"label": _("Sessions on this till"), "value": str(len(docs))},
@@ -539,7 +566,38 @@ def build_recap_report(docs, is_x, pos_profile):
 	if tips_for:
 		tip_rows = [{"label": person, "value": _figure(amount)} for person, amount in tips_for.items()]
 		tip_rows.append({"label": _("Tips"), "value": _figure(sum(tips_for.values())), "bold": True})
-		sections.append({"title": _("Tips to hand out"), "rows": tip_rows})
+		sections.append({"title": _("Tips to hand out"), "kind": "tips", "rows": tip_rows})
+
+	# What the closing of one session lists too (20.12.2026): the taxes collected and the cash taken out of the drawers
+	# A tax that collected nothing says nothing; a line that carries no rate is named by its account alone
+	collected = [tax for tax in taxes if tax["amount"]]
+	if collected:
+		sections.append(
+			{
+				"title": _("Taxes"),
+				"kind": "taxes",
+				"rows": [
+					{
+						"label": f"{tax['account_head']} ({flt(tax['rate']):g} %)"
+						if tax["rate"]
+						else tax["account_head"],
+						"value": _figure(tax["amount"]),
+					}
+					for tax in collected
+				],
+			}
+		)
+	if withdrawn and not is_x:
+		sections.append(
+			{
+				"title": _("Cash Withdrawal"),
+				"kind": "withdrawal",
+				"rows": [
+					{"label": _("Cash Withdrawal"), "value": _figure(withdrawn), "bold": True},
+					{"label": _("Remaining Cash Balance"), "value": _figure(left_in_drawer)},
+				],
+			}
+		)
 
 	expected = sum(total["expected"] for total in by_mode.values())
 	counted = sum(total["counted"] for total in by_mode.values())
@@ -553,9 +611,26 @@ def build_recap_report(docs, is_x, pos_profile):
 		]
 	sections.append({"title": _("Final Summary"), "rows": final})
 
+	sheet = _sheet_of(
+		people,
+		by_mode,
+		is_x,
+		currency,
+		header,
+		pos_profile,
+		{
+			"tickets": tickets,
+			"sessions": len(docs),
+			"sales": flt(grand_total - tips_total, 2),
+			"tips": tips_total,
+			"withdrawn": withdrawn,
+			"left": left_in_drawer,
+		},
+	)
 	return {
 		"title": _("X RECAP OF ALL SESSIONS (NOT CLOSED)") if is_x else _("RECAP OF ALL SESSIONS"),
 		"lines": header,
+		"sheet": sheet,
 		"table": recap_table(
 			[
 				{
@@ -590,75 +665,262 @@ def build_recap_report(docs, is_x, pos_profile):
 	}
 
 
-def _table_html(table):
-	"""The recap table on an A4 sheet: heads, a row per person, a bold total row, the note under it."""
+def _days_of(docs):
+	"""The day, or the first and the last day, the sessions were worked."""
+	days = sorted({str(doc.period_start_date)[:10] for doc in docs if doc.period_start_date})
+	if not days:
+		return ""
+	return formatdate(days[0]) if len(days) == 1 else f"{formatdate(days[0])} \u2013 {formatdate(days[-1])}"
 
-	def cell(tag, column, value, extra=""):
-		side = ' class="n"' if column.get("numeric") else ""
-		return f"<{tag}{side}{extra}>{escape_html(value)}</{tag}>"
 
-	columns = table["columns"]
-	head = "".join(cell("th", column, column["label"]) for column in columns)
-	body = "".join(
-		"<tr>"
-		+ "".join(cell("td", column, value) for column, value in zip(columns, row, strict=True))
-		+ "</tr>"
-		for row in table["rows"]
+def _sheet_of(people, by_mode, is_x, currency, header, pos_profile, figures):
+	"""What the A4 sheet draws besides the table of people (20.12.2026): the tiles, a block per person, the payments of the till.
+
+	`people` are the (document, closing figures) of the sessions, `by_mode` the expected and counted amounts per mode of payment.
+	It is made once with the report so that the sheet and the roll never say two different things."""
+
+	def mode_line(payment):
+		return {
+			"mode": payment.mode_of_payment,
+			"expected": flt(payment.expected_amount),
+			"counted": flt(payment.closing_amount),
+			"difference": flt(payment.difference),
+		}
+
+	def money(value):
+		return f"{_figure(value)} {currency}".strip()
+
+	expected = sum(total["expected"] for total in by_mode.values())
+	counted = sum(total["counted"] for total in by_mode.values())
+	cash_expected = sum(
+		total["expected"]
+		for mode, total in by_mode.items()
+		if frappe.db.get_value("Mode of Payment", mode, "type") == "Cash"
 	)
-	total = (
-		'<tr class="total">'
-		+ "".join(cell("td", column, value) for column, value in zip(columns, table["total"], strict=True))
-		+ "</tr>"
-	)
+	tickets = figures["tickets"]
+	tiles = [
+		{
+			"label": _("Sales"),
+			"value": money(figures["sales"]),
+			"note": f"{_('Average ticket')} {_figure(figures['sales'] / tickets if tickets else 0)}",
+		},
+		{
+			"label": _("Tickets"),
+			"value": str(tickets),
+			"note": f"{_('Sessions on this till')}: {figures['sessions']}",
+		},
+	]
+	if figures["tips"]:
+		tiles.append({"label": _("Tips"), "value": money(figures["tips"]), "note": ""})
+	if is_x:
+		tiles.append({"label": _("Expected drawer"), "value": money(cash_expected), "note": ""})
+	else:
+		if figures["withdrawn"]:
+			tiles.append(
+				{
+					"label": _("Cash Withdrawal"),
+					"value": money(figures["withdrawn"]),
+					"note": f"{_('Remaining Cash Balance')} {_figure(figures['left'])}",
+				}
+			)
+		difference = flt(counted - expected, 2)
+		tiles.append(
+			{
+				"label": _("Cash difference"),
+				"value": money(difference),
+				"note": _("Balanced") if not difference else _("To check"),
+				"negative": bool(difference),
+			}
+		)
+	return {
+		"subtitle": " · ".join(
+			part
+			for part in (
+				*header[1:],
+				f"{_('Profile')}: {pos_profile}",
+				_days_of(doc for doc, _closing_figures in people),
+			)
+			if part
+		),
+		"tiles": tiles,
+		"people": [
+			{
+				"name": _full_name(doc.user),
+				"closing": None if is_x else doc.name,
+				"opened": format_datetime(doc.period_start_date),
+				"modes": [
+					mode_line(payment) for payment in filter(_shown, doc.get("payment_reconciliation") or [])
+				],
+			}
+			for doc, _closing_figures in people
+		],
+		"payments": [
+			{
+				"mode": mode,
+				"expected": total["expected"],
+				"counted": total["counted"],
+				"difference": total["counted"] - total["expected"],
+			}
+			for mode, total in by_mode.items()
+			if total["expected"] or total["counted"]
+		],
+		"closed": not is_x,
+	}
+
+
+# //// Neoffice — the recap sheet is an accounting document (20.12.2026): the layout of the cash report (a company head, a row of tiles,
+# //// small dense tables in Arial at 9 px), on ONE upright A4 sheet with the detail in two columns, made by Chrome so that no margin
+# //// cuts the top of the page or the right of a table. The figures are the report's own; nothing is computed here.
+RECAP_PDF_OPTIONS = {
+	"page-width": "210mm",
+	"page-height": "297mm",
+	"margin-top": "10mm",
+	"margin-bottom": "10mm",
+	"margin-left": "10mm",
+	"margin-right": "10mm",
+}
+
+RECAP_CSS = """<style>
+@page { size: A4; margin: 10mm }
+* { font-family: Arial, 'Liberation Sans', Helvetica, sans-serif }
+body { margin: 0; font-size: 9px; line-height: 1.35; color: #1a1a1a }
+.report-header { margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 5px }
+.report-header .company-name { font-weight: bold; font-size: 11px; color: #555 }
+.report-header .title { font-weight: bold; font-size: 14px; letter-spacing: .02em; margin-top: 1px }
+.report-header .subtitle { color: #555; margin-top: 2px }
+table { width: 100%; border-collapse: collapse }
+th { padding: 2px 3px; text-align: left; font-weight: bold; font-size: 7.5px; text-transform: uppercase; letter-spacing: .05em;
+	color: #555; background: #f0f0f0; border-bottom: 1px solid #ccc; vertical-align: bottom }
+td { padding: 2px 3px; vertical-align: top; border-bottom: 1px solid #eee }
+.n { text-align: right; white-space: nowrap }
+.b td { font-weight: bold }
+tr.total td { border-top: 2px solid #1a1a1a; border-bottom: 0; font-weight: bold }
+.recap-table td { padding: 3px }
+.cols { column-count: 2; column-gap: 9mm }
+.blk { break-inside: avoid; margin: 0 0 9px }
+.blk-h { display: flex; justify-content: space-between; align-items: baseline; font-weight: bold; padding-bottom: 2px;
+	margin-bottom: 2px; border-bottom: 1px solid #1a1a1a }
+.blk-h span { font-weight: normal; font-size: 8px; color: #555; text-align: right }
+.foot { margin-top: 12px; color: #6b6b6b; font-size: 7.5px; text-align: center }
+</style>"""
+
+
+def _difference_html(difference):
+	"""A difference of the count: its figure, red when it is not nil, with the tag the roll writes after it."""
+	if not round(difference, 2):
+		return _figure(0)
+	tag = _("SHORT") if difference < 0 else _("OVER")
+	return f'<span class="cr-negative">{_figure(difference)}</span><span class="cr-tag">{escape_html(tag)}</span>'
+
+
+def _modes_html(modes, closed, total=False):
+	"""The payment modes of a person or of the till: what was expected, and when closed what was counted and the difference."""
+	head = f'<th>{escape_html(_("Payment Method"))}</th><th class="n">{escape_html(_("Expected"))}</th>'
+	if closed:
+		head += (
+			f'<th class="n">{escape_html(_("Counted"))}</th><th class="n">{escape_html(_("Difference"))}</th>'
+		)
+	rows = []
+	for line in modes:
+		cells = f'<td>{escape_html(line["mode"])}</td><td class="n">{_figure(line["expected"])}</td>'
+		if closed:
+			cells += f'<td class="n">{_figure(line["counted"])}</td><td class="n">{_difference_html(line["difference"])}</td>'
+		rows.append(f"<tr>{cells}</tr>")
+	if total and len(modes) > 1:
+		expected = sum(line["expected"] for line in modes)
+		cells = f'<td>{escape_html(_("Total"))}</td><td class="n">{_figure(expected)}</td>'
+		if closed:
+			counted = sum(line["counted"] for line in modes)
+			cells += f'<td class="n">{_figure(counted)}</td><td class="n">{_difference_html(counted - expected)}</td>'
+		rows.append(f'<tr class="total">{cells}</tr>')
+	return f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+
+
+def _block(title, body, note=""):
+	side = f"<span>{escape_html(note)}</span>" if note else ""
+	return f'<div class="blk"><div class="blk-h"><div>{escape_html(title)}</div>{side}</div>{body}</div>'
+
+
+def _rows_html(rows):
+	"""Label and value rows (the tips, the taxes, the cash taken out), the bold ones as the roll has them."""
 	return (
-		f'<table class="recap-table"><thead><tr>{head}</tr></thead><tbody>{body}{total}</tbody></table>'
-		f'<p class="note">{escape_html(table["note"])}</p>'
+		"<table><tbody>"
+		+ "".join(
+			f'<tr{" class=b" if row.get("bold") else ""}><td>{escape_html(row["label"])}</td><td class="n">{escape_html(row["value"])}</td></tr>'
+			for row in rows
+		)
+		+ "</tbody></table>"
+	)
+
+
+def _table_html(table):
+	"""The recap table on an A4 sheet: heads, a row per person, a bold total row. The status column stays on the screen only."""
+	kept = [index for index, column in enumerate(table["columns"]) if column.get("key") != "status"]
+	columns = [table["columns"][index] for index in kept]
+
+	def cell(tag, column, value):
+		side = ' class="n"' if column.get("numeric") else ""
+		return f"<{tag}{side}>{escape_html(value)}</{tag}>"
+
+	def line(row, tag="td"):
+		return "".join(cell(tag, column, row[index]) for column, index in zip(columns, kept, strict=True))
+
+	head = "".join(cell("th", column, column["label"]) for column in columns)
+	body = "".join(f"<tr>{line(row)}</tr>" for row in table["rows"])
+	return (
+		f'<table class="recap-table"><thead><tr>{head}</tr></thead><tbody>{body}'
+		f'<tr class="total">{line(table["total"])}</tr></tbody></table>'
 	)
 
 
 def render_report_html(report):
-	"""A report (title, lines, sections, foot) on an A4 sheet: the same lines as on the roll, in a plain printable layout."""
-	parts = [
-		"<style>@page { size: A4; margin: 14mm } "
-		".recap { font-family: Karla, Arial, sans-serif; color: #141414; font-size: 11pt; max-width: 180mm; margin: 0 auto } "
-		".recap h1 { font-size: 18pt; margin: 0 0 4px; text-align: center } "
-		".recap .lines { text-align: center; color: #555; margin-bottom: 14px } "
-		".recap h2 { font-size: 12pt; margin: 14px 0 4px; padding-bottom: 2px; border-bottom: 1px solid #141414 } "
-		".recap table { width: 100%; border-collapse: collapse } "
-		".recap td { padding: 2px 0 } .recap td.v { text-align: right; white-space: nowrap } "
-		".recap .b { font-weight: bold } .recap .foot { margin-top: 18px; color: #555; font-size: 9pt; text-align: center } "
-		".recap section { break-inside: avoid } "
-		".recap-table { font-size: 9pt } "
-		".recap-table th { text-align: left; font-size: 8pt; letter-spacing: .04em; text-transform: uppercase; color: #555; "
-		"padding: 4px 6px; border-bottom: 1px solid #ccc } "
-		".recap-table td { padding: 6px; border-bottom: 1px solid #eee } .recap-table .n { text-align: right; white-space: nowrap } "
-		".recap-table tr.total td { border-top: 2px solid #141414; border-bottom: 0; font-weight: bold } "
-		".recap .note { color: #555; font-size: 9pt; margin: 8px 0 0 } .recap h2.detail { break-before: page }</style>",
-		'<div class="recap">',
-		f"<h1>{escape_html(report['title'])}</h1>",
-		f'<div class="lines">{"<br>".join(escape_html(line) for line in report["lines"])}</div>',
-	]
-	table = report.get("table")
-	if table:
-		parts.append(_table_html(table))
-		parts.append(f'<h2 class="detail">{escape_html(_("Detail by person"))}</h2>')
-	for section in report["sections"]:
-		if table and section.get("in_table"):
-			continue
-		parts.append(f"<section><h2>{escape_html(section['title'])}</h2><table>")
-		for row in section["rows"]:
-			bold = ' class="b"' if row.get("bold") else ""
-			if "text" in row:
-				parts.append(f'<tr><td colspan="2"{bold}>{escape_html(row["text"])}</td></tr>')
-			else:
-				parts.append(
-					f'<tr{bold}><td>{escape_html(row["label"])}</td><td class="v">{escape_html(row["value"])}</td></tr>'
-				)
-		parts.append("</table></section>")
-	parts.append(
-		f'<div class="foot">{"<br>".join(escape_html(line) for line in report["footer"])}</div></div>'
+	"""The recap of the till on ONE upright A4 sheet: the head, the tiles, the table of people, then the detail in two columns."""
+	sheet = report["sheet"]
+	closed = sheet["closed"]
+	head = (
+		'<div class="report-header">'
+		f'<div class="company-name">{escape_html(report["lines"][0])}</div>'
+		f'<div class="title">{escape_html(report["title"])}</div>'
+		f'<div class="subtitle">{escape_html(sheet["subtitle"])}</div></div>'
 	)
-	return "".join(parts)
+	tiles = (
+		'<table class="cr-kpis"><tr>'
+		+ "".join(
+			cash_report.kpi_card(tile["label"], tile["value"], tile["note"], tile.get("negative", False))
+			for tile in sheet["tiles"]
+		)
+		+ "</tr></table>"
+	)
+	blocks = [
+		_block(
+			person["name"],
+			_modes_html(person["modes"], closed),
+			" · ".join(part for part in (person["closing"], person["opened"]) if part),
+		)
+		for person in sheet["people"]
+	]
+	if sheet["payments"]:
+		blocks.append(_block(_("Payments"), _modes_html(sheet["payments"], closed, total=True)))
+	blocks += [
+		_block(section["title"], _rows_html(section["rows"]))
+		for section in report["sections"]
+		if section.get("kind") in ("tips", "taxes", "withdrawal")
+	]
+	return (
+		'<!doctype html><html><head><meta charset="utf-8">'
+		+ RECAP_CSS
+		+ cash_report.SHEET_CSS
+		# The tiles span the page: a table does not grow with negative margins the way the cash report's PDF engine drew them
+		+ "<style>.cr-kpis { width: calc(100% + 14px) }</style>"
+		+ "</head><body>"
+		+ head
+		+ tiles
+		+ _table_html(report["table"])
+		+ f'<div class="cr-section">{escape_html(_("Detail by person"))}</div>'
+		+ f'<div class="cols">{"".join(blocks)}</div>'
+		+ f'<div class="foot">{" · ".join(escape_html(line) for line in report["footer"])}</div>'
+		+ "</body></html>"
+	)
 
 
 @frappe.whitelist()
@@ -682,7 +944,42 @@ def get_recap_pdf(pos_profile: str, closing_shifts=None):
 	"""The recap of the till as a PDF to save (the A4 sheet), a till manager's."""
 	_require_till_manager()
 	eod_report.pdf_download(
-		f"recap-{frappe.scrub(pos_profile)}.pdf", get_recap_html(pos_profile, closing_shifts)["html"]
+		f"recap-{frappe.scrub(pos_profile)}.pdf",
+		get_recap_html(pos_profile, closing_shifts)["html"],
+		RECAP_PDF_OPTIONS,
+	)
+
+
+def _closings_made_together(closing_shift):
+	"""The closings made in the same « close every session » as this one, the oldest session first, and their till.
+
+	A closing made alone, or before the sessions were closed together, has no batch: there is no recap of the till to find again."""
+	row = frappe.db.get_value(
+		"POS Closing Shift", closing_shift, ["pos_profile", "closing_batch", "docstatus"], as_dict=True
+	)
+	if not row or row.docstatus != 1:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if not row.closing_batch:
+		frappe.throw(_("This closing was not made together with the other sessions of the till."))
+	names = frappe.get_all(
+		"POS Closing Shift",
+		filters={"closing_batch": row.closing_batch, "pos_profile": row.pos_profile, "docstatus": 1},
+		order_by="creation asc",
+		pluck="name",
+	)
+	return row.pos_profile, names
+
+
+@frappe.whitelist()
+def get_closing_recap_pdf(closing_shift: str):
+	"""The recap of the whole till as a PDF, found again from one of the closings made together (20.12.2026): the same sheet that
+	the closing window printed, a till manager's."""
+	_require_till_manager()
+	pos_profile, names = _closings_made_together(closing_shift)
+	eod_report.pdf_download(
+		f"recap-{frappe.scrub(pos_profile)}.pdf",
+		get_recap_html(pos_profile, names)["html"],
+		RECAP_PDF_OPTIONS,
 	)
 
 
@@ -699,6 +996,7 @@ def send_recap_email(pos_profile: str, recipients: str, closing_shifts=None, mes
 		html,
 		"POS Profile",
 		pos_profile,
+		RECAP_PDF_OPTIONS,
 	)
 
 
@@ -715,7 +1013,7 @@ def print_recap_on_till_printer(pos_profile: str, closing_shifts=None):
 	)
 	return print_report(
 		# A table of many columns does not fit a roll: it gets the same facts person by person
-		{key: value for key, value in report.items() if key != "table"},
+		{key: value for key, value in report.items() if key not in ("table", "sheet")},
 		pos_profile,
 		reference_doctype="POS Closing Shift" if names else "POS Profile",
 		reference_name=names[0] if names else pos_profile,

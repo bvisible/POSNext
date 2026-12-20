@@ -30398,3 +30398,9 @@ msgstr ""
 msgctxt "Stations screens"
 msgid "A tab"
 msgstr ""
+
+msgid "Recap of all sessions (PDF)"
+msgstr ""
+
+msgid "This closing was not made together with the other sessions of the till."
+msgstr ""

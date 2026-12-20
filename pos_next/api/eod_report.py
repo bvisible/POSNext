@@ -319,7 +319,10 @@ def pdf_download(file_name, html, chrome_options=None):
 	frappe.local.response.type = "pdf"
 
 
-def mail_the_pdf(recipients, subject, message, file_name, html, reference_doctype, reference_name):
+# //// Neoffice — a sheet that asks for Chrome's options is mailed as Chrome made it (20.12.2026), as it is downloaded.
+def mail_the_pdf(
+	recipients, subject, message, file_name, html, reference_doctype, reference_name, chrome_options=None
+):
 	"""Mail the PDF of an A4 sheet to the addresses (already checked), filed under the document it is about."""
 	recipients = _parse_recipients(recipients)
 	if not recipients:
@@ -328,7 +331,7 @@ def mail_the_pdf(recipients, subject, message, file_name, html, reference_doctyp
 		recipients=recipients,
 		subject=subject,
 		message=message or _("Please find the report attached."),
-		attachments=[{"fname": file_name, "fcontent": get_pdf(html)}],
+		attachments=[{"fname": file_name, "fcontent": pdf_of(html, chrome_options)}],
 		reference_doctype=reference_doctype,
 		reference_name=reference_name,
 	)

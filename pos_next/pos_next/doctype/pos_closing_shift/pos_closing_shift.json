@@ -12,6 +12,7 @@
   "column_break_3",
   "posting_date",
   "pos_opening_shift",
+  "closing_batch",
   "section_break_5",
   "company",
   "column_break_7",
@@ -240,6 +241,15 @@
    "reqd": 1
   },
   {
+   "description": "Shared by the closings made together in one « close every session »",
+   "fieldname": "closing_batch",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Closing Batch",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "pos_payments",
    "fieldtype": "Table",
    "label": "POS Payments",
@@ -283,7 +293,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-30 22:00:00.000000",
+ "modified": "2026-12-20 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Closing Shift",

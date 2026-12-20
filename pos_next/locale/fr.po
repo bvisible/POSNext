@@ -29575,3 +29575,12 @@ msgstr "Reste à cocher"
 #: pos_next/api/tickets_statement.py
 msgid "No ticket to print."
 msgstr "Aucun ticket à imprimer."
+
+msgid "To check"
+msgstr "À vérifier"
+
+msgid "Recap of all sessions (PDF)"
+msgstr "Récapitulatif de toutes les sessions (PDF)"
+
+msgid "This closing was not made together with the other sessions of the till."
+msgstr "Cette clôture n'a pas été faite en même temps que les autres sessions de la caisse."
