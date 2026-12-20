@@ -51,7 +51,7 @@
 				:key="itemIndex"
 				data-card-tile
 				:class="[
-					'group relative border rounded-neo-md p-1.5 sm:p-2.5 touch-manipulation transition-[border-color,box-shadow] duration-100',
+					'group relative border rounded-neo-md p-1.5 sm:p-2.5 touch-manipulation transition-[border-color,box-shadow,transform] duration-100',
 					tileColor(item) ? 'tile--colored' : 'bg-white border-gray-200',
 					greyedOut(item)
 						? 'opacity-50 ' + (counted(item) ? 'cursor-pointer' : 'cursor-not-allowed')
@@ -65,6 +65,8 @@
 				:style="tileStyle(item)"
 				:draggable="arrange ? 'true' : undefined"
 				:data-open="isOpen(item) ? '' : undefined"
+				:data-landing="landingMark(item)"
+				:data-spread="landingSpread(item)"
 				@click="emit('pick', item)"
 				@dblclick="editable && emit('edit', item)"
 				@dragstart="arrange && emit('drag-start', { kind: 'tile', row: item.editor_index }, $event)"
@@ -215,6 +217,9 @@ const props = defineProps({
 	arrange: { type: Boolean, default: false },
 	dragIndex: { type: Number, default: null },
 	dropKey: { type: String, default: null },
+	//// Neoffice — where the tile held would land (asked on 20.12.2026: « écarter pour montrer où ça va être posé »): the tile it lands before (`before`) and the tile it lands after (`after`), as
+	//// rows of the editor's list; a bar stands between them and they draw apart. The till never sets it.
+	landing: { type: Object, default: null },
 	//// Neoffice — the card view opens a dish's panel by a double-click or by the pencil (layer 3, asked on 18.12.2026); `openIndex` is the row of the dish whose panel is open. The till never sets them.
 	editable: { type: Boolean, default: false },
 	openIndex: { type: Number, default: null },
@@ -222,6 +227,19 @@ const props = defineProps({
 
 const emit = defineEmits(["pick", "add-portions", "drag-start", "drag-over", "drop", "drag-end", "edit"])
 const aimedAt = (key) => props.arrange && props.dropKey === key
+//// Neoffice — the bar stands before the tile the held one lands before, or after the tile it lands after when none follows it in its group
+const landingMark = (item) => {
+	const slot = props.arrange ? props.landing : null
+	if (!slot) return undefined
+	if (slot.before === item.editor_index) return "before"
+	return slot.before === null && slot.after === item.editor_index ? "after" : undefined
+}
+const landingSpread = (item) => {
+	const slot = props.arrange ? props.landing : null
+	if (!slot) return undefined
+	if (slot.before === item.editor_index) return "next"
+	return slot.after === item.editor_index ? "prev" : undefined
+}
 const isOpen = (item) => props.editable && props.openIndex !== null && props.openIndex === item.editor_index
 
 const { getStockStatus } = useStock()
@@ -304,6 +322,43 @@ function nameClasses(item) {
 <style scoped>
 /* //// Neoffice — a tile of a colour (item's, else item group's): the pale face of the colour and its 4 px top edge, like the phone's buttons; on the dark screen the colour
    //// at 16 % over the card, never the pale face (the ink there is light). */
+/* //// Neoffice — where a dragged tile will land (asked on 20.12.2026): the two tiles beside the place draw apart and a bar in the signal colour, a gesture's colour, stands in the gap. */
+[data-card-tile][data-spread="next"] {
+	transform: translateX(4px);
+}
+
+[data-card-tile][data-spread="prev"] {
+	transform: translateX(-4px);
+}
+
+[data-card-tile][data-landing="before"]::before,
+[data-card-tile][data-landing="after"]::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 4px;
+	border-radius: 2px;
+	background: #f55d1a;
+	box-shadow: 0 0 0 3px rgb(245 93 26 / 0.18);
+	pointer-events: none;
+	z-index: 30;
+}
+
+[data-card-tile][data-landing="before"]::before {
+	left: -9px;
+}
+
+[data-card-tile][data-landing="after"]::after {
+	right: -9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-card-tile][data-spread] {
+		transition: none;
+	}
+}
+
 .tile--colored {
 	border-color: var(--tile-edge);
 	border-top-width: 4px;

@@ -62,6 +62,7 @@
 				:open-index="openIndex"
 				:drag-index="drag?.kind === 'tile' ? drag.row : null"
 				:drop-key="over"
+				:landing="landingTiles"
 				@edit="(item) => emit('edit', item.editor_index)"
 				@drag-start="onStart"
 				@drag-over="onOver"
@@ -85,6 +86,7 @@ import {
 	subcategoriesOf,
 	visibleGroups,
 } from "@/utils/cardGroups";
+import { landing } from "@/utils/cardGroupMoves";
 import {
 	chipKey,
 	decideMove,
@@ -161,6 +163,38 @@ const groups = computed(() =>
 // What is held: `{ kind, row }` (see `decideMove`); and the key of the button aimed at, for the mark the components draw on it
 const drag = ref(null);
 const over = ref(null);
+// What is aimed at, as `{ kind, row }` in the editor's list, to tell where the tile held would land
+const aim = ref(null);
+
+//// Neoffice — where the tile held would land (asked on 20.12.2026: « écarter pour montrer où ça va être posé »): between two tiles of a group, told by the place the move really gives
+//// (`landing` of utils/cardGroupMoves.js). `before` is the tile it lands before, `after` the tile it lands after; none of them for a family button, and none for a group with no other tile.
+const landingTiles = computed(() => {
+	if (!drag.value || drag.value.kind !== "tile" || !aim.value) return null;
+	const move = decideMove(drag.value, aim.value);
+	if (!move) return null;
+	const told = landing(props.rows, move.from, move.to, move.into);
+	if (!told) return null;
+	const rows = props.rows;
+	let owner = -1;
+	for (let i = told.at - 1; i >= 0; i--)
+		if (rows[i].item_type === "Category") {
+			owner = i;
+			break;
+		}
+	let stop = rows.length;
+	for (let i = told.at; i < rows.length; i++)
+		if (rows[i].item_type === "Category") {
+			stop = i;
+			break;
+		}
+	// The tiles the grid draws in that group: not the menus (they are buttons above), not the dishes that are off
+	const tiles = [];
+	for (let i = owner + 1; i < stop; i++)
+		if (i !== move.from && rows[i].item_type === "Item" && !rows[i].disabled) tiles.push(i);
+	const before = tiles.find((i) => i >= told.at) ?? null;
+	const after = [...tiles].reverse().find((i) => i < told.at) ?? null;
+	return before === null && after === null ? null : { before, after };
+});
 
 // What a component says it holds or aims at (a tile's row, a family button's name, a title's names), as `{ kind, row }` in the editor's list
 function resolve(raw) {
@@ -195,10 +229,13 @@ function onStart(raw, event) {
 }
 
 function onOver(raw, event) {
-	if (!drag.value || !decideMove(drag.value, resolve(raw))) {
+	const aimed = drag.value ? resolve(raw) : null;
+	if (!drag.value || !decideMove(drag.value, aimed)) {
 		over.value = null;
+		aim.value = null;
 		return;
 	}
+	aim.value = aimed;
 	// Preventing the default says « dropping here is allowed »
 	event.preventDefault();
 	if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
@@ -217,5 +254,6 @@ function onDrop(raw, event) {
 function onEnd() {
 	drag.value = null;
 	over.value = null;
+	aim.value = null;
 }
 </script>

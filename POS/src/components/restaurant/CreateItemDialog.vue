@@ -6,12 +6,38 @@
 	<!-- //// 2026-03-25 "add Create Item dialog in CardEditor for restaurant card management"; -->
 	<!-- //// 26f5a3f1 image and colour support, 4f9a42b0 preselects the default Item Group from -->
 	<!-- //// Stock Settings, eabe35e7 assigns product options at creation.) -->
-	<Dialog v-model="show" :options="{ title: __('Create New Item'), size: 'md' }">
-		<template #body-content>
+	<!-- //// Neoffice — a dish is made in a drawer, the same shell as the one that edits it (design system §6.18, asked on 20.12.2026: « il faut ouvrir le tiroir avec toutes les options »): docked at the right, 67 % of
+	     //// the screen between 860 and 960 px, over a veil, the category and the colours first, the ink action at the foot -->
+	<Teleport to="body">
+	<div v-if="show" class="fixed inset-0 flex justify-end" style="z-index: 450;" data-test="create-item-drawer" role="dialog" aria-modal="true" :aria-label="__('Create New Item')">
+		<div class="absolute inset-0 bg-black/30" @click="!creating && (show = false)"></div>
+		<div class="relative h-full bg-white shadow-2xl overflow-hidden flex flex-col" style="width: min(100vw, clamp(860px, 67vw, 960px)); border-radius: 20px 0 0 20px;">
+			<div class="px-5 pt-4 pb-3 border-b border-gray-200 flex items-start justify-between gap-3" style="flex-shrink: 0;" data-test="drawer-head">
+				<div class="min-w-0">
+					<p class="text-xs uppercase tracking-widest text-gray-500">{{ __('New dish') }}</p>
+					<h3 class="text-2xl text-gray-900 truncate" style="font-family: Forum, Georgia, serif; font-weight: 400;">{{ itemData.item_name || __('Create New Item') }}</h3>
+				</div>
+				<button type="button" @click="show = false" :disabled="creating" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" :aria-label="__('Close')">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+				</button>
+			</div>
+			<div style="flex: 1; min-height: 0; overflow-y: auto;" class="create-item-body p-5">
 			<div v-if="loadingDefaults" class="flex items-center justify-center py-8">
 				<div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
 			</div>
-			<div v-else class="flex flex-col gap-4 max-h-[65vh] overflow-y-auto pr-1">
+			<div v-else class="create-item-sections">
+				<!-- //// Neoffice — the category of the card the dish goes into, asked first (asked on 20.12.2026: « il faut demander dans quelle catégorie on le met ») -->
+				<div v-if="categories.length" data-create-category>
+					<label class="block text-start text-sm font-medium text-gray-700 mb-1">{{ __("Category on this card") }}</label>
+					<select
+						v-model.number="heading"
+						data-test="create-category"
+						class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+					>
+						<option v-for="entry in categories" :key="entry.at" :value="entry.at">{{ entry.isSub ? '\u00A0\u00A0\u00A0' : '' }}{{ entry.text }}</option>
+					</select>
+				</div>
+
 				<!-- Item Name -->
 				<div>
 					<label class="block text-start text-sm font-medium text-gray-700 mb-1">
@@ -151,39 +177,35 @@
 					</div>
 				</div>
 
-				<!-- Display Color -->
-			<div>
-				<label class="block text-start text-sm font-medium text-gray-700 mb-1.5">
-					{{ __("Display Color") }}
-				</label>
-				<div class="flex flex-wrap gap-2">
-					<button
-						v-for="c in colorPalette"
-						:key="c.hex"
-						@click="itemData.color = (itemData.color === c.hex ? '' : c.hex)"
-						:class="[
-							'w-8 h-8 rounded-full border-2 transition-all duration-100',
-							itemData.color === c.hex
-								? 'border-gray-900 scale-110 ring-2 ring-offset-1 ring-gray-400'
-								: 'border-transparent hover:scale-105'
-						]"
-						:style="{ backgroundColor: c.hex }"
-						:title="__(c.name)"
-						type="button"
-					/>
-					<button
-						v-if="itemData.color"
-						@click="itemData.color = ''"
-						class="w-8 h-8 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-gray-400 hover:text-gray-600"
-						:title="__('Clear color')"
-						type="button"
-					>
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-						</svg>
-					</button>
+				<!-- //// Neoffice — the dish's colour and the family's, told apart (asked on 20.12.2026): the dish's own colour, which the family's replaces while it has none, and the colour of the family chosen above,
+				     //// which every dish of it takes (the family is the item group) -->
+				<div data-dish-color>
+					<label class="block text-start text-sm font-medium text-gray-700 mb-1.5" :title="__('The colour of this dish only. Without one, the dish takes the colour of its family.')">
+						{{ __("Colour of this dish") }}
+					</label>
+					<div v-if="familyColor" class="mb-1.5">
+						<button
+							type="button"
+							data-family-color
+							:aria-pressed="!itemData.color"
+							:title="__('Colour of the family {0}', [itemData.item_group])"
+							class="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
+							:class="!itemData.color ? 'border-gray-900 text-gray-900 ring-2 ring-offset-1 ring-gray-400' : 'border-dashed border-gray-300 text-gray-600 hover:border-gray-500'"
+							@click="itemData.color = ''"
+						>
+							<span class="inline-block h-4 w-4 rounded border border-gray-300" :style="{ backgroundColor: familyColor }"></span>
+							{{ __('Same as the family {0}', [itemData.item_group]) }}
+						</button>
+					</div>
+					<ColorSwatches v-model="itemData.color" :label="__('Colour of this dish')" :clear-label="familyColor ? __('Back to the family') : __('None')" />
 				</div>
-			</div>
+
+				<div v-if="can.edit_families && itemData.item_group" data-family-color-editor>
+					<label class="block text-start text-sm font-medium text-gray-700 mb-1.5" :title="__('Every dish of this family that has no colour of its own takes this colour, and so does a dish added to it.')">
+						{{ __('Colour of the family {0}', [itemData.item_group]) }}
+					</label>
+					<ColorSwatches v-model="familyColorChoice" :label="__('Colour of the family {0}', [itemData.item_group])" :clear-label="__('None')" :clear-title="__('Give up the colour of the family')" />
+				</div>
 
 			<!-- Image -->
 			<div>
@@ -268,46 +290,50 @@
 					{{ errorMessage }}
 				</div>
 			</div>
-		</template>
-		<template #actions>
-			<div class="flex gap-2">
+			</div>
+			<div class="px-5 py-3 border-t border-gray-200 flex items-center justify-end gap-2" style="flex-shrink: 0;" data-test="drawer-foot">
 				<Button variant="subtle" @click="show = false" :disabled="creating">
 					{{ __("Cancel") }}
 				</Button>
-				<Button
-					variant="solid"
-					theme="blue"
+				<button
+					type="button"
+					data-test="drawer-save"
 					:disabled="!canCreate || creating"
-					:loading="creating"
+					class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+					style="background: #141414;"
 					@click="handleCreate"
 				>
-					{{ __("Create Item") }}
-				</Button>
+					{{ creating ? __("Creating...") : __("Create Item") }}
+				</button>
 			</div>
-		</template>
-	</Dialog>
+		</div>
+	</div>
+	</Teleport>
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue"
-import { Button, Dialog, Input } from "frappe-ui"
+import { ref, computed, watch, onBeforeUnmount } from "vue"
+import { Button, Input } from "frappe-ui"
 import { call } from "@/utils/apiWrapper"
 import { useToast } from "@/composables/useToast"
 import { usePermissions } from "@/composables/usePermissions"
 import { usePOSShiftStore } from "@/stores/posShift"
-import { ITEM_COLOR_PALETTE } from "@/utils/itemColors"
 import { useRestaurantStore } from "@/stores/restaurant"
+import ColorSwatches from "./ColorSwatches.vue" //// Neoffice — the colour choice, wider (asked on 20.12.2026)
 import ImageSearchDialog from "./ImageSearchDialog.vue"
 
-const colorPalette = ITEM_COLOR_PALETTE
 const restaurantStore = useRestaurantStore()
+const can = computed(() => restaurantStore.can || {})
 const modifierGroups = computed(() => restaurantStore.modifierGroups || [])
 
 const props = defineProps({
 	initialName: { type: String, default: "" },
+	// //// Neoffice — the categories of the card the dish may go into (cardPlacement.headingsOf), and the one chosen (v-model:heading, its place in the list; -1: none)
+	categories: { type: Array, default: () => [] },
 })
 
 const show = defineModel({ type: Boolean, default: false })
+const heading = defineModel("heading", { type: Number, default: -1 })
 const emit = defineEmits(["item-created"])
 
 const { showSuccess, showError } = useToast()
@@ -322,6 +348,7 @@ const hasPermission = ref(true)
 const manualCodeEdit = ref(false)
 
 const defaults = ref({
+	item_group_colors: {},
 	item_groups: [],
 	uoms: [],
 	default_uom: "Nos",
@@ -345,6 +372,17 @@ const itemData = ref({
 	image: "",
 	option_groups: [],
 })
+
+//// Neoffice — the colour the family chosen gives the dish (its own, else the nearest up the tree), and the one the manager picks for it here: written on the item group before the dish is made
+const familyColor = computed(() => (defaults.value.item_group_colors || {})[itemData.value.item_group] || "")
+const familyColorChoice = ref("")
+watch(
+	() => [itemData.value.item_group, defaults.value],
+	() => {
+		familyColorChoice.value = familyColor.value
+	},
+	{ deep: false },
+)
 
 const canCreate = computed(() => {
 	return (
@@ -393,6 +431,19 @@ watch(show, async (val) => {
 		await loadDefaults()
 	}
 })
+
+//// Neoffice — Esc closes the drawer, unless a window opened from it (the image search) takes the key first
+function onEscape(event) {
+	if (event.key !== "Escape" || creating.value) return
+	if (document.querySelector("[role='dialog']:not([data-test='create-item-drawer'])")) return
+	event.stopPropagation()
+	show.value = false
+}
+watch(show, (open, before) => {
+	if (open && !before) document.addEventListener("keydown", onEscape, true)
+	if (!open && before) document.removeEventListener("keydown", onEscape, true)
+})
+onBeforeUnmount(() => document.removeEventListener("keydown", onEscape, true))
 
 async function loadDefaults() {
 	loadingDefaults.value = true
@@ -459,6 +510,10 @@ async function handleCreate() {
 	errorMessage.value = ""
 
 	try {
+		// //// Neoffice — the colour of the family, when it was changed here and the manager may write an item group
+		if (can.value.edit_families && itemData.value.item_group && familyColorChoice.value !== familyColor.value) {
+			await call("pos_next.api.restaurant.set_family_color", { item_group: itemData.value.item_group, color: familyColorChoice.value || "" })
+		}
 		const result = await call("pos_next.api.restaurant.create_item", {
 			item_name: itemData.value.item_name,
 			item_code: itemData.value.item_code,
@@ -488,3 +543,20 @@ async function handleCreate() {
 	}
 }
 </script>
+
+<style scoped>
+/* //// Neoffice — the sections flow in two columns once the drawer is wide, in one below (asked on 20.12.2026) */
+.create-item-body {
+	container-type: inline-size;
+}
+.create-item-sections > * {
+	margin-bottom: 1rem;
+	break-inside: avoid;
+}
+@container (min-width: 640px) {
+	.create-item-sections {
+		column-count: 2;
+		column-gap: 1.75rem;
+	}
+}
+</style>

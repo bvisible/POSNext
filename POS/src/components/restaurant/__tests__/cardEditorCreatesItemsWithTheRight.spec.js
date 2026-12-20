@@ -27,6 +27,8 @@ vi.mock("@/utils/apiWrapper", () => {
 	return { call: api.call }
 })
 vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }))
+//// Neoffice — the editor reads the till's profile for the price of a dish (asked on 20.12.2026)
+vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ profileName: "Till" }) }))
 vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => restaurantStore }))
 
 const { default: CardEditor } = await import("../CardEditor.vue")
@@ -54,7 +56,8 @@ async function searchedInVain(can, query) {
 	await wrapper.find("input[placeholder='Search items by name...']").setValue(query)
 	await new Promise((resolve) => setTimeout(resolve, 350))
 	await flushPromises()
-	expect(api.call).toHaveBeenCalledWith("frappe.client.get_list", expect.objectContaining({ doctype: "Item" }))
+	//// Neoffice — the search asks the till for the dishes with the price the till sells them at (asked on 20.12.2026: the list read the standard rate alone and showed 0)
+	expect(api.call).toHaveBeenCalledWith("pos_next.api.restaurant.search_items_for_card", expect.objectContaining({ pos_profile: "Till" }))
 	expect(wrapper.text()).toContain(`No items found for '${query}'`)
 	return wrapper
 }

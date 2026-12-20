@@ -25,6 +25,8 @@ vi.mock("@/utils/apiWrapper", () => ({ call }));
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
+//// Neoffice — the editor reads the till's profile for the price of a dish (asked on 20.12.2026)
+vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ profileName: "Till" }) }))
 vi.mock("@/stores/restaurant", () => ({
 	useRestaurantStore: () => ({
 		tillRestaurant: "The Bistro",

@@ -94,6 +94,30 @@ export function moveInto(rows, from, heading) {
 }
 
 /**
+ * Where a drop would put what is dragged, before it is made (asked on 20.12.2026: « on voit pas visuellement assez bien là où on va le poser »). It follows `moveGroup`, or `moveInto` with
+ * `into`, to the row, so that the mark the editor draws is where the group really lands.
+ *
+ * @param {object[]} rows - Not changed
+ * @param {number} from - The row dragged: a dish, or a heading that takes its group along
+ * @param {number} target - The row it is dropped on
+ * @param {boolean} [into] - The dish is dropped on a heading to be its first (the card view), as `moveInto` does
+ * @returns {{ at: number }|null} `at` is where the group lands, counted in the list as it is before the move: between the rows `at - 1` and `at` (`at` is the list's length when it
+ *   lands last). `null` when the drop changes nothing.
+ */
+export function landing(rows, from, target, into = false) {
+	if (!rows[from] || !rows[target] || from === target) return null;
+	if (into) {
+		if (isHeading(rows[from]) || !isHeading(rows[target]) || from === target + 1) return null;
+		return { at: target + 1 };
+	}
+	const end = groupEnd(rows, from);
+	if (target >= from && target < end) return null;
+	const wholeCategory = isCategory(rows[from]);
+	if (target < from) return { at: wholeCategory ? categoryStart(rows, target) : target };
+	return { at: wholeCategory ? categoryEnd(rows, target) : target + 1 };
+}
+
+/**
  * Which rows a folded heading hides: every row of its group, under the heading itself.
  *
  * @param {object[]} rows

@@ -29,7 +29,23 @@
 		</div>
 
 		<!-- Content -->
-		<div v-else class="p-2.5 space-y-3" style="flex: 1; overflow-y: auto; min-height: 0;">
+		<!-- //// Neoffice — the drawer is wide now (asked on 20.12.2026: « le tiroir n'est pas assez grand »): the sections flow in two columns once the drawer measures 640 px or more, and in one below -->
+		<div v-else class="item-panel-body p-4" style="flex: 1; overflow-y: auto; min-height: 0;">
+		<div class="item-panel-sections">
+
+			<!-- //// Neoffice — the category of the card the dish sits under (asked on 20.12.2026): changing it moves the dish at the end of the other category, saved with the card -->
+			<div v-if="categories.length" data-item-category>
+				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Category on this card') }}</label>
+				<select
+					:value="categoryAt"
+					data-test="item-category"
+					class="w-full px-2.5 py-1.5 border rounded-lg text-sm mt-1 bg-white focus:ring-2 focus:ring-blue-400 focus:outline-none"
+					@change="emit('move-to', Number($event.target.value))"
+				>
+					<option v-if="categoryAt < 0" :value="-1" disabled>{{ __('No category') }}</option>
+					<option v-for="heading in categories" :key="heading.at" :value="heading.at">{{ heading.isSub ? '\u00A0\u00A0\u00A0' : '' }}{{ heading.text }}</option>
+				</select>
+			</div>
 
 			<!-- Active switch -->
 			<div class="flex items-center justify-between p-2 rounded-lg" :class="editData.disabled ? 'bg-red-50' : 'bg-green-50'">
@@ -165,56 +181,36 @@
 				</div>
 			</div>
 
-			<!-- Color -->
-			<div v-if="can.edit_items">
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Display Color') }}</label>
-				<div class="flex flex-wrap gap-1.5 mt-1">
-					<!-- //// Neoffice — the colour of the item's family, which the dish takes while it has none of its own; a touch on it gives the family's colour back -->
+			<!-- //// Neoffice — two colours, told apart (asked on 20.12.2026: « il y a un endroit où il y a 2 couleurs »): the colour of THIS dish, which the family's replaces while the dish has none, and the
+			     //// colour of the FAMILY (the item group), which every dish of it takes and a new dish put in it takes. The explanations are behind the label, not a line of their own -->
+			<div v-if="can.edit_items" data-dish-color>
+				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider" :title="__('The colour of this dish only. Without one, the dish takes the colour of its family.')">{{ __('Colour of this dish') }}</label>
+				<!-- The family's colour is what the dish shows while it has none of its own: a touch on it gives the family's colour back -->
+				<div v-if="familyColor" class="mt-1 mb-1.5">
 					<button
-						v-if="familyColor"
-						@click="editData.color = ''"
-						:class="[
-							'w-6 h-6 rounded-full border-2 transition-all duration-100',
-							!editData.color
-								? 'border-gray-900 scale-110 ring-2 ring-offset-1 ring-gray-400'
-								: 'border-dashed border-gray-400 hover:scale-105'
-						]"
-						:style="{ backgroundColor: familyColor }"
-						:title="__('Colour of the family {0}', [familyName])"
+						type="button"
 						data-family-color
-						type="button"
-					/>
-					<button
-						v-for="c in colorPalette"
-						:key="c.hex"
-						@click="editData.color = (editData.color === c.hex ? '' : c.hex)"
-						:class="[
-							'w-6 h-6 rounded-full border-2 transition-all duration-100',
-							editData.color === c.hex
-								? 'border-gray-900 scale-110 ring-2 ring-offset-1 ring-gray-400'
-								: 'border-transparent hover:scale-105'
-						]"
-						:style="{ backgroundColor: c.hex }"
-						:title="__(c.name)"
-						type="button"
-					/>
-					<button
-						v-if="editData.color"
+						:aria-pressed="!editData.color"
+						:title="__('Colour of the family {0}', [familyName])"
 						@click="editData.color = ''"
-						class="w-6 h-6 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-gray-400 hover:text-gray-600"
-						:title="familyColor ? __('Back to the colour of the family {0}', [familyName]) : __('Clear color')"
-						type="button"
+						class="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
+						:class="!editData.color ? 'border-gray-900 text-gray-900 ring-2 ring-offset-1 ring-gray-400' : 'border-dashed border-gray-300 text-gray-600 hover:border-gray-500'"
 					>
-						<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-						</svg>
+						<span class="inline-block h-4 w-4 rounded border border-gray-300" :style="{ backgroundColor: familyColor }"></span>
+						{{ __('Same as the family {0}', [familyName]) }}
 					</button>
 				</div>
-				<p v-if="familyColor" class="mt-1 text-[11px] leading-snug text-gray-500" data-family-color-hint>
-					{{ editData.color
-						? __('This item has its own colour. The family {0} has another.', [familyName])
-						: __('By default, the colour of the family {0}. Choose another one for this item only.', [familyName]) }}
-				</p>
+				<div class="mt-1">
+					<ColorSwatches v-model="editData.color" :label="__('Colour of this dish')" :clear-label="familyColor ? __('Back to the family') : __('None')" :clear-title="familyColor ? __('Back to the colour of the family {0}', [familyName]) : __('Clear color')" />
+				</div>
+			</div>
+
+			<!-- The colour of the family: the item group's, for whoever may write an item group in the ERP -->
+			<div v-if="can.edit_families && familyName" data-family-color-editor>
+				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider" :title="__('Every dish of this family that has no colour of its own takes this colour, and so does a dish added to it.')">{{ __('Colour of the family {0}', [familyName]) }}</label>
+				<div class="mt-1">
+					<ColorSwatches v-model="editData.familyColor" :label="__('Colour of the family {0}', [familyName])" :clear-label="__('None')" :clear-title="__('Give up the colour of the family')" />
+				</div>
 			</div>
 
 			<!-- Stock (read-only) -->
@@ -307,6 +303,7 @@
 				</div>
 			</div>
 		</div>
+		</div>
 
 		<!-- //// Neoffice — the drawer's foot: the way out with its key at the left, the one ink action named by its verb at the right -->
 		<div v-if="!loading" class="px-5 py-3 border-t border-gray-200 bg-white flex items-center justify-between" style="flex-shrink: 0;" data-test="drawer-foot">
@@ -350,12 +347,11 @@ import { useBadges } from "@/composables/useBadges"
 import { badgeLabel } from "@/utils/badgeLabel"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { useRestaurantStore } from "@/stores/restaurant"
-import { ITEM_COLOR_PALETTE } from "@/utils/itemColors"
+import ColorSwatches from "./ColorSwatches.vue" //// Neoffice — the colour choice, wider (asked on 20.12.2026)
 import ImageSearchDialog from "./ImageSearchDialog.vue"
 import ItemSaveConfirmDialog from "./ItemSaveConfirmDialog.vue"
 import ItemPortionsSection from "./ItemPortionsSection.vue" //// Neoffice — the portions the kitchen makes (NeoResto lot 1, Daniel, 02.11.2026)
 
-const colorPalette = ITEM_COLOR_PALETTE
 
 const priceAdjustments = [
 	{ label: "-20%", factor: 0.8 },
@@ -373,9 +369,12 @@ const props = defineProps({
 	cardName: { type: String, default: "" },
 	cardDisplayName: { type: String, default: "" },
 	isDisabled: { type: Boolean, default: false },
+	// //// Neoffice — the categories of the card the dish can sit under (cardPlacement.headingsOf), and the one it sits under now (-1: none): the drawer moves it between them
+	categories: { type: Array, default: () => [] },
+	categoryAt: { type: Number, default: -1 },
 })
 
-const emit = defineEmits(["saved", "close"])
+const emit = defineEmits(["saved", "close", "move-to"])
 
 const { loadMenuBadges, getBadgesByType, getBadgeIconUrl } = useBadges()
 const { showSuccess, showError } = useToast()
@@ -403,6 +402,8 @@ const editData = ref({
 	description: "",
 	image: "",
 	color: "",
+	// //// Neoffice — the colour written on the dish's family (its item group), set from here by whoever may write an item group
+	familyColor: "",
 	spice_level: 0,
 	badges: new Set(),
 	option_groups: [],
@@ -438,6 +439,7 @@ const hasChanges = computed(() => {
 		editData.value.description !== snap.description ||
 		editData.value.image !== snap.image ||
 		editData.value.color !== snap.color ||
+		editData.value.familyColor !== snap.familyColor ||
 		editData.value.spice_level !== snap.spice_level ||
 		editData.value.disabled !== snap.disabled ||
 		!setsEqual(editData.value.badges, snap.badges) ||
@@ -445,6 +447,9 @@ const hasChanges = computed(() => {
 			JSON.stringify([...snap.option_groups].sort())
 	)
 })
+
+// //// Neoffice — the colour of the family, written on the item group and not on the item
+const familyColorChanged = computed(() => Boolean(originalEditSnapshot.value) && editData.value.familyColor !== originalEditSnapshot.value.familyColor)
 
 const globalPriceChanged = computed(() => {
 	if (!originalEditSnapshot.value) return false
@@ -532,6 +537,7 @@ async function loadData() {
 			description: data.description || "",
 			image: data.image || "",
 			color: data.custom_color || "",
+			familyColor: data.service_color || "",
 			spice_level: data.spice_level || 0,
 			badges: new Set(data.badges.map((b) => b.menu_badge)),
 			option_groups: [...(data.linked_option_groups || [])],
@@ -545,6 +551,7 @@ async function loadData() {
 			description: editData.value.description,
 			image: editData.value.image,
 			color: editData.value.color,
+			familyColor: editData.value.familyColor,
 			spice_level: editData.value.spice_level,
 			badges: new Set(editData.value.badges),
 			option_groups: [...editData.value.option_groups],
@@ -632,6 +639,11 @@ function onSaveConfirm(result) {
 async function doSave(confirmations) {
 	saving.value = true
 	try {
+		// 0. //// Neoffice — the colour of the family, on its item group (asked on 20.12.2026)
+		if (can.value.edit_families && familyName.value && familyColorChanged.value) {
+			await call("pos_next.api.restaurant.set_family_color", { item_group: familyName.value, color: editData.value.familyColor || "" })
+		}
+
 		// 1. The item sheet (the ERP's Item) and the option groups, only what changed and what the user may change:
 		// a manager without the ERP's item rights still saves the rest of the panel
 		const details = {}
@@ -714,6 +726,7 @@ async function doSave(confirmations) {
 			description: editData.value.description,
 			image: editData.value.image,
 			color: editData.value.color,
+			familyColor: editData.value.familyColor,
 		})
 		finishSave(true)
 	} catch (e) {
@@ -763,3 +776,20 @@ onMounted(() => {
 	if (props.itemCode) loadData()
 })
 </script>
+
+<style scoped>
+/* //// Neoffice — the sections of the drawer flow in two columns once the drawer is wide (asked on 20.12.2026); the drawer is the container, not the screen, because it is docked and its width is its own */
+.item-panel-body {
+	container-type: inline-size;
+}
+.item-panel-sections > * {
+	margin-bottom: 0.875rem;
+	break-inside: avoid;
+}
+@container (min-width: 640px) {
+	.item-panel-sections {
+		column-count: 2;
+		column-gap: 1.75rem;
+	}
+}
+</style>
