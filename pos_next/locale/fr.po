@@ -29504,3 +29504,18 @@ msgstr "Un panneau posé sur la caisse"
 msgctxt "Stations screens"
 msgid "A tab"
 msgstr "Un onglet du navigateur"
+
+#: POS/src/components/ShiftTicketsList.vue:53
+msgid "Tick all the tickets shown"
+msgstr "Cocher tous les tickets affichés"
+
+#: POS/src/components/ShiftTicketsList.vue:133
+#, python-brace-format
+msgid "Tick ticket {0}"
+msgstr "Cocher le ticket {0}"
+
+#: POS/src/components/ShiftTicketsCard.vue:36
+#: pos_next/public/pos/assets/ShiftOpeningDialog-DnhHDlr4.js:209
+#, python-brace-format
+msgid "Ticked {0} of {1}"
+msgstr "{0} sur {1} tickets cochés"
