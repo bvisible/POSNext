@@ -45,11 +45,12 @@ function desk(withHead) {
 	return { frappe, providers, handlers, calls };
 }
 
-const closing = (docstatus = 1) => ({
+// `batch` is what the closings made in one « close every session » share (a closing made alone has none)
+const closing = (docstatus = 1, batch = "") => ({
 	docstatus,
 	doctype: "POS Closing Shift",
 	docname: "POSA-CS-26-0000068",
-	doc: { docstatus, language: "fr" },
+	doc: { docstatus, language: "fr", closing_batch: batch },
 	buttons: [],
 	add_custom_button(label, action, group) {
 		this.buttons.push({ label, group, action });
@@ -57,23 +58,35 @@ const closing = (docstatus = 1) => ({
 });
 
 describe("the papers of a closed session, on the form of the closing", () => {
-	it("are two pills the head keeps in its row", () => {
+	it("are the pills the head keeps in its row: the report, the cash report, and the recap of every session", () => {
 		const { providers } = desk(true);
-		expect(providers).toHaveLength(2);
-		const [report, cash] = providers.map((provider) => provider(closing()));
+		expect(providers).toHaveLength(3);
+		const [report, cash, recap] = providers.map((provider) => provider(closing(1, "1ef4ef434090")));
 		expect(report).toMatchObject({ label: "End-of-day report", menu: true, keep: true });
 		expect(cash).toMatchObject({ label: "Cash report (PDF)", keep: true });
+		expect(recap).toMatchObject({ label: "Recap of all sessions (PDF)", keep: true });
 		// the head's pill is drawn from an icon name or an icon of its own
 		expect(report.icon).toBe("print");
 		expect(cash.icon_svg).toContain("<svg");
+		expect(recap.icon_svg).toContain("<svg");
 	});
 
 	it("are offered on a validated closing only", () => {
 		const { providers } = desk(true);
 		for (const provider of providers) {
-			expect(provider(closing(0))).toBeNull();
-			expect(provider(closing(2))).toBeNull();
+			expect(provider(closing(0, "1ef4ef434090"))).toBeNull();
+			expect(provider(closing(2, "1ef4ef434090"))).toBeNull();
 		}
+	});
+
+	it("offer the recap of every session on a closing made with the other sessions only", () => {
+		const { providers, calls } = desk(true);
+		const recap = providers[2];
+		expect(recap(closing(1))).toBeNull();
+		recap(closing(1, "1ef4ef434090")).run();
+		expect(calls.opened).toHaveLength(1);
+		expect(calls.opened[0]).toContain("pos_next.api.open_shifts.get_closing_recap_pdf");
+		expect(calls.opened[0]).toContain("closing_shift=POSA-CS-26-0000068");
 	});
 
 	it("give the end-of-day report as a ticket on the till's printer or as a PDF on A4", () => {
@@ -125,6 +138,14 @@ describe("the papers of a closed session, on the form of the closing", () => {
 			"Send the end-of-day report by e-mail",
 		]);
 		expect(new Set(frm.buttons.map((button) => button.group))).toEqual(new Set(["Print"]));
+	});
+
+	it("add the recap of every session to the Print group of a closing made with the other sessions", () => {
+		const { handlers } = desk(false);
+		const frm = closing(1, "1ef4ef434090");
+		handlers["POS Closing Shift"].refresh(frm);
+		const recap = frm.buttons.find((button) => button.label === "Recap of all sessions (PDF)");
+		expect(recap.group).toBe("Print");
 	});
 });
 
