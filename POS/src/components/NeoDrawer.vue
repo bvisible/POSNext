@@ -6,16 +6,19 @@
   //// card, 12 px from the edges, as tall as the window, that says what the window is about and holds the foot with the ink action. Under 1 400 px
   //// of screen the card folds by itself to a strip (the cross and an arrow), the foot becomes a bar under the work, and the choice is kept for
   //// every drawer. Built on reka-ui's dialog like the till's other windows, so a window opened from it (a correction) stacks the same way.
+  //// It sits at z 300: above the till's own bars (the install badge is 250) and under the till's dialogs (400 / 500, index.css), so a window opened
+  //// from it (a correction, a print choice, an authorization) shows above it, whatever order they were opened in.
   //// Slots: `tools` (stays in place above the work), the default slot (the work, the only part that scrolls), `card`, `foot`.
 -->
 <template>
 	<DialogRoot :open="modelValue" @update:open="(value) => emit('update:modelValue', value)">
 		<DialogPortal>
-			<DialogOverlay class="neo-drawer-veil fixed inset-0 bg-black/45" />
+			<DialogOverlay class="neo-drawer-veil fixed inset-0 z-[300] bg-black/45" />
 			<DialogContent
 				data-neo-drawer
 				:aria-describedby="undefined"
-				class="neo-drawer fixed inset-y-0 right-0 flex w-[95vw] overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
+				@escape-key-down="onEscape"
+				class="neo-drawer fixed inset-y-0 right-0 z-[300] flex w-[95vw] overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
 			>
 				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 					<header class="shrink-0 px-5 pt-5 md:px-7">
@@ -206,7 +209,7 @@
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
 import { ref } from "vue";
 
-defineProps({
+const props = defineProps({
 	modelValue: { type: Boolean, required: true },
 	title: { type: String, required: true },
 	// What the drawer is about, above the title (« Closing · Till 1 »)
@@ -241,10 +244,34 @@ function setFolded(value) {
 	}
 }
 
+// Escape goes back one level when there is one (the window goes on in the same drawer), and only then closes the drawer
+function onEscape(event) {
+	if (!props.canGoBack) return;
+	event.preventDefault();
+	emit("back");
+}
+
 const stepLetter = (index) => String.fromCharCode(65 + index);
 </script>
 
 <style>
+/* The foot is written once and lies two ways: in the card it is a column with the ink action first (neo-foot-primary fills the card's width); in the
+   bar under the work, when the card is folded, it is a row, the way out at the left and the ink action at the right. */
+.neo-foot {
+	display: flex;
+	flex-direction: column-reverse;
+	align-items: stretch;
+	gap: 0.5rem;
+}
+[data-drawer-card] .neo-foot-primary {
+	width: 100%;
+}
+[data-drawer-bar] .neo-foot {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+}
+
 /* The drawer slides in from the right; the veil fades. No motion when the device asks for none. */
 .neo-drawer[data-state="open"] {
 	animation: neo-drawer-in 200ms ease-out;

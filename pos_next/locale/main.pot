@@ -30311,3 +30311,11 @@ msgstr ""
 #: POS/src/components/ShiftTicketsDialog.vue
 msgid "Search by date, time, amount, number, customer or table"
 msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "What will be closed"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Back to the count"
+msgstr ""

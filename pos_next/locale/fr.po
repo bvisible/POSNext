@@ -29417,3 +29417,11 @@ msgstr "Ce que la liste totalise"
 #: POS/src/components/ShiftTicketsDialog.vue
 msgid "Search by date, time, amount, number, customer or table"
 msgstr "Rechercher par date, heure, montant, numéro, client ou table"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "What will be closed"
+msgstr "Ce qui sera clôturé"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Back to the count"
+msgstr "Retour au comptage"

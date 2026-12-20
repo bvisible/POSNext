@@ -16,14 +16,22 @@
 -->
 <template>
 	<!-- //// Neoffice — the closing of every session is a MODE of this window (20.12.2026): the title changes, the body and the buttons are those of the main till; « ← Back » returns to one's own closing, as it was. It was a second pop-up over this one. -->
-	<Dialog
+	<!-- //// Neoffice — the closing is the till's wide drawer (NeoDrawer, 20.12.2026), after the large drawer of the desk's window model: it was a centered pop-up (size 4xl) whose footer left the screen on a busy shift. Step A is the count, step B lists the tickets of the session(s) in the same drawer (they opened a second window over this one); the card at the right says what will be closed and holds the foot: the ink action first, the way out under it. -->
+	<NeoDrawer
 		v-model="open"
-		:options="{
-			title: allShiftsMode ? __('Close all sessions') : __('Close POS Shift'),
-			size: '4xl',
-		}"
+		:title="allShiftsMode ? __('Close all sessions') : __('Close POS Shift')"
+		:eyebrow="closingEyebrow"
+		:steps="closingSteps"
+		:step="step"
+		:can-go-back="step === 'tickets'"
+		@back="step = 'count'"
 	>
-		<template #body-content>
+		<!-- //// Neoffice — the tickets step: the search and the filters stay in place above the list (20.12.2026). -->
+		<template v-if="step === 'tickets'" #tools>
+			<ShiftTicketsTools :model="ticketsModel" />
+		</template>
+		<ShiftTicketsList v-if="step === 'tickets'" :model="ticketsModel" />
+		<template v-else>
 			<!-- //// Neoffice — the closing of every session, shown in this window when its mode is on (20.12.2026): it replaces the stacked pop-up that opened over this one. -->
 			<AllShiftsClosingBody
 				v-if="allShiftsMode"
@@ -1647,23 +1655,76 @@
 			</div>
 		</template>
 
-		<template #actions>
+		<!-- //// Neoffice — the card of the drawer (20.12.2026): what the window is about. Step A: what will be closed, with the three figures of the reconciliation that stay in sight while the count scrolls; step B: what the list of tickets adds up to. -->
+		<template #card>
+			<ShiftTicketsCard v-if="step === 'tickets'" :model="ticketsModel" />
+			<div v-else class="flex flex-col gap-1">
+				<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+					{{ showSuccessReport ? __("✓ Shift closed successfully") : __("What will be closed") }}
+				</p>
+				<p v-if="closingData?.pos_profile" class="mt-1 text-xl font-semibold text-gray-900">
+					{{ closingData.pos_profile }}
+				</p>
+				<dl v-if="!allShiftsMode && closingData && shouldShowSummary" class="mt-4 flex flex-col gap-3 text-sm">
+					<div class="flex justify-between gap-3">
+						<dt class="text-gray-600">{{ __("Total Expected") }}</dt>
+						<dd class="font-semibold tabular-nums text-gray-900">{{ formatCurrency(getTotalExpected) }}</dd>
+					</div>
+					<div class="flex justify-between gap-3">
+						<dt class="text-gray-600">{{ __("Total Actual") }}</dt>
+						<dd class="font-semibold tabular-nums text-gray-900">{{ formatCurrency(getTotalActual) }}</dd>
+					</div>
+					<div class="flex justify-between gap-3 border-t border-gray-200 pt-3">
+						<dt class="text-gray-600">{{ __("Net Variance") }}</dt>
+						<dd
+							class="text-lg font-bold tabular-nums"
+							:class="
+								getTotalDifference === 0
+									? 'text-green-600'
+									: getTotalDifference > 0
+									? 'text-blue-600'
+									: 'text-red-600'
+							"
+						>
+							{{ getTotalDifference === 0 ? "✓ " : getTotalDifference > 0 ? "+" : ""
+							}}{{ formatCurrency(Math.abs(getTotalDifference)) }}
+						</dd>
+					</div>
+				</dl>
+			</div>
+		</template>
+
+		<!-- //// Neoffice — the foot of the drawer (20.12.2026): the buttons that were the dialog's actions. In the card the ink action comes first, in the bar under the work the way out comes first (neo-foot, NeoDrawer.vue). -->
+		<template #foot>
+			<!-- //// Neoffice — step B has one way: back to the count (Esc does the same). -->
+			<button
+				v-if="step === 'tickets'"
+				type="button"
+				class="neo-foot-primary inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2"
+				@click="step = 'count'"
+			>
+				{{ __("Back to the count") }}
+				<kbd class="rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium">Esc</kbd>
+			</button>
+			<template v-else>
 			<!-- //// Neoffice — the buttons of the all-sessions mode (20.12.2026); the closing's own buttons are hidden, not removed. -->
 			<AllShiftsClosingActions
 				v-if="allShiftsMode"
+				class="neo-foot"
 				:model="allShifts"
 				@back="backToOwnClosing"
 				@finish="finishAllShifts"
+				@tickets="step = 'tickets'"
 			/>
 			<!-- //// Neoffice — the closing's own buttons stay in place, hidden in the all-sessions mode (20.12.2026). -->
 			<div
 				v-show="!allShiftsMode"
-				class="flex flex-col sm:flex-row justify-between w-full items-stretch sm:items-center gap-2 sm:gap-0"
+				class="neo-foot flex w-full gap-2"
 			>
 				<!-- Left side - Cancel/Close button -->
 				<!-- //// Neoffice — also disabled while isClosing so the cashier can't dismiss the dialog mid-close (5024c1cd, maintenance#1235). -->
 				<!-- //// Neoffice — and the X ticket beside it (14.12.2026): the shift so far on paper, before the closing; it closes nothing. -->
-				<div class="flex items-center gap-2 order-2 sm:order-1">
+				<div class="flex flex-wrap items-center gap-2">
 					<Button
 						variant="subtle"
 						@click="closeDialog"
@@ -1686,16 +1747,14 @@
 						variant="subtle"
 						:title="__('Searchable list of the tickets of this session')"
 						:disabled="submitResource.loading || isClosing"
-						@click="showTickets = true"
+						@click="step = 'tickets'"
 					>
 						{{ __("Tickets") }}
 					</Button>
 					<!-- //// Neoffice — the closing of every session left the footer for the top of the dialog (18.12.2026, OtherOpenSessionsNotice): two buttons did not lead to the same place. -->
 				</div>
 
-				<div
-					class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 order-1 sm:order-2"
-				>
+				<div class="flex flex-col items-stretch gap-2">
 					<!-- Validation Warning (only in entry mode) -->
 					<div
 						v-if="!canSubmit && closingData && !showSuccessReport"
@@ -1721,7 +1780,8 @@
 					<Button
 						v-if="!showSuccessReport"
 						variant="solid"
-						theme="blue"
+						theme="gray"
+						class="neo-foot-primary"
 						@click="submitClosing"
 						:loading="submitResource.loading || isClosing"
 						:disabled="!canSubmit || isClosing"
@@ -1735,7 +1795,8 @@
 					<Button
 						v-if="showSuccessReport && closedShiftName"
 						variant="solid"
-						theme="blue"
+						theme="gray"
+						class="neo-foot-primary"
 						@click="showEodPrint = true"
 					>
 						<!-- //// Neoffice — label matches the on-demand print flow above (5024c1cd). -->
@@ -1743,8 +1804,11 @@
 					</Button>
 				</div>
 			</div>
+			<!-- //// Neoffice — end of the foot's step A (20.12.2026): the closing's own buttons, then the drawer. -->
+			</template>
 		</template>
-	</Dialog>
+	</NeoDrawer>
+	<!-- //// Neoffice — NeoDrawer replaces the frappe-ui Dialog above (20.12.2026). -->
 	<!-- //// Neoffice — blocking loader while the shift closes (neoffice-maintenance#1235). -->
 	<Teleport to="body">
 		<div
@@ -1775,17 +1839,13 @@
 		:pos-profile="closingData?.pos_profile || ''"
 		@done="showSuccess(__('X ticket printed'))"
 	/>
-	<!-- //// Neoffice — the tickets of this session, to search and to filter (14.12.2026); a ticket corrected there moves the expected amounts: the closing data is read again, the counts typed stay. -->
-	<ShiftTicketsDialog
-		v-model="showTickets"
-		:pos-profile="closingData?.pos_profile || ''"
-		@corrected="reloadClosingDataKeepingCounts"
-	/>
+	<!-- //// Neoffice — the tickets of the session(s), to search and to filter (14.12.2026), are step B of the drawer above since 20.12.2026; a ticket corrected there moves the expected amounts (ticketsModel). -->
 	<!-- //// Neoffice — the stacked closing-of-every-session pop-up that stood here is gone (20.12.2026): it is a mode of this window now, above. -->
 </template>
 
 <script setup>
-import { Button, Dialog, FeatherIcon, Input } from "frappe-ui";
+//// Neoffice — `Dialog` is no longer imported: the closing is a NeoDrawer (20.12.2026).
+import { Button, FeatherIcon, Input } from "frappe-ui";
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useShift, shiftState } from "../composables/useShift";
@@ -1810,7 +1870,11 @@ import { useAllShiftsClosing } from "../composables/useAllShiftsClosing";
 //// Neoffice — the other sessions open on the till, at the top of the closing (18.12.2026).
 import OtherOpenSessionsNotice from "./pos/OtherOpenSessionsNotice.vue";
 //// Neoffice — the tickets of a session, to search and to filter (14.12.2026).
-import ShiftTicketsDialog from "./ShiftTicketsDialog.vue";
+import NeoDrawer from "./NeoDrawer.vue";
+import ShiftTicketsCard from "./ShiftTicketsCard.vue";
+import ShiftTicketsList from "./ShiftTicketsList.vue";
+import ShiftTicketsTools from "./ShiftTicketsTools.vue";
+import { useShiftTickets } from "../composables/useShiftTickets";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
 import { closingFiguresLines } from "@/utils/closingFigures";
@@ -1874,7 +1938,6 @@ const showEodPrint = ref(false);
 //// expected amounts are hidden from the cashier (the server refuses anyone else, see eod_report._the_shift_so_far).
 const showXPrint = ref(false);
 //// Neoffice — the tickets of this session (14.12.2026): offered where the X ticket is, the list adds up to the same expected amounts.
-const showTickets = ref(false);
 const restaurantStore = useRestaurantStore();
 const canAskForX = computed(
 	() =>
@@ -1909,6 +1972,44 @@ const canCloseAll = computed(
 		Boolean(closingData.value?.pos_profile) &&
 		Boolean(restaurantStore.can?.manage_till_settings),
 );
+//// Neoffice — the drawer's two steps (20.12.2026): A counts, B lists the tickets of the session(s) in the same drawer. The tickets are read when step B opens; a
+//// ticket corrected there moves the expected amounts, so the closing data (or the sessions' recap) is read again and what was counted stays.
+const step = ref("count");
+const closingEyebrow = computed(() =>
+	closingData.value?.pos_profile
+		? `${__("Closing")} · ${closingData.value.pos_profile}`
+		: __("Closing")
+);
+const canSeeTickets = computed(() =>
+	allShiftsMode.value ? allShifts.ticketShifts.value.length > 0 : canAskForX.value
+);
+const closingSteps = computed(() =>
+	canSeeTickets.value
+		? [
+				{ key: "count", label: __("Counting") },
+				{ key: "tickets", label: __("Tickets") },
+		  ]
+		: []
+);
+const ticketsModel = reactive(
+	useShiftTickets(
+		() => ({
+			posProfile: closingData.value?.pos_profile || "",
+			openingShifts: allShiftsMode.value ? allShifts.ticketShifts.value : [],
+		}),
+		{
+			onCorrected: () =>
+				allShiftsMode.value ? allShifts.refresh() : reloadClosingDataKeepingCounts(),
+		}
+	)
+);
+watch(step, (value) => {
+	if (value === "tickets") ticketsModel.load();
+});
+// A drawer opened again, or the other closing mode, starts at the count
+watch([open, allShiftsMode], () => {
+	step.value = "count";
+});
 //// Neoffice — the window can be left by its cross or a click beside it as well: the till is told of what was closed whichever way (20.12.2026).
 watch(open, (isOpen) => {
 	if (isOpen || !allShiftsMode.value) return;

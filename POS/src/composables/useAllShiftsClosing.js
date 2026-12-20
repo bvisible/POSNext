@@ -27,8 +27,7 @@ export function useAllShiftsClosing(posProfile) {
 	const counted = reactive({});
 	// The recap sheet: of the sessions still open (X) before the closing, of the closings after it.
 	const showRecapPrint = ref(false);
-	// The tickets of the sessions in front of the person: those still open, or the ones just closed
-	const showTickets = ref(false);
+	// The tickets of the sessions in front of the person: those still open, or the ones just closed (the closing drawer lists them in its « Tickets » step)
 	const ticketShifts = computed(() =>
 		result.value
 			? result.value.closed.map((row) => row.opening_shift)
@@ -88,7 +87,6 @@ export function useAllShiftsClosing(posProfile) {
 		result.value = null;
 		closing.value = false;
 		showRecapPrint.value = false;
-		showTickets.value = false;
 		Object.keys(counted).forEach((key) => delete counted[key]);
 	}
 
@@ -172,7 +170,6 @@ export function useAllShiftsClosing(posProfile) {
 		result,
 		counted,
 		showRecapPrint,
-		showTickets,
 		ticketShifts,
 		recapToPrint,
 		load,

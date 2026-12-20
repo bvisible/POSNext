@@ -32,26 +32,6 @@ vi.mock("../EodPrintDialog.vue", () => ({
 				: null,
 	}),
 }));
-// The tickets list has its own spec: here it only shows which sessions it was asked to list.
-vi.mock("../ShiftTicketsDialog.vue", () => ({
-	default: defineComponent({
-		props: ["modelValue", "posProfile", "openingShifts"],
-		emits: ["corrected"],
-		setup:
-			(props, { emit }) =>
-			() =>
-				props.modelValue
-					? h("div", { "data-tickets": JSON.stringify(props.openingShifts) }, [
-							"tickets list",
-							h(
-								"button",
-								{ "data-correct": true, onClick: () => emit("corrected", {}) },
-								"correct"
-							),
-					  ])
-					: null,
-	}),
-}));
 vi.mock("../../composables/useFormatters", () => ({
 	useFormatters: () => ({ formatCurrency: (value) => `CHF ${Number(value).toFixed(2)}` }),
 }));
@@ -84,10 +64,11 @@ const { useAllShiftsClosing } = await import("../../composables/useAllShiftsClos
 // What the closing dialog does with the two: the state is read once, « Close » tells the till what was closed, « ← Back » leaves the mode.
 const AllShiftsClosingDialog = defineComponent({
 	props: ["posProfile", "ownShift"],
-	emits: ["done", "back"],
-	setup(props, { emit }) {
+	emits: ["done", "back", "tickets"],
+	setup(props, { emit, expose }) {
 		const model = useAllShiftsClosing(() => props.posProfile);
 		model.load();
+		expose({ model });
 		return () =>
 			h("div", [
 				h(AllShiftsClosingBody, {
@@ -99,6 +80,7 @@ const AllShiftsClosingDialog = defineComponent({
 					model,
 					onFinish: () => emit("done", model.result.value),
 					onBack: () => emit("back"),
+					onTickets: () => emit("tickets"),
 				}),
 			]);
 	},
@@ -350,22 +332,20 @@ describe("the main till's closing of every session", () => {
 		});
 	});
 
-	it("lists the tickets of every open session, to search and to filter, before anything is closed", async () => {
+	it("opens the tickets step for every open session before anything is closed: the button says so and the drawer lists those sessions", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
 
 		await button(wrapper, "Tickets").trigger("click");
 
-		expect(JSON.parse(wrapper.find("[data-tickets]").attributes("data-tickets"))).toEqual([
-			"OS-1",
-			"OS-2",
-		]);
+		expect(wrapper.emitted("tickets")).toHaveLength(1);
+		expect(wrapper.vm.model.ticketShifts.value).toEqual(["OS-1", "OS-2"]);
 		expect(callMock).not.toHaveBeenCalledWith(
 			"pos_next.api.open_shifts.close_open_shifts",
 			expect.anything()
 		);
 	});
 
-	it("lists the tickets of the sessions just closed, once they are closed", async () => {
+	it("lists the sessions just closed once they are closed", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
 		await typeAll(wrapper, ["160", "60", "160", "60"]);
 		callMock.mockResolvedValue({
@@ -394,16 +374,13 @@ describe("the main till's closing of every session", () => {
 
 		await button(wrapper, "Tickets").trigger("click");
 
-		expect(JSON.parse(wrapper.find("[data-tickets]").attributes("data-tickets"))).toEqual([
-			"OS-1",
-			"OS-2",
-		]);
+		expect(wrapper.emitted("tickets")).toHaveLength(1);
+		expect(wrapper.vm.model.ticketShifts.value).toEqual(["OS-1", "OS-2"]);
 	});
 
 	it("reads the expected amounts again when a ticket is corrected from the list, and keeps what was counted", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana")));
 		await typeAll(wrapper, ["165"]);
-		await button(wrapper, "Tickets").trigger("click");
 		callMock.mockClear();
 		// The ticket moved 40 from card to cash: the sessions now expect that
 		callMock.mockResolvedValue({
@@ -418,7 +395,8 @@ describe("the main till's closing of every session", () => {
 			),
 		});
 
-		await wrapper.find("[data-correct]").trigger("click");
+		// What the closing drawer does when its tickets step reports a correction
+		await wrapper.vm.model.refresh();
 		await flushPromises();
 
 		expect(callMock).toHaveBeenCalledWith("pos_next.api.open_shifts.get_open_shifts_recap", {

@@ -229,12 +229,6 @@
 			</div>
 		</template>
 	</div>
-	<ShiftTicketsDialog
-		v-model="showTickets"
-		:pos-profile="posProfile"
-		:opening-shifts="ticketShifts"
-		@corrected="refresh"
-	/>
 	<EodPrintDialog
 		v-model="showRecapPrint"
 		:recap="recapToPrint"
@@ -246,7 +240,6 @@
 import { useFormatters } from "../composables/useFormatters";
 import { useToast } from "../composables/useToast";
 import EodPrintDialog from "./EodPrintDialog.vue";
-import ShiftTicketsDialog from "./ShiftTicketsDialog.vue";
 
 const props = defineProps({
 	// What useAllShiftsClosing gives: the sessions, the counts, the answer of the closing.
@@ -267,10 +260,7 @@ const {
 	result,
 	counted,
 	showRecapPrint,
-	showTickets,
-	ticketShifts,
 	recapToPrint,
-	refresh,
 	countable,
 	isCounted,
 	differenceOf,

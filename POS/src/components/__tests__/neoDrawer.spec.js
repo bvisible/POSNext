@@ -121,6 +121,24 @@ describe("the till's wide drawer", () => {
 		expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
 	});
 
+	it("sits under the till's own dialogs (z 400+), so a window opened from it shows above it", async () => {
+		open();
+		await nextTick();
+		expect($("[data-neo-drawer]").className).toContain("z-[300]");
+		expect(document.body.querySelector(".neo-drawer-veil").className).toContain("z-[300]");
+	});
+
+	it("goes one step back on Escape when it has a step to go back to, instead of closing", async () => {
+		const wrapper = open({ canGoBack: true });
+		await nextTick();
+		$("[data-neo-drawer]").dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+		);
+		await nextTick();
+		expect(wrapper.emitted("back")).toHaveLength(1);
+		expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+	});
+
 	it("draws nothing while closed", async () => {
 		open({ modelValue: false });
 		await nextTick();

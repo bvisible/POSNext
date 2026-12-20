@@ -2,10 +2,12 @@
   //// Neoffice — added file (no upstream equivalent). The buttons of the main till's closing, in the footer of the closing dialog
   //// (20.12.2026): « ← Back » to the person's own closing before anything is closed, « Close » once it is; the tickets, the X recap
   //// and the closing of every session as before.
+  //// It lives in the foot of the closing drawer's card (20.12.2026): the ink action on top, the other buttons under it; « Tickets » opens the
+  //// « Tickets » step of the same drawer (it emits `tickets`), no longer a second window.
 -->
 <template>
-	<div class="flex w-full items-center justify-between gap-2">
-		<div class="flex items-center gap-2">
+	<div class="flex w-full flex-col-reverse gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			<!-- Before the closing: back to one's own closing, in the same window. After it: the end of the closing of every session. -->
 			<Button v-if="result" variant="subtle" :disabled="closing" @click="$emit('finish')">
 				{{ __("Close") }}
@@ -19,7 +21,7 @@
 				variant="subtle"
 				:title="__('Searchable list of the tickets of these sessions')"
 				:disabled="closing"
-				@click="showTickets = true"
+				@click="$emit('tickets')"
 			>
 				{{ __("Tickets") }}
 			</Button>
@@ -37,18 +39,20 @@
 		<Button
 			v-if="result?.closed.length"
 			variant="solid"
-			theme="blue"
+			theme="gray"
+			class="w-full"
 			@click="showRecapPrint = true"
 		>
 			{{ __("Print the recap") }}
 		</Button>
-		<div v-else-if="!result && recap?.shifts.length" class="flex items-center gap-3">
+		<div v-else-if="!result && recap?.shifts.length" class="flex flex-col gap-2">
 			<span v-if="!everyoneCounted" class="text-xs font-medium text-yellow-600 md:text-sm">
 				{{ __("Please enter all closing amounts") }}
 			</span>
 			<Button
 				variant="solid"
-				theme="blue"
+				theme="gray"
+				class="w-full"
 				:loading="closing"
 				:disabled="!everyoneCounted || closing"
 				@click="closeAll"
@@ -66,7 +70,7 @@ const props = defineProps({
 	// What useAllShiftsClosing gives: the sessions, the counts, the answer of the closing.
 	model: { type: Object, required: true },
 });
-defineEmits(["back", "finish"]);
+defineEmits(["back", "finish", "tickets"]);
 
 // Refs of the model stay refs: the template reads them as plain values.
 const {
@@ -74,7 +78,6 @@ const {
 	result,
 	closing,
 	showRecapPrint,
-	showTickets,
 	ticketShifts,
 	everyoneCounted,
 	closeAll,
