@@ -127,3 +127,16 @@ describe("the papers of a closed session, on the form of the closing", () => {
 		expect(new Set(frm.buttons.map((button) => button.group))).toEqual(new Set(["Print"]));
 	});
 });
+
+// The cash report of a closing is read by the one who runs the till: the report is open to the role of the till manager.
+describe("the cash report of a closing", () => {
+	it("is open to the till manager, who has the closing and the invoices already", () => {
+		const report = JSON.parse(
+			readFileSync(
+				new URL("../../../../pos_next/pos_next/report/neopos_register/neopos_register.json", import.meta.url),
+				"utf8"
+			)
+		);
+		expect(report.roles.map((entry) => entry.role)).toContain("POSNext Manager");
+	});
+});
