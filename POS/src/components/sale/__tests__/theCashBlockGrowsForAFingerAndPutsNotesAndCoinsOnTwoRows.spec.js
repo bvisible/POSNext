@@ -45,8 +45,7 @@ describe("the cash block for a finger", () => {
 	it("puts the notes on a row of their own and the coins on the next one, with a mouse as well", () => {
 		const whole = readFileSync(here("CashTender.vue"), "utf8");
 		const base = whole.slice(0, whole.indexOf("@media (pointer: coarse)"));
-		// the tray and the keypad share the one rule: `.till-cash__pieces, .till-cash__pad { display: grid; … }`
-		expect(base).toMatch(/\.till-cash__pieces,\s*\.till-cash__pad\s*{[^}]*grid-template-columns:\s*repeat\(42, 1fr\)/);
+		expect(base).toMatch(/\.till-cash__pieces\s*{[^}]*grid-template-columns:\s*repeat\(42, 1fr\)/);
 		// the notes fill the first row, so the coins start the next one: the spacer of the one-row tray is not needed
 		expect(base).toMatch(/\.till-cash__gap\s*{[^}]*display:\s*none/);
 		expect(base).toMatch(/\.till-cash__piece--note\s*{[^}]*grid-column:\s*span 7/);

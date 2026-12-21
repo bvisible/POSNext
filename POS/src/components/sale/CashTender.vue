@@ -137,8 +137,8 @@ const typed = ref(null);
 
 //// Neoffice — two ways to say what was handed over, one at a time, kept per device: the tray of notes and coins (the default) or a keypad
 const ENTRY_KEY = "pos_next_cash_entry";
-// six keys across on two rows, the grid of the tray: 1 to 6, then 7 8 9 0 point delete (asked on 2026-12-21)
-const PAD_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "back"];
+// four columns on three rows (validated on 2026-12-21): the 7 8 9 / 4 5 6 / 1 2 3 of a till, with delete, the point and 0 in the fourth column
+const PAD_KEYS = ["7", "8", "9", "back", "4", "5", "6", ".", "1", "2", "3", "0"];
 function readEntry() {
 	try {
 		return localStorage.getItem(ENTRY_KEY) === "pad" ? "pad" : "notes";
@@ -467,11 +467,16 @@ defineExpose({
 	color: var(--pos-ink-muted);
 }
 /* 42 columns for every pointer (asked on 2026-12-21): six notes of seven columns fill the first row, so the seven coins of six start the
-   next one; the keypad uses the same grid. The sizes (a note's height, a coin's diameter) are the variables of the block. */
-.till-cash__pieces,
-.till-cash__pad {
+   next one. The sizes (a note's height, a coin's diameter) are the variables of the block. */
+.till-cash__pieces {
 	display: grid;
 	grid-template-columns: repeat(42, 1fr);
+	gap: 6px;
+}
+/* the keypad: four columns on three rows, as wide as the tray, its keys as tall as a note */
+.till-cash__pad {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
 	gap: 6px;
 }
 .till-cash__gap {
@@ -531,9 +536,8 @@ button.till-cash__piece:focus-visible {
 	font: 600 12px/20px system-ui, sans-serif;
 	text-align: center;
 }
-/* the keypad takes the tray's place on the tray's own grid (above): six keys across from the left edge, as tall as a note; the switch sits at the right under it */
+/* the keypad takes the tray's place (above); the switch sits at the right under it */
 .till-cash__key {
-	grid-column: span 7;
 	display: grid;
 	place-items: center;
 	height: var(--cash-note-h);	padding: 0;
