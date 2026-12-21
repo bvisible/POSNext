@@ -10,7 +10,7 @@
 	<!-- //// rules are in utils/menuCompose.js; this draws them. -->
 	<Dialog
 		v-model="show"
-		:options="{ title: menu ? menu.menu_name : __('Select Menu'), size: 'lg' }"
+		:options="{ title: menu ? menu.menu_name : __('Select Menu'), size: '3xl' }"
 	>
 		<template #body-content>
 			<!-- //// Neoffice — another dish, or another amount, is a step of this window (layer 3b, 14.12.2026) -->
@@ -29,7 +29,7 @@
 					@cancel="change = null"
 				/>
 			</div>
-			<div v-else class="p-4 max-h-[65vh] overflow-y-auto">
+			<div v-else class="p-4 max-h-[72vh] overflow-y-auto">
 				<!-- Menu info -->
 				<div v-if="menu" class="flex items-center gap-4 mb-4 pb-4 border-b">
 					<img v-if="menu.image" :src="menu.image" class="w-16 h-16 rounded-lg object-cover" />
@@ -43,21 +43,23 @@
 					</div>
 				</div>
 
+				<!-- //// Neoffice — one line for the guests, « same choice for everyone » and the guest tabs, so that 3 or 4 guests do not break onto two lines (asked on 21.12.2026) -->
+				<div class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-test="menu-toolbar">
 				<!-- The guests of the menu -->
-				<div v-if="menu" class="mb-4 flex flex-wrap items-center gap-3" data-test="menu-guests">
+				<div v-if="menu" class="flex flex-wrap items-center gap-3" data-test="menu-guests">
 					<span class="text-sm font-bold text-gray-900">{{ __("Guests") }}</span>
-					<div class="inline-flex items-center rounded-lg border-2 border-gray-200">
+					<div class="inline-flex items-center gap-1 rounded-xl bg-gray-100 p-1">
 						<button
 							type="button"
 							data-test="guests-less"
 							:disabled="state.guests <= 1"
 							:aria-label="__('Fewer guests')"
-							class="h-9 w-9 text-lg font-bold text-gray-700 disabled:opacity-30"
+							class="h-9 w-9 rounded-lg bg-white text-lg font-bold text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-30 disabled:shadow-none"
 							@click="changeGuests(-1)"
 						>
 							−
 						</button>
-						<span data-test="guests-count" class="w-8 text-center text-sm font-bold tabular-nums text-gray-900">{{
+						<span data-test="guests-count" class="w-9 text-center text-base font-bold tabular-nums text-gray-900">{{
 							state.guests
 						}}</span>
 						<button
@@ -65,7 +67,7 @@
 							data-test="guests-more"
 							:disabled="state.guests >= MOST_GUESTS"
 							:aria-label="__('More guests')"
-							class="h-9 w-9 text-lg font-bold text-gray-700 disabled:opacity-30"
+							class="h-9 w-9 rounded-lg bg-white text-lg font-bold text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-30 disabled:shadow-none"
 							@click="changeGuests(1)"
 						>
 							+
@@ -74,18 +76,8 @@
 					<span v-if="covers" class="text-xs text-gray-500">{{ __("{0} seated at the table", [covers]) }}</span>
 				</div>
 
-				<!-- //// Neoffice — a menu asked for a fewest number of guests (layer 2, 13.12.2026): the window says so and never blocks -->
-				<p
-					v-if="fewGuests"
-					role="status"
-					data-test="menu-few-guests"
-					class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-				>
-					{{ __("This menu is for {0} guests or more.", [fewGuests.min]) }}
-				</p>
-
 				<!-- The same choice for everyone, or one tab per guest -->
-				<div v-if="menu && state.guests > 1" class="mb-4 flex flex-wrap items-center gap-2">
+				<div v-if="menu && state.guests > 1" class="flex flex-wrap items-center gap-2">
 					<label class="mr-2 flex items-center gap-2 text-sm font-medium text-gray-700">
 						<input
 							type="checkbox"
@@ -104,7 +96,7 @@
 							data-test="guest-tab"
 							:aria-pressed="viewed === guest - 1"
 							:class="[
-								'px-3 py-1.5 text-sm font-medium rounded-lg border-2',
+								'px-2.5 py-1 text-sm font-medium whitespace-nowrap rounded-lg border-2',
 								viewed === guest - 1
 									? 'border-blue-500 bg-blue-50 text-blue-700'
 									: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300',
@@ -116,6 +108,16 @@
 						</button>
 					</template>
 				</div>
+				</div>
+				<!-- //// Neoffice — a menu asked for a fewest number of guests (layer 2, 13.12.2026): the window says so and never blocks -->
+				<p
+					v-if="fewGuests"
+					role="status"
+					data-test="menu-few-guests"
+					class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+				>
+					{{ __("This menu is for {0} guests or more.", [fewGuests.min]) }}
+				</p>
 
 				<!-- Course steps -->
 				<div v-for="(course, idx) in courses" :key="course.course_name" class="mb-6" data-test="menu-course">
@@ -151,7 +153,7 @@
 						</button>
 					</div>
 
-					<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+					<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
 						<button
 							v-for="item in course.items"
 							:key="item.item"
