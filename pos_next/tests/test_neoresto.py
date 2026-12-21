@@ -56,8 +56,6 @@ EXPECTED_SPEC = {
 }
 TAB_KEYS = [
 	"overview",
-	"floor",
-	"cards",
 	"recipes",
 	"items",
 	"options",
@@ -72,15 +70,13 @@ TAB_KEYS = [
 	"promotions",
 	"settings",
 ]
-ESSENTIAL = {"overview", "floor", "cards", "recipes", "reservations", "sales", "sessions", "closings"}
+ESSENTIAL = {"overview", "recipes", "reservations", "sales", "sessions", "closings"}
 # The purchases' two tabs stand after the recipes where the site shows them (the purchases' own test says when): not counted here
 PURCHASES = ("purchases", "shopping")
 # What a restaurant's desk takes from the point of sale's space, in the order it shows them (04.11.2026)
 FROM_THE_TILL = ["sessions", "closings", "reports", "coupons", "promotions"]
 # The restaurant's own lists: what this module declares (the items and the sales are the theme's)
 OUR_LISTS = {
-	"floor": "Restaurant Table",
-	"cards": "Restaurant Card",
 	"options": "Product Option Group",
 	"stations": "Preparation Station",
 	"reservations": "Restaurant Reservation",
@@ -334,18 +330,17 @@ class TestTheTabs(FrappeTestCase):
 				self.assertEqual((space[key]["archetype"], space[key]["doctype"]), ("document", doctype))
 		today = getdate(nowdate())
 		self.assertEqual(
-			[v["key"] for v in space["floor"]["views"](today)], ["free", "occupied", "cleaning", "all"]
-		)
-		self.assertEqual(
 			[v["key"] for v in space["reservations"]["views"](today)], ["today", "upcoming", "no_show"]
 		)
 		self.assertEqual([v["key"] for v in space["tips"]["views"](today)], ["collected", "distributed"])
 
-	def test_the_cards_lead_to_the_menus(self):
-		link = self.space()["cards"]["view_link"]
-		self.assertEqual(
-			link, {"label": _("Menus"), "route": "/app/restaurant-menu", "doctype": "Restaurant Menu"}
-		)
+	def test_the_floor_and_the_cards_are_managed_on_one_page_not_in_two_tabs(self):
+		# 21.12.2026: « Floor and tables » and « Cards and menus » were a second way in to what the management page does
+		keys = [t["key"] for t in self.space().values()]
+		for gone in ("floor", "cards"):
+			self.assertNotIn(gone, keys)
+		for key in ("resto_floor", "resto_card"):
+			self.assertEqual(neoresto.GESTURE_SPECS[key]["route"], "/app/restaurant-manage")
 
 	def test_every_view_filters_on_what_its_list_has_and_counts(self):
 		today = getdate(nowdate())
@@ -487,9 +482,6 @@ class TestTheTabs(FrappeTestCase):
 		visible = {t["key"]: t for t in wt._visible_tabs("Resto", with_reports=False)}
 		# (the reports tab is built apart from the lists: `with_reports`)
 		self.assertTrue(set(TAB_KEYS) - {"overview", "reports"} <= set(visible), set(visible))
-		# ... the cards with the way to the menus, which a reader of the menus is offered
-		link = wt._view_link(visible["cards"])
-		self.assertEqual((link["label"], link["route"]), (_("Menus"), "/app/restaurant-menu"))
 		panel = wt._settings_panel(visible["settings"])
 		self.assertEqual(
 			[group["label"] for group in panel["groups"]], [_("Restaurants"), _("Tills"), _("Preparation")]
@@ -1156,7 +1148,5 @@ class TestTheOverviewFigures(Tills, FrappeTestCase):
 				for view in tab["views"](self.today)
 			}
 
-		# 8 tables: free 2 (one in each restaurant), with guests 5 (a table paid at the table still has them), to clean 1
-		self.assertEqual(counts("floor"), {"free": 2, "occupied": 5, "cleaning": 1, "all": 8})
 		# Today's but the cancelled one (6 and 1), the two of tomorrow, the two missed (today's and yesterday's)
 		self.assertEqual(counts("reservations"), {"today": 7, "upcoming": 2, "no_show": 2})
