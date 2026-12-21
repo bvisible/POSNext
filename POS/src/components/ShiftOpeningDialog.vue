@@ -142,18 +142,14 @@
 								<div
 									class="mt-1 flex items-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2 focus-within:border-gray-900"
 								>
+									<!-- //// Neoffice — the cash amount is a big field in Forum (design validated on 21.12.2026); Enter opens the shift. -->
 									<input
 										:id="`opening-${method.name}`"
 										v-model="openingBalances[method.mode_of_payment]"
-										type="number"
-										inputmode="decimal"
-										placeholder="0.00"
-										step="0.01"
-										min="0"
-										class="w-full border-0 bg-transparent p-0 text-3xl text-gray-900 focus:outline-none focus:ring-0"
+										v-bind="cashFieldProps"
 										@keydown.enter.prevent="openShift"
-										style="font-family: Forum, Georgia, serif"
 									/>
+									<!-- //// Neoffice — the currency of this cash mode is written beside its amount. -->
 									<span class="text-sm text-gray-500">{{ method.currency }}</span>
 								</div>
 								<!-- //// Neoffice — says where the pre-filled amount comes from: it is what the previous
@@ -180,6 +176,7 @@
 										{{ method.mode_of_payment }}
 									</span>
 								</div>
+								<!-- //// Neoffice — says why these modes have no field: they open at zero. -->
 								<p class="mt-2 text-start text-xs text-gray-500">
 									{{ __("They open at 0.00: nothing to enter.") }}
 								</p>
@@ -316,6 +313,7 @@
 						@click="openShift"
 					>
 						{{ __("Open Shift") }}
+						<!-- //// Neoffice — the key that does the same is written on the action. -->
 						<kbd class="rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium">↵</kbd>
 					</button>
 				</div>
@@ -332,6 +330,7 @@
 </template>
 
 <script setup>
+//// Neoffice — upstream also imported `Input`: the cash field is a plain input now (see cashFieldProps).
 import { Button, Dialog } from "frappe-ui";
 import { createResource } from "frappe-ui";
 import { computed, ref, watch } from "vue";
@@ -417,6 +416,17 @@ const paymentMethods = computed(() => {
 		(method) => method.parent === selectedProfile.value.name
 	);
 });
+
+//// Neoffice — what the cash field is: a number in Forum, big (design validated on 21.12.2026).
+const cashFieldProps = {
+	type: "number",
+	inputmode: "decimal",
+	placeholder: "0.00",
+	step: "0.01",
+	min: "0",
+	class: "w-full border-0 bg-transparent p-0 text-3xl text-gray-900 focus:outline-none focus:ring-0",
+	style: "font-family: Forum, Georgia, serif",
+};
 
 //// Neoffice — the modes that get a field: the cash ones (type Cash, flagged by the server, or the one the last closing proposed an
 //// amount for); the others are only named. A till with no cash mode keeps a field for each of its modes, as upstream did.
