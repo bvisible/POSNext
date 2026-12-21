@@ -215,13 +215,13 @@
 						? 'bg-cyan-100 text-cyan-600'
 						: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
 				]"
-				:title="__('Workflows')"
+				:title="__('Stations and flow')"
 			>
 				<FeatherIcon name="git-branch" class="w-5 h-5" />
 				<div
 					class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
 				>
-					{{ __("Workflows") }}
+					{{ __("Stations and flow") }}
 				</div>
 			</button>
 

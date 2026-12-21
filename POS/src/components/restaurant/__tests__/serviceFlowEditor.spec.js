@@ -1,0 +1,184 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). « Stations and flow » (asked on 21.12.2026): the stations are drawn from the left
+ * //// (who prepares, when it is ready, where it arrives), the station touched asks its two questions and each answer is saved at once, the
+ * //// trial says what happens and writes nothing, and what does not hold together is told in plain words.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const toast = vi.hoisted(() => ({ showError: vi.fn() }));
+
+vi.hoisted(() => {
+	globalThis.__ = (text, args) =>
+		args ? text.replace(/\{(\d+)\}/g, (_, at) => args[at]) : text;
+});
+
+vi.mock("frappe-ui", () => ({
+	Button: {
+		props: ["variant", "size", "loading", "disabled"],
+		template: "<button :disabled='disabled'><slot /></button>",
+	},
+}));
+vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }));
+vi.mock("@/composables/useToast", () => ({ useToast: () => toast }));
+vi.mock("@/components/restaurant/WorkflowEditor.vue", () => ({
+	default: { template: "<div data-steps-editor />" },
+}));
+
+const { call } = await import("@/utils/apiWrapper");
+const { default: ServiceFlowEditor } = await import("../ServiceFlowEditor.vue");
+
+const station = (name, over = {}) => ({
+	name,
+	label: name,
+	type: "Kitchen",
+	color: "#F97316",
+	ready: "till",
+	via_pass: null,
+	paper_only: 0,
+	workflow: null,
+	steps: ["Pending", "Ready"],
+	areas: [],
+	dishes: 3,
+	families: 0,
+	...over,
+});
+const FLOW = {
+	stations: [station("Kitchen A"), station("Pass A", { type: "Pass", dishes: 0 })],
+	rooms: [
+		{ name: "R1", label: "Chalet" },
+		{ name: "R2", label: "Barn" },
+	],
+	problems: [],
+};
+
+let wrapper;
+let flow;
+async function open() {
+	wrapper = mount(ServiceFlowEditor, {
+		props: { modelValue: true },
+		global: { mocks: { __: globalThis.__ } },
+		attachTo: document.body,
+	});
+	await flushPromises();
+}
+
+describe("the editor of stations and flow", () => {
+	beforeEach(() => {
+		flow = JSON.parse(JSON.stringify(FLOW));
+		call.mockReset();
+		call.mockImplementation(async (method, args) => {
+			if (method.endsWith("get_service_flow")) return flow;
+			if (method.endsWith("save_service_flow_station")) {
+				const row = flow.stations.find((s) => s.name === args.name);
+				if (args.ready) {
+					row.ready = args.ready;
+					row.via_pass = args.via_pass || null;
+				}
+				if (args.areas) row.areas = JSON.parse(args.areas);
+				return flow;
+			}
+			if (method.endsWith("try_service_flow"))
+				return { steps: [{ title: "Kitchen A", text: "Receives it." }], warning: null };
+			if (method === "frappe.client.get_list") return [{ name: "D1", item_name: "Burger" }];
+			return null;
+		});
+	});
+	afterEach(() => wrapper?.unmount());
+
+	it("draws one line per station, with its steps and the rooms it reaches", async () => {
+		await open();
+
+		expect(wrapper.findAll("[data-flow-station]")).toHaveLength(2);
+		expect(wrapper.findAll("[data-flow-ready]")[0].text()).toContain("The till shows it");
+		// A station that names no room reaches every room
+		expect(wrapper.findAll("[data-flow-rooms]")[0].text()).toContain("Chalet");
+		expect(wrapper.findAll("[data-flow-rooms]")[0].text()).toContain("Barn");
+	});
+
+	it("saves the way a dish is told ready as soon as it is chosen", async () => {
+		await open();
+
+		await wrapper.find('[data-ready-mode="runner"] input').trigger("change");
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.save_service_flow_station",
+			expect.objectContaining({ name: "Kitchen A", ready: "runner" })
+		);
+		expect(wrapper.findAll("[data-flow-ready]")[0].text()).toContain("A runner brings it");
+	});
+
+	it("hands the dishes to the other station when a pass is chosen", async () => {
+		await open();
+
+		await wrapper.find('[data-ready-mode="pass"] input').trigger("change");
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.save_service_flow_station",
+			expect.objectContaining({ ready: "pass", via_pass: "Pass A" })
+		);
+	});
+
+	it("saves the rooms ticked, and none ticked means every room", async () => {
+		await open();
+
+		await wrapper.find('[data-room="R1"] input').setValue(true);
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.save_service_flow_station",
+			expect.objectContaining({ name: "Kitchen A", areas: JSON.stringify(["R1"]) })
+		);
+	});
+
+	it("tells what does not hold together in the words of the person", async () => {
+		flow.problems = [
+			{
+				code: "room_unserved",
+				room: "R2",
+				text: "No station serves the room Barn: its dishes are sent nowhere.",
+			},
+		];
+		await open();
+
+		expect(wrapper.find("[data-flow-problems]").text()).toContain(
+			"No station serves the room Barn"
+		);
+	});
+
+	it("tries a dish and shows the walk, writing nothing", async () => {
+		await open();
+
+		await wrapper.find("[data-trial-item]").setValue("D1");
+		await wrapper.find("[data-trial-run]").trigger("click");
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith("pos_next.api.service_flow.try_service_flow", {
+			item: "D1",
+			area: undefined,
+		});
+		expect(wrapper.findAll("[data-trial-step]")).toHaveLength(1);
+		expect(
+			call.mock.calls.some(([method]) => method.endsWith("save_service_flow_station"))
+		).toBe(false);
+	});
+
+	it("shows the warning of the trial when a room is served by no station for the dish", async () => {
+		call.mockImplementation(async (method) => {
+			if (method.endsWith("get_service_flow")) return flow;
+			if (method.endsWith("try_service_flow"))
+				return { steps: [], warning: "Some stations prepare Burger, none for Barn." };
+			if (method === "frappe.client.get_list") return [{ name: "D1", item_name: "Burger" }];
+		});
+		await open();
+
+		await wrapper.find("[data-trial-item]").setValue("D1");
+		await wrapper.find("[data-trial-run]").trigger("click");
+		await flushPromises();
+
+		expect(wrapper.find("[data-trial-warning]").text()).toContain("none for Barn");
+	});
+});

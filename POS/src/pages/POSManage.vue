@@ -30,7 +30,7 @@
 			<PromotionManagement v-model="showPromotionManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<ProductManagement v-model="showProductManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<POSSettings v-model="showPOSSettings" :pos-profile="profile.pos_profile" :current-warehouse="profile.warehouse" :initial-tab="settingsInitialTab" @open-card="openCardEditor" />
-			<WorkflowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
+			<ServiceFlowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
 			<ProductOptionsEditor v-if="showProductOptionsEditor" v-model="showProductOptionsEditor" />
 			<CardEditor
 				v-if="showCardEditor"
@@ -54,7 +54,7 @@ import CardEditor from "@/components/restaurant/CardEditor.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
-import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
 import ProductManagement from "@/components/sale/ProductManagement.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
