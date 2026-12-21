@@ -1377,6 +1377,7 @@ const menuItems = computed(() =>
 			label: __("Edit the floor plan"),
 			icon: ICON_PENCIL,
 			// Laying out the floor is for whoever the server lets manage it (the server checks it again)
+			//// Neoffice — on the management page the edit is a button of the line, so it leaves this menu (asked on 21.12.2026)
 			visible: canManageFloor.value && !props.editButton,
 			run: toggleEditMode,
 		},

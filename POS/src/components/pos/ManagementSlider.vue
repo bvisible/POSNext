@@ -11,6 +11,7 @@
 -->
 <template>
 	<!-- Icon-Only Sidebar - Hidden on Mobile, Visible on Desktop -->
+	<!-- //// Neoffice — on the management page (manage-only) the rail is wider and writes the name of each entry (asked on 21.12.2026); the till's rail stays icons only -->
 	<div
 		:class="manageOnly ? 'neo-labelled w-52' : 'w-16'"
 		class="hidden lg:flex flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
@@ -205,7 +206,7 @@
 			</button>
 
 			<!-- Workflows -->
-			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows) -->
+			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows); it is named « Stations and flow » since 21.12.2026, the screen it opens on the management page -->
 			<button
 				v-if="restaurantCan.manage_workflows"
 				@click="handleMenuClick('workflows')"
