@@ -86,6 +86,7 @@
 				class="till-cash__key"
 				:data-key="key"
 				:aria-label="key === 'back' ? __('Delete the last digit', null, 'Cash') : null"
+				@mousedown.prevent
 				@click="press(key)"
 			>
 				<svg v-if="key === 'back'" class="till-cash__back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -103,10 +104,12 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { cashPad } from "@/utils/cashPad";
 import {
 	CASH_COINS,
 	CASH_NOTES,
+	applyPadKey,
 	cashChange,
 	cashMadeOf,
 	cashPieceLabel,
@@ -147,6 +150,12 @@ function readEntry() {
 	}
 }
 const entry = ref(readEntry());
+// The « Part » field of « To collect » (another component) needs to know whether the keypad is on, to leave the tablet's keyboard closed
+watch(entry, (value) => (cashPad.entry = value), { immediate: true });
+onBeforeUnmount(() => {
+	cashPad.entry = "notes";
+	cashPad.partKey = null;
+});
 function toggleEntry() {
 	entry.value = entry.value === "pad" ? "notes" : "pad";
 	try {
@@ -157,14 +166,14 @@ function toggleEntry() {
 }
 // The first key starts the field over, the next ones add up; one point, two decimals at most; « back » deletes the last digit
 function press(key) {
+	// While the « Part » field is the one in use, the keys type there (asked on 2026-12-21)
+	if (cashPad.partKey) {
+		cashPad.partKey(key);
+		return;
+	}
 	taps.value = {};
-	let text = typed.value === null ? "" : typed.value;
-	if (key === "back") text = text.slice(0, -1);
-	else if (key === ".") {
-		if (!text.includes(".")) text = `${text || "0"}.`;
-	} else if (!(text.includes(".") && text.split(".")[1].length >= 2)) text += key;
-	typed.value = text;
-	received.value = parseCashAmount(text);
+	typed.value = applyPadKey(typed.value === null ? "" : typed.value, key);
+	received.value = parseCashAmount(typed.value);
 }
 
 const quick = computed(() => cashQuickAmounts(props.due, { withNotes: entry.value === "pad" }));

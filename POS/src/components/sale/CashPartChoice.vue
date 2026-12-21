@@ -64,11 +64,13 @@
 						v-if="other"
 						ref="field"
 						:value="modelValue"
-						inputmode="decimal"
+						:inputmode="cashPad.entry === 'pad' ? 'none' : 'decimal'"
 						autocomplete="off"
 						data-test="cash-part-input"
 						class="till-collect__field"
 						@input="$emit('update:modelValue', $event.target.value)"
+						@focus="takeKeypad"
+						@blur="releaseKeypad"
 					/>
 					<b v-else data-test="cash-part-figure">{{ figure }}</b>
 					<small>{{ currency }}</small>
@@ -114,7 +116,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { cashPad } from "@/utils/cashPad";
+import { applyPadKey } from "@/utils/cashTender";
 
 const props = defineProps({
 	// What the cashier typed or picked, "" = the whole of what is left
@@ -141,6 +145,17 @@ const emit = defineEmits(["update:modelValue", "split", "split-open", "stop-spli
 const share = ref(null);
 const other = ref(false);
 const field = ref(null);
+// With the cash block's keypad on, this field is typed on that keypad, and the tablet's own keyboard stays closed (asked on 2026-12-21)
+function typeKey(key) {
+	emit("update:modelValue", applyPadKey(props.modelValue, key));
+}
+function takeKeypad() {
+	if (cashPad.entry === "pad") cashPad.partKey = typeKey;
+}
+function releaseKeypad() {
+	if (cashPad.partKey === typeKey) cashPad.partKey = null;
+}
+onBeforeUnmount(releaseKeypad);
 const editing = ref(false);
 const editField = ref(null);
 const isPart = computed(() => props.due < props.remaining);

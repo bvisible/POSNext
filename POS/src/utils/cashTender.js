@@ -55,6 +55,17 @@ export function cashTip(received, due, givenBack) {
 }
 
 /**
+ * What a key of the cash block's keypad does to the figure being typed (a text): a digit adds up, one point (« . » alone reads « 0. »), two
+ * decimals at most, « back » deletes the last character. The block's « Received » field and the « Part » field of « To collect » obey the
+ * same keys (asked on 2026-12-21: on a tablet with the keypad on, the part is typed there too, not on the tablet's own keyboard).
+ */
+export function applyPadKey(text, key) {
+	if (key === "back") return text.slice(0, -1);
+	if (key === ".") return text.includes(".") ? text : `${text || "0"}.`;
+	return text.includes(".") && text.split(".")[1].length >= 2 ? text : text + key;
+}
+
+/**
  * What the cash block adds to the payment entries, from the part collected now and what was handed over (centimes).
  * - the part is the whole of what is left: the entry is what was received, as the till always did with an overpayment, and the
  *   window's own change figure follows;
