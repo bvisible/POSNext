@@ -1,0 +1,120 @@
+# //// Neoffice — added file (no upstream equivalent).
+"""The service-flow editor reads the stations as one flow, saves how a station says a dish is ready, and tries a dish (21.12.2026).
+
+The flow is the stations themselves: a read gathers them with their rooms and names what does not hold together, a save writes
+the way a station says a dish is ready (till, runner, pass), and the trial walks a dish to a room by the till's own routing rule
+and writes nothing. Each test rolls back to its savepoint; nothing is committed.
+"""
+
+from unittest.mock import patch
+
+import frappe
+
+from pos_next.api import service_flow as api
+from pos_next.restaurant import service_flow
+from pos_next.tests import test_till_writes_need_the_till as till_fixtures
+from pos_next.tests.test_table_and_station_edits import TheFloorAndItsUsers, as_user
+
+
+class TestTheServiceFlowEditor(TheFloorAndItsUsers):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.restaurant = cls.insert("Restaurant", restaurant_name="_Test Service Flow", company=cls.company)
+		cls.chalet = cls.insert("Restaurant Area", restaurant=cls.restaurant, area_name="_Test Flow Chalet")
+		cls.barn = cls.insert("Restaurant Area", restaurant=cls.restaurant, area_name="_Test Flow Barn")
+		with patch.object(till_fixtures, "ITEM", "_PNXT service flow burger"):
+			cls.burger = till_fixtures._item(cls.company)
+		cls.kitchen = cls.insert(
+			"Preparation Station",
+			restaurant=cls.restaurant,
+			station_name="_Test Flow Kitchen",
+			items=[{"item": cls.burger}],
+			areas=[{"area": cls.chalet}],
+		)
+		cls.pass_station = cls.insert(
+			"Preparation Station",
+			restaurant=cls.restaurant,
+			station_name="_Test Flow Pass",
+			station_type="Pass",
+		)
+
+	def flow(self):
+		return service_flow.read(self.restaurant)
+
+	def station(self, flow, name):
+		return next(row for row in flow["stations"] if row["name"] == name)
+
+	def test_the_read_gathers_the_stations_with_their_rooms_and_the_way_they_say_ready(self):
+		flow = self.flow()
+
+		kitchen = self.station(flow, self.kitchen)
+		self.assertEqual(kitchen["ready"], "till")
+		self.assertEqual(kitchen["areas"], [self.chalet])
+		self.assertEqual(kitchen["dishes"], 1)
+		self.assertEqual({room["name"] for room in flow["rooms"]}, {self.chalet, self.barn})
+
+	def test_a_save_writes_the_runner_then_the_pass_then_back_to_the_till(self):
+		service_flow.save_station(self.kitchen, ready="runner")
+		self.assertEqual(self.station(self.flow(), self.kitchen)["ready"], "runner")
+
+		service_flow.save_station(self.kitchen, ready="pass", via_pass=self.pass_station)
+		kitchen = self.station(self.flow(), self.kitchen)
+		self.assertEqual((kitchen["ready"], kitchen["via_pass"]), ("pass", self.pass_station))
+		self.assertEqual(frappe.db.get_value("Preparation Station", self.kitchen, "use_runner"), 0)
+
+		service_flow.save_station(self.kitchen, ready="till")
+		self.assertEqual(self.station(self.flow(), self.kitchen)["ready"], "till")
+
+	def test_a_pass_must_be_another_station(self):
+		with self.assertRaises(frappe.ValidationError):
+			service_flow.save_station(self.kitchen, ready="pass", via_pass=self.kitchen)
+		with self.assertRaises(frappe.ValidationError):
+			service_flow.save_station(self.kitchen, ready="pass")
+
+	def test_the_rooms_a_station_serves_are_written_and_emptied(self):
+		service_flow.save_station(self.kitchen, areas=[self.chalet, self.barn])
+		self.assertEqual(set(self.station(self.flow(), self.kitchen)["areas"]), {self.chalet, self.barn})
+
+		service_flow.save_station(self.kitchen, areas=[])
+		self.assertEqual(self.station(self.flow(), self.kitchen)["areas"], [])
+
+	def test_a_room_that_no_station_serves_is_named(self):
+		# The kitchen serves the chalet only and the pass serves a room of its own: the barn is in none of them
+		service_flow.save_station(self.pass_station, areas=[self.chalet])
+		codes = {(problem["code"], problem.get("room")) for problem in self.flow()["problems"]}
+
+		self.assertIn(("room_unserved", self.barn), codes)
+
+	def test_a_station_that_prepares_nothing_is_named(self):
+		problems = [p for p in self.flow()["problems"] if p["code"] == "prepares_nothing"]
+
+		self.assertEqual([p["station"] for p in problems], [self.pass_station])
+
+	def test_the_trial_walks_a_dish_to_its_room_and_writes_nothing(self):
+		service_flow.save_station(self.kitchen, ready="pass", via_pass=self.pass_station)
+		service_flow.save_station(self.pass_station, ready="runner")
+		before = frappe.db.count("Preparation Station")
+
+		walk = service_flow.trial(self.burger, self.chalet, self.restaurant)
+
+		self.assertIsNone(walk["warning"])
+		self.assertEqual(
+			[step["title"] for step in walk["steps"]][:2], ["_Test Flow Kitchen", "_Test Flow Pass"]
+		)
+		self.assertEqual(walk["steps"][-1]["title"], "_Test Flow Chalet")
+		self.assertEqual(frappe.db.count("Preparation Station"), before)
+
+	def test_the_trial_warns_when_the_room_is_served_by_no_station_for_the_dish(self):
+		walk = service_flow.trial(self.burger, self.barn, self.restaurant)
+
+		self.assertEqual(walk["steps"], [])
+		self.assertIn("_Test Flow Barn", walk["warning"])
+
+	def test_the_endpoints_are_for_whoever_may_write_the_stations(self):
+		with as_user(self.cashier):
+			with self.assertRaises(frappe.PermissionError):
+				api.save_service_flow_station(self.kitchen, ready="runner")
+		with as_user(self.manager):
+			flow = api.save_service_flow_station(self.kitchen, ready="runner")
+		self.assertEqual(self.station(flow, self.kitchen)["ready"], "runner")

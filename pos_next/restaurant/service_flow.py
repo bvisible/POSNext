@@ -1,0 +1,233 @@
+# //// Neoffice — added file (no upstream equivalent). The service flow of a restaurant, read and written in one place:
+# //// where a dish is prepared, how its station says it is ready, and where it arrives. It is a view over the stations
+# //// (one document each, the one structure there is), never a second copy: asked on 21.12.2026, « tout ce flux à un seul endroit ».
+"""One reading and one writing of the way a dish walks from the order to the table.
+
+The flow is the preparation stations, nothing else. Each station says which dishes it prepares (`items`, `item_groups`), for
+which rooms (`areas`, empty: every room), and how the dish is told ready: the till shows it (`use_runner` off), a runner
+takes it (`use_runner` on) or the dish goes through a pass station (`via_pass`). The reading gathers that for the whole
+restaurant and names what is wrong in plain words; the trial walks one dish to one room by the very rule the till follows
+(`routing.route`), and changes nothing.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import cint
+
+from pos_next.restaurant import routing, scope
+
+READY_MODES = ("till", "runner", "pass")
+
+
+def _has(column):
+	return frappe.db.has_column("Preparation Station", column)
+
+
+def ready_mode(station):
+	"""How a station tells a dish is ready: `pass` (it goes through a pass), `runner`, else `till` (the till shows it)."""
+	if station.get("via_pass"):
+		return "pass"
+	return "runner" if cint(station.get("use_runner")) else "till"
+
+
+def _steps(station_name):
+	from pos_next.api.restaurant import _resolve_workflow
+
+	return [row["step_name"] for row in _resolve_workflow(station_name=station_name)]
+
+
+def read(restaurant=None):
+	"""The whole flow of the restaurant: its stations, its rooms and what does not hold together."""
+	restaurant = restaurant or scope.current_restaurant()
+	fields = ["name", "station_name", "station_type", "color", "workflow", "use_runner"]
+	fields += [column for column in ("via_pass", "paper_only") if _has(column)]
+	rows = frappe.get_all(
+		"Preparation Station",
+		filters={"is_active": 1},
+		or_filters=scope.restaurant_or_filters(restaurant),
+		fields=fields,
+		order_by="creation asc, name asc",
+	)
+	rooms = frappe.get_all(
+		"Restaurant Area",
+		or_filters=scope.restaurant_or_filters(restaurant),
+		fields=["name", "area_name"],
+		order_by="sort_order asc, area_name asc",
+	)
+	room_names = {room.name for room in rooms}
+	stations = []
+	for row in rows:
+		reached = [
+			area.area
+			for area in frappe.get_all(
+				"Preparation Station Area", filters={"parent": row.name}, fields=["area"], order_by="idx asc"
+			)
+			if area.area in room_names
+		]
+		stations.append(
+			{
+				"name": row.name,
+				"label": row.station_name,
+				"type": row.station_type,
+				"color": row.color,
+				"ready": ready_mode(row),
+				"via_pass": row.get("via_pass") or None,
+				"paper_only": cint(row.get("paper_only")),
+				"workflow": row.workflow or None,
+				"steps": _steps(row.name),
+				"areas": reached,
+				"dishes": frappe.db.count("Preparation Station Item", {"parent": row.name}),
+				"families": frappe.db.count("Preparation Station Item Group", {"parent": row.name}),
+			}
+		)
+	return {
+		"stations": stations,
+		"rooms": [{"name": room.name, "label": room.area_name} for room in rooms],
+		"problems": problems(stations, rooms),
+	}
+
+
+def problems(stations, rooms):
+	"""What the flow lets fall, each as `{"code", "text", "station"?, "room"?}`, in the words of the person who sets it up."""
+	found = []
+	names = {station["name"]: station for station in stations}
+	for station in stations:
+		if station["ready"] == "pass":
+			target = names.get(station["via_pass"])
+			if not target:
+				found.append(
+					{
+						"code": "pass_missing",
+						"station": station["name"],
+						"text": _(
+							"{0} hands its dishes to a pass that is not in service: pick another way to say a dish is ready."
+						).format(station["label"]),
+					}
+				)
+			elif target["name"] == station["name"]:
+				found.append(
+					{
+						"code": "pass_is_self",
+						"station": station["name"],
+						"text": _("{0} cannot hand its dishes to itself.").format(station["label"]),
+					}
+				)
+		if not station["dishes"] and not station["families"]:
+			found.append(
+				{
+					"code": "prepares_nothing",
+					"station": station["name"],
+					"text": _("{0} prepares no dish and no family of dishes: nothing is sent to it.").format(
+						station["label"]
+					),
+				}
+			)
+	# A room none of the stations serves: when every station names its rooms and this one is in none of them
+	if stations and all(station["areas"] for station in stations):
+		served = {area for station in stations for area in station["areas"]}
+		for room in rooms:
+			if room.name not in served:
+				found.append(
+					{
+						"code": "room_unserved",
+						"room": room.name,
+						"text": _("No station serves the room {0}: its dishes are sent nowhere.").format(
+							room.area_name
+						),
+					}
+				)
+	return found
+
+
+def save_station(name, ready=None, via_pass=None, areas=None, workflow=None):
+	"""Write what the flow editor sets on one station: how it says a dish is ready, the rooms it serves, its workflow.
+
+	`ready`: `till`, `runner` or `pass` (then `via_pass` names the pass station). `areas`: the rooms served, empty for every
+	room. `workflow`: a Preparation Workflow, empty for the default one. A field left out (None) stays as it is.
+	"""
+	doc = frappe.get_doc("Preparation Station", name)
+	if ready is not None:
+		if ready not in READY_MODES:
+			frappe.throw(_("Unknown way of telling a dish is ready: {0}").format(ready))
+		if ready == "pass":
+			if not via_pass or via_pass == doc.name or not frappe.db.exists("Preparation Station", via_pass):
+				frappe.throw(_("Pick the pass station the dishes are put on."))
+			if _has("via_pass"):
+				doc.via_pass = via_pass
+			doc.use_runner = 0
+		else:
+			if _has("via_pass"):
+				doc.via_pass = None
+			doc.use_runner = 1 if ready == "runner" else 0
+	if areas is not None:
+		doc.areas = []
+		for area in dict.fromkeys(areas):
+			doc.append("areas", {"area": area})
+	if workflow is not None:
+		doc.workflow = workflow or None
+	doc.save()
+	return read(doc.get("restaurant"))
+
+
+def trial(item, area=None, restaurant=None):
+	"""Walk one dish to one room as the till would, and say what happens, step by step. It writes nothing.
+
+	`{"steps": [{"title", "text"}], "warning": text or None}`: a dish that no station prepares is served as it is, one that
+	stations prepare but none for the room is the warning the till gives before sending.
+	"""
+	restaurant = restaurant or scope.current_restaurant()
+	found = routing.route(item, area, restaurant)
+	item_name = frappe.db.get_value("Item", item, "item_name") or item
+	room = frappe.db.get_value("Restaurant Area", area, "area_name") if area else None
+	if found["status"] == "no_station":
+		return {
+			"steps": [],
+			"warning": _("No station prepares {0}: it is served as it is, with no ticket.").format(item_name),
+		}
+	if found["status"] == "unrouted":
+		return {
+			"steps": [],
+			"warning": _(
+				"Some stations prepare {0}, none for {1}: tick this room on one of them so that the dish is sent."
+			).format(item_name, room or _("this room")),
+		}
+	station = frappe.db.get_value(
+		"Preparation Station",
+		found["station"],
+		["name", "station_name", "use_runner", *(["via_pass"] if _has("via_pass") else [])],
+		as_dict=True,
+	)
+	steps = [
+		{
+			"title": station.station_name,
+			"text": _("Receives {0}, prepares it: {1}.").format(item_name, " → ".join(_steps(station.name))),
+		}
+	]
+	hop = station
+	seen = {station.name}
+	while hop.get("via_pass") and hop.via_pass not in seen:
+		seen.add(hop.via_pass)
+		hop = frappe.db.get_value(
+			"Preparation Station",
+			hop.via_pass,
+			["name", "station_name", "use_runner", "via_pass"],
+			as_dict=True,
+		)
+		if not hop:
+			break
+		steps.append(
+			{"title": hop.station_name, "text": _("The dish is put on this pass, and handed on from here.")}
+		)
+	if hop and cint(hop.get("use_runner")):
+		steps.append({"title": _("Runner"), "text": _("The runner is told the dish is ready and brings it.")})
+	elif hop:
+		steps.append(
+			{"title": _("The till"), "text": _("The till shows the dish as ready: the waiter takes it.")}
+		)
+	steps.append(
+		{
+			"title": room or _("Table"),
+			"text": _("The dish arrives; the table takes its colour back once served."),
+		}
+	)
+	return {"steps": steps, "warning": None}
