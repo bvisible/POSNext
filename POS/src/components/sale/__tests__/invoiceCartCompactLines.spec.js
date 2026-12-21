@@ -38,6 +38,7 @@ vi.mock("@/stores/posSettings", () => ({
 }))
 
 const { usePOSCartStore } = await import("@/stores/posCart")
+const { usePOSSelectionStore } = await import("@/stores/posSelection")
 const { default: InvoiceCart } = await import("../InvoiceCart.vue")
 const { cartIsCompact, cartLineClasses, cartShowsPictures, lineShowsThumb, settingIsOn } = await import("@/utils/cartLayout")
 
@@ -89,6 +90,14 @@ describe("the rules of the cart's layout", () => {
 		expect(cartLineClasses({}, { compact: true, pictures: true })).toBe("cart-line cart-line--compact cart-line--no-thumb")
 		expect(cartLineClasses({}, { compact: false, pictures: true })).toBe("")
 	})
+
+	it("leaves room at the left of a compact card only while its circle is there (paying a part of the ticket)", () => {
+		expect(cartLineClasses({ image: "/a.jpg" }, { compact: true, pictures: true, picking: true })).toBe("cart-line cart-line--compact cart-line--picking")
+		expect(cartLineClasses({}, { compact: true, pictures: true, picking: true })).toBe("cart-line cart-line--compact cart-line--no-thumb cart-line--picking")
+		expect(cartLineClasses({}, { compact: true, pictures: true, picking: false })).toBe("cart-line cart-line--compact cart-line--no-thumb")
+		// a shop's cart keeps the lines it always had: its circle is a flex child that already pushes the text
+		expect(cartLineClasses({}, { compact: false, pictures: true, picking: true })).toBe("")
+	})
 })
 
 describe("the cart of a restaurant till", () => {
@@ -125,6 +134,29 @@ describe("the cart of a restaurant till", () => {
 		}
 		expect(line.find(".cart-line-body").exists()).toBe(true)
 		expect(line.find("[data-cart-stepper]").findAll("button")).toHaveLength(2)
+	})
+
+	it("makes room for the circle of a line at the left of its card, and only while the circles are on", async () => {
+		cart.addItem(dish("SOUP"))
+		cart.addItem(dish("FISH", { image: "/files/fish.jpg" }))
+		mountCart()
+		expect(lineOf("SOUP").classes()).not.toContain("cart-line--picking")
+		expect(lineOf("SOUP").find("[data-cart-pick]").exists()).toBe(false)
+
+		usePOSSelectionStore().enter()
+		await wrapper.vm.$nextTick()
+
+		for (const code of ["SOUP", "FISH"]) {
+			const line = lineOf(code)
+			expect(line.classes(), code).toContain("cart-line--picking")
+			// the circle is marked, so that the style takes it out of the grid instead of letting the grid drop it over the name
+			expect(line.find("[data-cart-pick]").exists(), code).toBe(true)
+			expect(line.find("[data-cart-pick]").attributes("data-test"), code).toBe("pick-line")
+		}
+
+		usePOSSelectionStore().exit()
+		await wrapper.vm.$nextTick()
+		expect(lineOf("SOUP").classes()).not.toContain("cart-line--picking")
 	})
 
 	it("keeps the actions of a line in one group that takes no box of its own until the line is compact", () => {

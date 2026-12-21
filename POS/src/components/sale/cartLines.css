@@ -33,6 +33,20 @@
 	display: contents;
 }
 
+/* While a part of the ticket is paid, the circle that ticks a line stands in the card's own left margin, out of the grid: the grid would give it the thumbnail's column, which is 0 wide on a line
+   without a picture, and the circle covered the name (asked on 2026-12-21). The margin is the circle (1.5 rem) and the gap that the grid puts between its columns. */
+.cart-line--compact.cart-line--picking {
+	position: relative;
+	padding-inline-start: 2.5rem;
+}
+
+.cart-line--compact [data-cart-pick] {
+	position: absolute;
+	inset-inline-start: 0.5rem;
+	top: 0.375rem;
+	margin-top: 0;
+}
+
 .cart-line--compact [data-cart-thumb] {
 	grid-column: 1;
 	grid-row: 1 / span 2;

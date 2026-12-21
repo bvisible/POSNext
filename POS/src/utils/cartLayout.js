@@ -24,8 +24,10 @@ export function lineShowsThumb(item, { compact, pictures }) {
 	return Boolean(item?.image || item?.custom_color)
 }
 
-// The classes of a line's card: the compact layout, and the one without a thumbnail column
-export function cartLineClasses(item, { compact, pictures }) {
+// The classes of a line's card: the compact layout, the one without a thumbnail column, and the one that leaves room at the left for the circle that ticks the line while a part of the
+// ticket is paid (the circle stands in the card's own margin, so that the name, the quantity and the total keep the places the grid gives them: asked on 2026-12-21, it covered the name)
+export function cartLineClasses(item, { compact, pictures, picking = false }) {
 	if (!compact) return ""
-	return lineShowsThumb(item, { compact, pictures }) ? "cart-line cart-line--compact" : "cart-line cart-line--compact cart-line--no-thumb"
+	const classes = lineShowsThumb(item, { compact, pictures }) ? "cart-line cart-line--compact" : "cart-line cart-line--compact cart-line--no-thumb"
+	return picking ? `${classes} cart-line--picking` : classes
 }
