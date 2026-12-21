@@ -12,7 +12,8 @@
 <template>
 	<!-- Icon-Only Sidebar - Hidden on Mobile, Visible on Desktop -->
 	<div
-		class="hidden lg:flex w-16 flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
+		:class="manageOnly ? 'neo-labelled w-52' : 'w-16'"
+		class="hidden lg:flex flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
 	>
 		<!-- Promotions -->
 		<!-- //// Neoffice — a company that said in the welcome of its spaces that it runs no promotions (neoffice_theme, -->
@@ -353,3 +354,32 @@ function handleMenuClick(menuItem) {
 	emit("menu-clicked", menuItem);
 }
 </script>
+
+<!-- //// Neoffice — on the management page (no sale, nothing to hurry) the rail writes the name of each entry beside its icon, as the mock-up of
+     21.12.2026 shows: the tooltip of the till's rail becomes the label. The till's own rail is untouched (icons only, name on hover). -->
+<style scoped>
+.neo-labelled {
+	align-items: stretch;
+	padding-inline: 10px;
+}
+.neo-labelled > button {
+	width: 100%;
+	justify-content: flex-start;
+	gap: 10px;
+	padding-inline: 12px;
+}
+.neo-labelled > button > div.absolute {
+	position: static;
+	opacity: 1;
+	background: transparent;
+	color: inherit;
+	padding: 0;
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	pointer-events: none;
+}
+.neo-labelled > div.border-t {
+	width: 100%;
+}
+</style>

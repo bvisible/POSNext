@@ -224,6 +224,20 @@
 					</button>
 				</template>
 
+				<!-- //// Neoffice — on the management page the plan's editing is a button of the line, not an item of the « ⋯ » (asked on 21.12.2026: nobody finds it behind three dots) -->
+				<button
+					v-if="editButton && !isEditMode && canManageFloor"
+					type="button"
+					data-test="edit-floor-plan-button"
+					class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors bg-gray-900 text-white hover:bg-gray-700 flex-shrink-0"
+					@click="toggleEditMode"
+				>
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="ICON_PENCIL" />
+					</svg>
+					{{ __("Edit the floor plan") }}
+				</button>
+
 				<!-- The « ⋯ » menu, the last thing on the line: small and grey on purpose, so that it is not pressed by
 				     accident. It holds the plan's occasional actions (see menuItems) and is shown when one of them is. -->
 				<div v-if="!isEditMode && menuItems.length > 0" ref="menuRoot" data-test="floor-line-menu" class="relative flex-shrink-0">
@@ -1171,6 +1185,8 @@ import {
 //// Neoffice — what the options of a line loaded from the table's draft add to its price moved with the opening of a table (composables/useOpenTable.js).
 
 const props = defineProps({
+	//// Neoffice — the management page shows « Edit the floor plan » as a button of the line, and takes it out of the « ⋯ » menu
+	editButton: { type: Boolean, default: false },
 	// The till user's name, as the till's header shows it: a phone's top says the first name (task 26)
 	userName: { type: String, default: "" },
 	// The site's time zone (System Settings, the bootstrap's `system_timezone`): the server writes its times on that clock,
@@ -1361,7 +1377,7 @@ const menuItems = computed(() =>
 			label: __("Edit the floor plan"),
 			icon: ICON_PENCIL,
 			// Laying out the floor is for whoever the server lets manage it (the server checks it again)
-			visible: canManageFloor.value,
+			visible: canManageFloor.value && !props.editButton,
 			run: toggleEditMode,
 		},
 		{

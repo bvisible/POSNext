@@ -22,7 +22,7 @@
 		<div v-else class="flex min-h-0 flex-1 overflow-hidden">
 			<ManagementSlider :can-access-product-management="canAccessProductManagement" manage-only @menu-clicked="handleMenuClick" />
 			<main class="min-w-0 flex-1 overflow-hidden">
-				<FloorPlanEditor @table-selected="() => {}" />
+				<FloorPlanEditor edit-button @table-selected="() => {}" />
 			</main>
 		</div>
 

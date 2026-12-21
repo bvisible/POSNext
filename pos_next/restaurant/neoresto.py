@@ -149,7 +149,7 @@ def tabs():
 	# //// Neoffice — no « Floor and tables » nor « Cards and menus » tab (asked on 21.12.2026): the floor plan, the cards and the menus are
 	# //// managed on the « Manage the restaurant » page (the till's side rail, settings tab), so the two tabs were a second way in to the same
 	# //// work. The shortcuts of the home open that page (GESTURE_SPECS).
-	space = [overview_tab(), _ours(recipes_tab())]
+	space = [overview_tab(), _ours(manage_tab()), _ours(recipes_tab())]
 	# //// Neoffice — the purchases of the restaurant (NeoResto purchases, lot A): the Achats page, wherever NeoResto runs (no
 	# //// site key since 15.12.2026).
 	if supply_catalogue.purchases_active():
@@ -297,6 +297,22 @@ def recipes_tab():
 	}
 
 
+def manage_tab():
+	"""« Manage the restaurant »: the till's side rail (floor plan, cards, options, workflows, items…) with no shift to open, one place for
+	everything the restaurant sets up (asked on 21.12.2026, in place of the floor and cards tabs)."""
+	from neoffice_theme.workspace_spaces.common import LINK
+
+	return {
+		"key": "manage",
+		"label": _("Manage"),
+		"archetype": LINK,
+		"essential": True,
+		"route": "/app/" + MANAGE_PAGE,
+		"requires": ["Restaurant"],
+		"page": MANAGE_PAGE,
+	}
+
+
 def purchases_tab():
 	"""The purchases of the restaurant: the articles it buys regularly, who sells them, in which packaging, at what price."""
 	from neoffice_theme.workspace_spaces.common import LINK
@@ -412,7 +428,7 @@ def settings_tab():
 	return _ours(
 		settings(
 			[
-				{"label": _("Restaurants"), "items": ["Restaurant", manage_entry()]},
+				{"label": _("Restaurants"), "items": ["Restaurant"]},
 				{"label": _("Tills"), "items": [till_settings_entry(), "POS Settings", "POS Profile"]},
 				{
 					"label": _("Preparation"),
