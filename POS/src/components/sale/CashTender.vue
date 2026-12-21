@@ -156,6 +156,8 @@ function pick(cents) {
 	received.value = cents;
 }
 function tap(kind) {
+	// A finger on the tray lets go of the field: the tablet's keyboard closes and the tray stays in sight (asked on 2026-12-21)
+	if (window.matchMedia?.("(pointer: coarse)").matches) input.value?.blur();
 	const first = !Object.keys(taps.value).length;
 	taps.value = { ...taps.value, [kind]: (taps.value[kind] || 0) + 1 };
 	typed.value = null;
@@ -470,5 +472,49 @@ button.till-cash__piece:focus-visible {
 	color: var(--cash-ink-on);
 	font: 600 12px/20px system-ui, sans-serif;
 	text-align: center;
+}
+/* //// Neoffice — added file. A finger needs more than a mouse (asked on 2026-12-21 after a try on a restaurant tablet: « avec les doigts,
+   c'est petit »): rows of 52 px, notes and coins of 56 px, the notes on one row and the coins on the next one, the window had 250 px to spare.
+   The numbers are the design system's (cash-tender.contract.json « sizes.touch »). A mouse keeps the one-row tray above. */
+@media (pointer: coarse) {
+	.till-cash,
+	.till-cash--compact {
+		--cash-row-h: 52px;
+		--cash-row-font: 16px;
+		--cash-figure-font: 28px;
+		--cash-note-h: 56px;
+		--cash-coin: 56px;
+		gap: 12px;
+	}
+	/* 42 columns: six notes of seven, then seven coins of six; the notes fill the first row, so the coins start the next one */
+	.till-cash__pieces {
+		display: grid;
+		grid-template-columns: repeat(42, 1fr);
+		gap: 8px;
+	}
+	.till-cash__gap {
+		display: none;
+	}
+	.till-cash__piece--note {
+		grid-column: span 7;
+		width: auto;
+		font-size: 20px;
+	}
+	.till-cash__piece--coin {
+		grid-column: span 6;
+		justify-self: center;
+		width: min(var(--cash-coin), 100%);
+		height: auto;
+		aspect-ratio: 1;
+		font-size: 14px;
+	}
+	.till-cash__quick button {
+		padding: 0 18px;
+	}
+	.till-cash__clear,
+	.till-cash__tip button {
+		min-height: 44px;
+		padding: 0 12px;
+	}
 }
 </style>
