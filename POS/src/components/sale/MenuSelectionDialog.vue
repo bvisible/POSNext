@@ -305,7 +305,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue"
+import { ref, computed, onMounted, onBeforeUnmount } from "vue"
 import { Dialog, Button } from "frappe-ui"
 import {
 	DEFAULT_CURRENCY,
@@ -391,6 +391,15 @@ async function loadMenuPortions() {
 		menuPortion.value = null
 	}
 }
+//// Neoffice — an open window follows the kitchen and the other tills: the server tells which menus' numbers changed (tester, 21.12.2026:
+//// a window left open still offered the last menu after the manager lowered the number)
+function onPortionsUpdated(data) {
+	if (!show.value || !menu.value?.name) return
+	const names = data?.menus
+	if (!Array.isArray(names) || names.includes(menu.value.name)) loadMenuPortions()
+}
+onMounted(() => window.frappe?.realtime?.on("pos_menu_portions_updated", onPortionsUpdated))
+onBeforeUnmount(() => window.frappe?.realtime?.off("pos_menu_portions_updated", onPortionsUpdated))
 async function addMenus(quantity) {
 	if (menuBusy.value || !menu.value?.name) return
 	menuBusy.value = true
@@ -549,9 +558,14 @@ function makeGroup(guest) {
 	return `${menu.value.name || menu.value.menu_name}:${stamp}:${guest}`
 }
 
-function confirmMenu() {
+async function confirmMenu() {
 	//// Neoffice — a second click while the window closes added the menus twice (tester, 14.12.2026): the window answers once
 	if (!show.value || !allSelected.value || !menu.value || !canTake.value) return
+	//// Neoffice — a menu with a number is counted again just before it is taken: the number may have changed since the window opened
+	if (menuPortion.value !== null) {
+		await loadMenuPortions()
+		if (!show.value || !canTake.value) return
+	}
 	show.value = false
 	emit("menu-confirmed", linesOf(menu.value, state.value, makeGroup))
 }

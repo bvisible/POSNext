@@ -14,7 +14,10 @@ MOST_ITEMS = 500
 
 def _codes(item_codes):
 	if isinstance(item_codes, str):
-		item_codes = json.loads(item_codes or "[]")
+		try:
+			item_codes = json.loads(item_codes or "[]")
+		except ValueError:
+			frappe.throw(_("The products must be a list of item codes"))
 	if not isinstance(item_codes, list) or not all(isinstance(code, str) for code in item_codes):
 		frappe.throw(_("The products must be a list of item codes"))
 	return item_codes[:MOST_ITEMS]

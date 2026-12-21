@@ -558,6 +558,7 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 			frappe.throw(_("A menu is already called {0}.").format(checked["menu_name"]))
 		doc = frappe.new_doc(DOCTYPE)
 		doc.restaurant = restaurant
+	before_per_service = doc.get("portions_per_service")
 	for field in (
 		"menu_name",
 		"price",
@@ -573,6 +574,13 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 		"available_to",
 	):
 		doc.set(field, checked[field])
+	# //// Neoffice — the number of the drawer is the number of the menu again: what the kitchen added or said during a service no longer
+	# //// overrides it (tester, 21.12.2026: « drawer 20 » left the evening at 8)
+	if cint(before_per_service) != cint(checked["portions_per_service"]) and frappe.db.has_column(
+		"Restaurant Menu", "portions_made"
+	):
+		doc.set("portions_made", 0)
+		doc.set("portions_service", "")
 	# Only when the screen said it (see `_checked`): a till of before leaves what the menu says
 	if "dish_change" in checked:
 		doc.set("dish_change", checked["dish_change"])

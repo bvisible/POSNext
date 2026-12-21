@@ -143,4 +143,40 @@ describe("the menus of a service, in the choice window", () => {
 		const confirm = wrapper.findAll("button").find((b) => b.text().startsWith("Add"));
 		expect(confirm.attributes("disabled")).toBeUndefined();
 	});
+
+	it("follows the kitchen: a window left open reads the new number when the server says it changed", async () => {
+		const handlers = {};
+		globalThis.window.frappe = {
+			realtime: { on: (event, fn) => (handlers[event] = fn), off: () => {} },
+		};
+		portion = { limit: 10, sold: 0, left: 10 };
+		const wrapper = await opened();
+		expect(banner(wrapper).text()).toContain("10 menus left");
+
+		portion = { limit: 2, sold: 0, left: 2 };
+		handlers["pos_menu_portions_updated"]({ menus: ["DAY"] });
+		await flushPromises();
+		expect(banner(wrapper).text()).toContain("2 menus left");
+
+		// Another menu's number does not touch this window
+		portion = { limit: 8, sold: 0, left: 8 };
+		handlers["pos_menu_portions_updated"]({ menus: ["OTHER"] });
+		await flushPromises();
+		expect(banner(wrapper).text()).toContain("2 menus left");
+		delete globalThis.window.frappe;
+	});
+
+	it("counts again just before the menu is taken: a number lowered since the window opened refuses it", async () => {
+		portion = { limit: 10, sold: 0, left: 10 };
+		const wrapper = await opened({ greyOut: true });
+		await pickAll(wrapper);
+
+		portion = { limit: 10, sold: 10, left: 0 };
+		const confirm = wrapper.findAll("button").find((b) => b.text().startsWith("Add"));
+		await confirm.trigger("click");
+		await flushPromises();
+
+		expect(wrapper.emitted("menu-confirmed")).toBeUndefined();
+		expect(banner(wrapper).attributes("data-kind")).toBe("none");
+	});
 });

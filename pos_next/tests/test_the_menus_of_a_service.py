@@ -90,6 +90,23 @@ class TestTheNumberOfMenus(MenuPortionsCase):
 		self.assertIsNone(self.state())
 
 
+	def test_a_number_that_is_not_a_number_is_refused_in_words_never_a_500(self):
+		for bad in ("nan", "inf", "-inf", "1e400", "99999999999999999999", 10**20, 10000):
+			for call in (menu_portions.add, menu_portions.set_made):
+				with self.assertRaises(frappe.ValidationError, msg=f"{call.__name__} {bad!r}"):
+					call(self.menu, bad)
+		self.assertIsNone(self.state())
+
+	def test_a_menu_that_does_not_exist_is_refused(self):
+		for call in (menu_portions.add, menu_portions.set_made):
+			with self.assertRaises(frappe.ValidationError, msg=call.__name__):
+				call("_Test no such menu", 3)
+
+	def test_a_list_that_is_not_json_is_refused_in_words(self):
+		with self.assertRaises(frappe.ValidationError):
+			portions_api.get_menu_portions("nonsense")
+
+
 class TestWhatIsLeft(MenuPortionsCase):
 	def test_a_menu_is_one_distinct_group_whatever_its_lines(self):
 		menu_portions.add(self.menu, 10)

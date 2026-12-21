@@ -329,7 +329,7 @@
 								data-test="menu-per-service"
 								type="text"
 								inputmode="numeric"
-								maxlength="4"
+								maxlength="6"
 								:placeholder="__('Any number')"
 								class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
 							/>

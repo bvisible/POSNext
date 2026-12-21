@@ -11,6 +11,8 @@ What is left is the limit less the menus sold in the service, counted from the o
 Nothing is decremented: an order that goes gives its menus back.
 """
 
+import math
+
 import frappe
 from frappe import _
 from frappe.utils import cint, get_datetime, now_datetime
@@ -96,12 +98,16 @@ def state(menu_names, exclude_invoice=None, moment=None) -> dict:
 	}
 
 
+MOST_MENUS = 9999
+
+
 def _whole(value, minimum) -> int:
+	"""A whole number from `minimum` to MOST_MENUS: « nan », « inf », a huge number or a fraction get the same French refusal, never a 500."""
 	try:
 		number = float(value)
 	except (TypeError, ValueError):
 		number = -1
-	if number != int(number) or number < minimum:
+	if not math.isfinite(number) or number != int(number) or number < minimum or number > MOST_MENUS:
 		frappe.throw(_("The menus are counted in whole numbers"))
 	return int(number)
 
@@ -110,6 +116,8 @@ def set_made(menu, made) -> dict:
 	"""The kitchen says how many menus it makes in this service (0 or more)."""
 	if not _has_columns():
 		frappe.throw(_("The menus cannot be counted yet: the site is not up to date"))
+	if not frappe.db.exists(DOCTYPE, menu):
+		frappe.throw(_("This menu does not exist"))
 	frappe.db.set_value(
 		DOCTYPE,
 		menu,
