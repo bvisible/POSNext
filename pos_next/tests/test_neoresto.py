@@ -56,6 +56,7 @@ EXPECTED_SPEC = {
 }
 TAB_KEYS = [
 	"overview",
+	"manage",
 	"recipes",
 	"items",
 	"options",
@@ -70,7 +71,7 @@ TAB_KEYS = [
 	"promotions",
 	"settings",
 ]
-ESSENTIAL = {"overview", "recipes", "reservations", "sales", "sessions", "closings"}
+ESSENTIAL = {"overview", "manage", "recipes", "reservations", "sales", "sessions", "closings"}
 # The purchases' two tabs stand after the recipes where the site shows them (the purchases' own test says when): not counted here
 PURCHASES = ("purchases", "shopping")
 # What a restaurant's desk takes from the point of sale's space, in the order it shows them (04.11.2026)
