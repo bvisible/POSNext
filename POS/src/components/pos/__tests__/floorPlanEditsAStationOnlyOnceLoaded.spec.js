@@ -178,7 +178,7 @@ describe("the station dialog saves what it read", () => {
 		expect(toast.handleError).not.toHaveBeenCalled()
 	})
 
-	it("saves what it read: the lists, the workflow of the station and the one of each dish", async () => {
+	it("saves what it read: the lists and the toggle, and never the flow, which « Stations and flow » alone sets", async () => {
 		serverAnswers(DETAILS)
 		const plan = await editor()
 		await plan.openEditStationDialog(ON_THE_PLAN)
@@ -194,15 +194,24 @@ describe("the station dialog saves what it read", () => {
 					station_name: "Kitchen",
 					station_type: "Bar",
 					color: "#112233",
-					workflow: "Fast",
 					is_active: 1,
-					use_runner: 0,
 					items: JSON.stringify(DETAILS.items),
 					item_groups: JSON.stringify(DETAILS.item_groups),
 				},
 			],
 		])
 		expect(toast.showSuccess).toHaveBeenCalledWith("Station updated")
+	})
+
+	it("the dialog of a station has no steps or runner of its own: it points to « Stations and flow »", async () => {
+		serverAnswers(DETAILS)
+		const plan = await editor()
+		await plan.openEditStationDialog(ON_THE_PLAN)
+		await flushPromises()
+
+		expect(dialog().text()).not.toContain("Workflow")
+		expect(dialog().text()).not.toContain("Use Runner")
+		expect(dialog().find("[data-test='station-open-flow']").exists()).toBe(true)
 	})
 
 	it("an open that fails after another one succeeded leaves Save off and sends nothing", async () => {
