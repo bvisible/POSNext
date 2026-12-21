@@ -186,6 +186,13 @@ const choices = computed(() => [
 		label: __("Kitchen — {0}", [station.station_name]),
 	})),
 	{ key: "runner", screen: "Runner", station: null, label: __("Runner") },
+	// //// Neoffice — a runner screen can also be one place's (the kitchen pass, the bar): a place, whoever stands there (21.12.2026)
+	...stations.value.map((station) => ({
+		key: `runner-${station.name}`,
+		screen: "Runner",
+		station: station.name,
+		label: __("Runner — {0}", [station.station_name]),
+	})),
 ])
 
 const expired = computed(() => Boolean(code.value) && secondsLeft.value <= 0)
@@ -196,7 +203,8 @@ const timeLeft = computed(() => {
 
 /** A tablet is named by its screen and its station, in the language of the till. */
 function labelOf(tablet) {
-	if (tablet.screen === "Runner") return __("Runner")
+	if (tablet.screen === "Runner")
+		return tablet.station ? __("Runner — {0}", [tablet.station_name || tablet.station]) : __("Runner")
 	return tablet.station ? __("Kitchen — {0}", [tablet.station_name || tablet.station]) : __("Kitchen, all stations")
 }
 

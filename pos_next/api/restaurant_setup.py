@@ -333,13 +333,17 @@ def create_stations(stations, restaurant=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def tablet_code(station, restaurant=None):
-	"""The QR code that opens a tablet as the screen of a station, and how long it is good for."""
+def tablet_code(station, restaurant=None, screen="Kitchen"):
+	"""The QR code that opens a tablet as the screen of a station (`screen` Runner: the runner screen of that place),
+	and how long it is good for."""
 	from pos_next.api.restaurant_devices import create_pairing_code
 	from pos_next.restaurant.menu_qr import qr_image
 
 	restaurant = _restaurant(restaurant)
-	code = create_pairing_code("Kitchen", station=station, restaurant=restaurant)
+	# //// Neoffice — the runner screen of one place: a screen per place, not per person (21.12.2026)
+	code = create_pairing_code(
+		"Runner" if screen == "Runner" else "Kitchen", station=station, restaurant=restaurant
+	)
 	return {"image": qr_image(code["url"]), "url": code["url"], "expires_in": code["expires_in"]}
 
 

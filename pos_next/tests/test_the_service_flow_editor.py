@@ -248,3 +248,15 @@ class TestTheServiceFlowEditor(TheFloorAndItsUsers):
 		made = next(row for row in flow["stations"] if row["type"] == "Pass")
 		self.assertEqual(made["active"], 1)
 		self.assertEqual(self.station(flow, grill)["via_pass"], made["name"])
+
+	def test_a_runner_screen_belongs_to_a_place_not_to_a_person(self):
+		from pos_next.restaurant import devices
+
+		label = devices.device_label(devices.RUNNER, self.pass_station)
+		self.assertIn(self.station(self.flow(), self.pass_station)["label"], label)
+		self.assertEqual(devices.device_label(devices.RUNNER), "Runner")
+
+		device = frappe._dict(restaurant=self.restaurant, screen=devices.RUNNER, station=self.pass_station)
+		self.assertIn("station=" + self.pass_station.replace(" ", "+"), devices.screen_path(device))
+		device.station = None
+		self.assertNotIn("station=", devices.screen_path(device))
