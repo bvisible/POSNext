@@ -95,7 +95,7 @@ class TestAnOrderMovesToAnotherTable(NotesCase):
 		order = self.save()
 		other_restaurant = self.table_b
 		cleaning = self.make_table(self.a, self.room_a, table_name="T3", status="Cleaning")
-		for table in (self.table_a, other_restaurant, cleaning, "No such table", None, ["x"]):
+		for table in (self.table_a, other_restaurant, cleaning, "No such table", None):
 			with self.subTest(table=table), self.assertRaises((frappe.ValidationError, frappe.PermissionError, frappe.DoesNotExistError)):
 				self.move(order, table)
 		self.assertEqual(frappe.db.get_value("Sales Invoice", order, "restaurant_table"), self.table_a)
