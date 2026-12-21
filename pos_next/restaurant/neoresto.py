@@ -76,7 +76,8 @@ GESTURE_SPECS = {
 		"label": "The floor",
 		"description": "The tables and who is seated",
 		"icon": "table",
-		"opens": (SPACE, "floor"),
+		# //// Neoffice — the floor is laid out and read on the management page, the tab it opened is gone (21.12.2026)
+		"route": "/app/restaurant-manage",
 		"listed": "Restaurant Table",
 	},
 	"resto_reservation": {
@@ -89,7 +90,7 @@ GESTURE_SPECS = {
 		"label": "The card",
 		"description": "Dishes, prices and menus",
 		"icon": "restaurant",
-		"opens": (SPACE, "cards"),
+		"route": "/app/restaurant-manage",
 		"listed": "Restaurant Card",
 	},
 }
@@ -145,7 +146,10 @@ def tabs():
 
 	items = _borrowed(operations.tabs(), "items")
 	sales = _borrowed(retail.tabs(), "invoices")
-	space = [overview_tab(), _ours(floor_tab()), _ours(cards_tab()), _ours(recipes_tab())]
+	# //// Neoffice — no « Floor and tables » nor « Cards and menus » tab (asked on 21.12.2026): the floor plan, the cards and the menus are
+	# //// managed on the « Manage the restaurant » page (the till's side rail, settings tab), so the two tabs were a second way in to the same
+	# //// work. The shortcuts of the home open that page (GESTURE_SPECS).
+	space = [overview_tab(), _ours(recipes_tab())]
 	# //// Neoffice — the purchases of the restaurant (NeoResto purchases, lot A): the Achats page, wherever NeoResto runs (no
 	# //// site key since 15.12.2026).
 	if supply_catalogue.purchases_active():
@@ -278,35 +282,6 @@ def overview_tab():
 			"requires": ["POS Opening Shift", "POS Profile"],
 		},
 	)
-
-
-def floor_tab():
-	"""The tables, by state: what the dining room is doing now."""
-	return {
-		"key": "floor",
-		"label": _("Floor and tables"),
-		"archetype": "document",
-		"essential": True,
-		"doctype": "Restaurant Table",
-		"views": table_views,
-	}
-
-
-def cards_tab():
-	"""The cards (what is sold, at what price, when), with the menus one click away."""
-	return {
-		"key": "cards",
-		"label": _("Cards and menus"),
-		"archetype": "document",
-		"essential": True,
-		"doctype": "Restaurant Card",
-		"views": active_views,
-		"view_link": {
-			"label": _("Menus"),
-			"route": "/app/restaurant-menu",
-			"doctype": "Restaurant Menu",
-		},
-	}
 
 
 def recipes_tab():
@@ -449,20 +424,6 @@ def settings_tab():
 
 
 # ─────────────────────────── the views ───────────────────────────
-
-
-def table_views(today):
-	"""The tables free, with their guests, to clean; "All" keeps the one of another state (a table held for a booking)."""
-	return [
-		{"key": "free", "label": _("Free", context="Table state"), "filters": [["status", "=", "Empty"]]},
-		{"key": "occupied", "label": _("Occupied", context="Table state"), "filters": OCCUPIED},
-		{
-			"key": "cleaning",
-			"label": _("Cleaning", context="Table state"),
-			"filters": [["status", "=", "Cleaning"]],
-		},
-		{"key": "all", "label": _("All"), "filters": []},
-	]
 
 
 def reservation_views(today):
