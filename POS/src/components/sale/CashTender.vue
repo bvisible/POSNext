@@ -266,7 +266,7 @@ defineExpose({
 	--cash-pill-h: 36px;
 	--cash-note-w: 50px;
 	--cash-note-h: 34px;
-	--cash-coin: 32px;
+	--cash-coin: 36px;
 	--cash-said-note-w: 44px;
 	--cash-said-note-h: 30px;
 	--cash-said-coin: 30px;
@@ -299,6 +299,11 @@ defineExpose({
 	align-items: center;
 	gap: 6px 12px;
 	padding: 6px 8px;
+}
+/* a coin of two words (« 50 ct ») stays on one line: at 36 px the 16 px figure of the full layout does not fit */
+.till-cash--compact .till-cash__piece--coin {
+	white-space: nowrap;
+	font-size: 12px;
 }
 .till-cash--compact .till-cash__eyebrow {
 	position: absolute;
