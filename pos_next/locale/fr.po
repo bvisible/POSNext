@@ -30787,3 +30787,105 @@ msgstr "{0} ne prépare aucun plat ni aucune famille de plats : rien ne lui est
 #, python-brace-format
 msgid "{0} {1} no longer exists. Send the cart again."
 msgstr "{0} {1} n'existe plus. Renvoyez le panier."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:132
+msgid "+ Add a station"
+msgstr "+ Ajouter un poste"
+
+#: pos_next/restaurant/service_flow.py:279
+#, python-brace-format
+msgid "A station called {0} already exists."
+msgstr "Un poste nommé {0} existe déjà."
+
+#: pos_next/restaurant/service_flow.py:275
+msgid "A station needs a name."
+msgstr "Un poste doit avoir un nom."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:404
+#, python-brace-format
+msgid "Delete {0}? A station used by sales is only put out of service."
+msgstr "Supprimer {0} ? Un poste utilisé par des ventes est seulement mis hors service."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:776
+#: pos_next/public/pos/assets/POSSettings-gShpMzHG.js:1
+msgid "Every room"
+msgstr "Toutes les salles"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:461
+msgid "In a room, or outside the rooms (a kitchen next door)."
+msgstr "Dans une salle, ou hors des salles (une cuisine voisine)."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:424
+msgid "Its screens"
+msgstr "Ses écrans"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:784
+#, python-brace-format
+msgid "Kitchen screen: {0}"
+msgstr "Écran cuisine : {0}"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:262
+msgid "No station in service: switch one on above, or add one."
+msgstr "Aucun poste en service : activez-en un ci-dessus, ou ajoutez-en un."
+
+#: POS/src/components/sale/CashTender.vue:77
+#: pos_next/public/pos/assets/POSSale-Cp-uvC-7.js:36
+msgctxt "Cash"
+msgid "Notes"
+msgstr "Billets"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:111
+msgid "Out of service"
+msgstr "Hors service"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:277
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:478
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:806
+#: pos_next/public/pos/assets/POSSettings-gShpMzHG.js:1
+msgid "Outside the rooms"
+msgstr "Hors salles"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:372
+msgid "Pick a station: the arrows show the way its dishes take to the rooms."
+msgstr "Choisissez un poste : les flèches montrent le chemin que prennent ses plats jusqu'aux salles."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:790
+#, python-brace-format
+msgid "Runner screen: {0}"
+msgstr "Écran runner : {0}"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:770
+#: pos_next/public/pos/assets/POSSettings-gShpMzHG.js:1
+msgid "Shown on the till"
+msgstr "Affiché à la caisse"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:791
+msgid "The dishes to pick up here and carry to the rooms."
+msgstr "Les plats à récupérer ici et à porter dans les salles."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:917
+#: pos_next/public/pos/assets/POSSettings-gShpMzHG.js:1
+msgid "The station was not added."
+msgstr "Le poste n'a pas été ajouté."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:935
+#: pos_next/public/pos/assets/POSSettings-gShpMzHG.js:1
+msgid "The station was not deleted."
+msgstr "Le poste n'a pas été supprimé."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:785
+msgid "The tickets to prepare here."
+msgstr "Les tickets à préparer ici."
+
+#: pos_next/restaurant/service_flow.py:205
+#, python-brace-format
+msgid "Unknown room: {0}"
+msgstr "Salle inconnue : {0}"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:457
+msgid "Where is it?"
+msgstr "Où se trouve-t-il ?"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:413
+msgid "Yes, delete"
+msgstr "Oui, supprimer"
