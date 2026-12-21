@@ -30,6 +30,8 @@ class TestTheServiceFlowEditor(TheFloorAndItsUsers):
 			"Preparation Station",
 			restaurant=cls.restaurant,
 			station_name="_Test Flow Kitchen",
+			# The doctype's default is the runner: this station starts by telling the till
+			use_runner=0,
 			items=[{"item": cls.burger}],
 			areas=[{"area": cls.chalet}],
 		)
@@ -70,8 +72,10 @@ class TestTheServiceFlowEditor(TheFloorAndItsUsers):
 	def test_a_pass_must_be_another_station(self):
 		with self.assertRaises(frappe.ValidationError):
 			service_flow.save_station(self.kitchen, ready="pass", via_pass=self.kitchen)
-		with self.assertRaises(frappe.ValidationError):
-			service_flow.save_station(self.kitchen, ready="pass")
+		# No pass named: the restaurant's own pass is taken, never the station itself
+		service_flow.save_station(self.kitchen, ready="pass")
+		kitchen = self.station(self.flow(), self.kitchen)
+		self.assertEqual(kitchen["via_pass"], self.pass_station)
 
 	def test_the_rooms_a_station_serves_are_written_and_emptied(self):
 		service_flow.save_station(self.kitchen, areas=[self.chalet, self.barn])
