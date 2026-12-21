@@ -63,7 +63,7 @@
 			<p v-if="!enough" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
 		</div>
 
-		<!-- //// Neoffice — the notes and the coins on one row, without a title of their own (the words stay for a screen reader). -->
+		<!-- //// Neoffice — the notes on a row of their own and the coins on the next one (asked on 2026-12-21), without a title of their own (the words stay for a screen reader). -->
 		<div v-if="entry === 'notes'" class="till-cash__tray">
 			<div class="till-cash__pieces">
 				<span class="till-cash__eyebrow">{{ __("Notes", null, "Cash") }}</span>
@@ -137,7 +137,8 @@ const typed = ref(null);
 
 //// Neoffice — two ways to say what was handed over, one at a time, kept per device: the tray of notes and coins (the default) or a keypad
 const ENTRY_KEY = "pos_next_cash_entry";
-const PAD_KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "back"];
+// six keys across on two rows, the grid of the tray: 1 to 6, then 7 8 9 0 point delete (asked on 2026-12-21)
+const PAD_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "back"];
 function readEntry() {
 	try {
 		return localStorage.getItem(ENTRY_KEY) === "pad" ? "pad" : "notes";
@@ -210,7 +211,7 @@ function pick(cents) {
 }
 function tap(kind) {
 	// A finger on the tray lets go of the field: the tablet's keyboard closes and the tray stays in sight (asked on 2026-12-21)
-	if (window.matchMedia?.("(pointer: coarse)").matches) input.value?.blur();
+	if (window.matchMedia?.("(pointer: coarse), (any-pointer: coarse)").matches) input.value?.blur();
 	const first = !Object.keys(taps.value).length;
 	taps.value = { ...taps.value, [kind]: (taps.value[kind] || 0) + 1 };
 	typed.value = null;
@@ -291,7 +292,6 @@ defineExpose({
 	--cash-note-w: 48px;
 	--cash-note-h: 40px;
 	--cash-coin: 34px;
-	--cash-key-h: 44px;
 	--cash-switch-h: 32px;
 	display: flex;
 	flex-direction: column;
@@ -306,7 +306,6 @@ defineExpose({
 	--cash-note-w: 44px;
 	--cash-note-h: 34px;
 	--cash-coin: 32px;
-	--cash-key-h: 40px;
 	gap: 8px;
 }
 :global([data-theme="dark"] .till-cash),
@@ -467,15 +466,16 @@ defineExpose({
 	font-size: 14px;
 	color: var(--pos-ink-muted);
 }
-/* one row for the notes and the coins; it wraps under itself when the window is too narrow, nothing is lost but the height */
-.till-cash__pieces {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 5px;
+/* 42 columns for every pointer (asked on 2026-12-21): six notes of seven columns fill the first row, so the seven coins of six start the
+   next one; the keypad uses the same grid. The sizes (a note's height, a coin's diameter) are the variables of the block. */
+.till-cash__pieces,
+.till-cash__pad {
+	display: grid;
+	grid-template-columns: repeat(42, 1fr);
+	gap: 6px;
 }
 .till-cash__gap {
-	width: 10px;
+	display: none;
 }
 .till-cash__eyebrow {
 	position: absolute;
@@ -503,15 +503,17 @@ button.till-cash__piece:focus-visible {
 	box-shadow: 0 0 0 3px var(--cash-ring);
 }
 .till-cash__piece--note {
-	width: var(--cash-note-w);
+	grid-column: span 7;
 	height: var(--cash-note-h);
 	border-radius: 6px;
 	background: var(--cash-note-bg);
 	font-size: 18px;
 }
 .till-cash__piece--coin {
-	width: var(--cash-coin);
-	height: var(--cash-coin);
+	grid-column: span 6;
+	justify-self: center;
+	width: min(var(--cash-coin), 100%);
+	aspect-ratio: 1;
 	border-radius: 50%;
 	background: var(--cash-coin-bg);
 	font-size: 12px;
@@ -529,24 +531,18 @@ button.till-cash__piece:focus-visible {
 	font: 600 12px/20px system-ui, sans-serif;
 	text-align: center;
 }
-/* the keypad takes the tray's place, under the field's column; the switch sits at the right under it */
-.till-cash__pad {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 8px;
-	margin-inline-start: var(--cash-label-w);
-}
+/* the keypad takes the tray's place on the tray's own grid (above): six keys across from the left edge, as tall as a note; the switch sits at the right under it */
 .till-cash__key {
+	grid-column: span 7;
 	display: grid;
 	place-items: center;
-	height: var(--cash-key-h);
-	padding: 0;
+	height: var(--cash-note-h);	padding: 0;
 	border: 1px solid var(--cash-piece-line);
 	border-radius: 10px;
 	background: var(--cash-note-bg);
 	color: var(--pos-ink);
 	font-family: "Forum", Georgia, serif;
-	font-size: 22px;
+	font-size: 18px;
 	cursor: pointer;
 }
 .till-cash__key:active {
@@ -558,8 +554,8 @@ button.till-cash__piece:focus-visible {
 	box-shadow: 0 0 0 3px var(--cash-ring);
 }
 .till-cash__back-icon {
-	width: 22px;
-	height: 22px;
+	width: 20px;
+	height: 20px;
 }
 .till-cash__entry {
 	display: flex;
@@ -577,11 +573,15 @@ button.till-cash__piece:focus-visible {
 	font-weight: 600;
 	cursor: pointer;
 }
+.till-cash__switch:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--cash-ring);
+}
 
 /* //// Neoffice — added file. A finger needs more than a mouse (asked on 2026-12-21 after a try on a restaurant tablet: « avec les doigts,
    c'est petit »): rows of 52 px, notes and coins of 56 px, the notes on one row and the coins on the next one, the window had 250 px to spare.
    The numbers are the design system's (cash-tender.contract.json « sizes.touch »). A mouse keeps the one-row tray above. */
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
 	.till-cash,
 	.till-cash--compact {
 		--cash-row-h: 52px;
@@ -589,30 +589,19 @@ button.till-cash__piece:focus-visible {
 		--cash-figure-font: 28px;
 		--cash-note-h: 56px;
 		--cash-coin: 56px;
-		--cash-key-h: 52px;
 		--cash-switch-h: 44px;
 		gap: 12px;
 	}
-	/* 42 columns: six notes of seven, then seven coins of six; the notes fill the first row, so the coins start the next one */
-	.till-cash__pieces {
-		display: grid;
-		grid-template-columns: repeat(42, 1fr);
+	/* the grid is the block's own (above); a finger only makes the pieces taller and the gaps wider */
+	.till-cash__pieces,
+	.till-cash__pad {
 		gap: 8px;
 	}
-	.till-cash__gap {
-		display: none;
-	}
-	.till-cash__piece--note {
-		grid-column: span 7;
-		width: auto;
+	.till-cash__piece--note,
+	.till-cash__key {
 		font-size: 20px;
 	}
 	.till-cash__piece--coin {
-		grid-column: span 6;
-		justify-self: center;
-		width: min(var(--cash-coin), 100%);
-		height: auto;
-		aspect-ratio: 1;
 		font-size: 14px;
 	}
 	.till-cash__quick button {

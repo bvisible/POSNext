@@ -400,7 +400,7 @@ defineExpose({ reset: pickAll });
 	transition: width 0.3s;
 }
 /* //// Neoffice — added file. A finger needs more than a mouse: the same row as « Received » (cash-tender.contract.json « sizes.touch »). */
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
 	.till-collect,
 	.till-collect--compact {
 		--collect-row-h: 52px;

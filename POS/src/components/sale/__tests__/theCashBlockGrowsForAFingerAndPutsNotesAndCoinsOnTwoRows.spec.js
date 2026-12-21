@@ -36,19 +36,47 @@ describe("the cash block for a finger", () => {
 		expect(tender).toContain("--cash-row-h: 52px");
 		expect(tender).toContain("--cash-note-h: 56px");
 		expect(tender).toContain("--cash-coin: 56px");
-		expect(tender).toContain("--cash-key-h: 52px");
 		expect(tender).toContain("--cash-switch-h: 44px");
 		expect(tender).toContain(".till-cash--compact");
 	});
 
-	it("puts the notes on a row of their own and the coins on the next one", () => {
-		expect(tender).toContain("grid-template-columns: repeat(42, 1fr)");
+	// asked on 2026-12-21 (« c'est encore pas sur 2 lignes », seen on the web with a mouse): the notes on a row of their own and the coins on the
+	// next one for EVERY pointer, so the grid is the base rule of the stylesheet, not a rule of the finger
+	it("puts the notes on a row of their own and the coins on the next one, with a mouse as well", () => {
+		const whole = readFileSync(here("CashTender.vue"), "utf8");
+		const base = whole.slice(0, whole.indexOf("@media (pointer: coarse)"));
+		// the tray and the keypad share the one rule: `.till-cash__pieces, .till-cash__pad { display: grid; … }`
+		expect(base).toMatch(/\.till-cash__pieces,\s*\.till-cash__pad\s*{[^}]*grid-template-columns:\s*repeat\(42, 1fr\)/);
 		// the notes fill the first row, so the coins start the next one: the spacer of the one-row tray is not needed
-		expect(tender).toMatch(/\.till-cash__gap\s*{[^}]*display:\s*none/);
+		expect(base).toMatch(/\.till-cash__gap\s*{[^}]*display:\s*none/);
+		expect(base).toMatch(/\.till-cash__piece--note\s*{[^}]*grid-column:\s*span 7/);
+		expect(base).toMatch(/\.till-cash__piece--coin\s*{[^}]*grid-column:\s*span 6/);
 	});
 
 	it("gives the « To collect » line the same row height as « Received »", () => {
 		expect(collect).toContain("--collect-row-h: 52px");
+	});
+});
+
+// Asked on 2026-12-21: the tablet kept the one-row tray. A tablet with a mouse, a trackpad or a keyboard cover reports a FINE main pointer
+// (`pointer: fine`) while it has a touchscreen: the finger sizes must answer to « any pointer is a finger » too.
+describe("a tablet whose main pointer is a mouse but that has a touchscreen", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("asks for the finger sizes in the stylesheets of both blocks", () => {
+		for (const name of ["CashTender.vue", "CashPartChoice.vue"]) {
+			expect(readFileSync(here(name), "utf8")).toMatch(/@media \(pointer: coarse\), \(any-pointer: coarse\)/);
+		}
+	});
+
+	it("still lets go of the field on a tap, so the keyboard closes", async () => {
+		vi.stubGlobal("matchMedia", (query) => ({ matches: query.includes("any-pointer: coarse"), media: query }));
+		const wrapper = mount(CashTender, { props: { due: 9610 }, attachTo: document.body, global: { mocks: { __ } } });
+		const field = wrapper.find("[data-test=cash-received]").element;
+		field.focus();
+		await wrapper.find('[data-piece="10000"]').trigger("click");
+		expect(document.activeElement).not.toBe(field);
+		wrapper.unmount();
 	});
 });
 

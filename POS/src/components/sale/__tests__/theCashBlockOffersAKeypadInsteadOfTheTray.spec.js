@@ -5,6 +5,8 @@
  * //// out the round amounts that are a note, with the keypad (no tray) the notes come back as pills.
  * @vitest-environment jsdom
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cashQuickAmounts } from "@/utils/cashTender";
@@ -100,5 +102,27 @@ describe("the keypad", () => {
 		expect(field(wrapper).element.value).toBe("100.00");
 		await press(wrapper, "5");
 		expect(field(wrapper).element.value).toBe("5");
+	});
+});
+
+// Asked on 2026-12-21 (« un peu décalé sur la droite », « on peut faire un tout petit peu plus petit le pavé numérique, […] à peu près les mêmes »
+// touches que les billets): the keypad has the grid of the tray, six keys across on two rows, as tall as a note, from the left edge.
+describe("the keypad has the size and the grid of the tray", () => {
+	const text = readFileSync(join(process.cwd(), "src/components/sale/CashTender.vue"), "utf8");
+	const base = text.slice(0, text.indexOf("@media (pointer: coarse)"));
+
+	it("has twelve keys on two rows of six: 1 to 6, then 7 8 9 0 point delete", () => {
+		localStorage.setItem(KEY, "pad");
+		const wrapper = block(1560);
+		expect(wrapper.findAll("[data-test=cash-pad] [data-key]").map((k) => k.attributes("data-key"))).toEqual([
+			"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "back",
+		]);
+	});
+
+	it("sits on the tray's grid, from the left edge, with keys as tall as a note", () => {
+		expect(base).toMatch(/\.till-cash__pad\s*{[^}]*grid-template-columns:\s*repeat\(42, 1fr\)/);
+		expect(base).not.toMatch(/\.till-cash__pad\s*{[^}]*margin-inline-start/);
+		expect(base).toMatch(/\.till-cash__key\s*{[^}]*grid-column:\s*span 7/);
+		expect(base).toMatch(/\.till-cash__key\s*{[^}]*height:\s*var\(--cash-note-h\)/);
 	});
 });
