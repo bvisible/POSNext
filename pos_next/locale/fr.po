@@ -30884,7 +30884,7 @@ msgstr "Salle inconnue : {0}"
 
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:457
 msgid "Where is it?"
-msgstr "Où se trouve-t-il ?"
+msgstr "Où est-il ?"
 
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:413
 msgid "Yes, delete"
