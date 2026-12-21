@@ -43,6 +43,38 @@
 					</div>
 				</div>
 
+				<!-- //// Neoffice — the menus the kitchen makes in this service, and the « + » that adds some: the service starts with it, with no trip to the menu's drawer (asked on 21.12.2026) -->
+				<div
+					v-if="menu && menu.name"
+					data-test="menu-portions"
+					:data-kind="portionKind"
+					class="mb-4 flex flex-wrap items-center gap-2 rounded-xl px-3 py-2"
+					:class="{
+						'bg-gray-50': portionKind === 'free' || portionKind === 'plenty',
+						'bg-amber-50': portionKind === 'few' || portionKind === 'last',
+						'bg-red-50': portionKind === 'none',
+					}"
+				>
+					<span class="text-sm font-bold text-gray-900" data-test="menu-portions-text">{{ portionText }}</span>
+					<span v-if="leftNow !== null && !canTake && leftNow > 0" class="text-xs font-medium text-red-700" data-test="menu-portions-over">{{
+						__("{0} guests asked, {1} left", [state.guests, leftNow])
+					}}</span>
+					<span class="ms-auto text-xs text-gray-600">{{
+						leftNow === null ? __("The kitchen makes:") : __("The kitchen makes more:")
+					}}</span>
+					<button
+						v-for="choice in portionChoices"
+						:key="choice"
+						type="button"
+						data-test="menu-portions-add"
+						:disabled="menuBusy"
+						class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-bold text-gray-900 hover:border-gray-400 disabled:opacity-40"
+						@click="addMenus(choice)"
+					>
+						+{{ choice }}
+					</button>
+				</div>
+
 				<!-- //// Neoffice — one line for the guests, « same choice for everyone » and the guest tabs, so that 3 or 4 guests do not break onto two lines (asked on 21.12.2026) -->
 				<div class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-test="menu-toolbar">
 				<!-- The guests of the menu -->
@@ -65,7 +97,7 @@
 						<button
 							type="button"
 							data-test="guests-more"
-							:disabled="state.guests >= MOST_GUESTS"
+							:disabled="state.guests >= MOST_GUESTS || (leftNow !== null && greyOut && state.guests >= leftNow)"
 							:aria-label="__('More guests')"
 							class="h-9 w-9 rounded-lg bg-white text-lg font-bold text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-30 disabled:shadow-none"
 							@click="changeGuests(1)"
@@ -263,7 +295,7 @@
 				</div>
 				<div class="flex gap-2">
 					<Button @click="show = false" variant="subtle">{{ __("Cancel") }}</Button>
-					<Button @click="confirmMenu" variant="solid" :disabled="!allSelected">
+					<Button @click="confirmMenu" variant="solid" :disabled="!allSelected || !canTake">
 						{{ state.guests > 1 ? __("Add {0} menus", [state.guests]) : __("Add Menu") }}
 					</Button>
 				</div>
@@ -282,6 +314,9 @@ import {
 //// Neoffice — another dish, or another amount, for a guest (layer 3b, 14.12.2026)
 import MenuDishChange from "@/components/sale/MenuDishChange.vue"
 import { changesDishes } from "@/utils/menuChange"
+//// Neoffice — the menus the kitchen makes in a service (21.12.2026)
+import { call } from "@/utils/apiWrapper"
+import { MORE_CHOICES, START_CHOICES, kindOf, menusLeft } from "@/utils/menuPortions"
 import {
 	MOST_GUESTS,
 	changeOf,
@@ -312,6 +347,9 @@ const props = defineProps({
 	covers: { type: Number, default: 0 },
 	//// Neoffice — the dishes of the cards of the till, with their prices: what a guest may have instead of a dish of the menu (layer 3b)
 	cardDishes: { type: Array, default: () => [] },
+	//// Neoffice — the menus of a name the cart holds, and the order on screen, whose saved lines the cart accounts for (menus per service, 21.12.2026)
+	menusInCart: { type: Function, default: () => 0 },
+	excludeInvoice: { type: String, default: null },
 })
 //// Neoffice — a sold-out dish is touched to add portions, as a sold-out tile of a card is (18.12.2026)
 const emit = defineEmits(["menu-confirmed", "add-portions"])
@@ -326,6 +364,43 @@ function greyedOut(item) {
 
 const show = ref(false)
 const menu = ref(null)
+//// Neoffice — the menus the kitchen makes in this service: {limit, sold, left} from the server, null when nothing limits the menu
+const menuPortion = ref(null)
+const menuBusy = ref(false)
+const leftNow = computed(() => menusLeft(menuPortion.value, menu.value ? props.menusInCart(menu.value.name) : 0))
+const portionKind = computed(() => kindOf(leftNow.value))
+const portionChoices = computed(() => (leftNow.value === null ? START_CHOICES : MORE_CHOICES))
+// More guests than menus left is refused where the restaurant greys sold-out dishes out, as a sold-out dish is
+const canTake = computed(() => leftNow.value === null || !props.greyOut || state.value.guests <= leftNow.value)
+const portionText = computed(() => {
+	const left = leftNow.value
+	if (left === null) return __("No number of menus for this service")
+	if (left <= 0) return __("Sold out for this service")
+	if (left === 1) return __("Last menu")
+	return __("{0} menus left", [left])
+})
+async function loadMenuPortions() {
+	if (!menu.value?.name) return (menuPortion.value = null)
+	try {
+		const answer = await call("pos_next.api.portions.get_menu_portions", {
+			menus: JSON.stringify([menu.value.name]),
+			exclude_invoice: props.excludeInvoice || undefined,
+		})
+		menuPortion.value = (answer?.message || answer || {})[menu.value.name] || null
+	} catch {
+		menuPortion.value = null
+	}
+}
+async function addMenus(quantity) {
+	if (menuBusy.value || !menu.value?.name) return
+	menuBusy.value = true
+	try {
+		await call("pos_next.api.portions.add_menu_portions", { menu: menu.value.name, quantity })
+		await loadMenuPortions()
+	} finally {
+		menuBusy.value = false
+	}
+}
 // What each guest takes in each course (utils/menuCompose.js), and the guest whose tab is open when they do not take the same
 const state = ref(startCompose({ courses: [] }))
 const current = ref(0)
@@ -463,7 +538,9 @@ function open(menuData) {
 	state.value = startCompose(menuData, menuData?.is_card_menu ? props.covers || 1 : 1)
 	current.value = 0
 	change.value = null
+	menuPortion.value = null
 	show.value = true
+	loadMenuPortions()
 }
 
 // Each guest's lines share a group: the note shows them as one line. It is unique on the order (the time it is made, and the guest)
@@ -474,7 +551,7 @@ function makeGroup(guest) {
 
 function confirmMenu() {
 	//// Neoffice — a second click while the window closes added the menus twice (tester, 14.12.2026): the window answers once
-	if (!show.value || !allSelected.value || !menu.value) return
+	if (!show.value || !allSelected.value || !menu.value || !canTake.value) return
 	show.value = false
 	emit("menu-confirmed", linesOf(menu.value, state.value, makeGroup))
 }

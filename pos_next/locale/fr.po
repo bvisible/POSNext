@@ -29721,17 +29721,17 @@ msgstr "Une bulle verte sur la caisse ; plus d'équipement."
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:454
 #: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
 msgid "A pass, then a runner"
-msgstr "Une passe, puis un runner"
+msgstr "Une passe, puis un coursier"
 
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:469
 #: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
 msgid "A runner brings it"
-msgstr "Un runner l'apporte"
+msgstr "Un coursier l'apporte"
 
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:459
 #: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
 msgid "A runner directly"
-msgstr "Un runner directement"
+msgstr "Un coursier directement"
 
 #: POS/src/components/sale/UnsettledCheckoutBanner.vue:30
 #, python-brace-format
@@ -30138,7 +30138,7 @@ msgstr "Aucun groupe de clients non parent trouvé. Veuillez en créer un dans G
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:460
 #: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
 msgid "No pass: the runner is told as soon as it is ready."
-msgstr "Pas de passe : le runner est prévenu dès que le plat est prêt."
+msgstr "Pas de passe : le coursier est prévenu dès que le plat est prêt."
 
 #: pos_next/restaurant/service_flow.py:231
 #, python-brace-format
@@ -30452,7 +30452,7 @@ msgstr "Le plat arrive ; la table reprend sa couleur une fois servi."
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:455
 #: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
 msgid "The dish is put on a pass, the runner takes it from there."
-msgstr "Le plat est posé sur une passe, et le runner le prend à partir de là."
+msgstr "Le plat est posé sur une passe, et le coursier le prend à partir de là."
 
 #: pos_next/restaurant/service_flow.py:265
 msgid "The dish is put on this pass, and handed on from here."
@@ -30515,7 +30515,7 @@ msgstr "La salle"
 
 #: pos_next/restaurant/service_flow.py:268
 msgid "The runner is told the dish is ready and brings it."
-msgstr "Le runner est prévenu que le plat est prêt et l'apporte."
+msgstr "Le coursier est prévenu que le plat est prêt et l'apporte."
 
 #: pos_next/restaurant/seat_layout.py:40
 #, python-brace-format
@@ -30852,7 +30852,7 @@ msgstr "Choisissez un poste : les flèches montrent le chemin que prennent ses 
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:790
 #, python-brace-format
 msgid "Runner screen: {0}"
-msgstr "Écran runner : {0}"
+msgstr "Écran de passe : {0}"
 
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:770
 #: pos_next/public/pos/assets/POSSettings-gShpMzHG.js:1
@@ -30889,33 +30889,3 @@ msgstr "Où est-il ?"
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:413
 msgid "Yes, delete"
 msgstr "Oui, supprimer"
-
-#: POS/src/components/sale/CashTender.vue
-msgctxt "Cash"
-msgid "Received"
-msgstr "Reçu"
-
-#: POS/src/components/sale/CashPartChoice.vue
-msgctxt "Cash"
-msgid "Part"
-msgstr "Une partie"
-
-#: POS/src/components/sale/CashPartChoice.vue
-msgctxt "Split the bill"
-msgid "per person"
-msgstr "par personne"
-
-#: POS/src/components/sale/CashPartChoice.vue
-msgctxt "Split the bill"
-msgid "Less"
-msgstr "Moins"
-
-#: POS/src/components/sale/CashPartChoice.vue
-msgctxt "Split the bill"
-msgid "More"
-msgstr "Plus"
-
-#: POS/src/components/sale/CashPartChoice.vue
-msgctxt "Split the bill"
-msgid "Stop splitting"
-msgstr "Arrêter de fractionner"

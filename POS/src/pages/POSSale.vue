@@ -1500,6 +1500,8 @@
 				:format-price="formatCurrency"
 				:covers="cartStore.restaurantCovers || 0"
 				:card-dishes="menuCardDishes"
+				:menus-in-cart="(name) => menusInLines(cartStore.invoiceItems, name)"
+				:exclude-invoice="cartStore.currentDraftId || null"
 				@menu-confirmed="handleMenuConfirmed"
 				@add-portions="(dish) => (portionsToAdd = { code: dish.item, name: dish.item_name, left: 0 })"
 			/>
@@ -2712,6 +2714,7 @@ import { useItemSearchStore } from "@/stores/itemSearch";
 import { useSerialNumberStore } from "@/stores/serialNumber";
 import { useStockStore } from "@/stores/stock";
 import { whatATapDoes } from "@/utils/portions";
+import { menusInLines } from "@/utils/menuPortions"; //// Neoffice — the menus of a name the cart holds, for the menus per service (21.12.2026)
 import { usePortionsStore } from "@/stores/portions"; //// Neoffice — the portions the kitchen made (NeoResto lot 1, Daniel, 02.11.2026)
 //// Neoffice — used to decide from the CARD data whether a line is a stock item, instead
 //// of inferring it from the stock store being populated (1a0abef1, 2026-03-31; import

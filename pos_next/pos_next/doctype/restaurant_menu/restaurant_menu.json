@@ -18,6 +18,9 @@
   "served_from",
   "served_to",
   "min_guests",
+  "portions_per_service",
+  "portions_made",
+  "portions_service",
   "dish_change",
   "section_break_courses",
   "courses"
@@ -111,6 +114,27 @@
    "fieldname": "min_guests",
    "fieldtype": "Int",
    "label": "Fewest Guests"
+  },
+  {
+   "description": "How many of this menu the kitchen makes in a service, to start from. Empty: any number. The till can add more during the service.",
+   "fieldname": "portions_per_service",
+   "fieldtype": "Int",
+   "label": "Menus per Service"
+  },
+  {
+   "description": "The menus the kitchen said it makes in the service below, those added later included.",
+   "fieldname": "portions_made",
+   "fieldtype": "Int",
+   "label": "Menus Made",
+   "read_only": 1
+  },
+  {
+   "description": "The service the menus made above are for (the day and lunch or dinner). Menus made for another service limit nothing.",
+   "fieldname": "portions_service",
+   "fieldtype": "Data",
+   "label": "Service of the Menus Made",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "default": "Not allowed",

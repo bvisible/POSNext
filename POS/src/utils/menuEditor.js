@@ -39,6 +39,8 @@ export function draftOf(menu) {
 		served_from: menu?.served_from || "",
 		served_to: menu?.served_to || "",
 		min_guests: menu?.min_guests || "",
+		//// Neoffice — how many of the menu the kitchen makes in a service, to start from: none is any number (21.12.2026)
+		portions_per_service: menu?.portions_per_service || "",
 		available_from: menu?.available_from || "",
 		available_to: menu?.available_to || "",
 		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
@@ -73,6 +75,7 @@ export function payloadOf(draft) {
 		served_from: draft.served_from || "",
 		served_to: draft.served_to || "",
 		min_guests: Number(draft.min_guests) || 0,
+		portions_per_service: Number(draft.portions_per_service) || 0,
 		available_from: draft.available_from || null,
 		available_to: draft.available_to || null,
 		on_card: draft.on_card ? 1 : 0,
@@ -178,6 +181,16 @@ function guestsAreFine(value) {
 	return Number.isInteger(number) && number >= 0 && number <= MOST_GUESTS;
 }
 
+//// Neoffice — the most menus a service can start from (21.12.2026)
+export const MOST_PER_SERVICE = 9999;
+
+/** Whether what is typed for the menus per service is none, or a whole number. */
+function perServiceIsFine(value) {
+	if (value === "" || value === null || value === undefined) return true;
+	const number = Number(value);
+	return Number.isInteger(number) && number >= 0 && number <= MOST_PER_SERVICE;
+}
+
 /** The first thing that keeps the draft from being saved, as a code the window words; null when it may be saved. */
 export function problemOf(draft) {
 	if (!draft.menu_name.trim()) return "name";
@@ -187,6 +200,7 @@ export function problemOf(draft) {
 		return "dates";
 	if (draft.served_from && draft.served_from === draft.served_to) return "hours-same";
 	if (!guestsAreFine(draft.min_guests)) return "guests";
+	if (!perServiceIsFine(draft.portions_per_service)) return "per-service";
 	const seen = new Set();
 	for (const course of draft.courses) {
 		const name = course.course_name.trim().toLowerCase();
@@ -222,6 +236,7 @@ export function isChanged(draft, saved, onCardByDefault = false) {
 	if (!saved) base.on_card = onCardByDefault;
 	// What is typed for the fewest guests and is no number is a change, whatever the payload makes of it (it would read as no minimum)
 	if (!guestsAreFine(draft.min_guests)) return true;
+	if (!perServiceIsFine(draft.portions_per_service)) return true;
 	// The same for a supplement that is no amount: the payload would read it as none
 	if (draft.courses.some((course) => course.items.some((dish) => Number.isNaN(amountOf(dish.supplement))))) return true;
 	return JSON.stringify(payloadOf(draft)) !== JSON.stringify(payloadOf(base));

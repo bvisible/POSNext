@@ -321,6 +321,19 @@
 								/>
 							</label>
 						</div>
+						<!-- //// Neoffice — how many of the menu the kitchen makes in a service, to start from; the till can say another number or add menus during the service (21.12.2026) -->
+						<label class="mt-3 block max-w-[240px]">
+							<span class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300">{{ __("Menus per service") }}</span>
+							<input
+								v-model="draft.portions_per_service"
+								data-test="menu-per-service"
+								type="text"
+								inputmode="numeric"
+								maxlength="4"
+								:placeholder="__('Any number')"
+								class="h-10 w-full rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white px-3 text-[15px]"
+							/>
+						</label>
 						<p
 							class="m-0 mt-1 text-[13px] leading-snug text-[#524B41] dark:text-ds-sand-300"
 						>
@@ -688,6 +701,7 @@ import { parseError } from "@/utils/errorHandler";
 import {
 	MOST_COURSES,
 	MOST_GUESTS,
+	MOST_PER_SERVICE,
 	MOST_PRICE,
 	WEEK,
 	addCourse,
@@ -739,6 +753,7 @@ const PROBLEMS = {
 	dates: () => __("The menu cannot end before it starts."),
 	"hours-same": () => __("The service cannot start and end at the same hour."),
 	guests: () => __("The fewest guests is a whole number, up to {0}.", [MOST_GUESTS]),
+	"per-service": () => __("The menus per service is a whole number, up to {0}.", [MOST_PER_SERVICE]),
 	"course-name": () => __("Name each course."),
 	"course-twice": () => __("Two courses have the same name."),
 	"course-empty": () => __("Each course needs a dish."),

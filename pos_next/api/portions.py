@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 
 from pos_next.api.cash_entry import require_till_user
-from pos_next.restaurant import permissions, portions
+from pos_next.restaurant import menu_portions, permissions, portions
 
 # What one call may ask: a card is a few dozen products
 MOST_ITEMS = 500
@@ -62,3 +62,25 @@ def set_portions(item: str | None, counted, made=None):
 		frappe.throw(_("The stock of this product is managed: its stock counts it, not its portions"))
 	portions.set_made(item, frappe.parse_json(counted) in (1, True, "1"), None if made in (None, "") else made)
 	return get_portion_setting(item)
+
+
+# //// Neoffice — the menus the kitchen makes in a service (asked on 21.12.2026). The rules are pos_next.restaurant.menu_portions.
+@frappe.whitelist()
+def get_menu_portions(menus, exclude_invoice=None):
+	"""The limit, the menus sold and what is left of each menu of `menus` that has a limit in this service: {menu: {limit, sold, left}}."""
+	require_till_user()
+	return menu_portions.state(_codes(menus), exclude_invoice)
+
+
+@frappe.whitelist()
+def add_menu_portions(menu: str | None, quantity):
+	"""The kitchen can make more menus: added to this service's number. Whoever works at a till may, the kitchen tells the room."""
+	require_till_user()
+	return menu_portions.add(menu, quantity)
+
+
+@frappe.whitelist()
+def set_menu_portions(menu: str | None, made):
+	"""The kitchen says how many menus it makes in this service, at its start or when it counts again."""
+	require_till_user()
+	return menu_portions.set_made(menu, made)

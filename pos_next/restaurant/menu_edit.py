@@ -45,7 +45,7 @@ MOST_GUESTS = 99
 # What a menu says about when it is served, and the columns that hold it (a site not migrated yet has none).
 # The two hours are text (« 19:00 »), not a Time field: Frappe fills every Time field of a new document with the hour of its creation,
 # so a menu with no hours would be served only for the minute it was made in.
-SERVED_COLUMNS = ("served_days", "served_from", "served_to", "min_guests")
+SERVED_COLUMNS = ("served_days", "served_from", "served_to", "min_guests", "portions_per_service")
 # Whether a guest may have another dish than those of the menu, and what it costs (layer 3b): the till proposes, the waiter decides
 NOT_ALLOWED = "Not allowed"
 DISH_CHANGES = (NOT_ALLOWED, "Free", "At the difference")
@@ -88,6 +88,8 @@ def served(menu) -> dict:
 		"served_from": hour_text(menu.get("served_from")),
 		"served_to": hour_text(menu.get("served_to")),
 		"min_guests": cint(menu.get("min_guests")),
+		# //// Neoffice — how many of the menu the kitchen makes in a service, to start from (0 = any number; 21.12.2026)
+		"portions_per_service": cint(menu.get("portions_per_service")),
 	}
 
 
@@ -429,6 +431,19 @@ def _hour(value, label: str) -> str:
 	return hour_text(value)
 
 
+def _per_service(value) -> int:
+	"""The menus the kitchen makes in a service, to start from: 0 for any number, else a whole number up to 9999."""
+	if value in (None, ""):
+		return 0
+	try:
+		number = float(value)
+	except (TypeError, ValueError):
+		number = math.nan
+	if not math.isfinite(number) or number != int(number) or number < 0 or number > 9999:
+		frappe.throw(_("The menus per service is a whole number."))
+	return int(number)
+
+
 def _guests(value) -> int:
 	"""The fewest guests of a menu: 0 for any number (one guest is no minimum), else two to 99; no other number is taken."""
 	if value in (None, ""):
@@ -487,6 +502,7 @@ def _checked(menu: dict, restaurant: str | None) -> dict:
 		"served_from": served_from or None,
 		"served_to": served_to or None,
 		"min_guests": _guests(menu.get("min_guests")),
+		"portions_per_service": _per_service(menu.get("portions_per_service")),
 		"available_from": available_from,
 		"available_to": available_to,
 		"courses": courses,
@@ -552,6 +568,7 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 		"served_from",
 		"served_to",
 		"min_guests",
+		"portions_per_service",
 		"available_from",
 		"available_to",
 	):
