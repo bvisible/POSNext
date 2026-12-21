@@ -29657,3 +29657,23 @@ msgstr "Déplacer"
 #: POS/src/components/restaurant/MoveTableDialog.vue
 msgid "No table in this room"
 msgstr "Aucune table dans cette salle"
+
+#: POS/src/components/ShiftOpeningDialog.vue:168
+msgid "Also at this till"
+msgstr "Également à cette caisse"
+
+#: POS/src/components/ShiftOpeningDialog.vue:163
+msgid "Carried over from the last closing. Editable."
+msgstr "Repris de la dernière clôture. Modifiable."
+
+#: POS/src/components/ShiftOpeningDialog.vue:24
+msgid "How much is in the cash drawer?"
+msgstr "Combien y a-t-il dans le tiroir-caisse ?"
+
+#: POS/src/components/ShiftOpeningDialog.vue:21
+msgid "Opening · Till"
+msgstr "Ouverture · Caisse"
+
+#: POS/src/components/ShiftOpeningDialog.vue:181
+msgid "They open at 0.00: nothing to enter."
+msgstr "Ils s'ouvrent à 0.00 : rien à saisir."
