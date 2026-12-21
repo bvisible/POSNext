@@ -35,7 +35,7 @@ describe("the cash block for a finger", () => {
 	it("has rows of 52 px and pieces of 56 px, in the normal and in the compact sizes", () => {
 		expect(tender).toContain("--cash-row-h: 52px");
 		expect(tender).toContain("--cash-note-h: 56px");
-		expect(tender).toContain("--cash-coin: 56px");
+		expect(tender).toContain("--cash-coin: 64px");
 		expect(tender).toContain("--cash-switch-h: 44px");
 		expect(tender).toContain(".till-cash--compact");
 	});
@@ -112,6 +112,6 @@ describe.skipIf(!existsSync(contractPath))("the design system's contract", () =>
 	const touch = existsSync(contractPath) ? JSON.parse(readFileSync(contractPath, "utf8")).sizes?.touch : null;
 
 	it("names the same sizes for a finger", () => {
-		expect(touch).toMatchObject({ pointer: "coarse", row_height: 52, note_height: 56, coin_diameter: 56, tray_rows: 2 });
+		expect(touch).toMatchObject({ pointer: "coarse", row_height: 52, note_height: 56, coin_diameter: 64, tray_rows: 2 });
 	});
 });

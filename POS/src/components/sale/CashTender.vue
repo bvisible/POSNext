@@ -291,7 +291,7 @@ defineExpose({
 	--cash-label-w: 88px;
 	--cash-note-w: 48px;
 	--cash-note-h: 40px;
-	--cash-coin: 34px;
+	--cash-coin: 48px;
 	--cash-switch-h: 32px;
 	display: flex;
 	flex-direction: column;
@@ -305,7 +305,7 @@ defineExpose({
 	--cash-figure-font: 22px;
 	--cash-note-w: 44px;
 	--cash-note-h: 34px;
-	--cash-coin: 32px;
+	--cash-coin: 40px;
 	gap: 8px;
 }
 :global([data-theme="dark"] .till-cash),
@@ -516,7 +516,7 @@ button.till-cash__piece:focus-visible {
 	aspect-ratio: 1;
 	border-radius: 50%;
 	background: var(--cash-coin-bg);
-	font-size: 12px;
+	font-size: 14px;
 }
 .till-cash__count {
 	position: absolute;
@@ -579,7 +579,7 @@ button.till-cash__piece:focus-visible {
 }
 
 /* //// Neoffice — added file. A finger needs more than a mouse (asked on 2026-12-21 after a try on a restaurant tablet: « avec les doigts,
-   c'est petit »): rows of 52 px, notes and coins of 56 px, the notes on one row and the coins on the next one, the window had 250 px to spare.
+   c'est petit »): rows of 52 px, notes of 56 px and coins of 64 px, the notes on one row and the coins on the next one, the window had 250 px to spare.
    The numbers are the design system's (cash-tender.contract.json « sizes.touch »). A mouse keeps the one-row tray above. */
 @media (pointer: coarse), (any-pointer: coarse) {
 	.till-cash,
@@ -588,7 +588,7 @@ button.till-cash__piece:focus-visible {
 		--cash-row-font: 16px;
 		--cash-figure-font: 28px;
 		--cash-note-h: 56px;
-		--cash-coin: 56px;
+		--cash-coin: 64px;
 		--cash-switch-h: 44px;
 		gap: 12px;
 	}
@@ -602,7 +602,7 @@ button.till-cash__piece:focus-visible {
 		font-size: 20px;
 	}
 	.till-cash__piece--coin {
-		font-size: 14px;
+		font-size: 16px;
 	}
 	.till-cash__quick button {
 		padding: 0 18px;
