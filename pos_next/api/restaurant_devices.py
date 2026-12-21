@@ -44,7 +44,8 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 	require_neoresto()
 	if screen not in devices.SCREENS:
 		frappe.throw(_("A tablet opens the kitchen screen or the runner screen."))
-	# //// Neoffice — a runner screen can be one place's too: the pass of the kitchen, the bar (21.12.2026)
+	# The runner's screen shows every station
+	station = station if screen == devices.KITCHEN else None
 	if station and (
 		not isinstance(station, str)
 		or not frappe.db.exists("Preparation Station", {"name": station, "is_active": 1})
