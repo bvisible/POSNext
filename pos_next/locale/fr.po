@@ -30919,3 +30919,99 @@ msgstr "Plus"
 msgctxt "Split the bill"
 msgid "Stop splitting"
 msgstr "Arrêter de fractionner"
+
+#. Description of the 'Menus per Service' (Int) field in DocType 'Restaurant
+#. Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:119
+msgid "How many of this menu the kitchen makes in a service, to start from. Empty: any number. The till can add more during the service."
+msgstr "Le nombre de ce menu que la cuisine prépare par service, comme point de départ. Vide : pas de limite. La caisse peut en ajouter pendant le service."
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:379
+msgid "Last menu"
+msgstr "Dernier menu"
+
+#. Label of a Int field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:128
+msgid "Menus Made"
+msgstr "Menus préparés"
+
+#. Label of a Int field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:122
+msgid "Menus per Service"
+msgstr "Menus par service"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:326
+msgid "Menus per service"
+msgstr "Menus par service"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:377
+msgid "No number of menus for this service"
+msgstr "Aucun nombre de menus pour ce service"
+
+#: POS/src/components/restaurant/OpenTabletDialog.vue:196
+#: POS/src/components/restaurant/OpenTabletDialog.vue:209
+#: pos_next/public/pos/assets/POSSettings-DAAHArlc.js:1
+#: pos_next/restaurant/devices.py:625
+#, python-brace-format
+msgid "Runner — {0}"
+msgstr "Coursier — {0}"
+
+#. Label of a Data field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:135
+msgid "Service of the Menus Made"
+msgstr "Service des menus préparés"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:378
+msgid "Sold out for this service"
+msgstr "Épuisé pour ce service"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:63
+msgid "The kitchen makes more:"
+msgstr "La cuisine en prépare encore :"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:63
+msgid "The kitchen makes:"
+msgstr "La cuisine prépare :"
+
+#: pos_next/restaurant/menu_portions.py:105
+msgid "The menus are counted in whole numbers"
+msgstr "Les menus se comptent en nombres entiers"
+
+#: pos_next/restaurant/menu_portions.py:112
+#: pos_next/restaurant/menu_portions.py:128
+msgid "The menus cannot be counted yet: the site is not up to date"
+msgstr "Les menus ne peuvent pas encore être comptés : le site n'est pas à jour"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue:756
+#, python-brace-format
+msgid "The menus per service is a whole number, up to {0}."
+msgstr "Le nombre de menus par service doit être un nombre entier, jusqu'à {0}."
+
+#: pos_next/restaurant/menu_edit.py:443
+msgid "The menus per service is a whole number."
+msgstr "Le nombre de menus par service doit être un nombre entier."
+
+#. Description of the 'Menus Made' (Int) field in DocType 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:125
+msgid "The menus the kitchen said it makes in the service below, those added later included."
+msgstr "Les menus que la cuisine annonce préparer pour le service ci-dessous, y compris ceux ajoutés plus tard."
+
+#. Description of the 'Service of the Menus Made' (Data) field in DocType
+#. 'Restaurant Menu'
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.json:132
+msgid "The service the menus made above are for (the day and lunch or dinner). Menus made for another service limit nothing."
+msgstr "Le service auquel se rapportent les menus préparés ci-dessus (le jour, et le midi ou le soir). Les menus préparés pour un autre service ne limitent rien."
+
+#: pos_next/restaurant/menu_portions.py:133
+msgid "This menu does not exist"
+msgstr "Ce menu n'existe pas"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:60
+#, python-brace-format
+msgid "{0} guests asked, {1} left"
+msgstr "{0} convives ont demandé, il en reste {1}"
+
+#: POS/src/components/sale/MenuSelectionDialog.vue:380
+#, python-brace-format
+msgid "{0} menus left"
+msgstr "Il reste {0} menus"
