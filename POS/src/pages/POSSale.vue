@@ -3867,6 +3867,24 @@ onMounted(async () => {
 					);
 			})
 			.catch((error) => log.warn("Could not put back the rest of a ticket:", error));
+
+		//// Neoffice — paying a part of a restaurant table: a reload with the payment window open left the ticked lines on a group of their own that nobody pays (upstream has no
+		//// such group, the cut is ours); they go back to the group they came from, and the waiter is told, or told to check the tickets when the payment had been sent.
+		tableSelection
+			.recoverTheCut()
+			.then((left) => {
+				if (!left) return;
+				const group = Math.max(Number(left.note) - 1, 0);
+				showWarning(
+					left.paying
+						? __(
+								"The page closed while a part of a table was being paid. Check in the tickets of the session that group .{0} was paid: if it was not, it is still open on the table.",
+								[group]
+							)
+						: __("The page closed while a part of a table was about to be paid: its lines are back on group .{0}.", [group])
+				);
+			})
+			.catch((error) => log.warn("Could not give back the lines of a table:", error));
 	}
 });
 

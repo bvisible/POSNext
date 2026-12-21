@@ -39,6 +39,7 @@ function setup(rows) {
 }
 
 beforeEach(() => {
+	localStorage.clear()
 	calls.length = 0
 	answer = { message: { invoice: "SINV-2", note: 2, from_note: 1, deleted: false } }
 })
@@ -202,5 +203,99 @@ describe("the store knows a table's group is waiting for its payment", () => {
 		ctx.selection.finishTableSplit()
 		expect(ctx.selection.hasAPart).toBe(false)
 		expect(ctx.selection.settling).toBe(false)
+	})
+})
+
+describe("a reload with the payment window open", () => {
+	const saved = () => JSON.parse(localStorage.getItem("neo.pos.selection.table") || "null")
+
+	async function cutThenReload() {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		await ctx.cutTheTicket()
+		calls.length = 0
+		// The page is reloaded: the stores start again, the device keeps what was written
+		return setup([])
+	}
+
+	it("writes the cut to the device while the window is open, and forgets it when it is paid or given back", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		await ctx.cutTheTicket()
+
+		expect(saved()).toEqual({ invoice: "SINV-2", note: 2, fromNote: 1, table: "T5", paying: false })
+
+		await ctx.giveTheLinesBack()
+		expect(saved()).toBe(null)
+	})
+
+	it("gives the lines back to their group at the next start, the same way closing the window does", async () => {
+		const reloaded = await cutThenReload()
+		answer = { message: { invoice: "SINV-1", note: 1, from_note: 1, deleted: true } }
+
+		const left = await reloaded.recoverTheCut()
+
+		expect(calls).toEqual([{ method: "pos_next.api.restaurant.move_lines_to_note", params: { invoice: "SINV-2", picks: "all", to_note: 1 } }])
+		expect(left).toEqual({ paying: false, note: 1 })
+		expect(saved()).toBe(null)
+	})
+
+	it("moves nothing when the payment had been sent (the group may be booked) and only says so", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		await ctx.cutTheTicket()
+		ctx.selection.startSale()
+		calls.length = 0
+		const reloaded = setup([])
+
+		const left = await reloaded.recoverTheCut()
+
+		expect(calls).toEqual([])
+		expect(left).toEqual({ paying: true, note: 2 })
+		expect(saved()).toBe(null)
+	})
+
+	it("a payment that did not start after all is no payment sent", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		await ctx.cutTheTicket()
+		ctx.selection.startSale()
+		ctx.selection.giveUpSale()
+
+		expect(saved().paying).toBe(false)
+	})
+
+	it("forgets the cut when the server refuses to give the lines back (booked since, or gone)", async () => {
+		const reloaded = await cutThenReload()
+		const refusal = new Error("refused")
+		refusal._server_messages = JSON.stringify([JSON.stringify({ message: "The group is paid" })])
+		answer = refusal
+
+		expect(await reloaded.recoverTheCut()).toBe(null)
+
+		expect(saved()).toBe(null)
+	})
+
+	it("keeps the cut for the next start when the server did not answer at all", async () => {
+		const reloaded = await cutThenReload()
+		answer = new Error("Failed to fetch")
+
+		expect(await reloaded.recoverTheCut()).toBe(null)
+
+		expect(saved()).not.toBe(null)
+	})
+
+	it("does nothing when the device holds no cut, or when the cut is the one being paid on this very page", async () => {
+		const plain = setup([])
+		expect(await plain.recoverTheCut()).toBe(null)
+
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		await ctx.cutTheTicket()
+		calls.length = 0
+		expect(await ctx.recoverTheCut()).toBe(null)
+
+		expect(calls).toEqual([])
+		expect(saved()).not.toBe(null)
 	})
 })

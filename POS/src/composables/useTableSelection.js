@@ -1,9 +1,11 @@
 //// Neoffice — added file (no upstream equivalent). Paying a PART of a restaurant table's ticket (asked on 2026-12-20, after the board of that day): the lines ticked at the
 //// till move to a group of their own (« .1 »), which is then paid like any group of the table; what is not ticked stays on the group it was on. The move is the server's
 //// (`move_lines_to_note`): it holds the lines already sent to the kitchen, which a save of the till never moves, and it takes their kitchen state along (nothing is sent
-//// again, nothing is cancelled). Closing the payment window without paying sends the lines back to the group they came from, and deletes the group made for them.
+//// again, nothing is cancelled). Closing the payment window without paying sends the lines back to the group they came from, and deletes the group made for them; a reload
+//// with the window open does the same at the next start (the cut is written to the device).
 import { call } from "@/utils/apiWrapper"
 import { linesNotSentYet } from "@/utils/removedSentLines"
+import { tableCutLeftOnTheDevice } from "@/stores/posSelection"
 import { picksForTheServer } from "@/utils/selectionPayment"
 
 /** The words the server gave for a refusal, else the error's own. */
@@ -59,7 +61,7 @@ export function useTableSelection({ cartStore, selectionStore, openTable, showEr
 				showError(__("Failed to open the group"))
 				return false
 			}
-			selectionStore.tableSplit = { invoice: moved.invoice, note: moved.note, fromNote: moved.from_note, table }
+			selectionStore.startTableSplit({ invoice: moved.invoice, note: moved.note, fromNote: moved.from_note, table })
 			selectionStore.exit()
 			return true
 		} catch (error) {
@@ -95,5 +97,31 @@ export function useTableSelection({ cartStore, selectionStore, openTable, showEr
 		}
 	}
 
-	return { cutTheTicket, giveTheLinesBack }
+	/**
+	 * The till starts again with the cut of a table written on the device: the page was reloaded with the payment window open. The ticked lines are on a group of
+	 * their own that nobody is paying, so they go back to the group they came from, as if the window had been closed. When the payment had been sent they are left
+	 * alone (the group may be booked, the server would refuse it), and the waiter is only told.
+	 *
+	 * @returns {Promise<{paying: boolean, note: number}|null>} What happened, for the waiter to be told, or null when there was nothing to do
+	 */
+	async function recoverTheCut() {
+		const saved = tableCutLeftOnTheDevice()
+		// A cut being paid on this very page is no reload
+		if (!saved || selectionStore.tableSplit) return null
+		if (saved.paying) {
+			selectionStore.forgetTheTableCut()
+			return { paying: true, note: saved.note }
+		}
+		try {
+			await call("pos_next.api.restaurant.move_lines_to_note", { invoice: saved.invoice, picks: "all", to_note: saved.fromNote })
+		} catch (error) {
+			// Refused (the group is booked or gone): nothing is left to give back. No answer at all (offline): kept for the next start
+			if (error?._server_messages || error?.exc_type) selectionStore.forgetTheTableCut()
+			return null
+		}
+		selectionStore.forgetTheTableCut()
+		return { paying: false, note: saved.fromNote }
+	}
+
+	return { cutTheTicket, giveTheLinesBack, recoverTheCut }
 }

@@ -3,6 +3,8 @@
 //// units, how many) pays only those. The ticked part becomes a sale of its own, the rest is kept here while it is paid and put back on the cart
 //// afterwards, so the till never holds two carts: the ordinary payment path is the one that runs. The rules are utils/selectionPayment.js.
 //// The rest is also written to the device (a reload in the middle of a payment must not lose it) and parked as a held ticket on the next start.
+//// A restaurant table's cut is written to the device the same way: a reload with the payment window open leaves the ticked lines on a group of their own, and the next
+//// start gives them back (composables/useTableSelection `recoverTheCut`), unless the payment had been sent, which is then only told to the waiter.
 
 import { defineStore } from "pinia"
 import { computed, ref } from "vue"
@@ -17,6 +19,7 @@ import {
 } from "@/utils/selectionPayment"
 
 const SAVED = "neo.pos.selection.rest"
+const SAVED_TABLE = "neo.pos.selection.table"
 
 function remember(payload) {
 	try {
@@ -24,6 +27,25 @@ function remember(payload) {
 		else localStorage.removeItem(SAVED)
 	} catch {
 		// A device that refuses storage keeps the rest in memory only: the payment goes on
+	}
+}
+
+function rememberTableCut(payload) {
+	try {
+		if (payload) localStorage.setItem(SAVED_TABLE, JSON.stringify(payload))
+		else localStorage.removeItem(SAVED_TABLE)
+	} catch {
+		// A device that refuses storage cannot give the lines back after a reload: the waiter puts them back by hand
+	}
+}
+
+/** What a reload left: a group made for a table's selection whose payment window was open, { invoice, note, fromNote, table, paying }, or null. */
+export function tableCutLeftOnTheDevice() {
+	try {
+		const saved = JSON.parse(localStorage.getItem(SAVED_TABLE) || "null")
+		return saved?.invoice && Number(saved.fromNote) > 0 ? saved : null
+	} catch {
+		return null
 	}
 }
 
@@ -172,16 +194,35 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 	function startSale() {
 		if (!hasAPart.value || settling.value) return false
 		settling.value = true
+		// The payment of a table's group is on its way: a reload from here on must not move its lines, they may be booked
+		rememberTheTableCut(true)
 		return true
+	}
+	/** A table's cut is written to the device, with whether its payment was sent (nothing is written when no table is cut) */
+	function rememberTheTableCut(paying) {
+		const split = tableSplit.value
+		if (!split) return
+		rememberTableCut({ invoice: split.invoice, note: split.note, fromNote: split.fromNote, table: split.table?.name || null, paying })
+	}
+	/** The ticked lines of a table went to a group of their own, whose payment window opens: written to the device until it is paid or given back */
+	function startTableSplit(split) {
+		tableSplit.value = split
+		rememberTheTableCut(false)
+	}
+	/** The device no longer holds a table's cut (given back after a reload, or refused by the server: nothing to give back) */
+	function forgetTheTableCut() {
+		rememberTableCut(null)
 	}
 	/** The group made for a table's selection is paid (or given back): nothing waits any more */
 	function finishTableSplit() {
 		tableSplit.value = null
 		settling.value = false
+		rememberTableCut(null)
 	}
 	/** A sale started by startSale() that did not start after all (no slot, no customer): closing the window is a cancel again */
 	function giveUpSale() {
 		settling.value = false
+		rememberTheTableCut(false)
 	}
 
 	/**
@@ -211,6 +252,8 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		hasStash,
 		tableSplit,
 		hasAPart,
+		startTableSplit,
+		forgetTheTableCut,
 		finishTableSplit,
 		settling,
 		notice,
