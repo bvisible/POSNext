@@ -418,6 +418,40 @@
 								</div>
 							</div>
 
+							<!-- //// Neoffice — the screens of this place, opened from here (21.12.2026) -->
+							<div data-station-screens>
+								<p class="font-medium text-gray-900 mb-2">
+									{{ __("Its screens") }}
+								</p>
+								<div
+									v-for="screen in screensOf(current)"
+									:key="screen.screen"
+									:data-screen="screen.screen"
+									class="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 mb-2"
+								>
+									<span class="flex-1">
+										<span class="block text-sm font-medium text-gray-900">{{
+											screen.title
+										}}</span>
+										<span class="block text-xs text-gray-500">{{
+											screen.text
+										}}</span>
+									</span>
+									<Button
+										variant="subtle"
+										:disabled="busy"
+										@click="openScreen(screen)"
+										>{{ __("Open a tablet") }}</Button
+									>
+								</div>
+							</div>
+							<OpenTabletDialog
+								v-if="tabletStart"
+								:key="tabletStart.screen + tabletStart.station"
+								v-model="tabletOpen"
+								:start="tabletStart"
+							/>
+
 							<div data-place-question>
 								<p class="font-medium text-gray-900 mb-1">
 									{{ __("Where is it?") }}
@@ -686,11 +720,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { Button } from "frappe-ui";
 import { call } from "@/utils/apiWrapper";
 import { useToast } from "@/composables/useToast";
 import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue";
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(["update:modelValue"]);
@@ -742,6 +777,30 @@ function pathOf(station) {
 	});
 	return steps;
 }
+// The screens of a place: the kitchen's tickets and the runner's dishes to pick up there
+const screensOf = (station) => [
+	{
+		screen: "Kitchen",
+		title: __("Kitchen screen: {0}", [station.label]),
+		text: __("The tickets to prepare here."),
+		station: station.name,
+	},
+	{
+		screen: "Runner",
+		title: __("Runner screen: {0}", [station.label]),
+		text: __("The dishes to pick up here and carry to the rooms."),
+		station: station.name,
+	},
+];
+const tabletOpen = ref(false);
+const tabletStart = ref(null);
+function openScreen(screen) {
+	tabletStart.value = { screen: screen.screen, station: screen.station };
+	tabletOpen.value = true;
+}
+watch(tabletOpen, (open) => {
+	if (!open) tabletStart.value = null;
+});
 function placeText(station) {
 	const room = flow.value.rooms.find((one) => one.name === station.place);
 	return room ? room.label : __("Outside the rooms");

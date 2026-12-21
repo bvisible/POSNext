@@ -26,6 +26,14 @@ vi.mock("@/components/restaurant/WorkflowEditor.vue", () => ({
 	default: { template: "<div data-steps-editor />" },
 }));
 
+vi.mock("@/components/restaurant/OpenTabletDialog.vue", () => ({
+	default: {
+		name: "OpenTabletDialog",
+		props: ["modelValue", "start"],
+		template: "<div data-tablet-dialog />",
+	},
+}));
+
 const { call } = await import("@/utils/apiWrapper");
 const { default: ServiceFlowEditor } = await import("../ServiceFlowEditor.vue");
 
@@ -351,5 +359,16 @@ describe("the editor of stations and flow", () => {
 			"pos_next.api.service_flow.save_service_flow_station",
 			expect.objectContaining({ name: "Kitchen A", ready: "pass" })
 		);
+	});
+
+	it("opens a tablet for the kitchen or the runner screen of the station", async () => {
+		await open();
+
+		expect(wrapper.find('[data-screen="Kitchen"]').text()).toContain("Kitchen A");
+		await wrapper.find('[data-screen="Runner"] button').trigger("click");
+
+		const dialog = wrapper.findComponent({ name: "OpenTabletDialog" });
+		expect(dialog.exists()).toBe(true);
+		expect(dialog.props("start")).toEqual({ screen: "Runner", station: "Kitchen A" });
 	});
 });

@@ -150,6 +150,8 @@ const props = defineProps({
 	modelValue: { type: Boolean, default: false },
 	// The restaurant of the till (none: the server takes the till's own)
 	restaurant: { type: String, default: undefined },
+	// //// Neoffice — the screen to open at once, { screen, station }: asked from a station's window (21.12.2026)
+	start: { type: Object, default: undefined },
 })
 const emit = defineEmits(["update:modelValue"])
 const show = computed({
@@ -349,8 +351,14 @@ watch(show, (open) => {
 	retireTheTokens()
 })
 
-onMounted(() => {
-	loadStations()
+onMounted(async () => {
+	await loadStations()
+	if (props.start) {
+		const wanted = choices.value.find(
+			(choice) => choice.screen === props.start.screen && (choice.station || null) === (props.start.station || null),
+		)
+		if (wanted) choose(wanted)
+	}
 	if (show.value) startRefreshing()
 	else loadTablets()
 })
