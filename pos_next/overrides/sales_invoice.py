@@ -392,12 +392,13 @@ class CustomSalesInvoice(SalesInvoice):
 		return super().set_loyalty_program_tier()
 
 	# //// Neoffice — added method (no upstream equivalent). The walk-in customer of the till (the POS Profile's default
-	# //// customer, « Passage ») is nobody: points earned by every anonymous sale piled up on one account, because the
+	# //// customer, « Passage », whichever way the invoice is made: the till or by hand) is nobody: points earned by every anonymous sale piled up on one account, because the
 	# //// program, which every customer carries by default, kept feeding it. A sale to that customer earns no points, whatever program the customer record holds (asked 20.12.2026).
 	def _is_the_walk_in_customer(self):
 		from pos_next.api.sales_invoice_hooks import is_walk_in_customer
 
-		return bool(cint(self.is_pos)) and is_walk_in_customer(self.customer)
+		# //// Neoffice — the flag decides, not the till: a hand-made invoice is covered too
+		return is_walk_in_customer(self.customer)
 
 	def update_packing_list(self):
 		super().update_packing_list()

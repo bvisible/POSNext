@@ -89,11 +89,17 @@ def apply_tax_inclusive(doc):
 		doc.calculate_taxes_and_totals()
 
 
-# //// Neoffice — added function (no upstream equivalent). The walk-in customer is the default customer of a POS
-# //// Profile (« Passage »): any profile of the site, whatever its name, so an instance that calls it otherwise is covered.
+# //// Neoffice — added function (no upstream equivalent). The walk-in customer (« Passage ») is the customer the
+# //// system flags « used by the system » (a field the Neoffice theme adds), or, on a site without that field yet,
+# //// the default customer of a POS Profile. Either way it is nobody's account: no program, no points (21.12.2026).
 def is_walk_in_customer(customer):
 	if not customer:
 		return False
+	# //// Neoffice — the flag the theme adds to Customer is the first word
+	if frappe.get_meta("Customer").has_field("used_by_system") and frappe.db.get_value(
+		"Customer", customer, "used_by_system"
+	):
+		return True
 	return bool(frappe.db.exists("POS Profile", {"customer": customer}))
 
 

@@ -45,6 +45,23 @@ class TestTheWalkInCustomerEarnsNoLoyaltyPoints(FrappeTestCase):
 		enrol.assert_not_called()
 		self.assertFalse(doc.loyalty_program)
 
+	def test_an_invoice_made_by_hand_to_the_walk_in_customer_earns_nothing_either(self):
+		doc = self.invoice("Walk-in")
+		doc.is_pos = 0
+		doc.pos_profile = None
+		with patch.object(SalesInvoice, "make_loyalty_point_entry") as entry:
+			doc.make_loyalty_point_entry()
+		entry.assert_not_called()
+
+	def test_the_customer_flagged_used_by_the_system_is_the_walk_in_customer(self):
+		from pos_next.api.sales_invoice_hooks import is_walk_in_customer
+
+		with patch.object(frappe, "get_meta") as meta, patch.object(frappe.db, "get_value", return_value=1), patch.object(
+			frappe.db, "exists", return_value=False
+		):
+			meta.return_value.has_field.return_value = True
+			self.assertTrue(is_walk_in_customer("Anything"))
+
 	def test_a_sale_to_a_named_customer_still_earns(self):
 		doc = self.invoice("Jane Doe")
 		with patch.object(SalesInvoice, "make_loyalty_point_entry") as entry, patch.object(
