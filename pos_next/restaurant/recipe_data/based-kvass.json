@@ -1,0 +1,96 @@
+{
+  "id": "based-kvass",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Kvass",
+  "subtitle": "Le kvass est une boisson fermentée slave, à la fois simple à préparer et riche en saveurs.",
+  "family": "Boissons",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "raisins-secs",
+      "name": "Raisins secs",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pain-noir-par-exemple-pain-pumpernickel-ou-pain-de-seigle",
+      "name": "Pain noir (par exemple pain pumpernickel ou pain de seigle)",
+      "quantity": 3,
+      "unit": "tranche",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "citrons",
+      "name": "Citrons",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "levure-seche-active-1-sachet-de-7-g",
+      "name": "Levure sèche active (1 sachet de 7 g)",
+      "quantity": 7,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "grains-de-cafe-facultatif",
+      "name": "Grains de café (facultatif)",
+      "quantity": 1,
+      "unit": "poignée",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Fruits non agrumes, par exemple prunes, pommes, kiwis (facultatif)"
+  ],
+  "steps": [
+    "Porter 1 l d'eau à ébullition dans une casserole.",
+    "Brûler le pain noir au grille-pain ou au four jusqu'à ce qu'il soit complètement carbonisé en surface.",
+    "Une fois l'eau bouillante, retirer du feu. Ajouter dans la casserole le pain noir brûlé, une poignée de raisins, quelques tranches de citron et les grains de café.",
+    "Laisser le contenu de la casserole refroidir jusqu'à température ambiante.",
+    "Filtrer tout le contenu de la casserole à travers une passoire et verser le liquide dans un récipient séparé et stérilisé. Ajouter le sucre et la levure dans le récipient, et remuer jusqu'à dissolution du sucre. Cela lance la fermentation. La quantité de sucre de cette recette doit donner 1.0%-2.5% d'alcool par volume à la fin de la fermentation.",
+    "Ajouter le reste des raisins et les fruits non agrumes de votre choix. Les fruits amélioreront le goût du produit final.",
+    "Si le mélange n'est pas déjà dans un bocal Mason, le verser dans un bocal Mason stérilisé et fermer le couvercle. Placer le bocal dans un endroit tiède (26-30 °C ; 79-86 °F) et laisser fermenter une semaine, ou jusqu'à ce qu'il cesse de faire des bulles.",
+    "Retirer tous les raisins et les fruits du bocal.",
+    "Presser le jus des citrons dans le mélange. Vous pouvez boire le kvass aussitôt terminé, ou le réfrigérer avant de le boire."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:kvass",
+        "title": "Kvass",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/kvass.md",
+        "author": "holsterbau",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "be3a848909f9f69fafdee751bc623954714e8c75442af433052379ea5b757c61",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

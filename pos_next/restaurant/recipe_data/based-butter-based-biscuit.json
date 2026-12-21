@@ -1,0 +1,58 @@
+{
+  "id": "based-butter-based-biscuit",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits et cookies au beurre",
+  "subtitle": "Recommandations de base pour préparer des biscuits au beurre (aussi appelés sablés, shortbreads ou cookies). La difficulté vient surtout du beurre.",
+  "family": "Desserts",
+  "time": 85,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Beurre",
+    "Farine",
+    "Sucre blanc",
+    "Œufs (facultatif)"
+  ],
+  "steps": [
+    "Mélangez le sucre et les œufs jusqu'à ce que le mélange blanchisse.",
+    "Ajoutez le beurre « pommade » et mélangez bien jusqu'à ce que la préparation soit aérée. « Pommade » est le terme français désignant un beurre qui n'est ni liquide ni solide, un état particulier du beurre.",
+    "Ajoutez peu à peu la farine.",
+    "La pâte ne doit pas être collante ; formez-en une boule et enveloppez-la dans du film alimentaire.",
+    "Placez la boule de pâte 1 h au réfrigérateur (15 minutes au congélateur si vous êtes pressé, **moins régulier**). La pâte doit être froide au moment d'enfourner, pour éviter que le beurre ne coule et ne se sépare de la pâte.",
+    "Préchauffez le four à 200 °C avec la plaque de cuisson.",
+    "Façonnez vite la pâte pour qu'elle reste froide. Le plus important est l'épaisseur : plus elle est épaisse, plus elle doit cuire longtemps et plus le beurre risque de couler.",
+    "Transférez le papier cuisson avec les sablés crus sur la plaque chaude.",
+    "Laissez cuire 12 à 15 minutes selon votre goût : la couleur brune signifie que le sucre a caramélisé et que le biscuit est croquant.",
+    "Le travail n'est pas terminé : une fois sortis du four, les sablés seront mous et friables ; ils ont besoin de 1 ou 2 minutes de refroidissement avant d'être assez solides pour être manipulés.",
+    "Dès que possible, transférez les sablés sur une grille ou une « grille de four » pour que l'air circule. **Nécessaire pour la texture du sablé**, sinon l'humidité reste à l'intérieur et le biscuit sera moins croquant."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:butter-based-biscuit",
+        "title": "Butter-based biscuit and cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/butter-based-biscuit.md",
+        "author": "Arnaud Poittevin",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e5a8918ca17aa361ed1bf9ccdec81b270e9b027f06555e1dc489621a8deb3045",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "85 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

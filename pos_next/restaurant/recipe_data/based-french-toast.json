@@ -1,0 +1,78 @@
+{
+  "id": "based-french-toast",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain perdu",
+  "subtitle": "Cette recette donne cinq tranches de pain perdu, faciles à réaliser.",
+  "family": "Petit-déjeuner",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait-1-4-cup-pour-une-pate-plus-epaisse",
+      "name": "Lait (1/4 cup pour une pâte plus épaisse)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "tranches-de-pain",
+      "name": "Tranches de pain",
+      "quantity": 5,
+      "unit": "tranche",
+      "category": "Boulangerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sirop d'érable (facultatif)",
+    "Beurre"
+  ],
+  "steps": [
+    "Beurrer une poêle et la poser sur le brûleur à feu doux-moyen. (Il faudra peut-être ajouter du beurre entre les tranches.)",
+    "Casser les deux œufs ensemble dans un bol.",
+    "Verser le lait dans le bol avec les œufs.",
+    "Casser les jaunes et battre fortement les œufs et le lait au fouet jusqu'à obtenir un liquide jaune et lisse.",
+    "Tremper un côté du pain dans le bol, en s'assurant que le liquide couvre toute la surface de ce côté.",
+    "Remonter aussitôt le pain et racler le liquide en trop sur ce côté avec un couteau à beurre.",
+    "Répéter les étapes 5 et 6, mais pour l'autre côté du pain.",
+    "Déposer dans la poêle chaude.",
+    "Cuire les deux faces jusqu'à ce qu'elles soient bien dorées, puis déposer dans une assiette.",
+    "Répéter les étapes 5 à 9 jusqu'à avoir cuit tout le pain.",
+    "Arroser la pile de pain perdu de sirop d'érable (facultatif)."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:french-toast",
+        "title": "French Toast",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/french-toast.md",
+        "author": "ryan-wilson",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "80021eb1d82c64f894ecb52cd910a925d9cb4414aebf84d1c987ea3c153cdbe7",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

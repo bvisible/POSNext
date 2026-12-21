@@ -1,0 +1,69 @@
+{
+  "id": "based-orange-jam",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Confiture d'orange",
+  "subtitle": "Cette confiture est une garniture traditionnelle du mazurek polonais.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "oranges-de-taille-moyenne",
+      "name": "Oranges de taille moyenne",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Râper le zeste de tous les fruits.",
+    "Retirer l'albédo (la partie blanche sous la peau).",
+    "Mixer les fruits (sans trop : il n'est pas nécessaire d'obtenir une purée homogène, il suffit de les couper en petits morceaux).",
+    "Réunir les fruits mixés, le zeste et le sucre dans une casserole.",
+    "Porter à ébullition, puis laisser bouillir 30-40 minutes à feu doux. La préparation épaissira à mesure que l'eau s'évapore. Elle épaissira encore en refroidissant, donc ne la faites pas bouillir trop longtemps : elle doit rester un peu fluide à la fin de la cuisson."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:orange-jam",
+        "title": "Orange jam",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/orange-jam.md",
+        "author": "martin-chrzanowski",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "32f0b9c5686736749d08d4d91312d258a9dafc5a059da6095d61653603a4af33",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

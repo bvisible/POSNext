@@ -1,0 +1,94 @@
+{
+  "id": "based-tarte-merengada",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tarte merengada au citron",
+  "subtitle": "Un dessert délicieux, idéal pour les gourmands, très facile à faire et prêt en une demi-heure.",
+  "family": "Desserts",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": 20,
+  "ingredients": [
+    {
+      "id": "biscuits-sables-au-beurre",
+      "name": "Biscuits sablés au beurre",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "margarine",
+      "name": "Margarine",
+      "quantity": 80,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait-concentre-sucre-boite-de-370g",
+      "name": "Lait concentré sucré (boîte de 370g)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "citrons-1-dl-de-jus-le-zeste",
+      "name": "Citrons (1 dl de jus + le zeste)",
+      "quantity": 0.75,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 220 °C.",
+    "Séparer les jaunes des blancs d'œufs et mélanger les jaunes avec le lait concentré jusqu'à obtenir une crème mousseuse.",
+    "Pendant ce temps, écraser les biscuits en poudre et les mélanger à la margarine, puis en couvrir le fond et les parois d'un plat à tarte.",
+    "Prélever le zeste de l'extérieur d'un citron à la râpe et presser le jus de tous les citrons.",
+    "Mélanger le zeste et le jus avec les jaunes et verser dans le plat à tarte.",
+    "Enfourner.",
+    "Pendant ce temps, battre les blancs d'œufs jusqu'à ce qu'ils commencent à mousser, ajouter le sucre, puis continuer à battre jusqu'à ce que la meringue commence à être ferme.",
+    "Après 10 à 15 minutes au four, recouvrir la surface de la tarte de petites boules de meringue à la cuillère.",
+    "Baisser le four à 160 °C et remettre la tarte au four jusqu'à ce que la meringue du dessus devienne dorée."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tarte-merengada",
+        "title": "Tarte Merengada de Limão",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tarte-merengada.md",
+        "author": "magikarp-salesman",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "35a9358c155cdd625ef4726d87c0422d26c540564290f107682928df2f2407a5",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "20 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

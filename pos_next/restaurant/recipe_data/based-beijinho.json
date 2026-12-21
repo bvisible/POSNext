@@ -1,0 +1,80 @@
+{
+  "id": "based-beijinho",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Beijinho",
+  "subtitle": "Variante du célèbre « brigadeiro » faite avec de la noix de coco, vraiment délicieuse.",
+  "family": "Desserts",
+  "time": 100,
+  "vegetarian": true,
+  "basePortions": 27,
+  "ingredients": [
+    {
+      "id": "lait-concentre-sucre-395-g",
+      "name": "Lait concentré sucré (395 g)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-non-sale",
+      "name": "Beurre non salé",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-de-table",
+      "name": "Crème de table",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "noix-de-coco-rapee-non-sucree",
+      "name": "Noix de coco râpée non sucrée",
+      "quantity": 80,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Clous de girofle (facultatif)"
+  ],
+  "steps": [
+    "Mélangez le lait concentré sucré, le beurre, la crème de table, 30 g de noix de coco et une pincée de sel dans une casserole ;",
+    "À feu moyen-doux, remuez constamment jusqu'à épaississement.",
+    "Le bon point est atteint quand vous passez la spatule dans le mélange et qu'un « chemin » se forme et met un moment à se refermer.",
+    "Éteignez le feu, déposez le dessert sur une assiette et couvrez-le de film alimentaire.",
+    "Mettez-le au réfrigérateur et laissez-le refroidir.",
+    "Graissez-vous les mains avec du beurre et formez de petites boules avec la préparation (la taille de chaque boule vous appartient, je recommande 18 g chacune) ;",
+    "Roulez les boules dans le reste de la noix de coco râpée, placez-les dans de petites caissettes en papier et, traditionnellement, piquez un clou de girofle sur le dessus."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:beijinho",
+        "title": "Beijinho",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/beijinho.md",
+        "author": "Georis Samuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1baaedf6d59838ffaa4f27db293949b30b20f664adb49080e950f52d3535c6ac",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 27 (approximately) » : 27 retenu.",
+    "durationNote": "100 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

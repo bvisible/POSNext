@@ -1,0 +1,71 @@
+{
+  "id": "based-granita",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Granita au citron",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 930,
+  "vegetarian": true,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "citrons",
+      "name": "Citrons",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 125,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Presser les citrons. Retirer les pépins, mais garder à la fois le jus et la pulpe.",
+    "Mettre dans une casserole le sucre, 175 g de jus et pulpe de citron, et 300 ml d'eau. Pour que la congélation fonctionne comme prévu, il est important de ne pas modifier les proportions.",
+    "Faire bouillir pendant 10 minutes. On doit obtenir un sirop avec des fibres en suspension : si l'on voit des morceaux de plus de quelques millimètres, les réduire au mixeur.",
+    "Ajouter 700 ml d'eau et remuer.",
+    "Laisser la préparation refroidir à température ambiante.",
+    "La verser dans un récipient qui peut aller au congélateur. Les récipients en plastique conviennent en général mieux, car le verre se fend souvent sous l'augmentation du volume d'eau.",
+    "Mettre au congélateur.",
+    "Passons maintenant à la partie la plus ennuyeuse : il faut empêcher la séparation des ingrédients pendant la congélation, et la formation d'un grand bloc de glace. Pour cela, remuer énergiquement à la fourchette toutes les 2 heures (si besoin, après les 6 premières heures, on peut souvent passer à une fois toutes les 4 heures). Quelques précautions :",
+    "_Remuer même si l'on ne voit encore aucune glace_ : il peut déjà y avoir de petits cristaux.",
+    "Si l'on trouve un bloc de glace, le casser.",
+    "Ne pas s'inquiéter si la glace fond en remuant : l'eau reste froide et regèle assez vite.",
+    "Selon la température, la préparation peut mettre beaucoup de temps à geler : il n'est pas rare qu'il faille jusqu'à 20 heures. C'est normal, cela dépend aussi de la quantité de sucre et de fruits. Le granité est prêt quand le récipient ne contient plus que des cristaux de glace : ni eau liquide, ni bloc de glace. On peut alors le servir à la cuillère, dans de petites coupes.",
+    "Si l'on ne consomme pas tout le granité d'un coup, il peut reprendre en bloc. Dans ce cas, il suffit de le gratter à la cuillère ou de le briser à la fourchette.",
+    "Le granité se prépare traditionnellement avec des citrons, mais on peut les remplacer par n'importe quel autre fruit (plus il est mûr, mieux c'est), à condition de le peler. Dans ce cas, il faudra le cuire plus longtemps et le mixer : il faut que la saveur passe dans l'eau et le sucre. On peut aussi mettre un peu moins de sucre, mais sans trop le réduire, sans quoi on obtient une glace solide au lieu d'un granité."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:granita",
+        "title": "Granita",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/granita.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1cdd4063300c12598286cadecffc5838bd369ccedacc3c9cea5500914617f0d5",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6-8 » : 6 retenu.",
+    "durationNote": "930 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "id": "based-carbonade",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Carbonade flamande (ragoût de bœuf flamand traditionnel)",
+  "subtitle": "Un bœuf délicieux mijoté lentement dans la bière ; le lard fumé ne figure pas dans la recette traditionnelle, mais il est bon.",
+  "family": "Plats",
+  "time": 480,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "boeuf-paleron-poitrine-queue-de-boeuf-2-1-4-lb",
+      "name": "Bœuf (paleron, poitrine, queue de bœuf...) (2 1/4 lb)",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pain-d-epices",
+      "name": "Pain d'épices",
+      "quantity": 5,
+      "unit": "tranche",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cassonade",
+      "name": "Cassonade",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "biere-brune-choisissez-une-biere-forte-et-savoureuse-4-cups",
+      "name": "Bière brune (choisissez une bière forte et savoureuse) (4 cups)",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignons-1-lb",
+      "name": "Oignons (1 lb)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lard-fume-en-des-1-2-lb-facultatif",
+      "name": "Lard fumé en dés (1/2 lb) (facultatif)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "clous-de-girofle-pas-des-gousses-d-ail-juste-des-clous",
+      "name": "Clous de girofle (pas des gousses d'ail, juste des clous)",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "baies-de-genievre",
+      "name": "Baies de genièvre",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Moutarde",
+    "Beurre",
+    "Huile d'olive",
+    "Thym"
+  ],
+  "steps": [
+    "Coupez la viande en gros morceaux.",
+    "Coupez les oignons en dés.",
+    "Saisissez la viande à feu vif dans une grande cocotte en inox ou en fonte, avec de l'huile d'olive, jusqu'à ce qu'elle soit bien dorée. Ne surchargez pas la cocotte. Pendant ce temps, faites suer les oignons dans une poêle avec le beurre et le lard fumé.",
+    "Mettez la viande de côté, déglacez la cocotte avec un peu de bière, puis ajoutez les oignons, le lard et la cassonade.",
+    "Une fois le sucre fondu et la cocotte bien déglacée, remettez la viande.",
+    "Versez le reste de la bière dans la cocotte.",
+    "Faites griller les tranches de pain d'épices avec un peu de moutarde, puis mettez-les dans la cocotte.",
+    "Ajoutez le thym, les feuilles de laurier, les clous de girofle et les baies de genièvre.",
+    "Ajoutez du sel.",
+    "Laissez mijoter 4 à 8 heures. Vérifiez régulièrement et ajoutez de l'eau si la sauce est trop épaisse et qu'il faut la cuire plus longtemps.",
+    "Servez avec une bonne purée de pommes de terre."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:carbonade",
+        "title": "Carbonade Flamande (Traditional Flemish beef stew)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/carbonade.md",
+        "author": "1FJSSps89rEMtYm8Vvkp2uyTX9MFpZtcGy",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e3c518266c0340c74e82521e2121bf8a86a22312d7b7e52d3f6a2a0a5c857837",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "480 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

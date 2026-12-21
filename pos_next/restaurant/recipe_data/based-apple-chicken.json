@@ -1,0 +1,69 @@
+{
+  "id": "based-apple-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet aux pommes",
+  "subtitle": "Poulet cuit au four avec des pommes et des oignons. Une association étonnamment bonne et simple.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "vin-ou-cognac-un-verre",
+      "name": "Vin ou cognac (un verre)",
+      "quantity": 33,
+      "unit": "verre",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Blanc de poulet ou équivalent",
+    "Oignons",
+    "Noix de muscade",
+    "Pommes",
+    "Pommes de terre",
+    "Crème ou crème fraîche",
+    "Sel",
+    "Poivre"
+  ],
+  "steps": [
+    "Préchauffer le four à 200 °C et préparer un plat allant au four.",
+    "Mélanger le poulet avec la noix de muscade, le sel et le poivre.",
+    "Retirer le cœur des pommes, les garnir de noix de muscade et de beurre.",
+    "Mettre le poulet dans le plat.",
+    "Ajouter les oignons et les pommes dans le plat, avec le poulet.",
+    "Saler et poivrer.",
+    "Cuire au four pendant 40 min.",
+    "Pendant la cuisson du poulet, préparer une purée : faire bouillir les pommes de terre jusqu'à ce qu'elles soient tendres, peau conservée. Une fois tendres, les éplucher, puis les écraser à la fourchette et ajouter du lait ou de la crème fraîche.",
+    "Ajouter le vin ou le cognac. Laisser cuire jusqu'à ce que le poulet soit bien cuit.",
+    "Bon appétit."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:apple-chicken",
+        "title": "Apple Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/apple-chicken.md",
+        "author": "miraunpajaro",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "dc5d3c0e0b37e9980658939e114dceff42277749dc78ed92dadf4bce11866492",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

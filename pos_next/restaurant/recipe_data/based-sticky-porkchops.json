@@ -1,0 +1,81 @@
+{
+  "id": "based-sticky-porkchops",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Côtelettes de porc laquées",
+  "subtitle": "Des côtelettes de porc simples, inspirées de la cuisine chinoise.",
+  "family": "Plats",
+  "time": 190,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "cotelettes-de-porc",
+      "name": "Côtelettes de porc",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "miel-ferme-bombe",
+      "name": "Miel ferme (bombé)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gousses-d-ail-ecrasees",
+      "name": "Gousses d'ail, écrasées",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cinq-epices-chinois",
+      "name": "Cinq-épices chinois",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sauce soja",
+    "Gingembre (morceau de la taille d'un pouce), en tranches"
+  ],
+  "steps": [
+    "Verser de la sauce soja dans un plat peu profond, jusqu'à environ la moitié de l'épaisseur de vos côtelettes. Le niveau ne doit pas pouvoir les submerger complètement.",
+    "Incorporer le miel jusqu'à ce qu'il soit bien mélangé à la sauce soja, puis ajouter l'ail, le gingembre et le cinq-épices chinois.",
+    "Placer les côtelettes dans le plat, puis les retourner.",
+    "Couvrir le plat de film étirable, puis réfrigérer pendant 1h 30.",
+    "Sortir le plat du réfrigérateur, retourner les côtelettes, puis couvrir à nouveau le plat et réfrigérer encore 1h 30.",
+    "Chauffer un peu d'huile d'olive dans une poêle à feu moyen, puis y placer les côtelettes et cuire 10-15 min ou jusqu'à ce qu'elles soient bien cuites.",
+    "Sortir les côtelettes de la poêle, laisser reposer quelques minutes avant de les trancher et de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sticky-porkchops",
+        "title": "Sticky Porkchops",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sticky-porkchops.md",
+        "author": "jake-keast",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c8c89ddd47c4cec5db1b42aa3a0d89432f2368586224433c8b3829580ccec6f2",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "190 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

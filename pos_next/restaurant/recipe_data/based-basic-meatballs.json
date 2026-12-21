@@ -1,0 +1,148 @@
+{
+  "id": "based-basic-meatballs",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Boulettes de viande de base",
+  "subtitle": "Boulettes hybrides bœuf et porc, parfaites pour les spaghetti aux boulettes ou un sandwich aux boulettes.",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "boeuf-hache-de-preference-90-10-ou-93-7",
+      "name": "Bœuf haché (de préférence 90/10 ou 93/7)",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "porc-hache",
+      "name": "Porc haché",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "chapelure-italienne",
+      "name": "Chapelure italienne",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-j-utilise-du-2-mais-ce-n-est-pas-tres-important",
+      "name": "Lait (j'utilise du 2 %, mais ce n'est pas très important)",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon-jaune-coupe-en-des-environ-1-2-petit-oignon-jaune",
+      "name": "Oignon jaune coupé en dés (environ 1/2 petit oignon jaune)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "parmesan-rape",
+      "name": "Parmesan râpé",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "persil-hache",
+      "name": "Persil haché",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "flocons-de-piment-rouge",
+      "name": "Flocons de piment rouge",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "origan-seche",
+      "name": "Origan séché",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "romarin",
+      "name": "Romarin",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "basilic",
+      "name": "Basilic",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poudre-d-ail",
+      "name": "Poudre d'ail",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel au goût",
+    "Poivre au goût"
+  ],
+  "steps": [
+    "Préchauffez le four à 200°C/400F.",
+    "Dans un bol, mélangez tous les ingrédients.",
+    "Formez des boules à la main en les pressant puis en les roulant. Déposez-les sur une plaque de cuisson, de préférence munie d'une grille de refroidissement.",
+    "Je préfère les grosses boulettes (plus grosses qu'une balle de golf) et vise 16-20 boulettes pour 2 lbs de viande, mais si vous préférez des boulettes plus petites, vous pouvez en faire jusqu'à 48.",
+    "Soit à mi-parcours du façonnage, soit une fois toutes les boulettes formées, faites chauffer une grande poêle à feu moyen-vif.",
+    "Versez 1-2 c. à soupe d'huile dans la poêle (de quoi bien couvrir le fond), et faites chauffer.",
+    "Remplissez la poêle de boulettes, commencez par dorer une face, retournez-les après 2-3 minutes, puis retirez-les sur la plaque après encore 2-3 minutes. Continuez par lots jusqu'à ce que toutes les boulettes soient dorées.",
+    "Il est normal et attendu que les boulettes perdent un peu de leur forme sphérique à ce stade.",
+    "Vous pouvez sauter cette étape et passer directement au four si vous voulez gagner du temps.",
+    "Enfournez et faites cuire jusqu'à ce que le cœur atteigne 60°C/140F au thermomètre à lecture instantanée. Cela devrait prendre environ 20 minutes pour les grosses boulettes (16 par lot), peut-être 10 pour les petites (48 par lot).",
+    "Servez avec des pâtes ou dans un sandwich aux boulettes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:basic-meatballs",
+        "title": "Basic Meatballs",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/basic-meatballs.md",
+        "author": "john-hubberts",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "620cc5dc47ac33c79e24a2a2794c9e7cd08b7d24816db0b775d0ade5d6050a98",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

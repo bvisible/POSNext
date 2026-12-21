@@ -1,0 +1,64 @@
+{
+  "id": "based-fried-anglerfish-fillet",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Filet de baudroie frit",
+  "subtitle": "Une recette simple, à la saveur légère.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "baudroie-lotte-monkfish-entiere",
+      "name": "Baudroie (lotte, monkfish), entière",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Beurre, de quoi faire frire",
+    "Ciboulette ou oignons verts",
+    "Marjolaine, de préférence fraîche"
+  ],
+  "steps": [
+    "Retourner la bête sur le dos. Avec un couteau bien aiguisé, de préférence à lame courte, faire une incision de l'anus jusqu'à juste entre les deux petites nageoires sous la tête. Cela se fait au mieux en insérant la pointe de la lame vers le haut, en poussant vers le haut et vers la tête, et en laissant la gravité faire le travail. Cela évite de percer les organes.",
+    "Retirer les organes. Tirer et couper délicatement la membrane qui relie chacun d'eux au reste du corps.",
+    "Faire une incision autour de la bouche (les « lèvres » dures), retourner le poisson et faire de même de ce côté.",
+    "Commencer à retirer la peau lentement mais fermement, en coupant chaque fois qu'il y a résistance, en allant vers la queue.",
+    "Une fois la peau retirée, la retourner sur le dos et couper les fines lamelles de chair sous le ventre et les nageoires. À ce stade, la distinction doit être nette entre le corps et la grosse tête. Couper la tête.",
+    "Avec un couteau à filets, lever la chair de l'arête centrale et retirer la queue.",
+    "Il devrait rester 2 longues bandes de chair. Couper chacune en deux.",
+    "Dans une poêle à feu moyen, faire fondre une bonne quantité de beurre et y déposer les filets. Le but est de saisir la chair pour obtenir une légère croûte. Retourner jusqu'à ce que tous les côtés aient pris une belle couleur dorée.",
+    "Ajouter les herbes, juste assez pour couvrir les filets, du sel et du poivre si désiré, et couvrir à feu doux jusqu'à cuisson complète. Le temps varie, mais il peut aller de 5 à 10 minutes.",
+    "Bon appétit. Cela s'accorde bien avec des légumes vapeur, ou des pommes de terre pour absorber le beurre."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fried-anglerfish-fillet",
+        "title": "Fried Anglerfish fillet",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fried-anglerfish-fillet.md",
+        "author": "shou-ganai",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "24189692790b31bcc6852683fbb6b602d5687324abd528b6a7054ccf345c5e37",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

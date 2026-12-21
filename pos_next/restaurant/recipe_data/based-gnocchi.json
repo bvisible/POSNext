@@ -1,0 +1,60 @@
+{
+  "id": "based-gnocchi",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gnocchis",
+  "subtitle": "Une pâte à base de pomme de terre, moins ballonnante que d'autres pâtes.",
+  "family": "Pâtes",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Pommes de terre",
+    "Farine",
+    "Tomate",
+    "Parmesan",
+    "Beurre",
+    "Sauge, origan ou thym"
+  ],
+  "steps": [
+    "Faire bouillir les pommes de terre avec leur peau jusqu'à ce qu'elles soient écrasables.",
+    "Couper les pommes de terre en deux et récupérer la chair à la cuillère.",
+    "Écraser au presse-purée en ajoutant du gros sel.",
+    "Ajouter peu à peu la farine en écrasant et en pétrissant, jusqu'à ce qu'il n'y ait plus de grumeaux de pomme de terre et que le mélange ait la consistance d'une pâte.",
+    "Commencer à faire bouillir de l'eau, avec beaucoup de gros sel.",
+    "Fariner un plan de travail, prélever un peu de pâte et la rouler sur le plan de travail en un long boudin potelé.",
+    "Couper le boudin en petits morceaux. Appuyer sur chaque morceau avec le doigt pour former un creux.",
+    "Plonger les morceaux dans l'eau bouillante. Ils remontent à la surface quand ils sont cuits.",
+    "Dans une poêle, faire fondre le beurre et ajouter des brins de sauge (l'origan ou le thym conviennent aussi, même s'ils sont moins traditionnels). Les jus de tomate écrasée sont aussi une bonne addition.",
+    "Ajouter les gnocchis cuits à la poêle et les faire rissoler dans le beurre une ou deux minutes, jusqu'à ce qu'ils dorent légèrement. Quand la poêle commence à sécher, ajouter un peu d'eau de cuisson des pâtes.",
+    "Servir les gnocchis dans une assiette et râper généreusement du Parmigiano-Reggiano. Ajouter une garniture si on le souhaite."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:gnocchi",
+        "title": "Gnocchi",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/gnocchi.md",
+        "author": "luke-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f8f4cdaab61450e776aacbbfcd2b3565b2570051ec9489f70e42d1cefffd2cef",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

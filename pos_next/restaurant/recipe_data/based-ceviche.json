@@ -1,0 +1,50 @@
+{
+  "id": "based-ceviche",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ceviche",
+  "subtitle": "Plat sud-américain originaire du Pérou ; cette recette ne donne que les ingrédients de base, libre à vous d'expérimenter.",
+  "family": "Entrées",
+  "time": 10,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Fruits de mer",
+    "Oignon rouge",
+    "Jus de citron vert"
+  ],
+  "steps": [
+    "Émincez l'oignon le plus finement possible, puis laissez-le tremper un moment dans un bol d'eau froide. Ce trempage atténue la saveur de l'oignon, pour qu'elle ne couvre pas tout le reste.",
+    "Pendant que l'oignon trempe, coupez les fruits de mer choisis en cubes. Le ceviche peut être fait avec tout type de fruits de mer, mais les poissons à chair blanche typiques d'Amérique du Sud, ou des crevettes et du poulpe, sont les meilleurs. Assaisonnez généreusement les cubes de sel et de poivre et placez-les dans un bol.",
+    "Pressez le jus de plusieurs citrons verts sur les fruits de mer ; en faisant vos courses, sachez que les citrons verts les plus mous donnent le plus de jus. Il faut bien couvrir toute la viande, mais attention : il est aussi possible de mettre trop de citron vert.",
+    "Ajoutez les tranches d'oignon, couvrez et placez au réfrigérateur. On peut le manger après une heure seulement, mais le ceviche s'améliore en vieillissant ; il vaut donc mieux patienter et le laisser reposer une nuit."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Crustacés, Mollusques, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ceviche",
+        "title": "Ceviche",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ceviche.md",
+        "author": "jacob-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1ae0afc7cdcfaf78509549d1c77c8f61cae1588e2914c8d35992fd71aef2dbb8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

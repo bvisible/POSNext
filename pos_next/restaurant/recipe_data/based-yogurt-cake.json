@@ -1,0 +1,92 @@
+{
+  "id": "based-yogurt-cake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gâteau au yaourt",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 75,
+  "vegetarian": true,
+  "basePortions": 15,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 180,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 120,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "fruits-au-choix-facultatif",
+      "name": "Fruits au choix (facultatif)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Yaourt nature ou aromatisé (la source écrit « 200 », sans unité)",
+    "Levure instantanée",
+    "Sucre glace (facultatif)"
+  ],
+  "steps": [
+    "Battre les jaunes avec le sucre.",
+    "Ajouter le beurre et mélanger jusqu'à obtenir une texture homogène.",
+    "Ajouter la farine. Vous pouvez la tamiser pour éviter les grumeaux. Mélanger jusqu'à obtenir une texture homogène.",
+    "Ajouter le yaourt et mélanger jusqu'à obtenir une texture homogène.",
+    "Battre les blancs dans un autre bol, puis les ajouter à la préparation et mélanger jusqu'à obtenir une texture homogène.",
+    "La préparation doit maintenant être épaisse, mais encore assez liquide pour être versée. Si elle est trop épaisse, vous pouvez la corriger en ajoutant du yaourt ou du lait.",
+    "Ajouter la levure et mélanger.",
+    "Verser dans un moule. Si vous voulez ajouter des fruits, les couper en petits morceaux ou en tranches et les ajouter après avoir versé 2/3 de la préparation, puis recouvrir avec le reste. Vous pouvez aussi les poser sur le dessus : ils s'enfonceront pendant la cuisson.",
+    "Vous pouvez maintenant saupoudrer de sucre glace sur le dessus, pour former une fine croûte sucrée.",
+    "Cuire au four préchauffé à 180 °C. Cela prendra environ 45 minutes, mais commencer à vérifier fréquemment après 30 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:yogurt-cake",
+        "title": "Yogurt cake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/yogurt-cake.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "684d41956c47cc15a3819223039184d54d226c86d121c4d32c129b7c327515ed",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 15-20 » : 15 retenu.",
+    "durationNote": "75 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

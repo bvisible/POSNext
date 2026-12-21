@@ -1,0 +1,99 @@
+{
+  "id": "based-pasta-navy-style",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes à la russe (style navy)",
+  "subtitle": "Une recette russe de pâtes rapide, facile et très savoureuse.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pates-de-preference-fusilli-ou-penne-toute-pate-courte-convi",
+      "name": "Pâtes (de préférence fusilli ou penne ; toute pâte courte convient)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "tomates",
+      "name": "Tomates",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carotte",
+      "name": "Carotte",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Cumin",
+    "Paprika"
+  ],
+  "steps": [
+    "Verser de l'huile d'olive dans votre poêle et la chauffer à feu moyen-vif.",
+    "Hacher quelques oignons et les ajouter dans la poêle préchauffée.",
+    "Après quelques minutes, ajouter le bœuf haché dans la poêle, le saler et le mélanger un peu avec les oignons.",
+    "Quand la viande est presque cuite, hacher l'ail et l'ajouter dans la poêle avec le cumin et le paprika.",
+    "[Cuire les pâtes](/pasta) dans une casserole jusqu'à ce qu'elles soient al dente, pendant que la viande cuit.",
+    "Râper les tomates au-dessus de la poêle avec une râpe à petits trous, de façon que la pulpe et le jus tombent directement de la râpe dans la poêle.",
+    "Râper la carotte avec une râpe à trous moyens et l'ajouter dans la poêle.",
+    "Saler davantage au goût, ajouter du poivre noir au goût, et mélanger.",
+    "Cuire à feu moyen/moyen-doux pendant environ 10-15 minutes, jusqu'à ce que l'eau et le jus des tomates soient presque entièrement évaporés.",
+    "Une fois la pâte et la viande cuites (ou si elles le sont), ajouter les pâtes dans la poêle et cuire encore quelques minutes.",
+    "Servir chaud et bon appétit !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pasta-navy-style",
+        "title": "Pasta Navy Style",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pasta-navy-style.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "53f93155cbd53e0a7ecb41c698a40f829385616cee17924dfb13688ad0a6a049",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

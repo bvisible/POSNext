@@ -1,0 +1,113 @@
+{
+  "id": "based-oaty-pancakes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Crêpes à l'avoine (Oaty pancakes)",
+  "subtitle": "",
+  "family": "Petit-déjeuner",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "flocons-d-avoine",
+      "name": "Flocons d'avoine",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-fondu",
+      "name": "Beurre fondu",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Verser le lait sur les flocons d'avoine. Ajouter le reste des ingrédients.",
+    "Mélanger à la fourchette (ou au robot) juste assez pour réunir les ingrédients.",
+    "Déposer des cuillerées de pâte sur une plaque ou une poêle préchauffée, graissée ou vaporisée. Tourner la cuillère pour obtenir des crêpes rondes.",
+    "Retourner les crêpes dès que des bulles se forment et éclatent au centre. Glisser une fine spatule sous la crêpe et la retourner. La deuxième face est cuite quand le centre reprend sa forme.",
+    "Mettre une noix de beurre sur la surface cuite de plusieurs crêpes.",
+    "Empiler en plaçant le beurre entre les crêpes. Verser du sirop dessus avant de servir.",
+    "Servir les crêpes à l'avoine au petit-déjeuner ou au brunch, avec du jus ou du café. Verser du sirop sur la pile de crêpes beurrées, et servir du bacon ou des saucisses à côté si vous le souhaitez."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:oaty-pancakes",
+        "title": "Oaty Pancakes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/oaty-pancakes.md",
+        "author": "Puremana",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4d30906094eb1b7f7fcd5c6695b460fc4bb01125f0f61f7fb7d36cf7ab717f80",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

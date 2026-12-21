@@ -1,0 +1,72 @@
+{
+  "id": "based-kettlecorn",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pop-corn caramélisé (kettle corn)",
+  "subtitle": "La recette peut être agrandie ou réduite selon vos besoins.",
+  "family": "Accompagnements",
+  "time": 7,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "huile-vegetale-ou-l-huile-de-votre-choix",
+      "name": "Huile végétale, ou l'huile de votre choix",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "grains-de-pop-corn",
+      "name": "Grains de pop-corn",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-la-cassonade-convient-aussi",
+      "name": "Sucre (la cassonade convient aussi)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel selon le goût"
+  ],
+  "steps": [
+    "Verser l'huile dans votre casserole et ajouter 3 grains de pop-corn.",
+    "Couvrir avec le couvercle et mettre le feu à moyen-vif.",
+    "Une fois que les 3 grains ont éclaté, ajouter le reste des grains et secouer pour les enrober d'huile. Verser le sucre directement sur les grains.",
+    "Secouer la casserole pendant 3 secondes, laisser reposer 3 secondes, et recommencer jusqu'à ce que les grains commencent à éclater régulièrement. Selon votre cuisinière, vous devrez peut-être soulever la casserole pour la secouer.",
+    "Une fois que les grains commencent à éclater, secouer la casserole toutes les 1-2 secondes.",
+    "**Important**. Dès que vous n'entendez plus d'éclatements pendant environ 3 secondes, transférer immédiatement dans un saladier pour éviter de brûler."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:kettlecorn",
+        "title": "Kettle Corn",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/kettlecorn.md",
+        "author": "MMOOBB",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f0702a31cbbc6b968dccb9079b8c5710c4b63e2e6744c6b76f567b7c3c3f7fe2",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "7 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

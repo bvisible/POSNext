@@ -1,0 +1,89 @@
+{
+  "id": "based-original-gatorade",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gatorade original",
+  "subtitle": "Voici la formule du Gatorade original, créé en 1965 pour l'équipe de football des Gators de Floride.",
+  "family": "Boissons",
+  "time": 5,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 4,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-de-table",
+      "name": "Sel de table",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "substitut-de-sel-nusalt-ou-nosalt",
+      "name": "Substitut de sel (NuSalt ou NoSalt)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-de-tartre",
+      "name": "Crème de tartre",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron-1-citron",
+      "name": "Jus de citron (1 citron)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger tous les ingrédients secs dans un grand saladier ou un bocal en verre.",
+    "Ajouter l'eau et le jus de citron.",
+    "Mélanger jusqu'à dissolution complète des solides.",
+    "Mettre en bouteilles par portions de 2 cups et servir bien frais."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:original-gatorade",
+        "title": "Original Gatorade",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/original-gatorade.md",
+        "author": "clockworkhobo",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4dc9fecc9e4d4aff2cd74852fa0255850f10d6b9237bc638f088c06c0a763791",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « X2 » : pas un nombre de portions.",
+    "durationNote": "5 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

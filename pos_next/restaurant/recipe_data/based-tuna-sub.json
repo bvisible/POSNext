@@ -1,0 +1,66 @@
+{
+  "id": "based-tuna-sub",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sous-marin au thon",
+  "subtitle": "Prenez le meilleur thon possible.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "une-recette-de-salade-de-thon-de-votre-choix",
+      "name": "Une recette de salade de thon de votre choix",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pain à sandwich ou pain (un bon)",
+    "Fromage en tranches fines (au choix)",
+    "Tomates en tranches",
+    "Jeunes feuilles d'épinards",
+    "Cornichons",
+    "Mayonnaise et moutarde",
+    "Autres garnitures de sandwich (presque tout est permis)"
+  ],
+  "steps": [
+    "Faire légèrement griller un côté du pain.",
+    "Ajouter du fromage sur le bas du pain.",
+    "Étaler une couche de salade de thon.",
+    "Disposer quelques feuilles d'épinards sur le pain du dessus.",
+    "Ajouter les tranches de tomate.",
+    "Ajouter les rondelles de cornichon.",
+    "Assaisonner de sel et de poivre au goût.",
+    "Refermer les moitiés et déguster."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Poisson, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tuna-sub",
+        "title": "Tuna Sub",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tuna-sub.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "55dd82c40f769c8ec3b22fbdd1f4f74f0c314463c738d5a3717afd7275049030",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

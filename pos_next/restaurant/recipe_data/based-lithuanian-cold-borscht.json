@@ -1,0 +1,101 @@
+{
+  "id": "based-lithuanian-cold-borscht",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Šaltibarščiai (bortsch froid lituanien)",
+  "subtitle": "Un plat d'été rafraîchissant, dont les variantes sont populaires en Lituanie et dans les régions voisines.",
+  "family": "Soupes",
+  "time": 123,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "betteraves-fraiches-ou-marinees",
+      "name": "Betteraves fraîches ou marinées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pommes-de-terre-par-portion",
+      "name": "Pommes de terre par portion",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "concombres-de-taille-normale-par-portion",
+      "name": "Concombres de taille normale par portion",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeuf-1-par-portion",
+      "name": "Œuf (1 par portion)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "kefir-a-defaut-yaourt-acide-ou-babeurre-environ-150-300-ml-p",
+      "name": "Kefir (à défaut, yaourt acide ou babeurre), environ 150-300 ml par portion",
+      "quantity": 150,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-aigre-1-c-a-soupe-par-portion",
+      "name": "Crème aigre (1 c. à soupe par portion)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "citron-facultatif",
+      "name": "Citron (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Aneth, persil, ciboulette",
+    "Radis (facultatif)"
+  ],
+  "steps": [
+    "Laver 2-3 betteraves et les cuire dans 2-3 litres d'eau (sans égoutter), puis les peler. Les râper sur une râpe moyenne ou grosse. Presser un peu de jus de citron dans le liquide de cuisson des betteraves, mélanger, puis ajouter sel, sucre et poivre selon le goût. Laisser refroidir au réfrigérateur. Au lieu de betteraves cuites, on peut râper des betteraves marinées.",
+    "Émincer finement le concombre frais et mélanger avec l'aneth et le persil hachés. On peut aussi ajouter des radis hachés si l'on aime.",
+    "Cuire les pommes de terre au four ou à l'eau, sans les éplucher.",
+    "Faire bouillir un œuf par portion de soupe.",
+    "Disposer quelques grosses cuillerées de betterave râpée refroidie et de légumes dans un bol. Verser le kefir froid. Ajouter le bouillon de betterave refroidi (50-150 ml). Si le kefir est trop épais, ajouter un peu de liquide (le rapport entre kefir et liquide de betterave varie selon les régions et s'ajuste au goût).",
+    "Servir avec les pommes de terre, un œuf coupé en deux et une cuillerée de crème aigre épaisse sur le dessus ; saupoudrer de ciboulette. Si l'on préfère, on peut la préparer sans œuf (comme sur la photo)."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lithuanian-cold-borscht",
+        "title": "Lithuanian Cold Borscht",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lithuanian-cold-borscht.md",
+        "author": "Georgii Bondarev",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c25a587217b0150e114439e3b5754748635dca3330c5dcb56efbe4512a1417af",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "123 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

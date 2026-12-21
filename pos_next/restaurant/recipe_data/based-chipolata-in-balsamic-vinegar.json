@@ -1,0 +1,96 @@
+{
+  "id": "based-chipolata-in-balsamic-vinegar",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Saucisses chipolata au vinaigre balsamique",
+  "subtitle": "Un plat italien facile à préparer, plein de saveur, idéal pour une soirée détendue à tremper du pain et déguster du vin.",
+  "family": "Plats",
+  "time": 65,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "saucisses-chipolata",
+      "name": "Saucisses chipolata",
+      "quantity": 12,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons-rouges",
+      "name": "Oignons rouges",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-cerises-de-preference-de-varietes-melangees",
+      "name": "Tomates cerises (de préférence de variétés mélangées)",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pain-ciabatta",
+      "name": "Pain ciabatta",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Boulangerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Feuilles de basilic frais",
+    "Vinaigre balsamique noir"
+  ],
+  "steps": [
+    "Préchauffer le four à 200 °C (400 °F).",
+    "Disposer les saucisses chipolata dans un plat allant au four.",
+    "Couper les 4 oignons rouges en quartiers et les répartir dans le plat.",
+    "Hacher finement 2 gousses d'ail et les ajouter dans le plat.",
+    "Ajouter les 2 gousses d'ail restantes dans le plat ; on peut les laisser avec leur peau, pour obtenir une pâte à tartiner à l'ail pour le pain.",
+    "Ajouter 3 cuillères à soupe d'huile dans le plat et remuer pour tout enrober d'huile.",
+    "Mettre le plat au four pendant 30 minutes. Remuer le tout à 15 minutes pour assurer une cuisson homogène.",
+    "Couper la moitié des tomates cerises en deux, et garder l'autre moitié entière.",
+    "Après 30 minutes, sortir le plat du four.",
+    "Ajouter toutes les tomates dans le plat.",
+    "Ajouter 3 cuillères à soupe de vinaigre balsamique dans le plat.",
+    "Remettre le plat au four pendant encore 30 minutes à 200 °C (400 °F).",
+    "Après 30 minutes, sortir le plat du four et réchauffer le four selon les indications figurant sur le pain ciabatta.",
+    "Déchirer les feuilles de basilic frais et les ajouter dans le plat. Laisser reposer pendant la cuisson du pain.",
+    "Sortir le pain du four et servir avec le plat. Le pain peut servir à tremper dans la sauce."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chipolata-in-balsamic-vinegar",
+        "title": "Chipolata Sausage in Balsamic Vinegar",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chipolata-in-balsamic-vinegar.md",
+        "author": "Kensix",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0f1cdf660f2c7b5c525a4dfd9b2df6cf0718cb0aa48845c4120acf8fd82300a2",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "65 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "based-fritatem-pomeranciis",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Fritatem pomeranciis",
+  "subtitle": "Une crème médiévale à base d'œufs et de jus d'orange, qui ne coagule pas.",
+  "family": "Desserts",
+  "time": 15,
+  "vegetarian": true,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans un bol, battre les œufs avec le sucre, le jus d'orange et une pincée de sel.",
+    "Cuire dans une poêle avec de l'huile de friture.",
+    "Servir tiède."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fritatem-pomeranciis",
+        "title": "Fritatem pomeranciis",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fritatem-pomeranciis.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ddc94d95d36fff56b25cde2d1417c8405943c4da435fab6676f79af031eb99bc",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

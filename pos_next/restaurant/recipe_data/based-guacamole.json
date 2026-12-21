@@ -1,0 +1,80 @@
+{
+  "id": "based-guacamole",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Guacamole frais",
+  "subtitle": "Une entrée fraîche et délicieuse, idéale avec des totopos, surtout par une chaude journée d'été.",
+  "family": "Entrées",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "avocats-hass",
+      "name": "Avocats Hass",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-moyen",
+      "name": "Oignon moyen",
+      "quantity": 0.25,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petite-tomate",
+      "name": "Petite tomate",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron-vert",
+      "name": "Citron vert",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Coriandre fraîche",
+    "Totopos (chips de maïs), pour accompagner"
+  ],
+  "steps": [
+    "Couper les avocats en deux, les ouvrir et mettre la pulpe dans un bol.",
+    "Écraser les avocats, ajouter le jus de citron vert, mélanger et écraser encore un peu.",
+    "Hacher finement la coriandre, la tomate et l'oignon, puis les ajouter au mélange d'avocat.",
+    "Ajouter du sel et du poivre noir selon le goût, et bien mélanger.",
+    "Déguster frais, avec des totopos !",
+    "Cette recette se consomme de préférence fraîche, car l'avocat s'oxyde assez vite et peut perdre sa couleur et sa texture en quelques heures."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:guacamole",
+        "title": "Fresh Guacamole",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/guacamole.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "453d2b9a3ff99c2f8ed321b42ad577657eaa73a9a53d89c80ac41a8e265d6cda",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

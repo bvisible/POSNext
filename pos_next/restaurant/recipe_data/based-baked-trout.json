@@ -1,0 +1,54 @@
+{
+  "id": "based-baked-trout",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Truite au four",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Truite nettoyée",
+    "Bacon",
+    "Ail (ou poudre d'ail)",
+    "Beurre",
+    "Cayenne (facultatif)"
+  ],
+  "steps": [
+    "Nettoyez la truite et enveloppez chaque poisson dans une très fine tranche de bacon, saupoudrez d'ail émincé (ou de poudre d'ail) et assaisonnez de cayenne (facultatif).",
+    "Coupez une fine tranche de beurre et placez-la au milieu de la truite.",
+    "Enveloppez chaque poisson dans du papier d'aluminium, coupé plus grand que nécessaire pour qu'il se chevauche.",
+    "Disposez les truites dans un plat et faites-les cuire dans le papier d'aluminium à 350 F/175 C pendant 15 minutes.",
+    "Pour vérifier que le poisson est cuit, la peau de la truite doit se détacher facilement de la chair.",
+    "Retirez le papier d'aluminium et servez."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:baked-trout",
+        "title": "Baked Trout",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/baked-trout.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8d19cb57fa4b61661a547256e0b5fd42ccc7396597187cbfebb5cffc9afa588b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

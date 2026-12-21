@@ -1,0 +1,123 @@
+{
+  "id": "based-pesto-chicken-quinoa-bowls",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bols de quinoa au poulet et au pesto",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "quinoa-cru",
+      "name": "Quinoa cru",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "blancs-de-poulet",
+      "name": "Blancs de poulet",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "huile-d-olive-plus-pour-la-poele",
+      "name": "Huile d'olive, plus pour la poêle",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron",
+      "name": "Jus de citron",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "assaisonnement-italien-ou-origan-seche",
+      "name": "Assaisonnement italien (ou origan séché)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-en-poudre-ou-2-gousses-hachees",
+      "name": "Ail en poudre (ou 2 gousses hachées)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "flocons-de-piment-rouge-facultatif",
+      "name": "Flocons de piment rouge (facultatif)",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-cerises",
+      "name": "Tomates cerises",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "courgette-moyenne-coupee-en-quartiers-puis-en-tranches",
+      "name": "Courgette moyenne, coupée en quartiers puis en tranches",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pesto-plus-pour-servir",
+      "name": "Pesto, plus pour servir",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Basilic frais et parmesan râpé, pour servir (facultatif)"
+  ],
+  "steps": [
+    "Porter de l'eau salée à ébullition, ajouter le quinoa et cuire environ 15 minutes jusqu'à ce qu'il soit tendre. Bien égoutter dans une passoire fine.",
+    "Fouetter l'huile d'olive, le jus de citron, l'assaisonnement italien, l'ail en poudre et les flocons de piment dans un grand saladier, avec du sel et du poivre au goût. Ajouter le poulet et mélanger pour bien l'enrober.",
+    "Saisir le poulet dans une poêle huilée à feu moyen-vif, 5-6 minutes par face, jusqu'à atteindre 165°F (75 °C) à cœur. Laisser reposer 5 minutes, puis trancher.",
+    "Mélanger les tomates et la courgette dans le saladier de marinade restant, puis les cuire dans la même poêle à feu moyen, 3-4 minutes, jusqu'à ce que la courgette soit tendre et que les tomates éclatent.",
+    "Incorporer le pesto au quinoa égoutté.",
+    "Monter les bols avec le quinoa au pesto, le poulet tranché et les légumes. Finir avec un peu de pesto, du basilic et du parmesan.",
+    "Méthode au four : enfourner le poulet mariné et les légumes à 400°F (205 °C) pendant 20-25 minutes au lieu de les saisir. Se conserve 4 jours au réfrigérateur ; conserver le pesto à part. Utiliser un pesto relevé et ne pas lésiner sur l'assaisonnement, sinon le goût peut être fade."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pesto-chicken-quinoa-bowls",
+        "title": "Pesto Chicken Quinoa Bowls",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pesto-chicken-quinoa-bowls.md",
+        "author": "mcginnisa",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "20ffe184cfe37863621f4b43f5542bf8e0b1a025b8ec86e77703bb2d200f0e43",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

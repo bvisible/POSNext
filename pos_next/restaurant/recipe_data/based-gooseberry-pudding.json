@@ -1,0 +1,83 @@
+{
+  "id": "based-gooseberry-pudding",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pudding aux groseilles à maquereau",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "groseilles-a-maquereau-cuites-avec-tout-leur-jus",
+      "name": "Groseilles à maquereau cuites, avec tout leur jus",
+      "quantity": 1,
+      "unit": "pint (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre-glace",
+      "name": "Sucre glace",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-frais",
+      "name": "Beurre frais",
+      "quantity": 2,
+      "unit": "oz (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "pain-rape",
+      "name": "Pain râpé",
+      "quantity": 2,
+      "unit": "oz (source)",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Cuire les groseilles jusqu'à ce qu'elles soient bien tendres. Quand elles sont froides, les écraser finement avec le dos d'une cuillère et y incorporer deux onces de sucre. Prendre deux onces de sucre supplémentaires et les travailler en crème avec deux onces de beurre.",
+    "Râper très finement autant de pain rassis que pèsent deux onces.",
+    "Battre les trois œufs, puis les incorporer au beurre et au sucre, alternativement avec les groseilles et le pain.",
+    "Étaler la pâte feuilletée dans une assiette creuse. Verser la préparation et cuire pendant une demi-heure.",
+    "Ne pas saupoudrer de sucre par-dessus."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:gooseberry-pudding",
+        "title": "Gooseberry Pudding",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/gooseberry-pudding.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f8a6cc1660cba43ec9d1c87d1d870fa097ae2915595794f2ab9f8725294a98da",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

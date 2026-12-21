@@ -1,0 +1,57 @@
+{
+  "id": "based-ricotta-lasagna-filling",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Garniture à la ricotta pour lasagnes",
+  "subtitle": "Une garniture rapide et facile à base de ricotta pour lasagnes.",
+  "family": "Conserves et bases",
+  "time": 10,
+  "vegetarian": true,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "oeuf-gros",
+      "name": "Œuf (gros)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Ricotta",
+    "Parmesan",
+    "Origan (facultatif)"
+  ],
+  "steps": [
+    "Mélanger la ricotta avec une poignée de parmesan finement râpé.",
+    "Ajouter l'origan et l'œuf, et mélanger.",
+    "Saler et poivrer selon le goût."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ricotta-lasagna-filling",
+        "title": "Ricotta lasagna filling",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ricotta-lasagna-filling.md",
+        "author": "josiah",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f66dbd9f5dddd51d93b54253951cf4dd6c8e0a231ed0881005d38a67988a7d85",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 5-6 » : 5 retenu.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

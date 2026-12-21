@@ -1,0 +1,84 @@
+{
+  "id": "based-mexican-meat-loaf",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain de viande mexicain",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 70,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "boeuf-hache-maigre",
+      "name": "Bœuf haché maigre",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "haricots-noirs-en-conserve-rinces-et-egouttes",
+      "name": "Haricots noirs en conserve, rincés et égouttés",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "salsa-a-repartir",
+      "name": "Salsa (à répartir)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mais-surgele",
+      "name": "Maïs surgelé",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "chapelure",
+      "name": "Chapelure",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Boulangerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Spray de cuisson"
+  ],
+  "steps": [
+    "Dans un bol, mettre tous les ingrédients sauf le spray, et utiliser 3/4 de tasse de salsa ; bien mélanger.",
+    "Graisser un moule à cake (environ 5\"x9\") avec le spray, et y verser le mélange.",
+    "Cuire 50 à 60 minutes, puis laisser reposer 15 minutes.",
+    "Recouvrir avec le dernier 1/4 de tasse de salsa."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:mexican-meat-loaf",
+        "title": "Mexican Meat Loaf",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/mexican-meat-loaf.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "828dae84b944bfc57b78834e5742cc23bd5396915d7f2f03b93a0e97780f0d12",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

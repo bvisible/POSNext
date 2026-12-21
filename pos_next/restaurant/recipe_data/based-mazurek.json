@@ -1,0 +1,93 @@
+{
+  "id": "based-mazurek",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Mazurek",
+  "subtitle": "Gâteau plat polonais traditionnel, préparé dans de nombreux foyers pour Pâques.",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 2.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-glace",
+      "name": "Sucre glace",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-7-oz",
+      "name": "Beurre (7 oz)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-aigre-a-18-de-matiere-grasse",
+      "name": "Crème aigre à 18 % de matière grasse",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "jaunes-d-oeuf",
+      "name": "Jaunes d'œuf",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Garniture, par exemple confiture d'orange (à partir de 4 oranges)",
+    "Noix",
+    "Noix de pécan",
+    "Raisins secs",
+    "Amandes effilées"
+  ],
+  "steps": [
+    "Mettre la farine et le beurre dans un saladier.",
+    "Couper le beurre en petits morceaux avec un couteau bien aiguisé, en le mélangeant à la farine.",
+    "Ajouter les jaunes d'œuf, le sucre glace, la crème aigre et une pincée de sel.",
+    "Pétrir longuement et former une boule. Envelopper de film plastique et laisser reposer au réfrigérateur environ une heure.",
+    "Étaler la pâte et la placer sur une grande plaque à pâtisserie recouverte de papier sulfurisé (cela doit suffire pour une plaque de 25x35cm/10x14in).",
+    "Piquer la pâte de petits trous avec une fourchette.",
+    "Cuire 15 à 20 minutes à 200°C (395°F).",
+    "Laisser refroidir avant d'étaler la garniture.",
+    "Décorer avec des noix ou d'autres garnitures."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:mazurek",
+        "title": "Mazurek",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/mazurek.md",
+        "author": "martin-chrzanowski",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "32e9022398f3a1c1c034ea718dfe30d762a61d7fcb1aa616665229c16269e82c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

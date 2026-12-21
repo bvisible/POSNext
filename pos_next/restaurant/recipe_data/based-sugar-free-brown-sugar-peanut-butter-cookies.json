@@ -1,0 +1,130 @@
+{
+  "id": "based-sugar-free-brown-sugar-peanut-butter-cookies",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits au beurre de cacahuète et cassonade, sans sucre",
+  "subtitle": "Moelleux, fondants et au goût de cassonade, faits avec un mélange érythritol/stévia de type cassonade au lieu du sucre.",
+  "family": "Desserts",
+  "time": 56,
+  "vegetarian": true,
+  "basePortions": 24,
+  "ingredients": [
+    {
+      "id": "beurre-de-cacahuete-cremeux-sans-sucre-ajoute-bien-remue",
+      "name": "Beurre de cacahuète crémeux, sans sucre ajouté, bien remué",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-non-sale-ramolli",
+      "name": "Beurre non salé, ramolli",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "melange-erythritol-stevia-de-type-cassonade-legerement-tasse",
+      "name": "Mélange érythritol/stévia de type cassonade, légèrement tassé",
+      "quantity": 0.8,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-oeuf-a-temperature-ambiante",
+      "name": "Gros œuf, à température ambiante",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "jaune-d-oeuf-a-temperature-ambiante",
+      "name": "Jaune d'œuf, à température ambiante",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-epaisse-ou-lait-entier",
+      "name": "Crème épaisse ou lait entier",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-tout-usage-versee-a-la-cuillere-et-arasee",
+      "name": "Farine tout usage, versée à la cuillère et arasée",
+      "quantity": 1.3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 0.8,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-de-mer-fin",
+      "name": "Sel de mer fin",
+      "quantity": 0.8,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fleur-de-sel-pour-finir",
+      "name": "Fleur de sel, pour finir",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Réduire l'édulcorant en poudre : le passer au mixeur ou au robot jusqu'à obtenir l'aspect d'un sucre glace. C'est l'étape qui évite que les biscuits aient un goût granuleux, ne la sautez pas. Laisser retomber la poussière avant d'ouvrir le couvercle.",
+    "Crémer le beurre et l'édulcorant en poudre au batteur électrique jusqu'à obtenir une texture pâle et mousseuse. Prendre tout le temps nécessaire.",
+    "Incorporer le beurre de cacahuète, puis l'œuf, le jaune, la crème et la vanille. Mélanger jusqu'à obtenir une pâte bien lisse et brillante, en raclant le bol une fois.",
+    "Ajouter la farine, le bicarbonate et le sel fin. Mélanger à petite vitesse juste jusqu'à disparition des dernières traces de farine, puis arrêter. Trop mélanger les rendrait durs.",
+    "Couvrir et réfrigérer la pâte pendant 30 minutes. Elle sera d'abord molle et collante ; le froid la rend facile à former à la cuillère et garde les biscuits épais.",
+    "Préchauffer le four à 350°F (175 °C) et garnir deux plaques de papier cuisson. Former des boules d'environ 1 1/2 c. à soupe chacune, les espacer de 2 pouces et marquer légèrement un quadrillage à la fourchette. Les garder dodus, sans les aplatir.",
+    "Cuire 10-11 minutes. Les sortir quand les bords sont pris mais que le centre paraît encore gonflé et peu cuit. L'édulcorant durcit beaucoup en refroidissant : un biscuit qui semble cuit au four sera sec dans l'assiette.",
+    "Saupoudrer aussitôt de fleur de sel, puis laisser les biscuits sur la plaque chaude pendant 15 minutes entières sans les bouger. Ils sont fragiles à chaud et finissent de prendre en refroidissant.",
+    "Verser la farine dans la tasse à mesurer et l'arasser avec un couteau ; plonger la tasse dans le sac en ajoute 20 à 25 % de trop, le moyen le plus sûr d'obtenir des biscuits secs. Si vous sentez une amertume due à l'édulcorant, ajoutez 1/4 c. à café de sel fin au prochain lot, car le sel atténue mieux l'amertume qu'un surplus d'édulcorant. Se conservent hermétiquement à température ambiante 4-5 jours, et deviennent plus moelleux pendant la nuit. Les boules de pâte crue peuvent être congelées et cuites congelées, avec 2 minutes de cuisson en plus."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sugar-free-brown-sugar-peanut-butter-cookies",
+        "title": "Sugar-Free Brown Sugar Peanut Butter Cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sugar-free-brown-sugar-peanut-butter-cookies.md",
+        "author": "mcginnisa",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3a6b5a05c7f99d68187361ed3d2b2bf5f1946ce6adab84348db68c15e32155e1",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "24 portions indiquées par la source.",
+    "durationNote": "56 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

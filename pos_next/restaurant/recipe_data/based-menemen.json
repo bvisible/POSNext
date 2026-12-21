@@ -1,0 +1,99 @@
+{
+  "id": "based-menemen",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Menemen",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": true,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "poivrons-verts",
+      "name": "Poivrons verts",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates",
+      "name": "Tomates",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "thym-facultatif",
+      "name": "Thym (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-facultatif",
+      "name": "Paprika (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Beurre"
+  ],
+  "steps": [
+    "Faire bouillir de l'eau, y plonger les tomates et les laisser quelques minutes.",
+    "Hacher les oignons et les poivrons en petits morceaux.",
+    "Sortir les tomates de l'eau et les peler.",
+    "Couper les tomates en 4 ou 6 morceaux.",
+    "Mettre le beurre dans la poêle et attendre qu'il fonde.",
+    "Ajouter les oignons et les poivrons dans la poêle.",
+    "Vous pouvez ajouter un peu de sel (il les rendra un peu croustillants), et remuer jusqu'à ce que les oignons commencent à dorer.",
+    "Ajouter les tomates et commencer à les écraser avec une cuillère.",
+    "Lorsque les tomates sont bien écrasées, ajouter les œufs et les assaisonnements.",
+    "Remuer encore jusqu'à ce que le tout soit bien mélangé.",
+    "Couvrir la poêle pour que les œufs ne restent pas crus en surface.",
+    "Ce sera prêt en 2 ou 3 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:menemen",
+        "title": "Menemen",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/menemen.md",
+        "author": "furkan",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "828925b8a7fbfe5d6288248867262069233947adb96d0d5b62d63ceb8fd3589e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

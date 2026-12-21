@@ -1,0 +1,79 @@
+{
+  "id": "based-irish-coffee",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Café irlandais",
+  "subtitle": "",
+  "family": "Boissons",
+  "time": 10,
+  "vegetarian": false,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "liqueur-irlandaise-a-la-creme-1-5-fluid-ounce",
+      "name": "Liqueur irlandaise à la crème (1.5 fluid ounce)",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    },
+    {
+      "id": "whiskey-irlandais-1-5-fluid-ounce",
+      "name": "Whiskey irlandais (1.5 fluid ounce)",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cafe-filtre-chaud",
+      "name": "Café filtre chaud",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-fouettee",
+      "name": "Crème fouettée",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "muscade-moulue",
+      "name": "Muscade moulue",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une tasse à café, mélanger la liqueur irlandaise à la crème et le whiskey irlandais. Remplir la tasse de café. Garnir d'une noisette de crème fouettée et d'une pincée de muscade."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:irish-coffee",
+        "title": "Irish Coffee",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/irish-coffee.md",
+        "author": "front3ndninja",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0122e940761fcf8666945a9641fc3bb2f8331712a3554b1429396783084b1797",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

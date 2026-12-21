@@ -1,0 +1,94 @@
+{
+  "id": "based-chicken-biscuit-potpie",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tourte au poulet et aux biscuits",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "legumes-melanges-surgeles-decongeles",
+      "name": "Légumes mélangés surgelés, décongelés",
+      "quantity": 1.667,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poulet-cuit-coupe-en-cubes",
+      "name": "Poulet cuit coupé en cubes",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "soupe-concentree-a-la-creme-de-poulet-non-diluee-boite-de-10",
+      "name": "Soupe concentrée à la crème de poulet, non diluée (boîte de 10-3/4 ounces)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym-seche",
+      "name": "Thym séché",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "preparation-pour-biscuits-patisserie",
+      "name": "Préparation pour biscuits/pâtisserie",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-entier",
+      "name": "Lait entier",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "gros-oeuf",
+      "name": "Gros œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffez le four à 400°F (200°C). Dans un grand saladier, mélangez les légumes, le poulet, la soupe et le thym. Versez dans un moule à tarte profond de 9 in., non graissé. Mélangez la préparation pour biscuits, le lait et l'œuf, puis versez à la cuillère sur le mélange au poulet.",
+    "Faites cuire jusqu'à ce que la garniture soit dorée et qu'un cure-dent piqué au centre en ressorte propre, 25-30 minutes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-biscuit-potpie",
+        "title": "Chicken Biscuit Potpie Recipe",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-biscuit-potpie.md",
+        "author": "front3ndninja",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4c24e669b6058ae26d04ebc82784ae85bfabad8ac5b686efe2c5b76106c44454",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

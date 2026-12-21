@@ -1,0 +1,49 @@
+{
+  "id": "based-tanzania-tea-with-milk",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Thé tanzanien au lait",
+  "subtitle": "C'est une boisson simple et très traditionnelle de Tanzanie, pays d'Afrique de l'Est.",
+  "family": "Boissons",
+  "time": 18,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Thé noir de Ceylan (de préférence au goût sombre et herbacé ; l'auteur n'a pas identifié celui de Dar es Salaam)",
+    "Lait ou crème douce",
+    "Édulcorant (sucre, sirop, extrait de fruit des moines, etc.) (facultatif, mais conseillé)"
+  ],
+  "steps": [
+    "Porter de l'eau chaude à ébullition et infuser le thé. Selon la force désirée, vous pouvez infuser jusqu'à 10 min au maximum. Attention : les thés noirs sont en général très forts.",
+    "Une fois l'infusion terminée, ajouter le lait (ou la crème).",
+    "Sucrer au goût. Vous pouvez toujours en rajouter s'il n'y en a pas assez."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tanzania-tea-with-milk",
+        "title": "Tanzania Tea with Milk",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tanzania-tea-with-milk.md",
+        "author": "extramundane",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b26005a3decf893fe4d5910b044861496258afad37416142eb854ab2f360f429",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "18 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

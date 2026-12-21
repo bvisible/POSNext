@@ -1,0 +1,132 @@
+{
+  "id": "based-paella",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Paella valencienne",
+  "subtitle": "La paella valencienne est l'un des plats les plus emblématiques de la cuisine espagnole.",
+  "family": "Plats",
+  "time": 80,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "riz-bomba",
+      "name": "Riz bomba",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poulet-eleve-en-plein-air-decoupe-en-morceaux",
+      "name": "Poulet élevé en plein air, découpé en morceaux",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lapin-decoupe-en-morceaux",
+      "name": "Lapin, découpé en morceaux",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "haricots-verts-plats-bajoqueta",
+      "name": "Haricots verts plats (*bajoqueta*)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "grands-haricots-blancs-garrofo",
+      "name": "Grands haricots blancs (*garrofó*)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-mures-rapees",
+      "name": "Tomates mûres, râpées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "paprika-doux",
+      "name": "Paprika doux",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive-extra-vierge",
+      "name": "Huile d'olive extra vierge",
+      "quantity": 5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 1.5,
+      "unit": "l",
+      "category": "Épicerie"
+    },
+    {
+      "id": "artichauts-haches-facultatif",
+      "name": "Artichauts, hachés (facultatif)",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "escargots-nettoyes-facultatif",
+      "name": "Escargots nettoyés (facultatif)",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Quelques pistils de safran",
+    "Sel (au goût)"
+  ],
+  "steps": [
+    "Chauffer l'huile d'olive dans une paella à feu moyen-vif. Ajouter les morceaux de poulet et de lapin et les faire frire jusqu'à ce qu'ils soient dorés sur toutes les faces.",
+    "Ajouter les haricots verts et le *garrofó* dans la poêle. Faire sauter les légumes avec les viandes pendant quelques minutes pour qu'ils absorbent les saveurs.",
+    "Incorporer la tomate râpée et cuire jusqu'à ce qu'elle réduise et que l'huile se sépare, signe que c'est prêt.",
+    "Saupoudrer le paprika doux sur le mélange et bien remuer, en veillant à ne pas le brûler pour éviter l'amertume.",
+    "Verser l'eau chaude dans la poêle et porter à ébullition. Cuire à feu moyen environ 20 minutes pour que les saveurs se mélangent et forment un bouillon riche.",
+    "Répartir uniformément le riz dans la paella. Ajouter les pistils de safran et rectifier l'assaisonnement en sel si nécessaire.",
+    "Cuire à feu vif pendant 10 minutes sans remuer le riz. Puis baisser à feu moyen-doux et poursuivre la cuisson 8-10 minutes, jusqu'à ce que le riz absorbe tout le bouillon et soit parfaitement cuit.",
+    "Si vous le souhaitez, poser quelques brins de romarin frais sur le riz pendant les dernières minutes de cuisson, pour plus d'arôme.",
+    "Une fois le riz cuit, retirer la poêle du feu et laisser la paella reposer, couverte d'un linge propre, pendant 5 minutes avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Mollusques. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:paella",
+        "title": "Valencian Paella",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/paella.md",
+        "author": "daviduhden",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "bc59ecd39b606877ac3b30edd4a3a1a1607fc1a84267399367867b13966f8ec3",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "80 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

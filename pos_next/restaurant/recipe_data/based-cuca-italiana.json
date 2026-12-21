@@ -1,0 +1,143 @@
+{
+  "id": "based-cuca-italiana",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cuca italienne",
+  "subtitle": "Pain sucré surmonté d'une garniture friable.",
+  "family": "Pains et pâtes à cuire",
+  "time": 190,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-tiede",
+      "name": "Eau tiède",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "saindoux-ou-beurre",
+      "name": "Saindoux ou beurre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "levure-seche-instantanee",
+      "name": "Levure sèche instantanée",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "noix-de-muscade",
+      "name": "Noix de muscade",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "extrait-de-vanille-facultatif",
+      "name": "Extrait de vanille (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-2",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "saindoux-ou-beurre-2",
+      "name": "Saindoux ou beurre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pour la pâte :",
+    "Épices facultatives : graines de fenouil, cannelle, clous de girofle (sans en mettre trop)",
+    "Pour la « farofa », la garniture friable :"
+  ],
+  "steps": [
+    "Mettre la farine tamisée, la muscade et une pincée de sel dans un bol. Dans un autre, ajouter le sucre, l'eau tiède, la matière grasse choisie, la levure et l'extrait de vanille.",
+    "Réunir les deux préparations et pétrir jusqu'à obtenir une pâte homogène. La placer dans un moule à pain bien fariné et graissé, ou dans un moule rond et haut pour gâteau.",
+    "Préparer la « farofa » : mélanger du bout des doigts le sucre, la farine, la matière grasse et l'extrait de vanille jusqu'à obtenir des miettes. Étaler la « farofa » sur la pâte, couvrir d'un torchon et laisser reposer 2 heures.",
+    "Enfourner ensuite à four préchauffé à 180 °C (356 °F) pendant 40 minutes.",
+    "Servir avec de la confiture de fruits (le raisin est mon préféré) ou du dulce de leche, et un café."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cuca-italiana",
+        "title": "Cuca \"Italiana",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cuca-italiana.md",
+        "author": "bernardo-slongo",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2582b2c3bfa23917a27f79bd54110ca456f4de115ad31f2c7bf405b9173e9330",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "190 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

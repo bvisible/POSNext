@@ -1,0 +1,123 @@
+{
+  "id": "based-cinnamon-biscuits",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits au beurre noisette et sucre à la cannelle",
+  "subtitle": "Biscuits feuilletés et tendres, parfumés au beurre noisette et superposés de sucre à la cannelle, nappés d'un glaçage brillant au beurre et à la cannelle.",
+  "family": "Petit-déjeuner",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 9,
+  "ingredients": [
+    {
+      "id": "beurre-non-sale-1-stick-cup",
+      "name": "Beurre non salé (1 stick, ½ cup)",
+      "quantity": 113,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine-tout-usage-plus-un-peu-pour-fariner-2-cups",
+      "name": "Farine tout usage, plus un peu pour fariner (2 cups)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-semoule-2-tablespoons",
+      "name": "Sucre semoule (2 tablespoons)",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique-2-teaspoons",
+      "name": "Levure chimique (2½ teaspoons)",
+      "quantity": 12,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-fin-de-mer-1-teaspoon",
+      "name": "Sel fin de mer (1 teaspoon)",
+      "quantity": 6,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-moulue-tablespoon",
+      "name": "Cannelle moulue (½ tablespoon)",
+      "quantity": 4,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-entier-froid-cup-2-tablespoons",
+      "name": "Lait entier froid (½ cup + 2 tablespoons)",
+      "quantity": 150,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-non-sale-4-tablespoons-stick-pour-le-glacage",
+      "name": "Beurre non salé (4 tablespoons, ½ stick ; pour le glaçage)",
+      "quantity": 57,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-semoule-cup-pour-le-glacage",
+      "name": "Sucre semoule (¼ cup ; pour le glaçage)",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-moulue-1-teaspoon-pour-le-glacage",
+      "name": "Cannelle moulue (1 teaspoon ; pour le glaçage)",
+      "quantity": 3,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une casserole, faire fondre 1 bâtonnet de beurre à feu moyen. Remuer jusqu'à ce qu'il mousse, devienne doré et sente la noisette. Verser dans un bol et réfrigérer jusqu'à ce qu'il soit ferme et froid (30 à 45 minutes).",
+    "Dans un grand bol, fouetter ensemble la farine, 2 cuillères à soupe de sucre, la levure chimique, le sel et ½ cuillère à soupe de cannelle.",
+    "Couper le beurre froid noisette en cubes. À l'aide d'un coupe-pâte ou des doigts, l'incorporer au mélange de farine jusqu'à obtenir une texture de miettes grossières.",
+    "Faire un puits au centre et verser le lait froid. Mélanger délicatement à la fourchette jusqu'à former une pâte grossière.",
+    "Déposer la pâte sur une surface farinée. Pétrir délicatement 4 à 5 fois, puis aplatir en rectangle. Plier la pâte en trois comme une lettre. Tourner de 90 degrés, aplatir, et répéter le pliage 3 fois de plus.",
+    "Après le dernier pli, former un carré de 1 inch d'épaisseur. Couper les bords avec un couteau fariné, puis découper 9 carrés égaux. Rassembler les chutes et former 1 à 2 biscuits supplémentaires.",
+    "Préchauffer le four à 425 °F (218 °C). Disposer les biscuits serrés les uns contre les autres dans une poêle beurrée ou sur une plaque recouverte de papier sulfurisé.",
+    "Cuire pendant 18 à 22 minutes, jusqu'à ce que le dessus soit bien doré.",
+    "Pendant la cuisson des biscuits, faire fondre les 4 cuillères à soupe de beurre pour le glaçage. Mélanger ¼ cup de sucre avec 1 teaspoon de cannelle dans un petit bol.",
+    "Dès que les biscuits sortent du four, badigeonner généreusement le dessus de beurre fondu, puis saupoudrer ou tremper immédiatement dans le mélange sucre-cannelle. Servir tiède."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cinnamon-biscuits",
+        "title": "Brown Butter Cinnamon Sugar Biscuits",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cinnamon-biscuits.md",
+        "author": "walktheearth",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3cc5c222a956e41982d5a33a641b68913552652addd2c6ffb0f955d296bc2dbd",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 9-10 biscuits » : 9 retenu.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

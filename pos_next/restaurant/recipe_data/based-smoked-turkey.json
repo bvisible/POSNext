@@ -1,0 +1,92 @@
+{
+  "id": "based-smoked-turkey",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Dinde fumée",
+  "subtitle": "Une dinde fumée au gril à charbon.",
+  "family": "Plats",
+  "time": 300,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "dinde-decongelee-5-15-lb",
+      "name": "Dinde décongelée (5-15 lb)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre-fouette-a-temperature-ambiante",
+      "name": "Beurre fouetté (à température ambiante)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-en-poudre-facultatif",
+      "name": "Ail en poudre (facultatif)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "legumes-varies-carottes-pommes-de-terre-brocoli-etc-facultat",
+      "name": "Légumes variés (carottes, pommes de terre, brocoli, etc.) (facultatif)",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger l'ail en poudre au beurre fouetté.",
+    "Retirer les abats et autres éléments de la cavité de la dinde.",
+    "Rincer la dinde et la sécher avec un torchon.",
+    "Enduire généreusement la dinde du mélange au beurre, en couvrant toute la surface.",
+    "Poser la dinde dans un plat en aluminium avec les légumes variés. Si possible, utiliser une grille pour la surélever du fond du plat.",
+    "Ajouter du bouillon de poulet jusqu'à couvrir le fond du plat.",
+    "Couvrir le plat de papier aluminium.",
+    "Allumer le gril à charbon ; disposer les braises pour une cuisson indirecte. Essayer de maintenir une température de 300-400°F (205 °C).",
+    "Poser le plat avec la dinde sur le gril et cuire en indirect pendant 1 heure.",
+    "Retirer le papier aluminium et poursuivre la cuisson à chaleur indirecte.",
+    "Arroser régulièrement (toutes les 15-30 minutes) la dinde avec son propre jus. Si le fond du plat est sec, ajouter du bouillon de poulet et baisser la chaleur.",
+    "Retirer lorsque la dinde atteint une température interne de 160°F (70 °C) dans le blanc.",
+    "Laisser reposer 10 minutes avant de découper."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:smoked-turkey",
+        "title": "Smoked Turkey",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/smoked-turkey.md",
+        "author": "daddy-warcrimes",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8d4fb0a1d059349c773f7a34393805e2a4ef10bca62144d14abc20f76916b9e5",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 4 4-15 » : 4 retenu.",
+    "durationNote": "300 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

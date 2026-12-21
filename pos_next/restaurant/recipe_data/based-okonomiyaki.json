@@ -1,0 +1,87 @@
+{
+  "id": "based-okonomiyaki",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Okonomiyaki",
+  "subtitle": "L'okonomiyaki est une crêpe salée japonaise.",
+  "family": "Plats",
+  "time": 20,
+  "vegetarian": false,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 125,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 125,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-chou",
+      "name": "Feuilles de chou",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Viande finement tranchée (porc, bœuf ou même lard, au choix)",
+    "Poudre de dashi ou assaisonnements au choix",
+    "Sel (au goût) (une pincée)",
+    "Sauce tonkatsu (parfois appelée sauce Bulldog), en flacon souple",
+    "Mayonnaise, en flacon souple",
+    "Sriracha, en flacon souple",
+    "Katsuobushi (copeaux de bonite séchée)",
+    "Nori (algue séchée grillée)"
+  ],
+  "steps": [
+    "Couper le chou en fines lanières.",
+    "Battre l'eau et l'œuf ensemble dans un bol, puis incorporer la farine, le sel et les assaisonnements.",
+    "Incorporer le chou à la pâte en mélangeant le moins possible, pour bien l'enrober.",
+    "Faire frire la viande dans une poêle en fonte ou une plaque préchauffée à feu moyen-vif, jusqu'à ce qu'elle dore d'un côté. La retourner, puis verser aussitôt la pâte dessus.",
+    "Laisser cuire 2-3 minutes, puis retourner la crêpe, ou la passer sous le gril pour cuire le dessus encore 2-3 minutes.",
+    "Transférer la crêpe sur un plat de service côté viande dessus, et napper de sauce tonkatsu, de mayonnaise et de sriracha en zigzag.",
+    "Saupoudrer de katsuobushi et de nori sur les sauces : l'okonomiyaki est prêt à servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Poisson, Soja, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:okonomiyaki",
+        "title": "Okonomiyaki",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/okonomiyaki.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b4d8bc85d77784d336f980e6f5903cc274226f74ade0c624d24f3946687fc354",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

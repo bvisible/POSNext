@@ -1,0 +1,67 @@
+{
+  "id": "based-sunday-milkshake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Milk-shake du dimanche matin",
+  "subtitle": "Un milk-shake sucré et rafraîchissant, presque sans effort à préparer.",
+  "family": "Boissons",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "banane-ou-2-si-elles-sont-petites",
+      "name": "Banane (ou 2 si elles sont petites)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "baies-de-votre-choix",
+      "name": "Baies de votre choix",
+      "quantity": 120,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Lait (moins d'un litre)",
+    "Vanille",
+    "Sucre"
+  ],
+  "steps": [
+    "Couper la banane en morceaux pour qu'elle passe mieux dans le blender.",
+    "Ajouter les morceaux de banane, les baies, la vanille et le sucre au goût dans le blender. En général, j'utilise environ 6 cuillères à café de sucre.",
+    "Verser assez de lait pour que le mélange remplisse un litre du volume du blender.",
+    "Mixer jusqu'à ce que le mélange paraisse à peu près homogène.",
+    "Verser et savourer !",
+    "Presque tout est meilleur frais, mais c'est encore plus vrai pour ce milk-shake. Si on le laisse reposer plus de 10-15 minutes, il ne sera plus aussi délicieux."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sunday-milkshake",
+        "title": "Sunday Morning Milkshake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sunday-milkshake.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8abf51ddb92d5ee2d614afebee20b9797fd02f4838fb8fc51293c4d9d76834b6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "based-cinnaroll",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Brioches à la cannelle",
+  "subtitle": "",
+  "family": "Petit-déjeuner",
+  "time": 175,
+  "vegetarian": true,
+  "basePortions": 20,
+  "ingredients": [
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "levure-instantanee",
+      "name": "Levure instantanée",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre-ramolli",
+      "name": "Beurre ramolli",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-2",
+      "name": "Sucre",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-ramolli-2",
+      "name": "Beurre ramolli",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "cannelle-moulue",
+      "name": "Cannelle moulue",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans un grand bol, mélanger tous les ingrédients de la pâte, sauf le beurre.",
+    "Incorporer le beurre peu à peu en pétrissant, jusqu'à ce que la pâte passe le « test de la fenêtre » : prendre un morceau de pâte et l'étirer doucement ; il doit s'étaler sans se déchirer, jusqu'à laisser passer la lumière. C'est le signe d'un bon développement du gluten.",
+    "Laisser lever pendant 90 minutes.",
+    "Dans un petit bol, mélanger tous les ingrédients de la garniture.",
+    "Étaler la pâte levée en un rectangle de la taille de votre moule.",
+    "Étaler la garniture sur la pâte.",
+    "Rouler la pâte en boudin et couper en brioches.",
+    "Placer les brioches dans le moule et laisser lever pendant 30 minutes.",
+    "Badigeonner les brioches de beurre fondu, puis cuire à 175 °C.",
+    "Napper de glaçage dès la sortie du four, laisser refroidir, détacher et servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cinnaroll",
+        "title": "Cinnamon Rolls",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cinnaroll.md",
+        "author": "The Infinity Pizza",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ca9729ff6f6e3d7984ad5b27a6b31dc14118e37d349e90a524dae99f3b695e06",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "20 portions indiquées par la source.",
+    "durationNote": "175 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

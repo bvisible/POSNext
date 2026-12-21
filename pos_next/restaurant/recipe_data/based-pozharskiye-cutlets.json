@@ -1,0 +1,68 @@
+{
+  "id": "based-pozharskiye-cutlets",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Côtelettes de Pojarski",
+  "subtitle": "Une côtelette russe célèbre, appréciée de Nicolas Ier, légère et crémeuse.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pain-blanc-ou-chapelure-du-commerce-qui-demande-davantage-d-",
+      "name": "Pain blanc (ou chapelure du commerce, qui demande davantage d'œufs)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Boulangerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Hachis de poulet",
+    "Beurre (à l'origine, 1 part de beurre pour 2 parts de poulet ; 1/4 convient très bien)",
+    "Œufs (environ 1 œuf pour 500 g de poulet, plus 3-5 pour la panure)",
+    "Épices (facultatif, recommandé)",
+    "Sel (facultatif, recommandé)",
+    "Sauce sans saindoux, non grumeleuse (facultatif)",
+    "Oignons (facultatif)"
+  ],
+  "steps": [
+    "Préparer 2 bols de taille moyenne et 1 très grand bol, quelques assiettes et une poêle ordinaire.",
+    "Sortir le poulet du froid et le mettre dans le grand bol. Sortir aussi le beurre, mais le poser sur une assiette.",
+    "Pendant qu'ils se réchauffent, réduire le pain en miettes à la main. Plus les miettes sont fines, mieux c'est. Si vous utilisez de la chapelure du commerce, la mettre simplement dans un bol.",
+    "Hacher le poulet si nécessaire. Émincer les oignons si vous le souhaitez. Couper le beurre, une fois ramolli, en morceaux moyens.",
+    "Ajouter les œufs à la viande et en mettre quelques-uns dans un bol moyen ; bien mélanger le contenu des deux bols.",
+    "Ajouter les épices, le sel et/ou la sauce de votre choix. Certains trouveront cela barbare, mais j'ai constaté que la moutarde-ketchup de Heinz fonctionne très bien avec la recette. Les côtelettes seront un peu rouges, par contre.",
+    "Ajouter le beurre ramolli au grand bol et bien mélanger.",
+    "FAIRE UNE CÔTELETTE TEST : rouler une petite boule de hachis, la tremper dans la mie de pain, puis dans les œufs, puis à nouveau dans la mie de pain, en renforçant légèrement la panure entre chaque trempage. Plus on trempe, moins il y a de beurre et de jus qui fuient, mais sans exagérer, sinon la côtelette contiendra plus de pain que de viande.",
+    "Faire frire, laisser refroidir, puis goûter la côtelette. (Les pojarski sont très juteux : il faut s'attendre à du liquide dans la poêle.)",
+    "Si on n'est pas satisfait, ajouter davantage d'assaisonnement ou tout jeter. Si on est satisfait, répéter l'étape 9. (La plupart des tailles de côtelettes conviennent ; je n'ai pas essayé les très grandes ni les très petites.)"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pozharskiye-cutlets",
+        "title": "Pozharskiye Cutlets",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pozharskiye-cutlets.md",
+        "author": "Dick, with love from the Motherland.",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "fc76f970be8733cb4d7bf0a5a7e933acbf4a129896c2ef6cb5074ce7534c463a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

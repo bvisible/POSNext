@@ -1,0 +1,86 @@
+{
+  "id": "based-cheese",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Fromage frais maison",
+  "subtitle": "La réussite de cette recette dépend entièrement de la qualité du lait : plus il est frais, mieux c'est.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "etamine-mousseline",
+      "name": "Étamine (mousseline)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "recipient-a-fromage-moule",
+      "name": "Récipient à fromage (moule)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 2,
+      "unit": "l",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel-de-table-facultatif-pour-l-affinage",
+      "name": "Sel de table (facultatif pour l'affinage)",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "presure",
+      "name": "Présure",
+      "quantity": 2,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Thermomètre",
+    "Gros sel",
+    "Huile et vinaigre (pour l'affinage)"
+  ],
+  "steps": [
+    "Versez le lait et le sel dans une casserole, remuez bien et chauffez jusqu'à 35°C. Une fois la température atteinte, ajoutez la présure et remuez bien. Laissez cailler jusqu'à ce que le lait se solidifie (environ 1 heure et demie), puis coupez-le en carrés de 1x1cm. Laissez reposer une demi-heure. Versez le caillé dans l'étamine et laissez-le s'égoutter jusqu'à ce qu'il soit complètement séparé de la partie liquide (le lactosérum). Placez le fromage dans le récipient. Recouvrez les deux faces du fromage de gros sel, répétez cette opération deux fois, en attendant 1 heure entre deux salages. Conservez au réfrigérateur.",
+    "Conservez le fromage dans un endroit frais (environ 12°C). Chaque jour d'affinage, retournez le fromage à l'envers. Pendant les deux premières semaines, recouvrez-le aussi d'huile et de vinaigre chaque jour.",
+    "Vous avez sans doute remarqué que vous avez obtenu bien plus de lactosérum que de fromage : c'est normal, et il vaut mieux l'utiliser plutôt que de le jeter.",
+    "Si elles aiment l'acidité, vous pouvez le donner à vos plantes : c'est à peu près leur donner de l'eau et de l'engrais en une seule fois. Vous pouvez le donner à vos animaux, car c'est une excellente source de protéines. C'est aussi l'ingrédient principal d'un autre fromage, la « ricotta ». Il peut remplacer l'eau dans plusieurs recettes, et bien d'autres usages encore : on peut même le boire. Les gens ont trouvé des façons d'utiliser le lactosérum depuis l'aube du fromage."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cheese",
+        "title": "Cheese",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cheese.md",
+        "author": "SuperDuperDeou",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ebc3b0d7734ed4c92377b6771a7a89a6aa5d8e215c7c08fcbce457f402d403de",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

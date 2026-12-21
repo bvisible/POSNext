@@ -1,0 +1,66 @@
+{
+  "id": "based-savory-squash",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Purée de butternut au fromage bleu",
+  "subtitle": "",
+  "family": "Accompagnements",
+  "time": 65,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "courge-butternut",
+      "name": "Courge butternut",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.5,
+      "unit": "stick (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel, au goût",
+    "Fromage bleu St. Augur",
+    "Ciboulette"
+  ],
+  "steps": [
+    "Éplucher la courge butternut et jeter les deux extrémités. La couper en deux dans la longueur, évider et jeter les graines. La couper à nouveau en deux dans la longueur.",
+    "Poser les morceaux face coupée vers le bas sur une plaque graissée. Retourner pour rôtir l'autre face après 20 minutes, puis vérifier à 45 minutes avec un cure-dent pour voir si elle est tendre.",
+    "Couper en morceaux de 2 inches et les verser dans le batteur sur socle. Battre à vitesse élevée, ajouter une demi-barre de beurre et du sel au goût. Incorporer la moitié du fromage bleu St. Augur.",
+    "Verser dans un plat à gratin. Incorporer le reste du fromage bleu au goût, ou l'émietter sur le dessus. Baisser le four à 300 et cuire la purée pendant 15 minutes.",
+    "Garnir de ciboulette hachée sur le dessus."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:savory-squash",
+        "title": "Savory Squash",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/savory-squash.md",
+        "author": "joe-powerhouse",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "51fbca564359347f7a506a22b95728029b889f8cf0359b377aa6e73b01edd593",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "65 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

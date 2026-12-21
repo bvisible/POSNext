@@ -1,0 +1,73 @@
+{
+  "id": "based-torta-frita-criolla",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Torta frita criolla (pain frit argentin)",
+  "subtitle": "Une « merienda » (goûter) intimement liée à l'histoire de la colonisation de la région du Río de la Plata.",
+  "family": "Pains et pâtes à cuire",
+  "time": 210,
+  "vegetarian": false,
+  "basePortions": 10,
+  "ingredients": [
+    {
+      "id": "farine-tout-usage-1-1-pound",
+      "name": "Farine tout usage (1.1 pound)",
+      "quantity": 0.5,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "saindoux-ou-beurre",
+      "name": "Saindoux ou beurre",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-melangee-avec-une-c-a-cafe-de-sel",
+      "name": "Eau mélangée avec une c. à café de sel",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile ou graisse pour la friture (saindoux ou suif non raffiné, selon la tradition gaucho)",
+    "Sucre, cannelle, ou herbes et épices au choix (facultatif)"
+  ],
+  "steps": [
+    "Mettre la farine dans un saladier, et la graisse à température ambiante au milieu.",
+    "Mélanger la farine et la graisse du bout des doigts, en ajoutant lentement l'eau salée, jusqu'à obtenir une boule de pâte.",
+    "Pétrir énergiquement jusqu'à ce que la pâte fasse des bulles à sa surface.",
+    "Laisser reposer 1 ou 2 heures, puis former de petites boules, de la taille d'un cookie aux pépites de chocolat ; les aplatir en disques et faire un petit trou au centre.",
+    "Faire frire dans une grande quantité de graisse jusqu'à ce qu'elles soient dorées, les retirer avec une écumoire, puis les poser dans un saladier avec du papier absorbant pour éponger l'excès de graisse.",
+    "Ajouter des garnitures, mais ce n'est pas indispensable, tant le plat est riche et rassasiant."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:torta-frita-criolla",
+        "title": "Torta Frita Criolla (Argentinian frybread)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/torta-frita-criolla.md",
+        "author": "bernardo-slongo",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "529e23d23b877c94ebcdc9ddee6fb6ba79c75ea55350b46ab9708224e93483fb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 10. » : 10 retenu.",
+    "durationNote": "210 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

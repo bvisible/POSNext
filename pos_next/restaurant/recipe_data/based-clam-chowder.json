@@ -1,0 +1,111 @@
+{
+  "id": "based-clam-chowder",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chowder aux palourdes",
+  "subtitle": "Recette de base pour préparer le fond du chowder aux palourdes ; les quantités sont des minimums approximatifs.",
+  "family": "Soupes",
+  "time": 70,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "bacon-de-quoi-obtenir-au-moins-2-c-a-soupe-de-graisse-de-cui",
+      "name": "Bacon, de quoi obtenir au moins 2 c. à soupe de graisse de cuisson pour le fond",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon-coupe-en-des",
+      "name": "Oignon, coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-mi-epaisse-half-and-half",
+      "name": "Crème mi-épaisse (half and half)",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bouillon-de-poulet-d-autres-bouillons-conviennent-probableme",
+      "name": "Bouillon de poulet (d'autres bouillons conviennent probablement)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-palourdes-ou-bouillon-dashi",
+      "name": "Jus de palourdes ou bouillon dashi",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Palourdes hachées",
+    "Sel",
+    "Pommes de terre, coupées en dés"
+  ],
+  "steps": [
+    "Faire cuire le bacon dans une grande marmite ou une soupière ; retirer le bacon pour le couper en morceaux et le remettre plus tard.",
+    "Ajouter le beurre, puis faire revenir l'oignon et l'ail ; assaisonner à votre goût.",
+    "Ajouter la farine et la faire cuire.",
+    "Verser le bouillon, puis incorporer la crème mi-épaisse.",
+    "Ajouter le dashi ou le jus de palourdes, porter à faible ébullition et laisser mijoter 20 minutes.",
+    "Ajouter les pommes de terre et laisser mijoter jusqu'à cuisson, généralement environ 25 minutes.",
+    "Ajouter les palourdes et cuire environ 5 minutes.",
+    "Garnir et servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Lait, Mollusques, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:clam-chowder",
+        "title": "Clam Chowder",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/clam-chowder.md",
+        "author": "Tim L",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "602b096a31d912891908cc6ea4caa9e509ba86c8f1fccbee961b983d6005e474",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 4-6, 3.75 QT pot. » : 4 retenu.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

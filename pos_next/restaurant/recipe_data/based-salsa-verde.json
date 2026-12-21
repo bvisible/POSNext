@@ -1,0 +1,84 @@
+{
+  "id": "based-salsa-verde",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salsa verde (aux tomatillos)",
+  "subtitle": "",
+  "family": "Sauces",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "tomatillos-sans-leurs-enveloppes-1-pound",
+      "name": "Tomatillos, sans leurs enveloppes (1 pound)",
+      "quantity": 450,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gousse-d-ail",
+      "name": "Gousse d'ail",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piments-jalapeno-ou-serrano",
+      "name": "Piments jalapeño ou serrano",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-hache-1-2-cup",
+      "name": "Oignon haché (1/2 cup)",
+      "quantity": 26,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-3-tbsp",
+      "name": "Huile (3 Tbsp)",
+      "quantity": 40,
+      "unit": "ml",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Coriandre fraîche"
+  ],
+  "steps": [
+    "Placer les tomatillos, l'ail et les piments dans une casserole de taille moyenne et couvrir d'eau. Laisser frémir jusqu'à ce que les tomatillos deviennent vert pâle, environ 10 minutes.",
+    "Transférer les tomatillos, l'ail et les piments dans un blender ou un robot. Ajouter l'oignon et la coriandre. Mixer jusqu'à obtenir une texture lisse, puis saler selon le goût : en général, une cuillère à café (6g) suffit.",
+    "Chauffer l'huile dans une casserole de taille moyenne, jusqu'à ce qu'elle soit chaude sans fumer. Verser la purée dans la casserole et cuire en remuant de temps en temps, jusqu'à ce qu'elle épaississe un peu, environ 6-8 minutes.",
+    "Donne environ 2 cups (475 mL). Réfrigérer les restes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:salsa-verde",
+        "title": "Salsa Verde",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/salsa-verde.md",
+        "author": "Nathan",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ed496b1b50c6bc84784875f53509d92485f886747ae7c19ca6cca5b209f22671",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

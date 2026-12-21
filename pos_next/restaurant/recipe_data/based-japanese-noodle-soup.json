@@ -1,0 +1,123 @@
+{
+  "id": "based-japanese-noodle-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe de nouilles japonaise",
+  "subtitle": "Une soupe de nouilles ramen simple, peu coûteuse et qu'on peut garnir à sa guise.",
+  "family": "Soupes",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 750,
+      "unit": "ml",
+      "category": "Alimentation"
+    },
+    {
+      "id": "cotelettes-de-porc-ou-blancs-de-poulet",
+      "name": "Côtelettes de porc OU blancs de poulet",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-rouge-en-tranches-et-epepine-facultatif-mais-recomman",
+      "name": "Piment rouge, en tranches et épépiné (facultatif, mais recommandé)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "nouilles-ramen-des-nouilles-aux-oeufs-moyennes-conviennent-a",
+      "name": "Nouilles ramen (des nouilles aux œufs moyennes conviennent aussi)",
+      "quantity": 375,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "epinards-facultatif",
+      "name": "Épinards (facultatif)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "mais-doux-facultatif",
+      "name": "Maïs doux (facultatif)",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs-durs-facultatif",
+      "name": "Œufs durs (facultatif)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "feuille-de-nori-sechee-facultatif",
+      "name": "Feuille de nori séchée (facultatif)",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Miel",
+    "Sauce soja",
+    "Sauce Worcestershire",
+    "Gingembre, en tranches",
+    "Cinq-épices chinois",
+    "Graines de sésame (facultatif)",
+    "Oignon nouveau, haché (facultatif)"
+  ],
+  "steps": [
+    "Pour le bouillon, verser 700 ml de bouillon de poulet dans une grande marmite avec l'ail, le gingembre, la sauce soja, le cinq-épices chinois, le piment et 300 ml d'eau.",
+    "Porter à ébullition, puis baisser à feu doux et laisser mijoter environ 5 min.",
+    "Ajouter une pincée de sucre et davantage de sauce soja selon le goût.",
+    "Faire frire les côtelettes de porc jusqu'à cuisson (ma recette de [côtelettes de porc laquées](/sticky-porkchops) convient très bien à ce plat).",
+    "Faire cuire 4 œufs durs.",
+    "Cuire les nouilles ramen selon les indications du paquet.",
+    "Filtrer le bouillon dans une autre casserole, puis le réchauffer.",
+    "Répartir les ramen dans 4 bols, puis garnir chacun d'une côtelette de porc tranchée, d'un quart des épinards (le cas échéant), de maïs et d'un œuf coupé en deux.",
+    "Répartir le bouillon dans les bols, puis saupoudrer de graines de sésame, de nori émietté et d'oignon nouveau."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Poisson, Soja, Sésame, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:japanese-noodle-soup",
+        "title": "Japanese Noodle Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/japanese-noodle-soup.md",
+        "author": "jake-keast",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "326c9b518bdbe693e38c2fca7df7200325eeaf85f95005c2358b91fb09574963",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "id": "based-fennel-beans-and-kale-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe de fenouil, haricots blancs et chou frisé",
+  "subtitle": "Soupe copieuse, riche en légumes et en protéines.",
+  "family": "Soupes",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petits-bulbes-de-fenouil-coupes-en-petits-des",
+      "name": "Petits bulbes de fenouil, coupés en petits dés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petits-oignons-jaunes-coupes-en-petits-des",
+      "name": "Petits oignons jaunes, coupés en petits dés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "romarin-ou-thym-frais-hache",
+      "name": "Romarin ou thym frais, haché",
+      "quantity": 4,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache-ou-presse",
+      "name": "Ail, haché ou pressé",
+      "quantity": 10,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "flocons-de-piment-rouge",
+      "name": "Flocons de piment rouge",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chou-frise-on-peut-aussi-utiliser-de-la-scarole-des-blettes-",
+      "name": "Chou frisé (on peut aussi utiliser de la scarole, des blettes ou des épinards)",
+      "quantity": 10,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "haricots-cannellini-rinces",
+      "name": "Haricots cannellini, rincés",
+      "quantity": 4,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 4,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron",
+      "name": "Jus de citron",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "parmesan-rape-en-plus-pour-servir-si-desire",
+      "name": "Parmesan râpé (en plus pour servir, si désiré)",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande marmite, chauffer l'huile d'olive à feu moyen.",
+    "Ajouter le fenouil, l'oignon et le romarin, et remuer jusqu'à ce que les légumes soient tendres (4 à 6 minutes).",
+    "Ajouter l'ail et les flocons de piment, et cuire jusqu'à ce que le mélange embaume (1 minute).",
+    "Ajouter une poignée de verdure à la fois, en remuant jusqu'à ce que les feuilles fanent.",
+    "Ajouter les haricots blancs, le bouillon et le poivre noir,",
+    "Porter à ébullition, puis à frémissement, tout en écrasant une partie des haricots avec une cuillère en bois. Laisser mijoter jusqu'à ce que le liquide ait réduit (6 à 8 minutes).",
+    "Retirer du feu, incorporer le jus de citron et le parmesan. Servir avec du pain grillé, idéal pour saucer la soupe. Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fennel-beans-and-kale-soup",
+        "title": "Fennel White Bean and Kale Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fennel-beans-and-kale-soup.md",
+        "author": "zyansheep",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "aeb9ebd56793c1b0e5cad114682b72c3755005b1e6b0ff49ab49e1c4ca83f9fd",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6-8 bowls » : 6 retenu.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

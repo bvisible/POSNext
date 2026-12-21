@@ -1,0 +1,105 @@
+{
+  "id": "based-quiche",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Quiche lorraine (Lothringer Käsetorte)",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 190,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "farine-full-sight",
+      "name": "Farine (full sight)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-ou-margarine",
+      "name": "Beurre ou margarine",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jambon-ou-jambon-cuit",
+      "name": "Jambon (ou jambon cuit)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "fromage-d-edam-rape",
+      "name": "Fromage d'Edam râpé",
+      "quantity": 125,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Crème (1/4)",
+    "Beurre supplémentaire pour le moule",
+    "Farine supplémentaire pour le moule"
+  ],
+  "steps": [
+    "Étaler un peu de beurre sur un moule de 26 cm Ø ou sur deux moules plus petits, puis le recouvrir de farine.",
+    "Tamiser la farine, puis incorporer le beurre ou la margarine en petits morceaux.",
+    "Former un puits au milieu de la farine et y verser des cuillerées d'eau.",
+    "Mélanger tous les ingrédients à la main jusqu'à obtenir une masse homogène.",
+    "Envelopper la pâte dans du papier aluminium et la laisser reposer au réfrigérateur pendant deux heures (environ -4 °C).",
+    "Préchauffer le four à 200°C.",
+    "Étaler la pâte sur une surface farinée et l'abaisser jusqu'à une épaisseur d'environ 4 mm. Former un bord sur les côtés.",
+    "Piquer la pâte à la fourchette pour que la chaleur pénètre mieux.",
+    "Couper le jambon en tranches et les répartir uniformément sur la pâte.",
+    "Séparer le jaune du blanc d'œuf.",
+    "Battre le jaune avec la crème.",
+    "Ajouter le fromage râpé.",
+    "Battre le blanc d'œuf en neige mousseuse, puis l'ajouter au mélange jaune, poivre, sel et fromage.",
+    "Verser le mélange sur le jambon dans le moule et égaliser la surface.",
+    "Cuire la quiche sur la grille du milieu du four pendant 30 minutes.",
+    "Après la cuisson, laisser reposer quelques minutes, puis servir encore tiède. Je conseille de la servir avec un verre de vin blanc."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:quiche",
+        "title": "Quiche Lorraine - Lothringer Käsetorte",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/quiche.md",
+        "author": "benjamin-h",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1452275bf9bb611e2fca8f1d106339ea2b0419877350a2cd0beeda81e05d3232",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "190 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

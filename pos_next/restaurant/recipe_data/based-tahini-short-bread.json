@@ -1,0 +1,94 @@
+{
+  "id": "based-tahini-short-bread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sablés au tahini",
+  "subtitle": "Ce sablé utilise une pâte de sésame appelée tahini, et un peu de sucre blanc suffit pour obtenir un sablé croquant et caramélisé.",
+  "family": "Desserts",
+  "time": 90,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 125,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-de-30g-a-70g",
+      "name": "Sucre (de 30g à 70g)",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tahini",
+      "name": "Tahini",
+      "quantity": 75,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine-t45",
+      "name": "Farine (T45)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 3,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Garnitures au choix (pépites de chocolat, ...), même si c'est très bon nature"
+  ],
+  "steps": [
+    "Bien mélanger l'œuf, le sucre et le tahini.",
+    "Faire tiédir le beurre pour qu'il soit « pommade », c'est-à-dire ni liquide, mais assez mou pour être mélangé à la préparation.",
+    "Bien mélanger le beurre et la préparation pour la rendre un peu aérée.",
+    "Ajouter la farine lentement pour que la préparation reste homogène.",
+    "Ajouter la levure chimique.",
+    "Laisser reposer la pâte, puis la cuire comme décrit dans la recette des sablés au beurre.",
+    "Régalez-vous avec un thé."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sésame, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tahini-short-bread",
+        "title": "Tahini short bread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tahini-short-bread.md",
+        "author": "Arnaud Poittevin",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "db9e0f8a97166c348b7d83a0c06a2684601022d3243a11c923032e3818c1a500",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "90 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

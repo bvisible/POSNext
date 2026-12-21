@@ -1,0 +1,54 @@
+{
+  "id": "based-mushroom-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce aux champignons",
+  "subtitle": "Une recette simple de sauce aux champignons, qui se marie très bien avec les pâtes.",
+  "family": "Sauces",
+  "time": 35,
+  "vegetarian": true,
+  "basePortions": 3,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Champignons",
+    "Oignon",
+    "Un verre de crème ou de lait",
+    "Beurre",
+    "Farine de blé"
+  ],
+  "steps": [
+    "Placer le beurre dans une poêle et mettre à feu moyen.",
+    "Ajouter tous les oignons hachés, bien mélanger et laisser 10 minutes, jusqu'à ce que les oignons deviennent un peu translucides et dorés.",
+    "Ajouter les champignons finement hachés, bien mélanger et saler. Fermer le couvercle pendant 5 minutes.",
+    "Ajouter une cuillère à soupe de farine et remuer.",
+    "Après 3 minutes, ajouter un verre de crème (ou de lait), bien mélanger et fermer le couvercle pendant 10 minutes.",
+    "Ajouter sel et poivre, et mélanger."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:mushroom-sauce",
+        "title": "Mushroom sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/mushroom-sauce.md",
+        "author": "i4k1",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "20993ae4c3872ad8ed9f13f331fc6548768d0f6d6c805604a50d423cfbbea5da",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

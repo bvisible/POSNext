@@ -1,0 +1,108 @@
+{
+  "id": "based-country-crisp-cereals",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Céréales croustillantes façon Country Crisp",
+  "subtitle": "Recette pour fabriquer des céréales semblables aux Country Crisp de Jordan's.",
+  "family": "Petit-déjeuner",
+  "time": 130,
+  "vegetarian": true,
+  "basePortions": 7,
+  "ingredients": [
+    {
+      "id": "flocons-d-avoine-800-ml",
+      "name": "Flocons d'avoine (800 mL)",
+      "quantity": 270,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-de-riz-ou-toute-autre-farine-55-ml",
+      "name": "Farine de riz (ou toute autre farine ; 55 mL)",
+      "quantity": 20,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "noisettes-concassees",
+      "name": "Noisettes concassées",
+      "quantity": 20,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-au-choix-75-ml",
+      "name": "Huile (au choix ; 75 mL)",
+      "quantity": 60,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "chocolat-facultatif",
+      "name": "Chocolat (facultatif)",
+      "quantity": 70,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "extrait-de-vanille-facultatif",
+      "name": "Extrait de vanille (facultatif)",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 120 °C.",
+    "Préparer le support de cuisson, par exemple une plaque recouverte de papier sulfurisé.",
+    "Mélanger le sucre et l'eau jusqu'à dissolution du sucre.",
+    "Dans un grand récipient (comme un saladier), introduire la farine, les flocons d'avoine et les noisettes concassées (et éventuellement l'extrait de vanille), puis mélanger.",
+    "Ajouter le sirop de sucre et l'huile au mélange précédent, puis mélanger à nouveau.",
+    "Étaler la pâte obtenue sur la plaque, sans dépasser 2 cm de hauteur.",
+    "Cuire le mélange au four à 120 °C jusqu'à ce qu'il durcisse (environ 2 heures).",
+    "Casser le mélange durci pour obtenir les céréales.",
+    "Si on le souhaite, ajouter du chocolat cassé (ou des pépites de chocolat) aux céréales, ou tout ce que l'on veut."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:country-crisp-cereals",
+        "title": "Country Crisp Cereals",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/country-crisp-cereals.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1a3ed62ef272afadd16dc512e876d7f493e145970a4b98090b77d361401b83ec",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "7 portions indiquées par la source.",
+    "durationNote": "130 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

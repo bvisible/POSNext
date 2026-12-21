@@ -1,0 +1,105 @@
+{
+  "id": "based-spiced-cantaloupe",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Melon épicé en conserve",
+  "subtitle": "Une recette simple de melon épicé.",
+  "family": "Conserves et bases",
+  "time": 110,
+  "vegetarian": true,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "melon-cantaloup",
+      "name": "Melon cantaloup",
+      "quantity": 3,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "alun",
+      "name": "Alun",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 2,
+      "unit": "quart (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre",
+      "name": "Vinaigre",
+      "quantity": 1,
+      "unit": "pint (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "batons-de-cannelle",
+      "name": "Bâtons de cannelle",
+      "quantity": 2,
+      "unit": "stick (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle-entiers",
+      "name": "Clous de girofle entiers",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-de-la-jamaique-allspice",
+      "name": "Piment de la Jamaïque (allspice)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Éplucher le melon, retirer les graines et couper en bandes de 1x2 inch ou en carrés.",
+    "Dissoudre l'alun dans l'eau et porter à ébullition.",
+    "Ajouter le melon et cuire 15 minutes.",
+    "Égoutter soigneusement.",
+    "Mélanger le vinaigre, le sucre et les épices. Ajouter le melon et laisser mijoter doucement jusqu'à ce que le fruit devienne translucide (environ 45 minutes).",
+    "Verser dans des bocaux stérilisés chauds et fermer."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spiced-cantaloupe",
+        "title": "Spiced cantaloupe",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spiced-cantaloupe.md",
+        "author": "Pennsylvania Dutch Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d6b7f2b2937caaaedcc6afe86ffc46fe900dde3f9edab17e114d0cc3f6998f99",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "110 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

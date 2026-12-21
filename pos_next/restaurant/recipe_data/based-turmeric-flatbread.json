@@ -1,0 +1,83 @@
+{
+  "id": "based-turmeric-flatbread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain plat au curcuma",
+  "subtitle": "Un excellent accompagnement pour la soupe turque aux lentilles rouges.",
+  "family": "Pains et pâtes à cuire",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "farine-de-ble-blanche-ou-complete",
+      "name": "Farine de blé (blanche ou complète)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma-moulu",
+      "name": "Curcuma moulu",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-casher",
+      "name": "Sel casher",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger la farine, le curcuma, le sel et la levure chimique.",
+    "Incorporer 1/3 tasse d'eau et l'huile d'olive.",
+    "Pétrir jusqu'à obtenir une pâte lisse (1-2 min). Couvrir et laisser reposer 15 minutes.",
+    "Couper la pâte en 4 morceaux ; aplatir chacun en un disque de 6 pouces.",
+    "Cuire un à la fois dans une poêle huilée à feu moyen-vif, retourner quand il est doré (2 min)."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:turmeric-flatbread",
+        "title": "Turmeric Flatbread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/turmeric-flatbread.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f0c6d4ded412e2ffa56b6717e35d927058155eb1179097118054f979c63bbc8a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "based-chimichanga",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chimichanga",
+  "subtitle": "En somme, un simple burrito frit. Utilisez la garniture de votre choix.",
+  "family": "Plats",
+  "time": 150,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron",
+      "name": "Poivron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Viande à tacos",
+    "Tomates coupées en dés",
+    "Tortilla de taille burrito",
+    "Yaourt grec nature ou crème aigre",
+    "Autres légumes au choix",
+    "Fromage râpé au choix (facultatif)"
+  ],
+  "steps": [
+    "Couper les poivrons, les tomates et les oignons en dés, puis les faire revenir.",
+    "Ajouter la viande. Assaisonner et cuire jusqu'à ce qu'elle soit bien dorée ou cuite à cœur.",
+    "Réchauffer la tortilla et étaler une petite couche de yaourt, de fromage et de garniture sur la moitié inférieure.",
+    "Replier le bas sur la garniture, rabattre les côtés, puis rouler.",
+    "Faire frire selon la méthode de votre choix (quelques méthodes sont décrites ci-dessous).",
+    "Ma méthode préférée pour la friture est la friture à l'air : la placer dans la friteuse à air et régler pour environ 10 minutes. Tout aussi croustillant, avec presque pas d'huile.",
+    "Pour la friture à l'huile, j'ai constaté qu'un simple film d'huile et un retournement sur les côtés fonctionnent bien, avec un peu plus de temps."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chimichanga",
+        "title": "Chimichanga",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chimichanga.md",
+        "author": "aj",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ac28325aa7795b67b9fa54aa6a5a1e2a250246ca0f2f3e58c3d2ba08142627b4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "150 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "based-chicharrones",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chicharrones",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Épaule de porc avec le gras",
+    "Adobo Goya tout usage",
+    "Cumin",
+    "Jus Goya Naranja",
+    "Huile de maïs (de préférence)"
+  ],
+  "steps": [
+    "Coupez l'épaule de porc en morceaux d'environ une bouchée, avec le gras attaché, pour la friture et la saveur.",
+    "Ajoutez l'adobo Goya et répartissez-le uniformément sur le porc.",
+    "Ajoutez le poivre noir, 1 ml.",
+    "Ajoutez le cumin, 1 ml.",
+    "Ajoutez le sel, 5 ml.",
+    "Ajoutez le jus Goya Naranja, 15 ml.",
+    "Frottez le tout pour répartir les épices sur la viande.",
+    "Préparez une passoire pour y déposer les chicharrones après les avoir frits, et une autre casserole en dessous, avec du papier absorbant pour l'huile.",
+    "Mettez-le dans une grande poêle profonde à feu moyen (3-4), couvrez et laissez cuire environ 30-35 minutes, jusqu'à ce que ce soit cuit, en retournant pour que tout cuise uniformément.",
+    "Quand il s'est asséché, vers 30-35 minutes, mettez le feu sur fort (6-7) sans couvercle.",
+    "Versez un peu d'huile pour éviter qu'il n'accroche trop.",
+    "Remuez avec une cuillère et faites frire jusqu'à ce qu'il soit bien doré.",
+    "Sortez les chicharrones et déposez-les dans la passoire. Vous pouvez garder les petits morceaux frits qui se détachent pour les manger aussi."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicharrones",
+        "title": "Chicharrones",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicharrones.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ed7b17c1e9fea3e56523b5a8498d5e4a816663210890994a6230ac81724f100a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

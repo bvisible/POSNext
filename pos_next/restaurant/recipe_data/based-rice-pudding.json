@@ -1,0 +1,96 @@
+{
+  "id": "based-rice-pudding",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pudding au riz",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "riz",
+      "name": "Riz",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-ou-creme-et-lait",
+      "name": "Lait (ou crème et lait)",
+      "quantity": 1,
+      "unit": "pint (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "epices-melangees-mace-muscade-et-cannelle",
+      "name": "Épices mélangées (mace, muscade et cannelle)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-de-rose",
+      "name": "Eau de rose",
+      "quantity": 0.5,
+      "unit": "verre",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Laver le riz. Le faire bouillir jusqu'à ce qu'il soit très tendre. L'égoutter et le laisser refroidir. Mettre le beurre et le sucre ensemble dans une casserole, et remuer jusqu'à ce qu'ils soient très légers. Y ajouter les épices et l'eau de rose. Battre légèrement les œufs, puis les incorporer peu à peu dans le lait. Puis incorporer les œufs et le lait dans le mélange beurre-sucre, en alternance avec le riz.",
+    "Cuire au four, et râper de la muscade sur le dessus.",
+    "Des raisins de Corinthe ou des raisins secs, enrobés de farine et ajoutés à la fin, l'amélioreront beaucoup.",
+    "Il doit être mangé froid, ou du moins assez frais."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:rice-pudding",
+        "title": "Rice Pudding",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/rice-pudding.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9b456bcd0be4344a9872e1426310724fdcd4bf41a9408ac5c17e0d5bc7b68429",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

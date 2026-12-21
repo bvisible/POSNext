@@ -1,0 +1,155 @@
+{
+  "id": "based-gypsy-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe gitane",
+  "subtitle": "Les légumes de cette soupe sont modulables : tout légume orange peut être associé à un légume vert.",
+  "family": "Soupes",
+  "time": 70,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon haché",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail haché",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "patates-douces-coupees-et-epluchees",
+      "name": "Patates douces, coupées et épluchées",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "celeri-hache",
+      "name": "Céleri haché",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-fraiches-hachees",
+      "name": "Tomates fraîches hachées",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivrons-doux-haches",
+      "name": "Poivrons doux hachés",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pois-chiches-cuits",
+      "name": "Pois chiches cuits",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-ou-eau",
+      "name": "Bouillon ou eau",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma",
+      "name": "Curcuma",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "basilic",
+      "name": "Basilic",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-tamari-sauce-soja",
+      "name": "Sauce tamari (sauce soja)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Cannelle (un trait)",
+    "Poivre de Cayenne (un trait)"
+  ],
+  "steps": [
+    "Dans une grande marmite ou une grande casserole, faire revenir les oignons, l'ail, le céleri et les patates douces dans l'huile d'olive pendant environ cinq minutes.",
+    "Ajouter les épices, sauf le tamari, ainsi que le bouillon ou l'eau. Laisser mijoter à couvert pendant quinze minutes.",
+    "Ajouter les autres légumes, les pois chiches et le tamari.",
+    "Laisser mijoter encore 10 minutes environ, jusqu'à ce que tous les légumes soient aussi tendres qu'on le souhaite."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:gypsy-soup",
+        "title": "Gypsy Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/gypsy-soup.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7c281b75b07644d4915f19b5f0490c86d530bfd324a1aed746295a7416da8c8d",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

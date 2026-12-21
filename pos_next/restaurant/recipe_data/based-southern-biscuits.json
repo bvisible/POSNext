@@ -1,0 +1,97 @@
+{
+  "id": "based-southern-biscuits",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits du Sud des États-Unis",
+  "subtitle": "Ce sont des biscuits à la mode du Sud des États-Unis.",
+  "family": "Pains et pâtes à cuire",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "farine-tout-usage-ap",
+      "name": "Farine tout usage (AP)",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-blanc",
+      "name": "Sucre blanc",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-casher",
+      "name": "Sel casher",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-doux",
+      "name": "Beurre doux",
+      "quantity": 8,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait-entier",
+      "name": "Lait entier",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 425°F (220 °C).",
+    "Dans un bol, mélanger les ingrédients secs.",
+    "Couper le beurre en cubes et l'ajouter aux ingrédients secs.",
+    "Mélanger le beurre avec les mains ou une fourchette jusqu'à obtenir une texture de semoule de maïs.",
+    "Ajouter le lait et mélanger jusqu'à obtenir une pâte homogène.",
+    "Étaler la pâte à environ 3/4 de pouce d'épaisseur.",
+    "Découper des rondelles de pâte avec un mug, un verre ou un emporte-pièce.",
+    "Disposer les rondelles dans une poêle en fonte.",
+    "Cuire pendant 12 à 15 minutes.",
+    "Sortir du four et manger chaud.",
+    "Se conserve sur le plan de travail ou au réfrigérateur."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:southern-biscuits",
+        "title": "Southern Biscuits",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/southern-biscuits.md",
+        "author": "Ian S. Pringle",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "13e585c6876c11f86c8e3c39a9d11bcffa0122fef38b5b0a4d152685dd23f1aa",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

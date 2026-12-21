@@ -1,0 +1,78 @@
+{
+  "id": "based-bolinhos-de-coco",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bolinhos de coco",
+  "subtitle": "Un dessert portugais dont le nom signifie « petits gâteaux à la noix de coco » ; simple et rapide à préparer, il est parfait en collation ou en dessert.",
+  "family": "Desserts",
+  "time": 15,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "noix-de-coco",
+      "name": "Noix de coco",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jaunes-d-oeufs",
+      "name": "Jaunes d'œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeuf-entier",
+      "name": "Œuf entier",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sucre glace (facultatif)"
+  ],
+  "steps": [
+    "Mélangez les ingrédients non facultatifs dans un saladier moyen.",
+    "Déposez des cuillerées de pâte sur une plaque de cuisson ou dans un moule à muffins.",
+    "Faites cuire environ 10 minutes, jusqu'à ce que le dessus soit légèrement doré.",
+    "Parsemez de sucre glace si vous le souhaitez.",
+    "Laissez refroidir et régalez-vous !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:bolinhos-de-coco",
+        "title": "Bolinhos de Coco",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/bolinhos-de-coco.md",
+        "author": "Mealwhiles",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d7fb4440330e728e5b14cffa03c9f7ee0422ab77ba4b9d2e1b267ccf4a22e2bc",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

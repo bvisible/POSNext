@@ -1,0 +1,72 @@
+{
+  "id": "based-carbonara",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Carbonara",
+  "subtitle": "Un plat simple, dont la qualité des ingrédients fait toute la différence.",
+  "family": "Pâtes",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "spaghettis-11-oz",
+      "name": "Spaghettis (11 oz)",
+      "quantity": 320,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "guanciale-ou-pancetta-fumee-nettoyee-et-coupee-en-cubes-5-oz",
+      "name": "Guanciale ou pancetta fumée (nettoyée et coupée en cubes) (5 oz)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pecorino romano ou Parmigiano-Reggiano râpé (facultatif)"
+  ],
+  "steps": [
+    "Cassez les œufs dans un bol, mais ne gardez que les jaunes. Ajoutez une bonne quantité de fromage râpé de votre choix (pecorino ou parmigiano), environ 35 g (vous pouvez aussi ajouter une pincée de poivre noir).",
+    "Remplissez une casserole d'eau et salez-la un peu moins que pour les [pâtes](/pasta) habituelles. Quand elle bout, faites cuire les pâtes une minute de moins que préconisé.",
+    "Faites frire la viande de porc de votre choix (guanciale ou pancetta fumée) dans une poêle en fonte ou antiadhésive (si vous utilisez une autre poêle, ajoutez un filet d'huile d'olive extra vierge) à feu doux à moyen, jusqu'à ce que les bords soient croustillants et l'intérieur moelleux.",
+    "Pendant que tout cuit et frit, battez les œufs à la fourchette jusqu'à ce qu'ils soient entièrement liquides. Pensez à surveiller l'heure.",
+    "Quand les pâtes sont cuites (-1 minute), égouttez-les et mettez-les dans le bol avec les œufs. À cette étape, surveillez la température : si les pâtes sont trop chaudes, vous cuirez les œufs, et certains n'aiment pas ça, alors attendez une minute. Continuez de bouger et de remuer pour bien incorporer les œufs. Ajoutez le guanciale et autant de graisse restée dans la poêle que vous le souhaitez. Continuez de remuer.",
+    "Dressez dans les assiettes et, si vous le souhaitez, saupoudrez de fromage râpé de votre choix et de poivre noir. Voilà."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:carbonara",
+        "title": "Carbonara",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/carbonara.md",
+        "author": "Peter Piontek, Ladislao Blanchi",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "67e9a04c1baa1961ce28f941d4591f43e82702d3d66080f7c80dc5259806b6c6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

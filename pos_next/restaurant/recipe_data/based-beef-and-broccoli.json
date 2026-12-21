@@ -1,0 +1,114 @@
+{
+  "id": "based-beef-and-broccoli",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bœuf et brocoli",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "boeuf-coupe-en-lanieres",
+      "name": "Bœuf, coupé en lanières",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "huile-vegetale",
+      "name": "Huile végétale",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-emince",
+      "name": "Gingembre, émincé",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-emince",
+      "name": "Ail, émincé",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes-tranchees",
+      "name": "Carottes, tranchées",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "morceaux-de-brocoli",
+      "name": "Morceaux de brocoli",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-boeuf",
+      "name": "Bouillon de bœuf",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fecule-de-mais",
+      "name": "Fécule de maïs",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pois mange-tout",
+    "Germes de soja"
+  ],
+  "steps": [
+    "Faites chauffer l'huile, ajoutez le bœuf et faites-le sauter jusqu'à ce qu'il soit bien doré, puis poussez-le sur les côtés de la poêle.",
+    "Ajoutez le brocoli et les carottes. Couvrez et cuisez-les à la vapeur jusqu'à ce qu'ils soient juste légèrement croquants.",
+    "Retirez les légumes dans un bol. Ajoutez le bouillon, le sel et le poivre à la viande.",
+    "Mélangez la fécule de maïs, 2 c. à soupe d'eau et la sauce soja. Ajoutez à la viande pour épaissir la sauce.",
+    "Ajoutez les légumes et faites chauffer. Servez sur du riz."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:beef-and-broccoli",
+        "title": "Beef and Broccoli",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/beef-and-broccoli.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3464871116906546020624e900051e230d18de51a9507826488d7d102833a16f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

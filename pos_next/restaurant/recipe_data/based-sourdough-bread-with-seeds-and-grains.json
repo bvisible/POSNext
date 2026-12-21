@@ -1,0 +1,133 @@
+{
+  "id": "based-sourdough-bread-with-seeds-and-grains",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain au levain aux graines et céréales",
+  "subtitle": "",
+  "family": "Pains et pâtes à cuire",
+  "time": 135,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "cereale-au-choix-par-ex-seigle-epeautre-et-ble",
+      "name": "Céréale au choix (par ex. seigle, épeautre et blé)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-lin",
+      "name": "Graines de lin",
+      "quantity": 40,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-sesame",
+      "name": "Graines de sésame",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-tournesol",
+      "name": "Graines de tournesol",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 600,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "levain",
+      "name": "Levain",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-25-35-c",
+      "name": "Eau (25-35°C)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-de-seigle",
+      "name": "Farine de seigle",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-de-ble",
+      "name": "Farine de blé",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-de-mer",
+      "name": "Sel de mer",
+      "quantity": 20,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "epices-pour-pain",
+      "name": "Épices pour pain",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Graines et céréales trempées"
+  ],
+  "steps": [
+    "Nourrir le levain pour le lendemain.",
+    "Faire bouillir les céréales dans 500g d'eau pendant 45 minutes.",
+    "Mettre les graines et 100g d'eau dans un bol.",
+    "Conserver le tout dans un bol fermé pendant la nuit (13-16h).",
+    "Retirer l'eau restante des graines et des céréales.",
+    "Mélanger tous les ingrédients du pain et bien pétrir.",
+    "Laisser reposer la pâte pendant 5 heures dans un endroit tiède (25-30°C).",
+    "Préchauffer le four à 250°C.",
+    "Cuire jusqu'à 20 minutes à la vapeur.",
+    "Relâcher la vapeur et baisser le four à 150°C.",
+    "Cuire encore 50-60 minutes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sourdough-bread-with-seeds-and-grains",
+        "title": "Sourdough bread with seeds and grains",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sourdough-bread-with-seeds-and-grains.md",
+        "author": "SirStark",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d40f02869a70741ab49902e5586bbff52ac82f63d2e1dd1bb6acc652855cf1fb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "135 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

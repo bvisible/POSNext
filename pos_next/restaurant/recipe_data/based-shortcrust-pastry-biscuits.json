@@ -1,0 +1,53 @@
+{
+  "id": "based-shortcrust-pastry-biscuits",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits à la pâte brisée",
+  "subtitle": "Une recette de base à partir de laquelle on peut créer de nombreuses variantes.",
+  "family": "Desserts",
+  "time": 55,
+  "vegetarian": true,
+  "basePortions": 10,
+  "ingredients": [
+    {
+      "id": "pate-brisee-voir-la-recette",
+      "name": "Pâte brisée (voir la recette)",
+      "quantity": 8,
+      "unit": "part",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 170 °C en chaleur statique.",
+    "Former de petites boules de pâte, les poser sur du papier cuisson et les aplatir légèrement. Elles ne lèveront pas : c'est ici que vous déterminez la taille des biscuits.",
+    "Cuire au four. Cela devrait prendre environ 45 minutes, mais cela dépend de la taille et de la forme des biscuits : mieux vaut commencer à vérifier après 30 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:shortcrust-pastry-biscuits",
+        "title": "Shortcrust pastry biscuits",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/shortcrust-pastry-biscuits.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1dd742aff5c0337d70a53c1466592269733eabb691a997336d1722bbc2e4398a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "10 portions indiquées par la source.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

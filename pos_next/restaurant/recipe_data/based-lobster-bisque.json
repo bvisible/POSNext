@@ -1,0 +1,154 @@
+{
+  "id": "based-lobster-bisque",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bisque de homard",
+  "subtitle": "Une soupe française onctueuse, parfaite pour les fêtes, où l'on peut remplacer le homard par un autre crustacé.",
+  "family": "Soupes",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "homard-vivant-d-environ-750-grams",
+      "name": "Homard vivant, d'environ 750 grams",
+      "quantity": 750,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes",
+      "name": "Carottes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "echalote",
+      "name": "Échalote",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "puree-de-tomates-concentree",
+      "name": "Purée de tomates concentrée",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates",
+      "name": "Tomates",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-blanc-sec",
+      "name": "Vin blanc sec",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fumet-de-poisson",
+      "name": "Fumet de poisson",
+      "quantity": 2,
+      "unit": "l",
+      "category": "Alimentation"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "brins-de-thym",
+      "name": "Brins de thym",
+      "quantity": 2,
+      "unit": "brin",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Cognac",
+    "Persil frais",
+    "Crème épaisse",
+    "Huile d'olive"
+  ],
+  "steps": [
+    "Couper finement en dés les oignons, les carottes, l'échalote et l'ail, et réserver.",
+    "Blanchir le homard dans de l'eau bouillante pendant 2 minutes, le retirer de l'eau et le laisser égoutter.",
+    "Le couper en deux dans la longueur, retirer la chair de la carapace et réserver la chair.",
+    "Placer une grande marmite à feu moyen-vif, faire chauffer assez d'huile pour couvrir le fond, ajouter les carapaces de homard et les faire cuire jusqu'à ce qu'elles deviennent rouge vif.",
+    "Retirer l'huile de la casserole et la jeter, puis ajouter le beurre aux carapaces.",
+    "Ajouter tous les légumes en dés et les faire revenir 2 minutes, ajouter une giclée de cognac et flamber, puis baisser le feu à moyen-doux.",
+    "Couper grossièrement les tomates et les ajouter avec la purée de tomates ; les faire revenir encore 2 minutes.",
+    "Ajouter la farine, remuer le tout et la laisser sécher dans la casserole.",
+    "Déglacer la casserole avec le vin blanc et, une fois le vin un peu évaporé, ajouter le fumet de poisson.",
+    "Attacher les herbes avec de la ficelle de cuisine et les ajouter à la marmite.",
+    "Laisser mijoter à feu doux pendant 30 minutes ; pendant ce temps, couper la chair de homard en morceaux à la bouchée.",
+    "Une fois la soupe cuite, la passer au tamis fin.",
+    "Porter de nouveau la soupe passée à faible ébullition et ajouter les morceaux de homard.",
+    "Laisser bouillir 4 minutes de plus pour réchauffer le homard, puis servir en ajoutant poivre et sel selon le goût.",
+    "Terminer dans l'assiette avec un peu de crème épaisse."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Crustacés, Gluten, Lait, Poisson, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lobster-bisque",
+        "title": "Lobster bisque",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lobster-bisque.md",
+        "author": "yiusa",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0b84df4074ff74e41e005dbf22930a4f7535e2059952d60cfc45db708d9ba442",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 2 litres » : pas un nombre de portions.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

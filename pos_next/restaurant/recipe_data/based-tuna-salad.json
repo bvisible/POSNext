@@ -1,0 +1,95 @@
+{
+  "id": "based-tuna-salad",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salade de thon simple",
+  "subtitle": "",
+  "family": "Salades",
+  "time": 5,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "thon-blanc-egoutte-boite-de-7-oz",
+      "name": "Thon blanc égoutté (boîte de 7 oz)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Alimentation"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "relish-de-cornichons-sucres",
+      "name": "Relish de cornichons sucrés",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-d-ail-facultatif",
+      "name": "Poudre d'ail (facultatif)",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-blanc-ou-jus-de-citron-facultatif",
+      "name": "Vinaigre blanc ou jus de citron (facultatif)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fromage-rape-facultatif",
+      "name": "Fromage râpé (facultatif)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeuf-dur-hache-facultatif",
+      "name": "Œuf dur haché (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans un saladier moyen, mélanger le thon, la mayonnaise et le relish.",
+    "Ajouter les ingrédients facultatifs comme le vinaigre, le fromage ou les œufs durs, si vous le souhaitez.",
+    "Assaisonner de poudre d'ail, de sel et de poivre, si vous le souhaitez."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Poisson, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tuna-salad",
+        "title": "Simple Tuna Salad",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tuna-salad.md",
+        "author": "scary90",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "26804dd9b25ecbc2fa7c9f0d80f4ddd4d73c4a9d42d326b59f42c709564091ba",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "5 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

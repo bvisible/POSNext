@@ -1,0 +1,109 @@
+{
+  "id": "based-lemon-and-oregano-chicken-traybake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet au citron et à l'origan, cuit sur plaque",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 100,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "cuisses-de-poulet-avec-la-peau",
+      "name": "Cuisses de poulet avec la peau",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pommes-de-terre-nouvelles",
+      "name": "Pommes de terre nouvelles",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lardons",
+      "name": "Lardons",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "echalotes",
+      "name": "Échalotes",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "branches-d-origan-ou-une-bonne-pincee-de-feuilles-d-origan",
+      "name": "Branches d'origan (ou une bonne pincée de feuilles d'origan)",
+      "quantity": 5,
+      "unit": "brin",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "citrons",
+      "name": "Citrons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Alimentation"
+    },
+    {
+      "id": "vin-blanc",
+      "name": "Vin blanc",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 220 °C / 200 °C (chaleur ventilée) / thermostat 7. Pendant que le four chauffe, couper les pommes de terre nouvelles en tranches de 0.5 cm à 1 cm et les verser dans un plat à rôtir. Arroser les tranches de 1 c. à soupe d'huile d'olive, saler et poivrer généreusement, et bien mélanger pour bien enrober. Enfourner le plat pendant 20 minutes, ou plus, jusqu'à ce que les pommes de terre commencent à croustiller.",
+    "Dans un autre plat temporaire, disposer les cuisses de poulet et les assaisonner. Couper les échalotes en 1/8, puis les citrons en quartiers (1/4). Une fois cela fait, sortir le plat à rôtir et y transférer le poulet, les échalotes, les quartiers de citron et les lardons, avec un dernier filet de 1 c. à soupe d'huile d'olive sur le tout. Cuire encore 20 minutes.",
+    "Préparer le bouillon de poulet et le vin, pour sortir le plat à rôtir une dernière fois avant de servir. Verser 200 ml de bouillon de poulet et 100 ml de vin blanc sur le contenu du plat, puis le remettre au four pour une dernière cuisson de 20 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lemon-and-oregano-chicken-traybake",
+        "title": "Lemon and oregano chicken traybake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lemon-and-oregano-chicken-traybake.md",
+        "author": "isaac-hill",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7bed4cbc0e1dea6a697eb990c450c2c04ac4f274d5bf75c33ea58c2deea38527",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "100 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

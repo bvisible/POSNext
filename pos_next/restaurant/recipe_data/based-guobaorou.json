@@ -1,0 +1,108 @@
+{
+  "id": "based-guobaorou",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Guobaorou (porc aigre-doux)",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 75,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "filet-ou-longe-de-porc",
+      "name": "Filet ou longe de porc",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "fecule-de-pomme-de-terre-ou-maizena",
+      "name": "Fécule de pomme de terre ou maïzena",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "carotte",
+      "name": "Carotte",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "concentre-de-tomate",
+      "name": "Concentré de tomate",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-idealement-de-riz-1-c-a-cafe-si-le-taux-est-eleve",
+      "name": "Vinaigre (idéalement de riz ; 1 c. à café si le taux est élevé)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-pour-la-friture",
+      "name": "Huile (pour la friture)",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper le porc en fines tranches d'environ 2x2 cm de large. Elles doivent pouvoir être attrapées avec des baguettes.",
+    "Mélanger la fécule avec de l'eau pour obtenir une pâte épaisse, à la consistance d'une crème. Enrober les tranches de porc et masser la pâte dans la viande. Laisser mariner pendant 30 minutes, en massant de temps en temps.",
+    "Faire chauffer l'huile. Frire le porc par petites quantités jusqu'à ce qu'il soit doré et croustillant. Égoutter sur du papier absorbant.",
+    "Tailler la carotte en julienne.",
+    "Mélanger 2 c. à soupe de fécule avec 1 tasse d'eau froide.",
+    "Dans une grande casserole, mélanger le concentré de tomate, le sucre et une giclée d'eau (pas plus). Cuire à feu vif en remuant jusqu'à ce que des bulles apparaissent.",
+    "Quand le mélange tomate-sucre bout, ajouter le vinaigre et la liaison de fécule. Remuer jusqu'à ce que la sauce épaississe un peu.",
+    "Ajouter le porc frit et remuer. Incorporer peu à peu la carotte. Faire frire jusqu'à ce que la sauce adhère au porc et caramélise légèrement.",
+    "Servir bien chaud, de préférence avec du riz :)"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:guobaorou",
+        "title": "Guobaorou (sweet-and-sour pork)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/guobaorou.md",
+        "author": "Psyrow",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1a1d1c2db8e8ad8c0e206f10c5d2a8d59e3ede8579f43c19a2bd237fb1f8d7fe",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "75 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

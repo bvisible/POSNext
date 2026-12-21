@@ -1,0 +1,140 @@
+{
+  "id": "based-panang-style-beef-curry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry de bœuf à la panang",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 325,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait-de-coco-boite-de-400ml",
+      "name": "Lait de coco (boîte de 400mL)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-rouge",
+      "name": "Piment rouge",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pate-de-curry-rouge",
+      "name": "Pâte de curry rouge",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-de-cacahuete",
+      "name": "Beurre de cacahuète",
+      "quantity": 4,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "riz-jasmin",
+      "name": "Riz jasmin",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coriandre",
+      "name": "Coriandre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-doux",
+      "name": "Poivron doux",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-2-oz-hache",
+      "name": "Oignon (2 oz), haché",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "puree-d-ail",
+      "name": "Purée d'ail",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cacahuetes-hachees",
+      "name": "Cacahuètes, hachées",
+      "quantity": 1,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pate-de-curry-doux",
+      "name": "Pâte de curry doux",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Commencer le riz. Pendant que l'eau chauffe, épépiner le poivron et le couper en morceaux de 1/2 inch. Hacher grossièrement la coriandre. Hacher finement le piment : retirer les graines pour une chaleur moindre.",
+    "Ajouter le riz dans l'eau bouillante. Réduire le feu, couvrir et cuire jusqu'à ce que le riz soit tendre et ait absorbé l'eau, environ 12-14 minutes. Retirer du feu et garder couvert.",
+    "Pendant que le riz cuit, chauffer une grande poêle antiadhésive à feu moyen-vif. Une fois chaude, ajouter une cuillère à soupe d'huile, puis le bœuf et la purée d'ail. Cuire en émiettant le bœuf jusqu'à ce qu'il n'y ait plus de rose (4-5 min).",
+    "Ajouter les poivrons et les oignons à la poêle avec le bœuf. Cuire en remuant de temps en temps jusqu'à ce qu'ils ramollissent (2-3 min). Ajouter la pâte de curry doux, la pâte de curry rouge, la sauce soja, le beurre de cacahuète et le piment haché. Cuire en remuant souvent jusqu'à ce que ce soit parfumé (1 min).",
+    "Ajouter le lait de coco dans la poêle. Cuire en remuant souvent jusqu'à ce que le curry épaississe légèrement (2-3 min).",
+    "Aérer le riz à la fourchette. Ajouter la moitié de la coriandre et assaisonner, puis mélanger. Répartir le riz dans les assiettes et garnir de curry de bœuf. Saupoudrer de cacahuètes et du reste de coriandre."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Crustacés, Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:panang-style-beef-curry",
+        "title": "Panang-Style Beef Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/panang-style-beef-curry.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b4baec09039b6a67d5757cf70ccd9f6593059abbd54d37f7bafc07c9ebcccf8e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "325 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

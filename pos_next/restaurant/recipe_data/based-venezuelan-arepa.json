@@ -1,0 +1,69 @@
+{
+  "id": "based-venezuelan-arepa",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Arepa vénézuélienne",
+  "subtitle": "Les arepas vénézuéliennes (à ne pas confondre avec les colombiennes) sont un plat typique du Venezuela.",
+  "family": "Pains et pâtes à cuire",
+  "time": 15,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 2.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-de-mais-precuite",
+      "name": "Farine de maïs précuite",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Garnitures au goût (charcuterie)"
+  ],
+  "steps": [
+    "Mélanger dans un grand saladier l'eau, la farine de maïs précuite et un peu de sel.",
+    "Mélanger les ingrédients à la main jusqu'à ce qu'il ne reste aucun grumeau dans la pâte et qu'elle ait une consistance lisse mais ferme.",
+    "Faire chauffer une poêle huilée à feu doux.",
+    "Prendre un morceau de pâte et former une boule de la taille de la paume de la main.",
+    "Aplatir délicatement la boule entre les mains, en tapant, pour obtenir un disque ni trop épais ni trop fin.",
+    "Répéter avec le reste de la pâte.",
+    "Poser les arepas dans la poêle chaude et attendre environ 2 minutes et demie avant de les retourner.",
+    "Quand les deux faces sont cuites, les sortir de la poêle.",
+    "Couper les arepas en deux au couteau à beurre et les badigeonner de beurre.",
+    "Les garnir de charcuterie au goût (jambon, fromage, haricots, mortadelle, œufs, etc.)."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:venezuelan-arepa",
+        "title": "Venezuelan Arepa",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/venezuelan-arepa.md",
+        "author": "Leliel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9a6948a5fe9c9264bff5e1db7b20e91082e23fe52fbc752a8e05e4b639279abb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 3-4 » : 3 retenu.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

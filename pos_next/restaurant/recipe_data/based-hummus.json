@@ -1,0 +1,112 @@
+{
+  "id": "based-hummus",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Houmous",
+  "subtitle": "",
+  "family": "Entrées",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pois-chiches-en-boite-ou-un-cup-environ-200-g-de-pois-chiche",
+      "name": "Pois chiches en boîte (ou un cup, environ 200 g, de pois chiches secs)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tahini-aussi-appele-tehina",
+      "name": "Tahini (aussi appelé tehina)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron-de-preference-frais-environ-1-1-2-a-2-citrons",
+      "name": "Jus de citron, de préférence frais (environ 1 1/2 à 2 citrons)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-1-ou-2-gousses-grossierement-hache-frais-ou-surgele-deja",
+      "name": "Ail (1 ou 2 gousses), grossièrement haché (frais ou surgelé déjà haché, mais pas séché)",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cumin-moulu-si-vous-avez-des-graines-les-griller-a-sec-jusqu",
+      "name": "Cumin moulu (si vous avez des graines, les griller à sec jusqu'à ce qu'elles embaument avant de les moudre)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "za-atar-facultatif-si-vous-en-trouvez",
+      "name": "Za'atar (facultatif, si vous en trouvez)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive-et-un-peu-plus-pour-servir",
+      "name": "Huile d'olive, et un peu plus pour servir",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Persil frais (facultatif, pour servir)"
+  ],
+  "steps": [
+    "Si les pois chiches sont secs, les mettre dans un récipient, les couvrir entièrement d'eau et les laisser tremper pendant 8 à 12 heures.",
+    "Égoutter l'eau et rincer les pois chiches.",
+    "Mettre les pois chiches dans une petite casserole, ajouter 1 c. à café de bicarbonate de soude (cela modifie le pH et aide les pois chiches à se désagréger et à perdre leur peau), et couvrir de quelques pouces (inches) d'eau. Porter à ébullition et cuire pendant 20 minutes, jusqu'à ce que les peaux commencent à se détacher et que les pois chiches aient l'air trop cuits et en purée. Il faudra peut-être baisser le feu après quelques minutes pour éviter les débordements.",
+    "Pendant que les pois chiches bouillent, mélanger l'ail et le jus de citron avec 1/4 c. à café de sel dans le bol du robot culinaire. Mixer par impulsions jusqu'à obtenir une consistance fine et uniforme. Il faudra peut-être racler le haut et les côtés du bol pour que l'ail soit assez finement haché. Laisser reposer le mélange au moins 10 minutes pour que le goût cru de l'ail s'adoucisse.",
+    "Ajouter le tahini dans le robot. Mixer jusqu'à obtenir une texture crémeuse. Racler les côtés et le fond du bol.",
+    "Pendant que le robot tourne à vitesse « high », verser lentement deux c. à soupe d'eau glacée. Continuer à mixer à vitesse maximale, en raclant le bol si nécessaire (1 à 3 fois), jusqu'à ce que le mélange ait suffisamment d'air incorporé pour s'éclaircir et épaissir nettement.",
+    "Une fois les pois chiches prêts (en général 20 minutes d'ébullition s'ils étaient en boîte, et environ 2 à 2,5 heures sinon), les égoutter avec leurs peaux dans une passoire à mailles, puis les rincer au moins 30 secondes à l'eau froide pour retirer tout goût résiduel de bicarbonate de soude.",
+    "Racler à nouveau le bol, puis ajouter les pois chiches et le cumin (et le za'atar, si vous en avez). Mixer quelques fois par impulsions, puis remettre le robot à vitesse maximale. Verser peu à peu 1 c. à soupe d'huile d'olive, aussi lentement que possible.",
+    "Continuer à mixer le houmous à vitesse maximale pendant au moins une minute de plus, jusqu'à trois minutes de plus s'il n'est pas assez lisse. Vous pouvez à ce stade le rendre plus fluide en ajoutant lentement de l'eau glacée, 1 c. à café à la fois, tout en mixant à vitesse maximale. Goûter le houmous pour voir s'il faut plus de jus de citron ou plus de sel.",
+    "Transférer le houmous dans un plat de service et lisser la surface avec le dos d'une cuillère, en créant des volutes ou des creux pour l'huile d'olive selon le goût. Arroser d'huile d'olive supplémentaire et, si on le souhaite, de persil frais finement haché, de za'atar en plus, ou d'une pincée de sumac (un mélange d'épices) ou de dukkah (un mélange de graines).",
+    "Servir immédiatement, ou transférer dans un récipient hermétique et conserver au réfrigérateur jusqu'à une semaine."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hummus",
+        "title": "Hummus",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hummus.md",
+        "author": "jacob-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "96d6100e7406f6344f7a659edf59cac4f9c04664e98e7ab595d5a573eb3ca25f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

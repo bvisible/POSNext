@@ -1,0 +1,84 @@
+{
+  "id": "based-galinha-caipira",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Galinha caipira (ragoût de poulet)",
+  "subtitle": "Un ragoût de poulet omniprésent dans le Brésil rural.",
+  "family": "Plats",
+  "time": 180,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "poulet-entier-de-pres-de-2-5-kg-environ-3-pounds-eviter-les-",
+      "name": "Poulet entier de près de 2,5 kg (environ 3 pounds) ; éviter les volailles industrielles (ragoût gras et fade)",
+      "quantity": 2.5,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons-coupes-en-des-de-n-importe-quelle-variete",
+      "name": "Oignons coupés en dés, de n'importe quelle variété",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ciboulette-coupee-en-des",
+      "name": "Ciboulette coupée en dés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "saindoux",
+      "name": "Saindoux",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-bouillie-une-bouilloire-pleine",
+      "name": "Eau bouillie, une bouilloire pleine",
+      "quantity": 1,
+      "unit": "pot",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Découper le poulet en morceaux. Retirer les abats ou les petits os, si on le souhaite. Saler et poivrer à goût dès maintenant.",
+    "Dans une poêle (idéalement en fonte), mettre le saindoux et le chauffer très fort.",
+    "Ajouter le poulet et baisser le feu.",
+    "Une fois la viande saisie, ajouter les oignons coupés en dés.",
+    "Quand les oignons dorent, couvrir la casserole d'eau bouillante et laisser mijoter pendant deux heures. Si le ragoût s'assèche, ajouter de l'eau.",
+    "Après ces deux heures, ajouter la ciboulette coupée en dés et laisser mijoter encore trente minutes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:galinha-caipira",
+        "title": "Galinha Caipira",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/galinha-caipira.md",
+        "author": "bernardo-slongo",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "65fcba85115b171dbf844aecd5d0d76ffdd12a78e72a147c02d752484ecc3b0e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « Usually enough for a family of five. » : pas un nombre de portions.",
+    "durationNote": "180 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

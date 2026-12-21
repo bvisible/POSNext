@@ -1,0 +1,65 @@
+{
+  "id": "based-ayran",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ayran",
+  "subtitle": "Boisson à base de yaourt, appelée aussi doogh, populaire en Europe de l'Est et en Asie centrale.",
+  "family": "Boissons",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "yaourt-1-part-2-parts-pour-une-version-plus-cremeuse",
+      "name": "Yaourt (1 part ; 2 parts pour une version plus crémeuse)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "eau-tres-froide-1-part",
+      "name": "Eau très froide (1 part)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel",
+    "Menthe (facultatif)",
+    "Basilic (facultatif)"
+  ],
+  "steps": [
+    "Mélanger le yaourt et l'eau très froide.",
+    "Bien remuer jusqu'à ce qu'il n'y ait plus de grumeaux.",
+    "Saler selon le goût.",
+    "La façon traditionnelle de la boire est nature, mais vous pouvez ajouter des parfums avec de la menthe ou du basilic hachés."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ayran",
+        "title": "Ayran",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ayran.md",
+        "author": "Viktor",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "55e9aff214a366013f20596b8a0c3e9502db5b29059f8bb6d42e0ce4cc06b40a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

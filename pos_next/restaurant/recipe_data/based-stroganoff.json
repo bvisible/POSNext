@@ -1,0 +1,62 @@
+{
+  "id": "based-stroganoff",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bœuf Stroganoff",
+  "subtitle": "Il s'agit d'un stroganoff à l'américaine.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Bœuf",
+    "Bouillon de poulet",
+    "Oignons",
+    "Farine",
+    "Beurre",
+    "Sauce Worcestershire ou similaire",
+    "Moutarde de Dijon ou moutarde de Dijon au miel",
+    "Nouilles aux œufs"
+  ],
+  "steps": [
+    "Couper un oignon en dés.",
+    "Couper le bœuf en lanières de la taille d'une bouchée. Le bœuf haché peut aussi être utilisé (même si ce n'est pas traditionnel), si la viande est compactée en lanières de taille similaire.",
+    "Assaisonner le bœuf avec du sel casher, du poivre fraîchement moulu ou tout autre assaisonnement souhaité.",
+    "Faire chauffer une poêle à feu vif avec du beurre ou de l'huile d'olive. Faire revenir les oignons jusqu'à ce qu'ils deviennent presque translucides.",
+    "Commencer à ajouter les lanières de bœuf et les laisser cuire, en remuant pour éviter qu'elles n'accrochent ou ne cuisent de façon inégale.",
+    "Pendant ce temps, porter à ébullition une casserole d'eau très salée. Ajouter ensuite les nouilles aux œufs. Ne pas les laisser cuire trop longtemps, car elles peuvent se désagréger en cas de cuisson excessive.",
+    "Une fois le bœuf cuit, verser le liquide rendu par la viande.",
+    "Ajouter le bouillon de poulet dans la poêle et poursuivre la cuisson.",
+    "Préparer un roux (en mélangeant une petite quantité de farine avec de l'eau ou du beurre fondu). L'incorporer au bœuf et au bouillon pendant la cuisson pour épaissir la sauce à la consistance désirée.",
+    "Ajouter la sauce Worcestershire et la moutarde de Dijon au goût.",
+    "Servir dans une assiette avec une portion de nouilles aux œufs, recouvertes de la sauce au bœuf."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Poisson, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:stroganoff",
+        "title": "Beef Stroganoff",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/stroganoff.md",
+        "author": "luke-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a2e3ce7029b7fe689cd63cc85c69e0c276d30b749ecb1c3ec5997d1cf2931e84",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

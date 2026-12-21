@@ -1,0 +1,109 @@
+{
+  "id": "based-perfect-potato-salad",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salade de pommes de terre parfaite",
+  "subtitle": "",
+  "family": "Salades",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre-pelees-et-coupees-en-morceaux-a-bouchee-envi",
+      "name": "Pommes de terre, pelées et coupées en morceaux à bouchée (environ 2 lbs)",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "yaourt-nature",
+      "name": "Yaourt nature",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "raifort-prepare",
+      "name": "Raifort préparé",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "radis-eminces-finement",
+      "name": "Radis, émincés finement",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "branches-de-celeri-en-des",
+      "name": "Branches de céleri, en dés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gros-oignons-verts-eminces-finement",
+      "name": "Gros oignons verts, émincés finement",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "persil-frais-hache",
+      "name": "Persil frais, haché",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "aneth-frais-hache",
+      "name": "Aneth frais, haché",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Placer les pommes de terre dans une casserole et les couvrir juste d'eau. Couvrir partiellement, porter à ébullition. Réduire le feu et laisser mijoter partiellement couvert, juste jusqu'à ce que les pommes de terre soient tendres (5 min). Ne pas trop cuire. Bien égoutter.",
+    "Pendant ce temps, dans un grand saladier, mélanger le yaourt, la mayonnaise, le raifort, le sel et le poivre. Incorporer les radis, le céleri, les oignons verts, le persil et l'aneth jusqu'à obtenir un mélange homogène.",
+    "Ajouter les pommes de terre encore tièdes et mélanger. Réfrigérer au moins 1 heure avant de servir. Goûter et ajuster l'assaisonnement si nécessaire."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:perfect-potato-salad",
+        "title": "Perfect Potato Salad",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/perfect-potato-salad.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "61e46d3c45e138ced78bc6b10792ecb4beb84afd97fab776fe20dfbbfe7707d4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

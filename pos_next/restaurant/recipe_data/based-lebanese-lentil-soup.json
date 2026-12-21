@@ -1,0 +1,113 @@
+{
+  "id": "based-lebanese-lentil-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe de lentilles libanaise",
+  "subtitle": "Une soupe de lentilles de style libanais, aux blettes et au citron.",
+  "family": "Soupes",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "lentilles-corail",
+      "name": "Lentilles corail",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 12,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "gros-oignon-rouge-coupe-en-des",
+      "name": "Gros oignon rouge, coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petites-pommes-de-terre-yukon-gold-coupees-en-des",
+      "name": "Petites pommes de terre Yukon gold, coupées en dés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "courgette-moyenne-coupee-en-des",
+      "name": "Courgette moyenne, coupée en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "blettes-hachees",
+      "name": "Blettes, hachées",
+      "quantity": 4,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "coriandre-hachee",
+      "name": "Coriandre, hachée",
+      "quantity": 1,
+      "unit": "botte",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jus-de-citron-davantage-au-gout",
+      "name": "Jus de citron, davantage au goût",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande casserole, verser les lentilles et l'eau, et chauffer à feu moyen jusqu'à ébullition.",
+    "Dans une poêle, faire revenir les oignons jusqu'à ce qu'ils deviennent roses, environ 5 minutes. Ajouter les blettes hachées et faire sauter ensemble jusqu'à ce que les blettes flétrissent, 2-3 minutes.",
+    "Quand les lentilles ont cuit environ 8 minutes, ajouter le mélange oignons-blettes, ainsi que les pommes de terre et la courgette en dés, dans l'eau bouillante.",
+    "Ajouter sel et poivre selon le goût.",
+    "Réduire à feu moyen-doux, couvrir la casserole et cuire jusqu'à ce que les pommes de terre et les lentilles soient complètement cuites, environ 12 minutes.",
+    "Ajouter la coriandre hachée. Remuer et cuire environ 5 minutes.",
+    "Ajouter le jus de citron et le cumin juste avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lebanese-lentil-soup",
+        "title": "Lebanese Lentil Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lebanese-lentil-soup.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "64585fb6fa863117f8da0f9e9be68129c72858948b58dbf7ded3917fbf63023e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

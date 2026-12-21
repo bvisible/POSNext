@@ -1,0 +1,208 @@
+{
+  "id": "based-shrimp-and-chicken-jambalaya",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Jambalaya aux crevettes et au poulet",
+  "subtitle": "Servi avec du pain français et votre bière préférée.",
+  "family": "Plats",
+  "time": 60,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "cayenne",
+      "name": "Cayenne",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-blanc",
+      "name": "Poivre blanc",
+      "quantity": 0.75,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-sel-casher",
+      "name": "Gros sel casher",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym",
+      "name": "Thym",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauge-emiettee",
+      "name": "Sauge émiettée",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "basilic-seche",
+      "name": "Basilic séché",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-non-sale",
+      "name": "Beurre non salé",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "andouille-coupee-en-des-ou-saucisse-chorizo",
+      "name": "Andouille coupée en dés (ou saucisse chorizo)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-coupe-en-des",
+      "name": "Oignon coupé en dés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-coupe-en-des",
+      "name": "Poivron coupé en dés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "celeri-coupe-en-des",
+      "name": "Céleri coupé en dés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-fraiches-coupees-en-des",
+      "name": "Tomates fraîches coupées en dés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-tomate",
+      "name": "Sauce tomate",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "riz-long-enrichi",
+      "name": "Riz long enrichi",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 1.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-worcestershire",
+      "name": "Sauce Worcestershire",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-frais-hache",
+      "name": "Ail frais haché",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poulet-coupe-en-des-cuit-ou-cru",
+      "name": "Poulet coupé en dés (cuit ou cru)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "crevettes-moyennes",
+      "name": "Crevettes moyennes",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "persil-plat-finement-hache",
+      "name": "Persil plat finement haché",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons-verts-finement-eminces",
+      "name": "Oignons verts finement émincés",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 350°F (175 °C). Mélanger les épices (herbes, sel, poivre).",
+    "Mélanger le trio sacré (oignon, céleri, poivron).",
+    "Dans une cocotte en fonte allant au four, faire fondre le beurre à feu moyen, ajouter l'andouille et cuire jusqu'à ce qu'elle commence à dorer.",
+    "Ajouter 1/2 du trio sacré et cuire jusqu'à ce que les légumes soient tendres.",
+    "Ajouter les tomates en dés et cuire une minute. Ajouter la sauce tomate et cuire encore une minute.",
+    "Ajouter le riz et cuire 2 minutes en remuant constamment.",
+    "Ajouter le bouillon, le reste du trio sacré, le mélange d'épices, la sauce Worcestershire et l'ail.",
+    "Goûter le bouillon et rectifier l'assaisonnement, surtout le sel.",
+    "Ajouter le poulet, bien mélanger, puis mettre la cocotte au four préchauffé. Cuire sans couvercle pendant 25 minutes.",
+    "Incorporer les crevettes crues, le persil et les oignons verts, puis remettre au four encore 10 minutes (ou jusqu'à ce que les crevettes soient cuites à cœur)."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Crustacés, Céleri, Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:shrimp-and-chicken-jambalaya",
+        "title": "Shrimp and Chicken Jambalaya",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/shrimp-and-chicken-jambalaya.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1e981953d22c5b98b294fb54afae940b8960cc8a96d95dfa8c7e93627e51c128",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

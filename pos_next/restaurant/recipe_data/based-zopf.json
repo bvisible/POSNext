@@ -1,0 +1,94 @@
+{
+  "id": "based-zopf",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Zopf (tresse suisse)",
+  "subtitle": "",
+  "family": "Pains et pâtes à cuire",
+  "time": 60,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "farine-de-ble-blanche",
+      "name": "Farine de blé blanche",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.5,
+      "unit": "l",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 125,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "levure-seche",
+      "name": "Levure sèche",
+      "quantity": 14,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper ou déchirer le beurre et le mettre dans une casserole avec le lait, à feu doux (pour que les ingrédients ne soient pas trop froids ; la température ne doit pas dépasser 31 °C).",
+    "Mettre la farine dans un grand saladier avec la levure, le sel, le lait et le beurre.",
+    "Mélanger et pétrir pendant au moins 15 minutes en veillant à bien étirer la pâte.",
+    "Laisser reposer la pâte dans un endroit tiède pendant au moins une heure (la température ne doit pas dépasser 31 °C).",
+    "Commencer à chauffer le four à 200 °C (pas besoin de préchauffer longtemps, il sera à bonne température une fois la tresse prête).",
+    "Couper la pâte en deux ou trois parts (selon la région), puis étirer et rouler en longs boudins.",
+    "Tresser les bandes, les poser sur une plaque de cuisson tapissée de papier cuisson et badigeonner d'œuf battu.",
+    "Cuire 30 minutes, en testant avec une brochette en bois dans la partie la plus large à la fin. Si la brochette ressort propre, c'est cuit ; sinon, ajouter 5 minutes et recommencer.",
+    "Attendre que le pain refroidisse avant de le couper."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:zopf",
+        "title": "Zopf",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/zopf.md",
+        "author": "thijs-wester",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9d71d3872fa61bee5774972624d29940b259d1a337856f308f9e0c2a91678763",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

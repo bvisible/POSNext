@@ -1,0 +1,124 @@
+{
+  "id": "based-pininyahang-manok",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pininyahang manok (poulet à l'ananas)",
+  "subtitle": "Un classique philippin réconfortant, à savourer avec du riz chaud en famille.",
+  "family": "Plats",
+  "time": 65,
+  "vegetarian": false,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "poulet-decoupe-en-morceaux",
+      "name": "Poulet, découpé en morceaux",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "morceaux-d-ananas",
+      "name": "Morceaux d'ananas",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-d-ananas",
+      "name": "Jus d'ananas",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "carottes-hachees",
+      "name": "Carottes, hachées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-rouge-emince",
+      "name": "Poivron rouge, émincé",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait-concentre-non-sucre-facultatif-pour-une-version-cremeus",
+      "name": "Lait concentré non sucré (facultatif, pour une version crémeuse)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sauce-de-poisson",
+      "name": "Sauce de poisson",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-cuisson",
+      "name": "Huile de cuisson",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel",
+    "Poivre"
+  ],
+  "steps": [
+    "Faire chauffer l'huile dans une poêle et faire revenir l'oignon et l'ail jusqu'à ce qu'ils embaument.",
+    "Ajouter les morceaux de poulet et faire dorer légèrement.",
+    "Verser la sauce de poisson et remuer une minute.",
+    "Ajouter le jus d'ananas et laisser mijoter 15-20 minutes, jusqu'à ce que le poulet soit tendre.",
+    "Ajouter les carottes et les morceaux d'ananas, puis poursuivre la cuisson jusqu'à ce que les légumes soient tendres.",
+    "Verser le lait concentré pour une texture crémeuse (facultatif).",
+    "Ajouter les poivrons, saler et poivrer.",
+    "Laisser mijoter encore 3-5 minutes et servir chaud."
+  ],
+  "tip": "Pour une saveur plus riche, laisser le poulet absorber plus longtemps le jus d'ananas avant d'ajouter le lait. Servir de préférence avec du riz chaud et une boisson bien fraîche.",
+  "allergens": "Au moins : Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pininyahang-manok",
+        "title": "Pininyahang Manok",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pininyahang-manok.md",
+        "author": "JezCruz",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "6ed3792b31e92dec5190753cc0aafa8663df0864d5bc69dbc48797463cf34085",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "5 portions indiquées par la source.",
+    "durationNote": "65 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

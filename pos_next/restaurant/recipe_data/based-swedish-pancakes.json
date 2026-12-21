@@ -1,0 +1,90 @@
+{
+  "id": "based-swedish-pancakes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Crêpes suédoises",
+  "subtitle": "",
+  "family": "Petit-déjeuner",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oeufs-battus",
+      "name": "Œufs battus",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "À feu moyen-doux, commencer à faire fondre le beurre, puis battre les œufs dans un grand saladier, ajouter le sel, le sucre, le lait et la farine, et mélanger.",
+    "Ajouter le beurre fondu en remuant la pâte.",
+    "Verser environ 1/2 tasse de pâte sur la plaque chauffante et incliner pour qu'elle s'étale uniformément sur toute la surface.",
+    "Quand les bords de la crêpe commencent à raffermir, utiliser une spatule pour décoller l'extérieur sur un pouce ou deux, afin de pouvoir la retourner proprement plus tard.",
+    "La première face prend environ une minute ou plus, la seconde moitié de ce temps. Soulever le centre de la crêpe avec la spatule, la poser dans une assiette et la replier. La crêpe fera alors quatre épaisseurs de 10 pouces x 2 pouces de long. Servir avec du sirop ou ce que vous voulez : mon épouse aime le beurre de cacahuète, et je préfère étaler un peu de beurre avant le sirop. Vous préférerez peut-être ajouter les fruits de votre choix."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:swedish-pancakes",
+        "title": "Swedish Pancakes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/swedish-pancakes.md",
+        "author": "Matt Bogenhagen",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "80d6d5b4dd7ad00201b417b3b11762dcaafcf06f7ea37e108efd7eeba321d9a5",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

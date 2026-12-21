@@ -1,0 +1,105 @@
+{
+  "id": "based-kalderetang-manok",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Kalderetang manok (ragoût de poulet philippin)",
+  "subtitle": "Un classique philippin, parfait avec du riz fraîchement cuit et une bouteille de Coca-Cola.",
+  "family": "Plats",
+  "time": 90,
+  "vegetarian": false,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "poulet",
+      "name": "Poulet",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pommes-de-terre-hachees",
+      "name": "Pommes de terre, hachées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes-hachees",
+      "name": "Carottes, hachées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomate-hachee-facultatif",
+      "name": "Tomate, hachée (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sauce tomate",
+    "Poivron, haché",
+    "Petits pois secs",
+    "Pâte de foie",
+    "Sauce de poisson",
+    "Fromage râpé"
+  ],
+  "steps": [
+    "Faire revenir les oignons, l'ail et la tomate (facultative) dans une poêle avec de l'huile d'olive.",
+    "Mettre le poulet et le faire cuire jusqu'à ce qu'il dore, puis ajouter 2 c. à soupe de sel et du poivre. (Remarque : vérifier que le poulet est bien cuit à cœur.)",
+    "Ajouter la sauce de poisson avant l'eau, laisser bouillir le poulet quelques minutes, puis ajouter la sauce tomate.",
+    "Ajouter les pommes de terre, les carottes et la pâte de foie. Mélanger la pâte de foie et laisser bouillir jusqu'à ce que le bouillon épaississe, puis jusqu'à ce que les carottes et les pommes de terre soient tendres. Ajouter du sel et du poivre si nécessaire.",
+    "Ajouter les petits pois secs, le poivron et le fromage râpé, et laisser cuire une minute.",
+    "Laisser cuire jusqu'à ce que le fromage fonde avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:kalderetang-manok",
+        "title": "Kalderetang Manok",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/kalderetang-manok.md",
+        "author": "jess-calape",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "bbe0f85d697ddd92f68399ef7b53ced9cb50400a7b649eb50867c78793cc0027",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "5 portions indiquées par la source.",
+    "durationNote": "90 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

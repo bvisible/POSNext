@@ -1,0 +1,123 @@
+{
+  "id": "based-beef-goulash",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Goulash de bœuf",
+  "subtitle": "Bien que la préparation prenne du temps, elle est assez facile, et c'est un plat vraiment consistant et délicieux.",
+  "family": "Plats",
+  "time": 110,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "boeuf",
+      "name": "Bœuf",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carotte",
+      "name": "Carotte",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-moyen",
+      "name": "Oignon moyen",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "concentre-de-tomate",
+      "name": "Concentré de tomate",
+      "quantity": 12,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 500,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 3,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "champignons-de-paris-facultatif",
+      "name": "Champignons de Paris (facultatif)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Curcuma",
+    "Paprika",
+    "Origan",
+    "Persil",
+    "Carvi",
+    "Basilic (facultatif)",
+    "Coriandre (facultatif)"
+  ],
+  "steps": [
+    "Faites chauffer la poêle et ajoutez un peu d'huile.",
+    "Coupez les pommes de terre en petits morceaux et faites-les frire dans la poêle à feu moyen, avec un peu de sel.",
+    "Hachez l'oignon.",
+    "Coupez la viande en morceaux suffisamment petits et farinez-les légèrement.",
+    "Après environ 15 minutes de friture des pommes de terre, ajoutez l'oignon et la viande dans la poêle et faites-les frire encore 10-15 minutes, jusqu'à ce qu'ils soient bien dorés.",
+    "Pendant que la viande, les pommes de terre et l'oignon dorent, coupez la carotte et les champignons, et hachez le persil et la coriandre.",
+    "Une fois la viande dorée, versez de l'eau dans la poêle et ajoutez le reste des ingrédients, y compris le sel, le poivre noir et les herbes et épices au goût.",
+    "Mélangez bien, couvrez la poêle d'un couvercle et laissez mijoter pendant environ 60-80 minutes à feu doux. Pendant la cuisson, vous pouvez vaquer à d'autres occupations, comme regarder des mèmes.",
+    "Retirez du feu, servez chaud et régalez-vous avec de la bière ou du cidre (ou votre boisson préférée)."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:beef-goulash",
+        "title": "Beef Goulash",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/beef-goulash.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4cbfd3252866ff1e80b88f89bf96764f40902561c299eafd2f323b5a0f1bfe30",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 2/3 » : 2 retenu.",
+    "durationNote": "110 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

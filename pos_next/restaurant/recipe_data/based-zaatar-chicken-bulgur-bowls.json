@@ -1,0 +1,129 @@
+{
+  "id": "based-zaatar-chicken-bulgur-bowls",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bols de boulgour au poulet et au za'atar",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "blancs-de-poulet",
+      "name": "Blancs de poulet",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "boulgour-de-ble",
+      "name": "Boulgour de blé",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "olives-melangees-egouttees",
+      "name": "Olives mélangées, égouttées",
+      "quantity": 1,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jeunes-epinards-haches",
+      "name": "Jeunes épinards, hachés",
+      "quantity": 4,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "melange-d-epices-za-atar",
+      "name": "Mélange d'épices za'atar",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-roma",
+      "name": "Tomates Roma",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "feta-emiettee",
+      "name": "Feta, émiettée",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "ail-hache-ou-rape",
+      "name": "Ail, haché ou râpé",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "vinaigre-blanc",
+      "name": "Vinaigre blanc",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile"
+  ],
+  "steps": [
+    "Préchauffer le four à 450 °F (230 °C). Verser 1 1/2 tasse d'eau et 1/4 c. à café de sel dans une casserole moyenne. Couvrir et porter à ébullition à feu vif. Pendant que l'eau monte en température, couper la tomate en morceaux de 1/4 pouce. Zester et presser le citron.",
+    "Ajouter l'ail et le boulgour dans l'eau bouillante. Remuer pour mélanger, retirer la casserole du feu, couvrir et laisser reposer jusqu'à ce que le boulgour soit tendre et que le liquide soit absorbé (15 min).",
+    "Pendant que le boulgour s'hydrate, sécher le poulet avec du papier absorbant et assaisonner de mélange za'atar, de sel et de poivre. Faire chauffer une grande poêle antiadhésive à feu moyen-vif. Ajouter 1/2 c. à café d'huile, puis le poulet. Saisir jusqu'à ce qu'il soit doré. Transférer le poulet sur une plaque et cuire sur la grille du milieu du four jusqu'à ce qu'il soit bien cuit (10-12 min).",
+    "Pendant ce temps, fouetter ensemble le vinaigre, le jus de citron, le zeste de citron, 1 c. à café d'huile et 1/2 c. à café de sel dans un petit bol. Réserver.",
+    "Quand le boulgour est prêt, l'aérer à la fourchette. Ajouter les olives, les épinards, les tomates et la moitié de la sauce dans la casserole. Assaisonner de sel et de poivre, puis mélanger.",
+    "Trancher finement le poulet. Répartir la salade de boulgour entre les assiettes, puis garnir de poulet. Parsemer de feta et arroser du reste de la sauce."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:zaatar-chicken-bulgur-bowls",
+        "title": "Za'atar Chicken Bulghur Bowls",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/zaatar-chicken-bulgur-bowls.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c436e2ddfe9417a7577d39c4cb67e1b2c1a68b42c6c59e69c5868c51af90c513",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

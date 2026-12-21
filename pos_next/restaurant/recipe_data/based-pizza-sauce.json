@@ -1,0 +1,74 @@
+{
+  "id": "based-pizza-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce pour pizza",
+  "subtitle": "",
+  "family": "Sauces",
+  "time": 130,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "tomates-en-conserve-de-preference-pelees-et-entieres",
+      "name": "Tomates en conserve, de préférence pelées et entières",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "puree-de-tomate",
+      "name": "Purée de tomate",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-de-taille-moyenne",
+      "name": "Oignon de taille moyenne",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive",
+    "Ail",
+    "Origan",
+    "Piment (facultatif)"
+  ],
+  "steps": [
+    "Couper l'oignon en dés et le faire revenir dans l'huile d'olive à feu moyen.",
+    "Ajouter l'ail haché et le piment (facultatif) pendant quelques minutes.",
+    "Incorporer la purée de tomate, le sel, le poivre et l'origan. Cuire jusqu'à ce que la purée devienne huileuse.",
+    "Ajouter les tomates en conserve et les écraser avec une spatule.",
+    "Laisser mijoter à feu doux. Plus on laisse cuire, mieux c'est."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pizza-sauce",
+        "title": "Pizza sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pizza-sauce.md",
+        "author": "brox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "63e25af2328f3c6a2ee661e157d312fe23e600270d5a310a0cd20c3353482c46",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "130 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

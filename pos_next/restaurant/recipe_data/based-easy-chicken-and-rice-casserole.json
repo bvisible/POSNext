@@ -1,0 +1,110 @@
+{
+  "id": "based-easy-chicken-and-rice-casserole",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gratin facile de poulet et de riz",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 45,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "celeri-hache",
+      "name": "Céleri, haché",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre-ou-margarine",
+      "name": "Beurre ou margarine",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "poulet-cuit-hache",
+      "name": "Poulet cuit, haché",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-chaude",
+      "name": "Eau chaude",
+      "quantity": 1.75,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "riz-blanc-a-grains-longs",
+      "name": "Riz blanc à grains longs",
+      "quantity": 0.667,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "champignons-avec-leur-liquide-boite-de-10-oz",
+      "name": "Champignons avec leur liquide (boîte de 10 oz)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petits-pois-et-carottes-surgeles",
+      "name": "Petits pois et carottes surgelés",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "thym-et-romarin-seches",
+      "name": "Thym et romarin séchés",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande poêle, faire revenir l'oignon et le céleri dans le beurre jusqu'à ce qu'ils soient tendres.",
+    "Incorporer les autres ingrédients.",
+    "Cuire au four dans un plat couvert de 8 cups, préchauffé à 350 °F (175 °C), pendant environ 30 minutes, ou jusqu'à ce que le riz soit cuit."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:easy-chicken-and-rice-casserole",
+        "title": "Easy Chicken and Rice Casserole",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/easy-chicken-and-rice-casserole.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "89efeefad97555e97bced8475371df03c60e10ddeb69e8f4cd3eb7884d8c6e85",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

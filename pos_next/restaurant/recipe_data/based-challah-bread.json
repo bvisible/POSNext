@@ -1,0 +1,111 @@
+{
+  "id": "based-challah-bread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain challah",
+  "subtitle": "Un pain tressé ; le temps de préparation n'inclut pas les 3-4 heures de levée et de refroidissement.",
+  "family": "Pains et pâtes à cuire",
+  "time": 60,
+  "vegetarian": true,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "eau-tiede-1-pint",
+      "name": "Eau tiède (1 pint)",
+      "quantity": 600,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche-active-a-patisserie",
+      "name": "Levure sèche active (à pâtisserie)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 7,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 1.5,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-pavot",
+      "name": "Graines de pavot",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Remplissez un grand saladier avec l'eau et saupoudrez de levure.",
+    "Fouettez ensemble le miel, l'huile, 2 œufs et le sel. Ajoutez le mélange au saladier.",
+    "Ajoutez la farine au saladier par petites quantités, en battant ou en fouettant après chaque ajout.",
+    "Quand le mélange devient une pâte visqueuse, commencez à pétrir jusqu'à ce qu'elle soit lisse, élastique et ne colle plus.",
+    "Couvrez le saladier d'un torchon humide et laissez lever 1-2 heures, ou jusqu'à ce que la pâte ait doublé de volume.",
+    "Saupoudrez de farine une planche à découper, posez-y la pâte et divisez-la en deux.",
+    "Pétrissez chaque moitié en ajoutant de la farine au besoin pour que la pâte ne colle pas.",
+    "Divisez chaque moitié en trois et roulez-les en longs boudins d'environ 4 cm (1.5 in) de diamètre.",
+    "Pincez fermement les extrémités des trois boudins ensemble et tressez-les, pour obtenir deux pains tressés.",
+    "Graissez deux plaques de cuisson ou utilisez du papier cuisson, couvrez d'un torchon sec et laissez lever une heure. Préchauffez le four à 190°C / Gas mark 5.",
+    "Battez un œuf et badigeonnez chaque tresse, puis saupoudrez de graines.",
+    "Enfournez jusqu'à ce que le pain sonne creux quand on le tapote ; laissez refroidir une heure sur une grille avant de trancher."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:challah-bread",
+        "title": "Challah Bread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/challah-bread.md",
+        "author": "siggines",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f599640389ccbf107739ad627e9b5cab96723484c043982890e49307e3cf5237",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 2-4 » : 2 retenu.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "id": "based-ragu",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ragù à la saucisse",
+  "subtitle": "",
+  "family": "Sauces",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pates-sechees-tubulaires",
+      "name": "Pâtes séchées tubulaires",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "saucisse-italienne-douce",
+      "name": "Saucisse italienne douce",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carotte-hachee",
+      "name": "Carotte, hachée",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "branche-de-celeri-hachee",
+      "name": "Branche de céleri, hachée",
+      "quantity": 1,
+      "unit": "branche",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-entieres-boite-de-28-oz-825-ml",
+      "name": "Tomates entières (boîte de 28 oz, 825 ml)",
+      "quantity": 825,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomate",
+      "name": "Concentré de tomate",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "persil-frais",
+      "name": "Persil frais",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "thym-frais",
+      "name": "Thym frais",
+      "quantity": 1,
+      "unit": "brin",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "romarin-frais",
+      "name": "Romarin frais",
+      "quantity": 1,
+      "unit": "brin",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Parmesan râpé (facultatif)",
+    "Huile d'olive extra vierge"
+  ],
+  "steps": [
+    "Faire revenir la saucisse émiettée dans une grande poêle ou une cocotte à feu moyen-doux. Ajouter assez d'huile d'olive pour la faire frire doucement. Cuire environ cinq minutes, jusqu'à ce qu'elle soit opaque, sans la faire dorer.",
+    "Ajouter l'oignon, la carotte, le céleri haché et le persil dans la poêle. Remuer souvent et ajouter de l'huile d'olive si la poêle est sèche. Cuire 30 minutes à feu très doux, jusqu'à ce que les légumes soient caramélisés et la saucisse dorée.",
+    "Ajouter les tomates en conserve et leur jus. Écraser les tomates dans la poêle.",
+    "Porter à frémissement, puis ajouter le thym et le romarin.",
+    "Poursuivre la cuisson à découvert pendant 20 minutes, jusqu'à épaississement.",
+    "Délayer le concentré de tomate dans 1 cup d'eau chaude. Réduire le feu au minimum et ajouter ce mélange dans la poêle.",
+    "Cuire environ 10 minutes, jusqu'à ce que la sauce soit rouge foncé et brille d'huile.",
+    "Retirer les branches d'herbes et ajouter du poivre selon le goût.",
+    "Pendant ce temps, porter une grande casserole d'eau salée à ébullition, puis cuire et égoutter les pâtes.",
+    "Servir le ragù sur une assiette de pâtes et saupoudrer de parmesan râpé."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri, Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ragu",
+        "title": "Ragù",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ragu.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7964d83685ddcb89d0c8c67cf9500a241908e6d12d1ed705afc0817d352d6c75",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "id": "based-hamburger-patties",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Steaks hachés à la Worcestershire",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "mie-de-pain-tendre-en-miettes",
+      "name": "Mie de pain tendre, en miettes",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 1.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-moyen-hache",
+      "name": "Oignon moyen, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-de-cayenne",
+      "name": "Poivre de Cayenne",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-worcestershire",
+      "name": "Sauce Worcestershire",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graisse-ou-huile-de-table",
+      "name": "Graisse ou huile de table",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Poivre (un trait)"
+  ],
+  "steps": [
+    "Mélanger tous les ingrédients sauf la matière grasse : bien mélanger, puis former 6 steaks.",
+    "Faire chauffer la matière grasse dans une poêle.",
+    "Faire dorer les steaks sur toutes les faces, baisser le feu, puis cuire selon le degré de cuisson souhaité."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hamburger-patties",
+        "title": "Hamburger Patties",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hamburger-patties.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0e808ab174d5961580412358f9379ffd7a13e4e03cccc736bd7fdfd3cc57db22",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6 patties » : 6 retenu.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

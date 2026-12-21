@@ -1,0 +1,174 @@
+{
+  "id": "based-chicken-tikka-masala",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet tikka masala",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 265,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "puree-de-tomates-boite-de-29-ounces",
+      "name": "Purée de tomates (boîte de 29 ounces)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "yaourt-nature",
+      "name": "Yaourt nature",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "gros-oignon-finement-hache",
+      "name": "Gros oignon, finement haché",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-frais-hache-finement",
+      "name": "Gingembre frais haché finement",
+      "quantity": 4.5,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "garam-masala",
+      "name": "Garam masala",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 2.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin-moulu",
+      "name": "Cumin moulu",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre",
+      "name": "Poivre",
+      "quantity": 0.75,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-de-cayenne",
+      "name": "Poivre de Cayenne",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-moulue",
+      "name": "Cannelle moulue",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "blancs-de-poulet-desosses-et-sans-peau-coupes-en-cubes-de-1-",
+      "name": "Blancs de poulet désossés et sans peau, coupés en cubes de 1-1/2 inch",
+      "quantity": 2.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "piment-jalapeno-coupe-en-deux-et-epepine",
+      "name": "Piment jalapeño, coupé en deux et épépiné",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "maizena-fecule-de-mais",
+      "name": "Maïzena (fécule de maïs)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-epaisse-a-fouetter",
+      "name": "Crème épaisse à fouetter",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Riz basmati cuit et chaud",
+    "Coriandre fraîche hachée, facultatif"
+  ],
+  "steps": [
+    "Dans une mijoteuse de 5 qt, mélanger les 13 premiers ingrédients (on peut d'abord les mixer, pour plus de commodité). Ajouter le poulet, le jalapeño et la feuille de laurier. Cuire à couvert, à feu doux, pendant 4 heures ou jusqu'à ce que le poulet soit tendre. Retirer le jalapeño et la feuille de laurier.",
+    "Dans un petit bol, mélanger la fécule de maïs et la crème jusqu'à obtenir une texture lisse ; incorporer peu à peu à la sauce. Cuire à couvert, à feu vif, pendant 15 à 20 minutes ou jusqu'à ce que la sauce épaississe. Servir avec le riz. Si désiré, parsemer de coriandre."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-tikka-masala",
+        "title": "Chicken Tikka Masala",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-tikka-masala.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9fdd56d635ed790d7d0127390146521eff42ea776dfd9b12bb0f58bbd8fb57f4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "265 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

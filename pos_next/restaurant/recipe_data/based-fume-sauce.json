@@ -1,0 +1,74 @@
+{
+  "id": "based-fume-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce fumé",
+  "subtitle": "Une sauce pour les pâtes, typique du centre de l'Italie.",
+  "family": "Sauces",
+  "time": 20,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "creme-de-lait",
+      "name": "Crème de lait",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sauce-tomate",
+      "name": "Sauce tomate",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pancetta",
+      "name": "Pancetta",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive",
+    "Oignon",
+    "Paprika",
+    "Persil (facultatif)"
+  ],
+  "steps": [
+    "Couper l'oignon en petits morceaux et la pancetta en cubes d'environ 1 cm de long.",
+    "Faire revenir à feu doux jusqu'à ce que l'oignon fonce.",
+    "Ajouter la crème et la sauce tomate, puis remuer.",
+    "Ajouter une petite pincée de sucre, puis assaisonner de sel et de paprika. Ajouter aussi le persil si on l'aime.",
+    "Cuire à feu doux en remuant lentement pendant 10 minutes, jusqu'à ce que la sauce épaississe."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fume-sauce",
+        "title": "Fumé sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fume-sauce.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ee12b07a3a2a7ab1ab0d44db769f02bd95e69704890e2cf69423a4dfa5444adb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

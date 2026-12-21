@@ -1,0 +1,67 @@
+{
+  "id": "based-francesinha",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Francesinha",
+  "subtitle": "Francesinha est un plat traditionnel de la ville de Porto.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Pain",
+    "Linguiça (saucisse portugaise)",
+    "Jambon",
+    "Fromage portugais",
+    "Viande de bœuf",
+    "Bière blonde",
+    "Sauce tomate frite (sauce tomate cuisinée)",
+    "Vin de Porto",
+    "Bouillon de bœuf",
+    "Beurre salé",
+    "Oignon",
+    "Ail haché",
+    "Maïzena (fécule de maïs)",
+    "Huile d'olive",
+    "Piri-piri (piment portugais)"
+  ],
+  "steps": [
+    "Dans une grande casserole, faire chauffer l'huile d'olive, ajouter l'ail et les oignons. Les faire dorer.",
+    "Verser la bière et faire mijoter jusqu'à ce que l'alcool s'évapore, environ 5 minutes.",
+    "Verser le bouillon de bœuf, la sauce tomate, le vin de Porto, le piri-piri et le beurre pour donner du brillant à la sauce. Ajouter la maïzena petit à petit en évitant les grumeaux. Laisser mijoter quelques minutes jusqu'à ce que la sauce épaississe.",
+    "Préchauffer le four à 180 °C (350 °F).",
+    "Faire cuire la viande de bœuf hachée en petits filaments. Saler et poivrer.",
+    "Faire cuire les linguiças coupées en deux dans la longueur.",
+    "Prendre 4 tranches de pain pour chaque francesinha. Découper le centre de deux tranches pour faire de la place à la garniture. Les deux autres serviront de fond et de dessus.",
+    "Garnir le pain avec les saucisses, le bœuf et le jambon grossièrement hachés. Recouvrir les francesinhas de fromage et faire fondre au four pendant 5 minutes.",
+    "Napper de sauce et servir avec des frites."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri, Gluten, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:francesinha",
+        "title": "Francesinha",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/francesinha.md",
+        "author": "artur-mancha",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "082c484de8bad39894f51f59e184b28ba97e1ea4e3e719b2872b65bdb7d2ed92",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

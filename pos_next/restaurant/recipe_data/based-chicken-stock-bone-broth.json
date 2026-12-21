@@ -1,0 +1,73 @@
+{
+  "id": "based-chicken-stock-bone-broth",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Fond de poulet ou bouillon d'os",
+  "subtitle": "Le fond de poulet, ou « bouillon d'os », n'est pas un plat à part entière, mais il sert dans de nombreuses soupes et préparations pour apporter beaucoup de goût.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "poulet-cru-entier-sans-abats-pilons-ou-cuisses-seuls-peuvent",
+      "name": "Poulet cru entier, sans abats (pilons ou cuisses seuls peuvent suffire si un poulet entier n'est pas disponible)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Oignons",
+    "Céleri",
+    "Carottes",
+    "Ingrédients aromatiques (facultatifs)",
+    "Thym",
+    "Romarin",
+    "Grains de poivre concassés"
+  ],
+  "steps": [
+    "Coupez les oignons, le céleri et les carottes en gros morceaux (inutile même d'enlever la peau des oignons), et mettez-les dans une grande marmite vide (marmite à bouillon).",
+    "Ajoutez aussi le poulet dans la marmite. Il est possible de découper le poulet pour réduire sa taille, mais gardez tous les os et les tendons.",
+    "Ajoutez les aromates de votre choix.",
+    "Remplissez la marmite d'eau, en dépassant légèrement tous les ingrédients.",
+    "Portez à ébullition, puis baissez le feu et laissez mijoter au moins 45 minutes.",
+    "Vous pouvez retirer à la cuillère, ou avec un autre ustensile, les bulles qui se forment en surface. Le bouillon sera plus clair, mais ce n'est pas indispensable.",
+    "Passez le liquide, qui est maintenant le fond, dans un autre récipient pour le conserver ou l'utiliser.",
+    "Vous pouvez aussi manger le reste du poulet, éventuellement en charcuterie ; comme il a déjà cédé sa saveur au fond, il sera un peu plus fade, et un peu d'assaisonnement peut être conseillé. Vous pouvez manger ou composter les légumes restants."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-stock-bone-broth",
+        "title": "Chicken Stock or Bone Broth",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-stock-bone-broth.md",
+        "author": "luke-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "197fa4389b7a85fdf1697b405bbefcb796daf5379219433aec8cbddec1e00aba",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "id": "based-long-cooked-chuck-steak",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Paleron de bœuf mijoté longuement aux légumes",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 375,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "paleron-de-boeuf-chuck-steak",
+      "name": "Paleron de bœuf (chuck steak)",
+      "quantity": 800,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "tomates-ou-400g-de-tomates-concassees-en-boite",
+      "name": "Tomates (ou 400g de tomates concassées en boîte)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "fenouil",
+      "name": "Fenouil",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "chou-fleur",
+      "name": "Chou-fleur",
+      "quantity": 0.25,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive-facultatif",
+      "name": "Huile d'olive (facultatif)",
+      "quantity": 50,
+      "unit": "ml",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Ajouter un peu d'huile d'olive dans la mijoteuse, mettre la viande et régler sur fort.",
+    "Hacher l'oignon et l'ajouter.",
+    "Couper le chou-fleur à la taille souhaitée et ajouter.",
+    "Hacher ou émincer 1/3 du fenouil et ajouter.",
+    "Écraser les tomates et ajouter (ou ajouter les tomates concassées en boîte).",
+    "Ajouter le reste de l'huile d'olive et laisser reposer au moins 6 heures.",
+    "Servir avec le reste du fenouil (haché ou émincé)."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:long-cooked-chuck-steak",
+        "title": "Long-cooked Chuck Steak With Vegetables",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/long-cooked-chuck-steak.md",
+        "author": "Emilio Müller",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "814d18579e68fafa367904a67ac6380c8b5dfa61f1e760bd6861ee8c4091bb36",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "375 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

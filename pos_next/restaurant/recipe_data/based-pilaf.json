@@ -1,0 +1,105 @@
+{
+  "id": "based-pilaf",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pilaf",
+  "subtitle": "Plat populaire d'Asie centrale et du Moyen-Orient, très nourrissant, préparé pour être partagé.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "huile-de-cuisson",
+      "name": "Huile de cuisson",
+      "quantity": 150,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "riz-a-grains-longs",
+      "name": "Riz à grains longs",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "viande-agneau-ou-autre-viande",
+      "name": "Viande (agneau ou autre viande)",
+      "quantity": 1.5,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes",
+      "name": "Carottes",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 5,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Raisins secs, cardamome, paprika, coriandre, cannelle, cumin, curcuma (facultatifs)"
+  ],
+  "steps": [
+    "Verser l'huile de cuisson dans une grande marmite et la chauffer jusqu'à ébullition, ajouter un oignon entier jusqu'à ce qu'il soit noir, puis le jeter.",
+    "Jeter la viande grossièrement coupée dans la marmite et la laisser bouillir jusqu'à ce qu'elle soit dorée, puis ajouter une pincée de sel.",
+    "Ajouter les oignons hachés, attendre 2 minutes, puis ajouter les carottes émincées, et faire bouillir encore 2 minutes.",
+    "Ajouter 500 ml d'eau délayée avec du concentré de tomates, et faire bouillir 5 minutes.",
+    "Rincer le riz et le verser dans la marmite sans le mélanger.",
+    "Ajouter encore 500 ml d'eau délayée avec du concentré de tomates, et attendre que le mélange bouille.",
+    "Réduire le feu au minimum, puis ajouter deux cuillères à soupe de sel.",
+    "Fermer la marmite et laisser à feu doux pendant 1.5-2 heures.",
+    "1 heure avant la fin (ou quand on ne voit plus d'eau au-dessus du riz), ajouter l'ail.",
+    "Vous pouvez maintenant retourner le riz s'il est insuffisamment cuit, et ajouter quelques raisins secs.",
+    "Continuer à faire bouillir jusqu'à ce que toute l'eau soit évaporée."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pilaf",
+        "title": "Pilaf",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pilaf.md",
+        "author": "Roman Mirzayev",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8b4d4fe5c2a700fcaacde82614738a233f3697e00880cd4999ca78f5ad1af0f8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

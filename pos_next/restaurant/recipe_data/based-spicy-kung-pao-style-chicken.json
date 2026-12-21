@@ -1,0 +1,135 @@
+{
+  "id": "based-spicy-kung-pao-style-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet épicé façon Kung Pao",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "cuisses-de-poulet",
+      "name": "Cuisses de poulet",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "riz-basmati",
+      "name": "Riz basmati",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petits-poivrons-doux-haches",
+      "name": "Petits poivrons doux, hachés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "branches-de-celeri",
+      "name": "Branches de céleri",
+      "quantity": 3,
+      "unit": "branche",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-hache-finement",
+      "name": "Gingembre, haché finement",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons-verts-entiers-eminces-finement",
+      "name": "Oignons verts entiers, émincés finement",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-piment-ail-divisee",
+      "name": "Sauce piment-ail, divisée",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-piquante-sucree",
+      "name": "Sauce piquante sucrée",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cacahuetes-hachees",
+      "name": "Cacahuètes, hachées",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile"
+  ],
+  "steps": [
+    "Chauffer une casserole moyenne à feu moyen. Ajouter 1/2 c. à soupe d'huile, le gingembre et le riz. Cuire en remuant souvent jusqu'à ce que ce soit parfumé (1 min). Ajouter 1 1/4 tasse d'eau et porter à ébullition à feu vif. Baisser le feu et couvrir jusqu'à ce que le riz soit tendre et que le liquide soit absorbé (12-14 min). Retirer la casserole du feu et la laisser couverte.",
+    "Pendant la cuisson du riz, couper le céleri en tranches de 1/4 pouce en travers. Fouetter ensemble la sauce soja, la sauce piquante sucrée, 1/3 tasse d'eau et la moitié de la sauce piment-ail dans un saladier moyen. Mélanger la farine avec 1/4 c. à café de sel et 1/4 c. à café de poivre dans un autre saladier moyen.",
+    "Chauffer une grande poêle antiadhésive à feu moyen. Ajouter les cacahuètes dans la poêle sèche. Faire griller en remuant souvent jusqu'à ce qu'elles soient dorées (4-5 min). Les transférer dans une assiette et chauffer la même poêle à feu moyen-vif. Ajouter 1/2 c. à soupe d'huile, les poivrons et le céleri. Cuire en remuant souvent jusqu'à ce que ce soit parfumé (1 min). Transférer les légumes dans une autre assiette.",
+    "Sécher le poulet et le couper en morceaux de 1 pouce. Ajouter le poulet au mélange de farine, puis enrober. Presser le mélange de farine dans le poulet pour le couvrir complètement. Chauffer la même poêle antiadhésive à feu moyen, ajouter l'huile, puis le poulet. Cuire en retournant les morceaux de temps en temps, jusqu'à ce qu'ils soient dorés et bien cuits (6-8 min).",
+    "Ajouter les légumes et le mélange de sauce dans la poêle avec le poulet. Cuire en remuant de temps en temps, jusqu'à ce que la sauce épaississe légèrement (2-3 min).",
+    "Égrener le riz à la fourchette. Incorporer la moitié des oignons verts et assaisonner de sel. Répartir le riz dans les assiettes. Garnir de poulet, de légumes et de sauce. Parsemer de cacahuètes et du reste des oignons verts."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Céleri, Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spicy-kung-pao-style-chicken",
+        "title": "Spicy Kung Pao-Style Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spicy-kung-pao-style-chicken.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "6469989b1bffc76f5838f43b38259a519536b02ffb45f60133a3a1277174d062",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

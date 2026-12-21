@@ -1,0 +1,80 @@
+{
+  "id": "based-kombucha",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Kombucha",
+  "subtitle": "Le guide simple et complet pour préparer un kombucha savoureux.",
+  "family": "Boissons",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "the-noir-ou-vert",
+      "name": "Thé noir (ou vert)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Bocal de 5 l (1 gallon)",
+    "Scoby de kombucha (culture)",
+    "Autres thés au choix (facultatif)",
+    "Jus, fruits et épices au choix (facultatif)"
+  ],
+  "steps": [
+    "Première fermentation :",
+    "Faire bouillir 1-2 l d'eau.",
+    "Rincer toute la vaisselle qui va servir à l'eau bouillante ; c'est important pour que l'infusion ne tourne pas pendant la fermentation.",
+    "Infuser 3-5 c. à soupe (ou 5-6 sachets) de thé dans 3-5 cups d'eau.",
+    "Filtrer les feuilles du thé et ajouter 2 cups de sucre (ou de miel).",
+    "Ajouter d'autres thés au goût ; j'aime ajouter une bonne poignée de thé rosella, infusé et filtré à part dans de l'eau bouillante.",
+    "Ajouter 4 l d'eau au concentré de thé et verser dans un bocal à large ouverture.",
+    "Laisser le thé refroidir jusqu'à moins de 40 °C ; ajouter des glaçons s'il faut aller vite.",
+    "Ajouter le scoby dans le bocal et fermer hermétiquement l'ouverture avec un linge ou du papier absorbant et un élastique. Le scoby doit respirer, mais il faut empêcher les insectes et la saleté d'entrer dans le bocal.",
+    "Laisser le bocal dans un endroit chaud et sombre pendant 10-14 jours.",
+    "Deuxième fermentation :",
+    "Goûter l'infusion après 10-14 jours ; si elle commence à pétiller et que le sucre a presque disparu, elle est prête. La durée de fermentation dépend fortement de vos goûts : raccourcissez ou allongez-la à votre convenance.",
+    "Une fois prête, filtrer 4/5 de l'infusion à travers un tamis dans des bouteilles en verre refermables.",
+    "Préparer un nouveau lot de thé de première fermentation et remplir à nouveau le grand bocal ; l'ancienne infusion restante servira de levain. Rincer le bocal et retirer de temps en temps une partie du scoby.",
+    "Si vous le souhaitez, vous pouvez ajouter des jus, des fruits ou des épices à votre infusion. Ils fermenteront en partie et donneront un caractère particulier à votre kombucha. Un bel ajout est la pomme et la cannelle mélangées au thé vert.",
+    "Laisser les bouteilles dans un endroit chaud et sombre pendant encore 3-14 jours ; la gazéification continuera, donc pensez à relâcher la pression des bouteilles un jour sur deux.",
+    "Quand la gazéification et le goût vous satisfont, mettre les bouteilles au réfrigérateur. Vous pouvez les conserver ainsi pendant des semaines.",
+    "Savourer votre kombucha, rincer, et recommencer."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:kombucha",
+        "title": "Kombucha",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/kombucha.md",
+        "author": "elias-pahls",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a050e1f652b95882dd63478d7db40f74923d9fb4f1c5cacdb081e7fc599fcbf4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

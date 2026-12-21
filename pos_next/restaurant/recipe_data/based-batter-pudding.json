@@ -1,0 +1,77 @@
+{
+  "id": "based-batter-pudding",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pudding à la pâte",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-tamisee",
+      "name": "Farine tamisée",
+      "quantity": 8,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "quart (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel-une-cuilleree",
+      "name": "Sel (une cuillerée)",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Incorporez peu à peu la farine au lait, en dissolvant soigneusement tous les grumeaux. Battez légèrement les œufs et ajoutez-les petit à petit au lait et à la farine. Ajoutez le sel et mélangez bien le tout.",
+    "Prenez un linge à pudding très épais. Un carré de linge, qui donne une forme ronde une fois noué, est préférable à un sac. Trempez-le dans l'eau bouillante et farinez-le.",
+    "Versez-y le mélange, puis nouez le linge en laissant de la place pour qu'il gonfle.",
+    "Faites bouillir à gros bouillons pendant une heure, et gardez-le dans la casserole jusqu'au moment de le servir.",
+    "Servez avec une sauce au vin.",
+    "Le pudding aux pommes se prépare en versant la pâte sur un plat de pommes pelées, évidées et sucrées, entières ou coupées en morceaux. Faites cuire au four, et mangez avec du beurre et du sucre."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:batter-pudding",
+        "title": "Batter Pudding",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/batter-pudding.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7350c2809c466d194ab6d3fa13b69d70fb938121442eba5ea1ca7afdd359d079",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "based-burger-dressing",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce pour hamburger",
+  "subtitle": "Une délicieuse sauce pour hamburger, faite maison.",
+  "family": "Sauces",
+  "time": 2,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "mayonnaise-ou-aioli-mayonnaise-or-aioli",
+      "name": "[Mayonnaise ou aïoli](/mayonnaise-or-aioli)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ketchup",
+      "name": "Ketchup",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sriracha",
+      "name": "Sriracha",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-facultatif-si-vous-utilisez-de-la-mayonnaise-et-non-de-l",
+      "name": "Ail (facultatif, si vous utilisez de la mayonnaise et non de l'aïoli)",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélangez les ingrédients dans un bol."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:burger-dressing",
+        "title": "Hamburger dressing",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/burger-dressing.md",
+        "author": "brox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "792fe4e1990c04dbdf285e61e20b036ab8b6eb922daed476353aeb55df18b309",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "2 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

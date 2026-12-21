@@ -1,0 +1,98 @@
+{
+  "id": "based-taco-meat",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Viande à tacos",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "boeuf-hache-ou-dinde-hachee-1-pound",
+      "name": "Bœuf haché ou dinde hachée (1 pound)",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-moyen-finement-hache-ou-1-1-2-c-a-cafe-de-poudre-d-oi",
+      "name": "Oignon moyen, finement haché (ou 1 1/2 c. à café de poudre d'oignon)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomate-moyenne-hachee-ou-1-petite-boite-de-sauce-tomate",
+      "name": "Tomate moyenne, hachée (ou 1 petite boîte de sauce tomate)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poudre-de-piment-ou-1-3-c-a-cafe-chacun-d-origan-de-cumin-de",
+      "name": "Poudre de piment (ou 1/3 c. à café chacun d'origan, de cumin, de poudre d'ail)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "origan-moulu-ou-en-feuilles",
+      "name": "Origan (moulu ou en feuilles)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-une-pointe-1-8-teaspoon-ou-moins",
+      "name": "Poivre (une pointe, 1/8 teaspoon ou moins)",
+      "quantity": 0.125,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire dorer ensemble la viande et l'oignon. Égoutter la graisse.",
+    "Ajouter le reste des ingrédients à la viande dorée.",
+    "Bien remuer.",
+    "Chauffer ce mélange à fond.",
+    "Ajouter un peu plus de sauce tomate si le mélange est sec.",
+    "Couvrir et laisser mijoter 20 minutes, ou moins si le mélange commence à sécher."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:taco-meat",
+        "title": "Taco Meat",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/taco-meat.md",
+        "author": "elias-howell",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1a0f1b9bce9dd37674e06e828ef77c9e50ac55331083b73056735b9d24590393",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "based-crostata",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Crostata",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 55,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "pate-brisee-pour-8-portions",
+      "name": "Pâte brisée (pour 8 portions)",
+      "quantity": 8,
+      "unit": "part",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "confiture-ou-marmelade",
+      "name": "Confiture ou marmelade",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre de côté environ 1/6 de la pâte brisée, et étaler le reste de façon à ce qu'il dépasse légèrement du moule.",
+    "Placer la pâte étalée dans un moule à pâtisserie, en la faisant remonter le long des bords du moule, afin qu'elle puisse contenir la confiture.",
+    "Verser la confiture dans le « contenant » de pâte ainsi formé et l'étaler à la cuillère.",
+    "Avec la pâte mise de côté, former des boudins et les disposer en croisillons sur toute la surface. Les enfoncer dans la confiture jusqu'au fond.",
+    "Préchauffer le four à 180 °C.",
+    "Cuire au four pendant environ 45 minutes.",
+    "Laisser refroidir le gâteau à température ambiante avant de le démouler, sinon il risque de se briser facilement."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:crostata",
+        "title": "Crostata",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/crostata.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "aac5dbc6efdc28705c40788a242ea1f08bcd16ee1893291e83674dedccae4680",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

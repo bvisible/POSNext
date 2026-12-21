@@ -1,0 +1,131 @@
+{
+  "id": "based-fall-vegetable-and-chickpea-curry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry d'automne aux légumes et aux pois chiches",
+  "subtitle": "Peut se servir sur du riz ou seul, avec une cuillerée de yaourt.",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pate-de-curry-rouge-thai",
+      "name": "Pâte de curry rouge thaï",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-hache",
+      "name": "Gingembre, haché",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "grosse-patate-douce-epluchee-et-coupee-en-morceaux-de-1-2-in",
+      "name": "Grosse patate douce, épluchée et coupée en morceaux de 1/2 inch",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petite-courgette-coupee-en-morceaux-de-1-2-inch",
+      "name": "Petite courgette, coupée en morceaux de 1/2 inch",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-rouge-coupe-en-morceaux-de-1-2-inch",
+      "name": "Poivron rouge, coupé en morceaux de 1/2 inch",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pois-chiches-rinces-et-egouttes-boite-de-28-oz",
+      "name": "Pois chiches, rincés et égouttés (boîte de 28 oz)",
+      "quantity": 28,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "citron-vert",
+      "name": "Citron vert",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine-de-ble",
+      "name": "Farine de blé",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "coriandre-fraiche-hachee",
+      "name": "Coriandre fraîche, hachée",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande poêle antiadhésive, faire chauffer le beurre à feu moyen-vif. Faire revenir l'oignon en remuant (2 minutes). Ajouter la pâte de curry et le gingembre. Faire revenir en remuant (1 minute).",
+    "Ajouter la patate douce, la courgette, le poivron rouge, le sel et un demi-cup d'eau. Remuer. Cuire couvert, en remuant de temps en temps, jusqu'à ce que les légumes ramollissent (10 minutes). Ajouter les pois chiches, le zeste finement râpé et le jus du citron vert. Remuer souvent jusqu'à ce que les légumes soient tendres et que le liquide se soit évaporé (5 minutes).",
+    "Délayer la farine dans le lait. Verser peu à peu dans la poêle. Porter à frémissement en remuant constamment. Réduire à feu moyen pour un léger frémissement, en remuant de temps en temps (5 minutes).",
+    "Incorporer la coriandre et du sel si besoin."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Crustacés, Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fall-vegetable-and-chickpea-curry",
+        "title": "Fall Vegetable and Chickpea Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fall-vegetable-and-chickpea-curry.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a0b8ae50bcb68385b33d5c3534070ebf5d2e2f8e4b3904ed2c253ef7b0183b21",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

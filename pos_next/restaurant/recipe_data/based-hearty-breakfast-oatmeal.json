@@ -1,0 +1,96 @@
+{
+  "id": "based-hearty-breakfast-oatmeal",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Porridge copieux du petit-déjeuner",
+  "subtitle": "Si votre porridge n'est pas copieux, est-ce vraiment du porridge ?",
+  "family": "Petit-déjeuner",
+  "time": 15,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "flocons-d-avoine-a-cuisson-longue-pas-de-flocons-express",
+      "name": "Flocons d'avoine à cuisson longue (pas de flocons express)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-lin-grillees",
+      "name": "Graines de lin grillées",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-chanvre-decortiquees",
+      "name": "Graines de chanvre décortiquées",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "banane-ecrasee",
+      "name": "Banane, écrasée",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait-3-25-de-matieres-grasses-si-possible",
+      "name": "Lait (3.25 % de matières grasses si possible)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Amandes",
+    "Noix de pécan",
+    "Canneberges (quantité au goût)",
+    "Cannelle (quantité au goût)",
+    "Protéine en poudre ON, saveur glace à la vanille (facultatif)"
+  ],
+  "steps": [
+    "Hacher ou écraser les fruits à coque et les fruits.",
+    "Mettre les fruits à coque, les fruits et les autres ingrédients secs dans une casserole.",
+    "Ajouter le lait et cuire à feu moyen jusqu'à ce que les flocons aient la tendreté souhaitée (5-10 min).",
+    "Ajouter l'œuf et la protéine en poudre, et cuire encore quelques minutes.",
+    "Bon appétit."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hearty-breakfast-oatmeal",
+        "title": "Hearty Breakfast Oatmeal",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hearty-breakfast-oatmeal.md",
+        "author": "joel-farthing",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "162b8817578fae937fc3f8a9cf42949b98bebc4fa917503281b5609906eb67f2",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1 hearty serving » : 1 retenu.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

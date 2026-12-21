@@ -1,0 +1,88 @@
+{
+  "id": "based-ham-and-lentil-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe aux lentilles et au jambon",
+  "subtitle": "Pour plus de goût, faire réduire un os à soupe et utiliser le bouillon pour remplir la mijoteuse.",
+  "family": "Soupes",
+  "time": 485,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "lentilles",
+      "name": "Lentilles",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jambon-coupe-en-des",
+      "name": "Jambon, coupé en dés",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "branches-de-celeri-hachees",
+      "name": "Branches de céleri, hachées",
+      "quantity": 2,
+      "unit": "branche",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre tous les ingrédients avec 2 quarts d'eau dans la mijoteuse.",
+    "Cuire à feu doux, couvert, pendant 8 à 10 heures.",
+    "Rectifier l'assaisonnement et servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ham-and-lentil-soup",
+        "title": "Ham and Lentil Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ham-and-lentil-soup.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b4c1d917d4dd6e417c1fb99837ce57379f1876e5cc0a9036a1fb4bf2695d5f65",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "485 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

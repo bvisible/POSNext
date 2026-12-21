@@ -1,0 +1,78 @@
+{
+  "id": "based-limoncello",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Limoncello",
+  "subtitle": "",
+  "family": "Boissons",
+  "time": 10,
+  "vegetarian": true,
+  "basePortions": 22,
+  "ingredients": [
+    {
+      "id": "citrons-bio-les-citrons-ordinaires-sont-enduits-de-cire",
+      "name": "Citrons bio (les citrons ordinaires sont enduits de cire)",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "alcool-de-grain-a-95-vol",
+      "name": "Alcool de grain à 95 % vol.",
+      "quantity": 300,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 700,
+      "unit": "ml",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre-500-ml",
+      "name": "Sucre (500 ml)",
+      "quantity": 500,
+      "unit": "ml",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Verser l'alcool dans un bocal Mason de 1 litre.",
+    "Peler les citrons en évitant le blanc de la peau (il rendrait le limoncello amer), puis les plonger dans l'alcool.",
+    "Couvrir le bocal et laisser les citrons infuser dans l'alcool pendant 20 jours.",
+    "Une fois l'infusion terminée, préparer un sirop simple : faire bouillir l'eau et y faire dissoudre le sucre.",
+    "Laisser l'eau refroidir complètement, puis filtrer l'alcool dans le sirop de sucre et remuer.",
+    "Mettre en bouteille ou remettre dans le bocal Mason.",
+    "Adapter la recette à votre guise, en la réduisant ou en l'agrandissant, et ajuster le sucre à votre goût, mais le degré d'alcool doit rester autour de 28-30 %."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:limoncello",
+        "title": "Limoncello",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/limoncello.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "aad255c6148244784ee39a68fe782e79d38f6cec3c36d03193895f0b0a8f4f9a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "22 portions indiquées par la source.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

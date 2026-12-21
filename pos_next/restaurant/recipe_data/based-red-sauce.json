@@ -1,0 +1,112 @@
+{
+  "id": "based-red-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce rouge à l'italienne (ragù all'italiana)",
+  "subtitle": "La sauce rouge de mon arrière-grand-mère, polyvalente pour pâtes, lasagnes et sandwichs.",
+  "family": "Sauces",
+  "time": 12,
+  "vegetarian": false,
+  "basePortions": 7,
+  "ingredients": [
+    {
+      "id": "poitrine-de-porc-salee",
+      "name": "Poitrine de porc salée",
+      "quantity": 0.333,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "roti-de-paleron-de-boeuf",
+      "name": "Rôti de paleron de bœuf",
+      "quantity": 2,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "gousses-d-ail",
+      "name": "Gousses d'ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive-elle-utilisait-de-l-huile-mazola",
+      "name": "Huile d'olive (elle utilisait de l'huile Mazola)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomate-boite-de-12-oz",
+      "name": "Concentré de tomate (boîte de 12 oz)",
+      "quantity": 12,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-en-des-boite-de-29-oz",
+      "name": "Tomates en dés (boîte de 29 oz)",
+      "quantity": 29,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "puree-de-tomate",
+      "name": "Purée de tomate",
+      "quantity": 29,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Piment rouge fort, écrasé",
+    "Oignon doux",
+    "Grosse carotte"
+  ],
+  "steps": [
+    "Hacher l'ail, éplucher la carotte, éplucher l'oignon et le couper en deux.",
+    "Verser l'huile dans une grande marmite à feu moyen-doux.",
+    "Couper la poitrine de porc salée et le rôti de paleron, et les faire mijoter dans l'huile avec l'ail.",
+    "Mijoter jusqu'à ce que la viande soit dorée.",
+    "Ajouter les tomates, la carotte entière et l'oignon.",
+    "Ajouter la feuille de laurier et le piment rouge, puis bien remuer.",
+    "Baisser le feu et laisser mijoter quelques heures.",
+    "Remuer de temps en temps, et ajouter de l'eau si la sauce épaissit trop.",
+    "Saler et poivrer selon le goût."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:red-sauce",
+        "title": "Red Sauce (Ragu all'Italiana)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/red-sauce.md",
+        "author": "laurent-micheli",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "833bce048502ab4d2598927674e88da4aeb4407774a3f86c3d0267df9c18b402",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "7 portions indiquées par la source.",
+    "durationNote": "12 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

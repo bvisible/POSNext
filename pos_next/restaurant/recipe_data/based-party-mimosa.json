@@ -1,0 +1,79 @@
+{
+  "id": "based-party-mimosa",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Mimosa pour une fête",
+  "subtitle": "",
+  "family": "Boissons",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "nectar-abricot-mangue-boite-de-12-ounce",
+      "name": "Nectar abricot-mangue (boîte de 12 ounce)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-d-ananas-boite-de-12-ounce",
+      "name": "Jus d'ananas (boîte de 12 ounce)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-jus-d-orange-surgele-boite-de-6-ounce-decongele",
+      "name": "Concentré de jus d'orange surgelé (boîte de 6 ounce), décongelé et non dilué",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "champagne-frais-bouteille-de-750-millilitres",
+      "name": "Champagne frais (bouteille de 750 millilitres)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-froide",
+      "name": "Eau froide",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger le nectar d'abricot, le jus d'ananas, l'eau et le concentré de jus d'orange dans un grand pichet, jusqu'à obtenir un mélange homogène. Verser la bouteille de vin mousseux juste avant de servir."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:party-mimosa",
+        "title": "Party Mimosa",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/party-mimosa.md",
+        "author": "front3ndninja",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "88aa3d7f2d4999c7e16390705cfec863189117ab4729936b0a83728fda72d33a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "id": "based-pizza-dough",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâte à pizza",
+  "subtitle": "Une pâte à pizza simple : deux parts de farine pour une part de liquide.",
+  "family": "Pains et pâtes à cuire",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "farine-de-ble-ordinaire",
+      "name": "Farine de blé ordinaire",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-tiede",
+      "name": "Eau tiède",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche-sachet-de-7-g",
+      "name": "Levure sèche (sachet de 7 g)",
+      "quantity": 1,
+      "unit": "sachet",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "un-peu-de-sucre-pour-nourrir-la-levure",
+      "name": "Un peu de sucre (pour nourrir la levure)",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger tous les ingrédients dans un saladier et pétrir jusqu'à obtenir une pâte.",
+    "Laisser reposer environ 30 minutes dans un endroit tiède.",
+    "Fariner un plan de travail et y étaler la pâte."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pizza-dough",
+        "title": "Pizza Dough",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pizza-dough.md",
+        "author": "BeFe",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "50dd7bfda31c744210e8b887d369d7bace60adf068e0a9615dae28f75980c0ac",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

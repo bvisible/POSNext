@@ -1,0 +1,57 @@
+{
+  "id": "based-arroz-chaufa",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Arroz chaufa (riz sauté péruvien)",
+  "subtitle": "Plat péruvien-chinois. Facile à cuisiner : il suffit d'ajouter et de tout mélanger.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Riz",
+    "Sel",
+    "Poivron",
+    "Poulet",
+    "Œufs",
+    "Sauce soja",
+    "Ciboule"
+  ],
+  "steps": [
+    "Couper le poulet en morceaux et le faire frire. Ne pas oublier le sel.",
+    "Cuire des œufs brouillés. Ne pas oublier le sel.",
+    "Cuire le riz. S'il s'agit de riz de la veille, c'est mieux, de préférence sans sel.",
+    "Couper la ciboule et le poivron en petits dés.",
+    "Mélanger le tout à feu doux, en ajoutant la sauce soja.",
+    "Facultatif : ajouter du bacon, de l'huile de sésame.",
+    "Si le tout est trop salé, on peut l'atténuer avec une simple cuillère à café de sucre, surtout si le riz a été cuit avec du sel."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:arroz-chaufa",
+        "title": "Arroz Chaufa",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/arroz-chaufa.md",
+        "author": "andy-rufasto",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "6b59cc2e1b3cf707c04ecf636e6af90a7dea58b71c28c5be68bcc648cc6ae982",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

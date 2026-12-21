@@ -1,0 +1,69 @@
+{
+  "id": "based-sand-tarts",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sand tarts (biscuits néerlandais)",
+  "subtitle": "Une recette néerlandaise simple de sand tarts.",
+  "family": "Desserts",
+  "time": 25,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Farine"
+  ],
+  "steps": [
+    "Travailler le beurre avec une partie du sucre, puis incorporer le reste du sucre et les œufs. Ajouter assez de farine pour obtenir une pâte très ferme.",
+    "Étaler finement, découper en petits carrés, badigeonner le dessus avec deux œufs battus, puis saupoudrer de sucre, de cannelle et d'amandes hachées.",
+    "Cuire au four modéré pendant 10 minutes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sand-tarts",
+        "title": "Sand Tarts",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sand-tarts.md",
+        "author": "Pennsylvania Dutch Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "eda7280900e20dcdbd094319230e452fffcaf47e774894bb28606645be527b2a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

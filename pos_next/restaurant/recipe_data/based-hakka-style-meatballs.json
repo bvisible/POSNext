@@ -1,0 +1,136 @@
+{
+  "id": "based-hakka-style-meatballs",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Boulettes de viande à la mode hakka",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "chapelure-panko",
+      "name": "Chapelure panko",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja-repartie",
+      "name": "Sauce soja, répartie",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-piment-ail",
+      "name": "Sauce piment-ail",
+      "quantity": 4,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-hache",
+      "name": "Gingembre haché",
+      "quantity": 0.5,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivrons-verts-moyens",
+      "name": "Poivrons verts, moyens",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-oignon-hache",
+      "name": "Petit oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "riz-basmati",
+      "name": "Riz basmati",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petits-pois",
+      "name": "Petits pois",
+      "quantity": 2,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coriandre-fraiche-en-vrac",
+      "name": "Coriandre fraîche, en vrac",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "melange-d-epices-marocaines-reparti",
+      "name": "Mélange d'épices marocaines, réparti",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-piment-douce",
+      "name": "Sauce piment douce",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile"
+  ],
+  "steps": [
+    "Préchauffer le four à 450 F (230 °C). Verser 1 1/4 cup d'eau et 1/4 c. à café de sel dans une casserole moyenne. Couvrir et porter à ébullition à feu moyen-vif. Ajouter le riz et baisser le feu. Couvrir et cuire jusqu'à ce que le riz soit tendre et que le liquide soit absorbé (12-14 min). Ajouter les petits pois à mi-cuisson. Quand le riz est cuit, retirer la casserole du feu et la laisser couverte.",
+    "Pendant que le riz cuit, mélanger le bœuf, la chapelure panko, la moitié du gingembre, un quart de la sauce soja et un tiers du mélange d'épices marocaines. Former 9 boulettes de taille égale. Disposer les boulettes sur une plaque de four recouverte de papier cuisson. Enfourner sur la grille du milieu jusqu'à ce qu'elles soient dorées et bien cuites (8-10 min).",
+    "Pendant ce temps, épépiner les poivrons verts et les couper en morceaux de 1/2 pouce (1/2 in). Hacher grossièrement la coriandre. Dans un petit bol, mélanger la sauce piment douce, le reste de sauce soja, 1/4 cup d'eau et la sauce piment-ail.",
+    "Faire chauffer une grande poêle antiadhésive à feu moyen-vif. Ajouter 1 c. à soupe d'huile, puis l'oignon et les poivrons. Cuire en remuant de temps en temps, jusqu'à ce qu'ils ramollissent légèrement (2-3 min). Ajouter le gingembre restant et le reste du mélange d'épices marocaines. Cuire en remuant constamment, jusqu'à ce que cela dégage un parfum (30 s).",
+    "Ajouter les boulettes et la sauce préparée à l'étape précédente dans la poêle avec les légumes. Cuire en remuant doucement, jusqu'à ce que la sauce épaississe légèrement et enrobe les boulettes (1 min). Saler et poivrer selon le goût.",
+    "Ajouter la moitié de la coriandre au riz, puis égrener à la fourchette. Répartir le riz dans les assiettes, puis garnir de boulettes, de légumes et de la sauce restée dans la poêle. Parsemer du reste de coriandre."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hakka-style-meatballs",
+        "title": "Hakka-Style Meatballs",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hakka-style-meatballs.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8c72a9530bdf55de167469ac7c879fa69033e7a54bc892a13ea69d127ab66eb0",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

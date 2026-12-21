@@ -1,0 +1,66 @@
+{
+  "id": "based-pasta-arrabbiata",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes arrabbiata",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "tomates-ecrasees-environ-800-grammes-pour-500-grammes-de-pat",
+      "name": "Tomates écrasées (environ 800 grammes pour 500 grammes de pâtes)",
+      "quantity": 800,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pâtes",
+    "Huile d'olive",
+    "Flocons de piment ou piments en dés",
+    "Gousses d'ail écrasées",
+    "Persil haché",
+    "Pecorino romano ou parmigiano reggiano râpé (facultatif, mais fortement recommandé)"
+  ],
+  "steps": [
+    "Commencer à chauffer de l'eau pour les pâtes.",
+    "Chauffer quelques cuillères à soupe d'huile d'olive à feu doux.",
+    "Écraser plusieurs gousses d'ail dans l'huile d'olive, ajouter les flocons de piment ou les piments et les faire revenir brièvement, en veillant à ne pas brûler l'ail.",
+    "Ajouter les tomates écrasées, avec un peu de sel et de poivre, augmenter le feu à moyen et laisser mijoter 10-15 minutes, ou jusqu'à ce que la sauce soit bien épaissie.",
+    "Quand l'eau bout, y jeter une poignée de sel, puis les pâtes choisies. Idéalement, laisser les pâtes légèrement al dente, car elles finiront de cuire dans la sauce chaude.",
+    "Quand la sauce est presque prête, ajouter la majeure partie du persil haché et remuer. En garder un peu pour garnir le plat plus tard.",
+    "Quand les pâtes sont prêtes (idéalement en même temps que la sauce, ou un peu après), les égoutter et les ajouter à la sauce, qui doit être hors du feu. Si la sauce semble trop épaisse, ajouter un peu d'eau de cuisson des pâtes. Bien mélanger.",
+    "Ajouter un peu du fromage râpé de votre choix et l'incorporer.",
+    "Servir avec un peu plus de fromage râpé et du persil haché par-dessus."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pasta-arrabbiata",
+        "title": "Pasta Arrabbiata",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pasta-arrabbiata.md",
+        "author": "klisurovi4",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2f6644fa9bc57c48657391cebdcbb811f6fa7301a687c3679db5219e498e083a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

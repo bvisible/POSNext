@@ -1,186 +1,3055 @@
 {
- "provider": "based.cooking",
- "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
- "retrieved_at": "2026-09-20",
- "editorial_version": "b2-fr-1",
- "license_evidence": [
-  {
-   "file": "README.md",
-   "sha256": "207a6e49834bf21011f98d50b895ecb45233102de7e6fc0d391cc70560b68923"
-  },
-  {
-   "file": "LICENSE.md",
-   "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
-  }
- ],
- "entries": [
-  {
-   "id": "based-aelplermagronen",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "057bd5ffcd83fef59da60530b9590e8ddef9cbaa0d6109e7c15e22d41b289163",
-   "source_id": "based:aelplermagronen",
-   "source_sha256": "f2142fdc73999267b74d7dc26c761cd9237703580c8d1728b42099494787e0bc"
-  },
-  {
-   "id": "based-aglio-e-olio",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "dda3bbeaeb89843d99ed468c9feb0179a05f36b0b282d64cb176e07845df459a",
-   "source_id": "based:aglio-e-olio",
-   "source_sha256": "5253f1f9b79e09604b9569019b75a558e12a04fa3689509c4803254c8f1eaf66"
-  },
-  {
-   "id": "based-autumn-soup",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "9f7e6534d710e3011f0526050fb2587a33797865836c1ff83022d663b1cd8dfb",
-   "source_id": "based:autumn-soup",
-   "source_sha256": "151f364c4740ff0949ff0c884384ddecc74e9bb290914b59385b9e7ec1350431"
-  },
-  {
-   "id": "based-baked-pasta-with-broccoli",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "7f7414bc31f0d67397676c9f608e8d9a5dde620459d3c29a21861a1e5e03d436",
-   "source_id": "based:baked-pasta-with-broccoli",
-   "source_sha256": "74d24fa7715337d3422aa51fd2755120011c7605d2db2ed6b8dafb30dafa624f"
-  },
-  {
-   "id": "based-bean-salad",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "db0a9121625ad72aaf7ac2388fc359867894ec6dac30e88892f24fed4926e2be",
-   "source_id": "based:bean-salad",
-   "source_sha256": "217c6439f31d3a66660c736e9232c440ceac26b8473e4949aed59449ba6644bf"
-  },
-  {
-   "id": "based-cannellini-bean-salad",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "6927c6821c64e99fc1e0bd5c72f4852434757fb0319d33107b0c06ace0b8c91b",
-   "source_id": "based:cannellini-bean-salad",
-   "source_sha256": "ce0496130d24e9d3675cb0deb16085e89ae8a1ed6cbca2e4aa5587df1523216b"
-  },
-  {
-   "id": "based-cinque-pi",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "fbb6f7e517449c446125b12fea98111e6c69d234ac474124740754b636b0b8c5",
-   "source_id": "based:cinque-pi",
-   "source_sha256": "6b7de2850ec7e062c896522300be12e3221a8f0348aa639e7f86b387f00fd747"
-  },
-  {
-   "id": "based-classic-bechamel-sauce",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "b049c36ac51de02080967c159ad2838d97918804ac4137a80ad496d2f355e2d1",
-   "source_id": "based:classic-bechamel-sauce",
-   "source_sha256": "26088c477b6a6c4415afb7b92f13d03ab5287e7feba6088816d50bce2ddfafb3"
-  },
-  {
-   "id": "based-croque-monsieur",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "c7694172087330ff43f944221596be6bf096f6cb4749b7f53a4240000086ab9c",
-   "source_id": "based:croque-monsieur",
-   "source_sha256": "257e83fbba51fceaec1ae0c0a8fa92e3a69b5aa3bd49702c4f22d5053af05979"
-  },
-  {
-   "id": "based-finnish-salmon-soup",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "cca7ab29b1429a50a8873a56379c7530cea6a025c5e2928cab0622ae3f84949f",
-   "source_id": "based:finnish-salmon-soup",
-   "source_sha256": "ed2aae9974e642d4467733276b0256d501c8a453de6690680ae26d57870253da"
-  },
-  {
-   "id": "based-frittata",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "abe9536a3555492c94b103dae631ee6f894db8563ac649a44ece1a7b569e8566",
-   "source_id": "based:frittata",
-   "source_sha256": "51d65016604f866eb1ea4b6a592c0d8f19ebbe5bef46adefc63050b59631c6d9"
-  },
-  {
-   "id": "based-greek-salad",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "37943c2d359857f59ec6b86dec2e9352dbb6fdd473836bf19257e367471cdecb",
-   "source_id": "based:greek-salad",
-   "source_sha256": "fff0eff27772db73b3e03f252c09b9eba3467b5abcb5218922c64b69fb2bf850"
-  },
-  {
-   "id": "based-potato-leek-soup",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "fe34fe168b917ff6d65d7e4a7430a5899254c0530f63ad82889d9adcbbcbb6e3",
-   "source_id": "based:potato-leek-soup",
-   "source_sha256": "bda3167fa46405df729245d7e0a859fa13de4402fb658337d42b16ddce7e1ded"
-  },
-  {
-   "id": "based-ratatouille",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "a66dbae221f8257dc539a77029e13bfa18684b360088e792c9f78e9089e39220",
-   "source_id": "based:ratatouille",
-   "source_sha256": "8ce91adb4d9726ce89bd2141dd7d21e9212b3c6777e5a7049488482b46a2acaf"
-  },
-  {
-   "id": "based-red-lentil-dahl",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "91238bdf9b9556d917c6c9ed3c17aa97045e4fd13dba4c3100a43a3d02f43a1b",
-   "source_id": "based:red-lentil-dahl",
-   "source_sha256": "a0dd96577df60b391b5044437ca3b8681aadcd74864961a436cc3b20f08adb78"
-  },
-  {
-   "id": "based-roesti",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "bd270863e7d224465a544fcc9936a220e8bedc2f60447627b0c331f6e557594d",
-   "source_id": "based:roesti",
-   "source_sha256": "14ebcbe7ce1144e6b9eed8e27966d4e5b7e01961a78d4f21110c33810778fb1e"
-  },
-  {
-   "id": "based-shakshouka",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "919fb4fb8af89ddc867a31a9097d7e1c40b3a0307fd6027862d5862900d25228",
-   "source_id": "based:shakshouka",
-   "source_sha256": "76a9f184f94de3b33e5e92f2f51bf5b69596830342132e6f2af86d8fef03371d"
-  },
-  {
-   "id": "based-spanish-tortilla",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "e87c9a9569a89b0f05c00a54405ae8fdf0cf5ce40fada2d62863c11a1a4df957",
-   "source_id": "based:spanish-tortilla",
-   "source_sha256": "4e36c04768240d1397075b8ae17e2cf204c195c79be801f18f6fb3df1609b68f"
-  },
-  {
-   "id": "based-stracciatella-soup",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "ef0cc56cf3aaf958029e992b68dcf5bb0fd086254be752450d030db86936c8aa",
-   "source_id": "based:stracciatella-soup",
-   "source_sha256": "a7c6402fb1aabb8e73b641f11edef7f2c579f92532ac0139026e2cc4545451c3"
-  },
-  {
-   "id": "based-tabouleh",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "f7f259e82ea29c03eeed7a50c03d282c90c5b0499ebbb219f204106b1f95797b",
-   "source_id": "based:tabouleh",
-   "source_sha256": "1ed2e36444360eb331e32776abe3f0c3f35b16a6d2ffc2733a8226cecfffb3c9"
-  },
-  {
-   "id": "based-tomato-and-grilled-paprika-soup",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "4a145bfcffa391d7a8019def86564fbccbd742b02bcb649de3aba64c0c4251fb",
-   "source_id": "based:tomato-and-grilled-paprika-soup",
-   "source_sha256": "dff2eb151227d33640052da09c52197eb8e4881d949d22a0f51495b715a9d858"
-  },
-  {
-   "id": "based-turkish-red-lentil-soup",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "98b0651588b4d1fc05c0b797f3b9820f0a4773c66403c4491c511862347884ae",
-   "source_id": "based:turkish-red-lentil-soup",
-   "source_sha256": "bb41a179d6fb95d79453b03bd72351879e08c0529fa8032c1c2ec098a2d7076a"
-  },
-  {
-   "id": "based-tzatziki",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "bb47c63b9d72060063550876b9173a6f67ae619e005b40db44c9126ba4f7fce9",
-   "source_id": "based:tzatziki",
-   "source_sha256": "a582cc8885f3e3027bd8d27ddc6a575039efa60f834502073c0da21a02503e4e"
-  },
-  {
-   "id": "based-zarangollo",
-   "version": "9d4a31a040ee-fr-1",
-   "file_sha256": "3231c0470d47a77a5c85dbe3073cc215bb130c978d4152166820f8c2453093fa",
-   "source_id": "based:zarangollo",
-   "source_sha256": "57abd978af80cb6ad64b70b7ab7abc5363203a1494aaf34a494f4d268b0a2088"
-  }
- ]
+  "provider": "based.cooking",
+  "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+  "retrieved_at": "2026-09-20",
+  "editorial_version": "b2-fr-1",
+  "license_evidence": [
+    {
+      "file": "README.md",
+      "sha256": "207a6e49834bf21011f98d50b895ecb45233102de7e6fc0d391cc70560b68923"
+    },
+    {
+      "file": "LICENSE.md",
+      "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+    }
+  ],
+  "entries": [
+    {
+      "id": "based-aelplermagronen",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "057bd5ffcd83fef59da60530b9590e8ddef9cbaa0d6109e7c15e22d41b289163",
+      "source_id": "based:aelplermagronen",
+      "source_sha256": "f2142fdc73999267b74d7dc26c761cd9237703580c8d1728b42099494787e0bc"
+    },
+    {
+      "id": "based-aglio-e-olio",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "dda3bbeaeb89843d99ed468c9feb0179a05f36b0b282d64cb176e07845df459a",
+      "source_id": "based:aglio-e-olio",
+      "source_sha256": "5253f1f9b79e09604b9569019b75a558e12a04fa3689509c4803254c8f1eaf66"
+    },
+    {
+      "id": "based-air-fryer-zucchini",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a267f9999266074eac26243c23dcec11e2340c86158b3a66a08beab2912ec1e0",
+      "source_id": "based:air-fryer-zucchini",
+      "source_sha256": "2b1d2d817c8199274978d027b88ed220ee52e166a976da324c46bbd055928d3a"
+    },
+    {
+      "id": "based-aljotta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "366ea40624d072101bab4dcb4b4d13d3c7ceb81ac953b329dcb46f7d6cfe6508",
+      "source_id": "based:aljotta",
+      "source_sha256": "974c4a3da2c0162e0d2945592d9455ab62e8c50b010846cefa1a172d216d781d"
+    },
+    {
+      "id": "based-almeirim-stone-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c8594dc7029559f633259b91d6441ea71aba50d02935e627f4ab473404db2bd0",
+      "source_id": "based:almeirim-stone-soup",
+      "source_sha256": "e91d8867eac16daa9c6b07909a5891d8c243e2d7331aa49f7523d962169f9a1e"
+    },
+    {
+      "id": "based-apple-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "03f69ea5ca3d9d046ee41baac3bac73dc8f31f3b9373662ff97149c59e5e100b",
+      "source_id": "based:apple-chicken",
+      "source_sha256": "dc5d3c0e0b37e9980658939e114dceff42277749dc78ed92dadf4bce11866492"
+    },
+    {
+      "id": "based-apple-pie",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "98eecb0bb0d289bec94096ebd9e686555b2994c67a161792d3034d1b17c0a545",
+      "source_id": "based:apple-pie",
+      "source_sha256": "b4248fe327fbaf84c5cc1f36f74e59f7ec17f50590daa098914a23536b4eb29c"
+    },
+    {
+      "id": "based-apple-strudel",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "16748aba02e401dfb1708d2a00cba90c6afb0b15649848d7a7e94660c5303760",
+      "source_id": "based:apple-strudel",
+      "source_sha256": "efae19d45035c9e0247a96b3ee76acfc7d5ef5c90e3c119ee1013ff903cdb9b8"
+    },
+    {
+      "id": "based-ardei-umpluti",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "be87e57ab7c079afd73f3d10edfdde56059a1086346cd91b366a817d06cd1f0a",
+      "source_id": "based:ardei-umpluti",
+      "source_sha256": "7b749192a4aa357d1f1f387c203bca493e76780e1af6ab479e40dfca381de508"
+    },
+    {
+      "id": "based-arroz-chaufa",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "05919eac7a6c67f7879fc08b06e7efd469b10f66952f5bc235780bf41ecb76c5",
+      "source_id": "based:arroz-chaufa",
+      "source_sha256": "6b59cc2e1b3cf707c04ecf636e6af90a7dea58b71c28c5be68bcc648cc6ae982"
+    },
+    {
+      "id": "based-asian-style-chicken-sticky-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8b85ea889bfbea82df62e77d38dcf4cf7e4fadeb5ccf9e7ae0b9518d227c3f2f",
+      "source_id": "based:asian-style-chicken-sticky-sauce",
+      "source_sha256": "a99be771d1b97e81b264578a4f7bc82528917c8c874a0bc9c3ba9bf157189416"
+    },
+    {
+      "id": "based-assam-tea",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "49ac92eef93a641ff3c803da1b983efe3db752bac7d6e28483cd59ed95d5d5dc",
+      "source_id": "based:assam-tea",
+      "source_sha256": "edb67c492fe11b879cc7a71a9e38d8141aa4b09c3aa9119efe12a675ca80799b"
+    },
+    {
+      "id": "based-aussie-snags",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5965e2d3d8af976e5f4e00e106c6b66897dcada975489585cc6322bcd694a311",
+      "source_id": "based:aussie-snags",
+      "source_sha256": "04712a8c88841c0c7448ab5b498d2cf38ba68ee0f7bfef6aa1b94904ed40e6a9"
+    },
+    {
+      "id": "based-autumn-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9f7e6534d710e3011f0526050fb2587a33797865836c1ff83022d663b1cd8dfb",
+      "source_id": "based:autumn-soup",
+      "source_sha256": "151f364c4740ff0949ff0c884384ddecc74e9bb290914b59385b9e7ec1350431"
+    },
+    {
+      "id": "based-ayran",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6d9005bdf4e7d4666bc98f817d64d6d8907bf24db67bca27f6a79b884243928a",
+      "source_id": "based:ayran",
+      "source_sha256": "55e9aff214a366013f20596b8a0c3e9502db5b29059f8bb6d42e0ce4cc06b40a"
+    },
+    {
+      "id": "based-babas-feta-pasta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "49a75261f23ddfe05f04551d880a832fe54ce8c4bf36134a1da7f84cc52a05c9",
+      "source_id": "based:babas-feta-pasta",
+      "source_sha256": "33bb4c2b5021aaa572360f3ff36a3e1d7efc9285a08a67438d5d183ed85c68da"
+    },
+    {
+      "id": "based-baby-back-ribs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ff11f8ce176c07c93f1b45f037d19ea990729aa157d7c5f8f51508239f563de9",
+      "source_id": "based:baby-back-ribs",
+      "source_sha256": "8334b7d2bff83de19107373bff10c7ab038738e4728597ad54304c14ae01d865"
+    },
+    {
+      "id": "based-baked-mostaccioli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "815ed8d90402042f7cbc635cf57a7817fcd881c1f4bcc691e1474e057df3c47d",
+      "source_id": "based:baked-mostaccioli",
+      "source_sha256": "97a4f901f2559b20145154b18c1dbf5ff22ddfea103f0617d60ba57ddf8c68b2"
+    },
+    {
+      "id": "based-baked-pasta-with-broccoli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7f7414bc31f0d67397676c9f608e8d9a5dde620459d3c29a21861a1e5e03d436",
+      "source_id": "based:baked-pasta-with-broccoli",
+      "source_sha256": "74d24fa7715337d3422aa51fd2755120011c7605d2db2ed6b8dafb30dafa624f"
+    },
+    {
+      "id": "based-baked-rice",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9f3a96aff3eda8e42e9fe33d7fa8b4be8c57d984f604cfc5dd368f9128ab4254",
+      "source_id": "based:baked-rice",
+      "source_sha256": "3dfdc5c8d5b0de3df2e3552ce7c5bac5ec7e24b00ca0aea17d8ee0ee06f7cb1f"
+    },
+    {
+      "id": "based-baked-salmon",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ba480542b2e20147ef5dae30ae065328937fbf5241371a7b11529aa0c57ccb23",
+      "source_id": "based:baked-salmon",
+      "source_sha256": "1e5692c175e01669d4ffa59dc3a00fb3940edbe88865f6dfb8e4d75280ba4be5"
+    },
+    {
+      "id": "based-baked-trout",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "61c4d629634736b0ada72d96316d9b75fa36b2d341054f35074f5040f361636a",
+      "source_id": "based:baked-trout",
+      "source_sha256": "8d19cb57fa4b61661a547256e0b5fd42ccc7396597187cbfebb5cffc9afa588b"
+    },
+    {
+      "id": "based-banana-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fe572aaf0af66ce8911013178abfda5323c402cc7c21bda59e4726d3d989f44b",
+      "source_id": "based:banana-bread",
+      "source_sha256": "a84b00fedfabbd274681319503a645db6b6809e4649e6e8ece5d2afcb9528319"
+    },
+    {
+      "id": "based-banana-muffins-with-chocolate",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6ba16c3ba96c96dd2f4a0ee7600f13aa6ea5c8e64a996676015d8892839970c2",
+      "source_id": "based:banana-muffins-with-chocolate",
+      "source_sha256": "2b4356d4fbae70de5d64946266502be272261c9d1bc9b4ec5a2b0611d3ae4d58"
+    },
+    {
+      "id": "based-banana-oatmeal-cookies",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "165163d0f47b5d28b3ded4fac006b52378dea6b44ad014274ba9976a986752ee",
+      "source_id": "based:banana-oatmeal-cookies",
+      "source_sha256": "d80eaab65ed43c52948fb9bc23713ddb754847dd128856f272107fae17857894"
+    },
+    {
+      "id": "based-banana-pancakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e2ed0bdbc7f1a7eb67e475d1b9c2f4c1123bfe9815bcf5acf94a6c4b7f418f7a",
+      "source_id": "based:banana-pancakes",
+      "source_sha256": "f85957ef0996704c8a8989449a4b8a1e5e21449c5a05595091249843735bf7b6"
+    },
+    {
+      "id": "based-basic-meatballs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1b5b540594f2a9c421df0e60ea206b42be49e50ab3a89a4ab5868c904050ffe2",
+      "source_id": "based:basic-meatballs",
+      "source_sha256": "620cc5dc47ac33c79e24a2a2794c9e7cd08b7d24816db0b775d0ade5d6050a98"
+    },
+    {
+      "id": "based-basic-waffles",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "754900d0945cfd6e12ca8aed36e7b626f85a2b88c818ff3c94780779d0fbd9a2",
+      "source_id": "based:basic-waffles",
+      "source_sha256": "591ef1798403c215f9f84d916fdbc3b748c9befe6c333bd8a1afdcb90270507e"
+    },
+    {
+      "id": "based-batter-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0dcb21ebf5c32b7a0206a31dd44c41f8c3970ccab5960ede4d3f3de52c21aa95",
+      "source_id": "based:batter-pudding",
+      "source_sha256": "7350c2809c466d194ab6d3fa13b69d70fb938121442eba5ea1ca7afdd359d079"
+    },
+    {
+      "id": "based-bean-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "db0a9121625ad72aaf7ac2388fc359867894ec6dac30e88892f24fed4926e2be",
+      "source_id": "based:bean-salad",
+      "source_sha256": "217c6439f31d3a66660c736e9232c440ceac26b8473e4949aed59449ba6644bf"
+    },
+    {
+      "id": "based-bebek-mropol",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "989d9dc58a1bb7f8d10620e92e4117af33348d47ed46e7cd277f7d70bf7f6782",
+      "source_id": "based:bebek-mropol",
+      "source_sha256": "c5c485f54ca8766ecf1cf648cd95fcb21f5e3521a07cd573d68b2a8a7a0684de"
+    },
+    {
+      "id": "based-beef-and-broccoli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5a595d2eadf25bb33b32fe8285d6ab8e18b0d468231f059ee12f6dbefd7863f0",
+      "source_id": "based:beef-and-broccoli",
+      "source_sha256": "3464871116906546020624e900051e230d18de51a9507826488d7d102833a16f"
+    },
+    {
+      "id": "based-beef-goulash",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2cccd459276bd09901f935729ef8ab1aa6310c3b71ed687299bd6b2ee6a9c74a",
+      "source_id": "based:beef-goulash",
+      "source_sha256": "4cbfd3252866ff1e80b88f89bf96764f40902561c299eafd2f323b5a0f1bfe30"
+    },
+    {
+      "id": "based-beef-jerky",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8cae6289f1ede413bcc54e9d79286109bbe316d2be181bd10a9553066d532aa1",
+      "source_id": "based:beef-jerky",
+      "source_sha256": "de97b4e56922dbe6acf03d94f885f82c59763f770a4ffb15f0dd760b84357391"
+    },
+    {
+      "id": "based-beef-kidney",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "15fee5032bcc41d4ee8078ced45d5a4d324f096eca0a2cbfdc87a2caade8cc42",
+      "source_id": "based:beef-kidney",
+      "source_sha256": "90edf9da3c31324f97825fddfa6ba133242c57f6728956551ce23bcfb562d96b"
+    },
+    {
+      "id": "based-beef-liver-and-onions",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d57951853c24edca0daab38dddcd1083028226afb771220913f66a8b8d062904",
+      "source_id": "based:beef-liver-and-onions",
+      "source_sha256": "565dd88e4a7db698aa2f043393696f890427ab15366c4494bd47922a46e0b401"
+    },
+    {
+      "id": "based-beef-stew",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a36e920c01e948a5b1d53af71da8fc3ff0bf6c12a4ef3edefac6cf38a588b28e",
+      "source_id": "based:beef-stew",
+      "source_sha256": "03400e071a000e98c6580953bc06414c10cf280e740631b43a38e594b2eb5516"
+    },
+    {
+      "id": "based-beef-wellington",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b84ee7a0b22f15db5b1d5767480e10e9c675838d2119ef71031eac9632bd461e",
+      "source_id": "based:beef-wellington",
+      "source_sha256": "5c1cd2158c8a333a2ef7c2a822d8334f47f825bc07d72693fcede8468c3be53c"
+    },
+    {
+      "id": "based-beijinho",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "78f26490b92d98ff6d03e8d6bf7bedf00d37bae0b2ed391e4f33839a4bdf8a56",
+      "source_id": "based:beijinho",
+      "source_sha256": "1baaedf6d59838ffaa4f27db293949b30b20f664adb49080e950f52d3535c6ac"
+    },
+    {
+      "id": "based-belgian-pear-syrup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bec1fd1b3464e1a8d16c1357a5b6224b70792388688809fdc52f218f3611826b",
+      "source_id": "based:belgian-pear-syrup",
+      "source_sha256": "e4ed938d6de4f4db1cefc390dbc0c061a8468d2deaaebacd25b7850308fcbaa9"
+    },
+    {
+      "id": "based-bloody-mary-mix",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a142ee9ab75f0d91407b59c046986ce931486d7b5a73e026539a45e428157ab0",
+      "source_id": "based:bloody-mary-mix",
+      "source_sha256": "056237810bb852eed8bade9cbc3b761372049f87af89036f41585436d7a6c9f9"
+    },
+    {
+      "id": "based-blueberry-muffins",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2b3bbcceef0022de37e8f38b381138861cec818caee9323fd47e4e6ac42c38c2",
+      "source_id": "based:blueberry-muffins",
+      "source_sha256": "94b29d5b835e115fb7eb4ae37db93d2b92cb6fd5bb8c24ba35f5e51afaed7ffd"
+    },
+    {
+      "id": "based-blueberry-smoothie",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3ffa4e68d2333ce3ef56ac7ca7a10dc4b9ae83e120a4b574ba07fa8ebe6627e4",
+      "source_id": "based:blueberry-smoothie",
+      "source_sha256": "5e881df32983efcea57540389b19ff16302e4186c820d4749de7dd91b5ecfd07"
+    },
+    {
+      "id": "based-bolinhos-de-coco",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "df194e4473131f26abb63a3c7fb74e68dde1e387bb0712c6556e08e9d9e8647b",
+      "source_id": "based:bolinhos-de-coco",
+      "source_sha256": "d7fb4440330e728e5b14cffa03c9f7ee0422ab77ba4b9d2e1b267ccf4a22e2bc"
+    },
+    {
+      "id": "based-bolo-do-caco",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "092106ea5c3d2dcdfa22b8189b731ac44f37d6d6e4adf3d54e3a209ee12ae840",
+      "source_id": "based:bolo-do-caco",
+      "source_sha256": "1ab203f2a4903c67e22a225b44336672ba4ec526f103b324e3e7b6c875088a79"
+    },
+    {
+      "id": "based-bolognese-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8e94c62af209748e3fd3d94e08c4df98361ffff9bd634cb945312bce1f0de92d",
+      "source_id": "based:bolognese-sauce",
+      "source_sha256": "790e19497b9f5ddfe93460502b27eae58f070c609ae2d6a5310729ece49a4261"
+    },
+    {
+      "id": "based-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "052e18e5324a06cc812fd19af8d0f4ec96574bfe67e0637acfbf43024c2fdfe0",
+      "source_id": "based:bread",
+      "source_sha256": "2a7c29a8fe0dca0f43302168ae283bddbbba6c97e12667ca5debf15237507f93"
+    },
+    {
+      "id": "based-bread-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4031a84f7b3755db83bf194f6f04d2a77f69e0f8fb042bc25038bee8c98f814d",
+      "source_id": "based:bread-pudding",
+      "source_sha256": "56ef8f3e089545ed4220b0311e8428e854e54dcee92b55bcd63a762585c56060"
+    },
+    {
+      "id": "based-breakfast-wrap",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b350a5672f9503d53b3487718af632691e37a08c29c1268b76990be551dfbc7c",
+      "source_id": "based:breakfast-wrap",
+      "source_sha256": "617fafd6b515f15aa1aaa6060b833671b1d70f50d33e0af1a26009335599df88"
+    },
+    {
+      "id": "based-breton-crepes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "443a3ce44e90a1167ae1a93d95d5a694be614fd08220d5011074e4401545df60",
+      "source_id": "based:breton-crepes",
+      "source_sha256": "67b6b2fb48dcb19f95e76d1adba89ea6fd10813a643f9ae7bc12acf10e9d4009"
+    },
+    {
+      "id": "based-brigadeiro",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "dfde8c91eb4b12386cbfb409b01b0b2ff6ad8393b7196b358f39c66d8b040e8f",
+      "source_id": "based:brigadeiro",
+      "source_sha256": "6ac61569f27957be6ff76a1bcdeaf4e3c86ffb9eacec3fc7e0d5f0f2dfef4de6"
+    },
+    {
+      "id": "based-broiled-trevally",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "98b1072498002bdad8f0a6d24ccbd7c0472b4c01379740eec955f626b6fcd041",
+      "source_id": "based:broiled-trevally",
+      "source_sha256": "ca1b298d021976962cf47971e4b5015bdff04a0fb399b969c73e612b9bf29f03"
+    },
+    {
+      "id": "based-broiled-venison-steaks",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2235da84d0759f1cccec5c384a72e50255790ffb31074868abb9a9f314f58ed1",
+      "source_id": "based:broiled-venison-steaks",
+      "source_sha256": "b279938b5c47cec3d6a873ec76c82c2a79ba873568b90066ec7ff2ab49cd8a3c"
+    },
+    {
+      "id": "based-brown-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "86a080eea5928c68634cb76ed6f3b499da90f482cd27fe2a5d5c08df9e5317a2",
+      "source_id": "based:brown-sauce",
+      "source_sha256": "c04b5c1d488b40297f11585297bfe09add3c5084e609d2a4e12ea57dde13744a"
+    },
+    {
+      "id": "based-burger-dressing",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "22ff4f19051baf4afddc8db3354d63d7e67db95fac42ae640335b61360ce1ee4",
+      "source_id": "based:burger-dressing",
+      "source_sha256": "792fe4e1990c04dbdf285e61e20b036ab8b6eb922daed476353aeb55df18b309"
+    },
+    {
+      "id": "based-butter-based-biscuit",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "360e8fef4dc5180e92adbc96eb9dc4f91626b087ae4bd21d9b2ce0949ac25ae1",
+      "source_id": "based:butter-based-biscuit",
+      "source_sha256": "e5a8918ca17aa361ed1bf9ccdec81b270e9b027f06555e1dc489621a8deb3045"
+    },
+    {
+      "id": "based-butter-biscuits",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3e8e4a83d5e8ad6cf3f8ae57863a24e0d2d4b1fd9b217c9b2f439a08c45e3163",
+      "source_id": "based:butter-biscuits",
+      "source_sha256": "1bd9c884b9ca20361ac6939bb53a80dd5f67836bb7a71ff144f87fda4f3bae08"
+    },
+    {
+      "id": "based-butter-cake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d1772217bc418bce36ef00d8ff1c0eb54f2a4aeed9d9853ebae5fcff71d6b486",
+      "source_id": "based:butter-cake",
+      "source_sha256": "2e6b3c2c955c3671ce2ca720ebe99bff7dcbe0fdb1e5314c87e8fba73f413e13"
+    },
+    {
+      "id": "based-butter-chicken-masala",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3957d066b49c2c0c66819d773d03aebb2980fda6b412360ed68182b10c7594ee",
+      "source_id": "based:butter-chicken-masala",
+      "source_sha256": "d405edca4cdbbf490256f797b8bf761edf287e4d384b5f94485c563da31ea2c3"
+    },
+    {
+      "id": "based-cacio-e-pepe",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8e2481d55d58583d384f23ef80a39afea37fd621a2d626a4b2044f46baf90b8f",
+      "source_id": "based:cacio-e-pepe",
+      "source_sha256": "e09bb255fa1f327fa974d92c07580dda89fac88a781ed37c5e1d8e6e594fe7fa"
+    },
+    {
+      "id": "based-caesar-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4e8430b2be5b5a16c51ae79c4f1109620d09f185382c312199d88e361dd676a6",
+      "source_id": "based:caesar-salad",
+      "source_sha256": "f702f61d1981c915997843bbcda230c5d283c1409a991cb553286bc79874a27f"
+    },
+    {
+      "id": "based-cannellini-bean-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6927c6821c64e99fc1e0bd5c72f4852434757fb0319d33107b0c06ace0b8c91b",
+      "source_id": "based:cannellini-bean-salad",
+      "source_sha256": "ce0496130d24e9d3675cb0deb16085e89ae8a1ed6cbca2e4aa5587df1523216b"
+    },
+    {
+      "id": "based-carbonade",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3ce5f76f79d37edead4d288a88a4770e9d41a676fde867a403b7b7abb759e217",
+      "source_id": "based:carbonade",
+      "source_sha256": "e3c518266c0340c74e82521e2121bf8a86a22312d7b7e52d3f6a2a0a5c857837"
+    },
+    {
+      "id": "based-carbonara",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7a256ec01dbcc3a992e03ff60738cb9250b5cc1b1d1a512bc5e64c1b75409a83",
+      "source_id": "based:carbonara",
+      "source_sha256": "67e9a04c1baa1961ce28f941d4591f43e82702d3d66080f7c80dc5259806b6c6"
+    },
+    {
+      "id": "based-casio-in-pastelletto",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b51976d24b9e738fda39ce130a868070af17d6ce4f3b5c97714c80a675491877",
+      "source_id": "based:casio-in-pastelletto",
+      "source_sha256": "c8b66141e66f1c775a91451280abe0cf02656efcca176e51977fd76bd007fa1f"
+    },
+    {
+      "id": "based-castagnole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "18fc6982e6510e0c0255509ad86d068f4c57a099e303501293f49de3b98da67b",
+      "source_id": "based:castagnole",
+      "source_sha256": "c783688c345113d3c6407bcc26ea430fee09db92151832794392c5b43a20acaf"
+    },
+    {
+      "id": "based-ceviche",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e291212f2d474c4761926249208fa68f2953ab7b2c4bc5844efc60fea981a572",
+      "source_id": "based:ceviche",
+      "source_sha256": "1ae0afc7cdcfaf78509549d1c77c8f61cae1588e2914c8d35992fd71aef2dbb8"
+    },
+    {
+      "id": "based-challah-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ae744ee0bb65114a379ebc43df74016a261c3c7fe816fe821684ffe215ed0105",
+      "source_id": "based:challah-bread",
+      "source_sha256": "f599640389ccbf107739ad627e9b5cab96723484c043982890e49307e3cf5237"
+    },
+    {
+      "id": "based-cheddar-crusted-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fa2ae14849743b96ec56ef22be0fd3a8a127d6695f27324d9bdbacae319c4712",
+      "source_id": "based:cheddar-crusted-chicken",
+      "source_sha256": "768d4b1b9e040e7b57be28c2b46d1403cda1be9df8dab53e5612433fce7dc80b"
+    },
+    {
+      "id": "based-cheese",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "56090ecfe103601ea842657b11b014ef1dfb299ae880c3bc4be4370fa294025d",
+      "source_id": "based:cheese",
+      "source_sha256": "ebc3b0d7734ed4c92377b6771a7a89a6aa5d8e215c7c08fcbce457f402d403de"
+    },
+    {
+      "id": "based-cheesy-ham-and-potato-bake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "50f2911891d7bfaac636018db5b6115a8700d352df243cf80f6bf921bdf4b1d6",
+      "source_id": "based:cheesy-ham-and-potato-bake",
+      "source_sha256": "7844947a15d8151da6a3b2cb2c5c312cd9c226fd975b66a4a6dfbec3dda350a8"
+    },
+    {
+      "id": "based-cheesy-meatballs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d6666306b93a8ea2235b83fdeee3871fc1e23d7b98b75625cadbfb9d07945341",
+      "source_id": "based:cheesy-meatballs",
+      "source_sha256": "25e07337e539ff498e696b8a260222db0105131032c1985876cb2d5e504ba4f5"
+    },
+    {
+      "id": "based-cheesy-pasta-bake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8203c3825ab2d091b06c3f337ab336e600b03bc1f8c14c4504d793497aeb057c",
+      "source_id": "based:cheesy-pasta-bake",
+      "source_sha256": "7810a4e0eaf098ada3e83b79ffa6ea4dfe18584e6323120056cd2948cae2d861"
+    },
+    {
+      "id": "based-cheesy-potatoe-bake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4a22001cedf79f5a07b3a46cd685f672901ba8a233dd2d3c710b1006f4ec4f92",
+      "source_id": "based:cheesy-potatoe-bake",
+      "source_sha256": "5dd4bb913e32acd6430b9e5c3d3be26c9996ebf843da221b0e07d7724a64537e"
+    },
+    {
+      "id": "based-chicharrones",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a8c2f5d08de05a25a24e5fa15d6abcd05e8b0c00daacb273e4a7bbace73eb704",
+      "source_id": "based:chicharrones",
+      "source_sha256": "ed7b17c1e9fea3e56523b5a8498d5e4a816663210890994a6230ac81724f100a"
+    },
+    {
+      "id": "based-chicken-biscuit-potpie",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "546e375ee30c5ed348cbcdd6676e5cf38334318ef90a8c9303a55bcb87562f6b",
+      "source_id": "based:chicken-biscuit-potpie",
+      "source_sha256": "4c24e669b6058ae26d04ebc82784ae85bfabad8ac5b686efe2c5b76106c44454"
+    },
+    {
+      "id": "based-chicken-in-red-wine-vinegar-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6f4f67c150d28c0eab8dd83de8c511cbc55036b3c949b02c755af2c4c7d7f3cf",
+      "source_id": "based:chicken-in-red-wine-vinegar-sauce",
+      "source_sha256": "34ef1eff0f8e3c7f0f9a8b0fd9dad41bedf4edfb3386a2929e5ae3599d9944bc"
+    },
+    {
+      "id": "based-chicken-paprikash",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "14ae2d1d0ddb811c754cf17279c3d40f1cea1b8165aac2d6add9c72f2ce465ac",
+      "source_id": "based:chicken-paprikash",
+      "source_sha256": "e43b12dc0baf6f82399308174bc0c8d94222afbdcad524d0eb8feb28f2695b81"
+    },
+    {
+      "id": "based-chicken-parmesan",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3362ee0b94639b4ea0f8febf73e7ae55d9860d3274731f4e2f4bb7ac75f32ca7",
+      "source_id": "based:chicken-parmesan",
+      "source_sha256": "df28138b798feb8c3b1303f66d3acebd0d7eff4dcb424aa31571088d3cd24ddc"
+    },
+    {
+      "id": "based-chicken-pasta-casserole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "83d9f68ee85984519985cfb5f3152dd9109cee0beadacfd060397b87c87a6360",
+      "source_id": "based:chicken-pasta-casserole",
+      "source_sha256": "9d305d3a15fc3322e946682b2b9e0c450ba3615e4509501e5d61b4f11c804f2e"
+    },
+    {
+      "id": "based-chicken-satay",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f2409059fbdfe4f3b601e426e64797cdd678c280f78168bfbd9bcb3a14526334",
+      "source_id": "based:chicken-satay",
+      "source_sha256": "911e3db0a35b7afcbcf4e9697ac7c87d4cf9c373ec16a4b72fc56e4e7393255f"
+    },
+    {
+      "id": "based-chicken-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b169670970118b8d367eaa41dd064c4ba6b45574c0a4d03a247ebeeb693e0458",
+      "source_id": "based:chicken-soup",
+      "source_sha256": "e5f929013b463a26845de7f7c556d848f4cf73248f749a943bbb3e9bee793edc"
+    },
+    {
+      "id": "based-chicken-stock-bone-broth",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5d3616d47de9034b06cd1a1ecb482293154accf47285b6e8c4941d5e6b279bb3",
+      "source_id": "based:chicken-stock-bone-broth",
+      "source_sha256": "197fa4389b7a85fdf1697b405bbefcb796daf5379219433aec8cbddec1e00aba"
+    },
+    {
+      "id": "based-chicken-tacos",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c4f76ce3c0993400b62f19576ab1563fdc147e18e777c011c30d6621af3ca4d5",
+      "source_id": "based:chicken-tacos",
+      "source_sha256": "601bdc977daae79dcb0b021c01d3e883af4f7f368da5b3692eedd486991b3f06"
+    },
+    {
+      "id": "based-chicken-tenders-airfried",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ecd4263396b92c41923d442a442391debf71f3f079cc68935f149525ba2583b5",
+      "source_id": "based:chicken-tenders-airfried",
+      "source_sha256": "0025d18c6691063e58e573757e922639df51e0b619d4bff73b897cb5ad070c79"
+    },
+    {
+      "id": "based-chicken-tikka-masala",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e20d9885ca563b9d7bdc87a0b0ece56f0d564e074c7f4650c3eac7cdcc0ff0ce",
+      "source_id": "based:chicken-tikka-masala",
+      "source_sha256": "9fdd56d635ed790d7d0127390146521eff42ea776dfd9b12bb0f58bbd8fb57f4"
+    },
+    {
+      "id": "based-chicken-tomato-spinach-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "227f9d21bd66ef4f9aaec46e99fa0dd35f94ffecf8ec1e67cb24e6ebfb0c5ca8",
+      "source_id": "based:chicken-tomato-spinach-curry",
+      "source_sha256": "9b1d0993c94cc6b5dad970c73e9f1142f27a0b9f5afafe334605c947890759c8"
+    },
+    {
+      "id": "based-chicken-wings",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "50adea8c17f728628c0da858565b35d3f5ba55461b0f608619763fc8f58ec2e0",
+      "source_id": "based:chicken-wings",
+      "source_sha256": "0fbb140d0d7e0c880e5c7487902b0758ee3111156ebad5b0bb6ae3f9ec911b51"
+    },
+    {
+      "id": "based-chili-con-carne",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "37dec2e083cbb44cc9a2a1f5fec34f7c0f097d395766e255f3c035b4329500b5",
+      "source_id": "based:chili-con-carne",
+      "source_sha256": "2e5009506a150896e46a46f6f46807453385699363d2e04c7262e83ac12efe5e"
+    },
+    {
+      "id": "based-chimichanga",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "af51473824a4272e66116385779c475e5ba4eae5994f75cd9a46f61ec5fecbd0",
+      "source_id": "based:chimichanga",
+      "source_sha256": "ac28325aa7795b67b9fa54aa6a5a1e2a250246ca0f2f3e58c3d2ba08142627b4"
+    },
+    {
+      "id": "based-chipolata-in-balsamic-vinegar",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "667316605643338869869ec3c8859b002dedcb5b0067cc7ebfcba99dbbfc7ce3",
+      "source_id": "based:chipolata-in-balsamic-vinegar",
+      "source_sha256": "0f1cdf660f2c7b5c525a4dfd9b2df6cf0718cb0aa48845c4120acf8fd82300a2"
+    },
+    {
+      "id": "based-chocolate-cake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0c699041af489ae6c0b9c490b446b08b6ccc1f0d500687a8e9548e8a3d31d304",
+      "source_id": "based:chocolate_cake",
+      "source_sha256": "d9ed93582c7eabc5d3095ccd3eff2ae2bc75cfb976babd55cad52dfd0f3510c4"
+    },
+    {
+      "id": "based-chocolate-chip-cookies",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8fb81bb6f7cbb1a04c6111ab6fda183f328a272952084b24b4ef8e4c4c01ca17",
+      "source_id": "based:chocolate-chip-cookies",
+      "source_sha256": "bdcf614697ba747ff207b7c170609acb0571f2bb7d91f8761a605da71beb5b93"
+    },
+    {
+      "id": "based-chorizo-and-chickpea-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "76c020aed71d29d158c286a675a7e033cb3b73c0833223f3c600c05a35b22a56",
+      "source_id": "based:chorizo-and-chickpea-soup",
+      "source_sha256": "41bccdd5c3add3e0f5dc261c3d4462f8b06673cf4f32cfebe87d0a9f727f0ac1"
+    },
+    {
+      "id": "based-cinnamon-biscuits",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f76368840d71ca552c405626e36c9389e8f20a47e39103c218f3fad1eeb6138a",
+      "source_id": "based:cinnamon-biscuits",
+      "source_sha256": "3cc5c222a956e41982d5a33a641b68913552652addd2c6ffb0f955d296bc2dbd"
+    },
+    {
+      "id": "based-cinnamon-waffles",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e5d4bf8cfd3145ae36625cadf9be2b8f86b2f64b00503c10cf64bf3cce87334d",
+      "source_id": "based:cinnamon-waffles",
+      "source_sha256": "f486a5bf193c29ec417acc7050805b9234fe0efe4404635dfd940186277d4121"
+    },
+    {
+      "id": "based-cinnaroll",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1e9a34324f2621be171cdfd4fcc789238be1ed1daf4ebdbea036a84d861a3ab6",
+      "source_id": "based:cinnaroll",
+      "source_sha256": "ca9729ff6f6e3d7984ad5b27a6b31dc14118e37d349e90a524dae99f3b695e06"
+    },
+    {
+      "id": "based-cinque-pi",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fbb6f7e517449c446125b12fea98111e6c69d234ac474124740754b636b0b8c5",
+      "source_id": "based:cinque-pi",
+      "source_sha256": "6b7de2850ec7e062c896522300be12e3221a8f0348aa639e7f86b387f00fd747"
+    },
+    {
+      "id": "based-clam-chowder",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8d0285e9cc56409d4b312f5ce272fd7c21a8eddef3e25fd41109ede1d933a68d",
+      "source_id": "based:clam-chowder",
+      "source_sha256": "602b096a31d912891908cc6ea4caa9e509ba86c8f1fccbee961b983d6005e474"
+    },
+    {
+      "id": "based-classic-bechamel-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b049c36ac51de02080967c159ad2838d97918804ac4137a80ad496d2f355e2d1",
+      "source_id": "based:classic-bechamel-sauce",
+      "source_sha256": "26088c477b6a6c4415afb7b92f13d03ab5287e7feba6088816d50bce2ddfafb3"
+    },
+    {
+      "id": "based-cochinita-pibil",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7fa18021c16c92d78a2cad3cfe2b455c8f05595ba660b1e3c68bb5357fbd6a0f",
+      "source_id": "based:cochinita-pibil",
+      "source_sha256": "768e46470546a6690092f0767ccba55aacef5d647633c5513b37a439373bd500"
+    },
+    {
+      "id": "based-cocoanut-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "169d2063cd5f7647b09be580ec9b179612bdf0ad14ea06d0153b5ce23558852b",
+      "source_id": "based:cocoanut-pudding",
+      "source_sha256": "d095a3c5532517d883bef450f192be091f1e495b523f889e4e2f59064edd9e33"
+    },
+    {
+      "id": "based-coconut-flour-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "39426c6bfe51fe729fa0f7244fd77195f816b2ef02f21a0d3ca415b30f5eb84b",
+      "source_id": "based:coconut-flour-bread",
+      "source_sha256": "2516b2a59d80815f417171c04bf2fe802a88ff25e1685bf55ab6b0f93f85a361"
+    },
+    {
+      "id": "based-coconut-oil-coffee",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e26a0fed206b3aecf0abb0951f06d0f34ec94c62c572ca672a7410192419cc19",
+      "source_id": "based:coconut-oil-coffee",
+      "source_sha256": "152aeaffdc8eda590e9ee5acc7c59bab65f0b245539f431bc7d2788462959d44"
+    },
+    {
+      "id": "based-colcannon-bake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1273ecca706ef10b87f8719849d12959740e805adc8869ab22ab566084fd5c00",
+      "source_id": "based:colcannon-bake",
+      "source_sha256": "d932e788b9bd4b06e0388cdda266dd947748d22fd2eaa608a35f674e36030371"
+    },
+    {
+      "id": "based-coleslaw",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ab55e9a01dbd0620b70d2aaae90cdb08bce051bad24b7ac339c8dfb6e76195ad",
+      "source_id": "based:coleslaw",
+      "source_sha256": "36e7e0a85ae4cbdd4006b68ca47bf6996d3b5c7837e88ce6fed2d6d5e03dc57f"
+    },
+    {
+      "id": "based-collard-greens-with-smoked-duck-and-parnips",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3d88c87f8d68ab064a4ebbb1e9e2b9538c7639e207da9f807bca0a7f44e8ac8d",
+      "source_id": "based:collard-greens-with-smoked-duck-and-parnips",
+      "source_sha256": "a1531d979cad011d93ad5fa1d912ee354ca17235fca65ea510b09a7f88675db6"
+    },
+    {
+      "id": "based-cooked-chickpeas",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "65e21994d29b52551db8a10d0c302455dddaff9d3a75a40f22cdd945eae26852",
+      "source_id": "based:cooked-chickpeas",
+      "source_sha256": "a5d6a6c1325490a11c170c8655c9254f1b5e8ec0d856fa15d51958b720b24484"
+    },
+    {
+      "id": "based-coriander-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7a85ec2c9c9e378374766141618ee5287a2dbf7de0d164f1f731589106d03393",
+      "source_id": "based:coriander-chicken",
+      "source_sha256": "aa7acf9ea3cbd43ca6d1e90591bf80e049a0a8f07d3175b06773db7bcad67ebb"
+    },
+    {
+      "id": "based-corn-polenta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "cd4b6be1095e907d93cd34a7bda5ce8cefc32fd74f9866bda3eaaa5a7ed3b167",
+      "source_id": "based:corn-polenta",
+      "source_sha256": "69b655afb3bdc4232fed17d36d9568e28ceb743cf179d6516f9e611892bb2d17"
+    },
+    {
+      "id": "based-corn-salsa",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "494d73ef3943d7d5e68ed416047bcb9d68e325852fbc49f5247e0b371bcebf78",
+      "source_id": "based:corn-salsa",
+      "source_sha256": "2a20f5a5f6f4aa8ba14493232cb50ab0745cbc5ab0e48e27a626203a41ab2d65"
+    },
+    {
+      "id": "based-country-crisp-cereals",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4f20d6264ee05e88cf45676239496473c063d23af019c6a98d93c365b0b2e852",
+      "source_id": "based:country-crisp-cereals",
+      "source_sha256": "1a3ed62ef272afadd16dc512e876d7f493e145970a4b98090b77d361401b83ec"
+    },
+    {
+      "id": "based-country-skillet",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2398db7df49923e6eb111ac9d1103b65c904e2bf2526d438cb0d3e40ba8446ed",
+      "source_id": "based:country-skillet",
+      "source_sha256": "e13353a70c358007ee5d649c8270acf90fb696b08defe3c1bc8611cb699e6cd0"
+    },
+    {
+      "id": "based-crab-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e3dcb84508c212446573b25fa1d38664805f2012033af69d06c444552c050d2c",
+      "source_id": "based:crab-salad",
+      "source_sha256": "529a65f267e086fc87491ad284a691cf4dd78ee9bb498362ef16b2a1a16a2bdb"
+    },
+    {
+      "id": "based-cream-cheese",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ca2a5bb452a08cb637c8bc62400512e527188701a911f5bf851f6af6aa8e9a7a",
+      "source_id": "based:cream-cheese",
+      "source_sha256": "689b6bbb9fcd8187857917ab340043436947b1d3d6535645884bf6ee8987c844"
+    },
+    {
+      "id": "based-creamy-mashed-potatoes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "da0258e89ede6cf15a364adb70cd6dccf82dfa9ce25eb4c36cb0d272613fa184",
+      "source_id": "based:creamy-mashed-potatoes",
+      "source_sha256": "429735d48a9c3c73f1eb3a645b8a0b3b0cd58f2767950c51fa72bf57016a9ef8"
+    },
+    {
+      "id": "based-creme-brulee",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8572d381dd741ca05a13b6206eeecf7ed3254cd8d17a3588c4cfaf575026b0ee",
+      "source_id": "based:creme-brulee",
+      "source_sha256": "7e8d9e50780ade19deefa85043eb4f025a4795acf553e873aa67ecb34bb51093"
+    },
+    {
+      "id": "based-croque-monsieur",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c7694172087330ff43f944221596be6bf096f6cb4749b7f53a4240000086ab9c",
+      "source_id": "based:croque-monsieur",
+      "source_sha256": "257e83fbba51fceaec1ae0c0a8fa92e3a69b5aa3bd49702c4f22d5053af05979"
+    },
+    {
+      "id": "based-crostata",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d4a650229dab4b53311e9d1ad0ef3a3d047f64dff9f7c11bf7ecd410f1ca5e64",
+      "source_id": "based:crostata",
+      "source_sha256": "aac5dbc6efdc28705c40788a242ea1f08bcd16ee1893291e83674dedccae4680"
+    },
+    {
+      "id": "based-croutons",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bb5c804840f8106b7af35452401bd1d71be10264ea70375cca1d57e558197c7c",
+      "source_id": "based:croutons",
+      "source_sha256": "eebcea678ec7f706e130a77ce2a53148b11126dda083139fef0af8733318932e"
+    },
+    {
+      "id": "based-crunchy-coated-chicken-breasts",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7b4bcdeae39d30f026609807a6a919cc4e6b02b23be1795f52223b5f06dc1d56",
+      "source_id": "based:crunchy-coated-chicken-breasts",
+      "source_sha256": "97395e4eab6526140cc60fb1822bca138a23ad60d85be12260b6ebfa2f0085e0"
+    },
+    {
+      "id": "based-cuca-italiana",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "545202b13aa9a468431ed3c17713a987d172bfc82f30f468fa80a589ca244cb8",
+      "source_id": "based:cuca-italiana",
+      "source_sha256": "2582b2c3bfa23917a27f79bd54110ca456f4de115ad31f2c7bf405b9173e9330"
+    },
+    {
+      "id": "based-curry-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "042116ed3af13b243236936448ca6b5ce41943fe865447732b308e710b2c6861",
+      "source_id": "based:curry-sauce",
+      "source_sha256": "7e7a13daa4c2441d9b32f6b0292bf1800a7b34216cea8787c5313af90738beda"
+    },
+    {
+      "id": "based-damper",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6b3b91ee2c373a4d92460a1a95ec247b1f14bc1acf8517702696bc17eeb7c983",
+      "source_id": "based:damper",
+      "source_sha256": "2d97d5f3df42cafe10e3b1ef8b46eef0764b5645b4db8735ca457c2915c5ecda"
+    },
+    {
+      "id": "based-danish-pancake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d33276bffc48a5a43fa26b7eee83229223c3172a5221fe00db74996d9c589506",
+      "source_id": "based:danish-pancake",
+      "source_sha256": "0770faa200c62ac688971cdd02725874f2794a90492569f1a0c2ae83e4a6e1af"
+    },
+    {
+      "id": "based-demi-glace",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b0b70a1bfb7e52f56d5eb42ca575365d1126fcf451e0641b308f41a1ec33e4a0",
+      "source_id": "based:demi-glace",
+      "source_sha256": "1d0d264ae7cec0234b3cb4a7795199fbb5ae55db5992d89f67a9d716bcf9ab40"
+    },
+    {
+      "id": "based-diannes-southwest-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ab6d774a8d104d39d49ad3af855b7db32d965bf8eda711053a9ca842ab764065",
+      "source_id": "based:diannes-southwest-salad",
+      "source_sha256": "cc896115a697b06c8b823b2389c4e947376d3061569cbe441a2933ac72b4ae4d"
+    },
+    {
+      "id": "based-dominican-spaghetti",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "63c1d4bb2976ffde96b9649732095f82750de34840430340079c134e6a8b8e4c",
+      "source_id": "based:dominican-spaghetti",
+      "source_sha256": "87d8c5c64c924cfc8421564488f662b6aa4cb904d7d4791cd39939e3692561d8"
+    },
+    {
+      "id": "based-dou-sha-bao",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "798892ffe9f4907d60ffc5aae642b72febbe1851b05009ff991eb48ed6cb5384",
+      "source_id": "based:dou-sha-bao",
+      "source_sha256": "aedd978bc7e7a1a7b5da40856d523f845621cafdbc924da47d4707012d55d5cb"
+    },
+    {
+      "id": "based-dried-tomato-plum-spread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b89369f673089ee6071396526f97e4826d9a916099b36eb1b39c4a37a4cdb34f",
+      "source_id": "based:dried-tomato-plum-spread",
+      "source_sha256": "bccfcc8658de4ebe457dfe5bdfc998663bd4058039ecad4c12640d9c8965d0ad"
+    },
+    {
+      "id": "based-drunken-beans",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9833a5a1b33bdf79e6e74385db46ebe78b096ef8f4e872be4db45d93242e33b9",
+      "source_id": "based:drunken-beans",
+      "source_sha256": "4afa5e670ffa965034eb6866ae07fdffb2daad6826e11e1fae68ab3fee9b11d8"
+    },
+    {
+      "id": "based-dulce-de-leche",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6df45dadd88d2bb6f652e33e29f577c9f878e7d085e5dd9069f001607d28639a",
+      "source_id": "based:dulce-de-leche",
+      "source_sha256": "9b44b09075f4cf957305b6319fdbe608db3f69ee2e162a3cfd0829b77c3a2b70"
+    },
+    {
+      "id": "based-easy-chicken-and-rice-casserole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3c08536ce69d123a8a9fe04ece69d47c830b768d81e625d832d0d9184eef10d7",
+      "source_id": "based:easy-chicken-and-rice-casserole",
+      "source_sha256": "89efeefad97555e97bced8475371df03c60e10ddeb69e8f4cd3eb7884d8c6e85"
+    },
+    {
+      "id": "based-easy-pizza-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8b62a9774eed9e12eb864f87fe5f9ce04f8f97965eea1607eb483f480320c123",
+      "source_id": "based:easy-pizza-sauce",
+      "source_sha256": "54a40189ac4f74745353c8a752604a86627996cfac77bcebc0df5dd8c293543f"
+    },
+    {
+      "id": "based-eggroll-in-a-bowl",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "84ab5a48f600cc2dd758f18f7706f5d7f213090ef5188472ea76f280224377be",
+      "source_id": "based:eggroll-in-a-bowl",
+      "source_sha256": "59b3e7648cdcb570cfd8df5fad978cea909377ad088dcac6b2a65aaaae102001"
+    },
+    {
+      "id": "based-eggs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7ee8b25c383197a46ce2518704810d88a21a9572864ac220c7f92f6982e5fbde",
+      "source_id": "based:eggs",
+      "source_sha256": "91bd3b5c4a16a560291d9d3052121e232f03b65f468495fc31a77cc881a7cf08"
+    },
+    {
+      "id": "based-eggs-benedict",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2ad6ecd1148876f19580a9a503a7c8f0de068a31a8dde74d364c688f8e4e26e7",
+      "source_id": "based:eggs-benedict",
+      "source_sha256": "c53bd8741a0ba37972f00b755d880fed91b406842a298ea31c5f4820afbe9104"
+    },
+    {
+      "id": "based-egyptian-lentils",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b1c69f880ec1e535a5e3e72ee9fa3c53ec718f2867c33bf495922997deacea7d",
+      "source_id": "based:egyptian-lentils",
+      "source_sha256": "b5aecbc76991c9b3a0e2e11cc9463c8fff4a108e313dca2933dd2dc11476183b"
+    },
+    {
+      "id": "based-erwtensoep",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6f379a6e53825b98fd38ecac4a29c24f1724243cf96f19812f8dc75499dab1e5",
+      "source_id": "based:erwtensoep",
+      "source_sha256": "bc0e8b30eff414744c41e0e2cb17d6816147979a48f6582dc0a86da732ca842e"
+    },
+    {
+      "id": "based-exotic-ginger-cumin-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fed97b254b0e19ec792d0defced55717139217c0f70d5b2e6e0d39c8b407a118",
+      "source_id": "based:exotic-ginger-cumin-chicken",
+      "source_sha256": "0754a02126f5eb6a1a28da0d544e1e79d742c08f284ac44f60aed46c4327eb2e"
+    },
+    {
+      "id": "based-fajita-seasoning",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9e2590c070760c6dfc0f803c29c7244a4ffc0f03e3a02fe2cf8ad487c701d523",
+      "source_id": "based:fajita-seasoning",
+      "source_sha256": "8d0c0841d268981b020e28f0f229e396258ad7919367fd29fc7794b32c26d546"
+    },
+    {
+      "id": "based-fajitas",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "600e8734cde00ce8520fcd44bbf664e3d4515a9ca967a49175bee23a1df9a80c",
+      "source_id": "based:fajitas",
+      "source_sha256": "98e73026c2f9cebf56a0619c8507faaa04fe4d9b34c1a4ea0e1d457f09efee17"
+    },
+    {
+      "id": "based-fall-vegetable-and-chickpea-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "34db000579dfa69276f9f7dec262378415c072c386a3338dcde9e00e5df729f4",
+      "source_id": "based:fall-vegetable-and-chickpea-curry",
+      "source_sha256": "a0b8ae50bcb68385b33d5c3534070ebf5d2e2f8e4b3904ed2c253ef7b0183b21"
+    },
+    {
+      "id": "based-farci-tomatoes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b090c25958d0d504a8ada87a48e9e626c5f41030735d844f55642a46fe5e1aac",
+      "source_id": "based:farci-tomatoes",
+      "source_sha256": "ca25b4a6cda7e3f0198dfd42b691b545d8ace6a83c11d4a680364b5b8c8ebb3e"
+    },
+    {
+      "id": "based-fennel-beans-and-kale-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9c51f52dae1ec4b288570c075dd1507bfe8f3f0f49b6cc09f41b6c5d325c0d06",
+      "source_id": "based:fennel-beans-and-kale-soup",
+      "source_sha256": "aeb9ebd56793c1b0e5cad114682b72c3755005b1e6b0ff49ab49e1c4ca83f9fd"
+    },
+    {
+      "id": "based-finnish-salmon-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "cca7ab29b1429a50a8873a56379c7530cea6a025c5e2928cab0622ae3f84949f",
+      "source_id": "based:finnish-salmon-soup",
+      "source_sha256": "ed2aae9974e642d4467733276b0256d501c8a453de6690680ae26d57870253da"
+    },
+    {
+      "id": "based-fish-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1751415a81db0169451ee746044fa86ff08a6fd97a3b2e75ebe7e8cc536694f3",
+      "source_id": "based:fish-curry",
+      "source_sha256": "4918e1de0b861a8458dad7f1555342cf4e0e41652ffa4fc84efe6d33e1b40024"
+    },
+    {
+      "id": "based-flammkuchen",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7cc34e0b5cd1dfce8b125693fa598f3bbf161d22aafee1a3721366cedb1a6a82",
+      "source_id": "based:flammkuchen",
+      "source_sha256": "81d8da2da3b9113e5fe05dfcce0d8b81b32250c4404bce4af94dc8be9ebe70b9"
+    },
+    {
+      "id": "based-fondue",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4ca168d901872c0f83f28f0bf5ef83c0990f2b10549d9600dd037c44b0e456db",
+      "source_id": "based:fondue",
+      "source_sha256": "2446f8a18e286f972b973f1f1d5b155695359de0198cd674ee9bf795e89848fe"
+    },
+    {
+      "id": "based-francesinha",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d13a901a3a6bc28ce12f466e093cbd4bed34798204561457eb5a51b8c7c31dba",
+      "source_id": "based:francesinha",
+      "source_sha256": "082c484de8bad39894f51f59e184b28ba97e1ea4e3e719b2872b65bdb7d2ed92"
+    },
+    {
+      "id": "based-french-crepes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9b89b69672c2df503e4ce6db083d66c5856ffad031423935e892017a22b34894",
+      "source_id": "based:french-crepes",
+      "source_sha256": "e4e083fd6c9d1a53bfe13cbc5685997a5999a5a51a64714612d1e33999244861"
+    },
+    {
+      "id": "based-french-mustard-sauce-porkchops",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8122a5cfa3f74813c54fb776fc53004d8747d1d1bdd4844d2b6e7bb513f4c743",
+      "source_id": "based:french-mustard-sauce-porkchops",
+      "source_sha256": "c49cfe1f66e2d1b3ab0c980c9c647850f19e55413e322842020b4a0aaa502935"
+    },
+    {
+      "id": "based-french-onion-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0ba558959d3607161ce823e58c065eea2a58b4d671b3092de4c7d14db62ddee0",
+      "source_id": "based:french-onion-soup",
+      "source_sha256": "4f184b8d73c8385a7239c7207febd6257a932ef7a27d1f3f61616e87ac8b9736"
+    },
+    {
+      "id": "based-french-toast",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b7ad95722aa9ccf437ba7f20f6b79342a40ecba1be9792b2ea3bc286787c7ffd",
+      "source_id": "based:french-toast",
+      "source_sha256": "80021eb1d82c64f894ecb52cd910a925d9cb4414aebf84d1c987ea3c153cdbe7"
+    },
+    {
+      "id": "based-fried-anglerfish-fillet",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0e922766a85b8041ca128fc26cf8c703c68feb5d6b53513f025a228354b9719b",
+      "source_id": "based:fried-anglerfish-fillet",
+      "source_sha256": "24189692790b31bcc6852683fbb6b602d5687324abd528b6a7054ccf345c5e37"
+    },
+    {
+      "id": "based-fried-potatoes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4238356b8f24d2e4b89c73b3f03f6a1fae1f1ce7e64ae1017c050607c4132ec2",
+      "source_id": "based:fried-potatoes",
+      "source_sha256": "a20826f698af20b110b4180b732317907df294a483c4dc13e43b3aac41072f20"
+    },
+    {
+      "id": "based-frijol-con-puerco",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a25fe4c01f69807f44a6f938239bfb453bcdc6b5bb4ea58daa8d41043ec1d764",
+      "source_id": "based:frijol-con-puerco",
+      "source_sha256": "0a32d236a665610518a649222bc04cc23cdfa5b511880a9ea665e5b493df55a0"
+    },
+    {
+      "id": "based-fritatem-pomeranciis",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2255b9dc80d81b6e1d67fa058e5ee38968b7dfac1f967410aadc6a2a8138d213",
+      "source_id": "based:fritatem-pomeranciis",
+      "source_sha256": "ddc94d95d36fff56b25cde2d1417c8405943c4da435fab6676f79af031eb99bc"
+    },
+    {
+      "id": "based-frittata",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "abe9536a3555492c94b103dae631ee6f894db8563ac649a44ece1a7b569e8566",
+      "source_id": "based:frittata",
+      "source_sha256": "51d65016604f866eb1ea4b6a592c0d8f19ebbe5bef46adefc63050b59631c6d9"
+    },
+    {
+      "id": "based-full-english-breakfast",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0e6a72aff34d65f53a757bbee23966119b29f778f3f6f00cb75933dbf40fdec6",
+      "source_id": "based:full-english-breakfast",
+      "source_sha256": "58ae752c512e2388d4f055735ebc26ebf38739716c2c25daf84001f60145053c"
+    },
+    {
+      "id": "based-fume-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "80af291df8ec2343805ba33618f19cd4ed5f5ed27e6d1f8b94c465dcc5445a5b",
+      "source_id": "based:fume-sauce",
+      "source_sha256": "ee12b07a3a2a7ab1ab0d44db769f02bd95e69704890e2cf69423a4dfa5444adb"
+    },
+    {
+      "id": "based-galinha-caipira",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "32cf89f7229d804279373bb8cc4d2d5786915be9e7e85574acfb0589c2a2d2ef",
+      "source_id": "based:galinha-caipira",
+      "source_sha256": "65fcba85115b171dbf844aecd5d0d76ffdd12a78e72a147c02d752484ecc3b0e"
+    },
+    {
+      "id": "based-garam-masala",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3e0a1236eae618f463ebd2b8236dd80febc0f9120161fd0f1bea4ffe1c65f119",
+      "source_id": "based:garam-masala",
+      "source_sha256": "9333fb0bed9858b28e6f0f7462505677b518c21f160743b9c1b23cf7db017358"
+    },
+    {
+      "id": "based-garlic-toast",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fc383eb02fda48b87261278d322b022925600ebcd72a486709d761b1e0e20231",
+      "source_id": "based:garlic-toast",
+      "source_sha256": "d0bdd738a7d8fda1857350573ae6f41e819b2776aa8dfad2bc5863af51eda6a3"
+    },
+    {
+      "id": "based-ginataang-kalabasa",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "115331e15b82c3f1d85228c34d700a68863d6450c4cb4747653a4921c2792154",
+      "source_id": "based:ginataang-kalabasa",
+      "source_sha256": "7feb0d5b1a7972930e75682d1507009246ac8cb8b71c1f50ca0c20d8458e95af"
+    },
+    {
+      "id": "based-ginger-garlic-broccoli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "831bf6026ed113468efc9cfaafcf08582ccf29fdfef5d2775c9cd84535bd4b59",
+      "source_id": "based:ginger-garlic-broccoli",
+      "source_sha256": "dcb521b7de1371dd5ffed0a5beb30c951e7e989b2a90378c394dff0555d44e06"
+    },
+    {
+      "id": "based-gluehwein",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a4939418646e815c1e5987eb40421a5755f858070ee8d5a7d036636fd6f1bbdd",
+      "source_id": "based:gluehwein",
+      "source_sha256": "a4ea5fc0312ae5e286bad6c4e1e83d912f43e129e94d2790f9ea6ed807c6670f"
+    },
+    {
+      "id": "based-gnocchi",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8a754466b97eca0194ccdedfa1915d558bddc6c56e8ac30dedfc24eb501c837d",
+      "source_id": "based:gnocchi",
+      "source_sha256": "f8f4cdaab61450e776aacbbfcd2b3565b2570051ec9489f70e42d1cefffd2cef"
+    },
+    {
+      "id": "based-gooseberry-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0bf4965e6665207560b6fa2d8bec499845efc377d81997781e7dc5e6f8473849",
+      "source_id": "based:gooseberry-pudding",
+      "source_sha256": "f8a6cc1660cba43ec9d1c87d1d870fa097ae2915595794f2ab9f8725294a98da"
+    },
+    {
+      "id": "based-grands-peres",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "26f2ed1a12fa84fd9253e68c7598019a981374cf6b9ee91822e5c895aae03619",
+      "source_id": "based:grands-peres",
+      "source_sha256": "00d68c06e8952ab9d6a0af1f5a59d54f8ffe0bdcce89ae1cb903d9a8e0adfc38"
+    },
+    {
+      "id": "based-granita",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5761a37ab5a338a0abba0759ec99da370cd4a4ba0b2fc3d73143475e870f78f2",
+      "source_id": "based:granita",
+      "source_sha256": "1cdd4063300c12598286cadecffc5838bd369ccedacc3c9cea5500914617f0d5"
+    },
+    {
+      "id": "based-granola",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5c40985ba004d0672040687982259d3b5381a0a0b8b3777c63e72aa37cd8cde3",
+      "source_id": "based:granola",
+      "source_sha256": "ebe6979cad8eb5b68d02614a87210fd446dbd8ffaa841a2915ed5dacf0990cc1"
+    },
+    {
+      "id": "based-greek-easter-cookies",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d98ca5d187a725a6e2e09cd67c9a519944bff990a7570047c50844cabc781a0f",
+      "source_id": "based:greek-easter-cookies",
+      "source_sha256": "2eff6613ef6e7b76da89cc9b59f6b86890576d1565ef6541a851e49b6946836a"
+    },
+    {
+      "id": "based-greek-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "37943c2d359857f59ec6b86dec2e9352dbb6fdd473836bf19257e367471cdecb",
+      "source_id": "based:greek-salad",
+      "source_sha256": "fff0eff27772db73b3e03f252c09b9eba3467b5abcb5218922c64b69fb2bf850"
+    },
+    {
+      "id": "based-greek-yogurt",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c2a1607253fd3ff89f3665310f0cd6fe4fd3d17cb1df0cf4f9d93f144fd7ffac",
+      "source_id": "based:greek-yogurt",
+      "source_sha256": "6aaac1ee5b32b1ad8e8b22965ae2b9accff6d823994c53f23d4f89649154f6c6"
+    },
+    {
+      "id": "based-grilled-mackerel-with-miso-soup-and-squash",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "aac793c57e46c20ab1a9829deeb8b76a2e58cfa6147a8fc7132af546bdc8411f",
+      "source_id": "based:grilled-mackerel-with-miso-soup-and-squash",
+      "source_sha256": "e2d281ea5094048180bcfc9cc0996da34c05d29961949bdbd7067f0b8e442702"
+    },
+    {
+      "id": "based-grostoli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "96d6b9cc920981a3c11e767e70570092fe97d4939ea533e0cd64d037ffd57966",
+      "source_id": "based:grostoli",
+      "source_sha256": "19a4995e1445818a89f707617e8fdacf9e76d19ba5d141cff61d234135448436"
+    },
+    {
+      "id": "based-guacamole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d0b01596f9bc5cea412502c1d053e5100ccce0e8452f2fc57ceffc346bddf994",
+      "source_id": "based:guacamole",
+      "source_sha256": "453d2b9a3ff99c2f8ed321b42ad577657eaa73a9a53d89c80ac41a8e265d6cda"
+    },
+    {
+      "id": "based-guobaorou",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ffb7f618041989883e6d123004161aa95a0395081209d5fe4c4264595f4975ef",
+      "source_id": "based:guobaorou",
+      "source_sha256": "1a1d1c2db8e8ad8c0e206f10c5d2a8d59e3ede8579f43c19a2bd237fb1f8d7fe"
+    },
+    {
+      "id": "based-gypsy-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3cc9cb67c8e4f3f79199615e6d70276c534b99c922edca3f5c5dba7cf5a6fb61",
+      "source_id": "based:gypsy-soup",
+      "source_sha256": "7c281b75b07644d4915f19b5f0490c86d530bfd324a1aed746295a7416da8c8d"
+    },
+    {
+      "id": "based-hakka-style-meatballs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "358be645d15ab1b586784e022733c08cb8fc8d78a8176292e6fff39f46e8b414",
+      "source_id": "based:hakka-style-meatballs",
+      "source_sha256": "8c72a9530bdf55de167469ac7c879fa69033e7a54bc892a13ea69d127ab66eb0"
+    },
+    {
+      "id": "based-ham-and-lentil-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8dc15a48b0c831b7c26b4c4d0dab5a0a7d18202c96617b58a3907b0cacb41467",
+      "source_id": "based:ham-and-lentil-soup",
+      "source_sha256": "b4c1d917d4dd6e417c1fb99837ce57379f1876e5cc0a9036a1fb4bf2695d5f65"
+    },
+    {
+      "id": "based-hamburger-patties",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3eb1bacac0c6704f564c7d6a0f668352a6d16ee32eb3a03e67e46375410b14a6",
+      "source_id": "based:hamburger-patties",
+      "source_sha256": "0e808ab174d5961580412358f9379ffd7a13e4e03cccc736bd7fdfd3cc57db22"
+    },
+    {
+      "id": "based-hamburger-patties-all-beef",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "aa6966bd407cfad6aa8d2541520ea8eb73d883dbb1a9c7fb0a20e4a28baf1a6a",
+      "source_id": "based:hamburger-patties-all-beef",
+      "source_sha256": "6fc3a04559558441510fb0efda3a8a5c41fd0b7287776341ea0493af24510135"
+    },
+    {
+      "id": "based-hangover-eggs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c5fefe8a7be7e735ee0661c78fa6f4dc9e258b3b237844a701b31dc482f23179",
+      "source_id": "based:hangover-eggs",
+      "source_sha256": "223feb6f19d1e8a65f82b138a1e777ee1c38d02314681a20ee03ba5daacd2aec"
+    },
+    {
+      "id": "based-hearty-breakfast-oatmeal",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "101ba66f58fcea842dd01df75d729ea7fa992d1d2d2d46c8f30f0c8dfcf64855",
+      "source_id": "based:hearty-breakfast-oatmeal",
+      "source_sha256": "162b8817578fae937fc3f8a9cf42949b98bebc4fa917503281b5609906eb67f2"
+    },
+    {
+      "id": "based-hellfire-steak",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6655fcef88d5b48d5123d90ceafd2a4073e3073b2c7d71087be184d3823ecb31",
+      "source_id": "based:hellfire-steak",
+      "source_sha256": "6b14a89d60acb21230e4343e1c2dc563a3902de422ce79e9ebbef7fd841ffb7e"
+    },
+    {
+      "id": "based-herbs-pizza",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f112ef153767a281e0be099b2ad404dd5d3cf9851488cfb60b444c8a56c93b8d",
+      "source_id": "based:herbs-pizza",
+      "source_sha256": "124183ed17df6d74061e41cf4da89812300b313ddffba0e6be7841d0a38abb5b"
+    },
+    {
+      "id": "based-hoisin-pork-belly",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "442ec50f86cc9ce34f1e88eb0e8a9208da1328213ff3c85371690f7c27360f63",
+      "source_id": "based:hoisin-pork-belly",
+      "source_sha256": "3966bbaa0d4ef9cbe0f63f2f4707876166cafe352b551be2667e60bb0a0dc2f0"
+    },
+    {
+      "id": "based-hoisin-tofu-and-broccoli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8abf9612d65e264d7db033a0d1a4aa0526360c9c57bf526ce2d84524213ef5de",
+      "source_id": "based:hoisin-tofu-and-broccoli",
+      "source_sha256": "f01d8b1b9f0a415166e3a759e30caa8c7a5cc9f9d122c3fffc27fc694d2ae661"
+    },
+    {
+      "id": "based-homemade-ice-cream",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6da56d32d85f381f3c3182c7672261eb8af6a05b4558dfd52f22002a9e3aee43",
+      "source_id": "based:homemade-ice-cream",
+      "source_sha256": "a4fc9214725dae9d334362a2ba2117e015c2b911697e5d832a39a6527cfd52eb"
+    },
+    {
+      "id": "based-honey-garlic-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bb4ab5bfeae4608c795279d26dcde4cde658df5cde750afe6315f563bbd35702",
+      "source_id": "based:honey-garlic-chicken",
+      "source_sha256": "32ee3d8c0b73372e8191050ca5a9665dfbd8187c68c202f889fbace64c2f798c"
+    },
+    {
+      "id": "based-honey-sriracha-chicken-thighs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e696d7231d7c21b555d46b99dc5b0252f2392eeb59d1f1eedf0bfeeae1a4eb40",
+      "source_id": "based:honey-sriracha-chicken-thighs",
+      "source_sha256": "0ed5034bd321d4b83544de26bbf874624e8d625cee598a8266359e036b25fcf0"
+    },
+    {
+      "id": "based-honey-vanilla-ice-cream",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ebee4557754ff2f11640e90782e92d3515c5ecdfdeea5364abf3860fa75c92b0",
+      "source_id": "based:honey-vanilla-ice-cream",
+      "source_sha256": "33bf1c2abd8100c0310edaa163821478de49e0ebc341fa6d331f738c68861410"
+    },
+    {
+      "id": "based-hummus",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "11ae002a17ca052eb1e57e01ebf97764176edc19a8d52f7489d4fa1f5003ebb8",
+      "source_id": "based:hummus",
+      "source_sha256": "96d6100e7406f6344f7a659edf59cac4f9c04664e98e7ab595d5a573eb3ca25f"
+    },
+    {
+      "id": "based-indian-tea",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "beccc0c2340cf5727711410ad1388b7d586d99517e739df9c68bd2ca8374f1bc",
+      "source_id": "based:indian-tea",
+      "source_sha256": "f8a80668d94830483a7acfe6e7b71ed7b32f44ab49126432fd7466ae1dadb26a"
+    },
+    {
+      "id": "based-instant-tom-yam-kung-noodle-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9832e262844f1f6bd2f3b785b23c5bd0e1d535df229ce942c98ed4353f146935",
+      "source_id": "based:instant-tom-yam-kung-noodle-soup",
+      "source_sha256": "97a2ceb7fe49534eedb0de5f376955011d5627d9d24cecd2231bfde0a411bcbc"
+    },
+    {
+      "id": "based-irish-coffee",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "38eed5d12c7992a0f6f0a8afd5c5d91db7ff4dc5126c76d81dfc4e3ba3ecf316",
+      "source_id": "based:irish-coffee",
+      "source_sha256": "0122e940761fcf8666945a9641fc3bb2f8331712a3554b1429396783084b1797"
+    },
+    {
+      "id": "based-irish-potato-casserole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "56f9f5ef642d07815b58ff3b7e0f39ea3ddde1cc5f2184dbe60106d9f478d513",
+      "source_id": "based:irish-potato-casserole",
+      "source_sha256": "315db41ba401dd5c990e2f3e31c5d6521b49de8903627ac9309b2af24cc150cc"
+    },
+    {
+      "id": "based-italian-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2dcd8409da375e1a755710b51377568d756afdb539f38cf71b04ecf757f3d6d5",
+      "source_id": "based:italian-bread",
+      "source_sha256": "5c21c79248455e18879b450daf5273686fb24f5d88601af5de0bf5d625f7dc74"
+    },
+    {
+      "id": "based-italian-mulled-wine",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "be7ba5be7a94505e3677b0077b63b853fb35a9a209c0d6d0b762f2fbb4914c5b",
+      "source_id": "based:italian-mulled-wine",
+      "source_sha256": "cd5477c6214cecd2c8bfc43c10b1aaffbee7f8111008eb190dd481dd3bc03975"
+    },
+    {
+      "id": "based-jam",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f8693fe3d458154ab1be88d80180c32687ac38866f8a32d143ddc907ce07f0ff",
+      "source_id": "based:jam",
+      "source_sha256": "28bed2541255897eaaa8efd8e6777b1590dbf74eea12a6050f35fe2e0e6cb5aa"
+    },
+    {
+      "id": "based-japanese-noodle-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9f85ccbebf079d1daf623839bc1bf253bf83f07bf05113105e5a7efa55f03a55",
+      "source_id": "based:japanese-noodle-soup",
+      "source_sha256": "326c9b518bdbe693e38c2fca7df7200325eeaf85f95005c2358b91fb09574963"
+    },
+    {
+      "id": "based-kaiserschmarrn",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "193f20bc4eb7ab6c42cd51c88b37eca92f95c1671e1681a72e9c6158be2d4e4e",
+      "source_id": "based:kaiserschmarrn",
+      "source_sha256": "3b8468f69562748d08c2b1c6a57d4119cb9deb127784c1ad853cd925a9da50a5"
+    },
+    {
+      "id": "based-kalderetang-manok",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "76ee88d124387eb0b0cb62fd9fad935cf3bcd21f790fd5e35c6efb867c43797b",
+      "source_id": "based:kalderetang-manok",
+      "source_sha256": "bbe0f85d697ddd92f68399ef7b53ced9cb50400a7b649eb50867c78793cc0027"
+    },
+    {
+      "id": "based-ketchup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c2de97a6015adaa66578c0c2773f42b963fa7dc588cff87dd33c8484f07607f5",
+      "source_id": "based:ketchup",
+      "source_sha256": "9ed61a57e677d1548196731e40ebe8d83dea7fd251dd05c2432493c96c446488"
+    },
+    {
+      "id": "based-kettlecorn",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ae4a00c56e3fbf77126b34929510c01f065658f09c63e932ead97d6e838a7251",
+      "source_id": "based:kettlecorn",
+      "source_sha256": "f0702a31cbbc6b968dccb9079b8c5710c4b63e2e6744c6b76f567b7c3c3f7fe2"
+    },
+    {
+      "id": "based-kombucha",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a34ae05632ab87618be299b6318fe8650c9e2cd8d9b59b8cb9cbe29e2d11d1be",
+      "source_id": "based:kombucha",
+      "source_sha256": "a050e1f652b95882dd63478d7db40f74923d9fb4f1c5cacdb081e7fc599fcbf4"
+    },
+    {
+      "id": "based-korv-stroganoff",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "21b304da75c3648273f95d21abbed543cb69eb1dbf02709e22f8cd8e5add84c2",
+      "source_id": "based:korv-stroganoff",
+      "source_sha256": "47e06cdb746ee2dc6ef98e4e8046361c7c901c3de6b7f732431919288c3008ad"
+    },
+    {
+      "id": "based-kropsua",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "96442c6c2438a8b00218b6c5d540238fa90b6802ceed8d945615e8b0377fe53e",
+      "source_id": "based:kropsua",
+      "source_sha256": "ae784d3406ca6b6a97ec6f2bd134f2d48f8fe28d841dd47b30b7ddb7c02ad102"
+    },
+    {
+      "id": "based-kvass",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e76357e916a1af00a652809e8bbe0b1912173f652d8f6fe50da91b0aae745ce9",
+      "source_id": "based:kvass",
+      "source_sha256": "be3a848909f9f69fafdee751bc623954714e8c75442af433052379ea5b757c61"
+    },
+    {
+      "id": "based-lamb-biriyani",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b08450e64690e934a5341ad453076e61302cee3229a8c2bcae8546fa7eb82af6",
+      "source_id": "based:lamb-biriyani",
+      "source_sha256": "c1ae92eee2ae8cbd31615b38d1707a2314ebee99a7adcc2dc23dbdb36b6b6bda"
+    },
+    {
+      "id": "based-lasagna",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f97b1619306533b5026aa9015366d1c2fb79d30530d851c7dc2d478223f8c19f",
+      "source_id": "based:lasagna",
+      "source_sha256": "37808cc0e4f6c0bdf2ed1c13093af33d8e7034789867cf3084e2b6aebe7383c9"
+    },
+    {
+      "id": "based-lavacake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0e65f71b6795074898542a8fce5205f92ec7e9d0363eb50cd1f06fdbf9ca940e",
+      "source_id": "based:lavacake",
+      "source_sha256": "68ebfbb62921e561373664172f5ec9e2df564c9299a41ae1b786ac292f5df9f5"
+    },
+    {
+      "id": "based-lebanese-lentil-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "37323fb1f2d6060594f181b0aa2e6260c28a84a6ace3f248f5699fcf28821a50",
+      "source_id": "based:lebanese-lentil-soup",
+      "source_sha256": "64585fb6fa863117f8da0f9e9be68129c72858948b58dbf7ded3917fbf63023e"
+    },
+    {
+      "id": "based-lemon-and-oregano-chicken-traybake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ca0dcc3a1bffeb32a492b4e2e2e7ceeb6a9311d38d6958dfc8ab9e3324f896d8",
+      "source_id": "based:lemon-and-oregano-chicken-traybake",
+      "source_sha256": "7bed4cbc0e1dea6a697eb990c450c2c04ac4f274d5bf75c33ea58c2deea38527"
+    },
+    {
+      "id": "based-lemon-juice-salad-dressing",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4d68ea2254358fa977a01317b5ead541f70fadddd263648df7185ae13594f70b",
+      "source_id": "based:lemon-juice-salad-dressing",
+      "source_sha256": "f5587618200302ca09fe41f8d2f723a82ab6ca953414b41ad42c3bbb5dcd9fee"
+    },
+    {
+      "id": "based-lemon-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9d2532c00d53788cdcbf893a6e98b4fecd9998db8cbdafd8c35d92013fe2f7e0",
+      "source_id": "based:lemon-pudding",
+      "source_sha256": "72bf2bc7480d446dc1a4171a2b8bef2f50395ff3fcd7e7fc8094fb3008ca1ffa"
+    },
+    {
+      "id": "based-lentejas",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "de4a8a74f57dec713375da05947a55d622c75f1db6a3786ae48ec59cb0ba776c",
+      "source_id": "based:lentejas",
+      "source_sha256": "f454abb5da7a8967cb3d10644fe5f7f5d0ee66102d4ccfa341615cc3a1d41fc7"
+    },
+    {
+      "id": "based-lenten-chili",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e5f6f0511a08dc985cd95e7bfc815026e08b7cb0ca11ada11b014ecce73570ee",
+      "source_id": "based:lenten-chili",
+      "source_sha256": "a272d62af285c5d623953770674e9c8a29e5a3869eb3103cfa6e4d4b2395f04f"
+    },
+    {
+      "id": "based-lenten-lentil-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8813989964242703699458f4874c3da1afa6213fa429cee885913d9b4c0c5c57",
+      "source_id": "based:lenten-lentil-curry",
+      "source_sha256": "dd8047e17bfaf9531ed09352306ad88b131f3c79f8a8ac7d583382d0146e1d80"
+    },
+    {
+      "id": "based-limoncello",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "80f0b9370940adc8aafc8ec4c43f05b76530ece44af209828b6aa1b030f76531",
+      "source_id": "based:limoncello",
+      "source_sha256": "aad255c6148244784ee39a68fe782e79d38f6cec3c36d03193895f0b0a8f4f9a"
+    },
+    {
+      "id": "based-limoncini",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7937632d43be1c6e647da3eb1f9b28efb5359066f825f101efeaaf97eca78742",
+      "source_id": "based:limoncini",
+      "source_sha256": "c482f1bd1ad5dadd14875cd8a55b17f00ea7ebe3635415392612b739f3d65597"
+    },
+    {
+      "id": "based-lithuanian-cold-borscht",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "122fdd55c96c7b1169843d28543df9e7499ac6e525f23fb0616d631e931aa3a8",
+      "source_id": "based:lithuanian-cold-borscht",
+      "source_sha256": "c25a587217b0150e114439e3b5754748635dca3330c5dcb56efbe4512a1417af"
+    },
+    {
+      "id": "based-liverpate",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "91eb8c0823a35a9fb50ee35208651bc1f8e7381b6b5c5ee5c9559a4962b43ac9",
+      "source_id": "based:liverpate",
+      "source_sha256": "150d727ec361ef7c60e66fecfd3bef8f44f09bd2a7d26e8ba4b2a86dfda68be4"
+    },
+    {
+      "id": "based-loaded-mexican-rice",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5159f8af1d25f7c8f196127652adaf73785b2b6ba06b74cdb26ebb26b8318a37",
+      "source_id": "based:loaded-mexican-rice",
+      "source_sha256": "144efca233a2af3576e0bbd5f409d200d041792a94148976ee37d5d1a4d8196a"
+    },
+    {
+      "id": "based-lobster-bisque",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4871c9b638cae992c520d76399bd7cff40518ab0d4886c0264824fbfe47a1f89",
+      "source_id": "based:lobster-bisque",
+      "source_sha256": "0b84df4074ff74e41e005dbf22930a4f7535e2059952d60cfc45db708d9ba442"
+    },
+    {
+      "id": "based-long-cooked-chuck-steak",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c859a0e29b6ad3ac287b9e4f7b41d310ef9676acae0f1399c66fce1274795071",
+      "source_id": "based:long-cooked-chuck-steak",
+      "source_sha256": "814d18579e68fafa367904a67ac6380c8b5dfa61f1e760bd6861ee8c4091bb36"
+    },
+    {
+      "id": "based-manhattan",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f6f301a9105cf3e30cd5e69dacaeb1330aee8e8e73799421cd2c51093cd164c9",
+      "source_id": "based:manhattan",
+      "source_sha256": "e0863ddb7d39848b4422f4e21c8e0af53a1d2cc129c2df4a047436fdec22202b"
+    },
+    {
+      "id": "based-mapo-tofu",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2b36ce948463aa42ef461a6c92c6731015c87ed1b702e6d9ff43ac2a1b5f98e9",
+      "source_id": "based:mapo-tofu",
+      "source_sha256": "15554758632b901912ab798210921ddfe60ec69a4b477010aaf32335c87808fc"
+    },
+    {
+      "id": "based-maque-choux",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a4c8d281d99010019926870c5b51908249c184bb97fd1ec3a694e6315437b22c",
+      "source_id": "based:maque-choux",
+      "source_sha256": "e4f75921688fbf58b030bafff046d50f19e51d4fa93c85527fd645f34ed75872"
+    },
+    {
+      "id": "based-marinated-pork-steaks",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6657dc49e37aa0b29fe95c6ac800ec0204de246cf202460127e502301dd9eca8",
+      "source_id": "based:marinated-pork-steaks",
+      "source_sha256": "5e73fa52f9a3f8e82aeb150a633faccf695815574e0c15124e16fd88b0bb4664"
+    },
+    {
+      "id": "based-matcha-cookies",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0f05e0d74f8145770e199a778f6135b83c51e725085e8f4756cda3b8846b95ec",
+      "source_id": "based:matcha-cookies",
+      "source_sha256": "718a5faed7f95b0f665f0ce51f24d2ca1022dfcd70ed95bf14ae4c1ff8b0743b"
+    },
+    {
+      "id": "based-mayonnaise-or-aioli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b14dfd5525986e2531ba6e887dc26cfea6573a8228a902ebf4b6493741cff150",
+      "source_id": "based:mayonnaise-or-aioli",
+      "source_sha256": "19f09958c635020a5dc53b7495b9ad44ff0092d256a4150a64a14fbe79acb479"
+    },
+    {
+      "id": "based-mazurek",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b4be00804ac68f6566e23d1374c6f21b0cebd4ab40311fa7a5a4310a4ed2f8f8",
+      "source_id": "based:mazurek",
+      "source_sha256": "32e9022398f3a1c1c034ea718dfe30d762a61d7fcb1aa616665229c16269e82c"
+    },
+    {
+      "id": "based-meatloaf",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a8026d3c5fd9f182b7612f4f13d56c91bd2c71e397bcaa4f95dd7b39f926f3d3",
+      "source_id": "based:meatloaf",
+      "source_sha256": "0139faa7320cca7c8f0ffcb0810e9d9b4ab9e82f7445ef6f03d114b9b316eff4"
+    },
+    {
+      "id": "based-medieval-beef-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "cda7fd1112bed56faa23c3870ffcb3022927e873625f07b2bf1ba8b1eced8efc",
+      "source_id": "based:medieval-beef-soup",
+      "source_sha256": "d7c08921a25cb759a448463abeb10c49ed25fd7fee2dbb0a86ebd882b709aecb"
+    },
+    {
+      "id": "based-menemen",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8fe2e9c7a2467272ce180b43a3f60e424592d822f63b90a2a27ae16f2432a9d8",
+      "source_id": "based:menemen",
+      "source_sha256": "828925b8a7fbfe5d6288248867262069233947adb96d0d5b62d63ceb8fd3589e"
+    },
+    {
+      "id": "based-merchants-buckwheat",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3e04c7c3406ebf37688aa889b09903fedf636045c2bc0332b2397ad45b1439fe",
+      "source_id": "based:merchants-buckwheat",
+      "source_sha256": "5206754cd79d6f4552f4a40c059690019fe5cad4dcb696633e012746378ca18c"
+    },
+    {
+      "id": "based-mexican-meat-loaf",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b53a5b4079934bf862682333bb7d39efbb562c0f972118cd16aad557c62defbb",
+      "source_id": "based:mexican-meat-loaf",
+      "source_sha256": "828dae84b944bfc57b78834e5742cc23bd5396915d7f2f03b93a0e97780f0d12"
+    },
+    {
+      "id": "based-milus-fast-kvass",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7a2b59df4f6dca3e5499a64ec9a3e0ed75cf6a14e8bab72fed2476bc5cc0ddae",
+      "source_id": "based:milus-fast-kvass",
+      "source_sha256": "199e37a4838efe6fac509aec2b81d5267bdf0a1216d94578fb943e4be034a064"
+    },
+    {
+      "id": "based-miso-ginger-pork",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "dbe3296f8ef78aa9a6391c45d91c99cd2eaf182c270ad448e9d38974e3f3c15e",
+      "source_id": "based:miso-ginger-pork",
+      "source_sha256": "be0a15e875d6680a72cec79103db7b67d1ba827ef5eddb08a4a785ef83c20f7a"
+    },
+    {
+      "id": "based-miso-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "57d4a5ec80261fc109bdaa9d5d5c478e76c7a31905696130604631ed996e8936",
+      "source_id": "based:miso-soup",
+      "source_sha256": "d1d0bd39995bef3c579db438011acd0e2cc4e2cf76cdfdb3790a56e09510e9f5"
+    },
+    {
+      "id": "based-modern-borscht",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d844d41232fb79afd47761c561b15772b16715c230e51faf49981663f1d2aff0",
+      "source_id": "based:modern-borscht",
+      "source_sha256": "52d5a2a91f4f5f6aca17c7df5b2dcfe35ce5346274becf9b40a9232d69b687ee"
+    },
+    {
+      "id": "based-mushroom-risotto",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "19b8868b8ebd829f42dcea6a3f9d1b04fda06b3c6367a4714aeb2fe7c74b45e6",
+      "source_id": "based:mushroom-risotto",
+      "source_sha256": "df1bd5c44e8063dd7b38e395bd852a7cd0b0407a5235345c998de33b20dd677d"
+    },
+    {
+      "id": "based-mushroom-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9baf9b7861ded04924498eebcbc4f674a70ec16491cb067294b4541b2c1628b5",
+      "source_id": "based:mushroom-sauce",
+      "source_sha256": "20993ae4c3872ad8ed9f13f331fc6548768d0f6d6c805604a50d423cfbbea5da"
+    },
+    {
+      "id": "based-mushroom-stragonov",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "18893b1222fcb25cbe3c4590b286f9ea343c446b1f2ba526d04af41c80b8f378",
+      "source_id": "based:mushroom-stragonov",
+      "source_sha256": "56b2e2e55af8c0e0ed3af2cba954e39adff2f3fd41cd18e9a3c5c552e14189fa"
+    },
+    {
+      "id": "based-naan-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fb310797f9677e85ae41c16c8c763270fa6caaf75e6dc081e2b2339a59b48004",
+      "source_id": "based:naan-bread",
+      "source_sha256": "b46b7bb2fa962917bfeb0cecd085e139c89a295453181b8021fa8c9e06415c78"
+    },
+    {
+      "id": "based-nashville-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "427d577752d76baac403b9ecfa3ee3af6832af1c54cd17a471b4b263d5916ede",
+      "source_id": "based:nashville-chicken",
+      "source_sha256": "cb436f1f449ed2f067ef8cfd22435aeea2ffa8288d2ee746ecbfe19e29590e85"
+    },
+    {
+      "id": "based-newfoundland-cod-chowder",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "417dc15ae953ea924f6c5029ada3ec70cc72a380415e1da8b29476b8d6de5857",
+      "source_id": "based:newfoundland-cod-chowder",
+      "source_sha256": "a2db2413447b35fe9ff2748065d982ee97b8a7f63352fd791c81d74b15a5b807"
+    },
+    {
+      "id": "based-no-knead-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "71b16e855a21fc35e83b54acae313daaf6b8c1a3ac37bc42de16b66d7df08b1f",
+      "source_id": "based:no-knead-bread",
+      "source_sha256": "565bdbf3e97de28297efe003dbe075a03d93c3db9793e947046557ffb36c2599"
+    },
+    {
+      "id": "based-no-knead-pizza-dough",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7e7314ae0abfaa0d055e84bfb7a8860da735af9d5481ac93580b6d83de1e1603",
+      "source_id": "based:no-knead-pizza-dough",
+      "source_sha256": "585609fc0a32c780693008a9eb5e7f917a1755587bccea8d1ff4a0ed5b03409c"
+    },
+    {
+      "id": "based-oat-milk",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ef5ffecb614d180b7cf83d00dbb9c897c8a511a082b25e8e2dc9a2c5c9e639df",
+      "source_id": "based:oat-milk",
+      "source_sha256": "208ad64f2595c8e2586343287f379bdccc0d400d956cd91915f3127f1a22ef2f"
+    },
+    {
+      "id": "based-oatmeal-cookies",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "072a651438f1bf642b897194d5d72f19962d1819757a1dd7f5620b90d72e3dc6",
+      "source_id": "based:oatmeal-cookies",
+      "source_sha256": "9600f0b2e4bfee1216bb07738f4721eff5a12979c455fc3fb4a28afbd5b1ee4a"
+    },
+    {
+      "id": "based-oatmeal-pancakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "348661b10964316a0e55069e6915fecca74c366985c5b93976d8c8d6c61406ff",
+      "source_id": "based:oatmeal-pancakes",
+      "source_sha256": "5bd83df9ba000b00afa65a20e5c48253403f2c2baaa603791faf29a9f5a393e6"
+    },
+    {
+      "id": "based-oats",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1c25b234af09f42d7c7f87b413bb292925c23daa6170950c8b826c18b0d75cfa",
+      "source_id": "based:oats",
+      "source_sha256": "4163af8d90b7b20b35d2748b2379cbd7ffbe43e50f74c94445344f420a31ebe5"
+    },
+    {
+      "id": "based-oaty-pancakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "009df99b6918bc51e585b1f0727f346683611bcac07abb123fc2f17cf6b6e36f",
+      "source_id": "based:oaty-pancakes",
+      "source_sha256": "4d30906094eb1b7f7fcd5c6695b460fc4bb01125f0f61f7fb7d36cf7ab717f80"
+    },
+    {
+      "id": "based-okonomiyaki",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "af0acd48c29d896405e383e2d9d27c0736ed02849276f36aeac8bcb7df52e172",
+      "source_id": "based:okonomiyaki",
+      "source_sha256": "b4d8bc85d77784d336f980e6f5903cc274226f74ade0c624d24f3946687fc354"
+    },
+    {
+      "id": "based-okroshka",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "00a0b196d7ed47645f98ef8cbc6e099aa947024aa459a21f1811899248c532f1",
+      "source_id": "based:okroshka",
+      "source_sha256": "8659f76f957d8aab824d42cc7cebe18eb602d45e5c28314bccc929278398cd0d"
+    },
+    {
+      "id": "based-omelet",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a4afdfef1f4c5aea38f7b53bab5f568d1df5470c2ef57d87b57602d243841986",
+      "source_id": "based:omelet",
+      "source_sha256": "9bd2b255db3da3196a9a2b40ccfa8db0f956e28b1bf916d975f7b66c8819b0ae"
+    },
+    {
+      "id": "based-one-pot-chicken-tetrazzini",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f7a1f764690aed5f1f8a1f6ed4e47ad1d4fc2d2bf7fa2cc7076352c4ea43b478",
+      "source_id": "based:one-pot-chicken-tetrazzini",
+      "source_sha256": "60d95c9f568fb39367d0c28376d68919292bf860141839373050e6211eb75b14"
+    },
+    {
+      "id": "based-onion-raitha",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "67e836d2292b4501d48736491f095ae1ce86f599abcea33c39d645a9af5380a8",
+      "source_id": "based:onion-raitha",
+      "source_sha256": "13ea14bc81be993c9e6749572e998eb580024ac68fc1fbd36ddd08a58b2b6187"
+    },
+    {
+      "id": "based-orange-glorious",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ea1d608cd3a8f9f51f7558c21377185f19824d1918b08f401816831e881da1a3",
+      "source_id": "based:orange-glorious",
+      "source_sha256": "1037c1d71696b3a59ce53b838601fe0e67ed121299b1dba2c3dc4363a79abd3d"
+    },
+    {
+      "id": "based-orange-jam",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d89a8621cdb88f17ca75611ff8409a00d5ecbe480f166eabc3a3514f2f0b26e4",
+      "source_id": "based:orange-jam",
+      "source_sha256": "32f0b9c5686736749d08d4d91312d258a9dafc5a059da6095d61653603a4af33"
+    },
+    {
+      "id": "based-orange-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8054dafca95743bebc7ecbc729d78bd6d4edacc787f35c1a317bf14858460b86",
+      "source_id": "based:orange-pudding",
+      "source_sha256": "67f51b4dfe157d251107dc3819d384a000af9854b0a6d2b5ad92bf1e2433dccb"
+    },
+    {
+      "id": "based-original-gatorade",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "27cd6fb8ce625bae48fed4799cc4eafdb29144538548fc13a382337395f942d8",
+      "source_id": "based:original-gatorade",
+      "source_sha256": "4dc9fecc9e4d4aff2cd74852fa0255850f10d6b9237bc638f088c06c0a763791"
+    },
+    {
+      "id": "based-oven-asado",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "405fb1e9dcb0e6a662edd70c78ccebcf9913cf6754be2ca49e072832e8388198",
+      "source_id": "based:oven-asado",
+      "source_sha256": "c2eb3dfbba8b916e81c61ffc4adaf036c61e67bd16f135e54768afcbf5d87564"
+    },
+    {
+      "id": "based-overnight-oats",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f37ebf5b4a15d13f89116ecbefef5d7a8102a676ce968dc74ec5680ab56fa290",
+      "source_id": "based:overnight-oats",
+      "source_sha256": "8d2dfae29ac0d628fb4eaf9ac7fdc3fb5462f5f81b92dd83de3eca6916031d66"
+    },
+    {
+      "id": "based-paella",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ae16a9c62911eafd87758d472d9928110d03bbd85638858b2ae8eed68b37d512",
+      "source_id": "based:paella",
+      "source_sha256": "bc59ecd39b606877ac3b30edd4a3a1a1607fc1a84267399367867b13966f8ec3"
+    },
+    {
+      "id": "based-pan-pizza",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7da31ffad5ae840788e7e0b89a1ee1afc0244317362bcc8cbc36aab591136e7a",
+      "source_id": "based:pan-pizza",
+      "source_sha256": "95cd4747335fbaa9c0da87b95a7139751fe2a36ecd63a4e9c3aaf6e3c5cb75a8"
+    },
+    {
+      "id": "based-pan-seared-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "47da705a3bc55f821ba759e0324975bd5cb0cb0f2efd975141b6c48b179c6a2f",
+      "source_id": "based:pan-seared-chicken",
+      "source_sha256": "c3699d2813ab0fa86819f393fb820aec9ffc4f583b75fdcbec3e409e322a1b46"
+    },
+    {
+      "id": "based-panang-style-beef-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d3945eebcd6f8abcf51d72dbd3fd62c0c56f59636f11f898822a469c7c34c52c",
+      "source_id": "based:panang-style-beef-curry",
+      "source_sha256": "b4baec09039b6a67d5757cf70ccd9f6593059abbd54d37f7bafc07c9ebcccf8e"
+    },
+    {
+      "id": "based-pancake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f5e127bc75d0823e2faa726db81e6175620dae5d1d08ef42dfc1e3308b126701",
+      "source_id": "based:pancake",
+      "source_sha256": "e49202b98419d5be29e56aa0578477d05ffcaf3594be8c54d188fc5f63cb82d9"
+    },
+    {
+      "id": "based-paneer-tikka-masala",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4381b35e5390c4e01a28764ca110b8e09cd81d5069e67a6303ab6e889c74e286",
+      "source_id": "based:paneer-tikka-masala",
+      "source_sha256": "d4eca6dacb9ae8cfdd37bb461d0e023dafe1123cfdf2a4a3221602917ba04ab7"
+    },
+    {
+      "id": "based-parmesan-potatoes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8e8583aa317184c5a99a84f451d6671d174f4a4918011400c255dd0475f2cadc",
+      "source_id": "based:parmesan-potatoes",
+      "source_sha256": "f95bbaed50f2376d50c5e49d30d08e7a8ce109fbca754bac377195afa676fad4"
+    },
+    {
+      "id": "based-party-mimosa",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ac51c765416a432138148c9fc0223a47e84db655ca8a8728dfe55a1ee404ae94",
+      "source_id": "based:party-mimosa",
+      "source_sha256": "88aa3d7f2d4999c7e16390705cfec863189117ab4729936b0a83728fda72d33a"
+    },
+    {
+      "id": "based-pasta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "2d51581da7ba874fa0d2f159cdea53d90eda62b5fdefeabad9d466c5a145f7be",
+      "source_id": "based:pasta",
+      "source_sha256": "928495c2fb6eb422da75ab1fb57defd6993ff630e267b67864a40be69882509f"
+    },
+    {
+      "id": "based-pasta-alla-norma",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "709541be0242f05961b14846abc24569753ca33b02fa2484cd021eaac46b1a8c",
+      "source_id": "based:pasta-alla-norma",
+      "source_sha256": "9c4cb3f19e0b9d57c2495d17364d494ba21b4afe48a1361586b04759042d5a97"
+    },
+    {
+      "id": "based-pasta-arrabbiata",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c8bcb30422bd1b2838fd4d1d2f62930ce50d344e89413c04d8c1cf91d35ab3fd",
+      "source_id": "based:pasta-arrabbiata",
+      "source_sha256": "2f6644fa9bc57c48657391cebdcbb811f6fa7301a687c3679db5219e498e083a"
+    },
+    {
+      "id": "based-pasta-navy-style",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "35f73ad58f86ad0b28905cbb704b482603cc63e978aeffb62b5b5610c8a300ab",
+      "source_id": "based:pasta-navy-style",
+      "source_sha256": "53f93155cbd53e0a7ecb41c698a40f829385616cee17924dfb13688ad0a6a049"
+    },
+    {
+      "id": "based-pasta-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ea8b5291ea6bc93101e02f2e33083a8dd1937d8444382eff565af4759bcc0a18",
+      "source_id": "based:pasta-sauce",
+      "source_sha256": "d3ad05289b97e451af604720e1a09c7c71ae535f21153c5bd4adc0e3b233f6d9"
+    },
+    {
+      "id": "based-pastitsio",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8f3701d8a72406345266f1922ae5ece4c85e6133cd9d360efa683dd078e4b3da",
+      "source_id": "based:pastitsio",
+      "source_sha256": "ae088218b5518b5a4c61fc3116ffbd2134f489ea755da6658eb8baeae7ea64ab"
+    },
+    {
+      "id": "based-pate-chinois",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "298302733c1e0697f3c21e1b61038c04326eb895b55de38fe3a5f40a1509791f",
+      "source_id": "based:pate-chinois",
+      "source_sha256": "eef0f35a5bc92b65880ef7d71dfe5f152cde22e588534f9c38903af67fa73b63"
+    },
+    {
+      "id": "based-pavlova",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4725e206611a02a71a4b220d3a9979b0e17344966de9b756857dcfc9943713d7",
+      "source_id": "based:pavlova",
+      "source_sha256": "3fc5ae6ed69ee0b212ee714701bb8e19474f09590b031e4d04bb60e8f0f673ed"
+    },
+    {
+      "id": "based-peanut-butter",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0775c07459a03ec3f1aee8b654fe497c25021a3ac70c583ea55c89e49ecc6d42",
+      "source_id": "based:peanut-butter",
+      "source_sha256": "0e7cc212ea75555a21e976d9335ef2f906e7a0f639e05f57227bcf7fbfea71a5"
+    },
+    {
+      "id": "based-peat-carrot-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4cdb75828595c41240f2594f4224df5f9e834699c9819da597403f30105e6b30",
+      "source_id": "based:peat-carrot-salad",
+      "source_sha256": "3aa77935e69830600de02cffacf6accb26464b38af87403296c46916eaa22ebe"
+    },
+    {
+      "id": "based-pepper-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f905adc5e9308a1c892feddc9ece4a419c880a396dbc4749be86b32a0c885085",
+      "source_id": "based:pepper-sauce",
+      "source_sha256": "69ae6b732e17ba1f6965ba582c070f746e5713d54bf23892e124406f197c6e2d"
+    },
+    {
+      "id": "based-perfect-potato-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6cce3b2ce9e545bf29707d78accdd9ed8440083012c96cee82ba55525c2cd8c6",
+      "source_id": "based:perfect-potato-salad",
+      "source_sha256": "61e46d3c45e138ced78bc6b10792ecb4beb84afd97fab776fe20dfbbfe7707d4"
+    },
+    {
+      "id": "based-pesto-chicken-quinoa-bowls",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c662cfac19034e76c3952efd9f70d32f6057c72f1fc3d93ee5566bb059ba56f2",
+      "source_id": "based:pesto-chicken-quinoa-bowls",
+      "source_sha256": "20ffe184cfe37863621f4b43f5542bf8e0b1a025b8ec86e77703bb2d200f0e43"
+    },
+    {
+      "id": "based-pho-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a53f1fe89b0227f7ad06bee472e3a4c2a5fe54d33756dd4a84c41aadb79f3bd8",
+      "source_id": "based:pho-soup",
+      "source_sha256": "5705f59053d5c297265a66ca6281a1f6d0c19924d3f7d43fdbec4593c84ba531"
+    },
+    {
+      "id": "based-pickled-onions",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "719666ac59a5853c4c873e73ef1bce95155e4845f42a390ba77f1d1be9e043ec",
+      "source_id": "based:pickled-onions",
+      "source_sha256": "c9e0bf100302b2c2b121afc5e77e7849e54a569f5b8505d8f8c485ae9f1aeb30"
+    },
+    {
+      "id": "based-pilaf",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e76042b448e7c818e5caa463a717018c1b190c6c605d9eb779aaae2bcbd99629",
+      "source_id": "based:pilaf",
+      "source_sha256": "8b4d4fe5c2a700fcaacde82614738a233f3697e00880cd4999ca78f5ad1af0f8"
+    },
+    {
+      "id": "based-pineapple-lentil-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "02485dcb7dc3d4ae0b2829f7ee65ed84c143a6bbfa51893aaa9d0923a6327a55",
+      "source_id": "based:pineapple-lentil-curry",
+      "source_sha256": "e3566e4922a05839959c000f7c8a6fc81728186e3cba2c2c973afcdd283bf8b1"
+    },
+    {
+      "id": "based-pininyahang-manok",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d753dff8796138201c43252b2e6c3c60ab884526faab58bdfd1ee54794412c66",
+      "source_id": "based:pininyahang-manok",
+      "source_sha256": "6ed3792b31e92dec5190753cc0aafa8663df0864d5bc69dbc48797463cf34085"
+    },
+    {
+      "id": "based-pizza-dough",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "49a766977e83feac9e49bd75e0562202420a7850e73d3331fe9694ed13917bca",
+      "source_id": "based:pizza-dough",
+      "source_sha256": "50dd7bfda31c744210e8b887d369d7bace60adf068e0a9615dae28f75980c0ac"
+    },
+    {
+      "id": "based-pizza-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e2d25b43a5b73508be9b169c7f7fa292d176f93b7760636243274b3040a97029",
+      "source_id": "based:pizza-sauce",
+      "source_sha256": "63e25af2328f3c6a2ee661e157d312fe23e600270d5a310a0cd20c3353482c46"
+    },
+    {
+      "id": "based-plum-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d48af34db79fcf4f6174ff2786e535a536d0abbb64f026c090c502cca24d8033",
+      "source_id": "based:plum-pudding",
+      "source_sha256": "9c99e4d112bd84c60e665b292d360cad6e1a661264dbd12ed754926200f39bba"
+    },
+    {
+      "id": "based-popcorn",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7464610b2c2b61464a50fab228c266995ff9bb38eeb065f0133da56b6102659f",
+      "source_id": "based:popcorn",
+      "source_sha256": "b60e101e744d8d4e98d5d23b85cf10d84ce513cdb3257828b4f2db76162e43fd"
+    },
+    {
+      "id": "based-pork-based-chili-con-carne",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d80f9d4748aa2b758f265fbe526d628784410c8a0651459cb85afb48ef3fdec9",
+      "source_id": "based:pork-based-chili-con-carne",
+      "source_sha256": "164ad04965c061ea14916d15622de51b0ff7cf66e60d4c9567288964bfc76a6f"
+    },
+    {
+      "id": "based-pork-carnitas",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "dfaeda4c66c10baf48c53ba594966a5052439abf7650315c1ab7271c2d23dbad",
+      "source_id": "based:pork-carnitas",
+      "source_sha256": "c5304871acd9a35af4ed99c251075251561533a637f83cc1c47454c0313dcc26"
+    },
+    {
+      "id": "based-portuguese-creamy-cod",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e956aa7919216a70f84e194001110638746ce724e33a4671bda10adde267a4e6",
+      "source_id": "based:portuguese-creamy-cod",
+      "source_sha256": "7ff7e44d3e9f5b7ae775a3d82f6fd4eaba097d38adca18a50077f471d8c71402"
+    },
+    {
+      "id": "based-portuguese-steak-with-beer-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ebdb1dcd5d15a224edae650aa629f8f35fd6b7cba001f612e0e13d49ce8c2805",
+      "source_id": "based:portuguese-steak-with-beer-sauce",
+      "source_sha256": "d721280454a445361ff9ca64bca40a84a2bec46878bac00a60d57be9911846dc"
+    },
+    {
+      "id": "based-potato-and-eggplant-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b4715bac90165499f5fcb609beb13feb7e93cd2d10ed7426ec1d1d484f8f8558",
+      "source_id": "based:potato-and-eggplant-curry",
+      "source_sha256": "f6c687efac1729ee1867dc4fda40420ab01c0eb557776a2d0be366f58de90e60"
+    },
+    {
+      "id": "based-potato-leek-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "fe34fe168b917ff6d65d7e4a7430a5899254c0530f63ad82889d9adcbbcbb6e3",
+      "source_id": "based:potato-leek-soup",
+      "source_sha256": "bda3167fa46405df729245d7e0a859fa13de4402fb658337d42b16ddce7e1ded"
+    },
+    {
+      "id": "based-potato-pure",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4c525c9cf4831cd21312dbc8b1af1ae6f17079fe20a1d71c94c2b58659d66c00",
+      "source_id": "based:potato-pure",
+      "source_sha256": "0f72d16c9faf1f9731cbd54f0cf64ed6feb1ce18a0796ca73d7a9f59c20a381b"
+    },
+    {
+      "id": "based-potato-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9fb12d795d2a4305e485233ae3ddf639b7c4f7f8bcf4345754186107e2eaa067",
+      "source_id": "based:potato-soup",
+      "source_sha256": "8d5b10fc5875585969bbd903438bc26708f04c95a69dd682ddee0b58f7bf6378"
+    },
+    {
+      "id": "based-pozharskiye-cutlets",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6fe01d215bbc3605a26230ceefaab4d99ccaae56f357f69cbae3a8a2d006c3fe",
+      "source_id": "based:pozharskiye-cutlets",
+      "source_sha256": "fc76f970be8733cb4d7bf0a5a7e933acbf4a129896c2ef6cb5074ce7534c463a"
+    },
+    {
+      "id": "based-pretzels",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5c6b6400a92048d289628c2da78b6ee061894b83ec9f2e91a45fd59d810aea8b",
+      "source_id": "based:pretzels",
+      "source_sha256": "8ca82c24054d86ddbde9de233e3cbc3f7ecffc4a69abcef87d0b44f8dba33f2f"
+    },
+    {
+      "id": "based-puff-pastry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a57ff13101abd0a2afcb25183956347f0024ede874b493e9482e8548429fa45c",
+      "source_id": "based:puff-pastry",
+      "source_sha256": "d41ab9fe01e709a7ec048669ebdd067a5e1a42d83940b089f122dd0afc954ab7"
+    },
+    {
+      "id": "based-pulled-rabbit",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bbdc7e9670566e5d9f3355e20525c915eeb79c650fbf548f65f7ea75d121e067",
+      "source_id": "based:pulled-rabbit",
+      "source_sha256": "ead261450ccff44dfa166295a42f2730832cf18b7d21c76c700a6e4faacdabca"
+    },
+    {
+      "id": "based-pulpo-gallega",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "cccd55a18cb66f7d428c3dc0696a20bb15f49aa6063db8dc2028d9ebd15b2566",
+      "source_id": "based:pulpo-gallega",
+      "source_sha256": "9da5ec5fac3d9be8f47c43200cde3554d904c46ad5853fe067d6ab7b2a1cc7d6"
+    },
+    {
+      "id": "based-pumpkin-flatbread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f5bd443cdda65d3705fadf9e884fd4c5b8b83a53e585eb272e8571f4ac8c0328",
+      "source_id": "based:pumpkin-flatbread",
+      "source_sha256": "5ae259834274ae299f2e36d20664e9c08cb53c5d735f9b16ddd51c9b47feb5b9"
+    },
+    {
+      "id": "based-pumpkin-loaves",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "77301f68585e82b287c01c6ad00d92f4e4a21a14626d126c34623e094e5cfb10",
+      "source_id": "based:pumpkin-loaves",
+      "source_sha256": "f211e45e191c046e6c526ff99f0fea53cfd07afb06cdf8ba2eca3453ccb4031c"
+    },
+    {
+      "id": "based-quarkbaellchen",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5a0d24edda0a51a6780b1fc1e16e53d4f9f6337c0a2ee93e17c4a9ab5c1360a0",
+      "source_id": "based:quarkbaellchen",
+      "source_sha256": "90391190c2f4d37702c61fdf1ba669f4476128c3c90d52d0812110f818db26b3"
+    },
+    {
+      "id": "based-quesadilla",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9d53c587230715985b32eeb2336e0c6b63d481300207ea55ed2f2998fb196d55",
+      "source_id": "based:quesadilla",
+      "source_sha256": "65ac72a43d7881b44bc769fd41005fab951f231d9d4d15844ff2ca4d5a39f430"
+    },
+    {
+      "id": "based-quiche",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f26f811031f35e302aa35f54ab6bc7c2d79aaff76c678298c43305318a05b9ec",
+      "source_id": "based:quiche",
+      "source_sha256": "1452275bf9bb611e2fca8f1d106339ea2b0419877350a2cd0beeda81e05d3232"
+    },
+    {
+      "id": "based-quickbreakfastspaghetti",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a0da057c34cc4d9853663660f363d3d3671a94b73ed2a2f5a1a154e2cb57064c",
+      "source_id": "based:quickbreakfastspaghetti",
+      "source_sha256": "24753f4fb3bca5e84e0d03215fbdda92b69a64b8f1b42d3de66ce1f6e6a3de30"
+    },
+    {
+      "id": "based-rabbit-onions",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b80b6e05dd476bc44351ec701ec23e3dc85dbe9b567ad62b3c8b29b1c1d0072c",
+      "source_id": "based:rabbit-onions",
+      "source_sha256": "e6a308f420f6e36eb051ee7ebbb48773034e7dd6e8de3c227b637b49ad3cfa52"
+    },
+    {
+      "id": "based-ragu",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a55d8cd1214961da2f1a6d3e5652e7bd08d8172d4b38b4ef7e1965852b55853c",
+      "source_id": "based:ragu",
+      "source_sha256": "7964d83685ddcb89d0c8c67cf9500a241908e6d12d1ed705afc0817d352d6c75"
+    },
+    {
+      "id": "based-ragu-napoletano",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4b41a850d2e997d706d6721cacb80d02311aa14a6daeaf313f376bba8167ca9f",
+      "source_id": "based:ragu-napoletano",
+      "source_sha256": "1dff51a11f1db10be8ebabdea1a537e3a81dbd7a940574c02ec96de4a5dda69e"
+    },
+    {
+      "id": "based-ratatouille",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a66dbae221f8257dc539a77029e13bfa18684b360088e792c9f78e9089e39220",
+      "source_id": "based:ratatouille",
+      "source_sha256": "8ce91adb4d9726ce89bd2141dd7d21e9212b3c6777e5a7049488482b46a2acaf"
+    },
+    {
+      "id": "based-ravioli",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "27f5e8ed549d6b451edffdd79c8830c181b888e73e3607648e39c0906c6a6474",
+      "source_id": "based:ravioli",
+      "source_sha256": "c993a07eb565982706622ed295ba05bc9befca9df0feefb805bd4c644f96b05e"
+    },
+    {
+      "id": "based-red-lentil-dahl",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "91238bdf9b9556d917c6c9ed3c17aa97045e4fd13dba4c3100a43a3d02f43a1b",
+      "source_id": "based:red-lentil-dahl",
+      "source_sha256": "a0dd96577df60b391b5044437ca3b8681aadcd74864961a436cc3b20f08adb78"
+    },
+    {
+      "id": "based-red-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ab7253af85979468acb60befee13462f79dec2d6b9d2d6ccfe70e6391fd2f737",
+      "source_id": "based:red-sauce",
+      "source_sha256": "833bce048502ab4d2598927674e88da4aeb4407774a3f86c3d0267df9c18b402"
+    },
+    {
+      "id": "based-refried-beans",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8fb740a54e7e12b8449fa0e45db7f5d196d241afcd92eb645faef5cd2cdf2ebf",
+      "source_id": "based:refried-beans",
+      "source_sha256": "caea114a2df00309236f3b0a285d0b0b6e9a9b61f3d41afd0ac545a31e69960d"
+    },
+    {
+      "id": "based-rice",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "043290f0551b438a33fc7b61246571605b95cec540e09d503e8fac15d7b6eee7",
+      "source_id": "based:rice",
+      "source_sha256": "e9e53e1fefcecb279bbc1690d333cbce0c6b54d2bfb88a4368cf287af053faf2"
+    },
+    {
+      "id": "based-rice-pudding",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "239361d48a1e52afb004596ff4d0c23fb043f8352e44bbdd4303e582b4b1c88b",
+      "source_id": "based:rice-pudding",
+      "source_sha256": "9b456bcd0be4344a9872e1426310724fdcd4bf41a9408ac5c17e0d5bc7b68429"
+    },
+    {
+      "id": "based-ricotta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f6a36c58e8e11b1448fb3d1ee4daf0582ebdfef1c43b08cbe90f5734c34ee4b2",
+      "source_id": "based:ricotta",
+      "source_sha256": "5ebc9ecdd7b440d4d561af9f29fc846fe21323084d4ac16e1dc1dc026eff63a2"
+    },
+    {
+      "id": "based-ricotta-lasagna-filling",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c745cabcd99f149c82f6cb2f519ecb7cc31be6a9d72b201047283054f4dfb8d2",
+      "source_id": "based:ricotta-lasagna-filling",
+      "source_sha256": "f66dbd9f5dddd51d93b54253951cf4dd6c8e0a231ed0881005d38a67988a7d85"
+    },
+    {
+      "id": "based-risengroed",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5fc32652ec6d8c9a387435bfec0562e1dcfcc6b66c17f39fae55de641e35c65e",
+      "source_id": "based:risengroed",
+      "source_sha256": "f743c13676e9e5ddca76e90ca12719216a5e2aa63a2ba94c505887658b0e864a"
+    },
+    {
+      "id": "based-roasted-chicken-breast",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "61f3a513a53cc7917ef67d3ec8112bc97dda316c1cf1f5fa14785d4486ce1a84",
+      "source_id": "based:roasted-chicken-breast",
+      "source_sha256": "ba2afe5dcabe95da7107102970049f83a1a729d9aa1b08d09de63481d9594666"
+    },
+    {
+      "id": "based-roesti",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bd270863e7d224465a544fcc9936a220e8bedc2f60447627b0c331f6e557594d",
+      "source_id": "based:roesti",
+      "source_sha256": "14ebcbe7ce1144e6b9eed8e27966d4e5b7e01961a78d4f21110c33810778fb1e"
+    },
+    {
+      "id": "based-russian-1000-islands-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0c4f33d9e321d8e4260d8be6a28ff2ceac6f0fb50ecf9bcde6ab500e690bef32",
+      "source_id": "based:russian-1000-islands-sauce",
+      "source_sha256": "770fbb402bb59d7a87b661644576fddeb6f9eb0c2bdb8fd58c36e32fdbcc100d"
+    },
+    {
+      "id": "based-salsa",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a97115b3b0ac79bef6b939166be43615967a645f9cd18f2ee1888685a7d4574f",
+      "source_id": "based:salsa",
+      "source_sha256": "b4db14ab743fe6b06008dc6bc2ecb050e732966a28e93feda6fa5b314e9cbd24"
+    },
+    {
+      "id": "based-salsa-verde",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "35961e01f96c40eb24b3c7a863de1d27ebcb0150bacbaf5c74518d547ca4859e",
+      "source_id": "based:salsa-verde",
+      "source_sha256": "ed496b1b50c6bc84784875f53509d92485f886747ae7c19ca6cca5b209f22671"
+    },
+    {
+      "id": "based-sand-tarts",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9e04fafc37fb7584b6fc46837821081407123fe381f9b33ae4c64c4ac91c9fa1",
+      "source_id": "based:sand-tarts",
+      "source_sha256": "eda7280900e20dcdbd094319230e452fffcaf47e774894bb28606645be527b2a"
+    },
+    {
+      "id": "based-sardine-cakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1367d51f4cdf5d45ed69d83736663a424f1bb15bedf87edb6fc885de5a91ad18",
+      "source_id": "based:sardine-cakes",
+      "source_sha256": "9a604b4ba2638835c269ae153ff87b23a39eec13cba41cffaf391ca6b9cae296"
+    },
+    {
+      "id": "based-sauerkraut",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7db0dcb7849f47172f8e627014396bdf01c9bb363eeffff9f7adfb9db93a963a",
+      "source_id": "based:sauerkraut",
+      "source_sha256": "89ca4ded1614bb70ce4694ec558e76315dd287e14648b311e548b15cf8b26b30"
+    },
+    {
+      "id": "based-sausage-rolls",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e5d62d752ca9f60c37e272a7bdc58f03e5f033d82b0bc758f1d5db8c538d7069",
+      "source_id": "based:sausage-rolls",
+      "source_sha256": "dbed8baf0b76f8625958ff53d940c249ec8889317a91cc88282dcd6f53146cdf"
+    },
+    {
+      "id": "based-savory-squash",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ba7eefcc98c84b3bb60b5afb504fd32d575cb0470863bfcafb7bfc135ece67dc",
+      "source_id": "based:savory-squash",
+      "source_sha256": "51fbca564359347f7a506a22b95728029b889f8cf0359b377aa6e73b01edd593"
+    },
+    {
+      "id": "based-scandinavian-coffee-cake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4207cf7b5138d4229db3b6cb342ebe951857702e7e644956fc907b5122642ce7",
+      "source_id": "based:scandinavian-coffee-cake",
+      "source_sha256": "9da76600f811b7d988a3003a07b2fc2f27a21143dd812d9d9bb0c359b994bf6c"
+    },
+    {
+      "id": "based-schinkenfleckerl-gratinated",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b20636480bfa6db8c5047395bd026cde814d135ee9f1441c10e9b86dc0e1135e",
+      "source_id": "based:schinkenfleckerl-gratinated",
+      "source_sha256": "afdf7bcba49ece313dbae52a7b8e018ef6e024fe7484e6b5b62b65db4f39b12d"
+    },
+    {
+      "id": "based-schnitzel",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "46effe13ea8434ebbcd37649fb3e104cfd4e2d369287c5107c4dd7ba44ccf7d4",
+      "source_id": "based:schnitzel",
+      "source_sha256": "61325253366f3bfc8ed215308af45001cfc68cbd02b556dca448fc927d815342"
+    },
+    {
+      "id": "based-scouse",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d70ada02b52c75f9a1d37f5ee87dd2d2f4cd1fd632ef90e7a0732f1db35b299b",
+      "source_id": "based:scouse",
+      "source_sha256": "d605fdd88a22900947dd0b06745fb79e505f0cda01a5df14794fda1e60f7d3d2"
+    },
+    {
+      "id": "based-seafood-pasta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d5b31d799a9c6019047ef88006a555f2b0a68727ce5b4ab96730c22c1caad557",
+      "source_id": "based:seafood-pasta",
+      "source_sha256": "8e0163a00d41d6aa5960b9517954d1cd974b250a6af1d22ce8078a54e7daca72"
+    },
+    {
+      "id": "based-shakshouka",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "919fb4fb8af89ddc867a31a9097d7e1c40b3a0307fd6027862d5862900d25228",
+      "source_id": "based:shakshouka",
+      "source_sha256": "76a9f184f94de3b33e5e92f2f51bf5b69596830342132e6f2af86d8fef03371d"
+    },
+    {
+      "id": "based-shepherds-pie",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1ce563f961d0e58674b1e3ef39933ec9a529befaf4c222b2372dfa54dc0a3af6",
+      "source_id": "based:shepherds-pie",
+      "source_sha256": "94b02ef4ce87d7c19bffedaf9641e455fcf5072a7e1dd14c5f576aed79dc8fae"
+    },
+    {
+      "id": "based-shortcrust-pastry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8afbc8897351419c05f70f7529a0c8d4ebdd5d31dfb35be18d33b757b31c6c60",
+      "source_id": "based:shortcrust-pastry",
+      "source_sha256": "66e59c615a7d790f247648e6b9e08ecc53e49bb24be65e759c189351c49d2997"
+    },
+    {
+      "id": "based-shortcrust-pastry-biscuits",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "69b432fc6a40ceaa3129b4be23756af19e1b3f79d63867bd1ef469991d85ba22",
+      "source_id": "based:shortcrust-pastry-biscuits",
+      "source_sha256": "1dd742aff5c0337d70a53c1466592269733eabb691a997336d1722bbc2e4398a"
+    },
+    {
+      "id": "based-shrimp-and-chicken-jambalaya",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "02754e02399c39013b777120ceb34d3d61becda8aeee3a03515b54707b7ba46e",
+      "source_id": "based:shrimp-and-chicken-jambalaya",
+      "source_sha256": "1e981953d22c5b98b294fb54afae940b8960cc8a96d95dfa8c7e93627e51c128"
+    },
+    {
+      "id": "based-shrimp-creole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5d6385a69d0f311c3cc4c68844ee47e267951d0d85a8fe157c2c05954348b65c",
+      "source_id": "based:shrimp-creole",
+      "source_sha256": "c82e42854d11ad63b92f3640dd7dea929e1914422a3039081b75c4cdf5d5c971"
+    },
+    {
+      "id": "based-shrimp-fettuccine-alfredo",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "23c5de760dcd454fb17f379cb5d7c66310bd57f862efe3fb7355c1fa830c5bbf",
+      "source_id": "based:shrimp-fettuccine-alfredo",
+      "source_sha256": "e77f9cbd6bae09159e79dd0d291a5daddff893c08fec2978ba16bc3b3baec030"
+    },
+    {
+      "id": "based-simple-chicken-curry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d4a0c06de1b7d0e11c2a463572b68af582ca3dc0c4beb2ddaff4b68be005f98a",
+      "source_id": "based:simple-chicken-curry",
+      "source_sha256": "6f47abbc4341d41302dee8805f30787eb80d2782893e1ecd9e7a1fdb67043668"
+    },
+    {
+      "id": "based-simple-pasta-cream-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "cc56b621246536407b8d3a2f25a832ddb07cb79e9e87c31cc9200e91ae793fbe",
+      "source_id": "based:simple-pasta-cream-sauce",
+      "source_sha256": "e0f615b22c788d0cd154e3497b278a6e8881545d636849ee6af83dbc6d546907"
+    },
+    {
+      "id": "based-simple-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c9c8f9a071b95c06d121befdc679de3ac99efeaf8473da9afb9ce6c67ea3c677",
+      "source_id": "based:simple-sauce",
+      "source_sha256": "190c23ad6191ddb3f324478eadc152d26d400bbe4cb725d43d71407c244f2a33"
+    },
+    {
+      "id": "based-slow-cooked-lamb-with-lemon",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "758e0347f571a0e3ba3a5f30e9065dd934733811ba7369f50b75a17686b538a6",
+      "source_id": "based:slow-cooked-lamb-with-lemon",
+      "source_sha256": "37ee7c5ff2d954dc8c32980f024fc56155202a37799b31cd48e003e217aedc7b"
+    },
+    {
+      "id": "based-slowcooked-green-bean-beef-soup-supreme",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "b7cf5532320baeb40562542be5dd778d3ac3f0db6ac25eb40c39cab72a65749d",
+      "source_id": "based:slowcooked-green-bean-beef-soup-supreme",
+      "source_sha256": "905cf6fd25a4e02a9a235762ea3d15401226ae4c416428869562f2afb4bc3568"
+    },
+    {
+      "id": "based-smoked-salmon-pasta-primavera",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3161479aad4b171f4be5694e358eeae07dd280c0b7e8f9a42322f0a01863ea43",
+      "source_id": "based:smoked-salmon-pasta-primavera",
+      "source_sha256": "aa74f6e252859e4239f4ee79f3607c5e72eeac2aa44086c0f85b79f910630110"
+    },
+    {
+      "id": "based-smoked-salmon-quiche",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "536d956850f1ff3cd77eb2559b1a590b7955503c1a56dcbb74a10a0cf931bbe0",
+      "source_id": "based:smoked-salmon-quiche",
+      "source_sha256": "7d892aab489803f2995b87d3f104149e18d8af2e825fbe331095c11aa81cc0f5"
+    },
+    {
+      "id": "based-smoked-turkey",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4f003df3d1f6cc1baaa909e7a77f225c8d8c761c2214da781db01b6acb3c8532",
+      "source_id": "based:smoked-turkey",
+      "source_sha256": "8d4fb0a1d059349c773f7a34393805e2a4ef10bca62144d14abc20f76916b9e5"
+    },
+    {
+      "id": "based-soleier",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9a47fb48540f41a5c5a82c90b969e0b55344af9e3ebd16b91427e6b12fcb4247",
+      "source_id": "based:soleier",
+      "source_sha256": "42e14e0eb76146e35a41d0c88da1e8a37385c93cc2d0f343a143ff0ed83774c1"
+    },
+    {
+      "id": "based-sourdough-bread-with-seeds-and-grains",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ccc1bd72a7251c4fc880cbabe8d1a461c3903b4281747f6fd2ebe94d022a5897",
+      "source_id": "based:sourdough-bread-with-seeds-and-grains",
+      "source_sha256": "d40f02869a70741ab49902e5586bbff52ac82f63d2e1dd1bb6acc652855cf1fb"
+    },
+    {
+      "id": "based-sourdough-loaf",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bb5cbce4af15e86a8c8773c908f4b7bd44055e47311e14db49fa92ac97423e76",
+      "source_id": "based:sourdough-loaf",
+      "source_sha256": "1f7e1205c40a86cd6f8d3e3f98adc0625c09074faf127d8bdd58664f81e41127"
+    },
+    {
+      "id": "based-sourdough-potato-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f4652a9e639609a221fd4432c1c6d5daeabc46950c44dfea81e9c8236953211b",
+      "source_id": "based:sourdough-potato-bread",
+      "source_sha256": "e3b7df80e9c1cf7c72af65a4f1f5f348827f75dfd8dc93e1ef5f93938b09e95b"
+    },
+    {
+      "id": "based-sourdough-starter",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "23f3ffa51b0fce54a2fa3a24eed79c073231b143661a326e5b7df4ab87092428",
+      "source_id": "based:sourdough-starter",
+      "source_sha256": "233d5b078142af9d58cdc1f6131792a7bcd1b5c2133d1a28f82251fbbeff1717"
+    },
+    {
+      "id": "based-southern-biscuits",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "aa0830667d52427d2dc78419fb2ad3b5fa0f74445305bb0146ab4e03211759ba",
+      "source_id": "based:southern-biscuits",
+      "source_sha256": "13e585c6876c11f86c8e3c39a9d11bcffa0122fef38b5b0a4d152685dd23f1aa"
+    },
+    {
+      "id": "based-spaghetti-all-amatriciana",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "efe3b5b8bcb39d6a2ef7d110cf6cef4591e8b02d0e9b9c42e216def85f866862",
+      "source_id": "based:spaghetti-all-amatriciana",
+      "source_sha256": "56a044fd89bd5f748414402859fa726098c6bbc06bab529a89eb0f9689e20c96"
+    },
+    {
+      "id": "based-spaghetti-alla-puttanesca",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9dd214486695a66b08deaad9638f686f10e16798e4215157747acef13bc50846",
+      "source_id": "based:spaghetti-alla-puttanesca",
+      "source_sha256": "1011327c67b72fe56d9e4ed3227a0eaffa089854b0a086b814adda797b6402d7"
+    },
+    {
+      "id": "based-spaghetti-and-meatballs",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e858ed273d89f0a973e52e4ba44d3f452b4fa8e2498a340ad20b7db8783ef88d",
+      "source_id": "based:spaghetti-and-meatballs",
+      "source_sha256": "d63b83cbc7ad971977630b4ffbc69fde7ef6ffa79242b2cb260613f6cf9aae73"
+    },
+    {
+      "id": "based-spaghetti-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f01f5b5929bf5521b0a3fd1bc5b92882d474c30d2a891cd894775121d35c14f2",
+      "source_id": "based:spaghetti-sauce",
+      "source_sha256": "00f0ebf414fbc51c22cfe97fa579b96b653747ce2450190d2e960cd59698bc51"
+    },
+    {
+      "id": "based-spanish-tortilla",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e87c9a9569a89b0f05c00a54405ae8fdf0cf5ce40fada2d62863c11a1a4df957",
+      "source_id": "based:spanish-tortilla",
+      "source_sha256": "4e36c04768240d1397075b8ae17e2cf204c195c79be801f18f6fb3df1609b68f"
+    },
+    {
+      "id": "based-spatchcock-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "92c2ba636bdf52d57de4fdd96fa5e1a747d3a1a4dec9ca2103b92f4dc98c03e3",
+      "source_id": "based:spatchcock-chicken",
+      "source_sha256": "04ef62d9116d18612e553cd56149328ae0789f9f0c612cc3707a4f8faaa6938a"
+    },
+    {
+      "id": "based-spiced-apple-pancakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d4dbb23f73305cf327da320cabe96f9623c86d1dcec83c6fb060f2867d8ca80b",
+      "source_id": "based:spiced-apple-pancakes",
+      "source_sha256": "e5e77d17a323f293742f29e8ebd76b67c1bcb9c771ab7a083b18de764b87e56b"
+    },
+    {
+      "id": "based-spiced-cantaloupe",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bbaf55801f400d6d94cf322dd63847e7795d141f610ff37bba96c6fd9a9d80dd",
+      "source_id": "based:spiced-cantaloupe",
+      "source_sha256": "d6b7f2b2937caaaedcc6afe86ffc46fe900dde3f9edab17e114d0cc3f6998f99"
+    },
+    {
+      "id": "based-spicy-kung-pao-style-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ae38ae7b38d06e4cb72f733b7c810e30c2dc84caacd63fd89de0aa2f98d48f46",
+      "source_id": "based:spicy-kung-pao-style-chicken",
+      "source_sha256": "6469989b1bffc76f5838f43b38259a519536b02ffb45f60133a3a1277174d062"
+    },
+    {
+      "id": "based-spicy-mayo",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f3ed6ab7af398c88d7886c167a07a57c55b909a27374364606f2c581ef3c802c",
+      "source_id": "based:spicy-mayo",
+      "source_sha256": "993842c937d764a51c89a99395f5ac726f96d2f033a71a551069dec3a0156297"
+    },
+    {
+      "id": "based-spicy-sausage-pasta",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a884f5e9330954e008b7f1b6c8d9ea4b4e553748cbe5b3f99d0a0326a24c17fa",
+      "source_id": "based:spicy-sausage-pasta",
+      "source_sha256": "520f5d01cb5082fadce05697b10d82cd7984443f92bacb5fa6469d5b373ab58b"
+    },
+    {
+      "id": "based-spinach-rice-casserole",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "be4d7f928451a8e1cd76554975c233d84d21ee739ee0387263675820a00c9b7a",
+      "source_id": "based:spinach-rice-casserole",
+      "source_sha256": "956780429472e8d423ec0678fde8e631a97615b51f1ed8e5379ed63655465ec7"
+    },
+    {
+      "id": "based-steak-tartare",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8a3977285c69982b29790d6dbb6d6ca0afbfbb07f7b33328dbfa79af0448a3b9",
+      "source_id": "based:steak-tartare",
+      "source_sha256": "187a257b7a22f8f5551efbaefa91b35ed97768d0d2680da73af917e959ec7b12"
+    },
+    {
+      "id": "based-sticky-porkchops",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "90d93bcb08fd48a1d3d634d63807c628d34d115dd0cf88b79edac6e441ebf624",
+      "source_id": "based:sticky-porkchops",
+      "source_sha256": "c8c89ddd47c4cec5db1b42aa3a0d89432f2368586224433c8b3829580ccec6f2"
+    },
+    {
+      "id": "based-stir-fried-chicken-with-an-orange-sauce",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "1f6b1c853dee15a2e0d608982768e361d77cc8d7398f4324d85d39e4c4c6c127",
+      "source_id": "based:stir-fried-chicken-with-an-orange-sauce",
+      "source_sha256": "34e61046f77668f862d8d63996766a81ac8640870896ce02e29908df7478c59a"
+    },
+    {
+      "id": "based-stoemp",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "9eb9ad144726feadeebadb53d928a6198058e24928f1713023c9f6c4b2a67f8f",
+      "source_id": "based:stoemp",
+      "source_sha256": "288e636e39ac7d03e3d9a46617a31a4b383ad3295a035b1d9b09e896ec9af104"
+    },
+    {
+      "id": "based-stoofvlees",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bb2690b386db1c49186ef03c964a46eb58d6c2396e7eb82cbbfa2f1d19db6d61",
+      "source_id": "based:stoofvlees",
+      "source_sha256": "e50d2c5d89781ca9cbada5c24516acc2e500a34e90bb8333434f20fe125de7f6"
+    },
+    {
+      "id": "based-stracciatella-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ef0cc56cf3aaf958029e992b68dcf5bb0fd086254be752450d030db86936c8aa",
+      "source_id": "based:stracciatella-soup",
+      "source_sha256": "a7c6402fb1aabb8e73b641f11edef7f2c579f92532ac0139026e2cc4545451c3"
+    },
+    {
+      "id": "based-strawberry-compote",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "35ad3211bb4ecb962b704fa98f61602586caeab753104f38a43620d916c28a10",
+      "source_id": "based:strawberry-compote",
+      "source_sha256": "d6d0aa5b33e3453d118acb25206fd0bd5fca440d443fa046f0e861cf15bf7bf9"
+    },
+    {
+      "id": "based-stroganoff",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "deefa3ccabbf2c84b05547181b22fb3dd8c7e61c4747cd696f8a2f3209b7f7f6",
+      "source_id": "based:stroganoff",
+      "source_sha256": "a2e3ce7029b7fe689cd63cc85c69e0c276d30b749ecb1c3ec5997d1cf2931e84"
+    },
+    {
+      "id": "based-stuffed-round-squash",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c14fbd9c98d79f2ed11acc06151ce33e542230c754a1db272bccb8cb0f7983cb",
+      "source_id": "based:stuffed-round-squash",
+      "source_sha256": "022ee122b84d220cb9bb9fa12d726b31df7b7faf3742a522dc12e2e01b0e0434"
+    },
+    {
+      "id": "based-stuffed-vegetables",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "be41966694c308dc440d9ed12853c8e1acbc46ef821a32ecfe36102531a01e5d",
+      "source_id": "based:stuffed-vegetables",
+      "source_sha256": "9da6a785382310f67e792a8fd0b1aa9c2bdaa56dd2cf7830ab0c7ef9a4f21bbe"
+    },
+    {
+      "id": "based-sugar-free-brown-sugar-peanut-butter-cookies",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "15bd2808c1d8a4527b8a03f042402419fda38863e695b5e4eb486202c7c27879",
+      "source_id": "based:sugar-free-brown-sugar-peanut-butter-cookies",
+      "source_sha256": "3a6b5a05c7f99d68187361ed3d2b2bf5f1946ce6adab84348db68c15e32155e1"
+    },
+    {
+      "id": "based-sunday-milkshake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "02fa196b29596f4bb160f98892d06442a5f61b687a3ff462896fd71c2f46ec6f",
+      "source_id": "based:sunday-milkshake",
+      "source_sha256": "8abf51ddb92d5ee2d614afebee20b9797fd02f4838fb8fc51293c4d9d76834b6"
+    },
+    {
+      "id": "based-swedish-pancakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d532f40814731e3849597e1b32e85279975fa0198ea7ea944b5891c1a8a37cfb",
+      "source_id": "based:swedish-pancakes",
+      "source_sha256": "80d6d5b4dd7ad00201b417b3b11762dcaafcf06f7ea37e108efd7eeba321d9a5"
+    },
+    {
+      "id": "based-sweet-potato-fries",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "631f593b50d865c5b930d326971af6bd0c2359ac633ed37feeb7ebff39d23e6d",
+      "source_id": "based:sweet-potato-fries",
+      "source_sha256": "72a6ecf8a5c42e48208efc9b069cb38d659bb89e47f99a3424205c2ed81cb8cb"
+    },
+    {
+      "id": "based-tabouleh",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "f7f259e82ea29c03eeed7a50c03d282c90c5b0499ebbb219f204106b1f95797b",
+      "source_id": "based:tabouleh",
+      "source_sha256": "1ed2e36444360eb331e32776abe3f0c3f35b16a6d2ffc2733a8226cecfffb3c9"
+    },
+    {
+      "id": "based-taco-meat",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "8f51dc3249fa23a63a4a96e29ffddd4c4254797a0808927db5dc8b7c9b80a62a",
+      "source_id": "based:taco-meat",
+      "source_sha256": "1a0f1b9bce9dd37674e06e828ef77c9e50ac55331083b73056735b9d24590393"
+    },
+    {
+      "id": "based-tahini-short-bread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5b06cac3844d6d8f8732b6fce51db5e6155d5afa8dd74d470a97257d70786d05",
+      "source_id": "based:tahini-short-bread",
+      "source_sha256": "db9e0f8a97166c348b7d83a0c06a2684601022d3243a11c923032e3818c1a500"
+    },
+    {
+      "id": "based-tajine",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0a1f46633b7d7cf1bb16544f1249ce49913ecdf2843fe0751188fe621ef63855",
+      "source_id": "based:tajine",
+      "source_sha256": "9e3373d701dc3b8e2d1041b71c54f01024b1c12ce046b419fd4d09134af1f531"
+    },
+    {
+      "id": "based-tanzania-tea-with-milk",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e1719c306fe828c06b1554cedc4d8e7e24154c0aa3b55592684c47bcdfddfc45",
+      "source_id": "based:tanzania-tea-with-milk",
+      "source_sha256": "b26005a3decf893fe4d5910b044861496258afad37416142eb854ab2f360f429"
+    },
+    {
+      "id": "based-tarta-de-santiago",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7d8524ea35c2db34da2048ed62918ac21e0fae4eb5d3a0ec169c08b5c3762963",
+      "source_id": "based:tarta-de-santiago",
+      "source_sha256": "bcb09e1b9695f61d2ae646265b1bbbe1dc66328079516da370e1aa43243339ea"
+    },
+    {
+      "id": "based-tarte-merengada",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "48baf12e80e90c29297d395c6d8531705c0dc36002dab4d8fd30713afc4c4d43",
+      "source_id": "based:tarte-merengada",
+      "source_sha256": "35a9358c155cdd625ef4726d87c0422d26c540564290f107682928df2f2407a5"
+    },
+    {
+      "id": "based-teriyaki-beef",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "d2314429d5cb7af06da0b93293a0057eb2dd05ee3c17fd707c45e4c65f4e9019",
+      "source_id": "based:teriyaki-beef",
+      "source_sha256": "94a3ec9e789974483301d25bc572f9b83f2578da746183f9754baca0d31b15eb"
+    },
+    {
+      "id": "based-tiramisu",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bcc8bfb4b972f363d095869643553b1f4a530088474d083b12898e69417811e7",
+      "source_id": "based:tiramisu",
+      "source_sha256": "3e2ea8aee9148b555aac2f26c7ebfa4f2e4810867dfbdbc792dd94378de25009"
+    },
+    {
+      "id": "based-tiroler-groestl",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "300ccc8b51a62745d23a9aac889cf6c65249adfc6391a38ce4cf5846e1c979c5",
+      "source_id": "based:tiroler-groestl",
+      "source_sha256": "a2531a5e571c5d5dc5d6d4cfafaaeb2e472e58c41c3cbae230b69c7c7ae83cd6"
+    },
+    {
+      "id": "based-tofu-and-cashew-chow-mein",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3e8b12b0ece0aa5824a0b6326f146011b6c2047292cbd68fa6fb4917a2fed10c",
+      "source_id": "based:tofu-and-cashew-chow-mein",
+      "source_sha256": "e2201845d2195ef37837556c0b7f581f514eaf611e0b30ce301a52cc8554621f"
+    },
+    {
+      "id": "based-tofu-stir-fry",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "41e788b36792b82b670b914c407db96ec2ceaa46c87ffddb59d564380cafcf7e",
+      "source_id": "based:tofu-stir-fry",
+      "source_sha256": "d3a38e481898f8a56cd459154be137b6f86b858557045e47aba71f620e70c3c4"
+    },
+    {
+      "id": "based-tomato-and-grilled-paprika-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4a145bfcffa391d7a8019def86564fbccbd742b02bcb649de3aba64c0c4251fb",
+      "source_id": "based:tomato-and-grilled-paprika-soup",
+      "source_sha256": "dff2eb151227d33640052da09c52197eb8e4881d949d22a0f51495b715a9d858"
+    },
+    {
+      "id": "based-tomato-flavored-hamburger-macaroni",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ef24d1864de2c61f3eb4bf4d01452fad081ed07a72beb64ecd42f1033a20219e",
+      "source_id": "based:tomato-flavored-hamburger-macaroni",
+      "source_sha256": "86105ff0f465bd5fdafd108b5b41e66170253db0be0320bd3505ed2b3aaa1787"
+    },
+    {
+      "id": "based-torrijas",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3d79ed27fb06bae9d2caa854005e2545a6dd2f1dc7d0eacaed34f3af681986f5",
+      "source_id": "based:torrijas",
+      "source_sha256": "5b5ec114720f418560bc0fb1c6e1b7197cca96e541c05401334455cee9d6699c"
+    },
+    {
+      "id": "based-torta-frita-criolla",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "024d1db2c21d7b2658ee9337ff86ccb142bd5277385e74d99a3b89cdc6f583a4",
+      "source_id": "based:torta-frita-criolla",
+      "source_sha256": "529e23d23b877c94ebcdc9ddee6fb6ba79c75ea55350b46ab9708224e93483fb"
+    },
+    {
+      "id": "based-tortellini",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c1e9977fd69e4d34671fdc5407b0bcefa9a4f4b3a987c7fbffcb3fedb83e7954",
+      "source_id": "based:tortellini",
+      "source_sha256": "f55e05f1586ba6da095bdd8d69c6421e9069bba9b7b8211ddb8344b0d817ab0b"
+    },
+    {
+      "id": "based-tuhu",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "55dbbec61047629cf832087b2961aef1cb3f5959a48a4ce37271e110fa2e694b",
+      "source_id": "based:tuhu",
+      "source_sha256": "bad520acb0b0dac4339e0f39c80c9d72e8c3d0617624981bc46045b7855fda05"
+    },
+    {
+      "id": "based-tuna-salad",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3ec23ba0acd555fe147e6279e00ab542f6b2195d1091eec9aaf714724a5757a5",
+      "source_id": "based:tuna-salad",
+      "source_sha256": "26804dd9b25ecbc2fa7c9f0d80f4ddd4d73c4a9d42d326b59f42c709564091ba"
+    },
+    {
+      "id": "based-tuna-sub",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "6fdea1b127907f7a9cb891c87dfba5ef0b1c31259cb81f1ae63eef82c4c2886a",
+      "source_id": "based:tuna-sub",
+      "source_sha256": "55dd82c40f769c8ec3b22fbdd1f4f74f0c314463c738d5a3717afd7275049030"
+    },
+    {
+      "id": "based-tunisian-tajine",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0d87c0f364cb07682ed18eccdcc746c8d3bce7a8275ccfb837051a90bc4bac1f",
+      "source_id": "based:tunisian-tajine",
+      "source_sha256": "1be1e800f0f6dd990f4fe417228c65ec00a1768f8f06cc43f85d1601b8c046a3"
+    },
+    {
+      "id": "based-turkish-red-lentil-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "98b0651588b4d1fc05c0b797f3b9820f0a4773c66403c4491c511862347884ae",
+      "source_id": "based:turkish-red-lentil-soup",
+      "source_sha256": "bb41a179d6fb95d79453b03bd72351879e08c0529fa8032c1c2ec098a2d7076a"
+    },
+    {
+      "id": "based-turkish-style-spiced-chicken",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "4ae1bbc30056e7e7e5d27341da48201c80ccc008261b6526868c2f5a1f6bfa25",
+      "source_id": "based:turkish-style-spiced-chicken",
+      "source_sha256": "edb94a911e6397249a9e9132f6794982efbcaf909cb63ca02e687da6c8bae3b8"
+    },
+    {
+      "id": "based-turkish-yogurt-soup",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "69547d4758bb7e881eb4128af313ae40601b3aac946f26a1f3a1285e965e239c",
+      "source_id": "based:turkish-yogurt-soup",
+      "source_sha256": "0292361544e0e1b764fab39317a7eca12e34fbc5b0d27040ffd20d3f18966dd1"
+    },
+    {
+      "id": "based-turmeric-flatbread",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "19fe97134dc63f6383164c65846dee496049cc1df646bc4ccee92c65ff9408b3",
+      "source_id": "based:turmeric-flatbread",
+      "source_sha256": "f0c6d4ded412e2ffa56b6717e35d927058155eb1179097118054f979c63bbc8a"
+    },
+    {
+      "id": "based-two-ingredient-pancakes",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "e22b4f059439917c351d677a243133a89b19037b40ac3ccf2d0b69dc61f5511b",
+      "source_id": "based:two-ingredient-pancakes",
+      "source_sha256": "0add4d78a748ee569f0a3cc1595405b7a145018ffced107776a8f7376fb47d99"
+    },
+    {
+      "id": "based-tzatziki",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bb47c63b9d72060063550876b9173a6f67ae619e005b40db44c9126ba4f7fce9",
+      "source_id": "based:tzatziki",
+      "source_sha256": "a582cc8885f3e3027bd8d27ddc6a575039efa60f834502073c0da21a02503e4e"
+    },
+    {
+      "id": "based-ukrainian-borscht",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0140aec2a5d827f1826bbc98e3c44ce79baa330ccb313d86d0d97a36cc07a283",
+      "source_id": "based:ukrainian-borscht",
+      "source_sha256": "929b50c0faf1a8c733ec8cf9c9ca96dfeab6c930bd5b35013960bbb0aba163c7"
+    },
+    {
+      "id": "based-ukrainian-vareniki",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "0cbcf5dbba9f470691a7887da9851356438c9a3386cfeb141711432e3b136d55",
+      "source_id": "based:ukrainian-vareniki",
+      "source_sha256": "9c4b7438d8db71f17a5fc4b35840435fd5c4892a4737a0ed5ece443a337eddb8"
+    },
+    {
+      "id": "based-venezuelan-arepa",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "edb7fc9ba59b152ee099ea4d0d251bb1a6d83bccf875a76161338472dd353712",
+      "source_id": "based:venezuelan-arepa",
+      "source_sha256": "9a6948a5fe9c9264bff5e1db7b20e91082e23fe52fbc752a8e05e4b639279abb"
+    },
+    {
+      "id": "based-wholemeal-pizza",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "c58f4322dedb39c9149f46b668708a5f143edbd41cf6e104d55dabb80af7a610",
+      "source_id": "based:wholemeal-pizza",
+      "source_sha256": "d5c6b3bf3f8e3d4604db1134563a8e1be1168c2952696c1f906e2916594acc03"
+    },
+    {
+      "id": "based-wholemeal-wheat-flour-pizza-dough",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5fb9d6e472e206252f05ea03effe9588feb11ae4681a621a6c896f117df31efd",
+      "source_id": "based:wholemeal-wheat-flour-pizza-dough",
+      "source_sha256": "20f188ab0a42dd079182fdf85c29a177f0f3a90fca8b3b3e99dcd5f3facf2a08"
+    },
+    {
+      "id": "based-winter-risotto",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "77986d35e34ce89f998847c1d08df7b52d7bfa99869b108ddbee42267135d98a",
+      "source_id": "based:winter-risotto",
+      "source_sha256": "b32954c088d547e733c995d2cde5780d20a84405ef0b577a742bdb90f34cec27"
+    },
+    {
+      "id": "based-yibin-burning-noodles",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "a415daf59460b836bd9a562d0a3e01d01c93ffccccfdc67867bb68c4eb9127f2",
+      "source_id": "based:yibin-burning-noodles",
+      "source_sha256": "7e60ceef12e9210fbdec0edada94ddadc510c531f45897cd220f88d98d1695be"
+    },
+    {
+      "id": "based-yogurt",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "05802b1fb2a51aa90a4927c65d5423a52ccdf2bf822f680f8c9afd8c57873643",
+      "source_id": "based:yogurt",
+      "source_sha256": "4c7c8e1b3b3bd932cc8d0c82501b705e2b9e8c8e2288925a5c783b488c9c701b"
+    },
+    {
+      "id": "based-yogurt-cake",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "7eecff8428629038fd5509c87c20770e3833b000cf35ce7436bfc60ea8fc424a",
+      "source_id": "based:yogurt-cake",
+      "source_sha256": "684d41956c47cc15a3819223039184d54d226c86d121c4d32c129b7c327515ed"
+    },
+    {
+      "id": "based-zaatar",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "bb51fd3f9d5947db5a12f1fccb51828531320a95cd4cf6153ac7c6bf748e3256",
+      "source_id": "based:zaatar",
+      "source_sha256": "1bdc789a28c4d3e4fcfaf29306bd39823cc96e56d007eba494fa1f2b39e66bc2"
+    },
+    {
+      "id": "based-zaatar-chicken-bulgur-bowls",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "5421651b61c3074947865948174f2f8e6c8da8a01e25f28b733c4f32b4cc7986",
+      "source_id": "based:zaatar-chicken-bulgur-bowls",
+      "source_sha256": "c436e2ddfe9417a7577d39c4cb67e1b2c1a68b42c6c59e69c5868c51af90c513"
+    },
+    {
+      "id": "based-zarangollo",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "3231c0470d47a77a5c85dbe3073cc215bb130c978d4152166820f8c2453093fa",
+      "source_id": "based:zarangollo",
+      "source_sha256": "57abd978af80cb6ad64b70b7ab7abc5363203a1494aaf34a494f4d268b0a2088"
+    },
+    {
+      "id": "based-zopf",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "ea6b2365f92bbb9d33f03b7383c93b479bd0c2bacc90f68fd4c375017da38661",
+      "source_id": "based:zopf",
+      "source_sha256": "9d71d3872fa61bee5774972624d29940b259d1a337856f308f9e0c2a91678763"
+    },
+    {
+      "id": "based-zurich-sytle-meat-saute",
+      "version": "9d4a31a040ee-fr-1",
+      "file_sha256": "47715d2cf466b42659b216189bfbaa6a51fe483123fed7c1205467645925382a",
+      "source_id": "based:zurich-sytle-meat-saute",
+      "source_sha256": "167d6934f256286fb819b288c6cb58f7277be4b3bf91e7f720af7abb92b9a173"
+    }
+  ],
+  "additions": [
+    {
+      "editorial_version": "b3-fr-1",
+      "added_on": "2026-12-21"
+    }
+  ]
 }

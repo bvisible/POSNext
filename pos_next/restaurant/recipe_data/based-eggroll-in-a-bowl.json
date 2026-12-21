@@ -1,0 +1,92 @@
+{
+  "id": "based-eggroll-in-a-bowl",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Egg roll en bol",
+  "subtitle": "Des egg rolls, mais, vous voyez, dans un bol.",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "dinde-hachee",
+      "name": "Dinde hachée",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "melange-de-salade-de-chou-coleslaw",
+      "name": "Mélange de salade de chou (coleslaw)",
+      "quantity": 1,
+      "unit": "sachet",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-oignon",
+      "name": "Petit oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-frais",
+      "name": "Gingembre frais",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-hoisin",
+      "name": "Sauce hoisin",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sauce soja",
+    "Huile de sésame"
+  ],
+  "steps": [
+    "Râper ou hacher finement le gingembre. Le piler avec les gousses d'ail et du sel, en écrasant avec le plat d'un couteau. Hacher finement l'oignon. **Facultatif** : faire mariner la dinde hachée dans 2 c. à soupe de sauce soja et 1 c. à café de bicarbonate de soude pendant 15 minutes, pour mieux la faire dorer.",
+    "Dans un wok ou une poêle chaude, verser quelques cuillères à soupe d'huile de cuisson, de préférence d'arachide, et une c. à café d'huile de sésame. Ajouter la dinde hachée et cuire jusqu'à ce qu'elle ne soit plus crue, en l'assaisonnant de sauce soja.",
+    "Ajouter l'oignon et cuire jusqu'à ce qu'il devienne translucide et que la viande soit bien dorée. Ajouter le mélange d'ail et de gingembre et cuire environ 1 minute, jusqu'à ce qu'il dégage son parfum, en veillant à ne pas brûler l'ail.",
+    "Ajouter le mélange de coleslaw et assaisonner avec un peu plus de sauce soja. Cuire jusqu'à ce que le chou soit juste ramolli. Ajouter 1/4 cup de sauce hoisin et mélanger. Rectifier l'assaisonnement et ajouter du sel au goût. Servir dans un bol avec de la sauce chili douce et des oignons verts."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:eggroll-in-a-bowl",
+        "title": "Egg Roll in a Bowl",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/eggroll-in-a-bowl.md",
+        "author": "the-birchmen",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "59b3e7648cdcb570cfd8df5fad978cea909377ad088dcac6b2a65aaaae102001",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

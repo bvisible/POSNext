@@ -1,0 +1,142 @@
+{
+  "id": "based-soleier",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soleier (œufs marinés)",
+  "subtitle": "Un plat allemand de pub, que l'on déguste entre deux bières.",
+  "family": "Entrées",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 10,
+  "ingredients": [
+    {
+      "id": "pelures-d-oignons",
+      "name": "Pelures d'oignons",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle",
+      "name": "Clous de girofle",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-de-la-jamaique",
+      "name": "Piment de la Jamaïque",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "grains-de-poivre",
+      "name": "Grains de poivre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-carvi",
+      "name": "Graines de carvi",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-moutarde",
+      "name": "Graines de moutarde",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-de-sichuan-facultatif",
+      "name": "Poivre de Sichuan (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "liveche-facultatif",
+      "name": "Livèche (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "muscade-facultatif",
+      "name": "Muscade (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre",
+      "name": "Vinaigre",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gousses-d-ail",
+      "name": "Gousses d'ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre 750 ml d'eau et les pelures de cinq oignons dans une casserole, et laisser cuire cinq minutes. Retirer les pelures environ vingt minutes plus tard.",
+    "Mettre les œufs, une c. à café de sucre, deux c. à soupe de sel et toutes les épices (sauf le vinaigre et l'ail) dans la casserole, porter à ébullition et cuire pendant sept minutes.",
+    "À l'aide d'une cuillère, sortir les œufs de la casserole et les craqueler tout autour. Ne pas retirer la coquille !",
+    "Placer les œufs et l'ail dans un bocal, le remplir avec l'eau épicée et ajouter le vinaigre. Ajouter de l'eau si nécessaire, pour que les œufs soient couverts.",
+    "Laisser reposer au moins trois jours et au plus deux semaines à température ambiante, ou légèrement en dessous.",
+    "Écaler l'œuf et le couper en deux.",
+    "Retirer le jaune et garnir le blanc de moutarde, d'huile, de sel et de poivre.",
+    "Poser le jaune par-dessus."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Moutarde, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:soleier",
+        "title": "Soleier (pickled eggs)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/soleier.md",
+        "author": "svent",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "42e14e0eb76146e35a41d0c88da1e8a37385c93cc2d0f343a143ff0ed83774c1",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "10 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "id": "based-asian-style-chicken-sticky-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet asiatique croustillant, sauce laquée",
+  "subtitle": "Poulet croustillant à l'asiatique avec une sauce sucrée, servi avec du riz cuit à l'eau.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "blanc-de-poulet-environ-14-oz",
+      "name": "Blanc de poulet (environ 14 oz)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "maizena-fecule-de-mais",
+      "name": "Maïzena (fécule de maïs)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 10,
+      "unit": "c. à soupe",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "ail-en-poudre",
+      "name": "Ail en poudre",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-en-poudre",
+      "name": "Paprika en poudre",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-sesame-pour-la-friture-du-poulet-environ",
+      "name": "Huile de sésame pour la friture du poulet (environ)",
+      "quantity": 5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-sesame",
+      "name": "Huile de sésame",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gousses-d-ail-ecrasees-en-pate",
+      "name": "Gousses d'ail, écrasées en pâte",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "vinaigre-de-riz-chinois-ou-a-defaut-vinaigre-de-vin-blanc",
+      "name": "Vinaigre de riz chinois, ou à défaut vinaigre de vin blanc",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ketchup",
+      "name": "Ketchup",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cassonade",
+      "name": "Cassonade",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préparer la sauce en mélangeant les ingrédients dans un bol.",
+    "Couper le poulet en morceaux à bouchée.",
+    "Mettre la farine tout usage dans un plat creux. Ajouter la poudre d'ail ainsi que le sel et le poivre, 1/2 c. à café de chaque.",
+    "Battre légèrement l'œuf et le verser dans un autre plat creux.",
+    "Enrober le poulet de fécule de maïs, le tremper dans l'œuf, puis le recouvrir de farine assaisonnée.",
+    "Faire chauffer une bonne quantité d'huile dans une poêle pour faire frire le poulet. L'huile doit être assez chaude pour que le poulet grésille en touchant la poêle. Il faudra peut-être procéder en plusieurs fournées selon la taille de la poêle.",
+    "Faire frire jusqu'à ce que le poulet soit cuit et ait une belle croûte dorée.",
+    "Verser l'excédent d'huile, ajouter la sauce et mélanger pour bien enrober le poulet. Ou placer le poulet dans un bol recouvert de torchons en papier et refaire une fournée.",
+    "Laisser la sauce frémir une ou deux minutes, et c'est prêt.",
+    "Servir avec du riz cuit à l'eau."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Soja, Sulfites, Sésame, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:asian-style-chicken-sticky-sauce",
+        "title": "Asian Style Chicken with Sticky Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/asian-style-chicken-sticky-sauce.md",
+        "author": "pazu",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a99be771d1b97e81b264578a4f7bc82528917c8c874a0bc9c3ba9bf157189416",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

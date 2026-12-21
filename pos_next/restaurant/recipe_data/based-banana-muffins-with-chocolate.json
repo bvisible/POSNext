@@ -1,0 +1,107 @@
+{
+  "id": "based-banana-muffins-with-chocolate",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Muffins à la banane et au chocolat",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 45,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "bananes",
+      "name": "Bananes",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre-tasse",
+      "name": "Beurre (½ tasse)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-tasse",
+      "name": "Sucre (¾ tasse)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-de-ble-2-tasses",
+      "name": "Farine de blé (2⅛ tasses)",
+      "quantity": 260,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chocolat-noir-1-oz",
+      "name": "Chocolat noir (1¾ oz)",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chocolat-au-lait-1-oz",
+      "name": "Chocolat au lait (1¾ oz)",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sucre vanillé (facultatif)"
+  ],
+  "steps": [
+    "Épluchez les bananes et écrasez-les ensemble en purée.",
+    "Battez les deux œufs et mélangez-les avec le sucre.",
+    "Faites fondre le beurre, coupez le chocolat en petits morceaux et battez les œufs.",
+    "Versez le beurre dans les bananes, puis ajoutez la farine, puis la levure, le chocolat, les œufs battus et le sucre, ainsi que le sucre vanillé facultatif, en remuant sans cesse.",
+    "Versez la pâte dans votre moule à muffins.",
+    "Préchauffez le four à 160 °C / 320 °F et enfournez les muffins pendant environ 20-30 minutes à 170 °C / 340 °F."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:banana-muffins-with-chocolate",
+        "title": "Banana Muffins with Chocolate",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/banana-muffins-with-chocolate.md",
+        "author": "lukasz-drukala",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2b4356d4fbae70de5d64946266502be272261c9d1bc9b4ec5a2b0611d3ae4d58",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

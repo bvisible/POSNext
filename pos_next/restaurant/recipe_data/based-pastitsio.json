@@ -1,0 +1,132 @@
+{
+  "id": "based-pastitsio",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pastítsio",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 65,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "penne-rigate",
+      "name": "Penne rigate",
+      "quantity": 600,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-oignon-finement-coupe-en-des",
+      "name": "Gros oignon, finement coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "boeuf-hache-maigre",
+      "name": "Bœuf haché maigre",
+      "quantity": 700,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "piment-de-la-jamaique-moulu-allspice",
+      "name": "Piment de la Jamaïque moulu (allspice)",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-moulue",
+      "name": "Cannelle moulue",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clou-de-girofle-moulu-facultatif",
+      "name": "Clou de girofle moulu (facultatif)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 340,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 226,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 226,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-froid",
+      "name": "Lait froid",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 237,
+      "unit": "ml",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Eau salée",
+    "Muscade fraîchement râpée (facultatif)",
+    "Fromage râpé (facultatif)"
+  ],
+  "steps": [
+    "Préchauffer le four à 190°C.",
+    "Dans une grande casserole d'eau salée, cuire les pâtes selon les indications du paquet. Égoutter et réserver.",
+    "Faire revenir l'oignon dans un peu d'huile jusqu'à ce qu'il soit tendre. Ajouter la viande et la faire dorer, en l'émiettant en petits morceaux.",
+    "Égoutter l'excès de graisse et ajouter les épices. Mélanger et cuire environ ~30 secondes.",
+    "Délayer le concentré de tomates avec assez d'eau pour obtenir une sauce tomate visqueuse. Ajouter la sauce à la viande et laisser mijoter 2-3 minutes avant de réserver.",
+    "Dans une casserole, faire fondre le beurre et ajouter la farine. Cuire 2-3 minutes, jusqu'à ce que la farine ne sente plus l'amidon, en fouettant souvent. Ajouter le lait petit à petit en fouettant sans cesse. Ajouter le bouillon et cuire jusqu'à ce que la sauce épaississe. Ajouter la muscade et assaisonner au goût.",
+    "Verser une fine couche de béchamel au fond du plat à gratin, puis monter ainsi : la moitié des pâtes, toute la sauce à la viande, la 2e moitié des pâtes, le reste de la béchamel et le fromage.",
+    "Cuire couvert pendant 45 minutes, en retirant le couvercle les 5 à 10 dernières minutes pour dorer le dessus. Laisser refroidir 15 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pastitsio",
+        "title": "Pastítsio",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pastitsio.md",
+        "author": "prox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ae088218b5518b5a4c61fc3116ffbd2134f489ea755da6658eb8baeae7ea64ab",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6-8 » : 6 retenu.",
+    "durationNote": "65 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "based-ardei-umpluti",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poivrons farcis à la viande (ardei umpluti)",
+  "subtitle": "Poivrons farcis au riz.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "poivrons-jaunes-par-personne",
+      "name": "Poivrons jaunes (par personne)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "boeuf-hache-par-personne-environ",
+      "name": "Bœuf haché, par personne (environ)",
+      "quantity": 120,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Condiments au choix : persil, origan ou cumin",
+    "Huile d'olive",
+    "Sel",
+    "Poivre",
+    "Sauce tomate",
+    "Béchamel (facultatif)"
+  ],
+  "steps": [
+    "Préchauffer le four à 200 °C.",
+    "Vider les poivrons et retirer les graines.",
+    "Couper le haut des poivrons et les placer dans le plat à four ; il faudra peut-être couper un peu le fond pour qu'ils tiennent debout. (Astuce : mettre les poivrons dans une poêle posée sur le plat à four.)",
+    "Couvrir les poivrons de papier aluminium et cuire au four pendant 1h30min.",
+    "Pendant ce temps, faire revenir les oignons, l'ail et, en dernier, la viande.",
+    "Mélanger avec la sauce tomate fraîche.",
+    "Quand les poivrons sont cuits, retirer le papier aluminium, remplir les poivrons du mélange et poursuivre la cuisson au four pendant 45 minutes.",
+    "Facultatif (pas traditionnel !) : ajouter la béchamel quelques minutes avant la fin et terminer la cuisson au four.",
+    "Facultatif : à la place de la béchamel, vous pouvez utiliser de la crème aigre.",
+    "Bon appétit."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ardei-umpluti",
+        "title": "Ardei umpluti with meat",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ardei-umpluti.md",
+        "author": "miraunpajaro",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7b749192a4aa357d1f1f387c203bca493e76780e1af6ab479e40dfca381de508",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

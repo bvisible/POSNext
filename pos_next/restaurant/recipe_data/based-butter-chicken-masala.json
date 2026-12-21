@@ -1,0 +1,148 @@
+{
+  "id": "based-butter-chicken-masala",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry masala au poulet au beurre (butter chicken)",
+  "subtitle": "L'un des plats de poulet les plus populaires d'Inde : un curry doux à base de tomate, d'oignon et de crème, avec des morceaux de poulet désossé cuits à la perfection.",
+  "family": "Plats",
+  "time": 60,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "poulet-desosse-coupe-en-cubes",
+      "name": "Poulet désossé, coupé en cubes",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre-fondu",
+      "name": "Beurre fondu",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignons-moyens-haches-finement",
+      "name": "Oignons moyens, hachés finement",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-moyennes-en-puree",
+      "name": "Tomates moyennes, en purée",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile",
+      "name": "Huile",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron",
+      "name": "Jus de citron",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gousses-d-ail-hachees-ou-ecrasees",
+      "name": "Gousses d'ail, hachées ou écrasées",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-hache-ou-en-pate",
+      "name": "Gingembre, haché ou en pâte",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "garam-masala-garam-masala-masala-poulet",
+      "name": "[Garam masala](/garam-masala) / masala poulet",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-ou-pate-de-noix-de-cajou",
+      "name": "Crème (ou pâte de noix de cajou)",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "piment-en-poudre",
+      "name": "Piment en poudre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma-en-poudre",
+      "name": "Curcuma en poudre",
+      "quantity": 0.25,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-fenugrec-ecrasees",
+      "name": "Feuilles de fenugrec écrasées",
+      "quantity": 0.25,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petit-bouquet-de-feuilles-de-coriandre-cilantro-pour-la-garn",
+      "name": "Petit bouquet de feuilles de coriandre (cilantro), pour la garniture",
+      "quantity": 1,
+      "unit": "bouquet",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans un bol, mélangez le poulet avec le sel, le poivre, 1/2 c. à soupe de pâte gingembre-ail, 1/2 c. à soupe de piment en poudre, le curcuma et le jus de citron pour la marinade ; laissez mariner une heure.",
+    "Faites rôtir le poulet mariné au four à température moyenne pendant 5 à 10 minutes. Le poulet doit être cuit aux trois quarts.",
+    "Faites chauffer le beurre dans une poêle. Faites revenir les oignons jusqu'à ce qu'ils deviennent translucides.",
+    "Ajoutez la pâte ail-gingembre et faites sauter une minute, puis ajoutez le garam masala. Faites cuire quelques secondes en veillant à ne pas brûler la pâte.",
+    "Ajoutez la purée de tomate, le sel et le piment en poudre. Laissez mijoter environ 5 minutes en remuant de temps en temps, jusqu'à ce que la sauce épaississe et prenne une couleur brun-rouge profond.",
+    "Ajoutez le poulet mariné, le beurre, la crème fraîche, les feuilles de fenugrec écrasées et les piments verts tranchés. Faites cuire encore 5 à 10 min, jusqu'à ce que le poulet soit cuit.",
+    "Rectifiez l'assaisonnement en sel et garnissez de feuilles de coriandre. Servez avec du riz ou du naan."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:butter-chicken-masala",
+        "title": "Butter Chicken Masala Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/butter-chicken-masala.md",
+        "author": "nihar-samantaray",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d405edca4cdbbf490256f797b8bf761edf287e4d384b5f94485c563da31ea2c3",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "based-pan-pizza",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pizza en poêle",
+  "subtitle": "La pizza en poêle donne une pâte épaisse et croustillante.",
+  "family": "Plats",
+  "time": 510,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Pâte à pizza sans pétrissage",
+    "Sauce pizza",
+    "Fromage",
+    "Huile d'olive",
+    "Pepperoni (facultatif)",
+    "Champignons (facultatif)",
+    "Ananas (facultatif)",
+    "…tout ce que vous aimez (facultatif)"
+  ],
+  "steps": [
+    "Préchauffer le four à la température maximale.",
+    "Verser de l'huile d'olive au fond d'une poêle en fonte. Tout le fond et les côtés doivent être enduits.",
+    "Mettre un peu d'huile sur les mains et former la pâte en boule.",
+    "Poser la boule au centre de la poêle et l'aplatir doucement. Elle ne couvrira pas encore tout le fond.",
+    "Couvrir la poêle et laisser reposer la pâte au moins 30 minutes.",
+    "Presser la pâte pour qu'elle couvre tout le fond de la poêle.",
+    "Ajouter la sauce pizza, le fromage et ce que vous aimez sur votre pizza.",
+    "Enfourner au milieu du four et cuire 15 à 20 minutes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pan-pizza",
+        "title": "Pan pizza",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pan-pizza.md",
+        "author": "brox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "95cd4747335fbaa9c0da87b95a7139751fe2a36ecd63a4e9c3aaf6e3c5cb75a8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "510 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

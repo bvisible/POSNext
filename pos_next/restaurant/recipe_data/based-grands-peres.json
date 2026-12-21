@@ -1,0 +1,95 @@
+{
+  "id": "based-grands-peres",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Grands-pères au sirop d'érable",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-coupe-en-morceaux",
+      "name": "Beurre, coupé en morceaux",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sirop-d-erable",
+      "name": "Sirop d'érable",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger la farine, la levure et le sel jusqu'à obtenir un mélange aéré, sans grumeaux.",
+    "Incorporer le beurre du bout des doigts, puis ajouter le lait. Former 5-6 boules.",
+    "Dans une casserole munie d'un couvercle, porter l'eau et le sirop à frémissement. Ajouter les boules de pâte et couvrir. Cuire à feu doux pendant 12-15 minutes."
+  ],
+  "tip": "Éviter de soulever le couvercle : ils cuisent à la vapeur.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:grands-peres",
+        "title": "Grands-pères au sirop d'érable (Maple Dumplings)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/grands-peres.md",
+        "author": "prox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "00d68c06e8952ab9d6a0af1f5a59d54f8ffe0bdcce89ae1cb903d9a8e0adfc38",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 5-6 » : 5 retenu.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

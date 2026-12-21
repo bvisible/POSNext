@@ -1,0 +1,89 @@
+{
+  "id": "based-crunchy-coated-chicken-breasts",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Blancs de poulet croustillants",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 45,
+  "vegetarian": false,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "blancs-de-poulet-desosses-et-sans-peau-environ-6-ounces-chac",
+      "name": "Blancs de poulet désossés et sans peau (environ 6 ounces chacun)",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "crackers-sales-de-type-saltine-environ",
+      "name": "Crackers salés de type Saltine (environ)",
+      "quantity": 55,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "parmesan-rape",
+      "name": "Parmesan râpé",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "thym-seche",
+      "name": "Thym séché",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Moutarde de Dijon (ou moutarde au miel, en option)"
+  ],
+  "steps": [
+    "Préchauffer le four à 400 °F (205 °C).",
+    "Recouvrir une plaque de cuisson de papier aluminium.",
+    "Écraser les crackers dans un bol de taille moyenne.",
+    "Ajouter le thym et le parmesan, puis saler et poivrer généreusement. Arroser d'huile d'olive et bien mélanger.",
+    "Placer les blancs de poulet sur une planche à découper, retirer le gras et les aplatir pour les rendre uniformes.",
+    "Recouvrir le fond d'un grand plat d'une couche du mélange de chapelure.",
+    "Saler et poivrer les deux faces d'un blanc de poulet. Enduire une face de moutarde, la poser côté moutarde sur le mélange de chapelure, puis enduire la face exposée de moutarde et la tapoter avec le mélange. Répéter pour les autres blancs de poulet.",
+    "Cuire environ 18 minutes, ou jusqu'à ce que le jus soit clair et que le poulet soit bien cuit à cœur."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:crunchy-coated-chicken-breasts",
+        "title": "Crunchy Coated Chicken Breasts",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/crunchy-coated-chicken-breasts.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "97395e4eab6526140cc60fb1822bca138a23ad60d85be12260b6ebfa2f0085e0",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "5 portions indiquées par la source.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

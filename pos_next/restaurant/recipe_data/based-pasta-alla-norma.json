@@ -1,0 +1,108 @@
+{
+  "id": "based-pasta-alla-norma",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes alla norma",
+  "subtitle": "Une délicieuse pâte sicilienne, avec des aubergines dans une sauce tomate, parsemée de basilic frais.",
+  "family": "Plats",
+  "time": 55,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "aubergines-900g",
+      "name": "Aubergines (900g)",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "spaghetti",
+      "name": "Spaghetti",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 5,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-ou-1-c-a-cafe-de-flocons-de-piment-seche",
+      "name": "Piment (ou 1 c. à café de flocons de piment séché)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-concassees-en-boite-2-x-400g",
+      "name": "Tomates concassées en boîte (2 x 400g)",
+      "quantity": 2,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "origan-seche",
+      "name": "Origan séché",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-semoule",
+      "name": "Sucre semoule",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Basilic frais"
+  ],
+  "steps": [
+    "Préchauffer le four à 220c (chaleur tournante), ou thermostat 7.",
+    "Utiliser un économe pour retirer des bandes alternées sur les aubergines, pour qu'elles ressemblent à des zèbres.",
+    "Couper ensuite l'aubergine en travers en tranches de 1cm d'épaisseur. Placer dans un saladier avec 75ml d'huile d'olive, une bonne pincée de sel et de poivre noir. Enrober les aubergines, puis les étaler sur deux ou trois plaques tapissées de papier cuisson. Rôtir 30-35 minutes jusqu'à ce qu'elles soient bien brunes.",
+    "Pendant que les aubergines cuisent, verser deux cuillères à soupe d'huile d'olive dans une poêle ou une casserole à feu moyen-vif. Ajouter l'ail et les piments et faire revenir 1 minute (sans les brûler !). Ajouter les tomates en boîte, l'origan, le sucre et une pincée de sel et de poivre dans la casserole. Réduire à feu moyen-doux et cuire jusqu'à ce que la sauce épaississe.",
+    "Cuire les pâtes selon les instructions du paquet ; une fois al dente, égoutter en gardant un peu d'eau de cuisson.",
+    "Une fois cuites, ajouter les aubergines à la sauce et bien mélanger. Ajouter ensuite les spaghetti au mélange aubergines-sauce, en veillant à ce que tout soit bien enrobé. Ajouter un peu d'eau de cuisson si nécessaire pour détendre la sauce, puis garnir de basilic frais.",
+    "Rectifier l'assaisonnement, puis servir immédiatement."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pasta-alla-norma",
+        "title": "Pasta Alla Norma",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pasta-alla-norma.md",
+        "author": "james-kent",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9c4cb3f19e0b9d57c2495d17364d494ba21b4afe48a1361586b04759042d5a97",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

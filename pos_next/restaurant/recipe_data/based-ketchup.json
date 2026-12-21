@@ -1,0 +1,116 @@
+{
+  "id": "based-ketchup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ketchup",
+  "subtitle": "",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "tomates-tranchees-15-a-17-tomates-de-taille-moyenne",
+      "name": "Tomates tranchées (15 à 17 tomates de taille moyenne)",
+      "quantity": 2.5,
+      "unit": "quart (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache-grosse-gousse",
+      "name": "Ail, haché (grosse gousse)",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "vinaigre",
+      "name": "Vinaigre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon haché",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "baton-de-cannelle-morceau-de-3-inch",
+      "name": "Bâton de cannelle (morceau de 3 inch)",
+      "quantity": 3,
+      "unit": "pouce (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle-entiers",
+      "name": "Clous de girofle entiers",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Poivre de Cayenne (un trait)"
+  ],
+  "steps": [
+    "Faire mijoter ensemble les tomates et l'oignon pendant 20 à 30 minutes, puis passer au tamis.",
+    "Mettre la cannelle, les clous de girofle et l'ail sans les serrer dans un linge fin, propre et blanc ; bien nouer le dessus, ajouter au vinaigre et laisser mijoter 30 minutes.",
+    "Retirer le sac d'épices.",
+    "Faire bouillir rapidement la préparation de tomates jusqu'à n'en garder que la moitié de la quantité initiale.",
+    "Remuer souvent pour éviter que cela n'attache.",
+    "Ajouter le vinaigre épicé, le sucre, le sel, le paprika et le poivre de Cayenne à la préparation de tomates.",
+    "Faire bouillir rapidement en remuant constamment, environ 10 minutes, jusqu'à ce que la sauce épaississe légèrement.",
+    "Verser dans des bocaux chauds et stérilisés, remplir les bocaux à ras bord, et fermer."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ketchup",
+        "title": "Ketchup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ketchup.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9ed61a57e677d1548196731e40ebe8d83dea7fd251dd05c2432493c96c446488",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "id": "based-turkish-style-spiced-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet épicé à la turque",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "blancs-de-poulet",
+      "name": "Blancs de poulet",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "melange-d-epices-turques",
+      "name": "Mélange d'épices turques",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "amandes-en-lamelles",
+      "name": "Amandes, en lamelles",
+      "quantity": 1,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "riz-basmati",
+      "name": "Riz basmati",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "patate-douce",
+      "name": "Patate douce",
+      "quantity": 12,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 2,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "yaourt-grec",
+      "name": "Yaourt grec",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "persil",
+      "name": "Persil",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sel-a-l-ail",
+      "name": "Sel à l'ail",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper les patates douces en morceaux de 1/2 pouce. Mélanger les patates douces, la moitié des oignons, la moitié du sel à l'ail et une c. à soupe d'huile. Disposer sur une plaque de cuisson et rôtir sur la grille du milieu du four, en remuant à mi-cuisson, jusqu'à ce qu'elles soient dorées (12-22 min).",
+    "Pendant que les patates douces rôtissent, chauffer une casserole moyenne à feu moyen-vif. Quand elle est chaude, ajouter une c. à soupe d'huile et les oignons restants. Cuire en remuant souvent jusqu'à ce que ce soit parfumé (1 min). Ajouter le bouillon de poulet et le riz, couvrir, et porter à ébullition à feu vif. Une fois à ébullition, baisser le feu et laisser couvert jusqu'à ce que le riz soit tendre et que le liquide soit absorbé (12-14 min). Retirer la casserole du feu, toujours couverte.",
+    "Pendant la cuisson du riz, chauffer une grande poêle antiadhésive à feu moyen. Quand elle est chaude, ajouter les amandes dans la poêle sèche. Faire griller en remuant de temps en temps jusqu'à ce qu'elles soient dorées (2-3 min). Une fois les amandes prêtes, les transférer dans une assiette et réserver.",
+    "Pendant que les amandes grillent, sécher le poulet avec du papier absorbant. Saupoudrer d'épices turques et du reste du sel à l'ail. Assaisonner de poivre. Avec la poêle de l'étape précédente, monter à feu moyen-vif. Ajouter une c. à soupe d'huile et le poulet. Faire dorer à la poêle (1-2 min de chaque côté). Transférer le poulet sur une autre plaque et rôtir sur la grille du haut du four jusqu'à ce qu'il soit bien cuit (10-12 min).",
+    "Pendant que le poulet rôtit, râper et presser la moitié du citron. Couper le citron restant en quartiers. Hacher grossièrement le persil. Dans un petit bol, mettre le yaourt, la moitié du persil, le sucre, le zeste et le jus de citron. Assaisonner de sel et de poivre, et fouetter pour mélanger.",
+    "Aérer le riz à la fourchette, puis incorporer les amandes et le persil restant. Trancher le poulet. Répartir le riz entre les assiettes, puis garnir de patates douces et de poulet. Verser la sauce au yaourt par-dessus. Presser un quartier de citron dessus, selon votre goût."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:turkish-style-spiced-chicken",
+        "title": "Turkish-Style Spiced Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/turkish-style-spiced-chicken.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "edb94a911e6397249a9e9132f6794982efbcaf909cb63ca02e687da6c8bae3b8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

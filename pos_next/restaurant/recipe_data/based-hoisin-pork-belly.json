@@ -1,0 +1,107 @@
+{
+  "id": "based-hoisin-pork-belly",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poitrine de porc au hoisin",
+  "subtitle": "Un porc fondant et gras, avec un glaçage sucré et épicé.",
+  "family": "Plats",
+  "time": 80,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "poitrine-de-porc-riche-en-gras-sans-couenne",
+      "name": "Poitrine de porc riche en gras, sans couenne",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-scotch-bonnet",
+      "name": "Piment scotch bonnet",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ketchup",
+      "name": "Ketchup",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-hoisin",
+      "name": "Sauce hoisin",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-sesame",
+      "name": "Huile de sésame",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-nouveau-oignon-vert",
+      "name": "Oignon nouveau (oignon vert)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Gingembre (un gros morceau)"
+  ],
+  "steps": [
+    "Couper la poitrine de porc en cubes de 1 inch.",
+    "Dans une petite poêle, disposer les cubes de porc côté le plus gras vers le bas, sans matière grasse, à feu le plus doux possible, et couvrir d'un couvercle. Idéalement, le porc doit couvrir toute la surface de la petite poêle : serrer les morceaux est un bon choix pour cette recette.",
+    "Le saindoux va fondre hors du porc et le laisser confire dans son propre jus. Un feu très doux est essentiel. Retourner le porc 3 ou 4 fois jusqu'à ce que toutes les faces soient dorées et que la graisse soit fondue, au point de fondre en bouche. Cela prendra environ 1 h.",
+    "Retirer la poitrine de porc, la placer dans un bol et couvrir. Retirer environ la moitié du saindoux liquéfié et le conserver pour d'autres usages.",
+    "Ajouter le gingembre en dés, les gousses d'ail écrasées et le piment haché, et faire sauter dans le saindoux restant. Une fois ceux-ci ramollis, ajouter le ketchup, la sauce hoisin et le miel. Réduire à feu très doux pendant quelques minutes, jusqu'à épaississement.",
+    "Ajouter la poitrine de porc dans la sauce et cuire à feu doux pendant 2 minutes de plus. Laisser reposer 5 minutes, puis garnir avec les oignons nouveaux finement tranchés. Se déguste avec du riz blanc cuit à la vapeur."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hoisin-pork-belly",
+        "title": "Hoisin Pork Belly",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hoisin-pork-belly.md",
+        "author": "speaker scorned",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3966bbaa0d4ef9cbe0f63f2f4707876166cafe352b551be2667e60bb0a0dc2f0",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "80 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

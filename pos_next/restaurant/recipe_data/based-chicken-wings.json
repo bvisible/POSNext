@@ -1,0 +1,53 @@
+{
+  "id": "based-chicken-wings",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ailes de poulet",
+  "subtitle": "Des ailes de type buffalo parfaitement cuites, qui se détachent de l'os.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Ailes et pilons de poulet",
+    "Assez de sauce Frank's RedHot pour mariner et napper*",
+    "Sac de cuisson Reynolds"
+  ],
+  "steps": [
+    "Faire tremper les ailes dans la Frank's RedHot toute la nuit.",
+    "Préchauffer le four à 350 °F (175 °C).",
+    "Transférer les ailes dans le sac Reynolds, le fermer et le mettre au four pendant une heure.",
+    "Monter le gril† à feu vif.",
+    "Poser les ailes sur le gril pour carboniser la peau, puis les napper d'une fine couche de Frank's.",
+    "\\* **Pas** la version « sauce pour ailes ».",
+    "† Une poêle peut convenir, mais je n'ai jamais utilisé que le gril."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-wings",
+        "title": "Chicken Wings",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-wings.md",
+        "author": "kyle-steger",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0fbb140d0d7e0c880e5c7487902b0758ee3111156ebad5b0bb6ae3f9ec911b51",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

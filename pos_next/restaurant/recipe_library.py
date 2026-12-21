@@ -1,12 +1,14 @@
-# //// Neoffice — added file (no upstream equivalent). The free recipe library of NeoResto (lot R3): 24 French drafts made from public-domain
+# //// Neoffice — added file (no upstream equivalent). The free recipe library of NeoResto (lot R3): French drafts made from public-domain
 # //// recipes, shipped with the app in `recipe_data/` and turned into a recipe of the restaurant only when its owner chooses one.
 """The free library: recipes the restaurant may add to its own, never added on their own.
 
-The files in `recipe_data/` come from the catalogue of the project « Encore à table »: French drafts of public-domain recipes
-(Based Cooking, Unlicense), each with its source, its author, its licence, the revision it was read at and the fingerprint of the original.
+The files in `recipe_data/` are French drafts of public-domain recipes (Based Cooking, Unlicense), each with its source, its author, its
+licence, the revision it was read at and the fingerprint of the original. The first 24 come from the catalogue of the project « Encore à
+table »; the others were translated by machine from the same revision, every quantity checked against the original by a program.
 `recipe_data/manifest.json` carries the fingerprint of every draft and of every original. Nothing enters the restaurant unless all of this
 holds: the file is the one the manifest names (SHA-256), it points at the revision and the host the manifest names, it carries an author
-and a licence, it is a draft not yet read by anyone, and every figure of its ingredients is a number above zero.
+and a licence, it is a draft not yet read by anyone, it has ingredients (with or without a quantity) and steps, and every figure of its
+ingredients is a number above zero.
 
 An added recipe is a recipe of the restaurant like any other, « To review », with its provenance kept. A site where NeoResto is off sees
 none of it, and the library is never copied into a site by a migrate: it stays in the app until someone picks a fiche.
@@ -69,6 +71,11 @@ def family_of(title: str) -> str | None:
 	return None
 
 
+def family_of_fiche(data: dict) -> str | None:
+	# //// Neoffice — a translated fiche says its family itself; the first 24 are told from their title
+	return data.get("family") or family_of(data["title"])
+
+
 def _read(manifest: dict, entry: dict) -> dict:
 	"""A fiche of the library, once it is proven to be the one the manifest names; frappe.ValidationError otherwise."""
 	if not ID.match(entry["id"]):
@@ -97,7 +104,8 @@ def _read(manifest: dict, entry: dict) -> dict:
 	if provenance.get("kind") != "catalog" or provenance.get("editorialStatus") != "draft":
 		problems.append("status")
 	rows = data.get("ingredients") or []
-	if not rows or not data.get("steps"):
+	# //// Neoffice — a source may give no quantity at all: its ingredients are then listed without one, never dropped nor invented
+	if not (rows or data.get("unquantifiedIngredients")) or not data.get("steps"):
 		problems.append("ingredients or steps")
 	for row in rows:
 		qty = row.get("quantity")
@@ -138,7 +146,7 @@ def listing(month=None) -> dict:
 				"id": entry["id"],
 				"title": data["title"],
 				"subtitle": data.get("subtitle"),
-				"family": family_of(data["title"]),
+				"family": family_of_fiche(data),
 				"minutes": data.get("time"),
 				"portions": data.get("basePortions"),
 				"vegetarian": bool(data.get("vegetarian")),
@@ -155,6 +163,8 @@ def listing(month=None) -> dict:
 				+ list(data.get("unquantifiedIngredients") or []),
 			}
 		)
+	# //// Neoffice — hundreds of fiches are read by their French title, not in the order of their source's English name
+	out.sort(key=lambda row: cuisine_knowledge.fold(row["title"]))
 	# //// Neoffice — the season of each fiche, when a calendar is installed (lot R4)
 	from pos_next.restaurant import season
 
@@ -214,7 +224,7 @@ def _document(manifest: dict, data: dict) -> dict:
 	return {
 		"doctype": recipes.DOCTYPE,
 		"recipe_name": data["title"],
-		"family": family_of(data["title"]),
+		"family": family_of_fiche(data),
 		"subtitle": data.get("subtitle"),
 		"vegetarian": 1 if data.get("vegetarian") else 0,
 		"status": "To review",

@@ -1,0 +1,101 @@
+{
+  "id": "based-tunisian-tajine",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tajine tunisien (version décontractée)",
+  "subtitle": "Le tajine tunisien est un plat cuit au four, à base de pommes de terre et d'œufs, riche et réconfortant.",
+  "family": "Plats",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre-de-taille-moyenne",
+      "name": "Pommes de terre de taille moyenne",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-oignon-pas-trop-petit",
+      "name": "Petit oignon (pas trop petit)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "fromage-fondant-au-choix",
+      "name": "Fromage fondant au choix",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "olives",
+      "name": "Olives",
+      "quantity": 12,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "poulet-effiloche-ou-une-boite-de-thon",
+      "name": "Poulet effiloché (ou une boîte de thon)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "feuilles-d-epinards-ou-un-petit-bouquet-de-persil",
+      "name": "Feuilles d'épinards (ou un petit bouquet de persil)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile de friture"
+  ],
+  "steps": [
+    "Commencer par couper en dés les pommes de terre et l'oignon, puis émincer finement le persil ou les épinards. Plus les pommes de terre et l'oignon sont coupés petits, plus ils cuisent vite.",
+    "Dans une grande poêle, faire cuire le persil ou les épinards jusqu'à ce qu'ils flétrissent et rendent leur eau. Réserver.",
+    "Dans la même poêle, faire revenir à moitié les pommes de terre et l'oignon jusqu'à ce qu'ils ramollissent et prennent une couleur dorée légère. Si la poêle n'est pas assez profonde pour les immerger complètement dans l'huile, les faire frire en plusieurs fois. Une fois prêts, les égoutter soigneusement sur du papier absorbant.",
+    "Dans un grand saladier, mélanger les pommes de terre, l'oignon, le persil, les olives, le fromage, les œufs et la viande de votre choix. Bien mélanger.",
+    "Assaisonner avec une demi-c. à café de sel, une bonne pincée de poivre noir et une pincée de paprika si vous voulez un peu de piquant.",
+    "Verser le mélange dans un plat à four et cuire à 200 °C jusqu'à ce que la lame d'un couteau ressorte propre (environ 20-25 minutes).",
+    "Servir et déguster !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Poisson, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tunisian-tajine",
+        "title": "Tunisian Tajine (laidback version)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tunisian-tajine.md",
+        "author": "amine-saddem",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1be1e800f0f6dd990f4fe417228c65ec00a1768f8f06cc43f85d1601b8c046a3",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « Varies depending on the number of slices. » : pas un nombre de portions.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "based-pickled-onions",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Oignons rouges au vinaigre",
+  "subtitle": "Une bonne façon d'utiliser les vieux oignons rouges, qui se marient avec à peu près tout.",
+  "family": "Conserves et bases",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Oignons rouges",
+    "Vinaigre",
+    "Eau"
+  ],
+  "steps": [
+    "Couper l'oignon en deux, émincer de la racine à la queue et placer dans un bocal.",
+    "Mélanger à parts égales de l'eau et du vinaigre dans une casserole et porter à ébullition. Saler au goût.",
+    "Dès que le mélange commence à bouillir, éteindre et verser dans le bocal, puis laisser refroidir.",
+    "Fermer et placer au réfrigérateur pendant quelques heures, jusqu'à ce qu'ils deviennent d'un rose vif."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Vous pouvez ajouter d'autres herbes ou épices avant de fermer le bocal, pour d'autres saveurs. Utilisez n'importe quelle épice de marinade habituelle, si vous le souhaitez.",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pickled-onions",
+        "title": "Pickled Red Onions",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pickled-onions.md",
+        "author": "aj",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c9e0bf100302b2c2b121afc5e77e7849e54a569f5b8505d8f8c485ae9f1aeb30",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

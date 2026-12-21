@@ -1,0 +1,98 @@
+{
+  "id": "based-tarta-de-santiago",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tarte de Santiago",
+  "subtitle": "Un délicieux gâteau espagnol aux amandes, connu sous le nom de tarta de Santiago.",
+  "family": "Desserts",
+  "time": 55,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-cup",
+      "name": "Sucre (¾ cup)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-d-amande-1-cup",
+      "name": "Poudre d'amande (1 ½ cup)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-en-poudre",
+      "name": "Cannelle en poudre",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "zeste-de-citron",
+      "name": "Zeste de citron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "zeste-de-clementine",
+      "name": "Zeste de clémentine",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sucre glace, pour saupoudrer sur le dessus"
+  ],
+  "steps": [
+    "Mettre les œufs et le sucre dans un saladier et fouetter jusqu'à ce que le mélange blanchisse.",
+    "Ajouter le reste des ingrédients, sauf le sucre glace, et, à la spatule, incorporer délicatement le tout jusqu'à bien mélanger.",
+    "Verser la pâte dans un moule à charnière de 7 inch (18 cm) beurré et fariné. Cuire dans un four préchauffé à 360 °F (180 °C) pendant 40 minutes, ou jusqu'à ce que le gâteau soit bien doré et cuit à cœur.",
+    "Laisser refroidir complètement. Poser la croix de Saint-Jacques découpée sur le dessus et saupoudrer généreusement le gâteau de sucre glace. Retirer délicatement la découpe. Couper en parts et servir, bon appétit !"
+  ],
+  "tip": "Comme indiqué plus haut, ce gâteau est saupoudré de sucre glace, avec l'empreinte de la croix de Saint-Jacques sur le dessus. On peut aussi faire l'empreinte d'une coquille Saint-Jacques, ou ne rien imprimer du tout : c'est à vous de choisir.",
+  "allergens": "Au moins : Fruits à coque, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tarta-de-santiago",
+        "title": "Tarta de Santiago",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tarta-de-santiago.md",
+        "author": "laura-alvarez",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "bcb09e1b9695f61d2ae646265b1bbbe1dc66328079516da370e1aa43243339ea",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

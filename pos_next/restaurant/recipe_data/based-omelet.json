@@ -1,0 +1,108 @@
+{
+  "id": "based-omelet",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Omelette",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "tapioca-a-cuisson-rapide",
+      "name": "Tapioca à cuisson rapide",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre",
+      "name": "Poivre",
+      "quantity": 0.125,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-ebouillante",
+      "name": "Lait, ébouillanté",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-ou-margarine",
+      "name": "Beurre (ou margarine)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "jaunes-d-oeuf-battus-jusqu-a-epaississement",
+      "name": "Jaunes d'œuf, battus jusqu'à épaississement",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "blancs-d-oeuf-battus-en-neige-ferme",
+      "name": "Blancs d'œuf, battus en neige ferme",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Cheddar (facultatif, pour l'omelette au fromage)"
+  ],
+  "steps": [
+    "Ajouter le tapioca, le sel et le poivre au lait ; cuire au bain-marie pendant 15 minutes, ou jusqu'à ce que le tapioca soit translucide et que le mélange épaississe, en remuant souvent.",
+    "Ajouter le beurre.",
+    "Laisser refroidir ; mélanger aux jaunes d'œuf en remuant de temps en temps.",
+    "Incorporer les blancs d'œuf.",
+    "Régler le four sur une température moyenne de 350°F (175 °C).",
+    "Verser le mélange d'œufs dans une poêle beurrée et chaude.",
+    "Cuire à feu doux pendant 3 minutes.",
+    "Transférer au four ; cuire 15 minutes.",
+    "L'omelette est prête quand un couteau planté dedans en ressort propre.",
+    "Couper en travers, perpendiculairement au manche de la poêle, sans trancher jusqu'au bout.",
+    "Replier délicatement du manche vers le côté opposé, et servir sur un plat chaud.",
+    "Ajouter 1/2 tasse de cheddar fort râpé juste avant d'incorporer les blancs d'œuf.",
+    "Avant de mettre l'omelette au four, saupoudrer le dessus d'1/2 tasse de fromage râpé supplémentaire."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:omelet",
+        "title": "Omelet",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/omelet.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9bd2b255db3da3196a9a2b40ccfa8db0f956e28b1bf916d975f7b66c8819b0ae",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 4 Omelets » : 4 retenu.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

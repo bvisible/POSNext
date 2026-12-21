@@ -1,0 +1,95 @@
+{
+  "id": "based-spaghetti-all-amatriciana",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Spaghetti all'amatriciana",
+  "subtitle": "Ne tenez pas compte des pennette de la photo, c'était tout ce que j'avais ce jour-là.",
+  "family": "Pâtes",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "pecorino-romano-de-preference-ou-parmesan-1-5oz",
+      "name": "Pecorino romano de préférence ou parmesan (1.5oz)",
+      "quantity": 40,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "huile-d-olive-extra-vierge-1-4-cup",
+      "name": "Huile d'olive extra vierge (1/4 cup)",
+      "quantity": 40,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "guanciale-de-preference-ou-bacon-3-5oz",
+      "name": "Guanciale de préférence ou bacon (3.5oz)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "vin-blanc-1-4-cup",
+      "name": "Vin blanc (1/4 cup)",
+      "quantity": 60,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "passata-de-tomates-10oz",
+      "name": "Passata de tomates (10oz)",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "spaghetti-ou-pates-longues-similaires-12oz",
+      "name": "Spaghetti ou pâtes longues similaires (12oz)",
+      "quantity": 350,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Piment frais (autant que vous voulez)",
+    "Pecorino romano ou parmesan en plus (facultatif)"
+  ],
+  "steps": [
+    "Râper le pecorino et le mettre de côté.",
+    "Hacher le ou les piments et les mettre de côté.",
+    "Couper le guanciale en fines lanières et le faire cuire dans l'huile avec le ou les piments hachés pendant environ 3 minutes à feu moyen-vif.",
+    "Arroser de vin et augmenter le feu. Cuire jusqu'à ce que l'alcool soit évaporé.",
+    "Commencer à cuire les pâtes.",
+    "Baisser le feu à moyen, ajouter la passata, un peu de sel et beaucoup de poivre. Cuire environ 15 minutes.",
+    "Une fois prêt, égoutter les pâtes, ajouter la sauce et le pecorino ou le parmesan, bien mélanger et servir immédiatement. Facultativement, ajouter un peu de pecorino ou de parmesan par-dessus."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spaghetti-all-amatriciana",
+        "title": "Spaghetti all'amatriciana",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spaghetti-all-amatriciana.md",
+        "author": "Jebusthebus",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "56a044fd89bd5f748414402859fa726098c6bbc06bab529a89eb0f9689e20c96",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

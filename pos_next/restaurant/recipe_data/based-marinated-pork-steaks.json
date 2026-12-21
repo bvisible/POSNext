@@ -1,0 +1,90 @@
+{
+  "id": "based-marinated-pork-steaks",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Steaks de porc marinés",
+  "subtitle": "Une marinade simple et savoureuse, idéale avec le porc.",
+  "family": "Plats",
+  "time": 45,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron-vert",
+      "name": "Jus de citron vert",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-pele",
+      "name": "Ail, pelé",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "steaks-d-epaule-de-porc-desosses-epaisseur-pouce",
+      "name": "Steaks d'épaule de porc désossés (épaisseur ¼ pouce)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger l'huile d'olive, la sauce soja, le miel et le jus de citron vert jusqu'à obtenir une marinade homogène. Ajouter du poivre et l'ail écrasé.",
+    "Ajouter les steaks de porc à la marinade et laisser à température ambiante pendant 30 minutes, voire un peu plus.",
+    "Préchauffer votre gril ou votre poêle. Ajouter les steaks marinés, griller 2 minutes, retourner, répéter jusqu'à 10 minutes de cuisson au total. Dans les dernières minutes, verser le reste de la marinade sur les steaks.",
+    "Laisser reposer les steaks 10 minutes avant de servir.",
+    "Et voilà, vous avez de délicieux steaks de porc."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:marinated-pork-steaks",
+        "title": "Marinated pork steaks",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/marinated-pork-steaks.md",
+        "author": "ricky-linden",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5e73fa52f9a3f8e82aeb150a633faccf695815574e0c15124e16fd88b0bb4664",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 3-4 people » : 3 retenu.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

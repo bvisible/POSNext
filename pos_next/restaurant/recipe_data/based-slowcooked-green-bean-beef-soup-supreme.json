@@ -1,0 +1,86 @@
+{
+  "id": "based-slowcooked-green-bean-beef-soup-supreme",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe supreme au bœuf et aux haricots verts (mijotée)",
+  "subtitle": "Un plat épicé mijoté, avec du bœuf, des légumes et une soupe toute prête, économique.",
+  "family": "Soupes",
+  "time": 410,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "paquet-de-viande-assaisonnee-boeuf-piments-epices-a-frotter",
+      "name": "Paquet de viande assaisonnée (bœuf, piments, épices à frotter)",
+      "quantity": 1,
+      "unit": "paquet",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-1-2-cups",
+      "name": "Eau (1-2 cups)",
+      "quantity": 250,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "haricots-verts-coupes-en-julienne-ou-haricots-verts-en-des-b",
+      "name": "Haricots verts coupés en julienne (ou haricots verts en dés) (boîte)",
+      "quantity": 2,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "soupe-au-poulet-et-aux-nouilles-petites-boites",
+      "name": "Soupe au poulet et aux nouilles (petites boîtes)",
+      "quantity": 3,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piments-jalapenos-selon-le-niveau-d-epices-souhaite-facultat",
+      "name": "Piments jalapeños, selon le niveau d'épices souhaité (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre la mijoteuse sur HIGH pour la faire chauffer, et décongeler au préalable le paquet de viande assaisonnée si nécessaire.",
+    "Placer la viande assaisonnée dans la mijoteuse sur HIGH pendant 2-3 heures avec 1-2 cups d'eau pour produire de la vapeur, 3-4 heures si vous préférez une viande plus effilochable.",
+    "Une fois la viande mi-cuite, la couper en tiers ou en quarts. L'intérieur doit encore être rosé et pas entièrement cuit.",
+    "Verser les boîtes de soupe et de haricots verts dans la mijoteuse.",
+    "Couper les jalapeños en dés et les verser dans la mijoteuse.",
+    "Laisser cuire sur HIGH encore 3 heures environ. Goûter à la cuillère à mi-cuisson pour vérifier la saveur et faire les ajustements nécessaires (épices, dilution avec un peu d'eau, etc.).",
+    "Séparer ou « effilocher » la viande dans la mijoteuse, pour la cuire complètement et libérer davantage de saveurs.",
+    "Éteindre la mijoteuse et entrouvrir le couvercle pour laisser échapper l'air chaud. Laisser reposer 30 minutes avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:slowcooked-green-bean-beef-soup-supreme",
+        "title": "Slowcooked Green Bean Beef Soup Supreme",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/slowcooked-green-bean-beef-soup-supreme.md",
+        "author": "Bradley Gustin",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "905cf6fd25a4e02a9a235762ea3d15401226ae4c416428869562f2afb4bc3568",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "410 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

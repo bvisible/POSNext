@@ -1,0 +1,118 @@
+{
+  "id": "based-french-onion-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe à l'oignon gratinée",
+  "subtitle": "",
+  "family": "Soupes",
+  "time": 210,
+  "vegetarian": false,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "oignons-coupes-en-quartiers",
+      "name": "Oignons, coupés en quartiers",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "stick (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "baguette-en-tranches",
+      "name": "Baguette, en tranches",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "bouillon-de-poulet-en-conserve",
+      "name": "Bouillon de poulet en conserve",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-finement-hache",
+      "name": "Ail, finement haché",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cassonade",
+      "name": "Cassonade",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-boeuf",
+      "name": "Bouillon de bœuf",
+      "quantity": 64,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel, au goût",
+    "Vinaigre balsamique, au goût",
+    "Sauce Worcestershire, au goût",
+    "Sauce soja, au goût",
+    "Fromage fondant, de préférence gruyère ou emmental"
+  ],
+  "steps": [
+    "Faire suer les oignons dans une cocotte couverte à feu doux-moyen, les saler, avec 1 bâtonnet entier de beurre et un peu d'huile d'olive, pendant environ 2 heures, en remuant de temps en temps, puis de plus en plus souvent à mesure que la chaleur augmente.",
+    "Quand les oignons sont tendres et ont beaucoup rétréci, presque entièrement recouverts de beurre, d'huile et de jus d'oignon, égoutter et recueillir le jus dans un bol. Badigeonner ce jus sur chaque face des tranches de baguette.",
+    "Remettre les oignons égouttés à feu moyen-vif, à découvert, en remuant et en déglaçant souvent avec le bouillon de poulet, mais pas trop souvent, pour qu'ils ne deviennent pas de la bouillie. Quand la boîte entière de bouillon a servi à déglacer, ajouter les 3 gousses d'ail finement hachées, 1/4 cup de cassonade, le vinaigre balsamique, la sauce Worcestershire et la sauce soja. Attendre que la casserole sèche et qu'un fond se forme entre chaque ajout de liquide, en les versant lentement. Continuer de déglacer doucement avec la cuillère en bois et de caraméliser les oignons.",
+    "Une fois les oignons bien caramélisés et qu'il ne reste plus d'ingrédients liquides à ajouter, verser 64oz de bouillon de bœuf et ajouter 2-3 feuilles de laurier. Couvrir à feu moyen jusqu'à frémissement. La soupe est prête à servir !",
+    "Mettre les tranches de baguette (badigeonnées de jus d'oignon) au four à 400 °F (205 °C) jusqu'à ce qu'elles soient grillées, puis sous le gril, recouvertes de fromage, jusqu'à ce qu'il fonde. La soupe peut être versée sur les tranches de pain ou servie avec le pain flottant au-dessus."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Lait, Poisson, Soja, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:french-onion-soup",
+        "title": "French Onion Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/french-onion-soup.md",
+        "author": "joe-powerhouse",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4f184b8d73c8385a7239c7207febd6257a932ef7a27d1f3f61616e87ac8b9736",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "5 portions indiquées par la source.",
+    "durationNote": "210 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

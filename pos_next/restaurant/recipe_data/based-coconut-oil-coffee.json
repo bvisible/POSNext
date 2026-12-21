@@ -1,0 +1,65 @@
+{
+  "id": "based-coconut-oil-coffee",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Café à l'huile de coco",
+  "subtitle": "",
+  "family": "Petit-déjeuner",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "cafe-chaud",
+      "name": "Café chaud",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-coco",
+      "name": "Huile de coco",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-non-sale",
+      "name": "Beurre non salé",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mixer le café, l'huile de coco et le beurre au mixeur, jusqu'à ce que l'huile et le beurre soient fondus et que le café soit mousseux."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:coconut-oil-coffee",
+        "title": "Coconut Oil Coffee",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/coconut-oil-coffee.md",
+        "author": "front3ndninja",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "152aeaffdc8eda590e9ee5acc7c59bab65f0b245539f431bc7d2788462959d44",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

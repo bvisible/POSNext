@@ -1,0 +1,54 @@
+{
+  "id": "based-oven-asado",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Asado au four",
+  "subtitle": "Une façon très simple de préparer une belle pièce de viande juteuse, à l'argentine.",
+  "family": "Plats",
+  "time": 55,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Côtes courtes de paleron de bœuf (avec os de préférence)",
+    "Sel BBQ Celusal iodé (ce type de sel précisément, car les petits grains de sel ne fonctionnent pas bien)"
+  ],
+  "steps": [
+    "Préchauffer le four à 400F/200C.",
+    "Sortir la viande du réfrigérateur et la laisser décongeler ou atteindre presque la température ambiante.",
+    "[FACULTATIF] Rincer chaque extrémité de la viande pour enlever les éventuels fragments d'os restés après la découpe.",
+    "Sécher toutes les faces de la viande avec du papier absorbant.",
+    "Saler généreusement chaque face de la viande : le sel coulera en partie avec la graisse pendant la cuisson.",
+    "Poser la viande sur une grille et l'enfourner **côté os vers le bas**, en plaçant un plat sous la grille pour récupérer toute la graisse qui s'écoule.",
+    "20 minutes après le début de la cuisson, retourner chaque morceau (côté os désormais en haut).",
+    "Après encore 20 minutes, retourner de nouveau chaque morceau.",
+    "Sortir du four après un total de 40 à 45 minutes, et laisser reposer 5 à 10 minutes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:oven-asado",
+        "title": "Oven Asado",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/oven-asado.md",
+        "author": "mttwdevelops",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c2eb3dfbba8b916e81c61ffc4adaf036c61e67bd16f135e54768afcbf5d87564",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

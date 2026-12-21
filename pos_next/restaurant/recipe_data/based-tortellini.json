@@ -1,0 +1,64 @@
+{
+  "id": "based-tortellini",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tortellini à la crème",
+  "subtitle": "",
+  "family": "Pâtes",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Tortellini",
+    "Crème à cuisson",
+    "Fromage (facultatif)"
+  ],
+  "steps": [
+    "Acheter des tortellini (de préférence à la viande ou aux épinards).",
+    "Porter l'eau à ébullition.",
+    "Ajouter le sel à l'eau seulement après ébullition.",
+    "Ajouter les tortellini.",
+    "Cuire 3 minutes.",
+    "Égoutter l'eau de la casserole en gardant les tortellini dedans.",
+    "Ajouter la crème à cuisson et remuer à feu moyen jusqu'à ce qu'elle réduise un peu pour devenir plus crémeuse.",
+    "Éteindre le feu et ajouter 1 ou 2 œufs.",
+    "Incorporer et laisser cuire les œufs avec la chaleur de la casserole et des tortellini.",
+    "Servir dans une assiette. Ajouter du poivre, davantage de sel si besoin, et facultativement du fromage râpé par-dessus pour plus de onctuosité."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tortellini",
+        "title": "Tortellini",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tortellini.md",
+        "author": "teo-dragovic",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f55e05f1586ba6da095bdd8d69c6421e9069bba9b7b8211ddb8344b0d817ab0b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

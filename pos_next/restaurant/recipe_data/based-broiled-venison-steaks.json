@@ -1,0 +1,55 @@
+{
+  "id": "based-broiled-venison-steaks",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Steaks de cerf grillés",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Cerf (venaison)",
+    "Beurre",
+    "Vin",
+    "Gelée (canneberge, pêche ou raisin)"
+  ],
+  "steps": [
+    "Coupez les steaks à un peu moins d'un pouce d'épaisseur.",
+    "Parez-les soigneusement et assaisonnez-les de poivre noir et de sel.",
+    "Préparez, au-dessus d'un lit de braises vives et claires d'un feu de bois (ou sur une cuisinière), une grille à barres rainurées pour récupérer le jus.",
+    "Posez les steaks ; quand un côté est bien cuit, retournez-les et faites griller l'autre. (La venaison doit toujours être très bien cuite.)",
+    "Avant de sortir les steaks, déposez une belle noix de beurre frais sur chacun.",
+    "Servez-les sur un plat chaud et gardez-les au chaud.",
+    "Versez le jus de cuisson dans une petite casserole. Faites-le bouillir sur le feu et écumez toute la graisse à la surface.",
+    "Ajoutez-y un bon vin, et servez avec les steaks un plat creux de sauce à la canneberge ou à la pêche, ou une grande coupe de gelée de raisin."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:broiled-venison-steaks",
+        "title": "Broiled Venison Steaks",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/broiled-venison-steaks.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b279938b5c47cec3d6a873ec76c82c2a79ba873568b90066ec7ff2ab49cd8a3c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "based-indian-tea",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Thé indien",
+  "subtitle": "",
+  "family": "Boissons",
+  "time": 15,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "gingembre-frais",
+      "name": "Gingembre frais",
+      "quantity": 8,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "graines-de-cardamome",
+      "name": "Graines de cardamome",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "the-noir",
+      "name": "Thé noir",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Peler le gingembre et le couper en petits morceaux.",
+    "Écraser le gingembre et les graines de cardamome.",
+    "Porter 1 l d'eau à ébullition.",
+    "Éteindre le feu.",
+    "Ajouter le gingembre, les graines de cardamome, le thé noir et le lait dans l'eau, puis couvrir la casserole.",
+    "Attendre 5-10 minutes pour l'infusion.",
+    "Servir avec une c. à café de sucre par tasse. Vous pouvez filtrer, ou attendre que les particules se déposent au fond des tasses."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:indian-tea",
+        "title": "Indian tea",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/indian-tea.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f8a80668d94830483a7acfe6e7b71ed7b32f44ab49126432fd7466ae1dadb26a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

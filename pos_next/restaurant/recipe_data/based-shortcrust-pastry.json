@@ -1,0 +1,77 @@
+{
+  "id": "based-shortcrust-pastry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâte brisée",
+  "subtitle": "Pâte de base de nombreuses pâtisseries ; ces quantités suffisent pour une crostata de 8 parts.",
+  "family": "Pains et pâtes à cuire",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-glace",
+      "name": "Sucre glace",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper le beurre en tranches, le mettre dans un grand saladier et le laisser à température ambiante jusqu'à ce qu'il soit facile à pétrir.",
+    "Ajouter le sucre glace et pétrir jusqu'à obtenir une pâte homogène. À partir de maintenant, pétrir assez vite pour que le beurre ne fonde pas. S'il fond, placer la pâte au réfrigérateur 15-30 minutes avant de continuer.",
+    "Ajouter les œufs et pétrir. Il n'est pas nécessaire que la pâte soit parfaitement homogène.",
+    "Ajouter toute la farine et pétrir. Ne pas trop pétrir après avoir ajouté la farine, sinon la pâte n'atteindra pas son caractère friable typique. La pâte est prête lorsqu'elle est homogène et que sa surface craquelle quand on la plie.",
+    "Étaler la pâte sur du papier cuisson. Ne pas l'étaler trop finement : elle n'est pas censée lever, elle brûlerait à la cuisson.",
+    "Garder au réfrigérateur 15-30 minutes avant utilisation."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:shortcrust-pastry",
+        "title": "Shortcrust pastry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/shortcrust-pastry.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "66e59c615a7d790f247648e6b9e08ecc53e49bb24be65e759c189351c49d2997",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

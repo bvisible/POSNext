@@ -1,0 +1,75 @@
+{
+  "id": "based-chorizo-and-chickpea-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe au chorizo et aux pois chiches",
+  "subtitle": "Il est conseillé de la servir avec du pain de maïs.",
+  "family": "Soupes",
+  "time": 15,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pois-chiches-egouttes",
+      "name": "Pois chiches (égouttés)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Saucisse chorizo",
+    "Gingembre",
+    "Cumin",
+    "Persil",
+    "Jus de citron entier",
+    "Beurre",
+    "Huile de tournesol, pour la friture"
+  ],
+  "steps": [
+    "Faire revenir le chorizo tranché dans du beurre, avec le gingembre et l'ail coupés en dés. Ajouter de l'huile après quelques minutes.",
+    "Verser le jus de citron, les pois chiches, le cumin et le paprika, puis 100 ml d'eau.",
+    "Laisser bouillir environ 5 minutes. Ajouter le persil, puis saler au goût."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chorizo-and-chickpea-soup",
+        "title": "Chorizo & Chickpea Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chorizo-and-chickpea-soup.md",
+        "author": "siggines",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "41bccdd5c3add3e0f5dc261c3d4462f8b06673cf4f32cfebe87d0a9f727f0ac1",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

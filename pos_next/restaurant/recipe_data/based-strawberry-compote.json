@@ -1,0 +1,61 @@
+{
+  "id": "based-strawberry-compote",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Compote de fraises",
+  "subtitle": "Une boisson sucrée et froide très appréciée dans de nombreux pays post-soviétiques.",
+  "family": "Boissons",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "fraises-deux-paquets-standard-donnent-le-meilleur-resultat",
+      "name": "Fraises (deux paquets standard donnent le meilleur résultat)",
+      "quantity": 2,
+      "unit": "paquet",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sucre"
+  ],
+  "steps": [
+    "Prendre 3 bols et un couteau à beurre (si la lame du couteau à beurre est pointue, cela fonctionnera mieux).",
+    "Vider les deux paquets de fraises dans une passoire ou un bol et bien les laver.",
+    "Retirer la queue et les feuilles / la couronne de la fraise. La couronne peut être retirée à la main, puis le couteau à beurre sert à couper la partie de la queue.",
+    "Les grosses fraises peuvent être coupées en deux.",
+    "Une fois toutes les fraises propres, les mettre dans une casserole standard de 4 quarts (3.8 L). Remplir d'eau jusqu'au bord.",
+    "Mettre la casserole à chauffer. Les fraises perdront progressivement leur couleur, ce qui est tout à fait normal.",
+    "Une fois à ébullition, laisser cuire 5 min.",
+    "Après cinq minutes, éteindre le feu et ajouter progressivement du sucre selon vos goûts. Je conseille 1-1.5 tasse (237 à 355 grammes) de sucre pour 4 quarts (3.8 L) de compote. Goûter entre chaque ajout de sucre pour s'assurer que ce n'est pas trop sucré.",
+    "Laisser refroidir la casserole, puis réfrigérer. Servir bien froid."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:strawberry-compote",
+        "title": "Strawberry Compote",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/strawberry-compote.md",
+        "author": "M-watermelon",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d6d0aa5b33e3453d118acb25206fd0bd5fca440d443fa046f0e861cf15bf7bf9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 16? (It depends) » : pas un nombre de portions.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "based-yogurt",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Yaourt maison",
+  "subtitle": "",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "thermos-l-de-capacite-chacun",
+      "name": "Thermos (½l de capacité chacun)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "yaourt",
+      "name": "Yaourt",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Thermomètre"
+  ],
+  "steps": [
+    "Chauffer le lait à 45 °C (113 °F).",
+    "Verser le yaourt dans le lait.",
+    "Bien fouetter.",
+    "Chauffer de nouveau le lait à 45 °C (113 °F) (ne pas dépasser cette température, s'il vous plaît).",
+    "Faire bouillir de l'eau (environ 100 ml) et l'utiliser pour rincer l'intérieur du thermos.",
+    "Vider l'eau et verser le lait dans le thermos.",
+    "Laisser le thermos dans le four (ou dans tout autre endroit sans courant d'air) pendant 12 h.",
+    "Conserver au réfrigérateur."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:yogurt",
+        "title": "Yogurt",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/yogurt.md",
+        "author": "italian boy",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4c7c8e1b3b3bd932cc8d0c82501b705e2b9e8c8e2288925a5c783b488c9c701b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

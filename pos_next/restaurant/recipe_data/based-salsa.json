@@ -1,0 +1,115 @@
+{
+  "id": "based-salsa",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salsa",
+  "subtitle": "",
+  "family": "Sauces",
+  "time": 5,
+  "vegetarian": true,
+  "basePortions": 14,
+  "ingredients": [
+    {
+      "id": "tomates-1-1-4-lbs",
+      "name": "Tomates (1 1/4 lbs)",
+      "quantity": 600,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-en-conserve-boite-de-14-5-oz-400-g",
+      "name": "Tomates en conserve (boîte de 14.5 oz, 400 g)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-vert",
+      "name": "Oignon vert",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-rouge",
+      "name": "Oignon rouge",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-jalapeno",
+      "name": "Piment jalapeño",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "coriandre-fraiche",
+      "name": "Coriandre fraîche",
+      "quantity": 1,
+      "unit": "poignée",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron-vert-jus-presse-facultatif",
+      "name": "Citron vert, jus pressé (facultatif)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-facultatif",
+      "name": "Piment (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cumin-moulu-facultatif",
+      "name": "Cumin moulu (facultatif)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre tous les ingrédients dans un robot et mixer brièvement, selon le degré de morceaux souhaité.",
+    "Réfrigérer jusqu'au moment de la consommation (1 semaine maximum)."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:salsa",
+        "title": "Salsa",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/salsa.md",
+        "author": "Lars Henrik Bolstad",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b4db14ab743fe6b06008dc6bc2ecb050e732966a28e93feda6fa5b314e9cbd24",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "14 portions indiquées par la source.",
+    "durationNote": "5 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

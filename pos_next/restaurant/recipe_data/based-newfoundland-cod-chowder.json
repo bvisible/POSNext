@@ -1,0 +1,104 @@
+{
+  "id": "based-newfoundland-cod-chowder",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chaudrée de morue de Terre-Neuve",
+  "subtitle": "",
+  "family": "Soupes",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "bacon",
+      "name": "Bacon",
+      "quantity": 4,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons-eminces",
+      "name": "Oignons, émincés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sarriette-savory",
+      "name": "Sarriette (savory)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pommes-de-terre-pelees-et-coupees-en-cubes",
+      "name": "Pommes de terre, pelées et coupées en cubes",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes-emincees",
+      "name": "Carottes, émincées",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "filets-de-morue",
+      "name": "Filets de morue",
+      "quantity": 1.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait-evapore",
+      "name": "Lait évaporé",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "persil-ou-ciboulette-fraiche-haches",
+      "name": "Persil ou ciboulette fraîche, hachés",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande casserole épaisse, faire cuire le bacon à feu moyen-vif pendant environ 10 minutes, jusqu'à ce qu'il soit croustillant. Hacher grossièrement et réserver.",
+    "Retirer toute la graisse de la casserole, sauf 1 c. à soupe. Ajouter les oignons et la sarriette. Cuire en remuant de temps en temps pendant 5 minutes, jusqu'à ce qu'ils ramollissent.",
+    "Ajouter les pommes de terre, les carottes, l'eau et le sel. Porter à ébullition, couvrir, réduire le feu et laisser mijoter environ 20 minutes, jusqu'à ce que les légumes soient tendres.",
+    "Couper la morue en morceaux de 1 inch. Ajouter aux légumes et laisser mijoter environ 5 minutes, jusqu'à ce que le poisson se défasse facilement.",
+    "Ajouter le lait et le poivre blanc, et faire chauffer. Garnir de bacon et de persil."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:newfoundland-cod-chowder",
+        "title": "Newfoundland Cod Chowder",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/newfoundland-cod-chowder.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a2db2413447b35fe9ff2748065d982ee97b8a7f63352fd791c81d74b15a5b807",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "based-russian-1000-islands-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce russe « 1000 îles »",
+  "subtitle": "Une sauce savoureuse pour les salades ou le riz, issue d'un monastère russe.",
+  "family": "Sauces",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Ketchup (marque recommandée : Sir Kensington's)",
+    "Mayonnaise",
+    "Raifort",
+    "Sauce Worcestershire",
+    "Paprika",
+    "Moutarde de Dijon",
+    "Poudre d'oignon",
+    "Relish de cornichons (facultatif)"
+  ],
+  "steps": [
+    "Mettre les ingrédients dans un bol ou une tasse.",
+    "Bien mélanger."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Moutarde, Poisson, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:russian-1000-islands-sauce",
+        "title": "Russian 1000 Islands Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/russian-1000-islands-sauce.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "770fbb402bb59d7a87b661644576fddeb6f9eb0c2bdb8fd58c36e32fdbcc100d",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

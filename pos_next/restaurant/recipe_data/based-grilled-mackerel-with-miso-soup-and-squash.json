@@ -1,0 +1,105 @@
+{
+  "id": "based-grilled-mackerel-with-miso-soup-and-squash",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Maquereau grillé, soupe miso et courge",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 60,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "filets-de-maquereau-norvegien",
+      "name": "Filets de maquereau norvégien",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sake",
+      "name": "Saké",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pate-de-miso",
+      "name": "Pâte de miso",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "courge-d-ete-type-courgette",
+      "name": "Courge d'été (type courgette)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "riz-jasmin-facultatif",
+      "name": "Riz jasmin (facultatif)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sauce soja (facultative)"
+  ],
+  "steps": [
+    "Placer les filets de maquereau dans un petit récipient à température ambiante. Verser du saké des deux côtés des filets et laisser reposer dans le récipient, couvert, pendant 30 min.",
+    "Couper l'oignon en grandes tranches.",
+    "Verser dans une casserole deux tasses d'eau, les oignons tranchés et la pâte de miso. Fouetter jusqu'à ce que la pâte de miso soit entièrement dissoute.",
+    "Porter à ébullition. Laisser bouillir la soupe miso pendant environ 10-15 min, puis baisser à frémissement.",
+    "Pendant que le miso bout, éplucher la courge d'été. La couper en demi-lunes de 1/4 in.",
+    "Dans une grande poêle, faire fondre 1 c. à soupe de beurre à feu moyen-vif.",
+    "Faire griller la courge dans la poêle pendant 5-10 min, jusqu'à ce que les deux faces soient dorées. Saler et poivrer selon le goût.",
+    "Pousser la courge d'un côté de la poêle.",
+    "Assaisonner chaque filet d'environ 1 c. à café de sel.",
+    "Placer les filets dans la poêle avec la courge. Griller chaque face du maquereau pendant environ 4 min.",
+    "Servir avec du riz et de la sauce soja."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Poisson, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:grilled-mackerel-with-miso-soup-and-squash",
+        "title": "Grilled Mackerel with Miso Soup and Squash",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/grilled-mackerel-with-miso-soup-and-squash.md",
+        "author": "Elsie Bee",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e2d281ea5094048180bcfc9cc0996da34c05d29961949bdbd7067f0b8e442702",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

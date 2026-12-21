@@ -1,0 +1,78 @@
+{
+  "id": "based-banana-oatmeal-cookies",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits à la banane et à l'avoine",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 23,
+  "vegetarian": true,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "bananes-mures-250-g-9-oz-pelees",
+      "name": "Bananes mûres (250 g/9 oz pelées)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "flocons-d-avoine-3-5-oz",
+      "name": "Flocons d'avoine (3.5 oz)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-en-poudre-facultatif",
+      "name": "Cannelle en poudre (facultatif)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel-facultatif",
+      "name": "Miel (facultatif)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffez le four à 180°C (350°F).",
+    "Épluchez les bananes et écrasez-les grossièrement dans un saladier.",
+    "Incorporez les flocons d'avoine.",
+    "Incorporez la cannelle en poudre et/ou le miel (facultatif).",
+    "Sur la plaque du four, posez du papier cuisson et formez des galettes de pâte, chacune d'environ 8 cm (3 in).",
+    "Faites cuire en chaleur tournante pendant environ 20 minutes, jusqu'à ce que l'extérieur soit doré et légèrement croustillant.",
+    "Dégustez tiède ou froid. Se conservent quelques jours dans un récipient hermétique."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:banana-oatmeal-cookies",
+        "title": "Banana and oatmeal cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/banana-oatmeal-cookies.md",
+        "author": "Éric G.",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d80eaab65ed43c52948fb9bc23713ddb754847dd128856f272107fae17857894",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "23 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

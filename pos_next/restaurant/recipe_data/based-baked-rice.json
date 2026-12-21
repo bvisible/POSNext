@@ -1,0 +1,141 @@
+{
+  "id": "based-baked-rice",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Riz au four valencien (arroz al horno)",
+  "subtitle": "Plat traditionnel de la Communauté valencienne, cuit au four dans une cocotte en terre.",
+  "family": "Plats",
+  "time": 80,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "riz-bomba",
+      "name": "Riz bomba",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pois-chiches-cuits",
+      "name": "Pois chiches cuits",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "travers-de-porc-coupes-en-morceaux",
+      "name": "Travers de porc, coupés en morceaux",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "poitrine-de-porc-coupee-en-morceaux",
+      "name": "Poitrine de porc, coupée en morceaux",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "boudins-noirs-morcillas-de-cebolla",
+      "name": "Boudins noirs (morcillas de cebolla)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pomme-de-terre-moyenne",
+      "name": "Pomme de terre moyenne",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomate-grosse",
+      "name": "Tomate grosse",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-entier",
+      "name": "Ail entier",
+      "quantity": 1,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-concassees",
+      "name": "Tomates concassées",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive-extra-vierge",
+      "name": "Huile d'olive extra vierge",
+      "quantity": 50,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-chaud-de-preference-de-ragout",
+      "name": "Bouillon chaud (de préférence de ragoût)",
+      "quantity": 800,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-doux",
+      "name": "Paprika doux",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Quelques filaments de safran",
+    "Sel au goût"
+  ],
+  "steps": [
+    "Préchauffez le four à 220°C (428°F), en chaleur haute et basse.",
+    "Épluchez la pomme de terre et coupez-la en tranches de 1 cm d'épaisseur. Mettez de côté.",
+    "Dans une cocotte en terre (allant au four), faites chauffer l'huile d'olive à feu moyen-vif. Faites dorer les travers et la poitrine de porc jusqu'à ce qu'ils soient dorés et croustillants. Retirez et mettez de côté.",
+    "Dans la même huile, faites frire légèrement les tranches de pomme de terre jusqu'à ce qu'elles soient dorées. Retirez et mettez de côté.",
+    "Faites saisir les boudins noirs pendant quelques minutes, en veillant à ne pas les casser. Retirez et mettez de côté.",
+    "Incorporez le paprika doux dans l'huile restante en mélangeant vite pour éviter qu'il brûle. Ajoutez les tomates concassées et faites cuire jusqu'à ce que l'huile se sépare de la sauce.",
+    "Incorporez les pois chiches cuits et le riz, en remuant pendant quelques minutes pour que le riz absorbe les saveurs.",
+    "Remettez les travers, la poitrine de porc et les tranches de pomme de terre dans la cocotte, en les répartissant uniformément sur le riz. Placez la tête d'ail entière au centre et disposez les boudins noirs et les tranches de tomate par-dessus.",
+    "Versez le bouillon chaud dans la cocotte, en veillant à ce qu'il couvre tous les ingrédients. Ajoutez les filaments de safran et rectifiez l'assaisonnement en sel si nécessaire.",
+    "Enfournez pendant 20-25 minutes, ou jusqu'à ce que le riz ait absorbé tout le bouillon et soit tendre.",
+    "Une fois cuit, sortez le riz du four et laissez-le reposer, couvert d'un torchon propre, pendant 5 minutes avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:baked-rice",
+        "title": "Valencian Baked Rice (Arroz al Horno)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/baked-rice.md",
+        "author": "daviduhden",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3dfdc5c8d5b0de3df2e3552ce7c5bac5ec7e24b00ca0aea17d8ee0ee06f7cb1f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "80 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

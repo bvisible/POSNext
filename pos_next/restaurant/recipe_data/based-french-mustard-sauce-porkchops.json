@@ -1,0 +1,101 @@
+{
+  "id": "based-french-mustard-sauce-porkchops",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Côtes de porc charcutières à la moutarde",
+  "subtitle": "Côtes de porc à la mode bistrot français, avec une sauce à la moutarde, au vin blanc et aux cornichons. Très rapide à cuisiner.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "cotes-de-porc",
+      "name": "Côtes de porc",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "echalotes",
+      "name": "Échalotes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cornichons-taille-moyenne",
+      "name": "Cornichons (taille moyenne)",
+      "quantity": 12,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-blanc-1-1-2-cup",
+      "name": "Vin blanc (1 1/2 cup)",
+      "quantity": 350,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fond-brun-1-2-cup",
+      "name": "Fond brun (1/2 cup)",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "moutarde",
+      "name": "Moutarde",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Beurre",
+    "Huile d'olive"
+  ],
+  "steps": [
+    "Couper les échalotes en petits dés.",
+    "Couper les cornichons en longues lanières.",
+    "Saisir les côtes de porc à feu vif dans une poêle en fonte ou en inox, jusqu'à ce qu'elles soient dorées des deux côtés, puis finir la cuisson à feu plus doux.",
+    "Une fois les côtes cuites, les réserver au chaud.",
+    "Faire suer les échalotes dans la même poêle.",
+    "Déglacer au vin blanc et laisser réduire jusqu'à obtenir environ deux cuillères à café de liquide.",
+    "Ajouter le fond brun.",
+    "Ajouter les cornichons.",
+    "Incorporer la moutarde.",
+    "Laisser réduire la sauce jusqu'à ce qu'elle nappe.",
+    "Incorporer une noix de beurre.",
+    "Remettre les côtes dans la poêle, les retourner pour les enrober de sauce et les réchauffer 30 secondes.",
+    "Servir avec une belle purée ou des pommes de terre sautées."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait, Moutarde, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:french-mustard-sauce-porkchops",
+        "title": "French mustard sauce porkchops (Côtes de porc charcutières)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/french-mustard-sauce-porkchops.md",
+        "author": "1FJSSps89rEMtYm8Vvkp2uyTX9MFpZtcGy",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c49cfe1f66e2d1b3ab0c980c9c647850f19e55413e322842020b4a0aaa502935",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

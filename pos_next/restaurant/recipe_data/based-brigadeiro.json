@@ -1,0 +1,70 @@
+{
+  "id": "based-brigadeiro",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Brigadeiro",
+  "subtitle": "Un dessert brésilien très traditionnel, présent à tous les anniversaires brésiliens ! Délicieux et très facile à préparer.",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "lait-concentre-sucre",
+      "name": "Lait concentré sucré",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "chocolat-en-poudre-ou-cacao-en-poudre",
+      "name": "Chocolat en poudre ou cacao en poudre",
+      "quantity": 3,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-de-vrai-beurre-de-preference-non-sale-pas-de-margarin",
+      "name": "Beurre (de vrai beurre, de préférence non salé ; pas de margarine !)",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Vermicelles de sucre (facultatif)"
+  ],
+  "steps": [
+    "Mettez tous les ingrédients dans une casserole.",
+    "Faites chauffer à feu doux en remuant (de préférence avec une cuillère en bois) jusqu'à ce que la préparation ne colle plus au fond de la casserole.",
+    "Retirez de la casserole et mangez à la cuillère, ou roulez en petites boules.",
+    "Si vous avez choisi de faire des boules, vous pouvez aussi les rouler dans les vermicelles pendant qu'elles sont encore chaudes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Selon la quantité de brigadeiro que vous voulez faire, il faudra ajouter plus ou moins de chaque ingrédient, soyez créatif ! Attention au chocolat en poudre : vous ne voulez surtout pas en mettre trop.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:brigadeiro",
+        "title": "Brigadeiro",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/brigadeiro.md",
+        "author": "daniel-kemmerich",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "6ac61569f27957be6ff76a1bcdeaf4e3c86ffb9eacec3fc7e0d5f0f2dfef4de6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

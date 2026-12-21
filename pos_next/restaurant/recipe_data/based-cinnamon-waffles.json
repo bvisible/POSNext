@@ -1,0 +1,78 @@
+{
+  "id": "based-cinnamon-waffles",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gaufres à la cannelle",
+  "subtitle": "Une vieille recette de gaufres à la cannelle, que les « Néerlandais » ont apportée d'Allemagne.",
+  "family": "Petit-déjeuner",
+  "time": 615,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Farine"
+  ],
+  "steps": [
+    "Crémer le beurre et le sucre.",
+    "Incorporer les œufs un à un, puis ajouter la cannelle.",
+    "Incorporer suffisamment de farine pour obtenir une pâte souple.",
+    "Former de petites boules.",
+    "Déposer plusieurs boules, bien espacées, dans un gaufrier chaud, refermer et cuire."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cinnamon-waffles",
+        "title": "Cinnamon Waffles",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cinnamon-waffles.md",
+        "author": "Pennsylvania Dutch Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f486a5bf193c29ec417acc7050805b9234fe0efe4404635dfd940186277d4121",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "615 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

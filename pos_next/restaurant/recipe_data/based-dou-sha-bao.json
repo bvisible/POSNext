@@ -1,0 +1,115 @@
+{
+  "id": "based-dou-sha-bao",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Brioches vapeur à la pâte de haricots rouges (豆沙包)",
+  "subtitle": "Brioches sucrées, moelleuses, fourrées de pâte crémeuse aux haricots azuki.",
+  "family": "Pains et pâtes à cuire",
+  "time": 140,
+  "vegetarian": true,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "farine-de-ble-environ-12-oz",
+      "name": "Farine de blé (environ 12 oz)",
+      "quantity": 350,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-boulangere-environ-4-g-0-14-oz",
+      "name": "Levure boulangère (environ 4 g / 0.14 oz)",
+      "quantity": 1,
+      "unit": "sachet",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-7-oz",
+      "name": "Sucre (7 oz)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-environ-0-05-gal",
+      "name": "Eau (environ 0,05 gal)",
+      "quantity": 20,
+      "unit": "cl",
+      "category": "Alimentation"
+    },
+    {
+      "id": "huile-de-tournesol",
+      "name": "Huile de tournesol",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "haricots-rouges-azuki-a-faire-tremper-24-h-avant-environ-9-o",
+      "name": "Haricots rouges azuki (à faire tremper 24 h avant ; environ 9 oz)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "carres-de-papier-sulfurise-de-7-x-7-cm-environ-3-x-3-inches",
+      "name": "Carrés de papier sulfurisé de 7 x 7 cm (environ 3 x 3 inches)",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel"
+  ],
+  "steps": [
+    "24 h après le trempage, faire bouillir les haricots pendant 5 minutes, puis les rincer pour éliminer les impuretés.",
+    "Remettre les haricots à frémir pendant 1 h 30 à 2 h. Égoutter lorsqu'ils s'écrasent facilement.",
+    "Mixer les haricots jusqu'à obtenir une pâte lisse. N'hésitez pas à ajouter un peu d'eau si nécessaire.",
+    "Mettre la pâte de haricots dans une casserole à feu doux avec 150 g (environ 5 oz) de sucre et une pincée de sel. Remuer en continu pour dessécher la pâte pendant environ 10 minutes, puis laisser refroidir.",
+    "Dans un saladier, mélanger la farine, le reste du sucre (environ 50 g / 1,7 oz), une pincée de sel, la levure chimique et la levure boulangère.",
+    "Pétrir la pâte à brioche pendant 5 minutes, puis incorporer l'huile et pétrir encore 2 minutes. Former une boule et laisser reposer 1 heure.",
+    "Former 6 boules avec la pâte de haricots rouges.",
+    "Presser la pâte à brioche reposée pour en chasser le gaz, et la pétrir pendant 1 minute.",
+    "Fariner le plan de travail et former un boudin. Le couper en 6 parts égales et façonner de petites boules.",
+    "Aplatir ces boules de pâte pour obtenir un disque de 10/12 cm (environ 4 inches) de diamètre.",
+    "Placer la pâte de haricots rouges au centre du disque de pâte à brioche, puis refermer le bao en faisant de petits plis autour de la boule. Bien souder.",
+    "Disposer les bao dans un panier vapeur couvert et laisser reposer 10 minutes.",
+    "Après 10 minutes de repos, cuire à la vapeur pendant 20 minutes. Une fois cuits, laisser reposer 5 minutes sans découvrir.",
+    "Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:dou-sha-bao",
+        "title": "Red Bean Buns (豆沙包)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/dou-sha-bao.md",
+        "author": "tufek",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "aedd978bc7e7a1a7b5da40856d523f845621cafdbc924da47d4707012d55d5cb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "140 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

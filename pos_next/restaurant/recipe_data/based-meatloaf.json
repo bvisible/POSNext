@@ -1,0 +1,115 @@
+{
+  "id": "based-meatloaf",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain de viande",
+  "subtitle": "Deux ou trois plats de pain de viande moelleux, parfaits pour les repas de famille.",
+  "family": "Plats",
+  "time": 100,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 4.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pain",
+      "name": "Pain",
+      "quantity": 2,
+      "unit": "tranche",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-brun-cassonade",
+      "name": "Sucre brun (cassonade)",
+      "quantity": 3,
+      "unit": "cube",
+      "category": "Épicerie"
+    },
+    {
+      "id": "soupe-de-tomates-campbell-s",
+      "name": "Soupe de tomates Campbell's",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel à l'ail",
+    "Poudre d'oignon",
+    "Moutarde",
+    "Ketchup sans sucre",
+    "Sauce piquante Frank's RedHot (facultatif)"
+  ],
+  "steps": [
+    "Une fois décongelé, mettre tout le bœuf dans un saladier. Les 4 étapes suivantes se feront dans ce même saladier.",
+    "Couper l'oignon et les tranches de pain en petits morceaux. Les ajouter.",
+    "Casser et ajouter tous les œufs.",
+    "Verser le lait, une quantité modérée de moutarde et de ketchup.",
+    "Ajouter le sel à l'ail et la poudre d'oignon.",
+    "Mélanger maintenant tout dans le grand saladier, bien, avec les mains (propres et désinfectées), en veillant à atteindre le fond.",
+    "Répartir uniformément la viande mélangée dans 2 ou 3 plats allant au four, graissés. Aplatir la surface autant que possible.",
+    "Dans chaque plat, creuser un petit canal au milieu de chaque pain de viande. Cela permet de garder la forme pendant la cuisson.",
+    "Mettre tous les plats de pain de viande au four à 180 °C pendant *1 heure*.",
+    "Lorsqu'il reste environ 15 minutes sur la minuterie, préparer la sauce.",
+    "Mettre vos 3 cubes de sucre dans un bol avec un peu d'eau chaude pour les faire fondre.",
+    "Ajouter la soupe de tomates, 1/4 de tasse de ketchup et de moutarde (chacun).",
+    "Remuer la sauce jusqu'à obtenir une couleur rouge clair, épaisse.",
+    "Une fois la 1 heure écoulée, sortir tous les pains de viande. *Assurez-vous de couper le pain de viande le plus épais et de vérifier que le bœuf est cuit*.",
+    "Napper uniformément le dessus de chaque pain de viande avec la sauce.",
+    "Une fois nappés, remettre au four pendant 10 minutes.",
+    "Sortir tous les pains de viande. Une fois refroidis, les trancher et servir !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:meatloaf",
+        "title": "Meatloaf",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/meatloaf.md",
+        "author": "ryan-wilson",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0139faa7320cca7c8f0ffcb0810e9d9b4ab9e82f7445ef6f03d114b9b316eff4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6+ » : 6 retenu.",
+    "durationNote": "100 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "based-cheddar-crusted-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet en croûte de cheddar",
+  "subtitle": "Accompagnements suggérés : haricots verts rôtis et patates douces écrasées avec de la crème aigre et du beurre.",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "blancs-de-poulet",
+      "name": "Blancs de poulet",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chapelure-panko",
+      "name": "Chapelure panko",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cheddar-rape",
+      "name": "Cheddar râpé",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "melange-paprika-fume-et-ail",
+      "name": "Mélange paprika fumé et ail",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélangez la panko, le fromage et le mélange paprika fumé et ail dans un plat peu profond. Préchauffez le four à 425F (220 °C).",
+    "Séchez le poulet avec du papier absorbant. Coupez délicatement au centre de chaque blanc de poulet, dans la longueur et parallèlement à la planche à découper, en laissant 1/2 pouce intact à l'autre extrémité. Ouvrez le poulet comme un livre et assaisonnez les deux faces de sel et de poivre.",
+    "Enduisez une face de chaque blanc de mayonnaise. Pressez fermement le côté enduit dans le mélange de panko, un par un, pour que ça adhère.",
+    "Déposez le poulet sur une plaque de cuisson recouverte de papier sulfurisé, côté enduit vers le haut. Enfournez à mi-hauteur jusqu'à cuisson complète (18-20 mins)."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cheddar-crusted-chicken",
+        "title": "Cheddar-Crusted Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cheddar-crusted-chicken.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "768d4b1b9e040e7b57be28c2b46d1403cda1be9df8dab53e5612433fce7dc80b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

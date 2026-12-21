@@ -1,0 +1,101 @@
+{
+  "id": "based-quarkbaellchen",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Quarkbällchen (boulettes frites au quark)",
+  "subtitle": "Le quark est un produit laitier frais, souvent traduit par fromage blanc.",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "quark-le-yaourt-nature-peut-le-remplacer",
+      "name": "Quark (le yaourt nature peut le remplacer)",
+      "quantity": 420,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-vanille",
+      "name": "Sucre vanillé",
+      "quantity": 2,
+      "unit": "sachet",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-500-g-si-l-on-utilise-du-yaourt",
+      "name": "Farine (500 g si l'on utilise du yaourt)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 2,
+      "unit": "sachet",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "huile-de-tournesol-pour-la-friture",
+      "name": "Huile de tournesol pour la friture",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sucre glace (facultatif)",
+    "Alcool, à l'œil (facultatif), pour qu'elles absorbent moins d'huile"
+  ],
+  "steps": [
+    "Mélanger les ingrédients (quark, œufs, sucre, farine, levure chimique) dans un même saladier.",
+    "Verser l'huile de tournesol dans une casserole et chauffer sur la plaque.",
+    "Former des boules avec la pâte et les plonger dans la casserole.",
+    "Dès qu'elles sont dorées, les déposer sur une assiette.",
+    "(Facultatif) ajouter du sucre glace.",
+    "Bon appétit !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:quarkbaellchen",
+        "title": "Quarkbällchen – Fried curd balls",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/quarkbaellchen.md",
+        "author": "kirill-schmidt",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "90391190c2f4d37702c61fdf1ba669f4476128c3c90d52d0812110f818db26b3",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

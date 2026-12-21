@@ -1,0 +1,183 @@
+{
+  "id": "based-italian-mulled-wine",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Vin chaud à l'italienne",
+  "subtitle": "",
+  "family": "Boissons",
+  "time": 20,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "anis-etoile",
+      "name": "Anis étoilé",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "romarin",
+      "name": "Romarin",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "grains-de-poivre",
+      "name": "Grains de poivre",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym",
+      "name": "Thym",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-rouge",
+      "name": "Piment rouge",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-fenouil",
+      "name": "Graines de fenouil",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle",
+      "name": "Clous de girofle",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "muscade",
+      "name": "Muscade",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-rouge-italien-1-bouteille",
+      "name": "Vin rouge italien (1 bouteille)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vanille",
+      "name": "Vanille",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "baton-de-cannelle",
+      "name": "Bâton de cannelle",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "figues-facultatif",
+      "name": "Figues (facultatif)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "limoncello-facultatif",
+      "name": "Limoncello (facultatif)",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vermouth-doux-facultatif",
+      "name": "Vermouth doux (facultatif)",
+      "quantity": 50,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bourbon-brandy-ou-cognac-facultatif",
+      "name": "Bourbon, brandy ou cognac (facultatif)",
+      "quantity": 50,
+      "unit": "ml",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Verser le vin dans une grande marmite et allumer le gaz à feu moyen-vif.",
+    "Écraser au mortier tous les ingrédients de la liste « Crushed Ingredients ».",
+    "Peler et presser l'orange et le citron (ajouter les zestes et le jus dans le vin, mais pas le blanc de peau).",
+    "Quand le vin frémit, baisser immédiatement le gaz à feu doux et verser tous les autres ingrédients.",
+    "Cuire à feu doux pendant au moins 15 minutes pour infuser les saveurs.",
+    "Garder le feu doux pour que le vin reste chaud et continue d'infuser, sans qu'il bouillonne ni que l'alcool s'évapore.",
+    "N'hésitez pas à doubler la recette ou à augmenter ou réduire les ingrédients selon votre goût."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:italian-mulled-wine",
+        "title": "Italian Mulled Wine",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/italian-mulled-wine.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "cd5477c6214cecd2c8bfc43c10b1aaffbee7f8111008eb190dd481dd3bc03975",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

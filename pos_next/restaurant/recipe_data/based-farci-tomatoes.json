@@ -1,0 +1,80 @@
+{
+  "id": "based-farci-tomatoes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tomates farcies",
+  "subtitle": "Tomates farcies, servies avec du riz.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "tomates-2-par-personne",
+      "name": "Tomates (2 par personne)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "viande-de-boeuf-hachee",
+      "name": "Viande de bœuf hachée",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Condiments au choix : persil, origan ou cumin",
+    "Huile d'olive",
+    "Gruyère",
+    "Sel",
+    "Poivre",
+    "Beurre (facultatif)"
+  ],
+  "steps": [
+    "Préchauffer le four à 200 °C.",
+    "Couper le dessus des tomates et les disposer dans le plat à four.",
+    "Vider les tomates à la cuillère et réserver la pulpe dans un bol.",
+    "Mélanger la pulpe des tomates avec le reste des ingrédients.",
+    "Refourrer les tomates.",
+    "Facultatif : étaler une fine couche de beurre sur le dessus des tomates.",
+    "Remettre le « couvercle » sur les tomates.",
+    "Cuire 40 minutes au four.",
+    "Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:farci-tomatoes",
+        "title": "Farci tomatoes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/farci-tomatoes.md",
+        "author": "miraunpajaro",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ca25b4a6cda7e3f0198dfd42b691b545d8ace6a83c11d4a680364b5b8c8ebb3e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "id": "based-mayonnaise-or-aioli",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Mayonnaise ou aïoli",
+  "subtitle": "L'aïoli n'est guère plus qu'une mayonnaise à l'ail.",
+  "family": "Sauces",
+  "time": 3,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "oeuf-entier-ou-2-jaunes-d-oeuf-de-preference-a-temperature-a",
+      "name": "Œuf entier ou 2 jaunes d'œuf, de préférence à température ambiante",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "huile-neutre-1-cup",
+      "name": "Huile neutre (1 cup)",
+      "quantity": 2.5,
+      "unit": "dl",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-ou-jus-de-citron",
+      "name": "Vinaigre ou jus de citron",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-cornichons-facultatif",
+      "name": "Jus de cornichons (facultatif)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-pour-l-aioli-uniquement-a-omettre-pour-la-mayonnaise",
+      "name": "Ail, pour l'aïoli uniquement (à omettre pour la mayonnaise)",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "moutarde-de-dijon-facultatif",
+      "name": "Moutarde de Dijon (facultatif)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Placer l'œuf, le vinaigre, la moutarde, une pincée de sel et de poivre dans un bécher ou un récipient étroit et haut. Ajouter l'ail haché pour l'aïoli.",
+    "Ajouter l'huile en dernier : elle doit se trouver au-dessus des autres ingrédients, sans quoi la mayonnaise ou l'aïoli risque de se séparer.",
+    "Placer le mixeur plongeant tout au fond, sans le mettre en marche.",
+    "Mixer à pleine puissance, en remontant lentement jusqu'à ce que toute l'huile soit incorporée.",
+    "Goûter à volonté, et ajouter ensuite des épices et du vinaigre supplémentaires."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Moutarde, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:mayonnaise-or-aioli",
+        "title": "Mayonnaise or aioli",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/mayonnaise-or-aioli.md",
+        "author": "brox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "19f09958c635020a5dc53b7495b9ad44ff0092d256a4150a64a14fbe79acb479",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "3 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "id": "based-honey-sriracha-chicken-thighs",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cuisses de poulet au miel et à la sriracha",
+  "subtitle": "Une recette donnant des cuisses de poulet assez épicées.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "cuisses-de-poulet-avec-os-et-peau",
+      "name": "Cuisses de poulet avec os et peau",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-piquante-sriracha",
+      "name": "Sauce piquante sriracha",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-sel-casher",
+      "name": "Gros sel casher",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Graines de sésame en garniture (facultatif)"
+  ],
+  "steps": [
+    "Préchauffer le four à 350 °F (175 °C).",
+    "Assaisonner le poulet. Frotter les cuisses d'un peu d'huile d'olive et assaisonner généreusement de sel et de poivre.",
+    "Placer les cuisses dans une poêle froide, côté peau vers le bas. Cuire 15 minutes à feu moyen-doux, sans y toucher.",
+    "Préparer la sauce sriracha en mélangeant le miel et la sriracha dans un bol.",
+    "Retourner les cuisses de poulet. Cuire encore 10 minutes.",
+    "Disposer les cuisses sur une plaque de four (ou utiliser simplement la poêle si c'est une poêle en fonte). Arroser les deux faces du poulet de sauce sriracha pour bien l'enrober. Il n'est pas nécessaire de toute l'utiliser.",
+    "Enfourner les cuisses de poulet pendant 15 minutes.",
+    "Vérifier la cuisson du poulet. Le poulet doit atteindre une température interne de 165 °F (75 °C).",
+    "Si le poulet est presque cuit (ou cuit), vous pouvez l'arroser une seconde fois avec le reste de sauce (vous pouvez en faire plus si besoin) et remettre au four 5 minutes de plus. Pas d'inquiétude en cas de cuisson prolongée : il est difficile de trop cuire des cuisses de poulet.",
+    "Une fois le poulet cuit, laisser reposer quelques minutes et parsemer de graines de sésame avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:honey-sriracha-chicken-thighs",
+        "title": "Honey Sriracha Chicken Thighs",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/honey-sriracha-chicken-thighs.md",
+        "author": "Kevin Anderson",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0ed5034bd321d4b83544de26bbf874624e8d625cee598a8266359e036b25fcf0",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

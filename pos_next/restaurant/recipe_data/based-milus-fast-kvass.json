@@ -1,0 +1,86 @@
+{
+  "id": "based-milus-fast-kvass",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Kvass rapide de Milu",
+  "subtitle": "Le kvass est une boisson slave fermentée, simple à faire et riche en saveurs.",
+  "family": "Boissons",
+  "time": 75,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pain-de-seigle-le-plus-fonce-possible-1-1-lbs",
+      "name": "Pain de seigle le plus foncé possible (1.1 lbs)",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "levure-seche-instantanee-1-8-c-a-cafe",
+      "name": "Levure sèche instantanée (1/8 c. à café)",
+      "quantity": 0.5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-2-3-cup",
+      "name": "Sucre (2/3 cup)",
+      "quantity": 130,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-par-bouteille-pour-la-carbonatation",
+      "name": "Sucre par bouteille pour la carbonatation",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 180°C (350°F). Couper le pain de seigle en cubes et enfourner 40 à 45 minutes, en retournant toutes les 5 à 10 minutes pour une cuisson uniforme. Le pain doit être brun foncé sans être brûlé.",
+    "Placer les cubes de pain grillés dans un grand saladier et verser dessus 2.5 litres (10.5 cups) d'eau bouillante. Laisser tremper 2 heures.",
+    "Ajouter 2 litres (8.5 cups) d'eau bouillante supplémentaires au mélange (ajouter 1 litre de plus, soit 4 cups, si le pain a beaucoup absorbé d'eau). Laisser reposer encore 15 à 20 minutes.",
+    "Dans un petit bol, mélanger 0.5 g (1/8 c. à café) de levure sèche avec 1 c. à café de sucre et 100 ml (1/3 cup) d'eau tiède. Bien mélanger et laisser reposer 15 minutes, jusqu'à ce que le mélange mousse.",
+    "Filtrer le mélange de pain à travers une passoire fine ou une mousseline dans un autre grand saladier, en pressant pour extraire un maximum de liquide. Ajouter 130 g (2/3 cup) de sucre et remuer jusqu'à dissolution.",
+    "Laisser le mélange refroidir à température ambiante. Une fois refroidi, ajouter le mélange de levure et bien remuer.",
+    "Verser le kvass dans des bocaux ou des bouteilles en verre propres, en laissant 5 cm (2 inches) d'espace en haut. Couvrir d'un linge ou d'un couvercle non serré pour laisser s'échapper les gaz de fermentation.",
+    "Laisser les bocaux à température ambiante pendant 24 heures pour fermenter. Plus il fermente longtemps, plus il devient acide.",
+    "Verser le kvass dans des bouteilles en plastique propres, en laissant le dépôt de côté. Ajouter 2 c. à café de sucre par bouteille. Fermer les bouteilles hermétiquement et laisser à température ambiante 6 à 12 heures, jusqu'à ce qu'elles soient fermes au toucher.",
+    "Contrôler les bouteilles après 6 heures en les pressant doucement. Lorsqu'elles sont fermes, relâcher un peu de gaz en ouvrant brièvement, puis refermer et réfrigérer.",
+    "Mettre au réfrigérateur pendant 1 jour avant de servir. S'il a encore un goût de levure, attendre 12 à 24 heures de plus, jusqu'à ce que ce goût disparaisse et qu'un dépôt se forme au fond.",
+    "À consommer de préférence dans les 3 à 5 jours au réfrigérateur. Le kvass deviendra plus acide avec le temps.",
+    "PS : il est préférable de le laisser reposer 2 jours, voire 3 ; le goût n'en sera que meilleur.",
+    "---",
+    "Voir aussi : [Boisson](/tags/drink/) · [Pain](/tags/bread/) · [Kvass de Holsterbau](./kvass.md)"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Tout le matériel doit être très propre : laver puis rincer à l'eau bouillante. Prévoir de grands saladiers, une passoire fine ou une mousseline, des bocaux ou bouteilles en verre, et des bouteilles en plastique propres pour la conservation.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:milus-fast-kvass",
+        "title": "Milu's Fast Kvass",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/milus-fast-kvass.md",
+        "author": "milutinke",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "199e37a4838efe6fac509aec2b81d5267bdf0a1216d94578fb943e4be034a064",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "75 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

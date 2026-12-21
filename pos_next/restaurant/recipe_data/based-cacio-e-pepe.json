@@ -1,0 +1,54 @@
+{
+  "id": "based-cacio-e-pepe",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cacio e pepe",
+  "subtitle": "Recette italienne de base, incroyablement simple, idéale quand on ne veut pas faire trop de vaisselle.",
+  "family": "Pâtes",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Spaghettis",
+    "Pecorino romano râpé",
+    "Grains de poivre (on peut aussi utiliser du poivre moulu, mais le goût change)"
+  ],
+  "steps": [
+    "Faites cuire la quantité de spaghettis choisie 3-4 minutes de moins que le temps indiqué sur l'emballage, selon les indications de l'emballage ou votre habitude. Voir [Pâtes](/pasta).",
+    "Pendant ce temps, placez les grains de poivre sur une planche à découper et écrasez-les avec un pilon.",
+    "Placez la moitié des grains de poivre dans une poêle et faites-les griller à feu moyen.",
+    "Égouttez les pâtes, placez-les dans la poêle et gardez l'eau de cuisson pour plus tard.",
+    "Ajoutez les pâtes au poivre avec 2 cuillères de l'eau de cuisson mise de côté.",
+    "Préparez le pecorino en plaçant la moitié dans un bol avec une cuillère de l'eau de cuisson des pâtes ; continuez de mélanger le fromage et l'eau jusqu'à obtenir une crème.",
+    "Quand les pâtes sont presque cuites, ajoutez la crème et mélangez (vous pouvez ajouter un peu d'eau si les pâtes sont trop sèches).",
+    "Servez dans une assiette avec le pecorino restant par-dessus."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cacio-e-pepe",
+        "title": "Cacio e Pepe",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cacio-e-pepe.md",
+        "author": "siedes",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e09bb255fa1f327fa974d92c07580dda89fac88a781ed37c5e1d8e6e594fe7fa",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "based-blueberry-smoothie",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Smoothie aux myrtilles",
+  "subtitle": "Un smoothie simple, entièrement naturel.",
+  "family": "Boissons",
+  "time": 6,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "myrtilles",
+      "name": "Myrtilles",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait-entier",
+      "name": "Lait entier",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "yaourt-grec-entier",
+      "name": "Yaourt grec entier",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "miel-cru-non-filtre-facultatif",
+      "name": "Miel cru non filtré (facultatif)",
+      "quantity": 1,
+      "unit": "goutte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vanille-facultatif",
+      "name": "Vanille (facultatif)",
+      "quantity": 2,
+      "unit": "goutte",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Flocons d'avoine (facultatif)",
+    "Granola (facultatif)"
+  ],
+  "steps": [
+    "Mettez tout dans un mixeur.",
+    "Mixez pendant environ 10 secondes.",
+    "Régalez-vous !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:blueberry-smoothie",
+        "title": "Blueberry Smoothie",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/blueberry-smoothie.md",
+        "author": "riley-ross",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5e881df32983efcea57540389b19ff16302e4186c820d4749de7dd91b5ecfd07",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1-2 » : 1 retenu.",
+    "durationNote": "6 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

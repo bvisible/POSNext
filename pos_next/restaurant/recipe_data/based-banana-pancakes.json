@@ -1,0 +1,91 @@
+{
+  "id": "based-banana-pancakes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pancakes à la banane",
+  "subtitle": "",
+  "family": "Petit-déjeuner",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "farine-2-5-dl",
+      "name": "Farine (2.5 dl)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-2-5-dl",
+      "name": "Lait (2.5 dl)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "bananes-tres-mures",
+      "name": "Bananes très mûres",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélangez la farine, le sucre, la levure chimique et un peu de sel dans un grand saladier.",
+    "Incorporez le lait et l'œuf au mélange de farine en fouettant, jusqu'à ce qu'il ne reste aucun grumeau dans la pâte.",
+    "Ajoutez les bananes écrasées et mélangez bien.",
+    "Ajoutez un peu de beurre dans une poêle moyennement chaude.",
+    "Faites des crêpes plus petites ou plus grandes, à votre convenance. Attendez que de petites bulles d'air se forment en surface (2 à 5 minutes), retournez-les et poursuivez la cuisson jusqu'à ce que le dessous soit doré. Répétez.",
+    "Mangez les pancakes au fur et à mesure, ou gardez les prêts sur une assiette placée dans un four préchauffé à basse température."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:banana-pancakes",
+        "title": "Banana Pancakes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/banana-pancakes.md",
+        "author": "ricky-linden",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f85957ef0996704c8a8989449a4b8a1e5e21449c5a05595091249843735bf7b6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 4 people » : 4 retenu.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

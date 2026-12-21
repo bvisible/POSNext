@@ -1,0 +1,112 @@
+{
+  "id": "based-ravioli",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Raviolis",
+  "subtitle": "",
+  "family": "Pâtes",
+  "time": 32,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-00",
+      "name": "Farine 00",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "citron-zeste-et-jus",
+      "name": "Citron (zeste et jus)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pecorino-romano-rape",
+      "name": "Pecorino romano râpé",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "ricotta",
+      "name": "Ricotta",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Filet d'huile d'olive",
+    "Pattes et queue de homard cuites, ou crabe haché, restes (facultatif)"
+  ],
+  "steps": [
+    "La règle de base que j'utilise pour les pâtes : 100g, un œuf par personne.",
+    "Pour cette recette, vous avez deux options : la méthode traditionnelle en « puits », ou un robot pâtissier (passez alors à l'étape 7).",
+    "Pour la méthode du puits, empiler la farine sur le plan de travail et, avec la main, creuser un trou, ou un puits, au centre.",
+    "Casser les œufs au centre du puits et verser un peu d'huile d'olive au centre.",
+    "À la fourchette, commencer à casser et mélanger doucement l'œuf dans la farine, en l'incorporant jusqu'à ce qu'il ne reste plus d'œuf liquide qui puisse s'échapper du bord du puits.",
+    "À ce stade, rassembler le mélange sableux à la main et pétrir la pâte environ 5-10 minutes, jusqu'à ce qu'elle soit lisse.",
+    "Pour la méthode au robot, il suffit de mettre tous les ingrédients dans le bol avec le crochet pétrisseur et de régler sur le niveau 4 pendant environ 3-5 minutes : c'est prêt.",
+    "Il faudra peut-être racler les parois et pétrir encore un peu à la main une fois la pâte prête, pour en faire une boule bien lisse.",
+    "Couvrir la pâte de film alimentaire et la laisser reposer un peu au réfrigérateur pour qu'elle soit plus facile à étaler (15-30 minutes).",
+    "Pendant que la pâte repose, préparer la garniture en mélangeant d'abord la ricotta et l'œuf dans un bol.",
+    "Râper le zeste d'un citron et presser son jus dans le bol.",
+    "Ajouter à ce stade les fruits de mer, si on le souhaite.",
+    "Râper le pecorino dans le bol, ajouter sel et poivre selon le goût, et mélanger pour bien répartir les ingrédients.",
+    "Sortir la pâte et la couper en 4 morceaux, en gardant couverts ceux qui ne sont pas en train d'être travaillés pour qu'ils ne sèchent pas.",
+    "Étaler la pâte à la machine à pâtes jusqu'à pouvoir à peine voir sa main à travers (réglage 2-3 sur 7), ou au rouleau à pâtisserie en une longue feuille d'environ 16 x 8 inches.",
+    "À ce stade, on peut couper la feuille en deux pour obtenir deux feuilles, une du dessus et une du dessous, ou garder une seule feuille, que l'on replie sur elle-même : le pli sert alors de l'un des côtés du ravioli.",
+    "À la cuillère à café, répartir régulièrement la garniture à la ricotta sur les feuilles, en laissant quelques inches de chaque côté pour les soudures.",
+    "Comme indiqué à l'étape 16, poser la deuxième feuille par-dessus ou replier la pâte et appuyer fermement, en chassant l'air et en s'assurant que les deux épaisseurs adhèrent.",
+    "Si la pâte est trop farinée et n'adhère pas, il faudra peut-être badigeonner un peu d'eau dessus.",
+    "À l'aide d'un coupe-pâte cannelé, d'un couteau ou même d'une roulette à pizza, couper régulièrement entre les soudures pour séparer les raviolis.",
+    "Si vous avez utilisé un coupe-pâte cannelé, c'est terminé : déposer les raviolis sur une feuille de papier sulfurisé fariné, ou les congeler pour plus tard.",
+    "Si vous n'avez pas de coupe-pâte cannelé, appuyer à la fourchette sur la pâte autour des bords des raviolis découpés, pour bien les fermer et supprimer toute fuite ou bulle d'air visible, sinon ils exploseront à la cuisson.",
+    "Pour cuire, les plonger dans de l'eau bouillante salée : ils sont prêts quand ils remontent à la surface (1-2 minutes).",
+    "Servir la version aux fruits de mer avec une simple sauce tomate fraîche et du basilic, ou la relever un peu avec une base de sauce tomate à laquelle on ajoute de la crème épaisse et une pincée de flocons de piment rouge, pour obtenir une sauce rose."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Crustacés, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ravioli",
+        "title": "Ravioli",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ravioli.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c993a07eb565982706622ed295ba05bc9befca9df0feefb805bd4c644f96b05e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "32 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

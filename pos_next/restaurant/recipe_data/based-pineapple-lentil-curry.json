@@ -1,0 +1,115 @@
+{
+  "id": "based-pineapple-lentil-curry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry de lentilles à l'ananas",
+  "subtitle": "Un curry facile et bon marché, pour au moins 6 personnes.",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "lentilles-rouges-seches-rincees",
+      "name": "Lentilles rouges sèches, rincées",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-coupe-en-des",
+      "name": "Oignon, coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poudre-de-curry",
+      "name": "Poudre de curry",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-en-des-boite-de-14-oz",
+      "name": "Tomates en dés (boîte de 14 oz)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "morceaux-d-ananas-egouttes-boite",
+      "name": "Morceaux d'ananas égouttés (boîte)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-de-coco-boite",
+      "name": "Lait de coco (boîte)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-legumes",
+      "name": "Bouillon de légumes",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Riz cuit, pour servir"
+  ],
+  "steps": [
+    "Faire chauffer l'huile dans une grande casserole à feu moyen.",
+    "Ajouter l'oignon et l'ail. Faire revenir environ 5 minutes, jusqu'à ce que l'oignon soit tendre.",
+    "Incorporer la poudre de curry et cuire environ 1 minute, jusqu'à ce que les épices dégagent leur parfum.",
+    "Ajouter tous les autres ingrédients. Bien mélanger.",
+    "Porter à ébullition, puis réduire à feu doux. Couvrir et cuire 25-30 minutes, en remuant de temps en temps, jusqu'à ce que les lentilles soient tendres.",
+    "Assaisonner de sel et de poivre.",
+    "Servir sur du riz."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pineapple-lentil-curry",
+        "title": "Pineapple Lentil Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pineapple-lentil-curry.md",
+        "author": "haywalk",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e3566e4922a05839959c000f7c8a6fc81728186e3cba2c2c973afcdd283bf8b1",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6 (at least) » : 6 retenu.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

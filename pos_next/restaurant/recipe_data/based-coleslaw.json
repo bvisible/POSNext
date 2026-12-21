@@ -1,0 +1,155 @@
+{
+  "id": "based-coleslaw",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salade de chou (coleslaw)",
+  "subtitle": "Recette de coleslaw que je tiens d'un restaurant de chili de mon quartier, fermé il y a quelques années.",
+  "family": "Salades",
+  "time": 25,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "babeurre",
+      "name": "Babeurre",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "jus-de-citron",
+      "name": "Jus de citron",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "vinaigre-de-cidre",
+      "name": "Vinaigre de cidre",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-blanc-distille",
+      "name": "Vinaigre blanc distillé",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-semoule",
+      "name": "Sucre semoule",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-sel-casher",
+      "name": "Gros sel casher",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir-moulu",
+      "name": "Poivre noir moulu",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-celeri",
+      "name": "Graines de céleri",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-d-oignon",
+      "name": "Poudre d'oignon",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-granule",
+      "name": "Ail granulé",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "moutarde-en-poudre",
+      "name": "Moutarde en poudre",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-chou-vert",
+      "name": "Gros chou vert",
+      "quantity": 1,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "grosse-carotte",
+      "name": "Grosse carotte",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Émincer finement la carotte, la rincer et l'égoutter.",
+    "Émincer finement le chou (si possible au robot).",
+    "Fouetter ensemble la mayonnaise, le babeurre, le jus de citron, le vinaigre de cidre, le vinaigre blanc, l'huile d'olive et le sucre.",
+    "Ajouter le sel, le poivre, les graines de céleri, la poudre d'oignon et l'ail granulé, et bien mélanger.",
+    "Mélanger le chou et la carotte dans un autre bol.",
+    "Verser peu à peu la sauce jusqu'à enrober légèrement les légumes, et bien mélanger. Ajouter de la sauce jusqu'à ce que le goût convienne.",
+    "Réfrigérer au moins une heure avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait, Moutarde, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:coleslaw",
+        "title": "Coleslaw",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/coleslaw.md",
+        "author": "declan-cash",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "36e7e0a85ae4cbdd4006b68ca47bf6996d3b5c7837e88ce6fed2d6d5e03dc57f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 8 - 10 » : 8 retenu.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

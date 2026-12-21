@@ -1,0 +1,128 @@
+{
+  "id": "based-stoofvlees",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Stoofvlees",
+  "subtitle": "Il s'agit d'un ragoût traditionnel belge, fait avec des morceaux de bœuf bon marché, de la bière et des oignons.",
+  "family": "Plats",
+  "time": 270,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "gros-oignons",
+      "name": "Gros oignons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "paleron-de-boeuf-chuck-roast-coupe-en-morceaux-a-la-bouchee",
+      "name": "Paleron de bœuf (chuck roast), coupé en morceaux à la bouchée",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "biere-brune-2-bouteilles-de-33cl",
+      "name": "Bière brune (2 bouteilles de 33cl)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym",
+      "name": "Thym",
+      "quantity": 2,
+      "unit": "brin",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "clou-de-girofle-epice",
+      "name": "Clou de girofle (épice)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sirop-belge-de-pomme-poire-facultatif-l-auteur-prevoit-une-r",
+      "name": "Sirop belge de pomme/poire (facultatif, l'auteur prévoit une recette bientôt)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre",
+      "name": "Vinaigre",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tranche-de-pain",
+      "name": "Tranche de pain",
+      "quantity": 1,
+      "unit": "tranche",
+      "category": "Boulangerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Moutarde"
+  ],
+  "steps": [
+    "Éplucher les oignons et les couper en morceaux moyens, sans les couper trop petit.",
+    "Poser une grande casserole ou une cocotte à feu doux et ajouter 1 c. à soupe de beurre. Une fois fondu, ajouter les oignons et cuire jusqu'à ce qu'ils deviennent translucides.",
+    "Pendant la cuisson des oignons, poser une grande poêle à feu moyen-vif et faire fondre la seconde c. à soupe de beurre.",
+    "Faire revenir la viande jusqu'à ce qu'elle ait une belle croûte brune. Pour ne pas surcharger la poêle, saisir la viande en plusieurs fois, en veillant à ne pas brûler le fond de la poêle. Saler et poivrer la viande pendant la cuisson.",
+    "Quand un morceau de viande est saisi, l'ajouter à la cocotte avec les oignons. Une fois toute la viande saisie, verser la bière dans la poêle pour déglacer, en raclant tous les sucs collés au fond.",
+    "Ajouter la bière utilisée pour déglacer dans la cocotte avec les oignons et la viande.",
+    "Ajouter le laurier et le thym ; vous pouvez aussi les attacher avec de la ficelle de cuisine pour les retrouver plus facilement ensuite.",
+    "Ajouter le clou de girofle et, si vous en avez, le sirop.",
+    "Prendre votre tranche de pain, de préférence brun, l'étaler généreusement de moutarde des deux côtés et la poser dans la sauce.",
+    "Laisser mijoter à feu doux, en remuant une fois toutes les 10-15 minutes. Quand la sauce a atteint l'épaisseur voulue, poser un couvercle sur la cocotte.",
+    "Le temps de cuisson dépend de la qualité de la viande ; commencer à vérifier si la viande est cuite après environ 2 heures de mijotage.",
+    "La viande est cuite lorsque les morceaux tiennent ensemble quand on remue doucement la sauce, mais se coupent facilement à la fourchette ou à la cuillère.",
+    "Terminer la sauce en incorporant doucement le vinaigre pour relever les saveurs, puis servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:stoofvlees",
+        "title": "Stoofvlees",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/stoofvlees.md",
+        "author": "yiusa",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e50d2c5d89781ca9cbada5c24516acc2e500a34e90bb8333434f20fe125de7f6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "270 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

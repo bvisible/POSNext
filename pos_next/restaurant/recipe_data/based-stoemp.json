@@ -1,0 +1,91 @@
+{
+  "id": "based-stoemp",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Stoemp",
+  "subtitle": "Une purée de pommes de terre à la belge.",
+  "family": "Accompagnements",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes",
+      "name": "Carottes",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bacon",
+      "name": "Bacon",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-epaisse",
+      "name": "Crème épaisse",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "muscade-moulue",
+      "name": "Muscade moulue",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper le bacon en morceaux.",
+    "Faire revenir le bacon jusqu'à ce qu'il soit bien coloré.",
+    "Éplucher et couper en petits cubes les pommes de terre, éplucher et couper les carottes en rondelles.",
+    "Cuire à l'eau salée pendant 20-25 minutes les pommes de terre et les carottes.",
+    "Égoutter les légumes et écraser à la fourchette, pour que la texture reste légèrement grumeleuse.",
+    "Mélanger avec les morceaux de bacon, le beurre, la crème, la muscade, le sel et le poivre."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:stoemp",
+        "title": "Stoemp",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/stoemp.md",
+        "author": "alpo",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "288e636e39ac7d03e3d9a46617a31a4b383ad3295a035b1d9b09e896ec9af104",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

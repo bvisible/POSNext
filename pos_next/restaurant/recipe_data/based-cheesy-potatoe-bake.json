@@ -1,0 +1,99 @@
+{
+  "id": "based-cheesy-potatoe-bake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gratin de pommes de terre au fromage",
+  "subtitle": "Des pommes de terre cuites au four, nappées de fromage ; il vous faut un plat profond allant au four.",
+  "family": "Plats",
+  "time": 75,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "beurre-30-g",
+      "name": "Beurre (30 g+)",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "cheddar",
+      "name": "Cheddar",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 275,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 16,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 600,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Bacon (autant que vous voulez pour la garniture)"
+  ],
+  "steps": [
+    "Préparation :",
+    "Préchauffez à 180C.",
+    "Beurrez le plat à four profond.",
+    "Épluchez et coupez les pommes de terre en fines tranches.",
+    "Râpez le fromage.",
+    "Sauce :",
+    "Faites fondre le beurre dans une casserole.",
+    "Ajoutez peu à peu la farine en remuant sans arrêt.",
+    "Après 2 min, ou quand la sauce fait des bulles, retirez du feu.",
+    "Ajoutez le lait peu à peu, en remuant sans arrêt.",
+    "Ajoutez 3/4 du fromage.",
+    "Salez et poivrez au goût.",
+    "Montage :",
+    "Mettez une fine couche de pommes de terre dans le plat.",
+    "Ajoutez une couche de sauce au fromage.",
+    "Ajoutez le bacon.",
+    "Répétez les étapes 1-3 du montage jusqu'à épuisement des pommes de terre et de la sauce.",
+    "Ajoutez le reste du fromage (1/4) sur le dessus.",
+    "Enfournez pendant 45 min. S'il commence à trop dorer, couvrez de papier d'aluminium."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cheesy-potatoe-bake",
+        "title": "Cheesy Potato Bake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cheesy-potatoe-bake.md",
+        "author": "Kyle Johnson and Sabina Mortensen",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5dd4bb913e32acd6430b9e5c3d3be26c9996ebf843da221b0e07d7724a64537e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "75 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

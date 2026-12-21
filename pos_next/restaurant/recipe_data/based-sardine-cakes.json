@@ -1,0 +1,117 @@
+{
+  "id": "based-sardine-cakes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Galettes de sardines",
+  "subtitle": "Se servent en tapas ou en amuse-bouches, avec une sauce épicée au yaourt.",
+  "family": "Entrées",
+  "time": 20,
+  "vegetarian": false,
+  "basePortions": 15,
+  "ingredients": [
+    {
+      "id": "sardines-en-boite-environ-4-oz",
+      "name": "Sardines en boîte (environ 4 oz)",
+      "quantity": 2,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chapelure-panko",
+      "name": "Chapelure panko",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "assaisonnement-old-bay",
+      "name": "Assaisonnement Old Bay",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "yaourt-nature-entier",
+      "name": "Yaourt nature (entier)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sriracha",
+      "name": "Sriracha",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "moutarde-de-dijon",
+      "name": "Moutarde de Dijon",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-worcestershire",
+      "name": "Sauce Worcestershire",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Jus de citron (facultatif)",
+    "Ail haché (facultatif)"
+  ],
+  "steps": [
+    "Sortir les sardines de la boîte en réservant l'huile, et placer le poisson dans un saladier. Ajouter le reste des ingrédients des galettes, ainsi que l'huile d'une boîte (environ 2 TB), dans le saladier.",
+    "Mélanger doucement tous les ingrédients avec une fourchette. Mélanger jusqu'à ce qu'ils soient bien incorporés, sans réduire en purée.",
+    "Utiliser une cuillère pour former de petites boules avec la préparation, puis les aplatir en petites galettes de 2\" de diamètre et d'environ ½\" d'épaisseur.",
+    "Poser les galettes sur une plaque à rebords, une grande poêle en fonte ou un plat à gratin.",
+    "Réfrigérer les galettes pendant environ 30 minutes.",
+    "Pendant que les galettes refroidissent, mélanger tous les ingrédients de la sauce au yaourt.",
+    "Placer la grille au tiers supérieur du four. Griller 5 minutes, retourner, puis griller encore 3-5 minutes, jusqu'à ce que les galettes soient dorées.",
+    "Arroser les galettes de jus de citron. Servir encore chaudes avec la sauce au yaourt. Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Lait, Moutarde, Poisson, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sardine-cakes",
+        "title": "Sardine Cakes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sardine-cakes.md",
+        "author": "tom-fasano",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9a604b4ba2638835c269ae153ff87b23a39eec13cba41cffaf391ca6b9cae296",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "15 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

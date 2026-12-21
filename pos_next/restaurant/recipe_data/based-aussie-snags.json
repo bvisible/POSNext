@@ -1,0 +1,65 @@
+{
+  "id": "based-aussie-snags",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Saucisses australiennes (sausage sizzle)",
+  "subtitle": "Un classique du barbecue australien, simple et très facile à préparer.",
+  "family": "Plats",
+  "time": 22,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "oignons-par-saucisse",
+      "name": "Oignons (par saucisse)",
+      "quantity": 4,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Saucisses fines",
+    "Sauce tomate",
+    "Moutarde (facultatif)",
+    "Pain de mie blanc",
+    "Beurre",
+    "Huile",
+    "Copeaux de bois (facultatif, combustible pour un goût fumé)"
+  ],
+  "steps": [
+    "Couper les oignons en rondelles.",
+    "Mettre les saucisses sur le gril, en les retournant toutes les 5 minutes.",
+    "Ajouter l'huile de votre choix sur la plaque chauffante, puis les oignons.",
+    "Retourner les oignons avec une pince jusqu'à ce qu'ils soient bien dorés.",
+    "Quand les oignons sont bien dorés, éteindre la plaque chauffante.",
+    "Quand les saucisses sont cuites, beurrer le pain, puis garnir d'oignons et ajouter une saucisse (éventuellement coupée en deux).",
+    "Enfin, ajouter la sauce tomate par-dessus."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Moutarde. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:aussie-snags",
+        "title": "Aussie Snags (sausage sizzle)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/aussie-snags.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "04712a8c88841c0c7448ab5b498d2cf38ba68ee0f7bfef6aa1b94904ed40e6a9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « Depends » : pas un nombre de portions.",
+    "durationNote": "22 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

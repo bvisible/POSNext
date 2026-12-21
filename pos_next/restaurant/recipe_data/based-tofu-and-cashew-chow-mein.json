@@ -1,0 +1,126 @@
+{
+  "id": "based-tofu-and-cashew-chow-mein",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chow mein au tofu et aux noix de cajou",
+  "subtitle": "Les nouilles de blé épaisses précuites se trouvent en général au rayon frais du supermarché.",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "nouilles-de-ble-epaisses-precuites",
+      "name": "Nouilles de blé épaisses précuites",
+      "quantity": 10,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-d-huitre",
+      "name": "Sauce d'huître",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-sesame",
+      "name": "Huile de sésame",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-arachide-ou-autre-huile-de-friture-adaptee",
+      "name": "Huile d'arachide ou autre huile de friture adaptée",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tofu-ferme-coupe-en-cubes",
+      "name": "Tofu ferme, coupé en cubes",
+      "quantity": 6,
+      "unit": "oz (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "carotte-en-julienne",
+      "name": "Carotte, en julienne",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petits-bouquets-de-brocoli",
+      "name": "Petits bouquets de brocoli",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-emince",
+      "name": "Ail, émincé",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-finement-rape",
+      "name": "Gingembre, finement râpé",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "noix-de-cajou-grillees",
+      "name": "Noix de cajou grillées",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Assouplir les nouilles précuites en les faisant tremper 2-3 minutes dans un bol d'eau chaude, puis égoutter et réserver.",
+    "Mélanger dans un bol la sauce soja, la sauce d'huître, l'huile de sésame et 2 c. à soupe d'eau.",
+    "Chauffer un wok ou une grande poêle à feu vif, ajouter l'huile et faire sauter la carotte et le brocoli pendant 2 minutes.",
+    "Ajouter le tofu et faire sauter pendant 4 minutes.",
+    "Ajouter l'ail et le gingembre et faire sauter pendant une minute.",
+    "Incorporer les nouilles, puis ajouter le mélange de sauces et les noix de cajou, et mélanger jusqu'à ce que le tout soit bien combiné et chaud."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Fruits à coque, Gluten, Mollusques, Soja, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tofu-and-cashew-chow-mein",
+        "title": "Tofu and Cashew Chow Mein",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tofu-and-cashew-chow-mein.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e2201845d2195ef37837556c0b7f581f514eaf611e0b30ce301a52cc8554621f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

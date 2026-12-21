@@ -1,0 +1,186 @@
+{
+  "id": "based-cochinita-pibil",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cochinita pibil",
+  "subtitle": "Plat mexicain traditionnel du Yucatán, à base de porc mariné à l'achiote et enveloppé de feuilles de bananier.",
+  "family": "Plats",
+  "time": 120,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "feuilles-de-bananier-assouplies-a-la-flamme",
+      "name": "Feuilles de bananier, assouplies à la flamme",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Alimentation"
+    },
+    {
+      "id": "epaule-de-porc",
+      "name": "Épaule de porc",
+      "quantity": 3.3,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "longe-de-porc-avec-les-cotes",
+      "name": "Longe de porc avec les côtes",
+      "quantity": 1.1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pate-d-achiote-pate-de-rocou-produit-du-commerce-convient",
+      "name": "Pâte d'achiote (pâte de rocou, produit du commerce convient)",
+      "quantity": 7,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-d-orange-aigre-ou-cup-de-vinaigre-cup-de-jus-d-orange-or",
+      "name": "Jus d'orange aigre (ou ½ cup de vinaigre + ½ cup de jus d'orange ordinaire)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin-moulu",
+      "name": "Cumin moulu",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "origan-seche",
+      "name": "Origan séché",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-blanc-en-poudre",
+      "name": "Poivre blanc en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir-en-poudre",
+      "name": "Poivre noir en poudre",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-moulue",
+      "name": "Cannelle moulue",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "baies-de-piment-de-la-jamaique-grossierement-moulues",
+      "name": "Baies de piment de la Jamaïque, grossièrement moulues",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-chile-piquin",
+      "name": "Piment chile piquín",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "saindoux",
+      "name": "Saindoux",
+      "quantity": 4.5,
+      "unit": "oz (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "radis-laves-et-finement-haches",
+      "name": "Radis, lavés et finement hachés",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-oignon-rouge-finement-hache",
+      "name": "Petit oignon rouge, finement haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piments-habanero-finement-haches",
+      "name": "Piments habanero, finement hachés",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "coriandre-finement-hachee",
+      "name": "Coriandre, finement hachée",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jus-d-orange-aigre-ou-vinaigre",
+      "name": "Jus d'orange aigre (ou vinaigre)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel, au goût",
+    "Sel, au goût"
+  ],
+  "steps": [
+    "Tapisser un plat à four de feuilles de bananier, en les laissant déborder sur les côtés. Y déposer le porc.",
+    "Délayer la pâte d'achiote dans le jus d'orange aigre et y mélanger toutes les épices. Enrober soigneusement le porc de cette marinade.",
+    "Laisser mariner au réfrigérateur pendant au moins 8 heures, ou toute une nuit.",
+    "Préchauffer le four à 350 °F (175 °C). Verser le saindoux fondu sur le porc mariné.",
+    "Envelopper étroitement dans les feuilles de bananier, couvrir de papier aluminium et cuire pendant 1½ heure, jusqu'à ce que la viande soit tendre à la fourchette et presque défaite.",
+    "Pour la salsa, mélanger tous les ingrédients et laisser reposer au moins 3 heures.",
+    "Effilocher le porc cuit et servir enveloppé dans les mêmes feuilles de bananier, accompagné de la salsa et de tortillas fraîches."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:cochinita-pibil",
+        "title": "Cochinita Pibil",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/cochinita-pibil.md",
+        "author": "corerat",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "768e46470546a6690092f0767ccba55aacef5d647633c5513b37a439373bd500",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 8-10 » : 8 retenu.",
+    "durationNote": "120 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

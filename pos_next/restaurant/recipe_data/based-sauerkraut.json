@@ -1,0 +1,59 @@
+{
+  "id": "based-sauerkraut",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Choucroute maison",
+  "subtitle": "La choucroute est un aliment lacto-fermenté, sain et qui se conserve longtemps.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "chou",
+      "name": "Chou",
+      "quantity": 1,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel de mer (2-4% du poids du chou)"
+  ],
+  "steps": [
+    "Préparer et nettoyer autant de bocaux en verre que vous pensez en avoir besoin.",
+    "Hacher ou émincer le chou, puis le rincer à l'eau froide. Le saupoudrer de sel.",
+    "Pétrir le chou à mains propres pendant environ 10 minutes, jusqu'à ce qu'il rende assez de liquide pour le couvrir.",
+    "Tasser le chou dans un bocal en verre, en le pressant sous le liquide. Si nécessaire, ajouter un peu d'eau pour le recouvrir complètement.",
+    "Fermer le bocal avec un couvercle étanche, un couvercle à valve ou un filtre à café maintenu par un élastique.",
+    "Laisser fermenter à température ambiante (60-70°F / 15-20°C de préférence) pendant au moins 2 semaines, jusqu'à obtenir le goût et la texture désirés. Avec un couvercle étanche, dégazer chaque jour pour évacuer la pression en trop.",
+    "Une fois la choucroute prête, fermer le bocal avec un couvercle étanche et le placer au froid. Son goût continuera d'évoluer en vieillissant."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sauerkraut",
+        "title": "Sauerkraut",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sauerkraut.md",
+        "author": "andrej-kirchmaier",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "89ca4ded1614bb70ce4694ec558e76315dd287e14648b311e548b15cf8b26b30",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

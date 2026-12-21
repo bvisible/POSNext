@@ -1,0 +1,63 @@
+{
+  "id": "based-seafood-pasta",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes aux fruits de mer, beurre à l'ail",
+  "subtitle": "Une recette simple de pâtes crémeuses aux fruits de mer, avec une sauce beurre et vin blanc.",
+  "family": "Pâtes",
+  "time": 20,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Spaghetti ou fettuccine",
+    "Beurre",
+    "Crème épaisse",
+    "Ail",
+    "Origan",
+    "Vin blanc (Pinot grigio ou Sauvignon blanc recommandés)",
+    "Citron ou jus de citron (facultatif)",
+    "Flocons de piment rouge (facultatif)",
+    "Moules",
+    "Calamars",
+    "Crevettes",
+    "Palourdes",
+    "Homard"
+  ],
+  "steps": [
+    "Préparer vos pâtes ; si vous ne savez pas comment faire, je recommande de suivre ces instructions (page « pâtes »). Je les fais al dente, car elles continueront de cuire légèrement une fois la sauce ajoutée.",
+    "Décongeler et décortiquer les fruits de mer de votre choix.",
+    "Hacher une demi-c. à soupe d'ail en petits morceaux.",
+    "Dans une grande poêle à feu moyen, faire revenir l'ail haché dans du sel et du beurre pendant une minute environ.",
+    "Ajouter et faire revenir les fruits de mer. Assaisonner d'origan, de flocons de piment rouge et de sel.",
+    "Ajouter un demi-cup de crème épaisse et un tiers de cup de vin blanc dans la poêle. Cuire jusqu'à obtenir la consistance désirée.",
+    "Égoutter les pâtes (déjà cuites à ce stade) et verser le contenu de la poêle sur les pâtes."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Crustacés, Gluten, Lait, Mollusques, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:seafood-pasta",
+        "title": "Garlic Butter Seafood Pasta",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/seafood-pasta.md",
+        "author": "nelson-morrow",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8e0163a00d41d6aa5960b9517954d1cd974b250a6af1d22ce8078a54e7daca72",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

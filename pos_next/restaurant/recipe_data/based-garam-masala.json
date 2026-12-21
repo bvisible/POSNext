@@ -1,0 +1,122 @@
+{
+  "id": "based-garam-masala",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Garam masala",
+  "subtitle": "Un mélange d'épices pour la plupart des plats indiens.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "cardamome-verte",
+      "name": "Cardamome verte",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cardamome-noire",
+      "name": "Cardamome noire",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coriandre",
+      "name": "Coriandre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle",
+      "name": "Clous de girofle",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-fenouil",
+      "name": "Graines de fenouil",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 0.833,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "grains-de-poivre-noir",
+      "name": "Grains de poivre noir",
+      "quantity": 0.833,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "anis-etoile-facultatif",
+      "name": "Anis étoilé (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "macis-facultatif-fleur-sechee-du-muscadier-pas-plus-de-3-bri",
+      "name": "Macis (facultatif) : fleur séchée du muscadier, pas plus de 3 brins",
+      "quantity": 3,
+      "unit": "brin",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "L'anis étoilé et le macis ne sont normalement pas ajoutés au garam masala. On les ajoute spécialement quand on prépare un [biryani](/lamb-biriyani).",
+    "Les clous de girofle rendent le mélange très piquant : n'en mettre que ce qu'on veut manger.",
+    "Trop de macis rend le mélange assez amer : ne pas en ajouter plus que ce qui est recommandé. Les quantités des autres épices peuvent être modifiées selon le goût.",
+    "Laver très soigneusement toutes les épices sèches.",
+    "Si l'on vit dans un endroit très ensoleillé, faire sécher les épices lavées au soleil pendant environ 1 jour. Sinon, placer toutes les épices dans une poêle à fond épais et les torréfier à sec jusqu'à ce qu'elles dégagent leur arôme.",
+    "Laisser refroidir les épices sèches et les mettre dans un mixeur. Mixer soigneusement.",
+    "Tamiser la poudre, remettre les plus gros morceaux dans le mixeur et mixer à nouveau jusqu'à obtenir une poudre fine. Cette étape peut devoir être répétée plusieurs fois.",
+    "Le mélange obtenu est le garam masala. Le conserver dans des bocaux en verre hermétiques.",
+    "Ce mélange se conserve environ 2/3 mois dans un endroit frais et sec."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:garam-masala",
+        "title": "Garam Masala",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/garam-masala.md",
+        "author": "chetan-basuray",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9333fb0bed9858b28e6f0f7462505677b518c21f160743b9c1b23cf7db017358",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

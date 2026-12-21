@@ -1,0 +1,120 @@
+{
+  "id": "based-spaghetti-alla-puttanesca",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Spaghetti alla puttanesca",
+  "subtitle": "Un plat italien facile et délicieux.",
+  "family": "Pâtes",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "spaghetti-italiens",
+      "name": "Spaghetti italiens",
+      "quantity": 320,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "capres-salees",
+      "name": "Câpres salées",
+      "quantity": 10,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "anchois-a-l-huile",
+      "name": "Anchois à l'huile",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "tomates-pelees-sugo",
+      "name": "Tomates pelées « sugo »",
+      "quantity": 800,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "persil",
+      "name": "Persil",
+      "quantity": 1,
+      "unit": "bouquet",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "olives-de-gaeta",
+      "name": "Olives de Gaeta",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piments-frais-haches",
+      "name": "Piments frais hachés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Eau dans une casserole"
+  ],
+  "steps": [
+    "Rincer les câpres pour retirer le sel, puis les hacher.",
+    "Dénoyauter et écraser les olives de Gaeta.",
+    "Laver et hacher le bouquet de persil.",
+    "Commencer à cuire les pâtes jusqu'à ce qu'elles soient al dente.",
+    "Verser l'huile, les gousses d'ail épluchées et les piments secs hachés dans une grande poêle.",
+    "Ajouter les filets d'anchois et les câpres.",
+    "Faire dorer à feu moyen pendant 5 minutes en remuant souvent, pour que les anchois fondent.",
+    "Ajouter maintenant les tomates pelées « sugo » ; mélanger à la cuillère et cuire encore 10 minutes à feu moyen.",
+    "Quand la sauce est prête, retirer les gousses d'ail.",
+    "Ajouter les olives écrasées et le persil haché.",
+    "Égoutter les spaghetti directement dans la poêle et les faire sauter pendant une demi-minute.",
+    "Le plat est prêt."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spaghetti-alla-puttanesca",
+        "title": "Spaghetti alla puttanesca",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spaghetti-alla-puttanesca.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1011327c67b72fe56d9e4ed3227a0eaffa089854b0a086b814adda797b6402d7",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

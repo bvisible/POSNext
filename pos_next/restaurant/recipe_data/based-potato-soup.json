@@ -1,0 +1,66 @@
+{
+  "id": "based-potato-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe aux pommes de terre",
+  "subtitle": "Une soupe pour beaucoup de monde, ou pour une personne pendant plusieurs jours.",
+  "family": "Soupes",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre-jaunes-ou-brunes-je-ne-compte-pas-mais-10",
+      "name": "Pommes de terre jaunes ou brunes (je ne compte pas, mais 10+)",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Beurre (un ou deux sticks)",
+    "Lait entier",
+    "Ail",
+    "Fromage (facultatif)",
+    "Fanes d'oignon (facultatif)",
+    "Crème aigre (facultatif)"
+  ],
+  "steps": [
+    "Cuire les pommes de terre au four à 450° pendant environ une heure.",
+    "Les sortir et les laisser refroidir pendant 10 bonnes minutes.",
+    "Commencer à chauffer une grosse casserole à feu moyen, et y faire fondre le beurre.",
+    "Couper les pommes de terre en deux et les verser directement dans la casserole.",
+    "Une fois cette étape terminée, les écraser jusqu'à obtenir une consistance de purée.",
+    "Ajouter le lait petit à petit en remuant, jusqu'à obtenir la consistance désirée. J'utilise en général environ un demi-gallon.",
+    "Émietter le fromage dans la soupe. Ajouter ensuite l'ail, le sel, le poivre, le piment de Cayenne, les fanes d'oignon et tout ce qui vous passe par la tête.",
+    "Laisser la soupe atteindre l'ébullition en remuant constamment. Retirer du feu et servir.",
+    "Je la mange généralement avec de la crème aigre incorporée, pour la refroidir et apporter un peu de produits laitiers en plus."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:potato-soup",
+        "title": "Potato Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/potato-soup.md",
+        "author": "Matthew",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8d5b10fc5875585969bbd903438bc26708f04c95a69dd682ddee0b58f7bf6378",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

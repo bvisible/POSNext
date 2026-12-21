@@ -1,0 +1,99 @@
+{
+  "id": "based-risengroed",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Risengrød (bouillie de riz nordique)",
+  "subtitle": "Un plat de Noël nordique : du riz cuit au lait, servi tiède avec beurre et cannelle sucrée.",
+  "family": "Plats",
+  "time": 45,
+  "vegetarian": true,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 3,
+      "unit": "dl",
+      "category": "Épicerie"
+    },
+    {
+      "id": "riz-a-bouillie-pama",
+      "name": "Riz à bouillie Pama",
+      "quantity": 180,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-entier",
+      "name": "Lait entier",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 2,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Porter l'eau et le riz à ébullition dans une grande casserole. Faire bouillir le riz à feu constant, en remuant activement, pendant environ 2 minutes.",
+    "Ajouter le lait et porter le mélange à ébullition. Faire bouillir à feu doux, toujours en remuant activement, pendant environ 10 minutes.",
+    "Couvrir et faire bouillir environ 30 minutes. Remuer souvent la casserole. Si la bouillie semble trop liquide, la faire bouillir encore 5-10 minutes.",
+    "Ajouter le sel.",
+    "Mélanger le sucre et la cannelle pour obtenir un sucre cannelle dans un bol ou un récipient.",
+    "Servir tiède, avec le sucre cannelle par-dessus et un peu de beurre au milieu.",
+    "Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:risengroed",
+        "title": "Risengrød",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/risengroed.md",
+        "author": "Vilhelm Bergsøe",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f743c13676e9e5ddca76e90ca12719216a5e2aa63a2ba94c505887658b0e864a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

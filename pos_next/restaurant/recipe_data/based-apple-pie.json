@@ -1,0 +1,171 @@
+{
+  "id": "based-apple-pie",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tarte aux pommes",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 75,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "pommes-golden-delicious-4-5",
+      "name": "Pommes golden delicious (4-5)",
+      "quantity": 900,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jus-de-citron-1-c-a-soupe",
+      "name": "Jus de citron (1 c. à soupe)",
+      "quantity": 15,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre-blanc",
+      "name": "Sucre blanc",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cassonade",
+      "name": "Cassonade",
+      "quantity": 65,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-1-c-a-cafe",
+      "name": "Cannelle (1 c. à café)",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "muscade",
+      "name": "Muscade",
+      "quantity": 1,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fecule-de-mais",
+      "name": "Fécule de maïs",
+      "quantity": 15,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-glacee",
+      "name": "Eau glacée",
+      "quantity": 15,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre-froid-coupe-en-tranches-2-batonnets",
+      "name": "Beurre froid, coupé en tranches (2 bâtonnets)",
+      "quantity": 226,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 350,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-blanc-2",
+      "name": "Sucre blanc",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 225,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "eau-glacee-2",
+      "name": "Eau glacée",
+      "quantity": 50,
+      "unit": "ml",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeuf-facultatif",
+      "name": "Œuf (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-facultatif",
+      "name": "Eau (facultatif)",
+      "quantity": 15,
+      "unit": "g",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Éplucher les pommes et les couper en lamelles de 1-2 inch.",
+    "Mettre les pommes dans un bol et mélanger le jus de citron, le sucre, la cannelle, la muscade et la fécule de maïs ; laisser reposer 15 min pour libérer l'eau.",
+    "Transférer le mélange de garniture dans une casserole et réduire le liquide à feu moyen à doux pendant environ 15 min, en remuant régulièrement, puis éteindre le feu.",
+    "Pendant que la garniture repose ou réduit, commencer la pâte : mettre dans un robot la farine, le sel, le sucre et les morceaux de beurre.",
+    "Faire tourner le robot jusqu'à obtenir une texture de sable grossier (5-10 secondes), puis verser l'eau glacée goutte à goutte jusqu'à ce que le mélange commence à former des grumeaux.",
+    "La pâte est prête quand on peut la pincer à la main et qu'elle tient ensemble.",
+    "Préchauffer le four à 350°F (175 °C), puis commencer la pâte à tarte.",
+    "Diviser la pâte en deux et étaler les deux moitiés au rouleau jusqu'à ce qu'elles soient assez grandes pour couvrir le moule à tarte (environ 9 inch de diamètre).",
+    "Foncer le moule avec la moitié inférieure de la pâte et couper l'excédent au couteau.",
+    "Verser la garniture de la casserole dans le moule et l'étaler.",
+    "Recouvrir la garniture avec la pâte du dessus, replier et rentrer le surplus de pâte.",
+    "Souder la pâte du dessus à celle du dessous à la fourchette ou aux doigts, pour qu'il n'y ait pas de vide d'air.",
+    "Facultatif : badigeonner la pâte de dorure à l'œuf pour qu'elle prenne une belle couleur dorée et brillante à la cuisson.",
+    "Faire quelques incisions dans la pâte du dessus avec un couteau pour un joli décor et laisser l'air s'échapper.",
+    "Cuire 45 minutes à 350°F (175 °C), jusqu'à ce que la croûte soit dorée selon votre goût et que les pommes bouillonnent à l'intérieur."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:apple-pie",
+        "title": "Apple Pie",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/apple-pie.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b4248fe327fbaf84c5cc1f36f74e59f7ec17f50590daa098914a23536b4eb29c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "75 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

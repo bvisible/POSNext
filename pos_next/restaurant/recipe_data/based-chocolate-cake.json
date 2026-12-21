@@ -1,0 +1,104 @@
+{
+  "id": "based-chocolate-cake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gâteau au chocolat",
+  "subtitle": "Ce devrait être le gâteau au chocolat de référence.",
+  "family": "Desserts",
+  "time": 145,
+  "vegetarian": true,
+  "basePortions": 12,
+  "ingredients": [
+    {
+      "id": "farine-ou-3-4-cup",
+      "name": "Farine (ou 3/4 cup)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-ou-1-2-cup",
+      "name": "Beurre (ou 1/2 cup)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "cacao-ou-3-4-cup",
+      "name": "Cacao (ou 3/4 cup)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-ou-1-cup",
+      "name": "Sucre (ou 1 cup)",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cafe",
+      "name": "Café",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire fondre le sucre avec le café au bain-marie (une grande casserole d'eau dans laquelle on place une plus petite contenant les ingrédients).",
+    "Casser les œufs et séparer les jaunes des blancs dans deux récipients différents.",
+    "Faire fondre le beurre dans le mélange sucre-café au bain-marie.",
+    "Fouetter les blancs jusqu'à ce qu'ils moussent.",
+    "Verser le cacao dans le bain-marie et bien mélanger.",
+    "Préchauffer le four (180 °C).",
+    "Verser les jaunes dans le bain-marie et bien mélanger.",
+    "Verser le mélange du bain-marie dans le bol contenant les blancs.",
+    "Tamiser la farine et la levure chimique dans le bol contenant les blancs.",
+    "Mélanger le tout dans le bol en incorporant délicatement.",
+    "Beurrer le moule et y verser la préparation.",
+    "Laisser cuire au four pendant 45 minutes. Si au bout de 45 minutes le gâteau ne se détache pas des bords du moule, prolonger de 10 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chocolate_cake",
+        "title": "Chocolate Cake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chocolate_cake.md",
+        "author": "segf00lt",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d9ed93582c7eabc5d3095ccd3eff2ae2bc75cfb976babd55cad52dfd0f3510c4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "12 portions indiquées par la source.",
+    "durationNote": "145 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

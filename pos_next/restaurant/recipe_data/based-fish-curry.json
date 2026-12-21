@@ -1,0 +1,132 @@
+{
+  "id": "based-fish-curry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry de poisson",
+  "subtitle": "Se sert idéalement avec du riz blanc.",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "huile-neutre",
+      "name": "Huile neutre",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-rouge",
+      "name": "Oignon rouge",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-4-cm",
+      "name": "Gingembre (4 cm)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-rouge",
+      "name": "Poivron rouge",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poudre-de-curry",
+      "name": "Poudre de curry",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "haricots-verts",
+      "name": "Haricots verts",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates",
+      "name": "Tomates",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-poisson",
+      "name": "Bouillon de poisson",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-de-coco",
+      "name": "Lait de coco",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "filet-de-poisson-poisson-blanc",
+      "name": "Filet de poisson (poisson blanc)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire cuire les haricots verts à l'eau bouillante pendant 10 minutes.",
+    "Couper les oignons, la tomate, l'ail et le poisson.",
+    "Faire chauffer l'huile dans un wok et faire revenir l'oignon et l'ail.",
+    "Ajouter les haricots, la tomate, le bouillon et les épices, et faire bouillir pendant 6 minutes.",
+    "Ajouter le lait de coco, le poisson et le poivron (entier), et faire bouillir encore 6 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fish-curry",
+        "title": "Fish Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fish-curry.md",
+        "author": "thijs-wester",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4918e1de0b861a8458dad7f1555342cf4e0e41652ffa4fc84efe6d33e1b40024",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "5 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

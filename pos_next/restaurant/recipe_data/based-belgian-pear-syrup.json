@@ -1,0 +1,93 @@
+{
+  "id": "based-belgian-pear-syrup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sirop de poires à la belge",
+  "subtitle": "Un sirop délicieux, à manger sur du pain et à utiliser dans de nombreuses recettes.",
+  "family": "Conserves et bases",
+  "time": 390,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "poires-la-qualite-importe-peu-des-poires-trop-mures-sont-mei",
+      "name": "Poires (la qualité importe peu ; des poires trop mûres sont meilleures, car plus sucrées)",
+      "quantity": 7,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pommes",
+      "name": "Pommes",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "dattes-raisins-secs-abricots-secs-ou-pruneaux-facultatif-a-e",
+      "name": "Dattes, raisins secs, abricots secs ou pruneaux (facultatif ; à essayer, ils peuvent révéler de belles saveurs)",
+      "quantity": 1,
+      "unit": "poignée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Tamis ou étamine",
+    "Bocal en verre"
+  ],
+  "steps": [
+    "Lavez l'extérieur des fruits à l'eau et coupez-les en 8 morceaux de taille moyenne. Inutile d'enlever le cœur ou les pépins ; tout peut aller dans la casserole.",
+    "Placez les fruits dans une grande casserole à fond épais, pour une chaleur uniforme. Je conseille de mettre les poires au fond, car elles brûlent moins vite. Ajoutez le verre d'eau.",
+    "Si vous les utilisez, ajoutez les fruits secs à ce stade.",
+    "Mettez le feu le plus doux possible et laissez mijoter lentement pendant 3 heures, en remuant de temps en temps.",
+    "À ce stade, vous pouvez faire bouillir vos bocaux en verre pour les stériliser. Posez les bocaux stérilisés sur un torchon propre et sec.",
+    "Une fois les fruits cuits pendant 3 heures, prenez votre tamis ou votre étamine, placez-le au-dessus d'un bol et passez les fruits jusqu'à extraire tout le liquide clair. Vous pouvez jeter la pulpe.",
+    "Rincez rapidement la casserole à l'eau jusqu'à ce qu'elle soit propre, puis remettez-y le jus de fruits. Replacez-la sur le feu.",
+    "Ajoutez le sucre. Mettez un peu moins de sucre si vous avez aussi utilisé des fruits secs.",
+    "Faites cuire encore 2 heures. Ensuite, remuez de temps en temps ; attention, trop remuer peut le faire caraméliser trop vite.",
+    "Après deux à deux heures et demie, votre sirop devrait être presque prêt.",
+    "À ce stade, c'est à vous de choisir l'épaisseur de votre sirop. Pour tester la viscosité, déposez une petite goutte sur une assiette froide ou sur votre plan de travail, pour voir comment elle se comporte à température ambiante.",
+    "Quand la consistance vous convient, versez le sirop dans vos bocaux stérilisés et fermez-les immédiatement."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:belgian-pear-syrup",
+        "title": "Belgian pear syrup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/belgian-pear-syrup.md",
+        "author": "yiusa",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e4ed938d6de4f4db1cefc390dbc0c061a8468d2deaaebacd25b7850308fcbaa9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "390 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

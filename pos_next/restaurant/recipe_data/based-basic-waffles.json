@@ -1,0 +1,100 @@
+{
+  "id": "based-basic-waffles",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gaufres de base",
+  "subtitle": "Recette de base de gaufres, préparées à l'aide d'un gaufrier.",
+  "family": "Petit-déjeuner",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-vanille-16g-ou-autre-arome-vanille",
+      "name": "Sucre vanillé (16g) *ou* autre arôme vanille",
+      "quantity": 2,
+      "unit": "paquet",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 350,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Battez les œufs jusqu'à obtenir une consistance crémeuse.",
+    "Ajoutez peu à peu tout le sucre et l'arôme vanille.",
+    "Faites fondre le beurre, puis incorporez-le.",
+    "Ajoutez la levure chimique.",
+    "Ajoutez alternativement le lait et la farine, en remuant sans cesse.",
+    "Mixez et mélangez jusqu'à obtenir une pâte lisse. Utilisez la vitesse maximale de votre batteur.",
+    "Laissez reposer la pâte quelques minutes. Allumez et préchauffez votre gaufrier, puis versez la pâte. Faites cuire dans le gaufrier jusqu'à ce qu'elle soit bien dorée.",
+    "***Bon appétit !***"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:basic-waffles",
+        "title": "Basic Waffles",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/basic-waffles.md",
+        "author": "logianer",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "591ef1798403c215f9f84d916fdbc3b748c9befe6c333bd8a1afdcb90270507e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "based-jam",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Confiture",
+  "subtitle": "",
+  "family": "Conserves et bases",
+  "time": 130,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "fruits-au-choix",
+      "name": "Fruits au choix",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper les fruits en petits morceaux et les placer dans une casserole.",
+    "Cuire sur le feu, à feu doux. Remuer très souvent pour que les fruits n'attachent pas.",
+    "Dès qu'un peu de jus se forme au fond de la casserole, ajouter le sucre et remuer jusqu'à ce qu'il ne soit plus visible.",
+    "Garder la casserole à feu doux, en remuant souvent, et surtout le fond, qui attache très facilement.",
+    "La confiture doit _bouillir_ pendant _au moins 2 heures_. C'est nécessaire pour inactiver les spores de botulisme qui peuvent être présentes dans les fruits et qui pourraient sinon produire des toxines mortelles.",
+    "Si des morceaux de fruits sont encore visibles, vous pouvez les mixer.",
+    "Verser la confiture bouillante dans des bocaux en verre et les fermer immédiatement. Ils se mettent sous vide en quelques minutes : la confiture peut alors se conserver plusieurs mois."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:jam",
+        "title": "Jam",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/jam.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "28bed2541255897eaaa8efd8e6777b1590dbf74eea12a6050f35fe2e0e6cb5aa",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "130 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

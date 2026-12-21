@@ -1,0 +1,130 @@
+{
+  "id": "based-pumpkin-flatbread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Galettes au potiron",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 90,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "farine-de-ble-type-405-environ-8-8-oz",
+      "name": "Farine de blé type 405 (environ 8.8 oz)",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-environ-3-4-fl-oz",
+      "name": "Eau (environ 3.4 fl oz)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym-frais-environ-1-c-a-soupe-hachee",
+      "name": "Thym frais (environ 1 c. à soupe hachée)",
+      "quantity": 0.5,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "yaourt-au-soja-environ-7-oz",
+      "name": "Yaourt au soja (environ 7 oz)",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir-moulu",
+      "name": "Poivre noir moulu",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "potiron-hokkaido-environ-1-lb",
+      "name": "Potiron Hokkaido (environ 1 lb)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons-rouges",
+      "name": "Oignons rouges",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poires",
+      "name": "Poires",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cerneaux-de-noix",
+      "name": "Cerneaux de noix",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 465°F (240 °C) (chaleur du haut et du bas).",
+    "Dans un saladier, pétrir ensemble la farine, 3 c. à soupe d'huile d'olive, le sel et l'eau jusqu'à obtenir une pâte lisse. Envelopper la boule de pâte dans du film alimentaire et la laisser reposer à température ambiante.",
+    "Laver le thym, l'égoutter, détacher les feuilles des tiges et les hacher.",
+    "Dans un saladier, mélanger le yaourt au soja avec le thym, puis saler et poivrer.",
+    "Laver le potiron, le couper en deux, retirer les graines à la cuillère et l'émincer finement. Couper les oignons en deux, les éplucher et les émincer en lamelles. Laver les poires, les couper en quartiers, retirer le cœur et les détailler en fines tranches.",
+    "Étaler la pâte sur un plan de travail fariné en deux rectangles fins. Poser chacun sur du papier sulfurisé et le transférer sur une plaque de cuisson.",
+    "Étaler le mélange au yaourt sur la pâte et garnir de tranches de potiron, de poire et d'oignon. Enfourner environ 10 minutes, jusqu'à ce que ce soit bien doré.",
+    "Pendant ce temps, hacher grossièrement les noix. Sortir les galettes du four, les découper en portions, les parsemer de noix et servir.",
+    "Bon appétit :)"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pumpkin-flatbread",
+        "title": "Pumpkin Flatbread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pumpkin-flatbread.md",
+        "author": "remove-wingman",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5ae259834274ae299f2e36d20664e9c08cb53c5d735f9b16ddd51c9b47feb5b9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "90 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

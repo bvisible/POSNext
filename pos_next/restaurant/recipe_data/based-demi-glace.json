@@ -1,0 +1,83 @@
+{
+  "id": "based-demi-glace",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Demi-glace",
+  "subtitle": "Une version simplifiée de la demi-glace traditionnelle, sans avoir à acheter une quantité astronomique d'os de veau.",
+  "family": "Sauces",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "bouillon-ou-fond-a-faible-teneur-en-sel-de-preference-pacifi",
+      "name": "Bouillon ou fond à faible teneur en sel (de préférence Pacific Foods ; 1 qt, 32 oz)",
+      "quantity": 946,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gelatine-sans-arome-ni-sucre-sachet-de-1-1-4-oz",
+      "name": "Gélatine sans arôme ni sucre (sachet de 1 1/4 oz)",
+      "quantity": 7,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomates-1-c-a-cafe",
+      "name": "Concentré de tomates (1 c. à café)",
+      "quantity": 5,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja-a-faible-teneur-en-sel-1-c-a-cafe",
+      "name": "Sauce soja à faible teneur en sel (1 c. à café)",
+      "quantity": 5,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-d-oignon-tres-facultatif",
+      "name": "Poudre d'oignon (très facultatif)",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre le concentré de tomates dans une grande casserole, puis allumer le feu à moyen.",
+    "Étaler la pâte au fond de la casserole et remuer jusqu'à ce qu'elle commence tout juste à dorer.",
+    "Déglacer avec le bouillon.",
+    "Incorporer tous les autres ingrédients et faire bouillir à feu vif jusqu'à réduire le liquide à environ 1/6 de son volume initial.",
+    "Congeler dans des bacs à glaçons."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri, Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:demi-glace",
+        "title": "Demi-glace",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/demi-glace.md",
+        "author": "dan",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1d0d264ae7cec0234b3cb4a7795199fbb5ae55db5992d89f67a9d716bcf9ab40",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

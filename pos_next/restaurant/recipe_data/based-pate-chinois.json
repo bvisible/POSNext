@@ -1,0 +1,146 @@
+{
+  "id": "based-pate-chinois",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâté chinois (tourte du berger québécoise)",
+  "subtitle": "Le plat québécois le plus traditionnel, en trois couches : viande, maïs et purée.",
+  "family": "Plats",
+  "time": 80,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre-environ-6-grosses-pelees-et-coupees-en-des",
+      "name": "Pommes de terre (environ 6 grosses), pelées et coupées en dés",
+      "quantity": 1.5,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "herbes-de-provence-ou-persil-seche",
+      "name": "Herbes de Provence ou persil séché",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cheddar-fort-rape-facultatif",
+      "name": "Cheddar fort râpé (facultatif)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-2",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-en-des",
+      "name": "Oignon, en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "herbes-de-provence",
+      "name": "Herbes de Provence",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-worcestershire",
+      "name": "Sauce Worcestershire",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petite-boite-de-mais-en-grains-entiers-environ-14-oz",
+      "name": "Petite boîte de maïs en grains entiers (environ 14 oz)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petite-boite-de-mais-en-creme-environ-14-oz",
+      "name": "Petite boîte de maïs en crème (environ 14 oz)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Muscade (une pincée)",
+    "Paprika"
+  ],
+  "steps": [
+    "Préchauffer le four à 375°F (190°C).",
+    "Dans une grande casserole d'eau salée, cuire les pommes de terre 20-30 min, jusqu'à ce qu'elles soient tendres. Égoutter.",
+    "Ajouter le beurre, le lait, les herbes, la muscade et écraser les pommes de terre avec un pilon ou un batteur électrique. Ajouter petit à petit le fromage. Saler, poivrer et réserver.",
+    "Dans une poêle à feu moyen-vif, faire dorer l'oignon dans le beurre, puis cuire le bœuf jusqu'à ce qu'il soit bien doré. Ajouter les herbes, la sauce Worcestershire et la sauce soja, et cuire encore 2 min. Réserver.",
+    "Dans un plat à gratin de 6-8 inch, presser la viande au fond. Recouvrir uniformément de maïs en grains entiers, puis de maïs en crème, et finir par la couche de purée.",
+    "Saupoudrer de paprika au goût.",
+    "Enfourner 20-30 min.",
+    "(Facultatif) Terminer la cuisson sous le gril, pas plus de 2 min.",
+    "Servir avec du ketchup par-dessus et des betteraves marinées à côté."
+  ],
+  "tip": "Alternative végétarienne : remplacer le bœuf par 500g de faux-viande et une boîte de 19 oz de lentilles (égouttées et rincées). Cette recette se double facilement, et on peut la congeler pour les repas. Si vous aimez les champignons, faire dorer 1/2 cup de champignons émincés avec les oignons de la couche de bœuf. Pour aller plus loin, on peut remplacer la couche de maïs par un mélange de légumes en dés, comme radis noirs, panais, carottes, navets et/ou chou-fleur.",
+  "allergens": "Au moins : Gluten, Lait, Poisson, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pate-chinois",
+        "title": "Pâté Chinois (Quebec Style Shepherd’s Pie)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pate-chinois.md",
+        "author": "julien",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "eef0f35a5bc92b65880ef7d71dfe5f152cde22e588534f9c38903af67fa73b63",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6-8 » : 6 retenu.",
+    "durationNote": "80 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

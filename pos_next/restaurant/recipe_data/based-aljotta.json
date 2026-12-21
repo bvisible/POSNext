@@ -1,0 +1,63 @@
+{
+  "id": "based-aljotta",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Aljotta, soupe de poisson maltaise",
+  "subtitle": "Aljotta est une soupe de poisson légère, traditionnelle à Malte.",
+  "family": "Soupes",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Fumet de poisson (voir 2.)",
+    "Poisson cru",
+    "Oignon, grossièrement haché",
+    "Ail, tranché ou coupé en dés",
+    "Tomates, hachées",
+    "Huile de friture ou saindoux",
+    "Huile d'olive extra vierge",
+    "Marjolaine",
+    "Poivre noir (facultatif)",
+    "Menthe, une petite quantité (facultatif ; l'auteur ne l'utilise jamais, elle est trop forte)",
+    "Quartier ou jus de citron (facultatif, également trop fort)",
+    "Riz (facultatif)"
+  ],
+  "steps": [
+    "Cuire du riz et le mettre de côté. Le riz rond à grains courts est le meilleur, mais d'autres variétés conviennent tant qu'elles ne sont pas farineuses. Ne pas utiliser de riz arborio ni de riz à sushi.",
+    "Préparer le fumet, idéalement la veille, en faisant bouillir le poisson et les arêtes dans une grande casserole à feu moyen pendant 1 à 2 heures. Il est d'usage de garder des morceaux de poisson dans la soupe : on fait bouillir le poisson et on sépare la chair dès qu'elle commence à cuire. Par exemple, la tête, la queue, la peau et l'arête du [filet de baudroie frit](/fried-anglerfish-fillet) ont servi à faire le fumet, puis un demi-filet et la chair détachée des abats ont rejoint la soupe.",
+    "Dans une casserole, chauffer un peu d'huile à feu doux et y ajouter les oignons. Faire revenir jusqu'à ce qu'ils deviennent translucides.",
+    "Ajouter l'ail, la tomate, les herbes et du sel selon le goût. Passer à feu moyen en remuant de temps en temps jusqu'à ce que l'eau commence à bouillir.",
+    "Ajouter le poisson et laisser mijoter à feu doux jusqu'à ce qu'il soit bien cuit, en prenant soin de ne pas le casser. Éteindre le feu et ajouter l'huile d'olive.",
+    "Retirer le poisson pour le servir à part. Traditionnellement, il est servi nappé d'huile d'olive et d'un filet de citron, avec des légumes cuits à la vapeur.",
+    "Si vous utilisez du jus de citron ou du riz, ajoutez-les à chaque portion selon vos préférences.",
+    "Gardez une partie pour demain. Elle est toujours meilleure le lendemain."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:aljotta",
+        "title": "Aljotta",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/aljotta.md",
+        "author": "shou-ganai",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "974c4a3da2c0162e0d2945592d9455ab62e8c50b010846cefa1a172d216d781d",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

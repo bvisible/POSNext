@@ -1,0 +1,152 @@
+{
+  "id": "based-hoisin-tofu-and-broccoli",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tofu au hoisin et brocoli",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "tofu-ferme-en-bloc-extra-ferme-convient-aussi",
+      "name": "Tofu ferme en bloc (extra-ferme convient aussi)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "brocoli-sans-les-tiges-1-tete-soit-300-g",
+      "name": "Brocoli sans les tiges (1 tête, soit 300 g)",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-coupe-en-des",
+      "name": "Ail, coupé en dés",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-soja-claire",
+      "name": "Sauce soja claire",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja-foncee",
+      "name": "Sauce soja foncée",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-de-riz-ou-tout-vinaigre-non-balsamique",
+      "name": "Vinaigre de riz (ou tout vinaigre non balsamique)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-legumes-ou-eau",
+      "name": "Bouillon de légumes (ou eau)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "vin-de-shaoxing-ou-dry-cherry-facultatif",
+      "name": "Vin de Shaoxing ou « dry cherry » (facultatif)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-hoisin",
+      "name": "Sauce hoisin",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "maizena",
+      "name": "Maïzena",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-sesame",
+      "name": "Huile de sésame",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-arachide-n-importe-quelle-huile-convient",
+      "name": "Huile d'arachide (n'importe quelle huile convient)",
+      "quantity": 2.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-coupe-en-des-facultatif",
+      "name": "Gingembre, coupé en dés (facultatif)",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Eau"
+  ],
+  "steps": [
+    "Couper le tofu en cubes de 3/4 inch (2 cm) et les placer dans un sac congélation refermable.",
+    "Mélanger 1/4 cup de sauce soja, 1/2 c. à café de sauce soja foncée, le sucre et le vinaigre de riz dans un bol, et remuer.",
+    "Un plat rectangulaire en Tupperware pour la préparation des aliments peut très bien convenir, car il faut moins de marinade pour immerger le tofu. Ajouter le tofu et réfrigérer pendant une demi-heure.",
+    "Mélanger le bouillon de légumes, le reste de sauce soja, le vin, l'huile de sésame, la maïzena et la sauce hoisin dans un bol, et remuer jusqu'à dissolution de la maïzena.",
+    "Détacher les fleurettes des tiges du brocoli. Couper en morceaux de 1 cm. Laver et égoutter si nécessaire.",
+    "Faire chauffer 1/3 cup d'eau dans une grande poêle à feu moyen-vif jusqu'à ébullition. Ajouter le brocoli et couvrir. Cuire à la vapeur 2-3 minutes selon le degré de cuisson souhaité, puis égoutter et rincer pour retirer l'eau restante. Mettre le brocoli de côté.",
+    "Ajouter 2 c. à soupe d'huile dans la même poêle. Faire cuire le tofu jusqu'à ce que le dessous soit doré, retourner et recommencer. Remuer quelques fois, puis pousser sur le côté de la poêle.",
+    "Ajouter de l'huile, l'ail et le gingembre. Remuer jusqu'à ce qu'ils dégagent leur parfum, en général moins d'une minute, puis mélanger les deux.",
+    "Laisser cuire ensemble jusqu'à ce que la sauce épaississe, puis ajouter le brocoli et mélanger."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Gluten, Soja, Sulfites, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hoisin-tofu-and-broccoli",
+        "title": "Hoisin Tofu and Broccoli",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hoisin-tofu-and-broccoli.md",
+        "author": "Mark Erickson",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f01d8b1b9f0a415166e3a759e30caa8c7a5cc9f9d122c3fffc27fc694d2ae661",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "id": "based-spatchcock-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet spatchcock",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "poulets-entiers-3-1-2-pound-chacun-ailerons-retires",
+      "name": "Poulets entiers (3 1/2 pound chacun), ailerons retirés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "estragon-seche",
+      "name": "Estragon séché",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 4,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "citrons-coupes-en-fines-rondelles-et-epepines",
+      "name": "Citrons, coupés en fines rondelles et épépinés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 450 °F (230 °C). Tapisser une grande plaque à bord avec du papier aluminium.",
+    "Placer le poulet, côté poitrine vers le bas, sur le plan de travail. En partant de la queue, couper de chaque côté de l'épine dorsale avec des ciseaux de cuisine. Retirer l'épine dorsale. En saisissant les deux côtés du poulet, l'ouvrir comme un livre. Retourner côté poitrine vers le haut. Appuyer sur chaque côté de la poitrine avec les mains jusqu'à entendre un craquement. Aplatir le poulet et le transférer sur un petit côté de la plaque préparée. Répéter avec le second poulet.",
+    "Mélanger le sel, l'estragon, le paprika et le poivre dans un petit bol. Incorporer l'huile. Glisser les doigts sous la peau du poulet et étaler la pâte à l'estragon sous la peau. Glisser les rondelles de citron sous la peau, en une seule couche.",
+    "Rôtir jusqu'à ce que la peau soit croustillante et qu'un thermomètre à lecture instantanée inséré dans la partie la plus épaisse de la poitrine indique 165 °F (75 °C), environ 35 minutes. Laisser reposer 5 minutes avant de découper chaque poulet en 8 morceaux."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spatchcock-chicken",
+        "title": "Spatchcock Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spatchcock-chicken.md",
+        "author": "front3ndninja",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "04ef62d9116d18612e553cd56149328ae0789f9f0c612cc3707a4f8faaa6938a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

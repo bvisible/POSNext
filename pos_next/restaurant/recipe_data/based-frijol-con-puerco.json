@@ -1,0 +1,110 @@
+{
+  "id": "based-frijol-con-puerco",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Haricots noirs au porc (frijol con puerco)",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 70,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "haricots-noirs-rinces-et-egouttes",
+      "name": "Haricots noirs, rincés et égouttés",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "longe-ou-cotes-de-porc-coupees-en-morceaux-de-5-cm-un-melang",
+      "name": "Longe ou côtes de porc, coupées en morceaux de 5 cm (un mélange des deux possible)",
+      "quantity": 2,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-blanc-pele-et-coupe-en-deux",
+      "name": "Oignon blanc, pelé et coupé en deux",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "epazote-frais-4-branches-ou-coriandre-15-branches-attachee-a",
+      "name": "Epazote frais (4 branches), ou coriandre (15 branches) attachée avec de la ficelle de cuisine",
+      "quantity": 4,
+      "unit": "branche",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "radis-en-julienne-ou-en-fines-lanieres",
+      "name": "Radis, en julienne ou en fines lanières",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "coriandre-hachee",
+      "name": "Coriandre hachée",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "avocat-mexicain-coupe-en-deux-denoyaute-pulpe-coupee-en-carr",
+      "name": "Avocat mexicain, coupé en deux, dénoyauté, pulpe coupée en carrés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citrons-coupes-en-quartiers",
+      "name": "Citrons, coupés en quartiers",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sauce tomate style Yucatan ou chiltomate, au goût (facultatif)",
+    "Tortillas mexicaines"
+  ],
+  "steps": [
+    "Dans une grande marmite, mettre les haricots noirs et 6 litres d'eau.",
+    "Porter à ébullition à feu moyen et cuire, couvercle à moitié ouvert, **pendant 45 minutes**.",
+    "Ajouter le porc, l'oignon, l'epazote ou la coriandre, et le sel.",
+    "Bien remuer. Cuire encore **une heure et demie**, couvercle partiellement fermé, ***jusqu'à ce que le porc soit cuit et tendre***.",
+    "Veiller à ce que le bouillon ne s'assèche pas. On peut ajouter environ 4 cups d'eau bouillante supplémentaires après avoir ajouté le porc.",
+    "Éteindre le feu. Vérifier l'assaisonnement.",
+    "Servir les haricots avec le porc, accompagnés de radis, de coriandre, d'avocat, de citrons, de sauce _chiltomate_ et de piments habaneros.",
+    "Bon appétit avec de vraies tortillas mexicaines."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:frijol-con-puerco",
+        "title": "Frijol con puerco",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/frijol-con-puerco.md",
+        "author": "bianca-purin",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0a32d236a665610518a649222bc04cc23cdfa5b511880a9ea665e5b493df55a0",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

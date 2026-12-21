@@ -1,0 +1,51 @@
+{
+  "id": "based-sourdough-starter",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Levain maison",
+  "subtitle": "Cette recette donne le levain nécessaire à tous les pains au levain.",
+  "family": "Conserves et bases",
+  "time": 5,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Farine de blé ou de seigle",
+    "Eau"
+  ],
+  "steps": [
+    "Jour 1 : mélanger 80g d'eau avec 50g de farine et couvrir le récipient sans le fermer hermétiquement. Conserver dans un endroit tiède.",
+    "Jour 2 : le levain doit être un peu pétillant. Le nourrir avec 80g d'eau et 50g de farine, puis le conserver à nouveau couvert sans le fermer. S'il n'a pas encore de bulles, attendre encore un jour.",
+    "Jour 3-4 : répéter le processus de nourrissage.",
+    "Vous pouvez maintenant utiliser le levain pour cuire du pain au levain. Pensez à ne pas utiliser tout le levain d'un coup, et à nourrir le reste pour en avoir toujours à disposition.",
+    "Conservation du levain : le garder dans un contenant ou un pot fermé au réfrigérateur. Le levain se conserve presque indéfiniment. Après un certain temps, un liquide au goût de vinaigre se forme à la surface. Ne vous en inquiétez pas : il protège le levain des microbes. On peut le verser avant d'utiliser le levain la prochaine fois.",
+    "Après une longue conservation, il faut réactiver le levain avant de l'utiliser. Le nourrir 1 à 2 fois et voir si des bulles se forment. Vous pouvez aussi tester son activité en plaçant une petite partie dans un verre d'eau : un levain actif flotte."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sourdough-starter",
+        "title": "Sourdough starter",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sourdough-starter.md",
+        "author": "Vili Kangas",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "233d5b078142af9d58cdc1f6131792a7bcd1b5c2133d1a28f82251fbbeff1717",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "5 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "id": "based-merchants-buckwheat",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sarrasin du marchand",
+  "subtitle": "Le sarrasin est peu connu hors de Russie, mais c'est une céréale riche en nutriments.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "viande-de-porc",
+      "name": "Viande de porc",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sarrasin-1-2-tasse-metrique",
+      "name": "Sarrasin (1/2 tasse métrique)",
+      "quantity": 125,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-1-1-5-tasse-metrique",
+      "name": "Eau (1 1/5 tasse métrique)",
+      "quantity": 300,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "carotte-de-taille-moyenne",
+      "name": "Carotte de taille moyenne",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-oignon",
+      "name": "Petit oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gousses-d-ail",
+      "name": "Gousses d'ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 3,
+      "unit": "feuille",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Farine de blé",
+    "Curcuma",
+    "Piment en poudre (facultatif)",
+    "Persil"
+  ],
+  "steps": [
+    "Hacher l'oignon et couper le porc en petits morceaux.",
+    "Enrober le porc d'un peu de farine. Je le fais parfois une fois la viande dans la poêle, par pure paresse ; je n'ai pas remarqué beaucoup de différence entre les deux méthodes.",
+    "Chauffer la poêle, ajouter un peu d'huile, le porc et l'oignon, et faire frire environ 10 à 15 minutes à feu moyen-vif.",
+    "Pendant que le porc et l'oignon frisent, couper la carotte en petits morceaux et hacher le persil.",
+    "Une fois le porc et l'oignon frits, ajouter l'eau, le concentré de tomates, le sarrasin et les carottes.",
+    "Ajouter le curcuma, le piment en poudre, le sel et le poivre noir selon le goût ; bien mélanger.",
+    "Ajouter les gousses d'ail, les feuilles de laurier et le persil haché.",
+    "Dès que l'eau bout, couvrir la poêle et laisser mijoter environ 25 minutes à feu doux.",
+    "Servir chaud, bon appétit !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:merchants-buckwheat",
+        "title": "Merchant's Buckwheat",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/merchants-buckwheat.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5206754cd79d6f4552f4a40c059690019fe5cad4dcb696633e012746378ca18c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

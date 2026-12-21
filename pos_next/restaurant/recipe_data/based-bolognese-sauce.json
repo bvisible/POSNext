@@ -1,0 +1,157 @@
+{
+  "id": "based-bolognese-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce bolognaise",
+  "subtitle": "Sauce bolognaise de base pour lasagnes ou pâtes.",
+  "family": "Sauces",
+  "time": 285,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "carottes",
+      "name": "Carottes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "branches-de-celeri",
+      "name": "Branches de céleri",
+      "quantity": 2,
+      "unit": "branche",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gros-oignon",
+      "name": "Gros oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-facultatif-mais-non-traditionnel",
+      "name": "Ail (facultatif, mais non traditionnel)",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pancetta-facultatif",
+      "name": "Pancetta (facultatif)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "porc-hache",
+      "name": "Porc haché",
+      "quantity": 350,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "veau-hache-si-vous-ne-trouvez-pas-de-veau-remplacez-par-du-p",
+      "name": "Veau haché (si vous ne trouvez pas de veau, remplacez par du porc)",
+      "quantity": 350,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 140,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-en-des",
+      "name": "Tomates en dés",
+      "quantity": 690,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-pelees-boite",
+      "name": "Tomates pelées (boîte)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-celui-que-vous-avez-ouvert",
+      "name": "Vin (celui que vous avez ouvert)",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-facultatif",
+      "name": "Lait (facultatif)",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bouillon-de-boeuf-ou-de-legumes-facultatif",
+      "name": "Bouillon de bœuf ou de légumes (facultatif)",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive extra vierge",
+    "Eau"
+  ],
+  "steps": [
+    "Coupez finement en dés les carottes, le céleri, l'oignon et la pancetta ; si votre mixeur le permet, vous pouvez aussi tout mixer pour aller plus vite.",
+    "Faites chauffer une grande casserole ou une cocotte à feu moyen-doux et versez assez d'huile d'olive pour couvrir le fond.",
+    "Ajoutez les légumes en dés et la pancetta, et laissez suer doucement pendant environ 10 minutes, jusqu'à ce que tout soit parfumé et tendre.",
+    "Si vous utilisez de l'ail, ajoutez-le ici et laissez-le suer une minute.",
+    "Ajoutez la viande hachée et émiettez-la en petits grumeaux de la taille d'un grain de riz à l'aide d'une cuillère ; continuez de remuer jusqu'à ce que toute la viande soit légèrement cuite.",
+    "Une fois toute la viande cuite et d'aspect un peu gris, ajoutez le vin, assez pour bien déglacer la poêle (j'en ajoute généralement un peu plus pour le goût), et remuez jusqu'à ce qu'il soit complètement évaporé. (Si vous l'utilisez, vous pouvez aussi ajouter le bouillon à ce stade.)",
+    "Quand la poêle est un peu sèche, ajoutez le concentré de tomates à la viande et laissez cuire une minute pour retirer son léger goût métallique.",
+    "Ajoutez les tomates pelées en conserve et écrasez-les avec votre cuillère ; inutile d'être trop minutieux, elles s'attendriront pendant la cuisson de la sauce.",
+    "Ajoutez les tomates en dés ; remplissez de l'eau le bocal dans lequel étaient les tomates, secouez-le et versez-la dans la casserole ; faites de même avec la boîte de tomates pelées.",
+    "Baissez le feu au minimum et couvrez légèrement la poêle.",
+    "Laissez mijoter aussi longtemps que vous pouvez patienter, de préférence au moins 4 heures ; si la sauce commence à trop sécher, ajoutez un peu d'eau pour qu'elle ne brûle pas.",
+    "Une fois la cuisson terminée et la sauce bien épaisse, le liquide ne doit pas dépasser la viande et doit être bien concentré.",
+    "Vous pouvez ajouter le verre de lait, laisser mijoter encore 10 minutes et servir."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:bolognese-sauce",
+        "title": "Bolognese Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/bolognese-sauce.md",
+        "author": "tait",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "790e19497b9f5ddfe93460502b27eae58f070c609ae2d6a5310729ece49a4261",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "285 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

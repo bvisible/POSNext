@@ -1,0 +1,59 @@
+{
+  "id": "based-air-fryer-zucchini",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Courgettes à la friteuse à air",
+  "subtitle": "Une recette rapide et facile de courgettes pour la friteuse à air.",
+  "family": "Accompagnements",
+  "time": 18,
+  "vegetarian": true,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "courgettes",
+      "name": "Courgettes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel d'assaisonnement (une pincée)",
+    "Huile d'olive",
+    "Ail en poudre (facultatif)",
+    "Oignon en poudre (facultatif)"
+  ],
+  "steps": [
+    "Couper les courgettes en carrés de taille moyenne.",
+    "Mettre les courgettes dans un bol, ajouter légèrement l'huile d'olive, le sel d'assaisonnement, l'ail en poudre (facultatif) et l'oignon en poudre (facultatif).",
+    "Cuire à la friteuse à air pendant 8 minutes à 400 F (205 °C), ou jusqu'à ce qu'elles soient croustillantes."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:air-fryer-zucchini",
+        "title": "Air Fryer Zucchini",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/air-fryer-zucchini.md",
+        "author": "Ronald L",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2b1d2d817c8199274978d027b88ed220ee52e166a976da324c46bbd055928d3a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "18 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

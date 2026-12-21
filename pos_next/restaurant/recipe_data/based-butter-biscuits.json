@@ -1,0 +1,75 @@
+{
+  "id": "based-butter-biscuits",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits au beurre",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine-tamisee",
+      "name": "Farine tamisée",
+      "quantity": 2,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-ou-eau-froide",
+      "name": "Lait, ou eau froide",
+      "quantity": 0.5,
+      "unit": "pint (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel-une-pincee",
+      "name": "Sel (une pincée)",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Coupez le beurre dans la farine et ajoutez le sel. Humidifiez jusqu'à obtenir une pâte ferme avec le lait ou l'eau. Mélangez bien avec un couteau.",
+    "Farinez le plan de travail, sortez la pâte du récipient et pétrissez-la bien.",
+    "Étalez-la en une grande feuille épaisse et frappez-la fortement des deux côtés avec le rouleau. Frappez-la longtemps.",
+    "Découpez-la avec un emporte-pièce ou un verre, en petits gâteaux ronds et épais. Frappez chaque gâteau des deux côtés avec le rouleau. Piquez-les à la fourchette. Placez-les dans des moules beurrés et faites-les cuire d'un brun clair dans un four doux."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:butter-biscuits",
+        "title": "Butter Biscuits",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/butter-biscuits.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1bd9c884b9ca20361ac6939bb53a80dd5f67836bb7a71ff144f87fda4f3bae08",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

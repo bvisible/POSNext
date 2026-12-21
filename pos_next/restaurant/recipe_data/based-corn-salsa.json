@@ -1,0 +1,83 @@
+{
+  "id": "based-corn-salsa",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salsa au maïs",
+  "subtitle": "",
+  "family": "Sauces",
+  "time": 70,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "mais-surgele-decongele",
+      "name": "Maïs surgelé, décongelé",
+      "quantity": 2,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-rouge-finement-hache",
+      "name": "Oignon rouge, finement haché",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "radis-eminces-finement-et-haches",
+      "name": "Radis, émincés finement et hachés",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jalapenos-finement-haches-facultatif",
+      "name": "Jalapeños, finement hachés (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jus-de-citrons-verts",
+      "name": "Jus de citrons verts",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Coriandre, finement hachée (quelques)",
+    "Sel, au goût",
+    "Poivre, au goût"
+  ],
+  "steps": [
+    "Hacher tous les ingrédients en morceaux plus petits que les grains de maïs. Bien mélanger, puis laisser reposer couvert au réfrigérateur au moins une heure, idéalement toute une nuit."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:corn-salsa",
+        "title": "Corn Salsa",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/corn-salsa.md",
+        "author": "joe-powerhouse",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2a20f5a5f6f4aa8ba14493232cb50ab0745cbc5ab0e48e27a626203a41ab2d65",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

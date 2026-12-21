@@ -1,0 +1,108 @@
+{
+  "id": "based-collard-greens-with-smoked-duck-and-parnips",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Collard greens au canard fumé et au panais",
+  "subtitle": "Ce plat est né d'un reste pendant la pandémie, vaguement inspiré du gomen éthiopien.",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "blanc-de-canard-fume-avec-la-peau-hache",
+      "name": "Blanc de canard fumé (avec la peau), haché",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "gros-oignon-emince",
+      "name": "Gros oignon, émincé",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-panais-coupe-en-julienne",
+      "name": "Petit panais, coupé en julienne",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gros-bouquet-de-collard-greens-chou-vert-coupe-en-fines-lani",
+      "name": "Gros bouquet de collard greens (chou vert), coupé en fines lanières",
+      "quantity": 1,
+      "unit": "bouquet",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "chou-vert-coupe-en-lanieres-facultatif",
+      "name": "Chou vert coupé en lanières (facultatif)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive-et-ou-beurre",
+      "name": "Huile d'olive et/ou beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coriandre-moulue",
+      "name": "Coriandre moulue",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "garam-masala",
+      "name": "Garam masala",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande cocotte (ou une grande casserole avec couvercle), à feu doux, mettre le blanc de canard haché avec l'huile d'olive et/ou le beurre pendant quelques minutes. Ajouter ensuite les épices et cuire une minute ou deux avant d'ajouter l'oignon émincé. Laisser cuire 5 minutes, puis ajouter le panais et laisser suer.",
+    "Ajouter le chou en lanières et les collard greens, quelques tours de poivre fraîchement moulu et deux cuillères à soupe d'eau dans la cocotte, puis couvrir. Cuire jusqu'à ce que les feuilles soient fanées et tendres sous la dent."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:collard-greens-with-smoked-duck-and-parnips",
+        "title": "Collard Greens with Smoked Duck and Parsnips",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/collard-greens-with-smoked-duck-and-parnips.md",
+        "author": "Jayson",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a1531d979cad011d93ad5fa1d912ee354ca17235fca65ea510b09a7f88675db6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

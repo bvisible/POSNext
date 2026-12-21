@@ -1,0 +1,78 @@
+{
+  "id": "based-turkish-yogurt-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe turque au yaourt",
+  "subtitle": "",
+  "family": "Soupes",
+  "time": 50,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "riz",
+      "name": "Riz",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jaune-d-oeuf",
+      "name": "Jaune d'œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Yaourt",
+    "Beurre"
+  ],
+  "steps": [
+    "Laver le riz.",
+    "Mettre de l'eau dans la casserole et attendre qu'elle bouille.",
+    "Ajouter un peu de sel et le riz.",
+    "Attendre 15 minutes.",
+    "Mélanger le yaourt, l'œuf, la farine et le sel dans un autre bol.",
+    "Ajouter de l'eau de la soupe et mélanger en réchauffant.",
+    "Quand le riz est tendre, ajouter le mélange au yaourt dans la soupe et mélanger rapidement.",
+    "Baisser le feu, attendre 15 minutes.",
+    "Pour la sauce, il suffit de faire fondre le beurre dans une petite casserole à part et d'y incorporer la menthe séchée.",
+    "Ajouter la menthe sautée à la soupe et bien mélanger.",
+    "Servir chaud."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:turkish-yogurt-soup",
+        "title": "Turkish Yogurt Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/turkish-yogurt-soup.md",
+        "author": "digi",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0292361544e0e1b764fab39317a7eca12e34fbc5b0d27040ffd20d3f18966dd1",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

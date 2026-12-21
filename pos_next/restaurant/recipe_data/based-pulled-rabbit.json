@@ -1,0 +1,69 @@
+{
+  "id": "based-pulled-rabbit",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Lapin effiloché",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "lapins-nettoyes",
+      "name": "Lapins, nettoyés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "jaunes-d-oeufs-durs",
+      "name": "Jaunes d'œufs durs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Beurre",
+    "Herbes aromatiques hachées (basilic et/ou romarin)",
+    "Citron",
+    "Muscade",
+    "Piment de Cayenne (facultatif)"
+  ],
+  "steps": [
+    "Faire bouillir 2 lapins nettoyés jusqu'à ce qu'ils soient très tendres.",
+    "Les retirer pour les laisser refroidir.",
+    "Une fois froids, les découper en morceaux comme pour la découpe, et retirer la peau. Puis, à la fourchette, détacher toute la chair des os, après l'avoir d'abord décollée au couteau.",
+    "La mettre dans une casserole avec beaucoup de crème, ou quelques morceaux de beurre frais roulés dans la farine ; ajouter des herbes aromatiques hachées, du zeste de citron frais râpé et des jaunes d'œufs durs émiettés. Assaisonner de piment de Cayenne et de muscade.",
+    "Couvrir et laisser mijoter jusqu'à l'ébullition. Retirer aussitôt du feu et transférer dans un plat creux.",
+    "Servir chaud. C'est un accompagnement pour le dîner."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pulled-rabbit",
+        "title": "Pulled Rabbit",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pulled-rabbit.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "ead261450ccff44dfa166295a42f2730832cf18b7d21c76c700a6e4faacdabca",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

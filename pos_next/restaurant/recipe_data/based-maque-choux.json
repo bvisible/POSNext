@@ -1,0 +1,63 @@
+{
+  "id": "based-maque-choux",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Maque choux",
+  "subtitle": "Un vieux plat cajun de maïs et de tomates mijotés, à servir l'été.",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "epis-de-mais",
+      "name": "Épis de maïs",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Un peu de sucre",
+    "Une bonne quantité de graisse (environ une poignée)",
+    "Oignon haché (une poignée)",
+    "Poivron haché (une poignée)",
+    "Tomates hachées (une poignée)",
+    "Sel (au goût)",
+    "Poivre (au goût)"
+  ],
+  "steps": [
+    "Nettoyer le maïs et le couper sur la longueur, à environ un ongle (1/4 de pouce) du haut, puis racler avec le dos émoussé d'un couteau pour garder le jus.",
+    "Mélanger tous les ingrédients dans un bol, sauf la graisse. Saler et poivrer au goût.",
+    "Verser le mélange dans une casserole contenant de la graisse chaude, à feu doux.",
+    "Couvrir et cuire 45 minutes, en remuant chaque fois que vous allez vous chercher une autre bière.",
+    "Servir. (Pour 4 à 6 personnes)"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:maque-choux",
+        "title": "Maque Choux",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/maque-choux.md",
+        "author": "dr-cat",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e4f75921688fbf58b030bafff046d50f19e51d4fa93c85527fd645f34ed75872",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

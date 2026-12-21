@@ -1,0 +1,52 @@
+{
+  "id": "based-fried-potatoes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pommes de terre sautées",
+  "subtitle": "",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Pommes de terre",
+    "Huile ou crème fraîche",
+    "Oignons"
+  ],
+  "steps": [
+    "Éplucher et couper les pommes de terre à la taille souhaitée.",
+    "Couper les oignons.",
+    "Mettre un peu d'huile ou de crème fraîche dans la poêle.",
+    "Mettre les pommes de terre et les oignons dans la poêle.",
+    "Cuire jusqu'à ce qu'ils soient dorés.",
+    "Bon appétit !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fried-potatoes",
+        "title": "Fried Potatoes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fried-potatoes.md",
+        "author": "themisch",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a20826f698af20b110b4180b732317907df294a483c4dc13e43b3aac41072f20",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

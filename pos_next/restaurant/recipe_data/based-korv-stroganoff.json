@@ -1,0 +1,104 @@
+{
+  "id": "based-korv-stroganoff",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Korv stroganoff",
+  "subtitle": "Un plat suédois facile, idéal pour un dîner en semaine.",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "falukorv-suedoise",
+      "name": "Falukorv suédoise",
+      "quantity": 0.5,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-jaune",
+      "name": "Oignon jaune",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "puree-de-tomates",
+      "name": "Purée de tomates",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme",
+      "name": "Crème",
+      "quantity": 2.5,
+      "unit": "dl",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "dl",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "moutarde-de-dijon",
+      "name": "Moutarde de Dijon",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper la saucisse en bâtonnets et couper l'oignon en dés.",
+    "Faire revenir la saucisse et l'oignon dans l'huile pendant environ dix minutes. Ajouter la purée de tomates et cuire encore une minute.",
+    "Incorporer la crème, le lait, la sauce soja et la moutarde de Dijon. Laisser mijoter au moins cinq minutes.",
+    "Assaisonner au goût avec beaucoup de poivre, et éventuellement du sel.",
+    "Servir avec du riz bouilli. Au choix, garnir de poivre fraîchement moulu et/ou de persil haché."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:korv-stroganoff",
+        "title": "Korv Stroganoff",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/korv-stroganoff.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "47e06cdb746ee2dc6ef98e4e8046361c7c901c3de6b7f732431919288c3008ad",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

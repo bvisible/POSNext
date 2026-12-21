@@ -1,0 +1,141 @@
+{
+  "id": "based-paneer-tikka-masala",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Paneer tikka masala",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "cubes-de-paneer",
+      "name": "Cubes de paneer",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-capsicum",
+      "name": "Poivron (capsicum)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "puree-de-tomate",
+      "name": "Purée de tomate",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-rouge-en-poudre",
+      "name": "Piment rouge en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma-en-poudre",
+      "name": "Curcuma en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coriandre-en-poudre",
+      "name": "Coriandre en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "garam-masala-en-poudre",
+      "name": "Garam masala en poudre",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "yaourt-epais",
+      "name": "Yaourt épais",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "fenugrec-en-poudre",
+      "name": "Fenugrec en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pate-d-ail",
+      "name": "Pâte d'ail",
+      "quantity": 20,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mais-un-bol",
+      "name": "Maïs (un bol)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Feuilles de fenugrec séchées",
+    "Cardamome",
+    "Graines de cumin",
+    "Gingembre émincé"
+  ],
+  "steps": [
+    "Dans un récipient en verre, mélanger les cubes de paneer avec une demi-cuillère à café de piment rouge en poudre, de curcuma, de coriandre, de garam masala, de fenugrec en poudre et 50g de yaourt.",
+    "Laisser mariner au moins une heure.",
+    "Préchauffer le four à 200°C (392°F), et disposer les cubes de paneer marinés, avec l'oignon, le poivron et la tomate, sur des brochettes. Les faire griller au four sur un support à brochettes, en les retournant toutes les 5 minutes jusqu'à ce que la croûte soit assez croustillante.",
+    "Faire chauffer un peu d'huile dans une poêle et y ajouter la cardamome et les graines de cumin. Laisser chauffer jusqu'à ce que les arômes se diffusent, environ une à deux minutes.",
+    "Ajouter ensuite l'oignon et les tomates hachés dans la poêle. Ajouter le gingembre émincé et la pâte d'ail, et laisser revenir jusqu'à disparition de la saveur crue.",
+    "Ajouter la purée de tomate et les feuilles de fenugrec séchées, et laisser cuire environ 15 minutes.",
+    "Quand les épices et la purée de tomate semblent cuites, ajouter un peu d'eau au mélange et laisser cuire encore.",
+    "Ajouter maintenant le paneer grillé, les légumes hachés de votre choix, le maïs, et bien remuer.",
+    "Une fois l'eau ajoutée évaporée et le mélange un peu plus épais, éteindre le feu et garnir de jus de citron et de coriandre fraîche. (Peut se servir avec le pain de votre choix.)"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:paneer-tikka-masala",
+        "title": "Paneer Tikka Masala",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/paneer-tikka-masala.md",
+        "author": "arth-patel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d4eca6dacb9ae8cfdd37bb461d0e023dafe1123cfdf2a4a3221602917ba04ab7",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

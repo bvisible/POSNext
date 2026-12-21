@@ -1,0 +1,143 @@
+{
+  "id": "based-plum-pudding",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Plum pudding",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "raisins-secs-denoyautes-et-coupes-en-deux",
+      "name": "Raisins secs, dénoyautés et coupés en deux",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "raisins-de-corinthe-tries-laves-et-seches",
+      "name": "Raisins de Corinthe, triés, lavés et séchés",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graisse-de-boeuf-suif-finement-hachee",
+      "name": "Graisse de bœuf (suif), finement hachée",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pain-rassis-rape",
+      "name": "Pain rassis râpé",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "farine-en-variante-au-pain-une-demi-livre-de-farine-et-une-d",
+      "name": "Farine, en variante au pain (une demi-livre de farine et une demi-livre de pain)",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "brandy",
+      "name": "Brandy",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "pint (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "vin",
+      "name": "Vin",
+      "quantity": 1,
+      "unit": "verre",
+      "category": "Épicerie"
+    },
+    {
+      "id": "noix-de-muscade-rapees",
+      "name": "Noix de muscade, râpées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-melange-avec-le-macis",
+      "name": "Cannelle (mélange avec le macis)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Macis (mélange avec la cannelle)"
+  ],
+  "steps": [
+    "Préparer tous les ingrédients la veille (sauf battre les œufs), afin que le matin il ne reste qu'à les mélanger, le pudding devant cuire six heures.",
+    "Battre les œufs très légèrement, puis y ajouter la moitié du lait et battre les deux ensemble. Incorporer peu à peu la farine et le pain râpé. Ajouter ensuite le sucre petit à petit. Puis la graisse et les fruits, en alternance. Saupoudrer bien les fruits de farine pour qu'ils ne coulent pas au fond. Remuer énergiquement. Ajouter ensuite les épices et l'alcool, puis le reste du lait. Bien mélanger l'ensemble. Si la pâte n'est pas assez épaisse, ajouter un peu de pain râpé ou de farine. S'il y a trop de pain ou de farine, le pudding sera dur et lourd.",
+    "Tremper le linge à pudding dans de l'eau bouillante, l'essorer, puis le saupoudrer légèrement de farine. Le poser dans un plat et verser le mélange dans le linge. Le fermer soigneusement en laissant de la place pour que le pudding puisse gonfler.",
+    "Faire bouillir six heures, puis démouler délicatement le pudding hors du linge.",
+    "Avant de servir, préparer des amandes douces blanchies coupées en lamelles, ou des lamelles de cédrat, ou les deux. Les piquer sur toute la surface du pudding.",
+    "Servir avec du vin, ou avec une sauce faite de beurre fondu, de vin et de muscade.",
+    "Le pudding sera meilleur si l'on ajoute aux autres ingrédients le zeste râpé d'un gros citron ou d'une orange."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:plum-pudding",
+        "title": "Plum Pudding",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/plum-pudding.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9c99e4d112bd84c60e665b292d360cad6e1a661264dbd12ed754926200f39bba",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

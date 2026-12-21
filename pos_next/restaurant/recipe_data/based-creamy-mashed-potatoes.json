@@ -1,0 +1,99 @@
+{
+  "id": "based-creamy-mashed-potatoes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Purée crémeuse",
+  "subtitle": "La purée est une recette vraiment excellente, qu'on relègue souvent au rang d'accompagnement.",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait",
+      "name": "Lait*",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise*",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fromage-a-raper-environ-100-g",
+      "name": "Fromage à râper (environ 100 g)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "tranches-de-bacon",
+      "name": "Tranches de bacon",
+      "quantity": 12,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons-verts",
+      "name": "Oignons verts",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Ail en poudre",
+    "Beurre",
+    "Poivre noir",
+    "Sel"
+  ],
+  "steps": [
+    "Éplucher les pommes de terre et les couper en morceaux de taille moyenne.",
+    "Mettre les pommes de terre dans une casserole, les couvrir d'eau et les faire bouillir pendant environ 20 à 30 minutes, jusqu'à ce qu'elles soient tendres.",
+    "Environ dix minutes avant de sortir les pommes de terre de l'eau bouillante, couper le bacon en petits morceaux et le faire frire.",
+    "Faire chauffer le lait et la mayonnaise.",
+    "Râper le fromage.",
+    "Une fois les pommes de terre cuites, égoutter complètement la casserole, ajouter le mélange lait-mayonnaise tiède et un peu de beurre, puis écraser avec un presse-purée ou un mixeur.",
+    "Ajouter du sel, du poivre noir et de l'ail en poudre au goût, et continuer d'écraser le mélange.",
+    "Lorsque le mélange est assez homogène et que les pommes de terre sont bien écrasées, ajouter le fromage râpé et le bacon frit, et mélanger légèrement.",
+    "Servir et parsemer d'oignons verts hachés."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:creamy-mashed-potatoes",
+        "title": "Creamy Mashed Potatoes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/creamy-mashed-potatoes.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "429735d48a9c3c73f1eb3a645b8a0b3b0cd58f2767950c51fa72bf57016a9ef8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

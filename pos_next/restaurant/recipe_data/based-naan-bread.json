@@ -1,0 +1,94 @@
+{
+  "id": "based-naan-bread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Naan",
+  "subtitle": "Le naan est le compagnon idéal d'un curry.",
+  "family": "Pains et pâtes à cuire",
+  "time": 120,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche-active",
+      "name": "Levure sèche active",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-tiede",
+      "name": "Lait tiède",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-fondu",
+      "name": "Beurre fondu",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile (un peu, pour graisser)"
+  ],
+  "steps": [
+    "Verser la levure et le sucre dans le lait tiède, dans un grand saladier, et bien remuer. Laisser reposer 3 à 5 minutes.",
+    "Mettre la farine et le sel dans un grand saladier et fouetter pour mélanger. Saupoudrer de farine supplémentaire si besoin, pour éviter que la pâte n'adhère aux parois.",
+    "Une fois la pâte souple et prête, la huiler et la couvrir d'un linge doux. La laisser reposer 2 à 3 heures.",
+    "Pétrir de nouveau la pâte, saupoudrer de farine tout usage et pétrir jusqu'à obtenir une pâte lisse.",
+    "Diviser la pâte en 4 morceaux égaux. Former des boules. Étaler les boules à l'épaisseur voulue (environ la taille d'une petite tortilla).",
+    "Transférer maintenant le naan sur la plaque de cuisson recouverte de papier aluminium, et cuire au four préchauffé à 180 C pendant 30 à 35 minutes.",
+    "Après la cuisson, badigeonner le dessus de beurre, couper en quatre morceaux et servir. Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:naan-bread",
+        "title": "Naan Bread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/naan-bread.md",
+        "author": "nihar-samantaray",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b46b7bb2fa962917bfeb0cecd085e139c89a295453181b8021fa8c9e06415c78",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "120 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

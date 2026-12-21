@@ -1,0 +1,104 @@
+{
+  "id": "based-crab-salad",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salade de crabe",
+  "subtitle": "",
+  "family": "Salades",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "chair-de-crabe",
+      "name": "Chair de crabe",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "riz",
+      "name": "Riz",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mais-en-conserve",
+      "name": "Maïs en conserve",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concombre",
+      "name": "Concombre",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carotte",
+      "name": "Carotte",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire bouillir le riz, les œufs et la carotte.",
+    "Hacher la chair de crabe et tous les autres ingrédients.",
+    "Assembler et bien mélanger tous les ingrédients.",
+    "Ajouter la mayonnaise.",
+    "Réfrigérer avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Crustacés, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:crab-salad",
+        "title": "Crab salad",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/crab-salad.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "529a65f267e086fc87491ad284a691cf4dd78ee9bb498362ef16b2a1a16a2bdb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

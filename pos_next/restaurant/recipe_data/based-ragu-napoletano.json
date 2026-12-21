@@ -1,0 +1,160 @@
+{
+  "id": "based-ragu-napoletano",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ragù napolitain (sauce du dimanche)",
+  "subtitle": "Une sauce à la viande mijotée pendant des heures, connue des Italo-Américains sous le nom de « Sunday Gravy ».",
+  "family": "Plats",
+  "time": 360,
+  "vegetarian": false,
+  "basePortions": 10,
+  "ingredients": [
+    {
+      "id": "tomates-san-marzano-fraiches-ou-pelees-en-conserve",
+      "name": "Tomates San Marzano (fraîches ou pelées en conserve)",
+      "quantity": 6,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 8,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons-blancs",
+      "name": "Oignons blancs",
+      "quantity": 1.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "vin-rouge",
+      "name": "Vin rouge",
+      "quantity": 6,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-basilic-frais",
+      "name": "Feuilles de basilic frais",
+      "quantity": 8,
+      "unit": "feuille",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "filet-mignon-de-porc",
+      "name": "Filet mignon de porc",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "saucisses-italiennes-douces-et-ou-epicees",
+      "name": "Saucisses italiennes, douces et/ou épicées",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "boeuf-a-mijoter-en-cubes-paleron-plat-de-cotes-ou-queue-de-b",
+      "name": "Bœuf à mijoter en cubes (paleron, plat de côtes ou queue de bœuf)",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "boeuf-hache-paleron-veau-et-porc",
+      "name": "Bœuf haché (paleron), veau et porc",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pecorino-romano-rape",
+      "name": "Pecorino romano râpé",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "chapelure-pain-rassis-cuit-origan-sel-et-poivre-mixes-au-rob",
+      "name": "Chapelure (pain rassis cuit, origan, sel et poivre mixés au robot)",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Concentré de tomate (facultatif)",
+    "Origan séché",
+    "Piment rouge",
+    "Lait (un trait)",
+    "Persil frais haché (une poignée)",
+    "Basilic frais haché (un brin)"
+  ],
+  "steps": [
+    "Si vous avez déjà de la sauce tomate, passez à l'étape 5.",
+    "Pour les tomates fraîches, laver les tomates, ôter les pédoncules verts, les couper en morceaux et les saler légèrement dans une passoire pour qu'elles rendent leur eau et se défassent plus vite.",
+    "Pour les tomates en conserve, les écraser à la main (ne pas utiliser de robot).",
+    "Dans une grande marmite, faire réduire les tomates pendant environ 30 minutes, puis passer au moulin à légumes ou à la passoire pour retirer peaux et pépins et obtenir une sauce tomate (cela peut se faire à l'avance et se congeler ou se conserver pendant des mois).",
+    "Mélanger à la main tous les ingrédients de la section « Meatballs » et former des boulettes de même taille.",
+    "Soit cuire les boulettes au four à 400°F (205 °C) jusqu'à ce qu'elles soient dorées, soit les faire frire avec les autres viandes à l'étape 7.",
+    "Couvrir le fond d'une cocotte ou d'une grande marmite d'huile d'olive et saisir chaque viande l'une après l'autre, en la retirant une fois dorée à l'extérieur (ne pas la cuire entièrement).",
+    "Faire suer l'oignon et l'ail, puis déglacer la poêle avec le vin rouge.",
+    "Remplir la marmite avec les viandes saisies et la sauce tomate, ajouter le basilic frais, puis assaisonner d'origan séché, de piment rouge, de sel, de poivre et d'une pincée de sucre selon le goût.",
+    "Cuire à feu très doux, à découvert, pendant 4-5 heures en remuant pour éviter que ça n'attache.",
+    "Servir sur des pâtes cuites et égouttées, comme des ziti, des penne ou des rigatoni. Ou bien congeler la sauce et les viandes dans des récipients jusqu'à 4-6 mois."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ragu-napoletano",
+        "title": "Ragu Napoletano",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ragu-napoletano.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1dff51a11f1db10be8ebabdea1a537e3a81dbd7a940574c02ec96de4a5dda69e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 10-12 » : 10 retenu.",
+    "durationNote": "360 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

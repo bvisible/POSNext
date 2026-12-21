@@ -1,0 +1,95 @@
+{
+  "id": "based-portuguese-creamy-cod",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bacalhau com natas (morue crémeuse portugaise)",
+  "subtitle": "Un plat traditionnel portugais, l'une des nombreuses façons de cuisiner la morue.",
+  "family": "Plats",
+  "time": 65,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "filets-de-morue-environ-250-g",
+      "name": "Filets de morue (environ 250 g)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait-entier-ou-demi-ecreme",
+      "name": "Lait entier ou demi-écrémé",
+      "quantity": 400,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon-emince",
+      "name": "Oignon, émincé",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "creme-fraiche",
+      "name": "Crème fraîche",
+      "quantity": 150,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Fromage râpé (la mozzarella convient)",
+    "Muscade moulue"
+  ],
+  "steps": [
+    "Verser le lait dans une casserole, porter à ébullition, puis y plonger les filets de morue. Faire bouillir 10-15 minutes.",
+    "Émincer les oignons et les faire dorer dans une poêle avec un peu d'huile d'olive.",
+    "Égoutter la morue (garder le lait !), la poser sur une planche à découper, puis l'effeuiller. La mélanger aux oignons, faire revenir quelques minutes, puis ajouter le lait de cuisson. Ajouter la farine pour épaissir. Garder à feu doux 5-10 minutes jusqu'à obtenir la consistance désirée.",
+    "Couper les pommes de terre en cubes, à peu près de la taille d'un dé. Les faire revenir légèrement dans un peu d'huile ou d'huile d'olive (sans friture) pendant environ 5-10 minutes, à feu doux.",
+    "Huiler un plat à four avec un peu d'huile d'olive, puis y disposer la morue et les pommes de terre en les mélangeant bien. Ajouter la muscade moulue, le sel et le poivre.",
+    "Verser la crème sur le dessus. Saupoudrer de fromage. Enfourner environ 20 minutes, jusqu'à ce que le dessus soit doré et croustillant.",
+    "Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:portuguese-creamy-cod",
+        "title": "Portuguese Creamy Cod",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/portuguese-creamy-cod.md",
+        "author": "taislin",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7ff7e44d3e9f5b7ae775a3d82f6fd4eaba097d38adca18a50077f471d8c71402",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "65 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "based-brown-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce brune",
+  "subtitle": "Une sauce très simple, utilisable dans de nombreux plats.",
+  "family": "Sauces",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 75,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 1,
+      "unit": "dl",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon",
+      "name": "Bouillon",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Poivre noir fraîchement moulu"
+  ],
+  "steps": [
+    "Hachez et faites sauter l'oignon, puis mettez-le de côté un moment.",
+    "Faites fondre le beurre dans une poêle et ajoutez-y la farine.",
+    "Faites dorer la farine à feu moyen jusqu'à ce que le mélange soit brun foncé.",
+    "Ajoutez le bouillon petit à petit en remuant au fouet.",
+    "Laissez la sauce bouillir et épaissir quelques minutes.",
+    "Ajoutez les oignons et poivrez la sauce.",
+    "(Facultatif) Ajoutez la viande de votre choix à la sauce, ou servez telle quelle."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:brown-sauce",
+        "title": "Brown Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/brown-sauce.md",
+        "author": "Vili Kangas",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c04b5c1d488b40297f11585297bfe09add3c5084e609d2a4e12ea57dde13744a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

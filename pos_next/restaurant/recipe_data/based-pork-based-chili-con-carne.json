@@ -1,0 +1,64 @@
+{
+  "id": "based-pork-based-chili-con-carne",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chili con carne au porc",
+  "subtitle": "Préférer une viande hachée fine et non maigre, et bien l'émietter avant la cuisson.",
+  "family": "Plats",
+  "time": 125,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Chorizo (saucisse de porc)",
+    "Viande de porc hachée",
+    "Bacon, en lamelles",
+    "Sauce tomate",
+    "Piments",
+    "Haricots rouges",
+    "Huile d'olive",
+    "Vin",
+    "Beurre",
+    "Épices, au choix"
+  ],
+  "steps": [
+    "Pendant que la poêle chauffe : couper les piments et le chorizo selon son goût.",
+    "Faire chauffer l'huile d'olive dans la poêle à feu vif.",
+    "Ajouter la viande de porc hachée.",
+    "Ajouter le beurre.",
+    "Ajouter le bacon.",
+    "Ajouter 3/4 de la sauce tomate.",
+    "Ajouter les piments et le chorizo.",
+    "Ajouter les épices et les haricots. Puis laisser cuire jusqu'à ce que la sauce crépite audiblement pendant environ 40 min.",
+    "Ajouter le reste de la sauce.",
+    "Ajouter le vin.",
+    "Baisser le feu, couvrir la poêle et maintenir un léger frémissement pendant 20-40 min."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pork-based-chili-con-carne",
+        "title": "Chilli con Carne",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pork-based-chili-con-carne.md",
+        "author": "siggines",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "164ad04965c061ea14916d15622de51b0ff7cf66e60d4c9567288964bfc76a6f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "125 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

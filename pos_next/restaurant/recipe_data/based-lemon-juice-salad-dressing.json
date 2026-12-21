@@ -1,0 +1,57 @@
+{
+  "id": "based-lemon-juice-salad-dressing",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Vinaigrette au jus de citron",
+  "subtitle": "Une vinaigrette qui se marie bien avec la laitue ou toute autre salade verte.",
+  "family": "Sauces",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "jus-de-citron-d-un-demi-citron",
+      "name": "Jus de citron (d'un demi-citron)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive (une c. à soupe)",
+    "Gousse d'ail (une)"
+  ],
+  "steps": [
+    "Mélanger le jus de citron et l'huile dans un petit bol.",
+    "Ajouter sel et poivre selon le goût.",
+    "Ajouter l'ail, pressé ou finement haché.",
+    "Bien mélanger avant d'ajouter à la salade."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lemon-juice-salad-dressing",
+        "title": "Lemon juice salad dressing",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lemon-juice-salad-dressing.md",
+        "author": "martin-chrzanowski",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f5587618200302ca09fe41f8d2f723a82ab6ca953414b41ad42c3bbb5dcd9fee",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

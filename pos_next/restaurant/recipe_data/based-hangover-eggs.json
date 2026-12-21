@@ -1,0 +1,62 @@
+{
+  "id": "based-hangover-eggs",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Œufs de la gueule de bois",
+  "subtitle": "Très délicieux, qu'on ait ou non la gueule de bois.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Assaisonnement Tony Chachere's",
+    "Oignons verts",
+    "Huile d'olive",
+    "Pain français (un pain)",
+    "Œufs",
+    "Tabasco",
+    "Bière"
+  ],
+  "steps": [
+    "Chauffer une poêle en fonte à feu moyen-vif et, quand elle commence à chauffer, y verser un filet d'huile d'olive pendant une ou deux secondes.",
+    "Pendant que la poêle chauffe, déchirer à la main des morceaux de pain à peu près de la taille de la main.",
+    "Prévoir un morceau de pain par œuf à préparer. J'ai testé plusieurs rapports œufs/pain, et celui-ci me semble le meilleur.",
+    "Dès que l'huile d'olive commence à sentir un peu (ou fume), casser autant d'œufs que l'on veut manger. Baisser le feu à moyen.",
+    "Agir vite ! Pendant que les œufs commencent à cuire, préparer une assiette avec deux poignées d'oignon vert haché et du Tabasco.",
+    "Au bout d'environ quatre minutes (ou quand le dessus des œufs commence à prendre), sortir les œufs et les poser sur le lit d'oignons et de Tabasco.",
+    "Remettre le feu à moyen-vif, ajouter un filet d'huile d'olive supplémentaire et poser les morceaux de pain dans la poêle.",
+    "De temps en temps, retourner les morceaux de pain pour qu'ils absorbent l'huile.",
+    "Quand le pain est sur le point de prendre une belle couleur dorée, saupoudrer généreusement d'assaisonnement Tony Chachere's les œufs dans l'assiette (sur le dessus).",
+    "Éteindre le feu et retirer la poêle du brûleur. Sortir les morceaux de pain et les poser dans la même assiette que les œufs.",
+    "Servir avec un verre de bière bien fraîche.",
+    "Idéalement, on n'a même pas besoin de fourchette ! Il suffit d'utiliser le pain pour guider les œufs sur chaque morceau, de percer le jaune dans le pain et de prendre une grosse bouchée."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hangover-eggs",
+        "title": "Hangover Eggs",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hangover-eggs.md",
+        "author": "dr-cat",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "223feb6f19d1e8a65f82b138a1e777ee1c38d02314681a20ee03ba5daacd2aec",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

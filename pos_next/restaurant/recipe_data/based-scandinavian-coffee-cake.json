@@ -1,0 +1,134 @@
+{
+  "id": "based-scandinavian-coffee-cake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gâteau scandinave au café",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 195,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "shortening-graisse-vegetale",
+      "name": "Shortening (graisse végétale)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-de-boulanger-seche-active",
+      "name": "Levure de boulanger sèche active",
+      "quantity": 1,
+      "unit": "paquet",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "eau-tiede-pas-chaude",
+      "name": "Eau tiède (pas chaude)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-enrichie-tamisee",
+      "name": "Farine enrichie tamisée",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs-battus",
+      "name": "Œufs battus",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "cassonade-bien-tassee",
+      "name": "Cassonade bien tassée",
+      "quantity": 0.667,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Beurre fondu ou margarine",
+    "Noix hachées"
+  ],
+  "steps": [
+    "Ébouillanter le lait (le chauffer juste avant l'ébullition).",
+    "Ajouter la graisse, le sucre et le sel.",
+    "Remuer jusqu'à dissolution du sucre ; laisser tiédir.",
+    "Délayer la levure dans l'eau, puis l'associer au mélange de lait.",
+    "Incorporer la moitié de la farine, ajouter les œufs et bien battre.",
+    "Ajouter assez de farine restante pour obtenir une pâte souple.",
+    "Poser sur un plan de travail légèrement fariné ; pétrir jusqu'à ce que la pâte soit lisse et élastique.",
+    "(Voir une recette de pain blanc) Mettre la pâte dans un bol graissé ; badigeonner de graisse ; couvrir ; laisser lever dans un endroit tiède, 80°-85°F (25°-30°C), jusqu'à doubler de volume (environ 2 heures).",
+    "Poser sur un plan de travail fariné ; étaler en un rectangle de 8 sur 12 inches.",
+    "Badigeonner de beurre.",
+    "Saupoudrer de cassonade et de cannelle.",
+    "Rouler comme un gâteau roulé ; former une couronne sur une plaque graissée ; pincer les extrémités.",
+    "Depuis l'extérieur, couper la couronne en direction du centre, presque jusqu'au bout, en tranches de 1 inch.",
+    "Écarter légèrement les tranches sur le côté.",
+    "Badigeonner de graisse ; couvrir ; laisser lever environ 45 minutes, ou jusqu'à doubler de volume.",
+    "Pendant ce temps, préchauffer le four à 375°F (190°C), température modérée.",
+    "Cuire 25 à 30 minutes.",
+    "Encore tiède, étaler un glaçage au sucre glace et saupoudrer de noix hachées."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:scandinavian-coffee-cake",
+        "title": "Scandinavian Coffee Cake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/scandinavian-coffee-cake.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9da76600f811b7d988a3003a07b2fc2f27a21143dd812d9d9bb0c359b994bf6c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1 cake » : 1 retenu.",
+    "durationNote": "195 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

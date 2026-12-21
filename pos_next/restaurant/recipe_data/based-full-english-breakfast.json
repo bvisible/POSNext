@@ -1,0 +1,108 @@
+{
+  "id": "based-full-english-breakfast",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Petit-déjeuner anglais complet",
+  "subtitle": "Un petit-déjeuner anglais copieux, courant au Royaume-Uni.",
+  "family": "Petit-déjeuner",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "saucisses-crues-saucisses-anglaises-pour-l-authenticite",
+      "name": "Saucisses crues (saucisses anglaises, pour l'authenticité)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "bacon-bacon-anglais-back-bacon-pour-l-authenticite",
+      "name": "Bacon (bacon anglais « back bacon », pour l'authenticité)",
+      "quantity": 4,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "haricots-blancs-a-la-sauce-tomate-demi-boite-de-200-g",
+      "name": "Haricots blancs à la sauce tomate (demi-boîte de 200 g)",
+      "quantity": 0.5,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pain",
+      "name": "Pain",
+      "quantity": 2,
+      "unit": "tranche",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "tomate-grosse",
+      "name": "Tomate, grosse",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "champignons-de-paris-une-demi-cup-soit-120-g",
+      "name": "Champignons de Paris (une demi-cup, soit 120 g)",
+      "quantity": 120,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 250 °C ou 480 °F.",
+    "Préparer les champignons : couper l'extrémité des tiges ligneuses et les laver dans une passoire.",
+    "Préparer la tomate : couper la queue et la couper en deux.",
+    "Casser les œufs dans un bol et les battre jusqu'à obtenir une préparation homogène.",
+    "Disposer les saucisses sur une plaque du four et commencer la cuisson pendant 15 minutes.",
+    "Mettre le bacon dans une poêle froide et commencer la cuisson à feu vif.",
+    "Une fois le bacon croustillant d'un côté, le retourner et le faire dorer de l'autre.",
+    "Une fois cuit, poser le bacon sur une assiette recouverte d'essuie-tout pour l'égoutter.",
+    "Si quinze minutes sont passées à ce stade, sortir les saucisses du four et les retourner pour les colorer de l'autre côté.",
+    "Régler la poêle à feu moyen et brouiller les œufs battus dans la même poêle.",
+    "Une fois le caillé des œufs en partie pris, pousser les œufs sur le côté de la poêle, y placer la tomate (côté coupé vers le bas) et la laisser colorer.",
+    "Ajouter les champignons dans la même poêle.",
+    "Verser les haricots dans une casserole à feu moyen. Dès qu'ils frémissent, ils sont prêts.",
+    "Griller le pain selon ses goûts.",
+    "Si une demi-heure est passée à ce stade, sortir les saucisses du four.",
+    "Dresser l'assiette en donnant à chaque aliment sa propre portion."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:full-english-breakfast",
+        "title": "Full English Breakfast",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/full-english-breakfast.md",
+        "author": "reneon",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "58ae752c512e2388d4f055735ebc26ebf38739716c2c25daf84001f60145053c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

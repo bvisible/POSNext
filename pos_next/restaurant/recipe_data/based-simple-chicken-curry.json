@@ -1,0 +1,156 @@
+{
+  "id": "based-simple-chicken-curry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry de poulet simple",
+  "subtitle": "Un curry de poulet facile, qui se multiplie sans problème ; idéal avec du riz.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "coriandre-moulue",
+      "name": "Coriandre moulue",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma",
+      "name": "Curcuma",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "graines-de-fenouil-moulues",
+      "name": "Graines de fenouil moulues",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre",
+      "name": "Gingembre",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "moutarde-en-poudre",
+      "name": "Moutarde en poudre",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle-moulus",
+      "name": "Clous de girofle moulus",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-stick",
+      "name": "Beurre (½ stick)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "gros-oignon",
+      "name": "Gros oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-concassees-ou-en-puree",
+      "name": "Tomates concassées ou en purée",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "blancs-de-poulet-desosses-et-sans-peau",
+      "name": "Blancs de poulet désossés et sans peau",
+      "quantity": 1.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sauce sriracha (facultatif)"
+  ],
+  "steps": [
+    "Émincer l'ail et couper l'oignon en dés.",
+    "Faire revenir l'oignon et l'ail dans le beurre, dans une casserole.",
+    "Une fois l'oignon légèrement doré, verser le bouillon de poulet et la tomate, et monter à feu vif.",
+    "Couper les blancs de poulet en morceaux de la taille d'une bouchée.",
+    "Ajouter le poulet et les épices.",
+    "Une fois le liquide à ébullition, réduire le feu et laisser mijoter 30 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait, Moutarde. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:simple-chicken-curry",
+        "title": "Simple Chicken Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/simple-chicken-curry.md",
+        "author": "lsma",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "6f47abbc4341d41302dee8805f30787eb80d2782893e1ecd9e7a1fdb67043668",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 3-4 » : 3 retenu.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

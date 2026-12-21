@@ -1,0 +1,52 @@
+{
+  "id": "based-sausage-rolls",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sausage rolls (friands à la saucisse)",
+  "subtitle": "",
+  "family": "Entrées",
+  "time": 70,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Œufs",
+    "Pâte feuilletée",
+    "Viande de porc / chair à saucisse"
+  ],
+  "steps": [
+    "Poser du papier cuisson sur une plaque.",
+    "Battre les œufs.",
+    "Étaler la pâte, puis badigeonner ou verser l'œuf battu pour en recouvrir légèrement la pâte.",
+    "Disposer la chair à saucisse sur la pâte.",
+    "Replier la pâte autour de la viande, et appliquer un peu plus d'œuf battu sur la « soudure », là où la pâte se referme.",
+    "Cuire jusqu'à ce qu'ils soient bien dorés."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sausage-rolls",
+        "title": "Sausage Rolls",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sausage-rolls.md",
+        "author": "siggines",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "dbed8baf0b76f8625958ff53d940c249ec8889317a91cc88282dcd6f53146cdf",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "id": "based-erwtensoep",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Erwtensoep (soupe aux pois néerlandaise)",
+  "subtitle": "L'erwtensoep, aussi appelée snert, est la version néerlandaise de la soupe aux pois.",
+  "family": "Soupes",
+  "time": 105,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "eau-7-1-2-cups",
+      "name": "Eau (7 1/2 cups)",
+      "quantity": 1.75,
+      "unit": "l",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pois-casses-verts-secs-1-1-2-cups",
+      "name": "Pois cassés verts secs (1 1/2 cups)",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poitrine-de-porc-speklapjes-neerlandais-ou-bacon-epais-3-1-2",
+      "name": "Poitrine de porc (speklapjes néerlandais ou bacon épais) (3 1/2 ounces)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "cotelette-de-porc",
+      "name": "Côtelette de porc",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "cube-de-bouillon-legumes-porc-ou-poulet",
+      "name": "Cube de bouillon (légumes, porc ou poulet)",
+      "quantity": 1,
+      "unit": "cube",
+      "category": "Épicerie"
+    },
+    {
+      "id": "branches-de-celeri",
+      "name": "Branches de céleri",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes-epluchees-et-emincees",
+      "name": "Carottes (épluchées et émincées)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "grosse-pomme-de-terre-epluchee-et-coupee-en-cubes",
+      "name": "Grosse pomme de terre (épluchée et coupée en cubes)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-oignon-hache",
+      "name": "Petit oignon (haché)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "petit-poireau-emince",
+      "name": "Petit poireau (émincé)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "celeri-rave-en-cubes",
+      "name": "Céleri-rave (en cubes)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "saucisse-rookworst-fume-hache",
+      "name": "Saucisse (rookworst fumé, haché)",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel",
+    "Poivre"
+  ],
+  "steps": [
+    "Dans une grande marmite, porter à ébullition l'eau, les pois cassés, la poitrine de porc ou le bacon, la côtelette de porc et le cube de bouillon.",
+    "Baisser le feu à frémissement, couvrir et laisser cuire 45 minutes, en remuant de temps en temps et en écumant la mousse qui monte à la surface.",
+    "Retirer la côtelette de porc, la désosser et émincer finement la viande. Réserver.",
+    "Ajouter à la soupe le céleri, les carottes, la pomme de terre, l'oignon, le poireau et le céleri-rave.",
+    "Porter de nouveau à ébullition, baisser le feu à frémissement et laisser cuire, sans couvrir, encore 30 minutes.",
+    "Ajouter la saucisse fumée pendant les 15 dernières minutes de cuisson.",
+    "Quand les légumes sont tendres, retirer le bacon et la saucisse fumée, les émincer finement et réserver.",
+    "Si l'on préfère une consistance lisse, mixer la soupe au mixeur plongeant.",
+    "Assaisonner au goût avec du sel et du poivre.",
+    "Remettre la viande dans la soupe, en réservant quelques tranches de saucisse.",
+    "Servir dans des bols ou assiettes creuses chauffés, garnis de tranches de rookworst et de feuilles de céleri hachées. Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:erwtensoep",
+        "title": "Erwtensoep (Dutch pea soup)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/erwtensoep.md",
+        "author": "rijk",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "bc0e8b30eff414744c41e0e2cb17d6816147979a48f6582dc0a86da732ca842e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "105 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

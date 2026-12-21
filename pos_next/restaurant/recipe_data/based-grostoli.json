@@ -1,0 +1,106 @@
+{
+  "id": "based-grostoli",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Grostoli",
+  "subtitle": "Un beignet très populaire dans les colonies italiennes du sud du Brésil.",
+  "family": "Desserts",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 800,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "saindoux-ou-beurre",
+      "name": "Saindoux ou beurre",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "spiritueux-a-40-vol-cachaca-rhum-ou-grappa",
+      "name": "Spiritueux à 40% vol. (cachaça, rhum ou grappa)",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Ajouter le sucre, la farine, la levure et le sel, et mélanger tous ces ingrédients secs.",
+    "Ajouter les œufs, la graisse, l'alcool et le lait, puis mélanger.",
+    "Pétrir sur le plan de travail jusqu'à obtenir une pâte homogène.",
+    "Diviser la pâte en petits morceaux et les étaler au rouleau sur le plan de travail.",
+    "Fariner, puis découper la pâte en rectangles.",
+    "Faire une incision verticale au milieu, et tordre les deux côtés.",
+    "Faire frire dans le saindoux jusqu'à ce qu'ils dorent, puis saupoudrer de sucre et de cannelle."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:grostoli",
+        "title": "Grostoli",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/grostoli.md",
+        "author": "bernardo-slongo",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "19a4995e1445818a89f707617e8fdacf9e76d19ba5d141cff61d234135448436",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « A batch like this will last for two days in a family of four. » : pas un nombre de portions.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

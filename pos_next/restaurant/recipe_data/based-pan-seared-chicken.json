@@ -1,0 +1,57 @@
+{
+  "id": "based-pan-seared-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Filet de poulet poêlé",
+  "subtitle": "Une recette rapide et facile pour de délicieux filets de poulet, juteux à l'intérieur et croustillants à l'extérieur.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Filets de poulet (en général des blancs de poulet)",
+    "Farine de blé",
+    "Paprika",
+    "Ail en poudre",
+    "Herbes de Provence"
+  ],
+  "steps": [
+    "Rincer les filets de poulet.",
+    "Éliminer l'excès d'humidité des filets en les tamponnant avec du papier absorbant.",
+    "Si les filets sont trop épais, les couper en deux.",
+    "Dans un petit récipient, verser assez de farine et mélanger avec le paprika, l'ail en poudre, les herbes de Provence, le sel et le poivre noir selon votre goût.",
+    "Ajouter un peu d'huile de cuisson dans la poêle et la chauffer à feu moyen-vif.",
+    "Enrober les filets en les roulant dans le mélange de farine.",
+    "Une fois la poêle chaude, poser les filets et saisir chaque face pendant environ 5 minutes à feu moyen-vif.",
+    "Dernier conseil : si votre filet est finalement trop épais, baisser le feu à la fin et laisser cuire encore environ 2-3 minutes.",
+    "Et voilà. Un dîner au poulet gagnant !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pan-seared-chicken",
+        "title": "Pan-seared Chicken Fillet",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pan-seared-chicken.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c3699d2813ab0fa86819f393fb820aec9ffc4f583b75fdcbec3e409e322a1b46",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

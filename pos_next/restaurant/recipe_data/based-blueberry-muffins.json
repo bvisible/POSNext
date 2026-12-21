@@ -1,0 +1,116 @@
+{
+  "id": "based-blueberry-muffins",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Muffins aux myrtilles",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 12,
+  "ingredients": [
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-semoule",
+      "name": "Sucre semoule",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-non-sale-fondu",
+      "name": "Beurre non salé, fondu",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "gros-oeufs",
+      "name": "Gros œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "myrtilles-fraiches",
+      "name": "Myrtilles fraîches",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffez le four à 375°F (190°C). Garnissez un moule à muffins de caissettes en papier, ou graissez simplement le moule directement.",
+    "Dans un grand saladier, mélangez les ingrédients secs : farine, sucre, levure chimique et sel.",
+    "Dans un autre saladier, fouettez les ingrédients humides : beurre fondu, lait, œufs et extrait de vanille.",
+    "Versez les ingrédients humides dans les secs et mélangez juste jusqu'à ce qu'ils soient incorporés. Ne mélangez pas trop.",
+    "Incorporez délicatement les myrtilles fraîches.",
+    "Répartissez la pâte dans le moule à muffins préparé, en remplissant chaque alvéole aux trois quarts.",
+    "Enfournez pendant 20-25 minutes, jusqu'à ce qu'un cure-dent piqué au centre d'un muffin en ressorte propre.",
+    "Sortez les muffins du four et laissez-les refroidir dans le moule quelques minutes.",
+    "Transférez les muffins sur une grille à pâtisserie pour qu'ils refroidissent complètement avant de servir.",
+    "Dégustez vos muffins aux myrtilles faits maison !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:blueberry-muffins",
+        "title": "Blueberry Muffins",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/blueberry-muffins.md",
+        "author": "Marcus Howser",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "94b29d5b835e115fb7eb4ae37db93d2b92cb6fd5bb8c24ba35f5e51afaed7ffd",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "12 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

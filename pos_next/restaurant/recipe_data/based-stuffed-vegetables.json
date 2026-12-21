@@ -1,0 +1,95 @@
+{
+  "id": "based-stuffed-vegetables",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Légumes farcis",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 60,
+  "vegetarian": true,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "tomate-de-taille-moyenne",
+      "name": "Tomate de taille moyenne",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-doux",
+      "name": "Poivron doux",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "courgette",
+      "name": "Courgette",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "aubergine-allongee",
+      "name": "Aubergine allongée",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pain-rape",
+      "name": "Pain râpé",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "parmigiano-rape-environ",
+      "name": "Parmigiano râpé (environ)",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Persil (frais de préférence, sec aussi convenable)",
+    "Huile d'olive extra vierge",
+    "Sel (facultatif)"
+  ],
+  "steps": [
+    "Couper tous les légumes en deux dans la longueur. Vous pouvez retirer les graines et une partie de la pulpe de la tomate et de la courgette, mais pas trop, sinon vous n'obtiendrez que de la peau de légume brûlée.",
+    "Disposer les légumes sur du papier cuisson dans un plat de cuisson.",
+    "Saupoudrer le persil sur les légumes, puis, si vous le souhaitez, un peu de sel.",
+    "Ajouter une grande quantité de pain râpé, puis saupoudrer le Parmigiano sur l'ensemble.",
+    "Ajouter assez d'huile d'olive pour humecter tout le pain. Si vous n'utilisez pas assez d'huile, le pain râpé ne tiendra pas ensemble et pourra brûler.",
+    "Cuire environ 45 minutes au four préchauffé à 170 °C."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:stuffed-vegetables",
+        "title": "Stuffed vegetables",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/stuffed-vegetables.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9da6a785382310f67e792a8fd0b1aa9c2bdaa56dd2cf7830ab0c7ef9a4f21bbe",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

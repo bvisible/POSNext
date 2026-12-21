@@ -1,0 +1,93 @@
+{
+  "id": "based-herbs-pizza",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pizza aux herbes",
+  "subtitle": "Ce n'est pas la pizza napolitaine, mais un plat très différent qui porte le même nom.",
+  "family": "Plats",
+  "time": 80,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "farine-type-0-ou-00",
+      "name": "Farine (type 0 ou 00)",
+      "quantity": 350,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "levure-de-boulanger",
+      "name": "Levure de boulanger",
+      "quantity": 15,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "herbes-cuites-par-exemple-epinards-chicoree-plantain-lanceol",
+      "name": "Herbes cuites (par exemple épinards, chicorée, plantain lancéolé)",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ricotta",
+      "name": "Ricotta",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive extra vierge ou saindoux",
+    "Poivre (facultatif)",
+    "Muscade (facultatif)"
+  ],
+  "steps": [
+    "Sécher soigneusement les herbes et les couper finement.",
+    "Les mélanger à la ricotta, au sel, au poivre et à la muscade.",
+    "Pétrir la farine avec de l'eau tiède, un peu de sel, et l'huile ou le saindoux.",
+    "Ajouter le beurre ramolli et la levure, et pétrir une pâte souple.",
+    "Diviser la pâte en deux parts et étaler chacune à une épaisseur d'environ 1 cm.",
+    "Poser le premier disque sur du papier cuisson dans un plat à four. Le couvrir de la farce, en laissant environ 1.5 cm libre tout autour.",
+    "Recouvrir avec l'autre disque et souder les bords sur tout le pourtour. Si c'est difficile, les mouiller avec quelques gouttes d'eau.",
+    "Couvrir d'un linge et laisser lever.",
+    "Piquer doucement toute la couche supérieure avec une fourchette.",
+    "Préchauffer le four à 180 °C.",
+    "Enfourner la tourte et cuire pendant 30 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:herbs-pizza",
+        "title": "Herbs pizza",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/herbs-pizza.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "124183ed17df6d74061e41cf4da89812300b313ddffba0e6be7841d0a38abb5b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "80 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

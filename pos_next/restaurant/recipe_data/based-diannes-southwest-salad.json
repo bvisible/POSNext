@@ -1,0 +1,102 @@
+{
+  "id": "based-diannes-southwest-salad",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Salade sud-ouest au pain de maïs de Dianne",
+  "subtitle": "La salade sud-ouest au pain de maïs de Dianne est aussi colorée que délicieuse.",
+  "family": "Salades",
+  "time": 45,
+  "vegetarian": false,
+  "basePortions": 10,
+  "ingredients": [
+    {
+      "id": "preparation-pour-pain-de-mais-mexicain-paquet-de-6-ounces",
+      "name": "Préparation pour pain de maïs mexicain (paquet de 6 ounces)",
+      "quantity": 1,
+      "unit": "paquet",
+      "category": "Épicerie"
+    },
+    {
+      "id": "preparation-pour-sauce-ranch-au-babeurre-sachet-de-1-ounce",
+      "name": "Préparation pour sauce ranch au babeurre (sachet de 1 ounce)",
+      "quantity": 1,
+      "unit": "sachet",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petite-laitue-romaine-emincee",
+      "name": "Petite laitue romaine, émincée",
+      "quantity": 1,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "grosses-tomates-hachees",
+      "name": "Grosses tomates, hachées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "haricots-noirs-boite-de-15-ounces-rinces-et-egouttes",
+      "name": "Haricots noirs (boîte de 15 ounces), rincés et égouttés",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "melange-de-quatre-fromages-mexicains-rapes-paquet-de-8-ounce",
+      "name": "Mélange de quatre fromages mexicains râpés (paquet de 8 ounces)",
+      "quantity": 1,
+      "unit": "paquet",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "tranches-de-bacon-cuites-et-emiettees",
+      "name": "Tranches de bacon cuites et émiettées",
+      "quantity": 6,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons-verts-haches",
+      "name": "Oignons verts, hachés",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "**Préparer** le pain de maïs selon les indications de l'emballage, le laisser refroidir et l'émietter. Mettre de côté.",
+    "**Préparer** la sauce à salade selon les indications de l'emballage.",
+    "**Disposer** en couches, dans un grand saladier : la moitié du pain de maïs, de la laitue, puis les 6 ingrédients suivants ; arroser de la moitié de la sauce, uniformément sur le dessus. Recommencer les couches avec les ingrédients restants et la sauce. Couvrir et réfrigérer au moins 2 heures."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:diannes-southwest-salad",
+        "title": "Dianne's Southwestern Cornbread Salad",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/diannes-southwest-salad.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "cc896115a697b06c8b823b2389c4e947376d3061569cbe441a2933ac72b4ae4d",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 10-12 » : 10 retenu.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

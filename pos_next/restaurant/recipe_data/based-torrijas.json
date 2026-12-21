@@ -1,0 +1,71 @@
+{
+  "id": "based-torrijas",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Torrijas",
+  "subtitle": "Dessert espagnol traditionnellement mangé pendant la Semaine sainte.",
+  "family": "Desserts",
+  "time": 6,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "lait-pour-tremper-le-pain-environ-pour-16-torrijas",
+      "name": "Lait (pour tremper le pain ; environ pour 16 torrijas)",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs-pour-enrober-le-pain-environ-pour-16-torrijas",
+      "name": "Œufs (pour enrober le pain ; environ pour 16 torrijas)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pain sec (ou pain à torrijas), issu d'un pain ordinaire, pas d'un pain de mie",
+    "Cannelle",
+    "Zeste de citron râpé (facultatif)",
+    "Sucre",
+    "Huile d'olive"
+  ],
+  "steps": [
+    "Faire chauffer doucement le lait avec la cannelle et un peu de sucre (pas trop, le lait est déjà sucré). Ajouter le zeste de citron si vous le souhaitez.",
+    "Laisser refroidir le lait.",
+    "Pendant que le lait refroidit, battre les œufs et faire chauffer une demi-poêle d'huile d'olive.",
+    "Couper le pain sec en tranches. Le faire tremper dans le lait.",
+    "Enrober le pain en le trempant dans les œufs battus.",
+    "Faire frire le pain imbibé et enrobé dans l'huile chaude.",
+    "Facultativement, saupoudrer de sucre les torrijas.",
+    "Déguster une fois refroidies. Ne pas en manger trop, il ne sera pas facile de résister !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:torrijas",
+        "title": "Torrijas",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/torrijas.md",
+        "author": "danoloan",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5b5ec114720f418560bc0fb1c6e1b7197cca96e541c05401334455cee9d6699c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "6 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

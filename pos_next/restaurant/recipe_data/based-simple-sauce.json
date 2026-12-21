@@ -1,0 +1,47 @@
+{
+  "id": "based-simple-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce simple",
+  "subtitle": "Une base simple, point de départ de nombreuses sauces, comme la sauce « 1000 îles ».",
+  "family": "Sauces",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Sauce tomate",
+    "Mayonnaise"
+  ],
+  "steps": [
+    "Mélanger une part de sauce tomate avec deux parts de mayonnaise. Ce que « part » signifie dépend de vous, car cela déterminera la quantité de sauce obtenue. Vous pouvez aussi ajuster selon votre goût : plus de sauce tomate, plus d'acidité ; plus de mayonnaise, plus de douceur.",
+    "Bon appétit !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:simple-sauce",
+        "title": "Simple sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/simple-sauce.md",
+        "author": "el3ctr0lyte",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "190c23ad6191ddb3f324478eadc152d26d400bbe4cb725d43d71407c244f2a33",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

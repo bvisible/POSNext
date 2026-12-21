@@ -1,0 +1,76 @@
+{
+  "id": "based-puff-pastry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâte feuilletée",
+  "subtitle": "Une pâte feuilletée de base, qui peut remplacer toute recette qui en demande.",
+  "family": "Pains et pâtes à cuire",
+  "time": 115,
+  "vegetarian": true,
+  "basePortions": 24,
+  "ingredients": [
+    {
+      "id": "farine-a-pain",
+      "name": "Farine à pain",
+      "quantity": 5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 2.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-non-sale-ramolli",
+      "name": "Beurre non salé, ramolli",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Avant de commencer la pâte, placer le beurre entre deux feuilles de film alimentaire. L'aplatir en disque à l'aide d'un rouleau à pâtisserie ou d'un autre objet lourd. Réfrigérer jusqu'à ce qu'il soit ferme, environ 20 minutes.",
+    "Mélanger la farine et le sel dans un grand saladier ou dans le bol d'un batteur sur socle muni d'un crochet à pâte. Incorporer progressivement l'eau jusqu'à ce que la pâte tienne assez pour se détacher des parois du bol. La pâte ne doit pas être collante, mais elle ne doit pas être sèche non plus. Ne pas mettre toute l'eau, car il se peut qu'on n'en ait pas besoin. Laisser reposer la pâte au moins 10 minutes.",
+    "Sur une surface légèrement farinée, étaler la pâte en un grand rectangle d'environ 1/2 inch d'épaisseur. Placer le beurre au centre et rabattre les deux extrémités par-dessus, de sorte qu'il soit entièrement enveloppé de pâte. Étaler de nouveau la pâte en veillant à ce que le beurre ne perce pas. Une fois la pâte de nouveau épaisse d'environ 1/2 inch, la plier en trois. Le beurre doit être tiède maintenant : mettre au réfrigérateur pendant 30 minutes.",
+    "Répéter l'étalage et le pliage deux fois de plus, puis remettre au réfrigérateur jusqu'à ce que la pâte soit ferme.",
+    "Répéter deux fois ou plus, jusqu'à ce que la pâte ait été étalée environ 6 fois, puis l'envelopper et la réfrigérer. La pâte peut maintenant servir dans les recettes qui demandent de la pâte feuilletée. L'étaler finement, à environ 1/4 inch, et cuire à 400 degrés F pour de meilleurs résultats."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:puff-pastry",
+        "title": "Puff Pastry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/puff-pastry.md",
+        "author": "Nic Trib",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d41ab9fe01e709a7ec048669ebdd067a5e1a42d83940b089f122dd0afc954ab7",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "24 portions indiquées par la source.",
+    "durationNote": "115 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

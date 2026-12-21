@@ -1,0 +1,51 @@
+{
+  "id": "based-hellfire-steak",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Steak « Hellfire »",
+  "subtitle": "Un très bon steak, malgré des ingrédients peu conventionnels.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Steak",
+    "Gros sel casher",
+    "Moutarde en poudre",
+    "Sauce Tabasco"
+  ],
+  "steps": [
+    "Frotter généreusement le steak de sel sur toute sa surface.",
+    "Enrober tout le steak de moutarde en poudre.",
+    "Verser de la sauce Tabasco sur les deux faces du steak. Ne pas hésiter à en mettre plus que ce qui semble confortable : le sel atténuera beaucoup le piquant pendant la cuisson au grill.",
+    "Griller à feu doux jusqu'à ce que le steak soit cuit à votre goût."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Moutarde, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:hellfire-steak",
+        "title": "Hellfire Steak",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/hellfire-steak.md",
+        "author": "jacob-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "6b14a89d60acb21230e4343e1c2dc563a3902de422ce79e9ebbef7fd841ffb7e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "id": "based-nashville-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sandwich au poulet de Nashville",
+  "subtitle": "Si vous aimez les plats épicés et le poulet, ce sandwich au poulet épicé de Nashville est fait pour vous.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "babeurre",
+      "name": "Babeurre",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sauce-piquante",
+      "name": "Sauce piquante",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 2.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fecule-de-mais",
+      "name": "Fécule de maïs",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-assaisonne",
+      "name": "Sel assaisonné",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-de-cayenne",
+      "name": "Poivre de Cayenne",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-en-poudre",
+      "name": "Ail en poudre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-en-poudre",
+      "name": "Oignon en poudre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "moutarde-seche-en-poudre",
+      "name": "Moutarde sèche en poudre",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "assaisonnement-nashville-hot-chicken",
+      "name": "Assaisonnement Nashville Hot Chicken",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "assaisonnement-miel-adobo",
+      "name": "Assaisonnement miel adobo",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cassonade-brune",
+      "name": "Cassonade brune",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-en-poudre",
+      "name": "Piment en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-en-poudre-2",
+      "name": "Ail en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-fume",
+      "name": "Paprika fumé",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-cuisson-pour-frire-le-poulet",
+      "name": "Huile de cuisson (pour frire le poulet)",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ketchup",
+      "name": "Ketchup",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "relish-sucre-condiment-aux-cornichons",
+      "name": "Relish sucré (condiment aux cornichons)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-piquante-2",
+      "name": "Sauce piquante",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Farine",
+    "Poulet (Nashville Hot Chicken)"
+  ],
+  "steps": [
+    "Préparer votre poulet en le coupant en galettes de moins de 1/2\" d'épaisseur pour la friture.",
+    "Préparer la pâte et la farine dans deux saladiers séparés.",
+    "Tremper le poulet dans la farine, puis dans la pâte, puis de nouveau dans la farine. Pendant que le poulet repose dans la pâte farinée, verser 2 1/2 cups d'huile de cuisson dans la poêle à feu moyen ou à 350 degrés. Laisser monter en température, environ 20 minutes.",
+    "Une fois l'huile à 350 degrés, faire frire 3 à 4 morceaux de poulet à la fois. Les faire frire 7 minutes (en les retournant à mi-cuisson), puis les sortir et les laisser reposer 5 minutes, puis les refrire une deuxième fois pendant 3 minutes ; cela dépend de l'épaisseur du poulet.",
+    "Une fois le poulet frit, placer une grille au-dessus d'une plaque de cuisson pour que le poulet croustillant y repose. Pendant ce temps de repos, faire chauffer l'assaisonnement Nashville Hot Chicken avec 1 1/2 cups de l'huile de cuisson que vous venez d'utiliser. Cela va mijoter ; fouetter rapidement jusqu'à obtenir un mélange lisse. Badigeonner ensuite cette sauce délicieuse sur tout le poulet croustillant, ou y tremper le poulet.",
+    "Préparer les pains grillés et monter le sandwich. D'abord, mettre de la sauce sur le pain du dessus et sur celui du dessous, ajouter de la laitue romaine émincée, la galette de poulet, la tomate, puis finir avec le pain du dessus pour une création délicieuse.",
+    "Régalez la famille et bonne dégustation ! Ça pique fort : >E N J O Y< :)"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:nashville-chicken",
+        "title": "Nashville Chicken Sandwich",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/nashville-chicken.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "cb436f1f449ed2f067ef8cfd22435aeea2ffa8288d2ee746ecbfe19e29590e85",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "id": "based-honey-garlic-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet au miel et à l'ail, brocoli et riz complet",
+  "subtitle": "Très facile et riche en protéines.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "riz-complet-1-2-cup-soit-100-g",
+      "name": "Riz complet (1/2 cup, soit 100 g)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petits-pois-surgeles-1-2-cup-soit-70-g",
+      "name": "Petits pois surgelés (1/2 cup, soit 70 g)",
+      "quantity": 70,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "brocoli-on-peut-en-utiliser-n-importe-quelle-quantite",
+      "name": "Brocoli (on peut en utiliser n'importe quelle quantité)",
+      "quantity": 1,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "blancs-de-poulet",
+      "name": "Blancs de poulet",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja-a-faible-teneur-en-sel",
+      "name": "Sauce soja à faible teneur en sel",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail haché",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Cuire le riz dans une casserole. Le mode d'emploi figure sur le sachet.",
+    "Pendant que le riz cuit, couper les blancs de poulet en cubes. Assaisonner d'huile d'olive, de poivre noir et de paprika. Couper le brocoli en morceaux et les placer dans le panier vapeur posé sur une casserole remplie à 1/2 d'eau, sans la faire chauffer pour l'instant.",
+    "Mettre les cubes de poulet dans une poêle chaude et cuire environ 3 minutes. Après 3 minutes, ajouter le miel, la sauce soja et l'ail. Cuire encore 5 minutes. Commencer à faire bouillir l'eau du brocoli.",
+    "Ajouter les petits pois surgelés au riz et remuer ; ils chaufferont rapidement.",
+    "Ajouter le riz et les petits pois au poulet et remuer."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:honey-garlic-chicken",
+        "title": "Honey Garlic Chicken with Broccoli and Brown Rice",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/honey-garlic-chicken.md",
+        "author": "Connor McLean",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "32ee3d8c0b73372e8191050ca5a9665dfbd8187c68c202f889fbace64c2f798c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

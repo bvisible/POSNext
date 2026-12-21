@@ -1,0 +1,112 @@
+{
+  "id": "based-spicy-sausage-pasta",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes épicées aux saucisses",
+  "subtitle": "Un délicieux plat de pâtes épicé, très facile à préparer.",
+  "family": "Pâtes",
+  "time": 60,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oignons-rouges-haches",
+      "name": "Oignons rouges, hachés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "saucisses-italiennes-epicees",
+      "name": "Saucisses italiennes épicées",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "romarin-aiguilles-finement-hachees",
+      "name": "Romarin, aiguilles finement hachées",
+      "quantity": 1,
+      "unit": "branche",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-rouge-epepine-et-coupe-en-des",
+      "name": "Piment rouge, épépiné et coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "un-grand-verre-de-vin-rouge-environ-250ml",
+      "name": "Un grand verre de vin rouge (environ 250ml)",
+      "quantity": 250,
+      "unit": "ml",
+      "category": "Alimentation"
+    },
+    {
+      "id": "tomates-italiennes-hachees-boite-de-400g",
+      "name": "Tomates italiennes hachées (boîte de 400g)",
+      "quantity": 2,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pates-de-preference-penne",
+      "name": "Pâtes, de préférence penne",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "parmesan",
+      "name": "Parmesan",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-double",
+      "name": "Crème double",
+      "quantity": 300,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive"
+  ],
+  "steps": [
+    "Faire revenir les oignons rouges avec un peu d'huile dans une grande poêle profonde. Ajouter la chair de saucisse (en retirant les boyaux si besoin). Ajouter le romarin et le piment.",
+    "Augmenter le feu et défaire la chair de saucisse avec une cuillère en bois. Une fois la viande dorée, verser le vin rouge et faire réduire de moitié. Ajouter les tomates hachées et faire réduire la sauce, sans couvercle, pendant environ 30 min. Cuire les pâtes selon les instructions du paquet.",
+    "Râper le parmesan dans un bol. Égoutter les pâtes et les incorporer à la sauce avec le parmesan, la crème double et un peu d'assaisonnement.",
+    "Servir :)"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spicy-sausage-pasta",
+        "title": "Spicy Sausage Pasta",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spicy-sausage-pasta.md",
+        "author": "tom-cotter",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "520f5d01cb5082fadce05697b10d82cd7984443f92bacb5fa6469d5b373ab58b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

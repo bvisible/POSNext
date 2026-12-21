@@ -1,0 +1,138 @@
+{
+  "id": "based-exotic-ginger-cumin-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet exotique au gingembre et au cumin",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "huile-vegetale-a-repartir",
+      "name": "Huile végétale (à répartir)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poulet-desosse-et-sans-peau-coupe-en-morceaux-a-bouchee",
+      "name": "Poulet désossé et sans peau, coupé en morceaux à bouchée",
+      "quantity": 2,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "racine-de-gingembre-hachee",
+      "name": "Racine de gingembre, hachée",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivre-de-cayenne",
+      "name": "Poivre de Cayenne",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma",
+      "name": "Curcuma",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-concassees-en-conserve-boite-de-19-oz",
+      "name": "Tomates concassées en conserve (boîte de 19 oz)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "yaourt-nature-allege",
+      "name": "Yaourt nature allégé",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande casserole, faire chauffer 2 c. à café d'huile à feu moyen. Ajouter la moitié du poulet et cuire 3 minutes jusqu'à ce qu'il soit doré. Retirer de la casserole et réserver. Recommencer avec le reste du poulet.",
+    "Ajouter le reste d'huile dans la casserole ; ajouter l'ail, l'oignon et le gingembre. Réduire le feu à moyen et cuire en remuant constamment pendant 5 minutes, jusqu'à ce que les légumes soient tendres. Incorporer le poivre de Cayenne, le cumin et le curcuma ; faire revenir 1 minute.",
+    "Incorporer le bouillon, les tomates, le concentré de tomates et le sucre ; remettre le poulet dans la casserole. Porter à ébullition, réduire le feu et laisser mijoter 5 minutes.",
+    "Incorporer le yaourt et laisser mijoter 2 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:exotic-ginger-cumin-chicken",
+        "title": "Exotic Ginger Cumin Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/exotic-ginger-cumin-chicken.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0754a02126f5eb6a1a28da0d544e1e79d742c08f284ac44f60aed46c4327eb2e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

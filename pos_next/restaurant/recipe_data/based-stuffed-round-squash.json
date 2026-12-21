@@ -1,0 +1,83 @@
+{
+  "id": "based-stuffed-round-squash",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Courges rondes farcies",
+  "subtitle": "Les courges rondes et les courgettes peuvent être servies en plat principal ou en accompagnement.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carotte",
+      "name": "Carotte",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "courges-rondes-round-squash",
+      "name": "Courges rondes (round squash)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "riz",
+      "name": "Riz",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fromage-facultatif",
+      "name": "Fromage (facultatif)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Cuire le riz. Cela prend en général 20 minutes. Pendant ce temps, couper l'oignon en petits dés, râper la carotte et couper les courges en deux. Évider les moitiés de courge et couper la chair en petits dés. Les réserver pour plus tard.",
+    "Égoutter le riz et le laisser refroidir. Dans une poêle huilée, mélanger l'oignon, la carotte et la chair de courge, et les cuire pendant 10 minutes. Vous pouvez maintenant assaisonner.",
+    "Poser les moitiés de courge face vers le bas sur une plaque en métal dans le four. Ajouter le riz aux légumes, remuer et cuire 10 minutes de plus.",
+    "Retourner les courges, les garnir de fromage et du mélange de légumes, puis les remettre au four pendant 10 minutes à puissance maximale.",
+    "Servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:stuffed-round-squash",
+        "title": "Stuffed Round Squash",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/stuffed-round-squash.md",
+        "author": "Marco Fleres",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "022ee122b84d220cb9bb9fa12d726b31df7b7faf3742a522dc12e2e01b0e0434",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

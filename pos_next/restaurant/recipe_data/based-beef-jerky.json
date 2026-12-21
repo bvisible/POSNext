@@ -1,0 +1,108 @@
+{
+  "id": "based-beef-jerky",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bœuf séché (beef jerky)",
+  "subtitle": "Idéal pour les road trips et le camping, car il se conserve mieux que la viande fraîche. Il convient aussi bien en collation qu'en repas.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.75,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre",
+      "name": "Poivre",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cassonade",
+      "name": "Cassonade",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-en-poudre",
+      "name": "Ail (en poudre)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-worcestershire-ou-sauce-teriyaki",
+      "name": "Sauce Worcestershire ou sauce teriyaki",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fumee-liquide-liquid-smoke",
+      "name": "Fumée liquide (Liquid Smoke)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "boeuf-1-lb-flanchet-ou-bavette-ideal",
+      "name": "Bœuf (1 lb ; flanchet ou bavette idéal)",
+      "quantity": 450,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "poivre-de-cayenne-facultatif",
+      "name": "Poivre de Cayenne (facultatif)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Poudre de fromage (facultative)",
+    "Poivre blanc (facultatif)"
+  ],
+  "steps": [
+    "Émincez ou pressez l'ail.",
+    "Mélangez tous les ingrédients sauf le bœuf pour préparer la saumure.",
+    "Coupez la viande en lanières de ¼ de pouce (½ cm) d'épaisseur. De petits morceaux de bœuf à ragoût, d'environ ¾ de pouce (2 cm), peuvent aussi être utilisés. Si possible, coupez dans le sens des fibres plutôt qu'en travers. Il peut être plus facile de congeler la viande avant de la couper, car elle se tire et se déforme alors moins facilement.",
+    "Faites mariner la viande toute une nuit, ou au moins une heure ou deux.",
+    "Disposez la viande sur des grilles et faites-la sécher dans un déshydrateur alimentaire à 145 °F (63 °C) pendant 6-8 heures. Elle peut aussi être séchée dans un four à 150 °F (65 °C) avec des grilles couvertes de papier d'aluminium. Au four, retournez la viande 3-4 heures après le début du séchage et réduisez la température à 130 °F (55 °C).",
+    "Une fois bien séchée, la viande doit plier sans se casser."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. D'autres viandes peuvent remplacer le bœuf, mais avec prudence.",
+  "allergens": "Au moins : Gluten, Lait, Poisson, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:beef-jerky",
+        "title": "Beef Jerky",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/beef-jerky.md",
+        "author": "elias-howell",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "de97b4e56922dbe6acf03d94f885f82c59763f770a4ffb15f0dd760b84357391",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

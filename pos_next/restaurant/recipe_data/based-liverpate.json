@@ -1,0 +1,83 @@
+{
+  "id": "based-liverpate",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâté de foie",
+  "subtitle": "Un bon début pour manger davantage d'abats, et le goût est très agréable.",
+  "family": "Entrées",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "foie-poulet-boeuf-volaille-etc-soit-1-lb",
+      "name": "Foie (poulet, bœuf, volaille, etc.), soit 1 lb",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "carottes",
+      "name": "Carottes",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "muscade",
+      "name": "Muscade",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-ou-ghee",
+      "name": "Beurre ou ghee",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper le foie en cubes.",
+    "Mettre dans une casserole, couvrir d'eau froide, ajouter 1 c. à café de sel. Porter à ébullition et bouillir 10-15 minutes.",
+    "Râper les carottes et couper les oignons en dés. Faire mijoter dans une poêle avec un peu d'eau jusqu'à ce qu'ils ramollissent.",
+    "Dans un robot culinaire, mixer tous les ingrédients ensemble.",
+    "Pour le foie de bœuf, retirer avec les doigts la membrane qui se trouve sur le dessus. Le couper en petits morceaux, en cubes ou en tranches régulières, et retirer les vaisseaux qui sont à l'intérieur : ils ne sont pas très bons et sont impossibles à mâcher."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:liverpate",
+        "title": "Liver Pate",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/liverpate.md",
+        "author": "vod3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "150d727ec361ef7c60e66fecfd3bef8f44f09bd2a7d26e8ba4b2a86dfda68be4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

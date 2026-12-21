@@ -1,0 +1,64 @@
+{
+  "id": "based-assam-tea",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Thé Assam",
+  "subtitle": "Une recette simple de thé Assam.",
+  "family": "Boissons",
+  "time": 6,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "the-assam",
+      "name": "Thé Assam",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-fraiche",
+      "name": "Eau fraîche",
+      "quantity": 150,
+      "unit": "ml",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sucre (facultatif)",
+    "Lait (facultatif)"
+  ],
+  "steps": [
+    "Verser 150 ml d'eau dans une petite casserole et porter à ébullition.",
+    "Ajouter ensuite 2 c. à café de thé et baisser le feu.",
+    "Filtrer le thé dans une tasse à l'aide d'une passoire à thé.",
+    "Ajouter du sucre et du lait selon le goût."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:assam-tea",
+        "title": "Assam Tea",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/assam-tea.md",
+        "author": "chandra-kiran",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "edb67c492fe11b879cc7a71a9e38d8141aa4b09c3aa9119efe12a675ca80799b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "6 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

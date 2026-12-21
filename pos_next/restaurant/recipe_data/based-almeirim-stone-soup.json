@@ -1,0 +1,60 @@
+{
+  "id": "based-almeirim-stone-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe de pierre d'Almeirim",
+  "subtitle": "C'est un plat emblématique de la cuisine portugaise, qui utilise tous les ingrédients disponibles pour ne rien gaspiller.",
+  "family": "Soupes",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Pierre bien lavée",
+    "Haricots rouges ou haricots frais",
+    "Oreille de porc (blanchie et coupée en fines lamelles)",
+    "Chouriço noir ou boudin noir ferme",
+    "Chouriço de viandes mixtes ou saucisse méditerranéenne fumée",
+    "Poitrine de porc, lard gras ou bacon",
+    "Pommes de terre, coupées en cubes",
+    "Oignons, hachés",
+    "Gousses d'ail",
+    "Feuille de laurier",
+    "Coriandre, hachée"
+  ],
+  "steps": [
+    "Dans une casserole, faire bouillir les haricots rouges avec l'oreille de porc, les saucisses, la poitrine de porc, les oignons, l'ail et la feuille de laurier dans de l'eau, et ajouter une pierre bien lavée. Assaisonner avec l'huile d'olive, du sel et du poivre selon le goût.",
+    "Si nécessaire, ajouter de l'eau pendant l'ébullition.",
+    "Une fois la viande cuite, la retirer et la réserver, puis ajouter dans la casserole les pommes de terre coupées en dés et la coriandre.",
+    "Laisser cuire les pommes de terre à feu moyen à fort pendant environ 30-35 minutes.",
+    "Une fois les pommes de terre bien cuites, retirer la casserole du feu, remettre la viande précédemment coupée et bien mélanger.",
+    "Verser dans des bols et servir."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Histoire populaire : un moine pauvre, en pèlerinage, demande à une famille une grande marmite pour faire une « soupe de pierre ». Peu à peu, la famille y ajoute du sel, de la charcuterie, des pommes de terre et des haricots, puis le moine repart avec sa pierre dans la poche.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:almeirim-stone-soup",
+        "title": "Almeirim Stone Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/almeirim-stone-soup.md",
+        "author": "artur-mancha",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e91d8867eac16daa9c6b07909a5891d8c243e2d7331aa49f7523d962169f9a1e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

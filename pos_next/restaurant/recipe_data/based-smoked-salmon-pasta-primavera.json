@@ -1,0 +1,137 @@
+{
+  "id": "based-smoked-salmon-pasta-primavera",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes primavera au saumon fumé",
+  "subtitle": "",
+  "family": "Pâtes",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "linguine",
+      "name": "Linguine",
+      "quantity": 12,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "asperges-coupees-en-morceaux-de-2",
+      "name": "Asperges, coupées en morceaux de 2\"",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "haricots-verts-coupes-en-deux",
+      "name": "Haricots verts, coupés en deux",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "pois-mange-tout-equeutes",
+      "name": "Pois mange-tout, équeutés",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "edamames-ou-petits-pois-surgeles",
+      "name": "Edamames ou petits pois surgelés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "petit-oignon-hache",
+      "name": "Petit oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine (tout usage)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 2.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "saumon-fume-coupe-en-larges-lanieres",
+      "name": "Saumon fumé, coupé en larges lanières",
+      "quantity": 0.333,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "menthe-fraiche-grossierement-hachee",
+      "name": "Menthe fraîche, grossièrement hachée",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Dans une grande casserole d'eau salée bouillante, cuire les linguine 10 minutes ou jusqu'à ce qu'elles soient al dente, en ajoutant les asperges, les haricots et les pois mange-tout pendant les 3 dernières minutes de cuisson, et les edamames pendant la dernière minute. Bien égoutter.",
+    "Pendant ce temps, dans une grande casserole, faire fondre le beurre à feu moyen. Ajouter l'oignon et l'ail ; cuire en remuant pendant 3 minutes. Incorporer la farine. Verser très progressivement le lait en fouettant jusqu'à obtenir un mélange lisse, et remuer souvent jusqu'à ébullition et épaississement (5 minutes).",
+    "Ajouter le mélange de pâtes et remuer jusqu'à ce qu'il soit chaud. Incorporer le saumon et la menthe juste le temps de les mélanger. Presser le jus du citron dans les pâtes et remuer."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Poisson, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:smoked-salmon-pasta-primavera",
+        "title": "Smoked Salmon Pasta Primavera",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/smoked-salmon-pasta-primavera.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "aa74f6e252859e4239f4ee79f3607c5e72eeac2aa44086c0f85b79f910630110",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

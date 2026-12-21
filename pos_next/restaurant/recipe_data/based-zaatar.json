@@ -1,0 +1,77 @@
+{
+  "id": "based-zaatar",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Za'atar",
+  "subtitle": "C'est une façon traditionnelle palestino-libanaise de préparer le za'atar.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "feuilles-de-za-atar-sans-les-tiges-nettoyees-et-sechees",
+      "name": "Feuilles de za'atar (sans les tiges), nettoyées et séchées",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sesame-grille-facultatif",
+      "name": "Sésame (grillé facultatif)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sumac",
+      "name": "Sumac",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel à l'acide citrique (facultatif), pour plus de peps si le sumac ne suffit pas"
+  ],
+  "steps": [
+    "Faire griller légèrement le sésame dans une grande poêle jusqu'à ce qu'il prenne une couleur brun doré.",
+    "Attendre que le sésame refroidisse complètement.",
+    "Mélanger le tout, en commençant par le za'atar et le sésame, en ajustant le sumac (facultativement l'acide citrique) et le sel au goût.",
+    "Conserver dans un bocal ou un récipient hermétique."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:zaatar",
+        "title": "Zaatar",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/zaatar.md",
+        "author": "Wael Karram",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1bdc789a28c4d3e4fcfaf29306bd39823cc96e56d007eba494fa1f2b39e66bc2",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

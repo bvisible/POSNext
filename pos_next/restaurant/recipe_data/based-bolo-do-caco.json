@@ -1,0 +1,127 @@
+{
+  "id": "based-bolo-do-caco",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bolo do caco (pain de caco)",
+  "subtitle": "Pain traditionnel madérien et portugais.",
+  "family": "Pains et pâtes à cuire",
+  "time": 105,
+  "vegetarian": true,
+  "basePortions": 10,
+  "ingredients": [
+    {
+      "id": "patate-douce",
+      "name": "Patate douce",
+      "quantity": 1.75,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 8,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-tiede-a-75f-35c",
+      "name": "Eau (tiède à 75F / 35C)",
+      "quantity": 0.667,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche-active",
+      "name": "Levure sèche active",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 3,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "patate-douce-2",
+      "name": "Patate douce",
+      "quantity": 750,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine-tout-usage-2",
+      "name": "Farine tout usage",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-tiede-a-75f-35c-2",
+      "name": "Eau (tiède à 75F / 35C)",
+      "quantity": 150,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche-active-2",
+      "name": "Levure sèche active",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-2",
+      "name": "Sel",
+      "quantity": 3,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Épluchez les patates douces. Coupez-les en gros morceaux et placez-les dans une casserole.",
+    "Couvrez d'eau, portez à ébullition et faites cuire à couvert pendant 20 minutes à 1. feu moyen-vif.",
+    "Égouttez les patates douces et écrasez-les. Ajoutez le sel.",
+    "Mélangez la levure et l'eau et laissez reposer 10 minutes.",
+    "Versez la farine dans un grand saladier.",
+    "Creusez un puits au centre et ajoutez la purée de patate douce et la levure.",
+    "Pétrissez jusqu'à obtenir une pâte homogène et élastique.",
+    "Laissez fermenter la pâte 3 jours au réfrigérateur.",
+    "Après 3 jours, divisez la pâte en 8 à 10 morceaux de poids égal sur un plan de travail fariné.",
+    "Formez des boules et aplatissez-les jusqu'à une épaisseur d'environ 1 pouce (2,5 cm).",
+    "Laissez-les reposer 30 minutes dans un endroit tiède, à l'abri des courants d'air.",
+    "Chauffez une poêle sèche à feu moyen-vif et faites cuire les bolos do caco des deux côtés jusqu'à former une croûte fine et légèrement ferme. Retournez-les très régulièrement.",
+    "Prenez ensuite chaque bolo do caco avec une pince et faites-le tourner sur la poêle chaude pour cuire les côtés.",
+    "Servez tiède ou à température ambiante avec du beurre salé et du persil."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:bolo-do-caco",
+        "title": "Bolo do Caco (Caco Bread)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/bolo-do-caco.md",
+        "author": "joão-freitas",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1ab203f2a4903c67e22a225b44336672ba4ec526f103b324e3e7b6c875088a79",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 10 breads » : 10 retenu.",
+    "durationNote": "105 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "based-stir-fried-chicken-with-an-orange-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet sauté à la sauce à l'orange",
+  "subtitle": "J'aurais pu l'appeler poulet à l'orange, mais certains ne classeraient pas ma recette ainsi.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "poulet-a-pound-or-two",
+      "name": "Poulet (a pound or two)",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivrons-rouges",
+      "name": "Poivrons rouges",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Oranges",
+    "Sauce soja",
+    "Miel",
+    "Beurre",
+    "Farine"
+  ],
+  "steps": [
+    "Hacher l'oignon et les poivrons rouges en petits morceaux et les mettre à cuire dans une grande poêle avec une noix de beurre, en remuant de temps en temps.",
+    "Couper le poulet en petits morceaux à la bouchée et les ajouter à la poêle lorsque les oignons commencent à devenir translucides. Remuer de temps en temps.",
+    "Si vous avez de quoi râper les oranges, ajoutez un peu de zeste aux ingrédients de la poêle (si vous n'avez pas de râpe à zeste, ce n'est pas grave).",
+    "Pendant que le poulet cuit, pressez à la main le jus des oranges dans un bol ; j'utilise en général le jus de cinq oranges, mais trois ou quatre peuvent suffire.",
+    "Une fois le poulet cuit, verser le jus d'orange fraîchement pressé dans la poêle, puis ajouter de la sauce soja (le rapport jus d'orange / sauce soja doit être d'environ 3:1, à vous de juger la quantité). Ajouter le miel (autant que vous voulez, je ne mettrais pas moins de deux c. à soupe) et mélanger. Mettre le feu à moyen-vif.",
+    "Laisser reposer quelques minutes pour que les saveurs se marient, puis incorporer quelques cuillerées de farine pour épaissir la sauce.",
+    "Une fois la sauce à l'épaisseur voulue, la retirer du feu. Servir sur du riz."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:stir-fried-chicken-with-an-orange-sauce",
+        "title": "Stir Fried Chicken with an Orange Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/stir-fried-chicken-with-an-orange-sauce.md",
+        "author": "jacob-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "34e61046f77668f862d8d63996766a81ac8640870896ce02e29908df7478c59a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

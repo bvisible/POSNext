@@ -1,0 +1,137 @@
+{
+  "id": "based-smoked-salmon-quiche",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Quiche au saumon fumé",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 90,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 1.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-pour-la-pate-et-la-garniture-reparti",
+      "name": "Beurre (pour la pâte et la garniture, réparti)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-supplementaire",
+      "name": "Beurre supplémentaire",
+      "quantity": 2.5,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "eau-froide-jusqu-a-1-3-cup",
+      "name": "Eau froide (jusqu'à 1/3 cup)",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-finement-hache",
+      "name": "Oignon finement haché",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "saumon-fume-hache",
+      "name": "Saumon fumé haché",
+      "quantity": 14,
+      "unit": "oz (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "ciboulette-fraiche-hachee",
+      "name": "Ciboulette fraîche hachée",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail haché",
+      "quantity": 1,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "basilic-frais-hache",
+      "name": "Basilic frais haché",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeufs-entiers",
+      "name": "Œufs entiers",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-a-fouetter",
+      "name": "Crème à fouetter",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre tous les ingrédients de la pâte dans un robot (mélanger la farine et le beurre, puis ajouter l'eau progressivement en mixant).",
+    "Rassembler en boule, couvrir de film alimentaire et laisser reposer au froid pendant 1 heure.",
+    "Faire revenir l'oignon dans le beurre jusqu'à ce qu'il devienne brillant.",
+    "Incorporer le saumon, la ciboulette, l'ail et le basilic. Laisser refroidir.",
+    "Préchauffer le four à 400F (205 °C).",
+    "Étaler la pâte pour foncer un moule à tarte de 10\". Piquer à la fourchette.",
+    "Disposer le mélange au saumon dans le fond de tarte précuit.",
+    "Fouetter les œufs avec le lait et la crème, assaisonner de poivre et verser dans le fond de tarte.",
+    "Cuire environ 30 minutes à 325F (165 °C), jusqu'à ce que la garniture gonfle et soit dorée."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Poisson, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:smoked-salmon-quiche",
+        "title": "Smoked Salmon Quiche",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/smoked-salmon-quiche.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7d892aab489803f2995b87d3f104149e18d8af2e825fbe331095c11aa81cc0f5",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "90 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

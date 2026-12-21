@@ -1,0 +1,135 @@
+{
+  "id": "based-pumpkin-loaves",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cakes au potiron",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 95,
+  "vegetarian": true,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle-moulus",
+      "name": "Clous de girofle moulus",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle-moulue",
+      "name": "Cannelle moulue",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "muscade-moulue",
+      "name": "Muscade moulue",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-rape",
+      "name": "Gingembre râpé",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "puree-de-potiron-boite-de-1-lb",
+      "name": "Purée de potiron (boîte de 1 lb)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Beurrer 2 moules à cake ou les couvrir de papier sulfurisé, puis préchauffer le four à 325°F (165 °C).",
+    "Tamiser la farine avec tous les autres ingrédients secs (facultatif).",
+    "Battre le sucre et le beurre.",
+    "Ajouter les œufs au mélange sucre-beurre, un à la fois.",
+    "Incorporer la purée de potiron.",
+    "Incorporer au fouet la farine et les autres ingrédients secs.",
+    "Verser la pâte dans les moules à cake et cuire pendant environ 1 heure 15 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pumpkin-loaves",
+        "title": "Pumpkin Loaves",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pumpkin-loaves.md",
+        "author": "kylertk",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "f211e45e191c046e6c526ff99f0fea53cfd07afb06cdf8ba2eca3453ccb4031c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 2 loaves » : 2 retenu.",
+    "durationNote": "95 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

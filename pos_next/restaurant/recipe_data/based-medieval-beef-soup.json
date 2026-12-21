@@ -1,0 +1,90 @@
+{
+  "id": "based-medieval-beef-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe médiévale au bœuf",
+  "subtitle": "Soupe médiévale au bœuf, aux navets et à leurs fanes.",
+  "family": "Soupes",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "roti-de-boeuf",
+      "name": "Rôti de bœuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "gros-navets-avec-leurs-fanes-environ",
+      "name": "Gros navets avec leurs fanes (environ)",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "safran",
+      "name": "Safran",
+      "quantity": 0.1,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.25,
+      "unit": "stick (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Mijoteuse (slow cooker)",
+    "Un bol d'eau tiède"
+  ],
+  "steps": [
+    "Couper le rôti en morceaux à la bouchée et les placer dans une grande poêle avec le beurre.",
+    "Chauffer la poêle à feu moyen-vif et faire dorer la viande dans le beurre fondu jusqu'à ce que l'extérieur soit uniformément cuit ; poivrer pendant qu'elle dore.",
+    "Pendant que la viande dore, couper les fanes des navets et les réserver. Couper les navets en morceaux à la bouchée, en coupant d'abord les extrémités haute et basse. Si vous ne trouvez pas de navets avec leurs fanes, les fanes de moutarde peuvent les remplacer.",
+    "Mettre les navets coupés dans la mijoteuse et verser le bouillon de poulet.",
+    "Transférer la viande dans la mijoteuse, avec son jus de cuisson, tout compris. Si le liquide vous semble un peu faible, ajoutez encore une tasse d'eau environ, à votre convenance.",
+    "Saupoudrer davantage de poivre sur la soupe, et faire infuser le safran dans le bol d'eau tiède pendant cinq minutes. Puis verser le tout, safran et eau tiède, dans la soupe.",
+    "Couper les tiges des fanes, puis hacher les feuilles dans le sens vertical.",
+    "Cuire la soupe à puissance maximale pendant 2 à 2 1/2 heures, jusqu'à ce que le navet et la viande soient tendres. Environ 20 minutes avant la fin, ajouter les fanes hachées dans la soupe. Ne vous inquiétez pas si la mijoteuse déborde : les fanes vont beaucoup réduire. Cuire environ 20 minutes jusqu'à ce que ce soit prêt.",
+    "Goûter la soupe ; si elle est encore fade, ajouter les épices de votre choix et assaisonner à votre goût."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:medieval-beef-soup",
+        "title": "Medieval Beef Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/medieval-beef-soup.md",
+        "author": "LogSuperMulti",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d7c08921a25cb759a448463abeb10c49ed25fd7fee2dbb0a86ebd882b709aecb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

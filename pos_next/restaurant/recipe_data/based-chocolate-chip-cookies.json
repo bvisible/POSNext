@@ -1,0 +1,121 @@
+{
+  "id": "based-chocolate-chip-cookies",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cookies aux pépites de chocolat",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "beurre-fondu-2-sticks",
+      "name": "Beurre fondu (2 sticks)",
+      "quantity": 230,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine-a-pain",
+      "name": "Farine à pain",
+      "quantity": 330,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-blanc",
+      "name": "Sucre blanc",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-brun",
+      "name": "Sucre brun",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 15,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "vanille",
+      "name": "Vanille",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pepites-de-chocolat-noir-a-50-70-ou-pepites-de-chocolat-mi-a",
+      "name": "Pépites de chocolat noir à 50-70 % ou pépites de chocolat mi-amer au lait",
+      "quantity": 225,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 375 °F (190 °C).",
+    "Mélanger la farine, le bicarbonate de soude et le sel dans un bol.",
+    "Au batteur ou au fouet, battre le beurre, le sucre, les œufs, la vanille et le lait dans un autre bol pendant quelques minutes.",
+    "Incorporer les ingrédients secs, puis les pépites de chocolat.",
+    "Former des boules de pâte uniformes, à la cuillère à glace ou à la cuillère, de la taille souhaitée, et les espacer régulièrement sur une plaque recouverte de papier sulfurisé (il faudra peut-être plusieurs plaques selon la taille des cookies).",
+    "Cuire au four une plaque à la fois pendant environ 8 à 10 minutes, en les sortant dès qu'ils commencent à dorer.",
+    "Laisser refroidir quelques minutes, puis les déposer sur une grille."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chocolate-chip-cookies",
+        "title": "Chocolate Chip Cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chocolate-chip-cookies.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "bdcf614697ba747ff207b7c170609acb0571f2bb7d91f8761a605da71beb5b93",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

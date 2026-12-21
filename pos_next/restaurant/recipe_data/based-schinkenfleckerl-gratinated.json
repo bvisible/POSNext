@@ -1,0 +1,94 @@
+{
+  "id": "based-schinkenfleckerl-gratinated",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Schinkenfleckerl gratinés (pâtes au jambon à la viennoise)",
+  "subtitle": "Un plat autrichien typique et très copieux, qui se conserve et se réchauffe bien.",
+  "family": "Pâtes",
+  "time": 145,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "jambon-ou-roti-fume-roule",
+      "name": "Jambon ou rôti fumé roulé",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pates-cuites-fusilli-ou-petites-pates-carrees-plates-flecker",
+      "name": "Pâtes cuites fusilli ou petites pâtes carrées plates (Fleckerl)",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme",
+      "name": "Crème",
+      "quantity": 500,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-aigre",
+      "name": "Crème aigre",
+      "quantity": 500,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Marjolaine",
+    "Muscade",
+    "Poivre",
+    "Parmesan (facultatif)",
+    "Flocons de piment (facultatif)"
+  ],
+  "steps": [
+    "Commencer à cuire les pâtes.",
+    "Trancher puis couper en cubes le jambon, en morceaux de moins de 1 cm³.",
+    "Fouetter la crème dans un grand saladier.",
+    "Ajouter les épices, les œufs et la crème aigre dans le saladier et mélanger.",
+    "Ajouter les cubes de jambon et mélanger.",
+    "Ajouter les pâtes sans eau dans le saladier et mélanger.",
+    "Verser le mélange dans un ou deux plats à four (avec du papier cuisson).",
+    "Cuire à environ 160°C pendant environ 2 heures.",
+    "Au besoin, gratiner de la mozzarella ou un autre fromage sur le dessus pendant 5-10 minutes.",
+    "Voilà, un plat « infaillible » riche en glucides et en protéines, qui devrait avoir un goût tout à fait correct. À part dorer les pâtes, il s'agit surtout de tout mettre dans un plat à four. C'est le genre de plat qui est meilleur le lendemain : idéal à préparer le dimanche pour le manger pendant 3 ou 4 jours. Il suffit de réchauffer au four ou à la poêle (avec un peu d'eau)."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:schinkenfleckerl-gratinated",
+        "title": "Schinkenfleckerl überbacken, Viennese Mac'n'Cheese",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/schinkenfleckerl-gratinated.md",
+        "author": "martin-stohanzl",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "afdf7bcba49ece313dbae52a7b8e018ef6e024fe7484e6b5b62b65db4f39b12d",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 8-12 » : 8 retenu.",
+    "durationNote": "145 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

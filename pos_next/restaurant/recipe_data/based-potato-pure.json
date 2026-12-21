@@ -1,0 +1,73 @@
+{
+  "id": "based-potato-pure",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Purée de pommes de terre",
+  "subtitle": "Une purée qui peut servir de plat principal ou d'accompagnement.",
+  "family": "Accompagnements",
+  "time": 25,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 3,
+      "unit": "c. à café",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Fromage râpé (facultatif)"
+  ],
+  "steps": [
+    "Éplucher les pommes de terre et les couper en petits morceaux. Plus ils sont petits, plus la cuisson est rapide.",
+    "Les mettre dans une casserole et les couvrir d'eau.",
+    "Porter à ébullition et cuire jusqu'à ce que les pommes de terre soient tendres.",
+    "Égoutter et écraser à la fourchette.",
+    "Chauffer le lait sans le laisser bouillir.",
+    "Toujours sur le feu, ajouter le beurre, les pommes de terre écrasées et, si on le souhaite, le fromage râpé, puis remuer jusqu'à obtenir une consistance homogène.",
+    "Continuer de remuer sur le feu pour épaissir à volonté."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:potato-pure",
+        "title": "Potato purée",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/potato-pure.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0f72d16c9faf1f9731cbd54f0cf64ed6feb1ce18a0796ca73d7a9f59c20a381b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

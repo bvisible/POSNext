@@ -1,0 +1,104 @@
+{
+  "id": "based-ukrainian-vareniki",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Vareniki ukrainiens",
+  "subtitle": "Les vareniki (« raviolis » en ukrainien) sont populaires dans le monde entier, mais portent d'autres noms à l'étranger.",
+  "family": "Pâtes",
+  "time": 55,
+  "vegetarian": true,
+  "basePortions": 45,
+  "ingredients": [
+    {
+      "id": "pommes-de-terre",
+      "name": "Pommes de terre",
+      "quantity": 18,
+      "unit": "oz (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-aigre",
+      "name": "Crème aigre",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignons-finement-coupes-en-des",
+      "name": "Oignons, finement coupés en dés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "champignons-de-paris-finement-haches",
+      "name": "Champignons de Paris, finement hachés",
+      "quantity": 3.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre les pommes de terre dans une grande casserole, couvrir d'eau salée et porter à ébullition. Baisser le feu à moyen-doux et laisser mijoter jusqu'à ce qu'elles soient tendres, environ 25 minutes. Égoutter les pommes de terre et les écraser ; assaisonner de sel et de poivre.",
+    "Mélanger la farine et 1 c. à café de sel dans un grand saladier pendant que les pommes de terre cuisent. Mélanger la crème aigre et le bicarbonate dans un second bol. Ajouter l'eau au mélange de farine et incorporer, puis ajouter le mélange à la crème aigre. Pétrir jusqu'à obtenir une pâte lisse, couvrir de film étirable et réfrigérer 10 à 15 minutes.",
+    "Faire fondre le beurre dans une poêle à feu moyen et faire dorer les oignons pendant 5 à 10 minutes. Ajouter les champignons et cuire jusqu'à ce qu'ils soient dorés, environ 5 minutes. Ajouter à la purée de pommes de terre.",
+    "Diviser la pâte en 4 portions et rouler chaque portion en un boudin de 1 1/2 pouce d'épaisseur. Couper les boudins en petits morceaux de 1/2 pouce. Aplatir chaque morceau de pâte en un petit disque et placer 1 c. à café de farce de pommes de terre au centre. Replier la pâte en demi-lune et souder les bords.",
+    "Porter à faible ébullition une grande casserole d'eau salée. Ajouter les vareniki par fournées et cuire jusqu'à ce qu'ils remontent à la surface, environ 3 minutes. Cuire encore 2 à 3 minutes. Retirer à l'écumoire et égoutter dans une passoire."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ukrainian-vareniki",
+        "title": "Ukrainian Vareniki",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ukrainian-vareniki.md",
+        "author": "vlad",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9c4b7438d8db71f17a5fc4b35840435fd5c4892a4737a0ed5ece443a337eddb8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "45 portions indiquées par la source.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

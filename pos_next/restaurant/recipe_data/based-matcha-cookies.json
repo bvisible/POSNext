@@ -1,0 +1,130 @@
+{
+  "id": "based-matcha-cookies",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits au matcha",
+  "subtitle": "Le matcha est une poudre de feuilles de thé d'un vert très vif.",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "beurre-non-sale",
+      "name": "Beurre non salé",
+      "quantity": 115,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-semoule",
+      "name": "Sucre semoule",
+      "quantity": 60,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cassonade",
+      "name": "Cassonade",
+      "quantity": 115,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 55,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-blanche",
+      "name": "Farine blanche",
+      "quantity": 153,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-de-matcha",
+      "name": "Poudre de matcha",
+      "quantity": 12,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 2,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 3,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chocolat-blanc-de-couverture",
+      "name": "Chocolat blanc de couverture",
+      "quantity": 70,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "noix-de-macadamia",
+      "name": "Noix de macadamia",
+      "quantity": 45,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire fondre le beurre au bain-marie ou au micro-ondes.",
+    "Ajouter le sucre semoule, la cassonade et le sel, et mélanger au fouet.",
+    "Ajouter l'œuf et l'extrait de vanille, et mélanger au fouet jusqu'à ce que le tout soit bien homogène.",
+    "Ajouter la farine, la poudre de matcha et le bicarbonate, et mélanger au fouet jusqu'à ce que la poudre ne soit presque plus visible.",
+    "Ajouter le chocolat blanc de couverture et les noix de macadamia, et mélanger uniformément à la maryse.",
+    "Laisser reposer 30 minutes à 1 heure au réfrigérateur, jusqu'à ce que la pâte raffermisse.",
+    "Former les biscuits à l'aide d'un moule de 5 cm de diamètre, et cuire à 170°C (338°F) pendant 9 minutes. (Four à convection Unox)",
+    "Préchauffer le four à l'avance. Mon four est très chaud : si vous avez un four classique, augmentez un peu la température.",
+    "Si vous cuisez trop peu, les biscuits ne seront pas cuits. Si vous cuisez trop longtemps, ils deviendront durs.",
+    "Le chocolat blanc de couverture fond bien en bouche, et les pépites de chocolat blanc ont une texture plus moelleuse. Vous pouvez donc choisir ce qui vous plaît."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:matcha-cookies",
+        "title": "Matcha Cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/matcha-cookies.md",
+        "author": "Hamza Masood",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "718a5faed7f95b0f665f0ce51f24d2ca1022dfcd70ed95bf14ae4c1ff8b0743b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

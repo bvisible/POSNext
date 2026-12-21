@@ -1,0 +1,71 @@
+{
+  "id": "based-ginataang-kalabasa",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Ginataang kalabasa (courge au lait de coco)",
+  "subtitle": "Ou « courge au lait de coco », un plat philippin courant.",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "courge-de-taille-moyenne-facile-a-eplucher-la-courge-buttern",
+      "name": "Courge de taille moyenne, facile à éplucher (la courge butternut convient le mieux)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait-de-coco-boites",
+      "name": "Lait de coco (boîtes)",
+      "quantity": 2,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Ail (quelques)"
+  ],
+  "steps": [
+    "Retirer les graines de la courge, puis l'éplucher et la couper en gros cubes, et mettre de côté. (Le plus simple pour éplucher la courge crue est de la couper en lanières et d'enlever la peau de chaque lanière séparément.)",
+    "Hacher l'oignon et l'ail et les faire cuire dans une marmite huilée jusqu'à ce qu'ils deviennent translucides.",
+    "Une fois les oignons translucides, ajouter les deux boîtes de lait de coco dans la marmite avec les cubes de courge. Laisser mijoter jusqu'à ce que la courge soit tendre.",
+    "Quand la courge est tendre, l'écraser au pilon pour en réduire environ la moitié en purée, en laissant le reste en cubes.",
+    "Retirer du feu et servir sur du riz."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:ginataang-kalabasa",
+        "title": "Ginataang Kalabasa",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/ginataang-kalabasa.md",
+        "author": "jacob-smith",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7feb0d5b1a7972930e75682d1507009246ac8cb8b71c1f50ca0c20d8458e95af",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

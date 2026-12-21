@@ -1,0 +1,63 @@
+{
+  "id": "based-sweet-potato-fries",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Frites de patates douces, recette de base",
+  "subtitle": "Un snack simple, savoureux et sain, à base de glucides.",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "patates-douces-essayez-differentes-varietes",
+      "name": "Patates douces (essayez différentes variétés)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive",
+    "Cannelle",
+    "Romarin (facultatif)"
+  ],
+  "steps": [
+    "Régler le four à 425°F (220°C).",
+    "Prendre une plaque et y poser une couche de papier cuisson (ou de papier aluminium).",
+    "Couper la ou les patates en frites sur votre planche avec un couteau bien aiguisé, en les jetant sur la plaque.",
+    "Arroser les frites d'huile d'olive. Mélanger les frites à la main propre pour bien les enrober d'huile d'olive. Puis se laver les mains au savon pour retirer l'huile en excès.",
+    "Saupoudrer généreusement de cannelle et de sel. Du poivre et/ou du romarin peuvent être ajoutés pour plus de goût, si vous le souhaitez.",
+    "Enfourner. Programmer une minuterie de 20 minutes.",
+    "Au bout de 20 minutes, retourner les frites. Des pinces en caoutchouc facilitent la prise et le retournement de beaucoup de frites.",
+    "Remettre au four et programmer une minuterie de 10 à 20 minutes de plus, selon la qualité du four et le croustillant souhaité.",
+    "Régalez-vous. Les mettre peut-être dans un saladier en verre."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Une méthode rapide pour couper les patates douces : d'abord en quartiers, puis trancher les quartiers et couper les tranches empilées en frites. Pour essayer différentes matières grasses, pensez à associer l'huile d'olive à du beurre de pâturage et à de l'huile de coco. L'auteur pense que le problème de l'huile de coco est qu'elle supporte mal les basses températures, sinon sa qualité se dégrade à la cuisson.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sweet-potato-fries",
+        "title": "Basic Sweet Potato Fries Recipe",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sweet-potato-fries.md",
+        "author": "shane-kunz",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "72a6ecf8a5c42e48208efc9b069cb38d659bb89e47f99a3424205c2ed81cb8cb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "id": "based-chicken-satay",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Satay de poulet à la sauce cacahuète",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "blanc-ou-cuisse-de-poulet-desosse",
+      "name": "Blanc ou cuisse de poulet désossé",
+      "quantity": 2,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sauce-d-huitre",
+      "name": "Sauce d'huître",
+      "quantity": 1.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma-en-poudre",
+      "name": "Curcuma en poudre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-de-coco",
+      "name": "Lait de coco",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-de-cacahuete-cremeux",
+      "name": "Beurre de cacahuète (crémeux)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pate-de-curry-massaman",
+      "name": "Pâte de curry massaman",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Eau pour éclaircir la sauce cacahuète"
+  ],
+  "steps": [
+    "Coupez le poulet en lanières d'environ 1/2 pouce d'épaisseur.",
+    "Mélangez le poulet avec la sauce d'huître, le curcuma, 1 c. à soupe de sucre et le lait de coco. Laissez mariner au moins une heure.",
+    "Si vous le souhaitez, vous pouvez enfiler la viande sur des brochettes en bois.",
+    "Faites griller le poulet jusqu'à cuisson complète.",
+    "Mélangez le beurre de cacahuète, 1 c. à soupe de sucre et la pâte de curry dans une petite casserole. Ajoutez assez d'eau pour obtenir une sauce épaisse.",
+    "Faites cuire 1-2 min en remuant souvent.",
+    "Servez le poulet avec la sauce cacahuète pour tremper."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Crustacés, Mollusques, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-satay",
+        "title": "Chicken Satay with Peanut Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-satay.md",
+        "author": "Eric Lindberg",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "911e3db0a35b7afcbcf4e9697ac7c87d4cf9c373ec16a4b72fc56e4e7393255f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

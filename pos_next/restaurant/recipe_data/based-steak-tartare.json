@@ -1,0 +1,62 @@
+{
+  "id": "based-steak-tartare",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Steak tartare",
+  "subtitle": "Le steak tartare est un plat préparé avec du bœuf haché cru et un jaune d'œuf.",
+  "family": "Entrées",
+  "time": 10,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Bœuf haché (le plus maigre possible)",
+    "Œufs",
+    "Oignon ou échalotes",
+    "Câpres",
+    "Cornichons",
+    "Persil (facultatif)",
+    "Ketchup (facultatif)",
+    "Moutarde (facultatif)",
+    "Sauce Worcestershire (facultatif)"
+  ],
+  "steps": [
+    "Couper les oignons ou les échalotes en dés.",
+    "Émincer finement les cornichons.",
+    "Rincer, égoutter et hacher les câpres.",
+    "Hacher le persil. (Facultatif)",
+    "Couper le bœuf haché en petits morceaux.",
+    "Mettre les ingrédients ci-dessus dans un saladier et mélanger à la main.",
+    "Ajouter du ketchup, de la moutarde ou de la sauce Worcestershire selon le besoin et mélanger encore. (Facultatif)",
+    "Séparer un jaune d'œuf du blanc.",
+    "Former une boule lâche avec une partie du mélange dans la main, la poser dans une assiette et appuyer doucement pour former un creux ; placer le jaune d'œuf dans le creux.",
+    "Servir ; vous pouvez ajouter du sel et du poivre selon votre goût."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Moutarde, Poisson, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:steak-tartare",
+        "title": "Steak Tartare",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/steak-tartare.md",
+        "author": "dunkelheit-biz",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "187a257b7a22f8f5551efbaefa91b35ed97768d0d2680da73af917e959ec7b12",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

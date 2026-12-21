@@ -1,0 +1,71 @@
+{
+  "id": "based-no-knead-bread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain sans pétrissage",
+  "subtitle": "",
+  "family": "Pains et pâtes à cuire",
+  "time": 830,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-instantanee-ou-1-25-4-c-a-cafe-de-levure-seche-active",
+      "name": "Levure instantanée (ou 1.25/4 c. à café de levure sèche active)",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-tiede-1-1-2-cups",
+      "name": "Eau tiède (1 1/2 cups)",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Farine (3 c)",
+    "Moule allant au four (ustensile)"
+  ],
+  "steps": [
+    "Mélanger les ingrédients secs, puis ajouter l'eau chaude. La pâte doit être ferme.",
+    "Laisser la pâte à température ambiante pendant 12 heures. Vous pouvez ensuite la garder au réfrigérateur jusqu'à 48 heures avant la cuisson.",
+    "Préchauffer le four et le moule à 450 F (230 C).",
+    "Cuire 30 minutes couvert (par exemple avec du papier aluminium), puis 20 minutes découvert."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:no-knead-bread",
+        "title": "No-knead Bread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/no-knead-bread.md",
+        "author": "enthdegree",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "565bdbf3e97de28297efe003dbe075a03d93c3db9793e947046557ffb36c2599",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 8-12 slices » : 8 retenu.",
+    "durationNote": "830 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

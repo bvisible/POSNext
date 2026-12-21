@@ -1,0 +1,77 @@
+{
+  "id": "based-beef-liver-and-onions",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Foie de bœuf aux oignons",
+  "subtitle": "Bien que la plupart des gens trouvent le foie à peine supportable, c'est un aliment extrêmement nutritif.",
+  "family": "Plats",
+  "time": 15,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "foie-de-boeuf",
+      "name": "Foie de bœuf",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes-et-ou-branches-de-celeri-facultatif",
+      "name": "Carottes et/ou branches de céleri (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "mais-et-ou-petits-pois-facultatif",
+      "name": "Maïs et/ou petits pois (facultatif)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faites chauffer la poêle à feu moyen avec de l'huile ou de la graisse animale.",
+    "Coupez les oignons en longues lanières ou en petits carrés, selon votre préférence.",
+    "Mettez les oignons dans la poêle. Attendez quelques minutes, puis augmentez le feu et ajoutez le foie. Remuez souvent pour éviter que les oignons brûlent. Faites cuire pendant environ 10 minutes.",
+    "Si les morceaux de foie de bœuf sont gros, coupez-les en morceaux plus petits. Une taille d'environ un demi-doigt est idéale.",
+    "Ajoutez les autres légumes (facultatif).",
+    "Salez généreusement et assaisonnez à votre goût. Les différents mélanges d'épices conviennent bien."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:beef-liver-and-onions",
+        "title": "Liver and Onions",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/beef-liver-and-onions.md",
+        "author": "poi",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "565dd88e4a7db698aa2f043393696f890427ab15366c4494bd47922a46e0b401",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

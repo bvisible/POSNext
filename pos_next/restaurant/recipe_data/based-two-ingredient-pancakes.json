@@ -1,0 +1,65 @@
+{
+  "id": "based-two-ingredient-pancakes",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Crêpes à deux ingrédients",
+  "subtitle": "Si vous utilisez des blancs d'œufs plutôt que des œufs entiers, le produit fini tiendra moins bien, mais le goût ne souffre pas.",
+  "family": "Petit-déjeuner",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "grosses-bananes",
+      "name": "Grosses bananes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeufs-ou-1-3-cup-de-blancs-d-oeufs-en-carton-ou-2-3-blancs-d",
+      "name": "Œufs (ou 1/3 cup de blancs d'œufs en carton, ou 2-3 blancs d'œufs issus d'œufs entiers)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Flocons d'avoine (facultatif) (quelques)",
+    "Une pointe de vanille, de muscade, de cannelle et/ou de clou de girofle (facultatif)",
+    "Baies au choix ou autre ajout, comme des pépites de chocolat (facultatif)"
+  ],
+  "steps": [
+    "Battre les œufs.",
+    "Écraser les bananes dans les œufs. La pâte peut rester un peu grumeleuse.",
+    "Incorporer les ajouts facultatifs si vous le souhaitez.",
+    "Cuire à feu moyen dans une poêle."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:two-ingredient-pancakes",
+        "title": "Two Ingredient Pancakes",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/two-ingredient-pancakes.md",
+        "author": "scj",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0add4d78a748ee569f0a3cc1595405b7a145018ffced107776a8f7376fb47d99",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1-2 » : 1 retenu.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

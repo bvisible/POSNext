@@ -1,0 +1,134 @@
+{
+  "id": "based-banana-bread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain à la banane",
+  "subtitle": "Pas trop sucré. Idéal pour recevoir des amis à l'heure du thé.",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "farine-tout-usage",
+      "name": "Farine tout usage",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "muscade",
+      "name": "Muscade",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre",
+      "name": "Gingembre",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bananes-ecrasees-environ-4-5-bananes",
+      "name": "Bananes écrasées (environ 4-5 bananes)",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre-brun-ou-blanc",
+      "name": "Sucre (brun ou blanc)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "noix-concassees",
+      "name": "Noix concassées",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffez le four à 350°F (175°C).",
+    "Mélangez les ingrédients humides (œufs, bananes, beurre, sucre) dans un saladier.",
+    "Mélangez les ingrédients secs (farine, bicarbonate et levure, épices, sel) dans un autre saladier.",
+    "Versez peu à peu les ingrédients humides dans les secs, en mélangeant.",
+    "Mélangez jusqu'à ce qu'il ne reste plus de grumeaux de farine.",
+    "Versez dans un moule à cake légèrement beurré ou huilé.",
+    "Enfournez pendant environ une heure (la cuisson est terminée quand une brochette en bois ou une baguette piquée au centre ressort propre)."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:banana-bread",
+        "title": "Banana Bread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/banana-bread.md",
+        "author": "martin-chrzanowski",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a84b00fedfabbd274681319503a645db6b6809e4649e6e8ece5d2afcb9528319",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

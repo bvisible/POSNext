@@ -1,0 +1,143 @@
+{
+  "id": "based-mapo-tofu",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Mapo tofu (麻婆豆腐)",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 25,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "porc-hache-1-lb",
+      "name": "Porc haché (1 lb)",
+      "quantity": 450,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sauce-soja",
+      "name": "Sauce soja",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-de-cuisson-shaoxing",
+      "name": "Vin de cuisson Shaoxing",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fecule-de-mais",
+      "name": "Fécule de maïs",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-blanc-en-poudre",
+      "name": "Poivre blanc en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "doubanjiang-epice-la-doubanjiang",
+      "name": "Doubanjiang épicé (la doubanjiang)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "dou-chi-haricots-noirs-fermentes",
+      "name": "Dou-chi (haricots noirs fermentés)",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignons-verts-haches-parties-blanches-et-vertes-separees",
+      "name": "Oignons verts hachés (parties blanches et vertes séparées)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail haché",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-hache-quantite-similaire-a-l-ail",
+      "name": "Gingembre haché (quantité similaire à l'ail)",
+      "quantity": 2,
+      "unit": "pouce (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-poulet-ou-eau",
+      "name": "Bouillon de poulet ou eau",
+      "quantity": 400,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tofu-soyeux-1-paquet-coupe-en-cubes-de-1-5-cm-1-2-pouce",
+      "name": "Tofu soyeux (1 paquet) coupé en cubes de 1,5 cm (1/2 pouce)",
+      "quantity": 340,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "poivre-du-sichuan-concasse",
+      "name": "Poivre du Sichuan concassé",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mariner le porc dans le vin de cuisson Shaoxing, un filet d'huile de cuisson et la sauce soja.",
+    "Verser de l'huile de cuisson dans un wok et saisir le porc haché jusqu'à ce qu'il soit doré, en l'émiettant pendant la cuisson.",
+    "Ajouter le doubanjiang et laisser mijoter environ une minute.",
+    "Ajouter les aromates hachés (gingembre, ail), les parties blanches des oignons verts et le dou-chi, et cuire jusqu'à ce que cela dégage son parfum.",
+    "Ajouter le bouillon et un filet de sauce soja, monter le feu et porter à ébullition.",
+    "Ajouter le tofu, baisser le feu et laisser braiser environ 15 minutes.",
+    "Le plat est prêt lorsque le tofu présente ses « marques » caractéristiques et que l'assaisonnement y adhère.",
+    "Incorporer le poivre du Sichuan concassé et les parties vertes des oignons juste avant de servir.",
+    "Servir sur du riz cuit à la vapeur."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:mapo-tofu",
+        "title": "Mapo Tofu (麻婆豆腐)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/mapo-tofu.md",
+        "author": "mfed3",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "15554758632b901912ab798210921ddfe60ec69a4b477010aaf32335c87808fc",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "25 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

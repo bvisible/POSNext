@@ -1,0 +1,165 @@
+{
+  "id": "based-lamb-biriyani",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biryani à l'agneau",
+  "subtitle": "Un biryani à l'agneau de style tamoul, adapté à un public occidental.",
+  "family": "Plats",
+  "time": 105,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "gousses-de-cardamome",
+      "name": "Gousses de cardamome",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "batons-de-cannelle",
+      "name": "Bâtons de cannelle",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle",
+      "name": "Clous de girofle",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "riz-basmati",
+      "name": "Riz basmati",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mouton-ou-agneau-desosse",
+      "name": "Mouton ou agneau, désossé",
+      "quantity": 600,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignons-de-preference-rouges",
+      "name": "Oignons (de préférence rouges)",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates",
+      "name": "Tomates",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "piment-vert-facultatif",
+      "name": "Piment vert (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gousses-d-ail",
+      "name": "Gousses d'ail",
+      "quantity": 10,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gingembre-morceau-de-5-cm",
+      "name": "Gingembre (morceau de 5 cm)",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "garam-masala-garam-masala",
+      "name": "[Garam masala](/garam-masala)",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piment-en-poudre-ou-paprika-fume-hongrois",
+      "name": "Piment en poudre ou paprika fumé hongrois",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jus-de-citron-1-2-citron-ou-vinaigre-1-c-a-cafe",
+      "name": "Jus de citron (1/2 citron) ou vinaigre (1 c. à café)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "brin-de-menthe-ou-de-coriandre-garniture",
+      "name": "Brin de menthe ou de coriandre (garniture)",
+      "quantity": 1,
+      "unit": "brin",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Curcuma en poudre (un trait)",
+    "Poudre de curry (un trait)"
+  ],
+  "steps": [
+    "Rincer le riz jusqu'à ce que l'eau soit claire, puis le laisser tremper au moins 30 minutes.",
+    "Couper les tomates en tout petits cubes et les oignons en julienne. Broyer le gingembre et l'ail en pâte.",
+    "Pour le piment vert, le couper à mi-hauteur afin de le garder en un seul morceau.",
+    "Dans une grande casserole, verser 30 ml d'huile neutre et faire griller les épices pendant 30 secondes à feu moyen.",
+    "Ajouter les oignons et faire revenir environ 3 min.",
+    "Ajouter les tomates et la pâte de gingembre et d'ail, et faire revenir encore 3 min.",
+    "Ajouter le mouton ou l'agneau et 2 cups (500 ml) d'eau. Ajouter une c. à soupe de sel.",
+    "Mettre le feu au maximum, ajouter le piment vert, le curcuma, le piment en poudre et 2 c. à soupe de sel, puis laisser cuire la viande environ 40 à 50 min.",
+    "Veiller à ce que la casserole ne manque pas d'eau, et en rajouter si nécessaire.",
+    "Ajouter environ 2 cups d'eau, soit environ 800 g d'eau dans la casserole en tenant compte de l'eau restant dans la casserole (rapport de 1:2 entre le riz et l'eau).",
+    "Une fois de nouveau à ébullition, ajouter le riz, le garam masala et le jus de citron ou le vinaigre dans la casserole.",
+    "Une fois que 80 % de l'eau stagnante s'est évaporée, baisser le feu au minimum, vérifier le sel et les épices et en ajouter si nécessaire.",
+    "Couvrir la casserole et laisser mijoter encore 10 minutes.",
+    "Servir avec du raïta à l'oignon et des œufs durs, et garnir de branches de coriandre ou de menthe. Bon appétit !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lamb-biriyani",
+        "title": "Lamb Biriyani",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lamb-biriyani.md",
+        "author": "ram-pari",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c1ae92eee2ae8cbd31615b38d1707a2314ebee99a7adcc2dc23dbdb36b6b6bda",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "105 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "id": "based-spaghetti-and-meatballs",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Spaghetti et boulettes de viande",
+  "subtitle": "",
+  "family": "Pâtes",
+  "time": 60,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "oignon-jaune-doux-hache",
+      "name": "Oignon jaune doux haché",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail haché",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes-finement-hachees",
+      "name": "Carottes finement hachées",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "champignons-cremini-bruns-haches",
+      "name": "Champignons cremini bruns, hachés",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-italiennes-boite-de-28-oz",
+      "name": "Tomates italiennes (boîte de 28 oz.)",
+      "quantity": 2,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "persil-italien-frais-hache",
+      "name": "Persil italien frais, haché",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "basilic-frais-hache",
+      "name": "Basilic frais haché",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "melange-de-fromage-parmesan-romano-rape",
+      "name": "Mélange de fromage Parmesan-Romano râpé",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "vin-rouge-facultatif",
+      "name": "Vin rouge (facultatif)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "boeuf-hache",
+      "name": "Bœuf haché",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "saucisse-italienne-fraiche-en-vrac-porc",
+      "name": "Saucisse italienne fraîche en vrac (porc)",
+      "quantity": 0.5,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "basilic-finement-hache",
+      "name": "Basilic finement haché",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "persil-italien-finement-hache",
+      "name": "Persil italien finement haché",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "champignons-cremini-bruns-finement-haches",
+      "name": "Champignons cremini bruns finement hachés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gros-oeufs",
+      "name": "Gros œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "chapelure-non-assaisonnee",
+      "name": "Chapelure non assaisonnée",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "melange-de-fromage-parmesan-romano-rape-2",
+      "name": "Mélange de fromage Parmesan-Romano râpé",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "spaghetti-secs",
+      "name": "Spaghetti secs",
+      "quantity": 1.5,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Vin rouge (facultatif)"
+  ],
+  "steps": [
+    "Chauffer l'huile d'olive dans une casserole de 4 à 5 quarts à feu moyen-vif.",
+    "Ajouter les oignons et cuire pendant 2 minutes.",
+    "Ajouter l'ail et cuire encore 30 secondes, ou jusqu'à ce qu'il soit parfumé.",
+    "Ajouter les carottes et les champignons, et cuire pendant 2 minutes.",
+    "Ajouter le concentré de tomates, bien mélanger et cuire encore une minute.",
+    "Ajouter les tomates en conserve, le basilic et le persil.",
+    "Écraser et remuer les tomates avec un presse-purée jusqu'à ce que la sauce commence à épaissir, environ 5 minutes à feu moyen-vif.",
+    "Baisser à feu doux et laisser mijoter doucement pendant la préparation des boulettes, en remuant de temps en temps.",
+    "Dans un grand saladier, mélanger à la main le bœuf, la saucisse italienne, le basilic, le persil, les champignons, les œufs, la chapelure, le fromage et 2 c. à soupe de sel et de poivre.",
+    "Ne pas trop mélanger, sinon les boulettes seront dures.",
+    "Utiliser une petite cuillère à melon (ou une cuillère à café) pour former des boulettes rondes de 1 inch.",
+    "Rouler et compresser en boules serrées.",
+    "Dans une poêle large et peu profonde, chauffer l'huile d'olive à feu moyen-vif.",
+    "Faire dorer les boulettes sur toutes les faces pendant environ 2-3 minutes.",
+    "Selon la taille de la poêle, il faudra peut-être faire dorer deux fournées de boulettes. Les cuire en une seule couche ; ne pas entasser.",
+    "Ne pas trop cuire les boulettes : elles finiront de cuire dans la sauce.",
+    "Vers la fin de la coloration des boulettes, ajouter un peu de vin rouge pour déglacer la poêle.",
+    "Ajouter le fromage et le vin rouge à la sauce et bien mélanger. Ajouter 1 c. à café de sel, au goût.",
+    "Ajouter les boulettes et mélanger délicatement. Laisser mijoter la sauce et les boulettes pendant 30-45 minutes, pendant la cuisson des spaghetti, en remuant de temps en temps.",
+    "Cuire les pâtes et ajouter facultativement 1/3 tasse d'eau de cuisson des pâtes à la sauce.",
+    "Étaler une fine couche de sauce dans une assiette. Ajouter les pâtes, la sauce et les boulettes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:spaghetti-and-meatballs",
+        "title": "Spaghetti and Meatballs",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/spaghetti-and-meatballs.md",
+        "author": "closedgl",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d63b83cbc7ad971977630b4ffbc69fde7ef6ffa79242b2cb260613f6cf9aae73",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

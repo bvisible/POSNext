@@ -1,0 +1,92 @@
+{
+  "id": "based-schnitzel",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Schnitzel (escalope panée)",
+  "subtitle": "Une viande panée autrichienne d'origine, poêlée au beurre.",
+  "family": "Plats",
+  "time": 21,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "escalopes-de-veau-1-150-g",
+      "name": "Escalopes de veau (1 ~ 150 g)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "chapelure",
+      "name": "Chapelure",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "beurre-ou-mieux-beurre-clarifie",
+      "name": "Beurre (ou, mieux, beurre clarifié)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préparer 3 bols (un avec la farine, un avec les œufs battus, un avec la chapelure assaisonnée de sel et de paprika).",
+    "Laver le veau et le sécher délicatement avec du papier absorbant.",
+    "Poser le veau sur une planche et l'aplatir au attendrisseur (ou au rouleau à pâtisserie) jusqu'à une épaisseur de 0.5 cm. (Aplatir le veau le rend tendre.)",
+    "Assaisonner le veau de sel et de poivre des deux côtés, puis le passer dans les 3 bols (d'abord la farine, puis les œufs, enfin la chapelure).",
+    "Faire fondre le beurre dans une poêle profonde. (Attention : ne pas trop chauffer, le beurre ne doit pas brunir.)",
+    "Faire frire le veau de chaque côté jusqu'à ce qu'il soit doré (par exemple 3 min de chaque côté).",
+    "Servir avec un morceau de citron."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:schnitzel",
+        "title": "Schnitzel",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/schnitzel.md",
+        "author": "Tobias & Alexandra Grimm",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "61325253366f3bfc8ed215308af45001cfc68cbd02b556dca448fc927d815342",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "21 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

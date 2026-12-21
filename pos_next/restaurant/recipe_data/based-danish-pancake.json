@@ -1,0 +1,83 @@
+{
+  "id": "based-danish-pancake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Crêpes danoises",
+  "subtitle": "Recette de crêpes danoises.",
+  "family": "Petit-déjeuner",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "farine-de-ble",
+      "name": "Farine de blé",
+      "quantity": 375,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-un-peu",
+      "name": "Sel, un peu",
+      "quantity": 0.333,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 9,
+      "unit": "dl",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre tous les ingrédients dans un bol et remuer jusqu'à ce que le tout soit bien mélangé.",
+    "Préchauffer une poêle avec du beurre ou de la margarine.",
+    "Retourner la crêpe lorsqu'un côté commence à dorer.",
+    "Elle est prête lorsque les deux côtés commencent à dorer.",
+    "Ajouter du beurre ou de la margarine au besoin."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Accompagnements : sucre, sirop, sucre glace, marmelade (confiture).",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:danish-pancake",
+        "title": "Danish Pancake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/danish-pancake.md",
+        "author": "jesper",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "0770faa200c62ac688971cdd02725874f2794a90492569f1a0c2ae83e4a6e1af",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

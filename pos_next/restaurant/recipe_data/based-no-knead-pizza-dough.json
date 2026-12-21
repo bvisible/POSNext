@@ -1,0 +1,82 @@
+{
+  "id": "based-no-knead-pizza-dough",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâte à pizza sans pétrissage",
+  "subtitle": "Parfaite pour une pizza en poêle, dans une poêle en fonte de 11 inch.",
+  "family": "Pains et pâtes à cuire",
+  "time": 1445,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-instantanee-seche",
+      "name": "Levure instantanée (sèche)",
+      "quantity": 2,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 5,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-tiede",
+      "name": "Eau tiède",
+      "quantity": 140,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger les ingrédients secs dans un saladier.",
+    "Incorporer l'huile d'olive et l'eau. Pas besoin de mains ni de pétrissage !",
+    "Couvrir le saladier hermétiquement et laisser à température ambiante pendant au moins 7 heures, et jusqu'à 24 heures. La pâte doit avoir nettement gonflé.",
+    "La pâte peut se conserver quelques jours au réfrigérateur : n'hésitez donc pas à doubler ou tripler les ingrédients pour faire plusieurs pizzas, pour le même travail et le même temps."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:no-knead-pizza-dough",
+        "title": "No-knead pizza dough",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/no-knead-pizza-dough.md",
+        "author": "brox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "585609fc0a32c780693008a9eb5e7f917a1755587bccea8d1ff4a0ed5b03409c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1 pizza » : 1 retenu.",
+    "durationNote": "1445 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

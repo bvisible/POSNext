@@ -1,0 +1,67 @@
+{
+  "id": "based-pulpo-gallega",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pulpo a la gallega (poulpe à la galicienne)",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 45,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "poulpe-de-1-7-a-2kg",
+      "name": "Poulpe (de 1.7 à 2kg)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "feuilles-de-laurier",
+      "name": "Feuilles de laurier",
+      "quantity": 2,
+      "unit": "feuille",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pommes de terre",
+    "Piment rouge doux et fort (pimentón)",
+    "Sel",
+    "Huile"
+  ],
+  "steps": [
+    "Faire bouillir de l'eau avec du sel et les feuilles de laurier.",
+    "Une fois l'eau en ébullition, plonger le poulpe 3 fois en le sortant et en le replongeant, puis le laisser cuire 35 à 40 minutes, en le piquant pour voir s'il est déjà tendre ou s'il faut le laisser un peu plus longtemps.",
+    "Éteindre le feu et laisser reposer encore 20 minutes dans la même eau. Pendant ce temps, faire cuire les pommes de terre avec leur peau pendant environ 25 minutes, selon leur taille.",
+    "Sortir le poulpe de l'eau et le laisser refroidir ; une fois froid, le découper en tranches aux ciseaux.",
+    "Pour dresser le plat, disposer les pommes de terre au fond de l'assiette, en couches, puis poser les tranches de poulpe dessus. Assaisonner de sel, de piment rouge doux et fort, et d'un bon filet d'huile d'olive."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Mollusques. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pulpo-gallega",
+        "title": "Pulpo a la gallega",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pulpo-gallega.md",
+        "author": "ivn1s",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9da5ec5fac3d9be8f47c43200cde3554d904c46ad5853fe067d6ab7b2a1cc7d6",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "id": "based-refried-beans",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Haricots refrits",
+  "subtitle": "Un classique de la cuisine mexicaine, à servir en entrée ou en accompagnement, avec des totopos.",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "haricots-precuits-boite-de-400-500-g",
+      "name": "Haricots précuits (boîte de 400-500 g)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 0.25,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gousses-d-ail",
+      "name": "Gousses d'ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 2,
+      "unit": "cuillère",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Cumin",
+    "Paprika",
+    "Huile de cuisson (peut être de l'huile d'olive)"
+  ],
+  "steps": [
+    "Mettre l'huile et le beurre dans la poêle et faire chauffer à feu moyen.",
+    "Émincer l'oignon et hacher l'ail.",
+    "Une fois la poêle chaude, ajouter l'oignon et l'ail, et les faire revenir environ 3 minutes.",
+    "Ajouter sel, cumin et paprika selon le goût. D'habitude, j'ajoute du paprika jusqu'à ce que le mélange prenne une teinte rouge brunâtre. Mélanger avec la spatule et faire frire environ 5 minutes.",
+    "Ouvrir la boîte de haricots et les verser dans la poêle. Selon le degré de liquidité souhaité, utiliser tout ou partie du liquide de la boîte. J'élimine en général une partie du liquide avant de verser les haricots.",
+    "Écraser les haricots et bien mélanger. Les faire frire à feu moyen-doux à moyen pendant environ 5 à 10 minutes, en mélangeant de temps en temps.",
+    "Servir et déguster avec des totopos."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:refried-beans",
+        "title": "Refried Beans",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/refried-beans.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "caea114a2df00309236f3b0a285d0b0b6e9a9b61f3d41afd0ac545a31e69960d",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

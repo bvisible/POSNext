@@ -1,0 +1,70 @@
+{
+  "id": "based-dried-tomato-plum-spread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tartinade de tomates séchées et de pruneaux",
+  "subtitle": "Tartinade rapide et simple pour le pain.",
+  "family": "Conserves et bases",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "pruneaux-secs",
+      "name": "Pruneaux secs",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-sechees",
+      "name": "Tomates séchées",
+      "quantity": 1,
+      "unit": "bocal",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-fume",
+      "name": "Paprika fumé",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Coriandre séchée (facultatif), une pincée",
+    "Piment (facultatif, pour plus de piquant), une pincée"
+  ],
+  "steps": [
+    "Plonger les pruneaux dans l'eau chaude de la bouilloire pendant quelques minutes, pour les ramollir.",
+    "Ensuite, mettre les pruneaux (sans l'eau) et le reste des ingrédients dans un mixeur, et mixer jusqu'à obtenir la texture souhaitée.",
+    "Pour une texture plus liquide, on peut ajouter l'eau des pruneaux."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:dried-tomato-plum-spread",
+        "title": "Dried tomato & plum bread spread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/dried-tomato-plum-spread.md",
+        "author": "patryk-niedźwiedziński",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "bccfcc8658de4ebe457dfe5bdfc998663bd4058039ecad4c12640d9c8965d0ad",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

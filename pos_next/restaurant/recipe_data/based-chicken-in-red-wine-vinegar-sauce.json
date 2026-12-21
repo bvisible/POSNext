@@ -1,0 +1,92 @@
+{
+  "id": "based-chicken-in-red-wine-vinegar-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet à la sauce au vinaigre de vin rouge",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "huile-d-olive-extra-vierge-3-c-a-soupe",
+      "name": "Huile d'olive extra vierge (3 c. à soupe)",
+      "quantity": 44,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-non-sale-1-c-a-soupe",
+      "name": "Beurre non salé (1 c. à soupe)",
+      "quantity": 14,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "poulet-entier-decoupe-en-10-morceaux-ou-blancs-ou-cuisses",
+      "name": "Poulet entier, découpé en 10 morceaux (ou blancs ou cuisses)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "echalotes-finement-hachees",
+      "name": "Échalotes, finement hachées",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "vinaigre-de-vin-rouge-1-cup",
+      "name": "Vinaigre de vin rouge (1 cup)",
+      "quantity": 720,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-fraiche-ou-creme-epaisse-1-cup",
+      "name": "Crème fraîche ou crème épaisse (1 cup)",
+      "quantity": 240,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Persil finement haché (facultatif)"
+  ],
+  "steps": [
+    "Frottez chaque morceau de poulet avec le mélange de sel et de poivre.",
+    "Faites chauffer l'huile et faites fondre le beurre dans une sauteuse à bords hauts de 12 pouces (~30 centimètres) à feu moyen-vif. Quand l'huile est chaude sans fumer, utilisez une pince pour déposer le poulet côté peau vers le bas.",
+    "Faites dorer les deux faces jusqu'à ce que la peau soit dorée et le poulet cuit, environ 12-15 minutes. Retirez le poulet sur un plat et couvrez-le légèrement de papier d'aluminium pour le garder au chaud.",
+    "Versez la moitié de l'huile de la poêle, et utilisez l'autre moitié pour faire dorer les échalotes à feu moyen-vif. Ajoutez lentement le vinaigre et faites bouillir jusqu'à réduction presque en sirop. Ajoutez la crème fraîche ou la crème et faites cuire jusqu'à ce qu'elle soit homogène et brune, environ 5 minutes. Remettez le poulet dans la poêle pour l'enrober et le réchauffer.",
+    "Remettez le poulet sur le plat. Ajoutez la garniture si vous en avez une, et servez."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-in-red-wine-vinegar-sauce",
+        "title": "Chicken in Red Wine Vinegar Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-in-red-wine-vinegar-sauce.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "34ef1eff0f8e3c7f0f9a8b0fd9dad41bedf4edfb3386a2929e5ae3599d9944bc",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

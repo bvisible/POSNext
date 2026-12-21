@@ -1,0 +1,112 @@
+{
+  "id": "based-drunken-beans",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Haricots ivres (Pintos Borrachos)",
+  "subtitle": "Haricots pintos cuits à la bière ; la bière choisie peut changer le plat.",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "petit-oignon-jaune",
+      "name": "Petit oignon jaune",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-hachees",
+      "name": "Tomates, hachées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 4,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "haricots-pintos-secs-ou-en-conserve",
+      "name": "Haricots pintos (secs ou en conserve)",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "origan",
+      "name": "Origan",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 0.75,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-de-piment-selon-votre-gout",
+      "name": "Poudre de piment (selon votre goût)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "biere-ou-ale-brune",
+      "name": "Bière ou ale brune",
+      "quantity": 12,
+      "unit": "oz (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire revenir les oignons.",
+    "Ajouter l'ail et faire revenir un peu plus longtemps.",
+    "Ajouter les tomates, l'eau, les haricots, l'origan, le cumin, la poudre de piment, la bière et le sel, et porter progressivement à ébullition.",
+    "Une fois à ébullition, réduire à feu doux.",
+    "Quand les haricots sont al dente (environ 1 heure s'ils sont secs), porter à forte ébullition et faire évaporer le liquide restant jusqu'à obtenir une consistance de ragoût.",
+    "Retirer du feu et écraser, ou sauter cette étape pour un ragoût plus consistant."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:drunken-beans",
+        "title": "Drunken beans (Pintos Borrachos)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/drunken-beans.md",
+        "author": "Contributeur non nommé de Based Cooking",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "4afa5e670ffa965034eb6866ae07fdffb2daad6826e11e1fae68ab3fee9b11d8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

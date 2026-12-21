@@ -1,0 +1,122 @@
+{
+  "id": "based-limoncini",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Limoncini",
+  "subtitle": "Les limoncini sont un dessert sucré, à ne pas confondre avec les arancini, plat typique du sud de l'Italie.",
+  "family": "Desserts",
+  "time": 200,
+  "vegetarian": true,
+  "basePortions": 20,
+  "ingredients": [
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "levure-de-boulanger",
+      "name": "Levure de boulanger",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 20,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine-de-type-00-ou-0",
+      "name": "Farine de type 00 ou 0",
+      "quantity": 650,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "citrons-non-traites-la-peau-doit-etre-comestible",
+      "name": "Citrons non traités (la peau doit être comestible !)",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre-2",
+      "name": "Sucre",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper le beurre et le laisser ramollir.",
+    "Dissoudre la levure dans le lait tiède et le beurre ramolli.",
+    "Ajouter le sucre et remuer.",
+    "Ajouter les autres ingrédients de la pâte et pétrir quelques minutes jusqu'à obtenir une pâte souple.",
+    "Couvrir la pâte et la laisser lever environ une heure.",
+    "Pendant ce temps, râper le zeste des citrons.",
+    "Ajouter le sucre et mélanger.",
+    "Conserver la farce dans un endroit sec.",
+    "Abaisser la pâte en 1 ou 2 rectangles d'environ 3 mm d'épaisseur.",
+    "Étaler la farce sur toute la surface de la pâte.",
+    "Rouler le ou les rectangles bien serrés.",
+    "Couper les rouleaux en tranches d'environ 1 cm d'épaisseur.",
+    "Les disposer sur du papier cuisson dans une plaque de four.",
+    "Les laisser lever encore une heure.",
+    "Préchauffer le four à 180 °C.",
+    "Cuire environ 20 minutes. Veiller à ne pas trop cuire : vérifier après environ 10 minutes."
+  ],
+  "tip": "Ne pas confondre les limoncini (sucrés) avec les arancini (plat salé du sud de l'Italie).",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:limoncini",
+        "title": "Limoncini",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/limoncini.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c482f1bd1ad5dadd14875cd8a55b17f00ea7ebe3635415392612b739f3d65597",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 20 (40 pieces) » : 20 retenu.",
+    "durationNote": "200 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

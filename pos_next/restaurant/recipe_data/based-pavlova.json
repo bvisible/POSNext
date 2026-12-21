@@ -1,0 +1,94 @@
+{
+  "id": "based-pavlova",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pavlova",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 75,
+  "vegetarian": true,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "blancs-d-oeuf",
+      "name": "Blancs d'œuf",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre-semoule",
+      "name": "Sucre semoule",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-blanc",
+      "name": "Vinaigre blanc",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fecule-de-mais",
+      "name": "Fécule de maïs",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-bouillante",
+      "name": "Eau bouillante",
+      "quantity": 4,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Crème fouettée, fruits frais comme le kiwi, le fruit de la passion et les fraises (facultatif)"
+  ],
+  "steps": [
+    "Battre tous les ingrédients jusqu'à obtenir un mélange lisse, ferme et brillant.",
+    "Continuer à battre jusqu'à former des pics mous quand on soulève le fouet (environ 12 minutes).",
+    "Déposer sur du papier cuisson posé sur une plaque.",
+    "Cuire au milieu du four à 180˚C (350-360˚F) pendant 10 minutes.",
+    "Baisser la température à 150˚C (300˚F) pendant 45 minutes.",
+    "Éteindre le four et laisser refroidir dans le four.",
+    "(Facultatif) Servir avec une salade de fruits et de la glace."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pavlova",
+        "title": "Pavlova",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pavlova.md",
+        "author": "u/Idzuna",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3fc5ae6ed69ee0b212ee714701bb8e19474f09590b031e4d04bb60e8f0f673ed",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 6-8 » : 6 retenu.",
+    "durationNote": "75 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

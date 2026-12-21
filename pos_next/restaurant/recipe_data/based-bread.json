@@ -1,0 +1,96 @@
+{
+  "id": "based-bread",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain",
+  "subtitle": "Recette d'un pain de base ; la même pâte sert aussi à faire des petits pains.",
+  "family": "Pains et pâtes à cuire",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "eau-tiede",
+      "name": "Eau tiède",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche-active",
+      "name": "Levure sèche active",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sirop-d-erable-agave-ou-miel",
+      "name": "Sirop d'érable, agave ou miel",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-tout-usage-non-blanchie-et-un-peu-pour-travailler-la-",
+      "name": "Farine tout usage non blanchie (et un peu pour travailler la pâte)",
+      "quantity": 3.75,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Activez la levure : chauffez 1/4 de tasse d'eau à une température de bain (110 degrés F, 43 degrés C), ajoutez la levure sèche active et 1 c. à café de sucre. Laissez reposer environ 10 minutes ; le mélange doit au moins avoir doublé de volume.",
+    "Mélangez le reste de l'eau, le mélange de levure, le sirop d'érable (ou un autre édulcorant), le sel et la farine dans un grand saladier, et remuez. La pâte sera collante et grossière. Utilisez une cuillère pour bien mélanger, puis, quand elle ne suffit plus, pétrissez et retournez la pâte dans le saladier avec les mains.",
+    "Sortez la pâte et graissez légèrement le saladier avec un spray antiadhésif ou de l'huile d'olive. Couvrez et laissez lever 2 heures à température ambiante.",
+    "Transférez la pâte sur un plan de travail légèrement fariné et pétrissez jusqu'à ce qu'elle soit élastique. Règle empirique : 10 minutes de pétrissage.",
+    "Placez-la, la couture vers le bas, dans un moule à cake ou sur une plaque de cuisson légèrement graissés. Couvrez sans serrer avec du film alimentaire et laissez reposer 45-60 minutes.",
+    "Préchauffez le four à 425 degrés F (218 C)* vers la fin du repos de la pâte, et placez une plaque en métal (PAS en verre, Pyrex ou céramique) sur la grille la plus basse du four. Préparez aussi 1 tasse d'eau chaude.",
+    "Quand le four est préchauffé, faites 2 ou 3 entailles dans le pain avec un couteau, d'environ ½ pouce de profondeur.",
+    "Enfournez sur la grille du milieu. Versez ensuite prudemment l'eau chaude dans la plaque peu profonde posée sur la grille du dessous. Elle va bouillonner et dégager de la vapeur ; refermez vite la porte du four.",
+    "Faites cuire le pain pendant 26 à 35 minutes, ou jusqu'à ce qu'il soit bien doré et levé. Taper sur le dessus du pain doit produire un son creux.",
+    "Sortez le pain du four et laissez-le reposer 5 minutes dans le moule. Puis retirez-le délicatement et posez-le sur une grille pour qu'il refroidisse. Laissez-le refroidir complètement avant de le trancher, pour de meilleurs résultats (sinon la mie peut être pâteuse).",
+    "Conservez les restes dans un sac plastique à température ambiante pendant quelques jours. Pour une conservation plus longue, placez-les au congélateur."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. La levure instantanée n'est pas recommandée, car on ne sait pas facilement si le pain va lever. Pour une version complète, utilisez 2 cups de pain complet et 1 3/4 cup de farine tout usage non blanchie. Ajoutez des graines de tournesol et/ou des flocons d'avoine pour plus de saveur et de céréales. Pour des petits pains, divisez la pâte en morceaux plus petits avant le second repos, façonnez-les, puis laissez-les reposer ; il est recommandé de baisser le four à 350 F (175 °C) et de ne pas utiliser d'eau, qui donnerait une croûte dure et un intérieur peut-être sec.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:bread",
+        "title": "Bread",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/bread.md",
+        "author": "alex-selimov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2a7c29a8fe0dca0f43302168ae283bddbbba6c97e12667ca5debf15237507f93",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

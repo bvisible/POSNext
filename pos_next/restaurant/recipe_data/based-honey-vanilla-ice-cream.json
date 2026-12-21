@@ -1,0 +1,86 @@
+{
+  "id": "based-honey-vanilla-ice-cream",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Glace à la vanille et au miel",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 125,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "creme-epaisse",
+      "name": "Crème épaisse",
+      "quantity": 1,
+      "unit": "pint (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait-entier-recommande",
+      "name": "Lait entier (recommandé)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "miel",
+      "name": "Miel",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre le lait et le sucre dans un saladier de taille moyenne et mélanger jusqu'à dissolution.",
+    "Ajouter la crème épaisse et l'extrait de vanille, et mélanger.",
+    "Incorporer le miel.",
+    "Réfrigérer au moins 2 heures.",
+    "Verser dans la sorbetière et laisser tourner pendant 30 minutes.",
+    "Retirer rapidement de la sorbetière (j'utilise une maryse en silicone, qui permet de racler les parois) et mettre dans un récipient.",
+    "Congeler la glace toute la nuit : quelques heures suffisent en cas de besoin, mais une nuit est préférable.",
+    "Prélever des boules dans le récipient et servir ! Elle se marie très bien avec le gâteau au miel."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:honey-vanilla-ice-cream",
+        "title": "Honey Vanilla Ice Cream",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/honey-vanilla-ice-cream.md",
+        "author": "Ruby-Dragon",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "33bf1c2abd8100c0310edaa163821478de49e0ebc341fa6d331f738c68861410",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 8-10 » : 8 retenu.",
+    "durationNote": "125 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

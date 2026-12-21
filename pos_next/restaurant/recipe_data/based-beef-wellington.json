@@ -1,0 +1,96 @@
+{
+  "id": "based-beef-wellington",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Wellington de bœuf",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 130,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "filet-de-boeuf",
+      "name": "Filet de bœuf",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "champignons",
+      "name": "Champignons",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jambon-en-tranches-tres-fines",
+      "name": "Jambon en tranches très fines",
+      "quantity": 4,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "moutarde-jaune",
+      "name": "Moutarde jaune",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pate-feuilletee",
+      "name": "Pâte feuilletée",
+      "quantity": 7,
+      "unit": "oz (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jaunes-d-oeufs-battus",
+      "name": "Jaunes d'œufs battus",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive extra vierge"
+  ],
+  "steps": [
+    "Assaisonnez le filet de sel et de poivre noir.",
+    "Dans une poêle bien huilée et à feu vif, saisissez le filet sur toutes les faces, y compris les extrémités. Pour un wellington de bœuf classique à point, ne faites pas cuire le filet, saisissez-le seulement ; si vous le voulez plus cuit qu'à point, il est sage de lui donner plus de chaleur ici. Mettez-le de côté dans une assiette.",
+    "Badigeonnez le filet de moutarde jaune *immédiatement* après l'avoir sorti de la poêle. Cela permet à la saveur de la moutarde d'être absorbée par le filet et de conserver un goût légèrement relevé.",
+    "Hachez les champignons. Mettez-les dans un robot culinaire. Transférez la purée dans une sauteuse chauffée à feu moyen-vif pour la cuire. Laissez les champignons rendre leur eau ; une fois l'eau évaporée, sortez les champignons de la poêle pour les laisser refroidir.",
+    "Étalez les tranches de jambon sur du film alimentaire et répartissez le mélange de champignons sur le jambon. Placez le filet au milieu. Enroulez le filet en forme de tonneau serré, torsadez l'extrémité du film pour le maintenir, puis mettez le tout au réfrigérateur pendant 20 minutes.",
+    "Préchauffez le four à 302°F/150°C.",
+    "Sur une surface légèrement farinée, étalez une feuille de pâte feuilletée à une taille qui recouvrira le filet. Gardez un peu de pâte en excédent. Retirez le film du bloc filet-champignons-jambon et posez-le au centre de la pâte. Badigeonnez les bords de la pâte avec les jaunes d'œufs battus.",
+    "Posez la pièce enveloppée de pâte sur une plaque de cuisson. Badigeonnez à nouveau la surface exposée avec les œufs battus. Vous pouvez, facultativement, inciser le dessus de la pâte avec un couteau pour une meilleure présentation : griffez la surface sans la couper. Salez-la généreusement de gros sel.",
+    "Enfournez à 302°F/105°C pendant 35-42 minutes. La pâte doit être bien dorée à la cuisson. Laissez reposer environ 10 minutes, puis coupez-le en tranches de 1in/2.54cm d'épaisseur pour la présentation."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Moutarde, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:beef-wellington",
+        "title": "Beef Wellington",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/beef-wellington.md",
+        "author": "HiddenSquid321",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5c1cd2158c8a333a2ef7c2a822d8334f47f825bc07d72693fcede8468c3be53c",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "130 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

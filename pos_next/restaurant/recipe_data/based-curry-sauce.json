@@ -1,0 +1,127 @@
+{
+  "id": "based-curry-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce au curry",
+  "subtitle": "J'aime en faire le double et congeler le reste.",
+  "family": "Sauces",
+  "time": 80,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon-emince",
+      "name": "Oignon, émincé",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-emince",
+      "name": "Ail, émincé",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poudre-de-curry",
+      "name": "Poudre de curry",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma",
+      "name": "Curcuma",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vinaigre-de-malt",
+      "name": "Vinaigre de malt",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "anis-etoile",
+      "name": "Anis étoilé",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bouillon-de-poulet",
+      "name": "Bouillon de poulet",
+      "quantity": 250,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "maizena-fecule-de-mais",
+      "name": "Maïzena (fécule de maïs)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Gingembre (un pouce), émincé",
+    "Jus de citron (facultatif)"
+  ],
+  "steps": [
+    "Faire fondre le beurre dans une grande casserole à feu moyen.",
+    "Ajouter l'oignon émincé, l'ail émincé et le gingembre.",
+    "Faire revenir pendant 15 minutes, jusqu'à ce que l'oignon soit tendre.",
+    "Ajouter la poudre de curry, le curcuma, le vinaigre et l'anis étoilé.",
+    "Faire revenir 1 minute.",
+    "Verser le bouillon.",
+    "Laisser mijoter 30 minutes en remuant.",
+    "Retirer l'anis étoilé.",
+    "Ajouter la maïzena et l'eau.",
+    "Laisser mijoter 5 minutes en remuant.",
+    "Mixer la sauce. Ajouter un peu de jus de citron si on le souhaite."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:curry-sauce",
+        "title": "Curry sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/curry-sauce.md",
+        "author": "Fiddelate",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7e7a13daa4c2441d9b32f6b0292bf1800a7b34216cea8787c5313af90738beda",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "80 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

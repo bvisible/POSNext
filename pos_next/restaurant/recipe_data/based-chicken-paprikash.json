@@ -1,0 +1,120 @@
+{
+  "id": "based-chicken-paprikash",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Paprikash de poulet",
+  "subtitle": "Un délicieux plat hongrois que je prépare souvent quand j'ai des invités.",
+  "family": "Plats",
+  "time": 95,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "cuisses-de-poulet-avec-os-et-peau",
+      "name": "Cuisses de poulet avec os et peau",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "bouillon-de-poulet-ou-de-boeuf",
+      "name": "Bouillon de poulet ou de bœuf",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignons-de-taille-moyenne",
+      "name": "Oignons de taille moyenne",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-en-poudre",
+      "name": "Ail en poudre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomate",
+      "name": "Concentré de tomate",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-hongrois-ou-paprika-ordinaire",
+      "name": "Paprika hongrois ou paprika ordinaire",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-de-cayenne-facultatif",
+      "name": "Poivre de Cayenne (facultatif)",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "creme-aigre-facultative",
+      "name": "Crème aigre (facultative)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel au goût",
+    "Poivre au goût"
+  ],
+  "steps": [
+    "Séchez les cuisses de poulet crues avec du papier absorbant pour une peau plus croustillante. Salez et poivrez.",
+    "Faites chauffer une casserole épaisse à bords hauts à feu vif, avec un peu d'huile d'olive.",
+    "Ajoutez les cuisses de poulet côté peau vers le bas. Faites-les dorer cinq minutes de chaque côté, puis retirez chaque cuisse et mettez-la de côté une fois dorée.",
+    "Ajoutez les oignons hachés dans la poêle, avec la graisse du poulet et la sauce, jusqu'à ce qu'ils soient dorés.",
+    "Ajoutez l'ail en poudre et le concentré de tomate. Remuez encore 5 minutes pour obtenir un roux de tomate.",
+    "Ajoutez le paprika hongrois et remuez encore une minute.",
+    "Ajoutez le bouillon de poulet ou de bœuf et portez à température moyenne.",
+    "Baissez le feu à moyen-doux et remettez dans la poêle les cuisses de poulet sorties de l'assiette. Veillez à ne perdre aucune graisse de poulet.",
+    "Couvrez la poêle et laissez mijoter 45 à 60 minutes.",
+    "Vérifiez à la fourchette que le poulet est tendre. Salez et poivrez ensuite au goût.",
+    "Dressez le poulet avec une pincée facultative de poivre de Cayenne et servez-le avec un bon pain rustique. Ce plat se fait traditionnellement avec de la crème aigre ; si vous ne consommez pas de produits laitiers, il est délicieux sans. Pour cette dernière étape, vous pouvez ajouter la crème aigre à la sauce et la remuer, ou l'ajouter au moment de dresser le poulet. Décorez ensuite d'herbes et régalez-vous !"
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-paprikash",
+        "title": "Chicken Paprikash",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-paprikash.md",
+        "author": "hcm444",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e43b12dc0baf6f82399308174bc0c8d94222afbdcad524d0eb8feb28f2695b81",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "95 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

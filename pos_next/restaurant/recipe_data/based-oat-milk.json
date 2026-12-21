@@ -1,0 +1,76 @@
+{
+  "id": "based-oat-milk",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Lait d'avoine",
+  "subtitle": "Un lait d'avoine à la texture parfaite, fait avec 4 ingrédients.",
+  "family": "Boissons",
+  "time": 10,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "eau-froide",
+      "name": "Eau froide",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Alimentation"
+    },
+    {
+      "id": "avoine-flocons",
+      "name": "Avoine (flocons)",
+      "quantity": 250,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-de-cacahuete",
+      "name": "Beurre de cacahuète",
+      "quantity": 0.7,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre l'eau au réfrigérateur pour qu'elle soit à environ 4 degrés C. Vous pouvez aussi ajouter des glaçons pour la rendre plus froide.",
+    "Mettre tous les ingrédients dans le mixeur.",
+    "Mixer 15 secondes à grande vitesse.",
+    "Passer le résultat au travers d'une mousseline.",
+    "Il faut éviter que le mélange chauffe, sinon les protéines se dénatureront et la boisson deviendra visqueuse. Vous pouvez ajouter ou réduire l'eau pour obtenir la consistance voulue. Les flocons restés dans la mousseline peuvent servir à la cuisson : ce ne sont surtout que des fibres."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Arachides, Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:oat-milk",
+        "title": "Oat Milk",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/oat-milk.md",
+        "author": "machocam",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "208ad64f2595c8e2586343287f379bdccc0d400d956cd91915f3127f1a22ef2f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "based-flammkuchen",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Flammkuchen",
+  "subtitle": "Flammkuchen : une pizza à pâte très fine, originaire d'Alsace.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": 2,
+  "ingredients": [
+    {
+      "id": "pate-a-pizza-achetee-ou-faite-maison",
+      "name": "Pâte à pizza (achetée ou faite maison)",
+      "quantity": 400,
+      "unit": "g",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "oignon-de-preference-rouge-pour-l-esthetique",
+      "name": "Oignon (de préférence rouge, pour l'esthétique)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bacon-on-peut-le-remplacer-par-des-champignons-ou-d-autres-l",
+      "name": "Bacon (on peut le remplacer par des champignons ou d'autres légumes)",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "creme-aigre-ou-creme-fraiche",
+      "name": "Crème aigre ou crème fraîche",
+      "quantity": 2,
+      "unit": "cuillère",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Commencer par aplatir la pâte. Même si l'on achète une pâte « extra-fine », il faut la rendre encore plus fine. Elle doit être si fine qu'on puisse en garnir 2 plaques de cuisson (oui, vous ferez deux grandes flammkuchen : comme elles sont fines, il en faut une par personne) :) Je prends deux morceaux de papier sulfurisé, je place la pâte entre les deux et je l'aplatis avec une bouteille (de vin, par exemple). Elle doit être aussi fine que possible (1-2 mm).",
+    "Une fois la pâte aplatie, la déposer sur la plaque de cuisson et préchauffer le four à 450 à 500 Fahrenheit (230 à 260 Celsius).",
+    "Étaler la crème aigre uniformément (la couche doit être très fine, couvrant à peine la pâte).",
+    "Couper l'oignon et le bacon en petits morceaux, et répartir uniformément l'oignon et le bacon (ou les légumes, également coupés en petits morceaux).",
+    "Enfourner pendant 10 minutes, et sortir lorsqu'elle commence à foncer. Les parties fines vont légèrement dorer.",
+    "Saler et poivrer.",
+    "Je la retire d'habitude de la plaque et la laisse refroidir 2 à 5 minutes avant de la manger."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:flammkuchen",
+        "title": "Flammkuchen",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/flammkuchen.md",
+        "author": "bernhard-egger",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "81d8da2da3b9113e5fe05dfcce0d8b81b32250c4404bce4af94dc8be9ebe70b9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "2 portions indiquées par la source.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

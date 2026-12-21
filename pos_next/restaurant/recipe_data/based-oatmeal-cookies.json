@@ -1,0 +1,105 @@
+{
+  "id": "based-oatmeal-cookies",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Cookies à l'avoine",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": 24,
+  "ingredients": [
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "vanille",
+      "name": "Vanille",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "flocons-d-avoine",
+      "name": "Flocons d'avoine",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Canneberges, raisins, noix de coco ou noix (facultatif)"
+  ],
+  "steps": [
+    "Fouetter le beurre, les œufs, la vanille et le sucre.",
+    "Ajouter la farine, la cannelle, le sel, les flocons d'avoine et les ingrédients facultatifs, et bien combiner.",
+    "Former environ ~24 boules de pâte de la taille d'une balle de golf et les disposer sur des plaques recouvertes de papier cuisson.",
+    "Cuire environ ~10 minutes, ou jusqu'à ce que les bords commencent à dorer."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Fruits à coque, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:oatmeal-cookies",
+        "title": "Oatmeal Cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/oatmeal-cookies.md",
+        "author": "hoehlrich",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9600f0b2e4bfee1216bb07738f4721eff5a12979c455fc3fb4a28afbd5b1ee4a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "24 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "based-tiramisu",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tiramisù",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mascarpone",
+      "name": "Mascarpone",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "biscuits-savoiardi",
+      "name": "Biscuits savoiardi",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Boulangerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Café à température ambiante",
+    "Cacao en poudre"
+  ],
+  "steps": [
+    "Séparer les blancs des jaunes et battre ces derniers avec le sucre dans un bol.",
+    "Ajouter le mascarpone et mélanger jusqu'à obtenir une crème homogène.",
+    "Dans un autre bol, battre les blancs en neige ferme.",
+    "Incorporer progressivement les blancs battus à la crème de mascarpone, en remuant délicatement pour ne pas casser la mousse.",
+    "Couvrir le fond d'un plat d'une couche de crème.",
+    "Recouvrir d'une couche de biscuits savoiardi imbibés de café.",
+    "Ajouter une autre couche de crème, puis une autre couche de savoiardi imbibés de café. Les savoiardi de la deuxième couche doivent être placés à l'orthogonale de ceux de la première, pour que la structure soit plus solide et que les tranches s'affaissent moins quand on les déplace.",
+    "Ajouter une dernière couche de crème.",
+    "Saupoudrer le dessus de cacao en poudre.",
+    "Conserver au réfrigérateur pendant trois heures."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tiramisu",
+        "title": "Tiramisù",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tiramisu.md",
+        "author": "pestanzul",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "3e2ea8aee9148b555aac2f26c7ebfa4f2e4810867dfbdbc792dd94378de25009",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "id": "based-loaded-mexican-rice",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Riz mexicain garni",
+  "subtitle": "Un riz mexicain de style tex-mex, avec haricots et viande, qui devient une excellente garniture de burrito.",
+  "family": "Accompagnements",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "riz-blanc-a-grain-long-cru",
+      "name": "Riz blanc à grain long, cru",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "petits-pois-surgeles",
+      "name": "Petits pois surgelés",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "mais-surgele",
+      "name": "Maïs surgelé",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piments-adobo-en-conserve-haches",
+      "name": "Piments adobo en conserve, hachés",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomate",
+      "name": "Concentré de tomate",
+      "quantity": 5,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "haricots-noirs-ou-pinto-en-conserve",
+      "name": "Haricots noirs ou pinto en conserve",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "viande-hachee-facultatif",
+      "name": "Viande hachée (facultatif)",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-coupe-en-des-facultatif",
+      "name": "Oignon coupé en dés (facultatif)",
+      "quantity": 0.25,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Cuire le riz selon les instructions du fabricant.",
+    "Verser assez d'huile neutre dans une grande poêle pour couvrir entièrement le fond, et allumer à feu moyen.",
+    "Quand la poêle est chaude, ajouter le riz et l'émietter pour qu'il n'y ait pas de grumeaux.",
+    "Ajouter le concentré de tomate et les piments dans la poêle, puis mélanger jusqu'à ce que le riz soit enrobé ; ajouter un peu d'eau si nécessaire.",
+    "Égoutter et ajouter les haricots, le maïs et les petits pois ; si l'on ajoute de la viande et/ou de l'oignon, le faire maintenant.",
+    "Bien mélanger, en veillant à ce que les petits pois et le maïs dégèlent.",
+    "Servir chaud, en burrito ou en bol, avec les garnitures de votre choix."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:loaded-mexican-rice",
+        "title": "Loaded Mexican Rice",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/loaded-mexican-rice.md",
+        "author": "mr-mip",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "144efca233a2af3576e0bbd5f409d200d041792a94148976ee37d5d1a4d8196a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

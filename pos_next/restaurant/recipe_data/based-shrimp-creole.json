@@ -1,0 +1,156 @@
+{
+  "id": "based-shrimp-creole",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Crevettes créoles",
+  "subtitle": "Un ragoût sucré-salé aux crevettes, légèrement épicé, adapté de la recette de ma grand-mère.",
+  "family": "Plats",
+  "time": 210,
+  "vegetarian": false,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "poivron-vert-coupe-en-des",
+      "name": "Poivron vert coupé en dés",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon-jaune-ou-blanc-de-5-inches-coupe-en-des",
+      "name": "Oignon jaune ou blanc de 5 inches, coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "celeri-coupe-en-des-de-preference-avec-beaucoup-de-feuilles-",
+      "name": "Céleri coupé en dés (de préférence avec beaucoup de feuilles vertes)",
+      "quantity": 2,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive-ou-de-cuisson",
+      "name": "Huile d'olive ou de cuisson",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-chili-heinz-elle-ressemble-a-du-ketchup-mais-n-en-est-",
+      "name": "Sauce chili Heinz (elle ressemble à du ketchup, mais n'en est pas)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-piquante-frank-s-redhot-facultatif",
+      "name": "Sauce piquante Frank's RedHot (facultatif)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "raisins-dores-sans-pepins",
+      "name": "Raisins dorés sans pépins",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "amandes-effilees",
+      "name": "Amandes effilées",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-en-des-boites-de-14-5-oz-une-mixee-en-option",
+      "name": "Tomates en dés (boîtes de 14.5 oz, une mixée en option)",
+      "quantity": 3,
+      "unit": "boîte",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre",
+      "name": "Poivre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym",
+      "name": "Thym",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poudre-de-curry",
+      "name": "Poudre de curry",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "persil",
+      "name": "Persil",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "crevettes-nettoyees-et-decortiquees",
+      "name": "Crevettes nettoyées et décortiquées",
+      "quantity": 2,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Riz blanc cuit"
+  ],
+  "steps": [
+    "Faire sauter les légumes crus dans l'huile.",
+    "Ajouter les autres ingrédients, sauf les crevettes.",
+    "Laisser mijoter 1 heure.",
+    "Ajouter les crevettes et cuire 5 minutes.",
+    "Servir sur du riz cuit.",
+    "(Facultatif) C'est meilleur cuit la veille et réchauffé."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Crustacés, Céleri, Fruits à coque. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:shrimp-creole",
+        "title": "Shrimp Creole",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/shrimp-creole.md",
+        "author": "Mitchell Marquez",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "c82e42854d11ad63b92f3640dd7dea929e1914422a3039081b75c4cdf5d5c971",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "210 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

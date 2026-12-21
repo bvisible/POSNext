@@ -1,0 +1,141 @@
+{
+  "id": "based-dominican-spaghetti",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Spaghettis à la dominicaine",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "spaghettis",
+      "name": "Spaghettis",
+      "quantity": 1,
+      "unit": "paquet",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oignon-hache",
+      "name": "Oignon, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivron-vert-hache",
+      "name": "Poivron vert, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail, haché",
+      "quantity": 2,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "cube-de-bouillon-de-poulet-ou-adobo",
+      "name": "Cube de bouillon de poulet ou adobo",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sazon",
+      "name": "Sazón",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-tomate",
+      "name": "Sauce tomate",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait-evapore",
+      "name": "Lait évaporé",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "olives-vertes",
+      "name": "Olives vertes",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-de-cuisson-des-pates-riche-en-amidon",
+      "name": "Eau de cuisson des pâtes (riche en amidon)",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire bouillir les spaghettis.",
+    "Dans une autre poêle, faire revenir les oignons, les poivrons et l'ail jusqu'à ce qu'ils ramollissent.",
+    "Ajouter les épices et le poivre noir au goût. Bien mélanger.",
+    "Ajouter le concentré de tomates, la sauce tomate et l'eau de cuisson des pâtes. Mélanger et laisser frémir. Laisser mijoter 5 minutes.",
+    "Ajouter le lait évaporé, le beurre, le sucre et les olives.",
+    "Goûter pour rectifier l'assaisonnement, et chauffer à la température souhaitée.",
+    "Ajouter les spaghettis et les enrober de sauce."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:dominican-spaghetti",
+        "title": "Dominican Spaghetti",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/dominican-spaghetti.md",
+        "author": "carl-zimmerman",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "87d8c5c64c924cfc8421564488f662b6aa4cb904d7d4791cd39939e3692561d8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

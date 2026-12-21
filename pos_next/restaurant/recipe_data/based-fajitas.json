@@ -1,0 +1,134 @@
+{
+  "id": "based-fajitas",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Fajitas",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 35,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "jus-de-citron-vert-1-2-c-a-cafe-a-repartir",
+      "name": "Jus de citron vert (+ 1/2 c. à café, à répartir)",
+      "quantity": 0.25,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "huile-d-olive-a-repartir",
+      "name": "Huile d'olive (à répartir)",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ail-ecrase",
+      "name": "Ail, écrasé",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-soja-a-repartir",
+      "name": "Sauce soja (à répartir)",
+      "quantity": 3,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "fumee-liquide-liquid-smoke",
+      "name": "Fumée liquide (liquid smoke)",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-de-cayenne",
+      "name": "Poivre de Cayenne",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "blancs-de-poulet-ou-bavette-sans-os-ni-peau",
+      "name": "Blancs de poulet ou bavette, sans os ni peau",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Alimentation"
+    },
+    {
+      "id": "gros-oignon-espagnol-emince-finement",
+      "name": "Gros oignon espagnol, émincé finement",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poivrons-verts-rouges-et-jaunes-1-2-de-chaque-eminces-fineme",
+      "name": "Poivrons verts, rouges et jaunes (1/2 de chaque), émincés finement",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger 1/4 cup de jus de citron vert, 2 c. à soupe d'huile, l'ail, 2 c. à café de sauce soja, le sel, la fumée liquide, le poivre de Cayenne et le poivre noir dans un récipient refermable ; ajouter le poulet ou la viande, couvrir et réfrigérer au moins 2 heures, ou toute une nuit.",
+    "Mélanger l'eau, le reste de sauce soja et de jus de citron vert, et une pincée de sel et de poivre ; réserver.",
+    "Griller la viande à feu moyen-vif pendant 4 à 5 minutes de chaque côté, jusqu'à ce qu'elle soit bien cuite.",
+    "Couper la viande en fines lanières, réserver et garder au chaud.",
+    "Dans une grande poêle à feu moyen-vif, faire dorer l'oignon et les poivrons dans l'huile restante ; retirer du feu et verser le liquide réservé sur les oignons et les poivrons.",
+    "Mélanger la viande, les oignons et les poivrons.",
+    "Servir avec des tortillas chaudes, du pico de gallo, du fromage, de la crème aigre et du guacamole."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Soja. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:fajitas",
+        "title": "Fajitas",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/fajitas.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "98e73026c2f9cebf56a0619c8507faaa04fe4d9b34c1a4ea0e1d457f09efee17",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "35 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

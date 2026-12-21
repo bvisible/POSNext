@@ -1,0 +1,104 @@
+{
+  "id": "based-shrimp-fettuccine-alfredo",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Fettuccine Alfredo aux crevettes",
+  "subtitle": "Un plat très savoureux et peu exigeant en travail, pour 3 ou 4 personnes.",
+  "family": "Pâtes",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "fromage-a-la-creme-8-oz",
+      "name": "Fromage à la crème (8 oz)",
+      "quantity": 1,
+      "unit": "paquet",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "crevettes-crues-decortiquees",
+      "name": "Crevettes crues décortiquées",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "lait-davantage-pour-une-sauce-plus-fluide",
+      "name": "Lait (davantage pour une sauce plus fluide)",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "parmesan-rape",
+      "name": "Parmesan râpé",
+      "quantity": 0.75,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre",
+      "name": "Beurre",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "ail-en-poudre",
+      "name": "Ail en poudre",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pâtes au choix (par ex. environ 9 oz de fettuccine)"
+  ],
+  "steps": [
+    "Râper le parmesan.",
+    "Décortiquer les crevettes.",
+    "Le plat comporte deux parties principales : les pâtes et la sauce Alfredo. Pour que les deux soient prêtes en même temps, j'ai indiqué des durées estimées pour chacune.",
+    "Dans une casserole de taille moyenne, porter 4 cups d'eau à gros bouillons.",
+    "Baisser à feu moyen (frémissement).",
+    "Ajouter les pâtes.",
+    "Dans une grande poêle, mettre le beurre, l'ail en poudre et les crevettes.",
+    "À feu moyen, faire sauter les ingrédients jusqu'à ce que les crevettes soient cuites.",
+    "Ajouter ensuite le fromage à la crème coupé en morceaux.",
+    "Remuer jusqu'à obtenir une texture crémeuse.",
+    "Une fois le fromage à la crème à la consistance d'une sauce, ajouter le lait.",
+    "Remuer jusqu'à un léger frémissement.",
+    "Ajouter le parmesan et continuer de remuer.",
+    "Remuer jusqu'à ce que le fromage soit bien incorporé.",
+    "Retirer du feu.",
+    "Égoutter les pâtes cuites.",
+    "Servir les pâtes égouttées dans une assiette et napper de sauce Alfredo."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Crustacés, Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:shrimp-fettuccine-alfredo",
+        "title": "Shrimp Fettuccine Alfredo",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/shrimp-fettuccine-alfredo.md",
+        "author": "bilovytskyy",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e77f9cbd6bae09159e79dd0d291a5daddff893c08fec2978ba16bc3b3baec030",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 3-4 » : 3 retenu.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

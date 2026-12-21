@@ -1,0 +1,79 @@
+{
+  "id": "based-breakfast-wrap",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Wrap petit-déjeuner",
+  "subtitle": "Les éléments de base d'un English breakfast complet dans un wrap, inspiré des wraps petit-déjeuner de McDonald's.",
+  "family": "Petit-déjeuner",
+  "time": 15,
+  "vegetarian": false,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "saucisses",
+      "name": "Saucisses",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "tranches-de-bacon",
+      "name": "Tranches de bacon",
+      "quantity": 2,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeuf",
+      "name": "Œuf",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "wraps",
+      "name": "Wraps",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Lait",
+    "Ketchup (facultatif)"
+  ],
+  "steps": [
+    "Commencez par couper les saucisses en deux et faites-les frire en vérifiant qu'elles sont bien cuites à cœur.",
+    "Faites ensuite frire le bacon.",
+    "Ensuite, peut-être pendant que le bacon cuit, cassez un œuf dans un bol, ajoutez un trait de lait et battez-le.",
+    "Puis mettez le mélange d'œuf au micro-ondes pendant une minute, sortez-le et battez-le à nouveau ; répétez deux fois, ou jusqu'à ce que les œufs brouillés soient prêts.",
+    "Mettez la saucisse, le bacon et les œufs brouillés dans un wrap (je recommande deux moitiés de saucisse, une tranche de bacon et la moitié du bol d'œufs brouillés par wrap). Ajoutez du ketchup si vous le souhaitez."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:breakfast-wrap",
+        "title": "Breakfast Wrap",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/breakfast-wrap.md",
+        "author": "Linux Lounge",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "617fafd6b515f15aa1aaa6060b833671b1d70f50d33e0af1a26009335599df88",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1 (2 wraps) » : 1 retenu.",
+    "durationNote": "15 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

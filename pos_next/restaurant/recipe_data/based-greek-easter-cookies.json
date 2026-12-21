@@ -1,0 +1,143 @@
+{
+  "id": "based-greek-easter-cookies",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Biscuits grecs de Pâques",
+  "subtitle": "Une recette grecque très simple, délicieuse et traditionnelle de biscuits de Pâques.",
+  "family": "Desserts",
+  "time": 67,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "beurre-non-sale",
+      "name": "Beurre non salé",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "levure-chimique",
+      "name": "Levure chimique",
+      "quantity": 6,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "ammonium-de-boulanger",
+      "name": "Ammonium de boulanger",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 1,
+      "unit": "pincée",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vanille-en-poudre",
+      "name": "Vanille en poudre",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "zeste-d-orange",
+      "name": "Zeste d'orange",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "zeste-de-citron",
+      "name": "Zeste de citron",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jus-d-orange",
+      "name": "Jus d'orange",
+      "quantity": 0.5,
+      "unit": "cup (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "lait-tiede",
+      "name": "Lait tiède",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "jaune-d-oeuf-battu-pour-dorer-les-biscuits",
+      "name": "Jaune d'œuf battu, pour dorer les biscuits",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "farine-assez-pour-une-pate-souple-et-malleable-environ-9-cup",
+      "name": "Farine (assez pour une pâte souple et malléable, environ 9 cups ou un peu plus)",
+      "quantity": 9,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Battre le beurre et le sucre en crème jusqu'à ce que le mélange soit mousseux. Ajouter les œufs un à un, en mélangeant bien entre chaque.",
+    "Ajouter l'ammonium de boulanger au lait tiède, puis incorporer ce mélange au beurre, au sucre et aux œufs.",
+    "Commencer à ajouter la farine au mélange humide, puis ajouter en même temps la levure chimique, la vanille, les zestes de citron et d'orange, le sel et le jus d'orange.",
+    "Bien mélanger, puis ajouter la farine petit à petit jusqu'à pouvoir rouler la pâte facilement entre les mains. (Il s'agit d'une grosse quantité : si le batteur ne suit pas, pétrir à la main.)",
+    "Former une boule de pâte, la placer dans un grand saladier et la laisser reposer environ 30 minutes, couverte de film alimentaire, dans le four (éteint) ou dans un endroit à l'abri des courants d'air.",
+    "Tapisser les plaques de papier cuisson.",
+    "Former la pâte à la main en bandes de ½ pouce (½ inch) d'épaisseur et de 3 pouces (3 inch) de long, puis les torsader ou leur donner la forme de votre choix. Si la pâte colle, se tremper les mains dans de l'huile.",
+    "Badigeonner de jaune d'œuf battu, puis cuire à 350 F (175 °C) pendant environ 20 minutes, ou à 325 F (165 °C) en convection. Surveiller attentivement, car ils peuvent brûler facilement !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:greek-easter-cookies",
+        "title": "Greek Easter Cookies",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/greek-easter-cookies.md",
+        "author": "Rufflikerex",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2eff6613ef6e7b76da89cc9b59f6b86890576d1565ef6541a851e49b6946836a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « Five-dozen individual cookies » : pas un nombre de portions.",
+    "durationNote": "67 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "id": "based-butter-cake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gâteau au beurre",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 60,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "beurre-non-sale-a-temperature-ambiante",
+      "name": "Beurre non salé (à température ambiante)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "sucre-en-poudre",
+      "name": "Sucre en poudre",
+      "quantity": 130,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "jaunes-d-oeufs",
+      "name": "Jaunes d'œufs",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-a-levure-incorporee-tamisee-180-g-minimum-pour-une-te",
+      "name": "Farine à levure incorporée tamisée (180 g minimum pour une texture plus moelleuse)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 60,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "cacao-en-poudre-facultatif-pour-un-effet-marbre",
+      "name": "Cacao en poudre (facultatif, pour un effet marbré)",
+      "quantity": 30,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre-en-poudre-2",
+      "name": "Sucre en poudre",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Blancs d'œufs séparés des jaunes ci-dessus"
+  ],
+  "steps": [
+    "Battez le beurre, le sucre et l'extrait de vanille jusqu'à obtenir un mélange homogène.",
+    "Incorporez les jaunes d'œufs *un à la fois*.",
+    "Incorporez la moitié de la farine tamisée, puis le lait. Prenez soin de ne pas trop travailler le gluten une fois la farine ajoutée. Vous constaterez peut-être que mélanger la farine à la main donne de meilleurs résultats.",
+    "Battez ou mélangez le reste de la farine jusqu'à ce qu'elle soit *juste* incorporée.",
+    "(Facultatif) Prélevez environ un tiers de la pâte et mélangez-y le cacao en poudre.",
+    "Pour préparer la meringue, battez les blancs à vitesse élevée en ajoutant peu à peu le sucre, jusqu'à ce qu'ils forment des pics fermes.",
+    "Incorporez la meringue à la pâte. Si vous avez fait la cinquième étape facultative, prélevez environ un tiers de la meringue pour la pâte au cacao, et le reste pour la pâte nature.",
+    "Versez la ou les pâtes dans un moule à gâteau, et tapez-le sur le plan de travail pour chasser les grosses bulles d'air.",
+    "(Facultatif) Pour l'effet marbré, passez une brochette ou une baguette à plusieurs reprises dans la pâte. N'en faites pas trop, sinon vous obtiendrez un gâteau uniformément brun clair plutôt qu'un gâteau jaune strié de brun foncé.",
+    "Enfournez à 175°C/350°F (chaleur traditionnelle, sans ventilation) pendant 40-60 min selon l'épaisseur de la pâte dans votre moule. Surveillez-le simplement ; testez la cuisson en piquant une brochette : elle doit ressortir propre."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:butter-cake",
+        "title": "Butter Cake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/butter-cake.md",
+        "author": "Michael",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2e6b3c2c955c3671ce2ca720ebe99bff7dcbe0fdb1e5314c87e8fba73f413e13",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 8-10 » : 8 retenu.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

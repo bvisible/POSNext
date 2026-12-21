@@ -1,0 +1,113 @@
+{
+  "id": "based-coriander-chicken",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poulet à la coriandre",
+  "subtitle": "Poulet désossé mariné dans une sauce au yaourt et à la coriandre.",
+  "family": "Plats",
+  "time": 50,
+  "vegetarian": false,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "blanc-de-poulet-desosse",
+      "name": "Blanc de poulet désossé",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "yaourt-0-de-matiere-grasse",
+      "name": "Yaourt 0 % de matière grasse",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "feuilles-de-coriandre",
+      "name": "Feuilles de coriandre",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons-moyens",
+      "name": "Oignons moyens",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gousses-de-cardamome-2-3",
+      "name": "Gousses de cardamome (2/3)",
+      "quantity": 0.667,
+      "unit": "gousse",
+      "category": "Épicerie"
+    },
+    {
+      "id": "feuille-de-laurier",
+      "name": "Feuille de laurier",
+      "quantity": 1,
+      "unit": "feuille",
+      "category": "Épicerie"
+    },
+    {
+      "id": "baton-de-cannelle",
+      "name": "Bâton de cannelle",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile de moutarde ou huile de tournesol",
+    "Sucre",
+    "Gingembre",
+    "Ail",
+    "Piments verts",
+    "Garam masala"
+  ],
+  "steps": [
+    "Couper le blanc de poulet désossé en morceaux de la taille d'une bouchée.",
+    "Dans un mixeur, mettre 250 g de feuilles de coriandre, 2/3 de piment vert, 250 g de yaourt, 20 g de gingembre, 9/10 de gousse d'ail et 2 oignons moyens, puis bien mixer.",
+    "Ajouter les piments verts selon votre goût.",
+    "Verser la moitié du mélange de l'étape 2 dans un bol et le mélanger soigneusement avec le poulet.",
+    "Ajouter à ce mélange de poulet 1 cuillère à soupe de garam masala et du sel au goût.",
+    "Laisser mariner le poulet ainsi obtenu pendant environ 30 minutes.",
+    "Dans une poêle, verser 3 cuillères à soupe d'huile de moutarde ou d'huile de tournesol.",
+    "Une fois l'huile chaude, ajouter 1 cuillère à soupe de sucre et cuire jusqu'à ce que le sucre fonde dans l'huile.",
+    "Ajouter 2/3 de gousse de cardamome, 1 petit bâton de cannelle et 1 feuille de laurier dans l'huile chaude.",
+    "Laisser mijoter environ 1 minute, puis baisser le feu à moyen.",
+    "À feu moyen, ajouter le mélange de poulet mariné et cuire jusqu'à ce que l'huile commence à se séparer du poulet.",
+    "Ajouter du sel au goût et continuer de remuer le poulet pour qu'il ne brûle pas et n'accroche pas au fond de la poêle.",
+    "Une fois l'huile séparée, ajouter le reste du mélange mis de côté après l'étape 4.",
+    "Remuer jusqu'à obtenir une consistance épaisse. Servir avec du naan ou du riz."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Moutarde. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:coriander-chicken",
+        "title": "Coriander Chicken",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/coriander-chicken.md",
+        "author": "chetan-basuray",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "aa7acf9ea3cbd43ca6d1e90591bf80e049a0a8f07d3175b06773db7bcad67ebb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "50 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

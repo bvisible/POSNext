@@ -1,0 +1,98 @@
+{
+  "id": "based-slow-cooked-lamb-with-lemon",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Agneau mijoté au citron",
+  "subtitle": "Un excellent plat de fête ou du dimanche.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "epaule-d-agneau-ou-jarret-de-preference-avec-l-os-environ-un",
+      "name": "Épaule d'agneau (ou jarret), de préférence avec l'os ; environ une demi-épaule (2 – 3 lbs)",
+      "quantity": 1,
+      "unit": "kg",
+      "category": "Alimentation"
+    },
+    {
+      "id": "tete-d-ail-entiere",
+      "name": "Tête d'ail entière",
+      "quantity": 1,
+      "unit": "tête",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "carottes",
+      "name": "Carottes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "poireau",
+      "name": "Poireau",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citrons",
+      "name": "Citrons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Origan",
+    "Romarin",
+    "Pommes de terre (facultatif)",
+    "Yaourt (facultatif, pour servir)",
+    "Pain frais (facultatif, pour servir)"
+  ],
+  "steps": [
+    "La veille : mélanger un peu d'huile d'olive, le jus d'un demi-citron, l'origan, le romarin, du sel et du poivre. Frotter ce mélange sur la viande et la laisser au réfrigérateur pendant la nuit pour mariner.",
+    "Le lendemain : préchauffer le four à 375°F / 190°C / thermostat 5.",
+    "Séparer l'ail en gousses. Vous pouvez laisser la peau sur les gousses ou les éplucher, comme vous le préférez. Couper les carottes, le poireau, l'oignon, le citron restant et les pommes de terre en morceaux.",
+    "Disposer la viande dans la cocotte, avec les légumes dessous et autour. Verser le jus de marinade ainsi qu'un cup d'eau.",
+    "Cuire 2½ – 3 heures. À mi-cuisson, vérifier s'il faut ajouter de l'eau pour éviter que ça n'attache.",
+    "Retirer le couvercle et laisser dorer la viande quelques minutes si besoin.",
+    "Effilocher la viande et servir avec du yaourt et du pain frais. Les jus de cuisson peuvent servir de sauce."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:slow-cooked-lamb-with-lemon",
+        "title": "Slow-cooked Lamb with Lemon",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/slow-cooked-lamb-with-lemon.md",
+        "author": "ben-stox",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "37ee7c5ff2d954dc8c32980f024fc56155202a37799b31cd48e003e217aedc7b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

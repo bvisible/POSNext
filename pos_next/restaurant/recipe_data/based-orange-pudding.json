@@ -1,0 +1,96 @@
+{
+  "id": "based-orange-pudding",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pudding à l'orange",
+  "subtitle": "",
+  "family": "Desserts",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "grosse-orange-a-la-couleur-foncee-a-la-peau-lisse-et-fine",
+      "name": "Grosse orange à la couleur foncée, à la peau lisse et fine",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "citron-vert",
+      "name": "Citron vert",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sucre-glace-blanc",
+      "name": "Sucre glace blanc",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-frais",
+      "name": "Beurre frais",
+      "quantity": 0.25,
+      "unit": "lb (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "melange-de-vin-et-de-brandy",
+      "name": "Mélange de vin et de brandy",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-de-rose",
+      "name": "Eau de rose",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Râper le zeste jaune de l'orange et du citron, et presser le jus dans une soucoupe ou une assiette creuse, en retirant toutes les graines.",
+    "Travailler le beurre et le sucre en crème.",
+    "Battre les œufs aussi légers que possible, puis les incorporer petit à petit au beurre et au sucre. Ajouter progressivement l'alcool et l'eau de rose, puis peu à peu l'orange et le citron. Bien mélanger le tout.",
+    "Préparer une feuille de pâte feuilletée faite de cinq onces de farine tamisée et d'un quart de livre de beurre frais. Étaler la pâte dans une assiette creuse beurrée. Parer et crénéler les bords, puis verser la préparation. Cuire environ une demi-heure dans un four moyen. Saupoudrer de sucre en pain râpé avant de servir."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Lait, Sulfites, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:orange-pudding",
+        "title": "Orange Pudding",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/orange-pudding.md",
+        "author": "Miss Leslie",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "67f51b4dfe157d251107dc3819d384a000af9854b0a6d2b5ad92bf1e2433dccb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

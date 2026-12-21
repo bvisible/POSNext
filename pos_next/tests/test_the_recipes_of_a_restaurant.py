@@ -26,7 +26,7 @@ from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
 
 from pos_next.api import recipes as api
-from pos_next.restaurant import recipe_library, recipe_plan, recipes
+from pos_next.restaurant import cuisine_knowledge, recipe_library, recipe_plan, recipes
 from pos_next.restaurant.settings import default_restaurant
 from pos_next.tests.test_service_families import a_group, an_item, the_root
 from pos_next.tests.test_the_supplies_of_a_restaurant_are_written_in_the_erp_fiches import PORTAL, _user
@@ -161,14 +161,57 @@ class TestARecipeIsNeverInvented(RecipeCase):
 			self.assertEqual(recipes.search(SOUP, vegetarian=True)["count"], 0)
 
 
+def _fiches():
+	# //// Neoffice — the fiches of the library as they are shipped
+	for entry in recipe_library._manifest()["entries"]:
+		yield recipe_library._read(recipe_library._manifest(), entry)
+
+
 class TestTheFreeLibraryEntersOnlyWhenSomeonePicksAFiche(RecipeCase):
 	def test_the_library_is_intact_and_adds_nothing_by_itself(self):
 		before = frappe.db.count("Restaurant Recipe")
 		with as_role("client_admin"):
 			listing = recipe_library.listing()
-		self.assertEqual(listing["count"], 24)
+		# //// Neoffice — every fiche the manifest names is read and proven here, so one broken file turns this red
+		self.assertEqual(listing["count"], len(recipe_library._manifest()["entries"]))
+		self.assertGreater(listing["count"], 400)
 		self.assertEqual(frappe.db.count("Restaurant Recipe"), before)
 		self.assertTrue(all(r["license"] and r["author"] for r in listing["recipes"]))
+		titles = [r["title"].casefold() for r in listing["recipes"]]
+		self.assertEqual(len(titles), len(set(titles)), "two fiches of one name: the second could never be added")
+
+	def test_a_fiche_whose_source_gives_no_quantity_is_added_without_one(self):
+		# //// Neoffice
+		fiche = next(f for f in _fiches() if not f["ingredients"])
+		with as_role("client_admin"):
+			made = recipe_library.add_to_restaurant([fiche["id"]])
+		doc = frappe.get_doc("Restaurant Recipe", made["added"][0]["recipe"])
+		self.assertTrue(doc.ingredients)
+		self.assertTrue(all(r.to_taste and not r.qty for r in doc.ingredients))
+		self.assertEqual(doc.family, fiche["family"])
+
+	def test_a_fiche_with_no_portions_in_its_source_says_so(self):
+		# //// Neoffice — the four portions the document needs are a default, and the recipe says it where it is read
+		fiche = next(f for f in _fiches() if f["basePortions"] is None and f["ingredients"])
+		with as_role("client_admin"):
+			made = recipe_library.add_to_restaurant([fiche["id"]])
+		doc = frappe.get_doc("Restaurant Recipe", made["added"][0]["recipe"])
+		self.assertEqual(doc.base_portions, 4)
+		self.assertIn("non indiqué par la source", doc.tip)
+
+	def test_the_library_is_listed_by_the_french_titles(self):
+		# //// Neoffice — several hundred fiches are found by their title, never by the slug of their English source
+		with as_role("client_admin"):
+			titles = [r["title"] for r in recipe_library.listing()["recipes"]]
+		self.assertEqual(titles, sorted(titles, key=cuisine_knowledge.fold))
+
+	def test_the_fiche_with_the_longest_source_address_is_added(self):
+		# //// Neoffice — a source address is longer than an ordinary field holds: the recipe keeps it whole
+		fiche = max(_fiches(), key=lambda f: len(f["provenance"]["sources"][0]["url"]))
+		with as_role("client_admin"):
+			made = recipe_library.add_to_restaurant([fiche["id"]])
+		kept = frappe.db.get_value("Restaurant Recipe", made["added"][0]["recipe"], "source_url")
+		self.assertEqual(kept, fiche["provenance"]["sources"][0]["url"])
 
 	def test_a_fiche_added_is_to_review_and_keeps_its_source_and_licence(self):
 		with as_role("client_admin"):

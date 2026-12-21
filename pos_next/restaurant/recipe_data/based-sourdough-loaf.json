@@ -1,0 +1,105 @@
+{
+  "id": "based-sourdough-loaf",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pain de mie au levain",
+  "subtitle": "Si vous n'avez jamais fait votre pain au levain, cela peut impressionner.",
+  "family": "Pains et pâtes à cuire",
+  "time": 0,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "levain-nourri-levain",
+      "name": "Levain nourri (levain)",
+      "quantity": 100,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "eau-tiede",
+      "name": "Eau tiède",
+      "quantity": 330,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "farine-a-pain",
+      "name": "Farine à pain",
+      "quantity": 137,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-tout-usage-eviter-les-farines-blanchies-et-enrichies",
+      "name": "Farine tout usage (éviter les farines blanchies et enrichies)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine-de-seigle-ou-de-ble-complet",
+      "name": "Farine de seigle ou de blé complet",
+      "quantity": 87,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel-de-mer",
+      "name": "Sel de mer",
+      "quantity": 7,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger le levain nourri avec l'eau tiède, émietter et dissoudre.",
+    "Ajouter la farine et mélanger délicatement pour hydrater. La pâte sera très molle et collante.",
+    "Une fois qu'il n'y a plus de farine sèche, laisser reposer 30 minutes (autolyse).",
+    "Ajouter le sel de mer.",
+    "Mouiller les mains et commencer à étirer et replier la pâte pour incorporer le sel et amorcer la formation du gluten.",
+    "Ajouter quelques gouttes d'eau jusqu'à ce que la pâte devienne cohésive et souple, sans dureté ni résistance.",
+    "Laisser lever la pâte sur le plan de travail pendant 4 - 5 heures. Environ toutes les 30 minutes, faire un étirage et un pliage. Il s'agit de saisir la pâte avec une main mouillée, de rabattre le dessus sur lui-même, puis de répéter en tournant le bol et en faisant le tour de la pâte. Il faudra un peu de pratique pour travailler une pâte de ce niveau d'hydratation, mais cela deviendra plus facile !",
+    "La fermentation est terminée lorsque de petites bulles apparaissent à la surface, sur le bord de la pâte. Vous pouvez aussi faire le test de la fenêtre : saisir un petit morceau de pâte et l'étirer entre vos doigts. La pâte doit s'étirer assez pour devenir translucide. Cela signifie que le gluten s'est suffisamment formé pour que la pâte puisse retenir de grosses bulles d'air pendant la cuisson.",
+    "Retourner la pâte sur un plan de travail bien fariné, à l'aide d'une corne ou d'une spatule pour la protéger. La manipuler délicatement évitera qu'elle retombe.",
+    "Façonner la pâte : rabattre les deux côtés vers le centre de la pâte humide. Puis rabattre le haut et le bas également vers le centre. Facultatif : saisir le bord de la pâte le plus proche de vous et rouler la pâte vers l'extérieur pour en faire un pain serré. Fariner généreusement.",
+    "Placer dans un plat à peu près de la taille de la pâte ; un banneton est idéal. Utiliser beaucoup de farine dans le récipient et sur le pain. Les parois du contenant ne doivent pas être basses : le but est de laisser le pain reposer dans la forme dans laquelle il doit cuire.",
+    "Réfrigérer 12 - 24 heures : plus la pâte repose, plus votre pain sera acide. Je déconseille de dépasser 24 heures, mais le pain au levain se prête bien aux expériences !",
+    "Ramener la pâte à température ambiante : elle doit ressembler à un ballon d'eau, offrir une résistance au toucher avec un peu d'élasticité.",
+    "Placer une grille au centre du four et une autre en dessous, et poser un plat d'eau sur la grille du bas. Préchauffer le four à 475 - 500 °F (260 °C), selon les capacités du four. Le plat d'eau doit produire de la vapeur pour aider le pain à lever.",
+    "Quand le four est chaud, transférer le pain dans un récipient de cuisson. J'utilise un moule à charnière de 8 inch, mais une cocotte est idéale. Vous pouvez utiliser tout récipient supportant les hautes températures. Si vous utilisez une cocotte, gardez-la couverte pendant les 15 premières minutes, et il n'est pas nécessaire d'utiliser le plat d'eau.",
+    "Fariner le dessus du pain et le scarifier avec une lame de rasoir (facultatif, mais cela donne un aspect artisanal).",
+    "Cuire couvert, à la vapeur, pendant 15 minutes, puis baisser la température du four à 425 °F (220 °C). Si vous utilisez la vapeur, retirer maintenant le plat d'eau.",
+    "Cuire encore 25 - 30 minutes, jusqu'à ce que la croûte soit de couleur rouille et sonne creux quand on la tapote.",
+    "Laisser refroidir complètement le pain avant de le trancher (si vous pouvez attendre !)."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:sourdough-loaf",
+        "title": "Sourdough Table Loaf",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/sourdough-loaf.md",
+        "author": "Quinn & Alison",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "1f7e1205c40a86cd6f8d3e3f98adc0625c09074faf127d8bdd58664f81e41127",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

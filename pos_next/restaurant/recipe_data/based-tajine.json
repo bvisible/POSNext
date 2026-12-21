@@ -1,0 +1,170 @@
+{
+  "id": "based-tajine",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Tajine maadnous",
+  "subtitle": "Semblable à une frittata, le tajine maadnous tunisien est une omelette facile et délicieuse.",
+  "family": "Plats",
+  "time": 55,
+  "vegetarian": false,
+  "basePortions": 12,
+  "ingredients": [
+    {
+      "id": "blancs-de-poulet-coupes-en-des",
+      "name": "Blancs de poulet, coupés en dés",
+      "quantity": 1,
+      "unit": "lb (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon-moyen-hache",
+      "name": "Oignon moyen, haché",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "grosse-pomme-de-terre-pelee-et-coupee-en-des",
+      "name": "Grosse pomme de terre, pelée et coupée en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "petit-bouquet-de-persil-environ-1-5-cups-hache-peu-tasse",
+      "name": "Petit bouquet de persil (environ 1.5 cups, haché, peu tassé)",
+      "quantity": 1,
+      "unit": "bouquet",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gros-oeufs",
+      "name": "Gros œufs",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "fromage",
+      "name": "Fromage",
+      "quantity": 6,
+      "unit": "oz (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "huile-d-olive",
+      "name": "Huile d'olive",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coriandre-moulue",
+      "name": "Coriandre moulue",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "curcuma",
+      "name": "Curcuma",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "paprika-ou-poivre-de-cayenne-si-vous-voulez-du-piquant",
+      "name": "Paprika ou poivre de Cayenne si vous voulez du piquant",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-noir",
+      "name": "Poivre noir",
+      "quantity": 0.5,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "carvi",
+      "name": "Carvi",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym",
+      "name": "Thym",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cannelle",
+      "name": "Cannelle",
+      "quantity": 0.25,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mélanger les épices (en broyant les épices entières si nécessaire) et les mettre de côté.",
+    "Dans une grande poêle ou une casserole à feu moyen, faire revenir les oignons dans environ 1 c. à soupe d'huile d'olive jusqu'à ce qu'ils soient tendres.",
+    "Enrober le poulet avec 1/2 du mélange d'épices. L'ajouter dans la poêle et faire dorer.",
+    "Ajouter les pommes de terre et l'eau dans la poêle. Porter à faible ébullition, puis cuire à découvert jusqu'à ce que les pommes de terre soient tendres et que la majeure partie du liquide soit évaporée.",
+    "Incorporer le persil haché au mélange cuit et laisser refroidir.",
+    "Préchauffer le four à 350°F (180°C) et graisser un moule à four moyen (2 quarts / litres) avec le reste de l'huile d'olive.",
+    "Battre énergiquement les œufs dans un grand saladier, puis incorporer le fromage. Ajouter le poulet, les pommes de terre et le persil, ainsi que le reste du mélange d'épices. Bien mélanger, puis verser dans le plat huilé.",
+    "Cuire 30-35 minutes, ou jusqu'à ce que le centre soit pris. Laisser refroidir, et servir tiède ou à température ambiante. Servir avec un peu de harissa si vous le souhaitez."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tajine",
+        "title": "Tajine Maadnous",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tajine.md",
+        "author": "Sami Ben Romdhane",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9e3373d701dc3b8e2d1041b71c54f01024b1c12ce046b419fd4d09134af1f531",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "12 portions indiquées par la source.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

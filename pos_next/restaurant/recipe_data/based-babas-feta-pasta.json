@@ -1,0 +1,123 @@
+{
+  "id": "based-babas-feta-pasta",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pâtes à la feta de Baba",
+  "subtitle": "Recette grecque de pâtes avec une sauce à la feta, au bouillon, au fromage à la crème et à d'autres ingrédients.",
+  "family": "Pâtes",
+  "time": 60,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "ail-frais-moyen-hache-finement",
+      "name": "Ail frais moyen, haché finement",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "olives-kalamon-kalamata-coupees-en-tiers",
+      "name": "Olives Kalamon/Kalamata (coupées en tiers)",
+      "quantity": 15,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "champignons-moyens-coupes-assez-petits-pied-petit",
+      "name": "Champignons moyens (coupés assez petits, pied petit)",
+      "quantity": 6,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "brocoli-hache-petit",
+      "name": "Brocoli (haché petit)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "tomates-cerises-finement-tranchees",
+      "name": "Tomates cerises finement tranchées",
+      "quantity": 8,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bloc-de-feta-rince",
+      "name": "Bloc de feta (rincé)",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bouillon-de-poulet-ajoute-a-3-4-de-mug-d-eau-bouillante",
+      "name": "Bouillon de poulet (ajouté à 3/4 de mug d'eau bouillante)",
+      "quantity": 1,
+      "unit": "cube",
+      "category": "Épicerie"
+    },
+    {
+      "id": "pates-fusilli-3-4-de-bowl",
+      "name": "Pâtes fusilli (3/4 de bowl)",
+      "quantity": 0.75,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait-entier-1-3-de-mug",
+      "name": "Lait entier (1/3 de mug)",
+      "quantity": 0.333,
+      "unit": "tasse",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Oignon doux moyen, finement haché",
+    "Huile d'olive vierge (pas extra-vierge)",
+    "Sucre blanc",
+    "Courgette entière petite, coupée en petits morceaux",
+    "Épices mélangées (cuillère à café bien pleine)",
+    "Fromage à la crème (cuillère à soupe bien pleine)"
+  ],
+  "steps": [
+    "Préparez et hachez la plupart des ingrédients avant de commencer.",
+    "Prenez une petite casserole assez profonde et chauffez-la à feu moyen-doux. Versez une bonne quantité d'huile d'olive vierge et mettez-y un des petits morceaux d'oignon. Attendez qu'il grésille, puis ajoutez le reste de l'oignon. Mélangez bien et veillez à ce que la température ne soit pas trop élevée, car cela peut abîmer les ingrédients. Facultatif : saupoudrez un peu de sucre sur l'oignon pour le rendre plus sucré. Ensuite, après quelques minutes, quand l'oignon a bruni et ramolli, ajoutez l'ail, attendez 1-2 minutes, puis éteignez le feu et mettez de côté pour plus tard.",
+    "Prenez une casserole moyenne à grande et assez profonde, chauffez-la avec de l'huile, puis ajoutez les olives, les courgettes et les champignons. Salez de temps en temps pour relever le goût. Après quelques minutes, quand ils sont tendres et de couleur similaire, ajoutez l'oignon et l'ail de la petite casserole.",
+    "Attendez quelques minutes, puis ajoutez le brocoli et les tranches de tomates au mélange. Attendez encore 2-3 minutes, puis faites fondre la feta rincée dans la casserole (coupez-la pour accélérer).",
+    "Commencez à [cuire les pâtes](/pasta).",
+    "Quand la feta est presque fondue, ajoutez le bouillon au mélange. Baissez légèrement le feu et laissez mijoter 5 mins (réglez une minuterie). Couvrez la casserole pour garder les saveurs.",
+    "Une fois la minuterie de 5 mins écoulée, ajoutez la cuillère à soupe bien pleine de fromage à la crème dans la préparation, remuez, puis remettez le couvercle.",
+    "Attendez encore 2-3 minutes, puis goûtez la sauce si vous le souhaitez. S'il manque quelque chose, ajoutez davantage d'épices mélangées ou d'herbes comme le persil.",
+    "Baissez de nouveau légèrement le feu et ajoutez le 1/3 de mug de lait entier dans la préparation.",
+    "Égouttez et servez vos pâtes, nappez-les de sauce. Bon appétit !"
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri, Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:babas-feta-pasta",
+        "title": "Baba's Feta Pasta",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/babas-feta-pasta.md",
+        "author": "peepopoggers",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "33bb4c2b5021aaa572360f3ff36a3e1d7efc9285a08a67438d5d183ed85c68da",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "based-pancake",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Pancakes",
+  "subtitle": "",
+  "family": "Petit-déjeuner",
+  "time": 30,
+  "vegetarian": true,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "farine-de-ble-ou-100g-de-farine-sans-gluten",
+      "name": "Farine de blé (ou 100g de farine sans gluten)",
+      "quantity": 200,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 2,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "bicarbonate-de-soude",
+      "name": "Bicarbonate de soude",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Un peu de sel"
+  ],
+  "steps": [
+    "Mélanger tous les ingrédients dans un bol.",
+    "Laisser reposer la pâte ~15 minutes.",
+    "Chauffer une poêle avec un peu de beurre ou d'huile.",
+    "Pour chaque crêpe, verser une louche de pâte dans la poêle et cuire à feu moyen-doux jusqu'à ce qu'elle soit dorée des deux côtés."
+  ],
+  "tip": "À servir avec du sirop, ou avec de la cannelle et du sucre.",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pancake",
+        "title": "Pancake",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pancake.md",
+        "author": "BeFe",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e49202b98419d5be29e56aa0578477d05ffcaf3594be8c54d188fc5f63cb82d9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "1 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

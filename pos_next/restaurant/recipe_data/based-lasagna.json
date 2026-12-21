@@ -1,0 +1,66 @@
+{
+  "id": "based-lasagna",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Lasagnes",
+  "subtitle": "Une belle recette de lasagnes entièrement faites maison.",
+  "family": "Plats",
+  "time": 105,
+  "vegetarian": false,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "sauce-bolognaise-fraiche-bolognese-sauce-ou-environ-1-litre-",
+      "name": "[Sauce bolognaise fraîche](/bolognese-sauce) ou environ 1 litre de sauce du commerce",
+      "quantity": 1,
+      "unit": "l",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Parmesan",
+    "Emmental (facultatif)",
+    "Mozzarella sèche",
+    "[Béchamel](/classic-bechamel-sauce) ou [garniture de lasagnes à la ricotta](/ricotta-lasagna-filling)",
+    "Feuilles de pâte à lasagnes"
+  ],
+  "steps": [
+    "Préparer la sauce bolognaise ou la sauce pour pâtes en bocal.",
+    "Quand la sauce est presque cuite, préparer la béchamel ou la garniture à la ricotta.",
+    "Si l'on veut, ajouter 3-4 poignées d'emmental râpé à la béchamel.",
+    "Si nécessaire, faire bouillir les feuilles de lasagne selon les instructions de l'emballage, et commencer à préchauffer le four à 175 °C/350 °F.",
+    "Étaler une fine couche de sauce pour pâtes au fond d'un grand plat à four profond.",
+    "Couvrir de feuilles de lasagne et étaler une couche de béchamel ou de ricotta, couvrir de feuilles de lasagne et étaler une couche de sauce pour pâtes ; si l'on veut, râper un peu de parmesan fin sur chaque couche de bolognaise.",
+    "Répéter l'étape précédente jusqu'à ce que le plat soit presque plein ou que la béchamel ou la garniture à la ricotta commence à manquer, en veillant à ce que la dernière couche soit de béchamel ou de ricotta.",
+    "Râper du parmesan sur la dernière couche, recouvrir de mozzarella sèche, puis envelopper le dessus de papier aluminium.",
+    "Placer le plat au centre du four préchauffé et cuire pendant 30-35 minutes ; retirer ensuite le papier aluminium pour faire dorer le dessus.",
+    "Une fois cuit, sortir du four, recouvrir à nouveau de papier aluminium et laisser reposer 10 minutes avant de servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:lasagna",
+        "title": "Lasagna",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/lasagna.md",
+        "author": "yiusa",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "37808cc0e4f6c0bdf2ed1c13093af33d8e7034789867cf3084e2b6aebe7383c9",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "105 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

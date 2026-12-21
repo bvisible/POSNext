@@ -1,0 +1,113 @@
+{
+  "id": "based-pho-soup",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Soupe pho",
+  "subtitle": "Une soupe vietnamienne à base de bœuf, au profil aromatique différent de la cuisine occidentale.",
+  "family": "Soupes",
+  "time": 140,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "ail-grosses-gousses",
+      "name": "Ail (grosses gousses)",
+      "quantity": 4,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "graines-de-cardamome-environ-10",
+      "name": "Graines de cardamome (environ 10)",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "anis-etoile-4-5",
+      "name": "Anis étoilé (4-5)",
+      "quantity": 4,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "batons-de-cannelle-3-5-batons",
+      "name": "Bâtons de cannelle (3-5 bâtons)",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "boeuf-en-des-300g",
+      "name": "Bœuf en dés (300g)",
+      "quantity": 300,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "os-de-boeuf-a-moelle-3x",
+      "name": "Os de bœuf à moelle (3x)",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "cubes-de-bouillon-de-boeuf",
+      "name": "Cubes de bouillon de bœuf",
+      "quantity": 1,
+      "unit": "cube",
+      "category": "Épicerie"
+    },
+    {
+      "id": "citron-vert-au-gout",
+      "name": "Citron vert (au goût)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Oignons verts",
+    "Gingembre",
+    "Coriandre (au goût)",
+    "Sauce de poisson ou sauce aux huîtres",
+    "Miel ou cassonade",
+    "Nouilles de riz"
+  ],
+  "steps": [
+    "Préchauffer le four et placer les épices (ail, graines de cardamome, bâtons de cannelle, anis étoilé et gingembre) sur une plaque ; les enfourner jusqu'à ce qu'elles dorent ou soient bien torréfiées.",
+    "Faire bouillir les os jusqu'à retirer l'essentiel de l'écume, puis transférer les épices du four dans la casserole. Le plus simple est de placer les épices dans une sorte de passoire à thé ; sinon, ce n'est pas la pire chose du monde que de les repêcher plus tard.",
+    "Ajouter les cubes de bouillon de bœuf, la viande en dés, la sauce de poisson ou aux huîtres et le miel ou le sucre, puis laisser mijoter quelques heures couvert.",
+    "Cuire les nouilles de riz (quelques minutes suffisent, jusqu'à ce qu'elles soient juste al dente).",
+    "Une fois le bouillon cuit, repêcher les épices ajoutées à l'étape 2. Cela vaut la peine plutôt que de mordre par accident dans un morceau d'anis étoilé, croyez-moi.",
+    "Couper la coriandre et les oignons verts en garniture.",
+    "Mettre les nouilles de riz dans le bol, puis le bouillon avec son contenu, puis la garniture. Ce plat peut être préparé et mangé en 1 heure si vous êtes pressé, mais en général, plus on fait mijoter un bouillon, meilleur il est."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Mollusques, Poisson. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pho-soup",
+        "title": "Pho Soup",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pho-soup.md",
+        "author": "jon-burga",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "5705f59053d5c297265a66ca6281a1f6d0c19924d3f7d43fdbec4593c84ba531",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "140 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

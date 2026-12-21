@@ -1,0 +1,93 @@
+{
+  "id": "based-chicken-pasta-casserole",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Gratin de pâtes au poulet",
+  "subtitle": "Facile à préparer et à emporter pour celui qui travaille ; riche en protéines !",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "macaronis-coudes-penne-16-oz",
+      "name": "Macaronis (coudes, penne) (16 oz)",
+      "quantity": 450,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "blanc-de-poulet-cru-coupe-en-des-24-oz",
+      "name": "Blanc de poulet cru, coupé en dés (24 oz)",
+      "quantity": 700,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "mozzarella-rapee-9-oz",
+      "name": "Mozzarella râpée (9 oz)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "parmesan-rape-1-5-oz",
+      "name": "Parmesan râpé (1.5 oz)",
+      "quantity": 40,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "chapelure-1-5-oz",
+      "name": "Chapelure (1.5 oz)",
+      "quantity": 40,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-en-des-16-oz",
+      "name": "Tomates en dés (16 oz)",
+      "quantity": 450,
+      "unit": "g",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile et beurre",
+    "Mozzarella et parmesan supplémentaires (facultatif) pour les amateurs de fromage"
+  ],
+  "steps": [
+    "Préchauffez le four à 400F/200C.",
+    "Coupez le poulet en dés et faites-le cuire à la poêle avec de l'huile jusqu'à cuisson complète.",
+    "[Faites cuire les pâtes](/pasta) quelques minutes de moins que d'habitude (environ 7-8 minutes).",
+    "Mettez le poulet et les pâtes dans un plat allant au four. Mélangez. Ajoutez les tomates en dés et la mozzarella râpée, et continuez de mélanger. Recouvrez de parmesan et de chapelure pour un enrobage uniforme. Répartissez une cuillère de beurre environ sur le dessus.",
+    "Enfournez pendant 22-25 minutes, jusqu'à ce que le dessus soit doré."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-pasta-casserole",
+        "title": "Chicken Pasta Casserole",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-pasta-casserole.md",
+        "author": "miika-nissi",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9d305d3a15fc3322e946682b2b9e0c450ba3615e4509501e5d61b4f11c804f2e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 4-6 » : 4 retenu.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "based-chili-con-carne",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Chili con carne",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Tomates entières pelées en conserve",
+    "Poivrons rouges",
+    "Oignons blancs",
+    "Piments chili",
+    "Ail",
+    "Bœuf haché",
+    "Haricots rouges",
+    "Chocolat noir",
+    "Poudre de chili",
+    "Concentré de tomates",
+    "Bouillon de bœuf (facultatif)",
+    "Huile neutre",
+    "Coriandre",
+    "Sucre",
+    "Assaisonnement",
+    "Cumin",
+    "Paprika",
+    "Flocons de piment"
+  ],
+  "steps": [
+    "Faire dorer le bœuf en le mettant dans une casserole avec l'huile neutre. Commencer à le casser en petits morceaux. Laisser l'eau s'échapper de la viande. Saler pour en faire sortir davantage. Une fois l'eau évaporée, le bruit change et la viande commence à frire. La laisser bien brunir. Retirer le bœuf et réserver.",
+    "Couper en petits dés les oignons, les poivrons rouges et les piments. Faire revenir jusqu'à ce qu'ils deviennent translucides. Ajouter l'ail finement haché, les flocons de piment, le paprika, le cumin et l'origan.",
+    "Ajouter le concentré de tomates aux légumes et le laisser dorer.",
+    "Ajouter la viande aux légumes.",
+    "Ajouter les tomates entières pelées et un peu d'eau (ou de bouillon).",
+    "Laisser mijoter au moins 45 à 60 minutes. Remuer de temps en temps, et ajouter du liquide si la préparation devient trop sèche.",
+    "Incorporer les haricots rouges et le chocolat noir.",
+    "Servir sur du riz et garnir de coriandre fraîche."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Céleri. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chili-con-carne",
+        "title": "Chili Con Carne",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chili-con-carne.md",
+        "author": "aaron-taylor",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2e5009506a150896e46a46f6f46807453385699363d2e04c7262e83ac12efe5e",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

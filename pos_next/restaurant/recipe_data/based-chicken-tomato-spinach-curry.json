@@ -1,0 +1,88 @@
+{
+  "id": "based-chicken-tomato-spinach-curry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Curry de poulet, tomates et épinards",
+  "subtitle": "Un curry très simple et savoureux, réalisable avec peu d'ingrédients.",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "blanc-de-poulet-ou-1-lb",
+      "name": "Blanc de poulet (ou 1 lb)",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "huile-d-olive-vierge-1-2-cup-ou-100-ml",
+      "name": "Huile d'olive vierge (1/2 cup ou ~100 ml)",
+      "quantity": 100,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-fraiches-de-toute-variete-10-15-taille-moyenne",
+      "name": "Tomates fraîches de toute variété (10 - 15, taille moyenne)",
+      "quantity": 10,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignons-de-taille-moyenne",
+      "name": "Oignons de taille moyenne",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "epinards-frais-ou-1-2-lb",
+      "name": "Épinards frais (ou 1/2 lb)",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Poudre de curry de votre variété préférée",
+    "Piments rouges (ou pâte de piment rouge)",
+    "Herbes ou épices supplémentaires, au goût"
+  ],
+  "steps": [
+    "Couper les oignons en dés, puis les faire revenir dans la marmite à feu moyen-doux.",
+    "Pendant que les oignons cuisent, couper le poulet en morceaux de taille moyenne (1x1x1 inch idéalement) et le faire revenir avec les oignons. Retourner régulièrement les morceaux de poulet pour éviter qu'ils brûlent ou cuisent trop.",
+    "Ajouter la quantité de poudre de curry souhaitée au poulet qui cuit. Trop peut rendre le plat trop salé ou écrasant : ne pas en mettre trop.",
+    "Pendant que le poulet cuit, verser toutes les tomates et les autres ingrédients dans un robot mixeur, et réduire le tout en une pâte de tomate fine. Ajouter la pâte directement au curry. Si l'on ne souhaite pas utiliser de robot, on peut peler les tomates et les ajouter au curry tel quel.",
+    "Ajouter tous les épinards souhaités, sans hésiter. Au début, cela peut sembler trop, mais ils rétrécissent vite dans le curry et il faudra en rajouter.",
+    "S'assurer que le poulet est bien cuit à cœur, puis servir."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:chicken-tomato-spinach-curry",
+        "title": "Chicken, Tomato and Spinach Curry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/chicken-tomato-spinach-curry.md",
+        "author": "luke-goule",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "9b1d0993c94cc6b5dad970c73e9f1142f27a0b9f5afafe334605c947890759c8",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

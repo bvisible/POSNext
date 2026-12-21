@@ -1,0 +1,176 @@
+{
+  "id": "based-yibin-burning-noodles",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Nouilles brûlantes de Yibin",
+  "subtitle": "C'est un plat de nouilles sèches de la ville de Yibin, au Sichuan, en Chine.",
+  "family": "Pâtes",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "piments-du-sichuan-moulus",
+      "name": "Piments du Sichuan moulus",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-colza-grillee-caizi-you-ou-huile-d-arachide-chinois",
+      "name": "Huile de colza grillée (caizi you) ou huile d'arachide chinoise",
+      "quantity": 0.667,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-pele-et-ecrase",
+      "name": "Gingembre pelé et écrasé",
+      "quantity": 2,
+      "unit": "pouce (source)",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ecorce-de-cassia-ou-baton-de-cannelle",
+      "name": "Écorce de cassia (ou bâton de cannelle)",
+      "quantity": 2,
+      "unit": "pouce (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "anis-etoile",
+      "name": "Anis étoilé",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cardamome-noire-chinoise-facultatif",
+      "name": "Cardamome noire chinoise (facultatif)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre-du-sichuan",
+      "name": "Poivre du Sichuan",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "morceaux-de-noix-grossierement-haches",
+      "name": "Morceaux de noix grossièrement hachés",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "saindoux-de-porc-fondu-de-bonne-qualite",
+      "name": "Saindoux de porc fondu de bonne qualité",
+      "quantity": 0.333,
+      "unit": "cup (source)",
+      "category": "Alimentation"
+    },
+    {
+      "id": "nouilles-alcalines-fraiches",
+      "name": "Nouilles alcalines fraîches",
+      "quantity": 150,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-pimentee-de-yibin",
+      "name": "Huile pimentée de Yibin",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sauce-soja-claire",
+      "name": "Sauce soja claire",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile-de-sesame-blanc",
+      "name": "Huile de sésame blanc",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "yacai-grille-condiment-de-moutarde-saumuree",
+      "name": "Yacai grillé (condiment de moutarde saumurée)",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "cacahuetes-et-sesame-grilles-et-concasses-melanges",
+      "name": "Cacahuètes et sésame grillés et concassés, mélangés",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "verts-d-oignons-nouveaux-eminces",
+      "name": "Verts d'oignons nouveaux, émincés",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "glutamate-msg",
+      "name": "Glutamate (MSG)",
+      "quantity": 0.25,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Mettre le piment moulu dans un bocal ou un bol résistant à la chaleur.",
+    "Chauffer l'huile de colza (ou l'huile d'arachide chinoise) à feu moyen jusqu'à ce qu'elle fume légèrement, vers 230°C, pendant 2 minutes.",
+    "Éteindre le feu et laisser refroidir l'huile jusqu'à environ 150°C.",
+    "Remettre le feu à moyen et ajouter le gingembre, l'écorce de cassia, l'anis étoilé, la cardamome noire, le poivre du Sichuan et les morceaux de noix hachés.",
+    "Laisser mijoter 10 minutes.",
+    "Vérifier que l'huile est à environ 150°C.",
+    "Verser l'huile à travers une passoire sur le piment moulu.",
+    "Bien mélanger.",
+    "Ajouter le saindoux fondu.",
+    "Bien mélanger.",
+    "Cuire les nouilles environ 1 minute (légèrement au-delà de l'al dente).",
+    "Égoutter soigneusement les nouilles.",
+    "Ajouter toutes les sauces et huiles de la liste « Nouilles ».",
+    "Garnir avec les ingrédients restants."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Arachides, Fruits à coque, Gluten, Moutarde, Soja, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:yibin-burning-noodles",
+        "title": "Yibin Burning Noodles",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/yibin-burning-noodles.md",
+        "author": "ThePademelon",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "7e60ceef12e9210fbdec0edada94ddadc510c531f45897cd220f88d98d1695be",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

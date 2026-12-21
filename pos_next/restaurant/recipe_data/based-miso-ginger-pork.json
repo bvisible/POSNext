@@ -1,0 +1,67 @@
+{
+  "id": "based-miso-ginger-pork",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Porc au miso et au gingembre",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [],
+  "unquantifiedIngredients": [
+    "Porc haché",
+    "Riz à sushi",
+    "Oignon vert",
+    "Gingembre frais",
+    "Pâte de miso",
+    "Daikon mariné",
+    "Courgette ou pak-choï",
+    "Huile de sésame (ou huile d'olive)",
+    "Bouillon (facultatif)"
+  ],
+  "steps": [
+    "Cuire le riz à sushi.",
+    "Émincer le daikon et le mariner dans une saumure rapide (vinaigre de riz, sucre, eau).",
+    "Couper en dés les parties blanches de l'oignon vert, et hacher finement les parties vertes pour la garniture.",
+    "Hacher finement le gingembre frais.",
+    "Couper la courgette ou le pak-choï en morceaux d'un demi-pouce (1-1.5 cm).",
+    "Faire chauffer 2 c. à soupe d'huile de sésame.",
+    "Émietter le porc haché et le faire dorer jusqu'à presque cuisson.",
+    "Saler et poivrer le porc.",
+    "Ajouter 1/2 tasse à 1 tasse (250-500 mL) d'eau ou de bouillon.",
+    "Ajouter les parties blanches de l'oignon vert et le gingembre.",
+    "Ajouter la pâte de miso au goût.",
+    "Laisser mijoter en remuant de temps en temps.",
+    "Ajouter la courgette ou le pak-choï, et cuire al dente.",
+    "Servir le porc et les légumes sur un lit de riz, garnir d'oignon vert.",
+    "(Facultatif) Ajouter du piment ! La sriracha ou le piment rouge concassé sont parfaits."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Soja, Sésame. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:miso-ginger-pork",
+        "title": "Miso Ginger Pork",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/miso-ginger-pork.md",
+        "author": "jon-paul-uritis",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "be0a15e875d6680a72cec79103db7b67d1ba827ef5eddb08a4a785ef83c20f7a",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

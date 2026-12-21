@@ -1,0 +1,68 @@
+{
+  "id": "based-damper",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Damper",
+  "subtitle": "Le damper est un pain australien de feu de camp, sans levure, facile à réaliser en petite ou en grande quantité.",
+  "family": "Pains et pâtes à cuire",
+  "time": 60,
+  "vegetarian": true,
+  "basePortions": 15,
+  "ingredients": [
+    {
+      "id": "farine-auto-levante",
+      "name": "Farine auto-levante",
+      "quantity": 4,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "beurre-ramolli",
+      "name": "Beurre ramolli",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préchauffer le four à 425 °F (220 °C). Graisser une plaque de cuisson.",
+    "Mélanger tous les ingrédients, en ajoutant un demi-cup d'eau et une cuillère à café de sel.",
+    "Pétrir le pain sur une surface farinée.",
+    "Enfourner le pain pendant 25 minutes, puis baisser la température à 175 °C pendant 5 à 10 minutes."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:damper",
+        "title": "Damper",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/damper.md",
+        "author": "walktheearth",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "2d97d5f3df42cafe10e3b1ef8b46eef0764b5645b4db8735ca457c2915c5ecda",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "15 portions indiquées par la source.",
+    "durationNote": "60 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

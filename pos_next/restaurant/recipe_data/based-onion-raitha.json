@@ -1,0 +1,73 @@
+{
+  "id": "based-onion-raitha",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Raïta à l'oignon (tzatziki indien)",
+  "subtitle": "Le raïta est une sauce indienne à base de yaourt, qui accompagne très bien les plats de riz.",
+  "family": "Sauces",
+  "time": 12,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "yaourt-grec",
+      "name": "Yaourt grec",
+      "quantity": 500,
+      "unit": "g",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "oignon-rouge",
+      "name": "Oignon rouge",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "concombre",
+      "name": "Concombre",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Menthe (brins)",
+    "Miel (une pointe)",
+    "Piment en poudre (option épicée) ou sucre (option sucrée), une pointe"
+  ],
+  "steps": [
+    "Couper l'oignon en tout petits dés (0.5-1cm ou 3/8 inches).",
+    "Couper le concombre en fines lanières (julienne). Écraser la menthe à la main.",
+    "Préparer le saladier de service avec le yaourt, et ajouter les oignons et le concombre.",
+    "Ajouter la menthe, le miel, 1 c. à café de sel et le sucre ou la poudre de piment (selon le choix sucré ou épicé).",
+    "Mélanger et servir. Garnir de menthe supplémentaire à volonté."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:onion-raitha",
+        "title": "Onion Raitha (Indian Tzatziki)",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/onion-raitha.md",
+        "author": "ram-pari",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "13ea14bc81be993c9e6749572e998eb580024ac68fc1fbd36ddd08a58b2b6187",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "12 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

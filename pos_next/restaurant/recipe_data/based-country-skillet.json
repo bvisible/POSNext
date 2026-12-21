@@ -1,0 +1,98 @@
+{
+  "id": "based-country-skillet",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Poêlée campagnarde du petit-déjeuner",
+  "subtitle": "Si vous avez très faim au réveil et voulez un petit-déjeuner qui vous donne de l'énergie pour la journée, j'ai la recette idéale.",
+  "family": "Petit-déjeuner",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "pommes-de-terre-petites-a-moyennes",
+      "name": "Pommes de terre petites à moyennes",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bacon",
+      "name": "Bacon*",
+      "quantity": 4,
+      "unit": "tranche",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon*",
+      "quantity": 0.5,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "champignons-de-paris",
+      "name": "Champignons de Paris**",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Sel",
+    "Poivre noir",
+    "Fromage (en général du gouda)*",
+    "Paprika*",
+    "Quelques tranches de poivron**"
+  ],
+  "steps": [
+    "Couper le bacon en morceaux et le faire frire dans une poêle.",
+    "Couper les pommes de terre en petits cubes.",
+    "Une fois le bacon frit, le réserver et utiliser sa graisse pour faire frire les pommes de terre à feu moyen/moyen-doux pendant environ 20 minutes.",
+    "Ajouter un peu de sel et de paprika aux pommes de terre, bien mélanger et cuire encore dix minutes.",
+    "Couper les oignons et les ajouter dans la poêle. Cuire environ cinq minutes.",
+    "Si vous décidez d'ajouter des légumes, comme des champignons ou des poivrons, ajoutez-les maintenant.",
+    "Il existe maintenant deux façons de cuire les œufs.*",
+    "Battre les œufs dans un bol, puis les verser dans la poêle.",
+    "Ou casser directement les œufs sur le mélange dans la poêle et bien mélanger le tout.",
+    "Couper le fromage en fines tranches et l'ajouter.",
+    "Cuire encore quelques minutes, jusqu'à ce que les œufs soient assez cuits. Ne pas laisser les œufs sécher (sauf si c'est ainsi que vous les aimez ¯\\\\_(ツ)\\\\_/¯).",
+    "Pour finir, hacher le persil (ou les autres épices ou herbes choisies) et le parsemer par-dessus.",
+    "Servir chaud et ajouter un peu de poivre fraîchement moulu.",
+    "\\*Personnellement, je préfère battre les œufs dans un bol avant de les verser dans la poêle."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:country-skillet",
+        "title": "Country Breakfast Skillet",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/country-skillet.md",
+        "author": "yaroslav-smirnov",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "e13353a70c358007ee5d649c8270acf90fb696b08defe3c1bc8611cb699e6cd0",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

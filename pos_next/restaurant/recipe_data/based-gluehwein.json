@@ -1,0 +1,117 @@
+{
+  "id": "based-gluehwein",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Glühwein (vin chaud)",
+  "subtitle": "Une boisson qu'on trouve sur presque tous les marchés de Noël européens.",
+  "family": "Boissons",
+  "time": 0,
+  "vegetarian": false,
+  "basePortions": 1,
+  "ingredients": [
+    {
+      "id": "jus-de-cassis-johannesbeer-on-peut-le-remplacer-par-un-autre",
+      "name": "Jus de cassis (Johannesbeer ; on peut le remplacer par un autre jus, par exemple de canneberge et grenade)",
+      "quantity": 300,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-rouge-1-bouteille-de-700-ml-je-prefere-le-primitivo-ou-l",
+      "name": "Vin rouge (1 bouteille de 700 ml ; je préfère le Primitivo ou le Zinfandel ; ne pas acheter un vin de cuisine bon marché, on veut le boire)",
+      "quantity": 700,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 50,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "raisins-secs",
+      "name": "Raisins secs",
+      "quantity": 25,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "baton-de-cannelle",
+      "name": "Bâton de cannelle",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gingembre-en-poudre-ou-un-peu-de-gingembre-frais",
+      "name": "Gingembre en poudre (ou un peu de gingembre frais)",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "clous-de-girofle",
+      "name": "Clous de girofle",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "anis-etoile",
+      "name": "Anis étoilé",
+      "quantity": 5,
+      "unit": "pièce",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sachets-de-the-a-la-cannelle-douce-a-la-place-des-epices-ils",
+      "name": "Sachets de thé à la cannelle douce (à la place des épices, ils en contiennent la plupart ; l'auteur en a pris 6 pour 1 litre)",
+      "quantity": 6,
+      "unit": "sachet",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Couper l'orange en beaux morceaux (ils servent surtout de décoration).",
+    "Tout mettre dans une casserole.",
+    "Chauffer sans faire bouillir.",
+    "Savourer."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:gluehwein",
+        "title": "Glühwein - mulled wine",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/gluehwein.md",
+        "author": "bernhard-egger",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a4ea5fc0312ae5e286bad6c4e1e83d912f43e129e94d2790f9ea6ed807c6670f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « 1-4 » : 1 retenu.",
+    "durationNote": "La source n'annonce pas de durée."
+  }
+}

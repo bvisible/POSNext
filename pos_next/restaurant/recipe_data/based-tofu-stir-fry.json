@@ -1,0 +1,82 @@
+{
+  "id": "based-tofu-stir-fry",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauté de tofu",
+  "subtitle": "Un plat végétarien facile à préparer et plein de saveurs.",
+  "family": "Plats",
+  "time": 20,
+  "vegetarian": true,
+  "basePortions": null,
+  "ingredients": [
+    {
+      "id": "tofu-extra-ferme-un-bloc",
+      "name": "Tofu extra ferme (un bloc)",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Alimentation"
+    },
+    {
+      "id": "oeufs",
+      "name": "Œufs",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "ail-hache",
+      "name": "Ail haché",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Pois mange-tout",
+    "Chou haché",
+    "Carottes en rondelles",
+    "Brocoli",
+    "Chou-fleur",
+    "Sauce soja ou teriyaki",
+    "Huile de coco"
+  ],
+  "steps": [
+    "(Facultatif) Congeler le tofu au moins 24 heures à l'avance, puis le décongeler. La congélation cristallise l'eau à l'intérieur et rend le tofu spongieux, lui donnant une texture plus moelleuse, et facilite l'absorption des saveurs.",
+    "Couper le tofu en cubes ou en tranches selon votre préférence, et égoutter soigneusement l'eau.",
+    "Laisser le tofu tremper dans la sauce quelques minutes.",
+    "Verser l'huile de cuisson dans un wok en cuivre pour en couvrir uniformément le fond. Laisser environ un demi-pouce d'huile au fond.",
+    "Chauffer l'huile à feu moyen et ajouter le tofu, la sauce et l'ail haché dans la poêle. Ajouter la sauce et les herbes tôt aide le tofu à absorber les saveurs.",
+    "Remuer et retourner le tofu, en augmentant progressivement le feu, jusqu'à ce que la surface commence à dorer.",
+    "Ajouter les légumes durs. Si vous utilisez du chou, réservez-le pour la fin. Cuire jusqu'à ce que les légumes ramollissent.",
+    "Si vous n'êtes pas végétalien, faire cuire les œufs brouillés dans une petite poêle séparée jusqu'à ce qu'ils ne soient plus coulants, puis les ajouter au sauté.",
+    "Une fois les œufs fermes et dorés à votre goût, ajouter le chou. Le chou ramollit vite ; le réserver pour la fin lui permet de garder un peu de croquant.",
+    "Une fois le chou ramolli, retirer le wok du feu. Servir dans une assiette avec vos accompagnements préférés."
+  ],
+  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "allergens": "Au moins : Gluten, Soja, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:tofu-stir-fry",
+        "title": "Tofu Stir Fry",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/tofu-stir-fry.md",
+        "author": "kelvin-shadewing",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d3a38e481898f8a56cd459154be137b6f86b858557045e47aba71f620e70c3c4",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source n'indique pas le nombre de portions.",
+    "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

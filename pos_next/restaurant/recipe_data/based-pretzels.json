@@ -1,0 +1,111 @@
+{
+  "id": "based-pretzels",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Bretzels",
+  "subtitle": "",
+  "family": "Pains et pâtes à cuire",
+  "time": 55,
+  "vegetarian": true,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "eau",
+      "name": "Eau",
+      "quantity": 355,
+      "unit": "ml",
+      "category": "Épicerie"
+    },
+    {
+      "id": "levure-seche",
+      "name": "Levure sèche",
+      "quantity": 1.5,
+      "unit": "c. à café",
+      "category": "Boulangerie"
+    },
+    {
+      "id": "sucre-miel-sirop-d-orge-ou-melasse-etc",
+      "name": "Sucre, miel, sirop d'orge ou mélasse, etc.",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-sel",
+      "name": "Gros sel",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 650,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "hydroxyde-de-sodium-alimentaire-lessive-de-soude",
+      "name": "Hydroxyde de sodium alimentaire (lessive de soude)",
+      "quantity": 70,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "eau-pour-le-bain-de-lessive",
+      "name": "Eau, pour le bain de lessive",
+      "quantity": 1.2,
+      "unit": "l",
+      "category": "Épicerie"
+    },
+    {
+      "id": "gros-sel-croquant-pour-la-finition",
+      "name": "Gros sel croquant, pour la finition",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Préparer la pâte en mélangeant l'eau, la levure, le sucre et le sel avec autant de farine qu'on peut en incorporer à la cuillère, puis laisser reposer la pâte 15 minutes pour l'autolyse.",
+    "Pétrir le reste de la farine, qui doit donner une pâte tout juste un peu collante.",
+    "Couvrir la pâte et la laisser lever une nuit au réfrigérateur pour un meilleur goût, ou environ 2 heures sur le plan de travail.",
+    "Sortir la pâte levée sur une planche à découper et la couper en quatre, pour les quatre bretzels. Aplatir chaque quart et le rouler en boudin.",
+    "Couvrir les boudins et les laisser reposer environ 15 minutes pour détendre le gluten et faciliter le façonnage. Commencer à préchauffer le four à 450℉ (230℃) pendant ce temps.",
+    "Rouler chaque boudin en un long serpent fin, en laissant le « ventre » central plus épais ; ne pas faire cela sur un plan de travail couvert de farine. Tirer les extrémités du serpent vers soi pour former un « U » renversé, replier les « bras » l'un sur l'autre deux fois, puis les ramener vers le « ventre ». Sceller les pointes sur le ventre en les appuyant fermement. Ne pas traîner pour les étapes suivantes, afin que les bretzels ne gonflent pas trop après le façonnage.",
+    "Dans un récipient résistant à la chaleur et chimiquement inerte (comme un plat à gratin Pyrex), préparer le bain de lessive : verser les 5 cups d'eau, puis saupoudrer lentement l'hydroxyde de sodium en mélangeant doucement.",
+    "Mettre des gants en latex ou d'autres gants résistant aux produits chimiques, puis immerger complètement chacun des quatre bretzels, un à la fois, dans le bain de lessive pendant 10 secondes. Bien égoutter chaque bretzel avant de le transférer sur les plaques de cuisson.",
+    "Saupoudrer le gros sel croquant sur les bretzels et inciser le ventre de chacun au couteau, pour l'esthétique et pour qu'il gonfle davantage au four.",
+    "Enfourner les bretzels jusqu'à ce qu'ils soient brun acajou sur toute leur surface. Cela prend environ 15 minutes. La soude réagit avec la pâte et s'évapore sans danger au four.",
+    "Conserver ou éliminer le bain de lessive. Pour l'éliminer facilement, verser lentement la lessive dans l'évier sous un filet d'eau, pour la diluer.",
+    "Si de la lessive touche la peau à un moment ou un autre, la rincer aussitôt à l'eau du lavabo. Elle peut provoquer une légère irritation cutanée."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:pretzels",
+        "title": "Pretzels",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/pretzels.md",
+        "author": "ihalseide",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8ca82c24054d86ddbde9de233e3cbc3f7ecffc4a69abcef87d0b44f8dba33f2f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "La source écrit « makes 4 large pretzels » : 4 retenu.",
+    "durationNote": "55 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

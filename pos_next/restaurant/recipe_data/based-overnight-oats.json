@@ -1,0 +1,94 @@
+{
+  "id": "based-overnight-oats",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Overnight oats",
+  "subtitle": "Les overnight oats se mangent crus, après au moins 12 heures de trempage au réfrigérateur.",
+  "family": "Petit-déjeuner",
+  "time": 16,
+  "vegetarian": true,
+  "basePortions": 3,
+  "ingredients": [
+    {
+      "id": "lait",
+      "name": "Lait",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "bananes-plus-elles-sont-mures-mieux-c-est",
+      "name": "Bananes (plus elles sont mûres, mieux c'est)",
+      "quantity": 3,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "yaourt-nature",
+      "name": "Yaourt nature",
+      "quantity": 6,
+      "unit": "c. à soupe",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "beurre-de-cacahuete",
+      "name": "Beurre de cacahuète",
+      "quantity": 9,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "flocons-d-avoine",
+      "name": "Flocons d'avoine",
+      "quantity": 3,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "oeufs-facultatif",
+      "name": "Œufs (facultatif)",
+      "quantity": 9,
+      "unit": "pièce",
+      "category": "Alimentation"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Verser le lait dans le mixeur.",
+    "Couper chaque banane en quelques morceaux, les ajouter au mixeur et mixer jusqu'à obtenir un mélange homogène.",
+    "Ajouter le yaourt au mixeur et mixer jusqu'à obtenir un mélange homogène.",
+    "Ajouter le beurre de cacahuète au mixeur et mixer jusqu'à obtenir un mélange homogène.",
+    "Si vous utilisez des œufs, les brouiller et les cuire à la poêle. Les ajouter au mixeur et mixer jusqu'à obtenir un mélange homogène.",
+    "Répartir le contenu du mixeur entre 3 contenants de conservation, comme des boîtes Tupperware.",
+    "Répartir les flocons d'avoine dans chaque contenant.",
+    "Bien mélanger chaque contenant pour que les flocons soient bien répartis et ne forment pas de grumeaux.",
+    "Laisser tremper au réfrigérateur pendant au moins 12 heures."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Arachides, Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:overnight-oats",
+        "title": "Overnight Oats",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/overnight-oats.md",
+        "author": "Maxwell Stelmack",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "8d2dfae29ac0d628fb4eaf9ac7fdc3fb5462f5f81b92dd83de3eca6916031d66",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "3 portions indiquées par la source.",
+    "durationNote": "16 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "id": "based-zurich-sytle-meat-saute",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Émincé zurichois",
+  "subtitle": "Appelé à l'origine « Züri Gschnätzlets » (émincé zurichois), c'est une recette savoureuse et pratique à partir d'ingrédients simples.",
+  "family": "Plats",
+  "time": 30,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "boeuf-finement-emince",
+      "name": "Bœuf, finement émincé",
+      "quantity": 600,
+      "unit": "g",
+      "category": "Alimentation"
+    },
+    {
+      "id": "champignons-finement-eminces",
+      "name": "Champignons, finement émincés",
+      "quantity": 250,
+      "unit": "g",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "oignon",
+      "name": "Oignon",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "farine",
+      "name": "Farine",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "vin-blanc",
+      "name": "Vin blanc",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Alimentation"
+    },
+    {
+      "id": "creme",
+      "name": "Crème",
+      "quantity": 200,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "persil-hache",
+      "name": "Persil haché",
+      "quantity": 1,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Faire revenir la viande dans du beurre à feu vif jusqu'à ce qu'elle commence à rendre son jus.",
+    "Retirer la viande de la poêle et réserver.",
+    "Faire revenir les oignons.",
+    "Ajouter les champignons, faire revenir, puis ajouter une c. à soupe de farine et bien mélanger. La farine épaissira la sauce, donc à utiliser avec précaution.",
+    "Ajouter le vin blanc et laisser bouillir quelques minutes.",
+    "Ajouter la crème, faire bouillir jusqu'à ce que la sauce soit bien crémeuse.",
+    "Ajouter la viande, faire bouillir jusqu'à ce qu'elle soit chaude.",
+    "Ajouter le persil et servir.",
+    "Servir avec une rösti ou un autre plat traditionnel suisse."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten, Lait, Sulfites. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:zurich-sytle-meat-saute",
+        "title": "Zurich-Style Meat Saute",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/zurich-sytle-meat-saute.md",
+        "author": "elias-pahls",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "167d6934f256286fb819b288c6cb58f7277be4b3bf91e7f720af7abb92b9a173",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "30 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

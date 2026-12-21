@@ -1,0 +1,120 @@
+{
+  "id": "based-easy-pizza-sauce",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Sauce à pizza facile",
+  "subtitle": "Une portion devrait suffire à couvrir une pizza.",
+  "family": "Sauces",
+  "time": 70,
+  "vegetarian": true,
+  "basePortions": 8,
+  "ingredients": [
+    {
+      "id": "oignons",
+      "name": "Oignons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "ail",
+      "name": "Ail",
+      "quantity": 3,
+      "unit": "gousse",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "sauce-tomate",
+      "name": "Sauce tomate",
+      "quantity": 700,
+      "unit": "g",
+      "category": "Épicerie"
+    },
+    {
+      "id": "concentre-de-tomates",
+      "name": "Concentré de tomates",
+      "quantity": 6,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sucre",
+      "name": "Sucre",
+      "quantity": 0.5,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "sel",
+      "name": "Sel",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "poivre",
+      "name": "Poivre",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "thym-ou-romarin-finement-haches",
+      "name": "Thym ou romarin, finement hachés",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "origan-finement-hache",
+      "name": "Origan, finement haché",
+      "quantity": 1,
+      "unit": "cuillère",
+      "category": "Épicerie"
+    },
+    {
+      "id": "basilic-finement-hache",
+      "name": "Basilic, finement haché",
+      "quantity": 2,
+      "unit": "cuillère",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Huile d'olive"
+  ],
+  "steps": [
+    "Hacher finement les oignons et l'ail, et les mettre dans une casserole.",
+    "Les recouvrir d'huile d'olive.",
+    "Cuire le mélange à feu moyen (environ 4/10) jusqu'à ce qu'il devienne brillant.",
+    "Ajouter au mélange la sauce tomate, le concentré de tomates, le sucre, le sel, le poivre, le thym ou romarin, l'origan et le basilic.",
+    "Laisser mijoter à feu doux (environ 2,5/10) pendant environ 60 minutes."
+  ],
+  "tip": "",
+  "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:easy-pizza-sauce",
+        "title": "Easy Pizza Sauce",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/easy-pizza-sauce.md",
+        "author": "leo-meinel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "54a40189ac4f74745353c8a752604a86627996cfac77bcebc0df5dd8c293543f",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "8 portions indiquées par la source.",
+    "durationNote": "70 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

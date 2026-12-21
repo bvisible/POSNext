@@ -1,0 +1,74 @@
+{
+  "id": "based-scouse",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Scouse (ragoût de Liverpool)",
+  "subtitle": "Un ragoût copieux et bon marché, facile à préparer et à congeler.",
+  "family": "Plats",
+  "time": 40,
+  "vegetarian": false,
+  "basePortions": 4,
+  "ingredients": [
+    {
+      "id": "oignon-blanc",
+      "name": "Oignon blanc",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "bouillon-de-boeuf-environ-1-pint",
+      "name": "Bouillon de bœuf (environ 1 pint)",
+      "quantity": 1,
+      "unit": "pint (source)",
+      "category": "Épicerie"
+    }
+  ],
+  "unquantifiedIngredients": [
+    "Bœuf haché",
+    "Ail",
+    "Feuille de laurier",
+    "Pommes de terre",
+    "Carottes",
+    "Granulés de sauce brune au bœuf",
+    "Panais (facultatif)",
+    "Rutabaga, swede (facultatif)",
+    "Chou (facultatif)"
+  ],
+  "steps": [
+    "Émincer finement les oignons et l'ail. Couper les carottes, les pommes de terre, les panais et/ou le rutabaga en morceaux de taille égale.",
+    "Faire revenir l'oignon émincé dans un peu d'huile, dans une grande marmite, jusqu'à ce qu'il soit brun. Puis faire rapidement revenir l'ail, jusqu'à sentir son parfum.",
+    "Ajouter la viande hachée entière et la saisir (la retourner pour saisir l'autre face avant de l'émietter).",
+    "Une fois la viande bien dorée, verser le bouillon de bœuf.",
+    "Ajouter les légumes-racines avec la feuille de laurier, du sel et beaucoup de poivre.",
+    "Laisser bouillir environ une demi-heure, puis retirer la feuille de laurier. Ajouter le chou à mi-cuisson.",
+    "Incorporer les granulés de sauce jusqu'à obtenir l'épaisseur désirée, puis servir."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Céleri, Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:scouse",
+        "title": "Scouse",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/scouse.md",
+        "author": "josrael",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "d605fdd88a22900947dd0b06745fb79e505f0cda01a5df14794fda1e60f7d3d2",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "4 portions indiquées par la source.",
+    "durationNote": "40 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

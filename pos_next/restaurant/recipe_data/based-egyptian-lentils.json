@@ -1,0 +1,104 @@
+{
+  "id": "based-egyptian-lentils",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Lentilles égyptiennes",
+  "subtitle": "",
+  "family": "Plats",
+  "time": 45,
+  "vegetarian": true,
+  "basePortions": 5,
+  "ingredients": [
+    {
+      "id": "lentilles",
+      "name": "Lentilles",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "coudes-de-macaroni",
+      "name": "Coudes de macaroni",
+      "quantity": 1,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "piments-frais-ou-poivrons",
+      "name": "Piments frais ou poivrons",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "jus-de-citron-vert",
+      "name": "Jus de citron vert",
+      "quantity": 2,
+      "unit": "c. à soupe",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "riz-ordinaire",
+      "name": "Riz ordinaire",
+      "quantity": 1.5,
+      "unit": "cup (source)",
+      "category": "Épicerie"
+    },
+    {
+      "id": "huile",
+      "name": "Huile",
+      "quantity": 3,
+      "unit": "c. à soupe",
+      "category": "Épicerie"
+    },
+    {
+      "id": "tomates-moyennes-hachees",
+      "name": "Tomates moyennes, hachées",
+      "quantity": 2,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    },
+    {
+      "id": "gros-oignon-coupe-en-des",
+      "name": "Gros oignon, coupé en dés",
+      "quantity": 1,
+      "unit": "pièce",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Placer les lentilles dans une casserole et couvrir d'au moins 1 inch d'eau. Porter à ébullition vive, puis baisser le feu à frémissement, couvrir et cuire pendant 35 minutes, ou jusqu'à ce qu'elles soient tendres. Égoutter et transférer dans un grand saladier. Réserver.",
+    "Porter 3 cups d'eau à ébullition, ajouter le riz. Baisser le feu à frémissement pendant 20 minutes, égrener le riz à la fourchette et l'ajouter aux lentilles.",
+    "Faire bouillir 2 quarts d'eau, ajouter les coudes de macaroni et cuire jusqu'à ce qu'ils soient tendres. Ajouter aux lentilles.",
+    "Dans une petite poêle, ajouter 1 c. à soupe d'huile et faire revenir finement les piments hachés pendant deux minutes. Ajouter la tomate et 1/2 cup d'eau, porter à ébullition puis laisser mijoter 5 minutes. Ajouter le jus de citron vert. Incorporer cette sauce aux lentilles.",
+    "Dans une autre poêle, chauffer 2 c. à soupe d'huile, ajouter les oignons et faire revenir jusqu'à ce qu'ils soient dorés. Garnir le mélange de lentilles avec les oignons dorés."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Gluten. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:egyptian-lentils",
+        "title": "Egyptian Lentils",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/egyptian-lentils.md",
+        "author": "joel-maxuel",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "b5aecbc76991c9b3a0e2e11cc9463c8fff4a108e313dca2933dd2dc11476183b",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "5 portions indiquées par la source.",
+    "durationNote": "45 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}

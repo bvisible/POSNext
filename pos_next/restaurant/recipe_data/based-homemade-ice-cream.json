@@ -1,0 +1,77 @@
+{
+  "id": "based-homemade-ice-cream",
+  "version": "9d4a31a040ee-fr-1",
+  "title": "Glace maison",
+  "subtitle": "Une glace sans sorbetière, à base de peu d'ingrédients.",
+  "family": "Desserts",
+  "time": 10,
+  "vegetarian": true,
+  "basePortions": 6,
+  "ingredients": [
+    {
+      "id": "lait-concentre-sucre-boite-de-400-500-ml",
+      "name": "Lait concentré sucré (boîte de 400-500 ml)",
+      "quantity": 1,
+      "unit": "boîte",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "creme-entiere-a-fouetter-environ-2-cups",
+      "name": "Crème entière à fouetter (environ 2 cups)",
+      "quantity": 500,
+      "unit": "ml",
+      "category": "Produits laitiers"
+    },
+    {
+      "id": "extrait-de-vanille",
+      "name": "Extrait de vanille",
+      "quantity": 1,
+      "unit": "c. à café",
+      "category": "Épicerie"
+    },
+    {
+      "id": "myrtilles-mixees-ou-tout-autre-ingredient-au-choix",
+      "name": "Myrtilles mixées (ou tout autre ingrédient au choix)",
+      "quantity": 2,
+      "unit": "poignée",
+      "category": "Fruits et légumes"
+    }
+  ],
+  "unquantifiedIngredients": [],
+  "steps": [
+    "Battre le lait concentré au batteur pendant environ 2 minutes, jusqu'à obtenir une texture lisse. Réserver.",
+    "Dans un autre bol, fouetter la crème pendant environ 4 minutes, jusqu'à ce qu'elle soit épaisse et forme des pics fermes.",
+    "Incorporer délicatement le lait concentré à la crème fouettée. Ajouter l'extrait de vanille et les myrtilles mixées, ou les ajouts de votre choix. Mélanger à la main jusqu'à ce que tout soit juste homogène.",
+    "Transférer dans un récipient propre de 1 kg (environ 35 oz). Étaler uniformément, tasser légèrement pour chasser les bulles d'air, et secouer doucement de côté à côté pour niveler la surface.",
+    "Couvrir de film alimentaire, puis fermer avec un couvercle. Congeler pendant 5-6 heures, jusqu'à ce que la glace soit ferme.",
+    "PS : si vous faites votre propre lait concentré, ajoutez une pincée de sel, une pincée de bicarbonate de soude et 2 c. à café de sucre vanillé."
+  ],
+  "tip": "",
+  "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
+  "provenance": {
+    "kind": "catalog",
+    "sources": [
+      {
+        "id": "based:homemade-ice-cream",
+        "title": "Homemade Ice Cream",
+        "url": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/content/homemade-ice-cream.md",
+        "author": "milutinke",
+        "license": "Unlicense / domaine public déclaré par Based Cooking",
+        "licenseUrl": "https://github.com/LukeSmithxyz/based.cooking/blob/9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2/README.md#license",
+        "revision": "9d4a31a040eedd61e4fb608cb0c114ff9a7c4dd2",
+        "contentHash": "a4fc9214725dae9d334362a2ba2117e015c2b911697e5d832a39a6527cfd52eb",
+        "language": "en"
+      }
+    ],
+    "parents": [],
+    "lineage": [],
+    "changes": [
+      "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+    ],
+    "editorialStatus": "draft",
+    "culinaryStatus": "not-tested",
+    "portionNote": "6 portions indiquées par la source.",
+    "durationNote": "10 minutes : somme des durées annoncées par la source, non chronométrée ici."
+  }
+}
