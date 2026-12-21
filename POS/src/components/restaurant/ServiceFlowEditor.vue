@@ -82,9 +82,19 @@
 
 						<!-- The flow, from the left: who prepares, how it is told ready, where it arrives -->
 						<div
-							class="grid grid-cols-[1fr_1fr_1fr] gap-x-4 gap-y-3 items-stretch"
+							:class="[
+								'grid gap-x-4 gap-y-3 items-stretch',
+								flow.tills_matter ? 'grid-cols-4' : 'grid-cols-3',
+							]"
 							data-flow-schema
 						>
+							<!-- //// Neoffice — « Where the order is taken »: only from two tills; with one, the question is not asked (21.12.2026) -->
+							<div
+								v-if="flow.tills_matter"
+								class="text-xs font-semibold uppercase tracking-wide text-orange-600"
+							>
+								{{ __("Where the order is taken") }}
+							</div>
 							<div
 								class="text-xs font-semibold uppercase tracking-wide text-gray-500"
 							>
@@ -101,6 +111,18 @@
 								{{ __("Where it arrives") }}
 							</div>
 							<template v-for="station in flow.stations" :key="station.name">
+								<div
+									v-if="flow.tills_matter"
+									class="rounded-xl border-2 border-gray-900 bg-white px-4 py-3 flex flex-wrap gap-1.5 items-center"
+									data-flow-tills
+								>
+									<span
+										v-for="till in tillsOf(station)"
+										:key="till.name"
+										class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-700"
+										>{{ till.label }}</span
+									>
+								</div>
 								<button
 									type="button"
 									data-flow-station
@@ -145,7 +167,8 @@
 							</template>
 							<p
 								v-if="!flow.stations.length"
-								class="col-span-3 text-sm text-gray-500"
+								:class="flow.tills_matter ? 'col-span-4' : 'col-span-3'"
+								class="text-sm text-gray-500"
 							>
 								{{
 									__(
@@ -214,6 +237,31 @@
 								</div>
 							</div>
 
+							<div v-if="flow.tills_matter" data-tills-question>
+								<p class="font-medium text-gray-900 mb-1">
+									{{ __("Which tills send their dishes to it?") }}
+								</p>
+								<p class="text-xs text-gray-500 mb-2">
+									{{ __("None ticked: every till.") }}
+								</p>
+								<div class="flex flex-wrap gap-2">
+									<label
+										v-for="till in flow.tills"
+										:key="till.name"
+										:data-till="till.name"
+										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
+									>
+										<input
+											type="checkbox"
+											:checked="current.tills.includes(till.name)"
+											:disabled="busy"
+											@change="toggleTill(till.name)"
+										/>
+										{{ till.label }}
+									</label>
+								</div>
+							</div>
+
 							<div>
 								<p class="font-medium text-gray-900 mb-1">
 									{{ __("Which rooms does it serve?") }}
@@ -265,6 +313,26 @@
 											:value="dish.name"
 										>
 											{{ dish.item_name }}
+										</option>
+									</select>
+								</label>
+								<label
+									v-if="flow.tills_matter"
+									class="text-xs font-semibold uppercase tracking-wide text-gray-500"
+								>
+									{{ __("The till") }}
+									<select
+										v-model="trialTill"
+										data-trial-till
+										class="mt-1 w-full px-3 py-2 border rounded-lg text-sm normal-case font-normal text-gray-900"
+									>
+										<option value="">{{ __("Any till") }}</option>
+										<option
+											v-for="till in flow.tills"
+											:key="till.name"
+											:value="till.name"
+										>
+											{{ till.label }}
 										</option>
 									</select>
 								</label>
@@ -450,6 +518,18 @@ function chooseReady(key) {
 	}
 	return save({ ready: key });
 }
+// The tills a station receives: the ones it names, else every till
+function tillsOf(station) {
+	return station.tills.length
+		? flow.value.tills.filter((till) => station.tills.includes(till.name))
+		: flow.value.tills;
+}
+function toggleTill(name) {
+	const tills = current.value.tills.includes(name)
+		? current.value.tills.filter((till) => till !== name)
+		: [...current.value.tills, name];
+	return save({ tills: JSON.stringify(tills) });
+}
 const choosePass = (name) => name && save({ ready: "pass", via_pass: name });
 function toggleRoom(name) {
 	const areas = current.value.areas.includes(name)
@@ -462,6 +542,7 @@ function toggleRoom(name) {
 const dishes = ref([]);
 const trialItem = ref("");
 const trialRoom = ref("");
+const trialTill = ref("");
 const trying = ref(false);
 const walk = ref(null);
 async function runTrial() {
@@ -470,6 +551,7 @@ async function runTrial() {
 		walk.value = await call("pos_next.api.service_flow.try_service_flow", {
 			item: trialItem.value,
 			area: trialRoom.value || undefined,
+			till: trialTill.value || undefined,
 		});
 	} catch (error) {
 		showError(toldBy(error, __("The trial failed.")));

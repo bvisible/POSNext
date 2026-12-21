@@ -36,6 +36,17 @@ def _steps(station_name):
 	return [row["step_name"] for row in _resolve_workflow(station_name=station_name)]
 
 
+def restaurant_tills(restaurant):
+	"""The restaurant's tills (restaurant mode on), as `[{"name", "label"}]`: the choice of « where the order is taken »."""
+	rows = frappe.get_all(
+		"POS Settings",
+		filters={"enabled": 1, "enable_restaurant_mode": 1, "restaurant": restaurant},
+		fields=["pos_profile"],
+		order_by="pos_profile asc",
+	)
+	return [{"name": row.pos_profile, "label": row.pos_profile} for row in rows if row.pos_profile]
+
+
 def read(restaurant=None):
 	"""The whole flow of the restaurant: its stations, its rooms and what does not hold together."""
 	restaurant = restaurant or scope.current_restaurant()
@@ -55,6 +66,8 @@ def read(restaurant=None):
 		order_by="sort_order asc, area_name asc",
 	)
 	room_names = {room.name for room in rooms}
+	tills = restaurant_tills(restaurant)
+	till_names = {till["name"] for till in tills}
 	stations = []
 	for row in rows:
 		reached = [
@@ -64,8 +77,19 @@ def read(restaurant=None):
 			)
 			if area.area in room_names
 		]
+		named_tills = [
+			till.pos_profile
+			for till in frappe.get_all(
+				"Preparation Station Till",
+				filters={"parent": row.name},
+				fields=["pos_profile"],
+				order_by="idx asc",
+			)
+			if till.pos_profile in till_names
+		]
 		stations.append(
 			{
+				"tills": named_tills,
 				"name": row.name,
 				"label": row.station_name,
 				"type": row.station_type,
@@ -83,11 +107,14 @@ def read(restaurant=None):
 	return {
 		"stations": stations,
 		"rooms": [{"name": room.name, "label": room.area_name} for room in rooms],
-		"problems": problems(stations, rooms),
+		"tills": tills,
+		# Where the order is taken only matters from two tills: with one, the question is not asked
+		"tills_matter": len(tills) >= 2,
+		"problems": problems(stations, rooms, tills if len(tills) >= 2 else []),
 	}
 
 
-def problems(stations, rooms):
+def problems(stations, rooms, tills=()):
 	"""What the flow lets fall, each as `{"code", "text", "station"?, "room"?}`, in the words of the person who sets it up."""
 	found = []
 	names = {station["name"]: station for station in stations}
@@ -136,14 +163,29 @@ def problems(stations, rooms):
 						),
 					}
 				)
+	# A till whose orders no station receives: every station names its tills and this one is in none of them
+	if stations and tills and all(station["tills"] for station in stations):
+		received = {till for station in stations for till in station["tills"]}
+		for till in tills:
+			if till["name"] not in received:
+				found.append(
+					{
+						"code": "till_unserved",
+						"till": till["name"],
+						"text": _(
+							"No station receives the orders of the till {0}: its dishes are sent nowhere."
+						).format(till["label"]),
+					}
+				)
 	return found
 
 
-def save_station(name, ready=None, via_pass=None, areas=None, workflow=None):
+def save_station(name, ready=None, via_pass=None, areas=None, workflow=None, tills=None):
 	"""Write what the flow editor sets on one station: how it says a dish is ready, the rooms it serves, its workflow.
 
 	`ready`: `till`, `runner` or `pass` (then `via_pass` names the pass station). `areas`: the rooms served, empty for every
-	room. `workflow`: a Preparation Workflow, empty for the default one. A field left out (None) stays as it is.
+	room. `workflow`: a Preparation Workflow, empty for the default one. `tills`: the tills whose
+	orders it receives, empty for every till. A field left out (None) stays as it is.
 	"""
 	doc = frappe.get_doc("Preparation Station", name)
 	if ready is not None:
@@ -163,20 +205,24 @@ def save_station(name, ready=None, via_pass=None, areas=None, workflow=None):
 		doc.areas = []
 		for area in dict.fromkeys(areas):
 			doc.append("areas", {"area": area})
+	if tills is not None:
+		doc.tills = []
+		for till in dict.fromkeys(tills):
+			doc.append("tills", {"pos_profile": till})
 	if workflow is not None:
 		doc.workflow = workflow or None
 	doc.save()
 	return read(doc.get("restaurant"))
 
 
-def trial(item, area=None, restaurant=None):
+def trial(item, area=None, restaurant=None, till=None):
 	"""Walk one dish to one room as the till would, and say what happens, step by step. It writes nothing.
 
 	`{"steps": [{"title", "text"}], "warning": text or None}`: a dish that no station prepares is served as it is, one that
 	stations prepare but none for the room is the warning the till gives before sending.
 	"""
 	restaurant = restaurant or scope.current_restaurant()
-	found = routing.route(item, area, restaurant)
+	found = routing.route(item, area, restaurant, till=till)
 	item_name = frappe.db.get_value("Item", item, "item_name") or item
 	room = frappe.db.get_value("Restaurant Area", area, "area_name") if area else None
 	if found["status"] == "no_station":
@@ -188,7 +234,7 @@ def trial(item, area=None, restaurant=None):
 		return {
 			"steps": [],
 			"warning": _(
-				"Some stations prepare {0}, none for {1}: tick this room on one of them so that the dish is sent."
+				"Some stations prepare {0}, none for {1}: tick this room or this till on one of them so that the dish is sent."
 			).format(item_name, room or _("this room")),
 		}
 	station = frappe.db.get_value(

@@ -30,6 +30,7 @@ const { call } = await import("@/utils/apiWrapper");
 const { default: ServiceFlowEditor } = await import("../ServiceFlowEditor.vue");
 
 const station = (name, over = {}) => ({
+	tills: [],
 	name,
 	label: name,
 	type: "Kitchen",
@@ -46,6 +47,8 @@ const station = (name, over = {}) => ({
 });
 const FLOW = {
 	stations: [station("Kitchen A"), station("Pass A", { type: "Pass", dishes: 0 })],
+	tills: [],
+	tills_matter: false,
 	rooms: [
 		{ name: "R1", label: "Chalet" },
 		{ name: "R2", label: "Barn" },
@@ -180,5 +183,64 @@ describe("the editor of stations and flow", () => {
 		await flushPromises();
 
 		expect(wrapper.find("[data-trial-warning]").text()).toContain("none for Barn");
+	});
+
+	// //// Neoffice — the tills (21.12.2026): the column and the question exist from two tills, never with one
+	it("does not ask where the order is taken when the restaurant has one till or none", async () => {
+		await open();
+
+		expect(wrapper.find("[data-flow-tills]").exists()).toBe(false);
+		expect(wrapper.find("[data-tills-question]").exists()).toBe(false);
+		expect(wrapper.find("[data-trial-till]").exists()).toBe(false);
+	});
+
+	describe("with two tills", () => {
+		beforeEach(() => {
+			flow.tills = [
+				{ name: "Chalet till", label: "Chalet till" },
+				{ name: "Barn till", label: "Barn till" },
+			];
+			flow.tills_matter = true;
+			flow.stations[0].tills = ["Chalet till"];
+		});
+
+		it("shows the tills each station receives, every till for a station that names none", async () => {
+			await open();
+
+			const cells = wrapper.findAll("[data-flow-tills]");
+			expect(cells[0].text()).toContain("Chalet till");
+			expect(cells[0].text()).not.toContain("Barn till");
+			expect(cells[1].text()).toContain("Barn till");
+		});
+
+		it("saves the tills ticked on a station", async () => {
+			await open();
+
+			await wrapper.find('[data-till="Barn till"] input').setValue(true);
+			await flushPromises();
+
+			expect(call).toHaveBeenCalledWith(
+				"pos_next.api.service_flow.save_service_flow_station",
+				expect.objectContaining({
+					name: "Kitchen A",
+					tills: JSON.stringify(["Chalet till", "Barn till"]),
+				})
+			);
+		});
+
+		it("tries a dish from a till", async () => {
+			await open();
+
+			await wrapper.find("[data-trial-item]").setValue("D1");
+			await wrapper.find("[data-trial-till]").setValue("Barn till");
+			await wrapper.find("[data-trial-run]").trigger("click");
+			await flushPromises();
+
+			expect(call).toHaveBeenCalledWith("pos_next.api.service_flow.try_service_flow", {
+				item: "D1",
+				area: undefined,
+				till: "Barn till",
+			});
+		});
 	});
 });

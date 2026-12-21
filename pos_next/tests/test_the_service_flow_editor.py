@@ -6,12 +6,13 @@ the way a station says a dish is ready (till, runner, pass), and the trial walks
 and writes nothing. Each test rolls back to its savepoint; nothing is committed.
 """
 
+import unittest
 from unittest.mock import patch
 
 import frappe
 
 from pos_next.api import service_flow as api
-from pos_next.restaurant import service_flow
+from pos_next.restaurant import routing, service_flow
 from pos_next.tests import test_till_writes_need_the_till as till_fixtures
 from pos_next.tests.test_table_and_station_edits import TheFloorAndItsUsers, as_user
 
@@ -118,3 +119,54 @@ class TestTheServiceFlowEditor(TheFloorAndItsUsers):
 		with as_user(self.manager):
 			flow = api.save_service_flow_station(self.kitchen, ready="runner")
 		self.assertEqual(self.station(flow, self.kitchen)["ready"], "runner")
+
+	# //// Neoffice — the tills whose orders a station receives (asked on 21.12.2026)
+	def two_tills(self):
+		tills = frappe.get_all("POS Profile", pluck="name", limit=2, order_by="name asc")
+		if len(tills) < 2:
+			raise unittest.SkipTest("The site has fewer than two POS Profiles")
+		return tills
+
+	def test_a_station_that_names_tills_receives_their_orders_only(self):
+		first, second = self.two_tills()
+		service_flow.save_station(self.kitchen, areas=[], tills=[first])
+
+		self.assertEqual(routing.station_for(self.burger, None, self.restaurant, till=first), self.kitchen)
+		self.assertIsNone(routing.station_for(self.burger, None, self.restaurant, till=second))
+		self.assertEqual(routing.route(self.burger, None, self.restaurant, till=second)["status"], "unrouted")
+
+	def test_an_order_with_no_known_till_and_a_station_with_no_till_are_received_as_before(self):
+		first, second = self.two_tills()
+		service_flow.save_station(self.kitchen, areas=[], tills=[first])
+
+		self.assertEqual(routing.station_for(self.burger, None, self.restaurant), self.kitchen)
+		service_flow.save_station(self.kitchen, tills=[])
+		self.assertEqual(routing.station_for(self.burger, None, self.restaurant, till=second), self.kitchen)
+
+	def test_a_till_that_no_station_receives_is_named_and_only_from_two_tills(self):
+		stations = [
+			{
+				"name": "S",
+				"label": "S",
+				"tills": ["T1"],
+				"areas": [],
+				"ready": "till",
+				"dishes": 1,
+				"families": 0,
+			}
+		]
+		tills = [{"name": "T1", "label": "T1"}, {"name": "T2", "label": "T2"}]
+
+		found = service_flow.problems(stations, [], tills)
+
+		self.assertEqual([(p["code"], p["till"]) for p in found], [("till_unserved", "T2")])
+		self.assertEqual(service_flow.problems(stations, [], []), [])
+
+	def test_the_trial_takes_the_till_into_account(self):
+		first, second = self.two_tills()
+		service_flow.save_station(self.kitchen, areas=[], tills=[first])
+
+		walk = service_flow.trial(self.burger, None, self.restaurant, till=second)
+
+		self.assertEqual(walk["steps"], [])
+		self.assertIsNotNone(walk["warning"])

@@ -1854,7 +1854,10 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 		_order_area = routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table"))
 		for item in items:
 			if not item.get("preparation_station"):
-				resolved_station = routing.station_for(item.item_code, _order_area, restaurant)
+				# //// Neoffice — the till that took the order is part of the rule (21.12.2026)
+				resolved_station = routing.station_for(
+					item.item_code, _order_area, restaurant, till=frappe.db.get_value("Sales Invoice", order.name, "pos_profile")
+				)
 				if resolved_station:
 					item["preparation_station"] = resolved_station
 					# Persist to DB so counts and filters work everywhere
@@ -4111,6 +4114,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 					item.item_code,
 					routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table")),
 					restaurant,
+					# //// Neoffice — the till that took the order is part of the rule (21.12.2026)
+					till=frappe.db.get_value("Sales Invoice", order.name, "pos_profile"),
 				) or ""
 			# Persist resolved station to DB
 			if station_id and not item.get("preparation_station"):

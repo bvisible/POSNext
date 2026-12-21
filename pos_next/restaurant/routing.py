@@ -9,6 +9,10 @@ has no area, so every station that prepares it is a candidate.
 
 A dish that some station prepares, but none for its area, is UNROUTED: `route` says so instead of dropping it in the
 first station, so the till can tell the waiter before the order is sent and the dish is never lost.
+
+A station can also name the tills whose orders it receives (`tills`, asked on 21.12.2026, for a restaurant of several buildings
+with a till each): the till that took the order must be one of them, and a station that names none receives every till's.
+An order with no known till (a web order, a guest's QR order) is received by every station, as before.
 """
 
 import frappe
@@ -27,7 +31,10 @@ def _stations(restaurant):
 
 
 def _areas_of(station):
-	return {row.area for row in frappe.get_all("Preparation Station Area", filters={"parent": station}, fields=["area"])}
+	return {
+		row.area
+		for row in frappe.get_all("Preparation Station Area", filters={"parent": station}, fields=["area"])
+	}
 
 
 def area_of_table(table):
@@ -35,11 +42,20 @@ def area_of_table(table):
 	return (frappe.db.get_value("Restaurant Table", table, "area") or None) if table else None
 
 
-def route(item_code, area=None, restaurant=None, item_group=None):
+def _tills_of(station):
+	return {
+		row.pos_profile
+		for row in frappe.get_all(
+			"Preparation Station Till", filters={"parent": station}, fields=["pos_profile"]
+		)
+	}
+
+
+def route(item_code, area=None, restaurant=None, item_group=None, till=None):
 	"""{"station": name or None, "status": "routed" | "unrouted" | "no_station"} for one dish.
 
 	`no_station`: no station prepares the dish at all (it is served as it is, as before). `unrouted`: stations prepare
-	it, none for this area.
+	it, none for this area or none that receives the till's orders.
 	"""
 	item_group = item_group or frappe.db.get_value("Item", item_code, "item_group")
 	by_item, by_group = [], []
@@ -56,6 +72,10 @@ def route(item_code, area=None, restaurant=None, item_group=None):
 		return {"station": None, "status": "no_station"}
 	served = []
 	for name in candidates:
+		# //// Neoffice — a station that names the tills it receives keeps the orders of those tills only (21.12.2026)
+		tills = _tills_of(name) if till else set()
+		if tills and till not in tills:
+			continue
 		areas = _areas_of(name)
 		if not areas:
 			served.append((1, name))
@@ -69,6 +89,6 @@ def route(item_code, area=None, restaurant=None, item_group=None):
 	return {"station": served[0][1], "status": "routed"}
 
 
-def station_for(item_code, area=None, restaurant=None, item_group=None):
-	"""The station name that prepares the dish for the area, or None."""
-	return route(item_code, area, restaurant, item_group)["station"]
+def station_for(item_code, area=None, restaurant=None, item_group=None, till=None):
+	"""The station name that prepares the dish for the area and the till, or None."""
+	return route(item_code, area, restaurant, item_group, till)["station"]
