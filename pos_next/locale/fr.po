@@ -31030,3 +31030,18 @@ msgstr "Billets et pièces"
 msgctxt "Cash"
 msgid "Delete the last digit"
 msgstr "Effacez le dernier chiffre"
+
+# //// Neoffice — the buttons of « tick all » in the free library window of the recipes (Haiku translation)
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe_list.js
+#, python-brace-format
+msgid "Tick all ({0})"
+msgstr "Tout cocher ({0})"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe_list.js
+#, python-brace-format
+msgid "Tick the first {0}"
+msgstr "Cocher les {0} premières"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe_list.js
+msgid "Untick all"
+msgstr "Tout décocher"

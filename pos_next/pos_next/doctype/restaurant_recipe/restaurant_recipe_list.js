@@ -11,6 +11,7 @@ function ensure_style() {
 	.rcp-eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
 	.rcp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 	.rcp-filters .form-control { flex: 1 1 220px; max-width: 360px; }
+	.rcp-all { margin-left: auto; white-space: nowrap; }
 	.rcp-chip { border: 1px solid var(--border-color); border-radius: 999px; padding: 6px 13px; font-size: 13.5px; cursor: pointer; background: var(--card-bg); color: var(--text-color); user-select: none; }
 	.rcp-chip.on { border-color: var(--text-color); font-weight: 600; background: var(--bg-orange, rgba(245, 93, 26, 0.12)); }
 	.rcp-list { border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--card-bg); max-height: 46vh; overflow-y: auto; }
@@ -30,6 +31,7 @@ function ensure_style() {
 		.rcp-row > .rcp-meta, .rcp-row > .indicator-pill { grid-column: 2; justify-self: start; }
 		.rcp-list { max-height: 44vh; }
 		.rcp-filters .form-control { max-width: none; }
+		.rcp-all { margin-left: 0; }
 	}
 	`;
 	$("<style>").attr("id", STYLE_ID).text(css).appendTo(document.head);
@@ -83,6 +85,7 @@ function open_library(listview) {
 			});
 			const $body = dialog.fields_dict.body.$wrapper;
 			const available = fiches.filter((f) => f.state === "new").length;
+			const most = library.most_at_once || 30;
 
 			const visible = () => {
 				const words = fold(state.q).split(/\s+/).filter(Boolean);
@@ -137,8 +140,26 @@ function open_library(listview) {
 				</div>`;
 			};
 
+			// What « tick all » does with the fiches the list shows now: it leaves ticked as many of them as the server takes at once
+			const tick_all_plan = (shown) => {
+				const pickable = shown.filter((f) => f.state === "new");
+				const here = pickable.filter((f) => state.selected.has(f.id)).length;
+				const reach = Math.min(pickable.length, here + Math.max(0, most - state.selected.size));
+				if (!reach) return null;
+				if (here >= reach) return { pickable, untick: true, label: __("Untick all") };
+				return {
+					pickable,
+					untick: false,
+					label:
+						reach < pickable.length
+							? __("Tick the first {0}", [reach])
+							: __("Tick all ({0})", [pickable.length]),
+				};
+			};
+
 			const render = (keep_scroll) => {
 				const shown = visible();
+				const all = tick_all_plan(shown);
 				const scrolled = keep_scroll ? $body.find(".rcp-list").scrollTop() : 0;
 				const chips = [
 					`<span class="rcp-chip ${
@@ -184,6 +205,11 @@ function open_library(listview) {
 							fiches.length,
 						])}" value="${esc(state.q)}">
 						${chips}
+						${
+							all
+								? `<button type="button" class="btn btn-default btn-xs rcp-all">${esc(all.label)}</button>`
+								: ""
+						}
 					</div>
 					<div class="rcp-list">${
 						shown.length
@@ -257,6 +283,15 @@ function open_library(listview) {
 			$body.on("click", ".rcp-row:not(.have)", function () {
 				const id = $(this).data("id");
 				state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
+				render(true);
+			});
+			$body.on("click", ".rcp-all", function () {
+				const plan = tick_all_plan(visible());
+				if (!plan) return;
+				for (const f of plan.pickable) {
+					if (plan.untick) state.selected.delete(f.id);
+					else if (state.selected.size < most) state.selected.add(f.id);
+				}
 				render(true);
 			});
 			$body.on("click", ".rcp-chip", function () {

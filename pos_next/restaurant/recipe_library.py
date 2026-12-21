@@ -176,6 +176,8 @@ def listing(month=None) -> dict:
 		"season_available": seasonal,
 		"month": number,
 		"count": len(out),
+		# //// Neoffice — the window's « tick all » stops where add_to_restaurant would refuse
+		"most_at_once": MOST_AT_ONCE,
 		"provider": manifest["provider"],
 		"revision": manifest["revision"],
 		"note": _(

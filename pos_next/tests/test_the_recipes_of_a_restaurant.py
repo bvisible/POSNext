@@ -242,6 +242,12 @@ class TestTheFreeLibraryEntersOnlyWhenSomeonePicksAFiche(RecipeCase):
 		titles = [r["title"].casefold() for r in listing["recipes"]]
 		self.assertEqual(len(titles), len(set(titles)), "two fiches of one name: the second could never be added")
 
+	def test_the_listing_says_how_many_fiches_can_be_added_at_once(self):
+		# //// Neoffice — the window's « tick all » stops where add_to_restaurant would refuse
+		with as_role("client_admin"):
+			listing = recipe_library.listing()
+		self.assertEqual(listing["most_at_once"], recipe_library.MOST_AT_ONCE)
+
 	def test_a_fiche_whose_source_gives_no_quantity_is_added_without_one(self):
 		# //// Neoffice
 		fiche = next(f for f in _fiches() if not f["ingredients"])
