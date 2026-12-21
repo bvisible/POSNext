@@ -119,6 +119,14 @@ def ensure_coupon_code_field(quiet=False):
 			log_message(
 				"ERPNext has native coupon_code on Sales Invoice, skipping custom field", level="info"
 			)
+		# //// Neoffice — the field of ERPNext 16 is copied to the return of a sale and to the invoice of an order; the one made
+		# //// below for 15 never was. A gift card already spent by its order would be spent again by the invoice.
+		if not frappe.get_meta("Sales Invoice").get_field("coupon_code").no_copy:
+			from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+			make_property_setter(
+				"Sales Invoice", "coupon_code", "no_copy", 1, "Check", validate_fields_for_doctype=False
+			)
 		return
 
 	if frappe.db.exists("Custom Field", "Sales Invoice-coupon_code"):

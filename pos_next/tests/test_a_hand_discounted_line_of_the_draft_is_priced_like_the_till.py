@@ -71,11 +71,19 @@ class TestTheRule(unittest.TestCase):
 
 		self.assertEqual(item.rate, 8.55)
 
+	def test_an_offered_line_sent_at_its_list_price_is_worth_nothing(self):
+		"""ERPNext 15 puts a line at 100 % off at nothing whatever its rate; ERPNext 16 trusts the rate and billed it in full."""
+		item = line(discount_percentage=100)
+
+		_price_a_hand_discounted_line_like_the_till(item)
+
+		self.assertEqual((item.rate, item.discount_amount, item.discount_percentage), (0, 9.5, 100))
+
 	def test_what_is_no_discount_is_left_alone(self):
 		for values in (
 			# nothing taken off
 			{"discount_percentage": 0},
-			# an offered line: 100 % off is ERPNext's (the rate is 0 already)
+			# an offered line whose rate is 0 already
 			{"discount_percentage": 100, "rate": 0, "discount_amount": 9.5},
 			# a percentage nobody can take off
 			{"discount_percentage": 120},

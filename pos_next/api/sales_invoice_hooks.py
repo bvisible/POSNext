@@ -301,6 +301,20 @@ def resolve_coupon_document_name(code):
 	return frappe.db.get_value("Coupon Code", {"coupon_code": code}, "name") or code
 
 
+def uses_the_coupon_up(doc):
+	"""//// Neoffice — added. Whether this invoice takes one use of its coupon, by this app's count.
+
+	On ERPNext 15 the coupon is written by the till alone, and each invoice that has one uses it. ERPNext 16 has its own field
+	and its own rule: a return, an adjustment, or an invoice whose order has already used the coupon takes no other use. Its
+	rule is asked there. Where another class than ours is in force, ERPNext counts by itself and nothing is left to count."""
+	from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
+
+	rule = getattr(SalesInvoice, "counts_coupon_use", None)
+	if not rule or not isinstance(doc, SalesInvoice):
+		return True
+	return not doc.counts_coupon_use() and bool(rule(doc))
+
+
 def validate_coupon_on_invoice(doc, method=None):
 	"""
 	Validate coupon code on Sales Invoice (like Sales Order does).
@@ -310,7 +324,8 @@ def validate_coupon_on_invoice(doc, method=None):
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
-	if not doc.coupon_code:
+	# //// Neoffice — see uses_the_coupon_up: the return of a sale whose coupon is spent is not refused for it
+	if not doc.coupon_code or not uses_the_coupon_up(doc):
 		return
 
 	try:
@@ -333,7 +348,8 @@ def update_coupon_usage_on_submit(doc, method=None):
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
-	if not doc.coupon_code:
+	# //// Neoffice — see uses_the_coupon_up
+	if not doc.coupon_code or not uses_the_coupon_up(doc):
 		return
 
 	# //// Neoffice — the cap holds under the row's lock (maintenance#2296). Two tills passed ERPNext's check
@@ -386,7 +402,8 @@ def update_coupon_usage_on_cancel(doc, method=None):
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
-	if not doc.coupon_code:
+	# //// Neoffice — see uses_the_coupon_up
+	if not doc.coupon_code or not uses_the_coupon_up(doc):
 		return
 
 	try:

@@ -10,6 +10,8 @@ Nothing here is stored: it is read from the ERP's own fiches, in a handful of qu
   has a catalogue, and an estimate that says on how many lines it rests (the Achats screen's total).
 """
 
+from collections import Counter
+
 import frappe
 from frappe import _
 from frappe.utils import flt
@@ -158,17 +160,10 @@ def item_packs(item: str) -> list[dict]:
 
 
 def _facets(doctype, field, filters):
-	return [
-		{"name": row[field], "count": row.n}
-		for row in frappe.get_all(
-			doctype,
-			filters=filters,
-			fields=[field, "count(name) as n"],
-			group_by=field,
-			order_by=f"{field} asc",
-		)
-		if row[field]
-	]
+	# Counted here: Frappe 16 refuses a SQL function written as text in `fields`, and Frappe 15 refuses 16's form of it. The
+	# database gives them in its own order, the one of the screen: a Counter keeps it.
+	values = frappe.get_all(doctype, filters=filters, pluck=field, order_by=f"{field} asc", limit_page_length=0)
+	return [{"name": value, "count": count} for value, count in Counter(values).items() if value]
 
 
 def _supplier_facets(base):
@@ -178,11 +173,12 @@ def _supplier_facets(base):
 	rows = frappe.get_all(
 		"Item Supplier",
 		filters={"parenttype": "Item", "parent": ["in", names]},
-		fields=["supplier", "count(distinct parent) as n"],
-		group_by="supplier",
+		fields=["supplier", "parent"],
 		order_by="supplier asc",
+		limit_page_length=0,
 	)
-	return [{"name": row.supplier, "count": row.n} for row in rows]
+	sold = Counter(supplier for supplier, _item in dict.fromkeys((row.supplier, row.parent) for row in rows))
+	return [{"name": supplier, "count": count} for supplier, count in sold.items()]
 
 
 def _with_packs(items) -> list[dict]:

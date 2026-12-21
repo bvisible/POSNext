@@ -9,6 +9,9 @@
 # //// item creation in the root item group).
 import math
 
+# //// Neoffice — the dishes of each group, counted in Python
+from collections import Counter
+
 import frappe
 from frappe import _
 from frappe.utils import cint, flt
@@ -4917,14 +4920,9 @@ def get_card_families(pos_profile: str | None = None):
 	permissions.require_right("manage_cards")
 	permissions.require("Item", "read")
 	permissions.require("Item Group", "read")
-	rows = frappe.get_list(
-		"Item",
-		filters=_dishes_for_sale_filters(),
-		fields=["item_group", "count(name) as dishes"],
-		group_by="item_group",
-		limit_page_length=0,
-	)
-	own = {row.item_group: row.dishes for row in rows if row.item_group}
+	# Counted here: Frappe 16 refuses a SQL function written as text in `fields`, and Frappe 15 refuses 16's form of it.
+	groups = frappe.get_list("Item", filters=_dishes_for_sale_filters(), pluck="item_group", limit_page_length=0)
+	own = Counter(group for group in groups if group)
 	tree = _item_group_tree()
 	total = {}
 	for group, count in own.items():

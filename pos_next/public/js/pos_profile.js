@@ -8,6 +8,7 @@
 // //// holds the two together.
 const UNUSED_PROFILE_FIELDS = [
 	"campaign",
+	"utm_campaign",
 	"hide_images",
 	"auto_add_item_to_cart",
 	"allow_rate_change",

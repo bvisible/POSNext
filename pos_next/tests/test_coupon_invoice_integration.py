@@ -262,21 +262,20 @@ class TestCouponInvoiceIntegration(unittest.TestCase):
 		return invoice
 
 	def test_coupon_code_field_exists(self):
-		"""Test that coupon_code custom field exists on Sales Invoice"""
-		# Check if the field exists in the doctype
-		has_field = frappe.db.exists("Custom Field", {
-			"dt": "Sales Invoice",
-			"fieldname": "coupon_code"
-		})
+		"""Test that the coupon_code field exists on Sales Invoice"""
+		# //// Neoffice — read on the document's definition: ours on ERPNext 15, ERPNext's own on 16
+		has_field = frappe.get_meta("Sales Invoice").has_field("coupon_code")
 
-		self.assertTrue(has_field, "coupon_code custom field should exist on Sales Invoice")
+		self.assertTrue(has_field, "coupon_code should exist on Sales Invoice")
 
 	def test_coupon_code_is_link_field(self):
 		"""Test that coupon_code is a Link field to Coupon Code"""
-		field = frappe.get_doc("Custom Field", "Sales Invoice-coupon_code")
+		# //// Neoffice — see above; and never copied, to a return or from an order (install.ensure_coupon_code_field)
+		field = frappe.get_meta("Sales Invoice").get_field("coupon_code")
 
 		self.assertEqual(field.fieldtype, "Link")
 		self.assertEqual(field.options, "Coupon Code")
+		self.assertTrue(field.no_copy)
 
 	def test_validate_coupon_on_invoice(self):
 		"""Test that valid coupon passes validation"""
@@ -316,6 +315,38 @@ class TestCouponInvoiceIntegration(unittest.TestCase):
 			used_after_cancel, used_after_submit - 1,
 			"Coupon usage should decrement on cancel"
 		)
+
+	# //// Neoffice — added: ERPNext 16 counts the coupon of an invoice too. The two counts together refused this very sale.
+	def test_a_coupon_for_one_use_pays_one_sale_and_comes_back_when_it_is_cancelled(self):
+		"""A coupon for a single use: its sale passes, the next one is refused, a cancel gives the use back."""
+		frappe.db.set_value("Coupon Code", self.test_coupon_name, {"maximum_use": 1, "used": 0})
+		self.addCleanup(
+			frappe.db.set_value, "Coupon Code", self.test_coupon_name, {"maximum_use": 100, "used": 0}
+		)
+
+		invoice = self._create_invoice_with_coupon(self.test_coupon_name, submit=True)
+		self.assertEqual(frappe.db.get_value("Coupon Code", self.test_coupon_name, "used"), 1)
+		with self.assertRaises(frappe.ValidationError):
+			self._create_invoice_with_coupon(self.test_coupon_name)
+
+		with as_role("head_accountant"):
+			invoice.cancel()
+		self.assertEqual(frappe.db.get_value("Coupon Code", self.test_coupon_name, "used"), 0)
+
+	# //// Neoffice — added, see above: what is given back for a sale does not carry its coupon.
+	def test_the_return_of_a_sale_does_not_take_its_coupon(self):
+		"""The return of a sale has no coupon, and uses none."""
+		from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
+
+		invoice = self._create_invoice_with_coupon(self.test_coupon_name, submit=True)
+		used = frappe.db.get_value("Coupon Code", self.test_coupon_name, "used")
+		with as_role("accountant"):
+			back = make_sales_return(invoice.name)
+			self.assertFalse(back.coupon_code)
+			back.insert()
+			self.created_invoices.insert(0, back.name)
+			back.submit()
+		self.assertEqual(frappe.db.get_value("Coupon Code", self.test_coupon_name, "used"), used)
 
 	def test_no_increment_without_coupon(self):
 		"""Test that usage doesn't change for invoices without coupon"""

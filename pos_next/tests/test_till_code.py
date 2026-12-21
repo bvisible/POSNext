@@ -17,7 +17,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils.password import check_password, update_password
 
-from pos_next.tests.test_keeping_staff_signed_in import a_till, saved, signed_in
+from pos_next.tests.test_keeping_staff_signed_in import a_till, kept_under, saved, signed_in
 from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, _user
 
 API = "pos_next.api.till_code"
@@ -565,32 +565,32 @@ class OnARealSession(FrappeTestCase):
 
 	def test_setting_and_using_a_code_signs_nobody_out(self):
 		with signed_in(STAFF) as sid:
-			other_sessions = self.sessions_of(STAFF) - {sid}
+			other_sessions = self.sessions_of(STAFF) - {kept_under(sid)}
 			set_till_code(PASSWORD, CODE)
 			self.assertTrue(verify_till_code(CODE)["verified"])
 			self.assertFalse(verify_till_code("9306")["verified"])
 			clear_till_code(PASSWORD)
-			self.assertIn(sid, self.sessions_of(STAFF))
-			self.assertEqual(self.sessions_of(STAFF) - {sid}, other_sessions)
+			self.assertIn(kept_under(sid), self.sessions_of(STAFF))
+			self.assertEqual(self.sessions_of(STAFF) - {kept_under(sid)}, other_sessions)
 			self.assertEqual(frappe.session.user, STAFF)
 
 	def test_a_second_phone_of_the_same_user_stays_signed_in(self):
 		with signed_in(STAFF) as first:
 			pass
 		# The helper leaves the row of the first sign-in in `tabSessions`: it stands for another device of the user
-		self.assertIn(first, self.sessions_of(STAFF))
+		self.assertIn(kept_under(first), self.sessions_of(STAFF))
 		with signed_in(STAFF) as second:
 			set_till_code(PASSWORD, CODE)
 			verify_till_code(CODE)
 			clear_till_code(PASSWORD)
 		self.assertNotEqual(first, second)
-		self.assertLessEqual({first, second}, self.sessions_of(STAFF))
+		self.assertLessEqual({kept_under(first), kept_under(second)}, self.sessions_of(STAFF))
 
 	def test_a_wrong_password_does_not_clear_the_cookie_of_the_session(self):
 		with signed_in(STAFF) as sid:
 			with self.assertRaises(frappe.ValidationError):
 				set_till_code("not the password", CODE)
-			self.assertIn(sid, self.sessions_of(STAFF))
+			self.assertIn(kept_under(sid), self.sessions_of(STAFF))
 			self.assertEqual(frappe.session.user, STAFF)
 
 

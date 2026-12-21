@@ -47,7 +47,6 @@ class TestGetInvoice(_UsersBase):
 				invoices.get_invoice(not_a_name)
 
 	def test_it_answers_get_and_post(self):
-		# //// Neoffice — our frappe fork keeps these methods in a tuple (upstream CI: a list): compared as a list.
-		self.assertEqual(
-			list(frappe.allowed_http_methods_for_whitelisted_func[invoices.get_invoice]), ["GET", "POST"]
-		)
+		# //// Neoffice — our frappe fork keeps these methods in a tuple (upstream CI: a list), and Frappe 16 adds QUERY: compared as a set.
+		methods = set(frappe.allowed_http_methods_for_whitelisted_func[invoices.get_invoice])
+		self.assertEqual(methods - {"QUERY"}, {"GET", "POST"})

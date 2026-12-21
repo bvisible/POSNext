@@ -98,6 +98,13 @@ class CustomSalesInvoice(SalesInvoice):
 			return None
 		return super().set_missing_values(for_validate)
 
+	# //// Neoffice — added method. ERPNext 16 checks and counts the coupon of an invoice by itself; ERPNext 15 has neither the
+	# //// field nor the count, and this app does both, under the row's lock (sales_invoice_hooks.update_coupon_usage_on_submit).
+	# //// Both ran on 16: a coupon was counted twice, and one for a single use refused its own sale. The till's count stays the
+	# //// only one: it knows a sale made offline, which has already happened and is never refused. ERPNext 15 never asks this.
+	def counts_coupon_use(self):
+		return False
+
 	def validate(self):
 		if cint(self.is_pos):
 			self._ensure_pos_customer()

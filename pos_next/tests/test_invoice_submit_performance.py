@@ -745,9 +745,7 @@ class _RealLockBase(_SubmitPathBase):
 		frappe.db.sql("set session innodb_lock_wait_timeout = %s", (50,))
 
 	def _hold(self, query, params):
-		import pymysql
-
-		self.blocker = pymysql.connect(**frappe.db.get_connection_settings())
+		self.blocker = frappe.db.create_connection()  # //// Neoffice — by the driver of the engine in use
 		self.blocker.autocommit(False)
 		with self.blocker.cursor() as cur:
 			cur.execute(query, params)  # a locking read: the lock lives until the connection rolls back

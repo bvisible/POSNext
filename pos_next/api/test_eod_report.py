@@ -90,6 +90,13 @@ def _closing_doc(**overrides):
 	return doc
 
 
+def _nothing_of_the_shop(doctype, *args, **kwargs):
+	"""No value for a document of the shop; what Frappe reads for itself (the definition of a language) is read for real."""
+	if doctype in ("DocType", "Language", "System Settings"):
+		return frappe.local.db.__class__.get_value(frappe.local.db, doctype, *args, **kwargs)
+	return None
+
+
 def _report(doc, offered="", paid_online=None):
 	items = [{"item_name": "Coffee", "item_code": "COF", "qty": 3, "amount": 90}]
 	with (
@@ -99,7 +106,7 @@ def _report(doc, offered="", paid_online=None):
 		patch("pos_next.closing_figures.get_closing_figures", return_value=closing_figures.figures_of([])),
 		patch("pos_next.offered.get_offered_line", return_value=offered),
 		patch("pos_next.paid_online.get_paid_online", return_value=paid_online),
-		patch("pos_next.api.eod_report.frappe.db.get_value", return_value=None),
+		patch("pos_next.api.eod_report.frappe.db.get_value", side_effect=_nothing_of_the_shop),
 	):
 		return eod_report.build_ticket_report(doc)
 

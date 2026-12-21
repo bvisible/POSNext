@@ -20,6 +20,9 @@ def create_stocked_items(
 	Existing site stock is not used: demo/legacy ledgers can have inconsistent
 	``qty_after_transaction`` values that make real submits fail.
 	"""
+	# //// Neoffice — a site set up in another language names its root otherwise: any group an item may be put in serves
+	if not frappe.db.exists("Item Group", item_group):
+		item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
 	rows = []
 	items = []
 	for i in range(count):
@@ -181,9 +184,8 @@ def fingerprint(invoice_name: str) -> dict:
 def other_connection():
 	"""A second database connection with autocommit: what it writes is committed at once, as another
 	request's would be."""
-	import pymysql
-
-	connection = pymysql.connect(**frappe.db.get_connection_settings())
+	# //// Neoffice — by the driver of the engine in use: pymysql on 15, mysqlclient on 16
+	connection = frappe.db.create_connection()
 	connection.autocommit(True)
 	return connection
 

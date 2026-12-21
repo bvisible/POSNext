@@ -38,6 +38,7 @@ from pos_next.api import cash_entry, restaurant, shifts
 from pos_next.pos_next.doctype.restaurant.restaurant import Restaurant
 from pos_next.restaurant import devices, permissions
 from pos_next.restaurant.permissions import ensure_restaurant_roles, grant_restaurant_permissions
+from pos_next.tests.test_keeping_staff_signed_in import kept_under
 from pos_next.tests.test_till_writes_need_the_till import _company, _customer, _item, _user
 
 API = "pos_next.api.restaurant_devices"
@@ -227,8 +228,8 @@ class Tablets(FrappeTestCase):
 		finally:
 			sid = frappe.session.sid
 			if sid and sid not in ("Guest", "Administrator"):
-				self.addCleanup(frappe.cache.hdel, "session", sid)
-				self.addCleanup(frappe.cache.hdel, "last_db_session_update", sid)
+				self.addCleanup(frappe.cache.hdel, "session", kept_under(sid))
+				self.addCleanup(frappe.cache.hdel, "last_db_session_update", kept_under(sid))
 			frappe.set_user("Administrator")
 			for key, value in saved.items():
 				if value is MISSING:
@@ -394,11 +395,11 @@ class TestRedeemingAToken(Tablets):
 		with self.browser():
 			self.redeem(token)
 			data = frappe.db.sql(
-				"select sessiondata from tabSessions where sid = %s", frappe.session.sid, pluck=True
+				"select sessiondata from tabSessions where sid = %s", kept_under(frappe.session.sid), pluck=True
 			)[0]
 			self.assertEqual(frappe.parse_json(data).get("session_expiry"), f"{devices.DEVICE_SESSION_DAYS * 24}:00:00")
 			cookie = frappe.local.cookie_manager.cookies["sid"]
-			self.assertEqual(int(cookie["max-age"]), devices.DEVICE_SESSION_DAYS * 24 * 3600)
+			self.assertEqual(int(cookie["max_age"]), devices.DEVICE_SESSION_DAYS * 24 * 3600)
 
 	def test_a_token_signs_the_tablet_in_once(self):
 		token = self.token(station=self.grill)
@@ -417,7 +418,7 @@ class TestRedeemingAToken(Tablets):
 			orders = restaurant.get_kds_orders()
 			self.assertEqual([order["name"] for order in orders], [self.order])
 			self.assertEqual({line["preparation_station"] for line in orders[0]["items"]}, {self.grill})
-		self.assertIn(sid, self.sessions_of(tablet))
+		self.assertIn(kept_under(sid), self.sessions_of(tablet))
 		# A portal account with no role, at an address minted here, with no password
 		account = frappe.get_doc("User", tablet)
 		self.assertEqual((account.user_type, account.enabled), ("Website User", 1))
@@ -492,8 +493,8 @@ class TestRedeemingAToken(Tablets):
 		self.assertEqual(self.sessions_of(grill), [])
 		self.assertEqual(self.sessions_of(runner), [])
 		self.assertEqual(len(self.sessions_of(pastry)), 1)
-		self.assertFalse(frappe.cache.hget("session", grill_sid))
-		self.assertFalse(frappe.cache.hget("session", runner_sid))
+		self.assertFalse(frappe.cache.hget("session", kept_under(grill_sid)))
+		self.assertFalse(frappe.cache.hget("session", kept_under(runner_sid)))
 		with as_user(MANAGER):
 			counted = {row["device_name"]: row["sessions"] for row in call(DEVICES, restaurant=self.bistro)}
 		self.assertEqual(sorted(counted.values()), [0, 0, 1])
@@ -1367,7 +1368,7 @@ class TestATabletSessionThroughTheRequestHandler(FrappeTestCase):
 class TestTheTabletsOfARestaurant(Tablets):
 	def test_disconnecting_a_tablet_ends_its_sessions_until_it_is_paired_again(self):
 		tablet, sid = self.paired(self.token(station=self.grill))
-		self.assertTrue(frappe.cache.hget("session", sid))
+		self.assertTrue(frappe.cache.hget("session", kept_under(sid)))
 		device = frappe.db.get_value(DEVICE, {"user": tablet})
 		with as_user(MANAGER):
 			listed = call(DEVICES, restaurant=self.bistro)
@@ -1378,7 +1379,7 @@ class TestTheTabletsOfARestaurant(Tablets):
 			)
 			self.assertEqual(call(DISCONNECT, device=device), {"ended_sessions": 1})
 		self.assertEqual(self.sessions_of(tablet), [])
-		self.assertFalse(frappe.cache.hget("session", sid))
+		self.assertFalse(frappe.cache.hget("session", kept_under(sid)))
 		self.assertEqual(frappe.db.get_value(DEVICE, device, "disconnected"), 1)
 		# A session that would still be there is refused all the same
 		self.assert_refused(tablet, "get_kds_orders", restaurant.get_kds_orders)
@@ -1461,7 +1462,7 @@ class TestTheTabletsOfARestaurant(Tablets):
 			frappe.db.exists(DEVICE, {"user": tablet, "restaurant": self.bistro, "disconnected": 0})
 		)
 		self.assertEqual(frappe.db.get_value("User", tablet, "enabled"), 1)
-		self.assertEqual(self.sessions_of(tablet), [sid])
+		self.assertEqual(self.sessions_of(tablet), [kept_under(sid)])
 
 	def test_a_row_naming_another_account_never_touches_that_account(self):
 		# A row may name any account (a System Manager's script, a customised permission): disconnecting it, removing it
@@ -1598,9 +1599,8 @@ class TestATabletStartedFromItsIconFindsItsScreen(Tablets):
 
 	def test_the_endpoint_is_in_the_tablet_confinement_and_is_a_read(self):
 		self.assertIn(MY_SCREEN, devices.TABLET_METHODS)
-		self.assertEqual(
-			tuple(frappe.allowed_http_methods_for_whitelisted_func[frappe.get_attr(MY_SCREEN)]), ("GET",)
-		)
+		methods = set(frappe.allowed_http_methods_for_whitelisted_func[frappe.get_attr(MY_SCREEN)])
+		self.assertEqual(methods - {"QUERY"}, {"GET"})  # Frappe 16 adds QUERY, a read too
 		# Not a way for a tablet to reach the same answer through a `cmd` of another method
 		tablet = self.tablet(self.bistro, KITCHEN)
 		with self.browser(method="GET", path=f"/api/method/{MY_SCREEN}"):

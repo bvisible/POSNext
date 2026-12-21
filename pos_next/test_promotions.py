@@ -346,7 +346,11 @@ def _ensure_pos_profile(company, warehouse, price_list, mode_of_payment):
 			"selling_price_list": price_list,
 			"currency": frappe.get_cached_value("Company", company, "default_currency"),
 			"customer": CUSTOMER,
-			"write_off_account": frappe.get_cached_value("Company", company, "write_off_account"),
+			# //// Neoffice — mandatory, and a real company may have named none (a clone of a live site)
+			"write_off_account": frappe.get_cached_value("Company", company, "write_off_account")
+			or frappe.db.get_value(
+				"Account", {"company": company, "root_type": "Expense", "is_group": 0}, "name", order_by="creation asc"
+			),
 			"write_off_cost_center": _resolve_cost_center(company),
 			"ignore_pricing_rule": 0,
 			"disable_rounded_total": 1,

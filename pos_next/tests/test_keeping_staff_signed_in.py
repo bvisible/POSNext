@@ -55,20 +55,26 @@ def expiry_to_stamp(*args):
 	return frappe.get_attr(f"{API}.expiry_to_stamp")(*args)
 
 
+def kept_under(sid):
+	"""The id a session is stored under, in `tabSessions` and in the cache: its own on Frappe 15, its hash on Frappe 16."""
+	return sessions.hash_sid(sid) if hasattr(sessions, "hash_sid") else sid
+
+
 def stamped_in_the_row(sid):
 	"""The expiry stamped in `tabSessions.sessiondata`, in seconds: read by the fork's own helper, from the column as stored."""
-	row = frappe.db.sql("select sessiondata from `tabSessions` where sid = %s", sid)
+	row = frappe.db.sql("select sessiondata from `tabSessions` where sid = %s", kept_under(sid))
 	return sessions._stamped_expiry_in_seconds(row[0][0]) if row else None
 
 
 def stamped_in_the_cache(sid):
-	return sessions.get_expiry_in_seconds(frappe.cache.hget("session", sid)["data"]["session_expiry"])
+	entry = frappe.cache.hget("session", kept_under(sid))
+	return sessions.get_expiry_in_seconds(entry.get("data", entry)["session_expiry"])  # Frappe 16 caches the data alone
 
 
 def a_session_that_is_aged(sid, hours):
 	frappe.db.sql(
 		"update `tabSessions` set lastupdate = %s where sid = %s",
-		(add_to_date(now(), hours=-hours, as_string=True), sid),
+		(add_to_date(now(), hours=-hours, as_string=True), kept_under(sid)),
 	)
 
 
@@ -96,8 +102,8 @@ def signed_in(user, address="203.0.113.9", audit_user=None):
 		yield sid
 	finally:
 		if sid and sid not in ("Guest", "Administrator"):
-			frappe.cache.hdel("session", sid)
-			frappe.cache.hdel("last_db_session_update", sid)
+			frappe.cache.hdel("session", kept_under(sid))
+			frappe.cache.hdel("last_db_session_update", kept_under(sid))
 		frappe.set_user("Administrator")
 		for key, value in saved.items():
 			if value is MISSING:
@@ -337,15 +343,15 @@ class TheEndpoint(FrappeTestCase):
 		with signed_in(STAFF) as sid:
 			keep_signed_in(TILL)
 			a_session_that_is_aged(sid, 26)
-			self.assertNotIn(sid, sessions.get_expired_sessions(), "26 hours is inside the 30 days stamped")
+			self.assertNotIn(kept_under(sid), sessions.get_expired_sessions(), "26 hours is inside the 30 days stamped")
 			a_session_that_is_aged(sid, 31 * 24)
-			self.assertIn(sid, sessions.get_expired_sessions(), "31 days is past the stamp")
+			self.assertIn(kept_under(sid), sessions.get_expired_sessions(), "31 days is past the stamp")
 		# A session no till stamped keeps the site's six hours
 		a_till(TILL, [STAFF], 0)
 		with signed_in(STAFF) as sid:
 			keep_signed_in(TILL)
 			a_session_that_is_aged(sid, 26)
-			self.assertIn(sid, sessions.get_expired_sessions())
+			self.assertIn(kept_under(sid), sessions.get_expired_sessions())
 
 	# --- what it leaves alone ----------------------------------------------------------------------------------------
 
@@ -482,6 +488,10 @@ class TestKeepSignedInThroughTheRequestHandler(FrappeTestCase):
 		self.forget()
 		self.addCleanup(self.forget)
 		self.site_rule = frappe.defaults.get_global_default("session_expiry")
+		# Frappe 16 reads the rule in System Settings, Frappe 15 in the defaults
+		self.site_setting = frappe.db.get_single_value("System Settings", "session_expiry")
+		frappe.db.set_single_value("System Settings", "session_expiry", "06:00")
+		frappe.clear_document_cache("System Settings", "System Settings")
 		frappe.defaults.set_global_default("session_expiry", "06:00")
 		self.addCleanup(self.put_the_site_rule_back)
 		_user(STAFF, [CASHIER_ROLE], "System User")
@@ -491,6 +501,8 @@ class TestKeepSignedInThroughTheRequestHandler(FrappeTestCase):
 		frappe.db.commit()
 
 	def put_the_site_rule_back(self):
+		frappe.db.set_single_value("System Settings", "session_expiry", self.site_setting)
+		frappe.clear_document_cache("System Settings", "System Settings")
 		if self.site_rule:
 			frappe.defaults.set_global_default("session_expiry", self.site_rule)
 		else:

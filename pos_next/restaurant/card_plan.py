@@ -24,6 +24,7 @@ propose nor apply.
 import json
 import re
 import unicodedata
+from collections import Counter
 
 import frappe
 from frappe import _
@@ -769,15 +770,15 @@ def overview(restaurant: str | None = None, root: str | None = None) -> dict:
 		subs = frappe.get_all(
 			"Item Group", filters={"parent_item_group": family.name}, pluck="name", order_by="lft asc"
 		)
-		counted = {
-			row.item_group: row.n
-			for row in frappe.get_all(
+		# Counted here: Frappe 16 refuses a SQL function written as text in `fields`, and Frappe 15 refuses 16's form of it.
+		counted = Counter(
+			frappe.get_all(
 				"Item",
 				filters={"item_group": ["in", [family.name, *subs]], "is_sales_item": 1, "disabled": 0},
-				fields=["item_group", "count(name) as n"],
-				group_by="item_group",
+				pluck="item_group",
+				limit_page_length=0,
 			)
-		}
+		)
 		families.append(
 			{
 				"name": family.name,

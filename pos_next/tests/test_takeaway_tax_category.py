@@ -310,7 +310,13 @@ class TakeawayTill:
 		return frappe.get_doc("Sales Invoice", saved["name"])
 
 	def vat_rate(self, inv, item_code):
-		"""The rate the invoice's tax rows charge an item: its rate on each VAT account (item_wise_tax_detail), added up."""
+		"""The rate the invoice's tax rows charge an item: its rate on each VAT account, added up (`item_wise_tax_detail` of each
+		tax row on ERPNext 15; rows of the document on ERPNext 16, in memory until it is saved)."""
+		lines = {row.name: row.item_code for row in inv.get("items") or []}
+		in_memory = [(row.item.item_code, row.rate) for row in inv.get("_item_wise_tax_details") or []]
+		saved = [(lines.get(row.item_row), row.rate) for row in inv.get("item_wise_tax_details") or []]
+		if in_memory or saved:
+			return flt(sum(flt(rate) for code, rate in in_memory or saved if code == item_code), 2)
 		rate = 0.0
 		for tax in inv.taxes:
 			detail = json.loads(tax.item_wise_tax_detail or "{}")
@@ -494,12 +500,12 @@ class TestTakeawayTaxCategory(TakeawayTill, FrappeTestCase):
 		self.assertEqual([row.item_tax_template for row in credit.items], [self.reduced_template] * 2)
 
 		def booked(voucher, account):
-			row = frappe.get_all(
+			rows = frappe.get_all(
 				"GL Entry",
 				filters={"voucher_no": voucher, "account": account, "is_cancelled": 0},
-				fields=["sum(debit) as debit", "sum(credit) as credit"],
-			)[0]
-			return flt(row.debit), flt(row.credit)
+				fields=["debit", "credit"],
+			)
+			return flt(sum(row.debit for row in rows), 2), flt(sum(row.credit for row in rows), 2)
 
 		# The 2.6 % account gets back what the sale put on it; the 8.1 % account is not touched
 		self.assertEqual(booked(sold.name, self.vat_26), (0, 0.55))

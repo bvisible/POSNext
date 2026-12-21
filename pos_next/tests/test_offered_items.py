@@ -594,7 +594,7 @@ class TestERPNextKeepsTheOfferedRow(OfferedTill, FrappeTestCase):
 
 	def test_an_offered_row_beside_its_paid_row_where_an_item_may_not_be_entered_twice(self):
 		frappe.db.set_single_value("Selling Settings", "allow_multiple_items", 0)
-		frappe.db.value_cache = {}
+		frappe.db.value_cache.clear()  # never a new dict: Frappe 16 reads it as a nested defaultdict
 		self.assertEqual(self.pay(self.two_paid_one_offered()).docstatus, 1)
 		# Two paid rows of the item are still refused, as ERPNext refuses them
 		with self.assertRaises(frappe.ValidationError) as refused:
@@ -605,7 +605,7 @@ class TestERPNextKeepsTheOfferedRow(OfferedTill, FrappeTestCase):
 		frappe.db.set_single_value("Selling Settings", "validate_selling_price", 1)
 		frappe.db.set_value("Item", self.tiramisu, "last_purchase_rate", VALUATION)
 		frappe.clear_document_cache("Item", self.tiramisu)
-		frappe.db.value_cache = {}
+		frappe.db.value_cache.clear()  # never a new dict: Frappe 16 reads it as a nested defaultdict
 		self.assertEqual(self.pay(self.two_paid_one_offered()).docstatus, 1)
 		# A paid row sold below its cost is still refused, as ERPNext refuses it
 		with self.assertRaises(frappe.ValidationError) as refused:

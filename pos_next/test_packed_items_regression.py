@@ -15,6 +15,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import nowdate
 
 import pos_next
+from pos_next.overrides.packed_item import _keys_the_rows_itself  # //// Neoffice — ERPNext 16 keys them itself
 
 
 def _assert_no_duplicate_packed_rows(si):
@@ -105,6 +106,9 @@ class TestPackedItemsNoDuplicates(FrappeTestCase):
 
 	def setUp(self):
 		super().setUp()
+		# //// Neoffice — ERPNext 16 keys the packed rows itself and is not patched: the saves below prove it all the same
+		if _keys_the_rows_itself(packed_item_module):
+			return
 		self.assertTrue(
 			getattr(packed_item_module, "_pos_next_packed_item_keying_patched", False),
 			msg="pos_next packed_item patch must be active (import pos_next before ERPNext saves).",

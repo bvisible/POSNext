@@ -144,25 +144,23 @@ def get_customer_balance(customer: str | None, company: str | None = None):
 		# //// Neoffice — see above (maintenance#2838)
 		if bound:
 			filters["company"] = ["in", bound]
-		total = ["sum(outstanding_amount) as total"]
+
+		# //// Neoffice — summed here: upstream asks "sum(outstanding_amount) as total" as a field, which Frappe 16 refuses. The refusal was caught below and every
+		# //// customer owed nothing and had no credit. Frappe 15 refuses 16's form of it.
+		def outstanding(sign, **more):
+			amounts = frappe.get_all(
+				"Sales Invoice",
+				filters={**filters, "outstanding_amount": [sign, 0]},
+				pluck="outstanding_amount",
+				limit_page_length=0,
+				**more,
+			)
+			return flt(sum(flt(amount) for amount in amounts), 9)
 
 		# Positive outstanding (what customer owes)
-		total_outstanding = flt(
-			frappe.get_all(
-				"Sales Invoice", filters={**filters, "outstanding_amount": [">", 0]}, fields=total
-			)[0].total
-		)
+		total_outstanding = outstanding(">")  # //// Neoffice — see outstanding() above
 		# Negative outstanding (customer credit)
-		total_credit = abs(
-			flt(
-				frappe.get_all(
-					"Sales Invoice",
-					filters={**filters, "outstanding_amount": ["<", 0]},
-					or_filters=CUSTOMER_CREDIT_OR_FILTERS,
-					fields=total,
-				)[0].total
-			)
-		)
+		total_credit = abs(outstanding("<", or_filters=CUSTOMER_CREDIT_OR_FILTERS))  # //// Neoffice — the same
 
 		# //// Neoffice — what the site offers the till of her advances counts as her credit (see CREDIT_OFFERED_HOOK above); only for a company named
 		offered_credit = sum(flt(row.unallocated_amount) for row in _credit_offered(customer, company))

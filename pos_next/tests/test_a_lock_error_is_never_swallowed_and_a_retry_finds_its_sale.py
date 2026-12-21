@@ -94,9 +94,7 @@ class TestRetryKeyLookup(FrappeTestCase):
 	"""Concurrent or overlapping requests with the same key (offline_id or client_request_id)."""
 
 	def _other_connection(self):
-		import pymysql
-
-		conn = pymysql.connect(**frappe.db.get_connection_settings())
+		conn = frappe.db.create_connection()  # by the driver of the engine in use
 		conn.autocommit(True)
 		return conn
 

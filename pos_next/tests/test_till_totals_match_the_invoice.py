@@ -76,16 +76,24 @@ class TestTillTotalsMatchTheInvoice(TakeawayTill, FrappeTestCase):
 				"payments": [{"mode_of_payment": self.fx.mode, "amount": cart["till"]["rounded_total"]}],
 			}
 		)
-		real_single_value = frappe.db.get_single_value
 
-		def accounts_settings(doctype, fieldname, *args, **kwargs):
-			if (doctype, fieldname) == ("Accounts Settings", "round_row_wise_tax"):
-				return 1 if cart["round_row_wise_tax"] else 0
-			return real_single_value(doctype, fieldname, *args, **kwargs)
+		def accounts_settings(real_single_value):
+			def read(doctype, fieldname, *args, **kwargs):
+				if (doctype, fieldname) == ("Accounts Settings", "round_row_wise_tax"):
+					return 1 if cart["round_row_wise_tax"] else 0
+				return real_single_value(doctype, fieldname, *args, **kwargs)
+
+			return read
 
 		frappe.set_user(TILL)
 		try:
-			with patch.object(frappe.db, "get_single_value", side_effect=accounts_settings):
+			# ERPNext 15 asks the database for it, ERPNext 16 the document Frappe keeps
+			from_the_database = accounts_settings(frappe.db.get_single_value)
+			from_the_document = accounts_settings(frappe.get_single_value)
+			with (
+				patch.object(frappe.db, "get_single_value", side_effect=from_the_database),
+				patch.object(frappe, "get_single_value", side_effect=from_the_document),
+			):
 				draft = invoices.update_invoice(json.dumps(sale))
 				paid = {**sale, "name": draft["name"]}
 				if cart["takeaway"]:

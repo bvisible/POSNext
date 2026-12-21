@@ -364,8 +364,8 @@ class TestTheTabs(FrappeTestCase):
 							values = value if isinstance(value, list) else [value]
 							self.assertTrue(set(values) <= set(df.options.split("\n")), values)
 				with self.subTest(tab=key, view=view["key"], what="counted"):
-					found = frappe.get_all(doctype, filters=filters, fields=["count(name) as total"])
-					self.assertIsInstance(found[0].total, int)
+					# (counted here: Frappe 16 takes no SQL text in `fields`, Frappe 15 no dictionary)
+					self.assertIsInstance(frappe.get_all(doctype, filters=filters, pluck="name"), list)
 
 	def test_the_sales_and_the_items_are_the_themes_own_tabs(self):
 		retail = theme_or_skip("neoffice_theme.workspace_spaces.retail", "tabs")
@@ -562,7 +562,14 @@ class TestTheMenuEntry(FrappeTestCase):
 	def the_page_followed_and_its_entry(logo, **entry):
 		"""A page NeoResto follows, and the menu entry that lists it (the point of sale's), with the given icon."""
 		frappe.get_doc(
-			{"doctype": "Workspace", "label": FOLLOWED, "title": FOLLOWED, "public": 1, "content": "[]"}
+			{
+				"doctype": "Workspace",
+				"label": FOLLOWED,
+				"title": FOLLOWED,
+				"module": "POS Next",  # Frappe 16 wants the module of a page
+				"public": 1,
+				"content": "[]",
+			}
 		).insert(ignore_permissions=True)
 		frappe.get_doc(
 			{
@@ -669,6 +676,7 @@ class TestTheMenuEntry(FrappeTestCase):
 				"doctype": "Workspace",
 				"label": TEST_WORKSPACE,
 				"title": TEST_WORKSPACE,
+				"module": "POS Next",  # Frappe 16 wants the module of a page
 				"public": 1,
 				"content": "[]",
 			}
@@ -700,6 +708,7 @@ class TestTheMenuEntry(FrappeTestCase):
 					"label": CONTROL,
 					"title": CONTROL,
 					"module": "POS Next",
+					"standard": 1,  # what Frappe 16 writes out; Frappe 15 has no such field
 					"public": 1,
 					"content": "[]",
 				}

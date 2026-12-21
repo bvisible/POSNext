@@ -2598,10 +2598,14 @@ NOT_LISTED = {
 		# //// Neoffice — two settings that came with upstream v3.0.0 (merge of 12.12.2026), set aside until somebody asks for them on the till's screen (neoffice-devops, note 492)
 		"enable_customer_email_verification": "the e-mail code of a customer synced from Magento: needs a Magento Setting this fleet does not have",
 		"print_multiple_sales_persons": "read by the front end's printInvoice.js only: the receipt of the till prints no sales person (fixtures/print_format.json)",
+		# //// Neoffice — two fields of ERPNext 16's own POS Settings, kept hidden and empty on ours: its accounting reads them there
+		"invoice_type": "read by ERPNext 16 only, which looks for it on this doctype; the till books Sales Invoices",
+		"post_change_gl_entries": "read by ERPNext 16 only, which looks for it on this doctype",
 	},
 	POS_PROFILE: {
 		"country": "information only, fetched from the company",
 		"campaign": _OLD_TILL,
+		"utm_campaign": _OLD_TILL,  # the same field, by its name in ERPNext 16
 		"hide_images": _OLD_TILL,
 		"auto_add_item_to_cart": _OLD_TILL,
 		"allow_rate_change": _OLD_TILL + "; POS Settings.allow_user_to_edit_rate is the till's",

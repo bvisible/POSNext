@@ -176,13 +176,18 @@ def _settled_since(restaurant, since) -> dict:
 	"""What was settled one by one in the service, by way: `{issue: {"count", "total"}}`, from the settlement journal."""
 	from pos_next.restaurant import settlement
 
-	rows = frappe.get_all(
+	# Counted here: Frappe 16 refuses a SQL function written as text in `fields`, and Frappe 15 refuses 16's form of it.
+	settled = {}
+	for row in frappe.get_all(
 		settlement.JOURNAL,
 		filters={"restaurant": restaurant, "settled_at": [">", since]},
-		fields=["issue", "count(name) as order_count", "sum(total) as total_settled"],
-		group_by="issue",
-	)
-	return {row.issue: {"count": cint(row.order_count), "total": flt(row.total_settled)} for row in rows}
+		fields=["issue", "total"],
+		limit_page_length=0,
+	):
+		way = settled.setdefault(row.issue, {"count": 0, "total": 0.0})
+		way["count"] += 1
+		way["total"] = flt(way["total"] + flt(row.total), 9)
+	return settled
 
 
 def close(pos_profile, restaurant, room_empty) -> dict:

@@ -353,8 +353,11 @@ def end_sessions(user: str, reason: str) -> int:
 	from frappe.sessions import delete_session
 
 	sids = frappe.db.sql("select sid from `tabSessions` where user = %s", user, pluck=True)
+	# What the table holds is the hash of the session's id on Frappe 16: given as an id, it would be hashed again and the
+	# session would stay open, without an error
+	stored = "sid_hash" if hasattr(frappe.sessions, "hash_sid") else "sid"
 	for sid in sids:
-		delete_session(sid, user=user, reason=reason)
+		delete_session(**{stored: sid}, user=user, reason=reason)
 	return len(sids)
 
 

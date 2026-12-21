@@ -686,7 +686,8 @@ class TestThePublicMenuIsOpenToEveryone(PublicMenuFixtures, FrappeTestCase):
 
 		self.assertIn(endpoint, frappe.whitelisted)
 		self.assertIn(endpoint, frappe.guest_methods)
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[endpoint], ("GET",))
+		# Frappe 16 adds QUERY, a read too, to whatever takes GET
+		self.assertEqual(set(frappe.allowed_http_methods_for_whitelisted_func[endpoint]) - {"QUERY"}, {"GET"})
 		# It does not ask Frappe to leave its argument as it is: Frappe rewrites a guest's string only when it holds an HTML
 		# tag, which no restaurant's name can (see below), so there is nothing to ask
 		self.assertNotIn(endpoint, frappe.xss_safe_methods)
@@ -707,12 +708,16 @@ class TestThePublicMenuIsOpenToEveryone(PublicMenuFixtures, FrappeTestCase):
 				self.assertEqual(answer["restaurant"]["name"], name)
 
 	def test_a_name_that_holds_a_tag_is_rewritten_by_frappe_and_finds_nothing(self):
+		frappe_major = int(str(frappe.__version__).split(".")[0])
 		frappe.set_user("Guest")
 		self.addCleanup(frappe.cache().delete_value, f"rl:{COMMAND}:{GUEST_IP}")
 
 		for name in (f"<script>alert(1)</script>{self.restaurant}", f"<b>{self.restaurant}</b>"):
 			with self.subTest(name=name), a_request_from(GUEST_IP):
 				frappe.form_dict.update({"restaurant": name})
+				if frappe_major >= 16 and name.startswith("<script>"):  # taken out whole, not escaped: the plain name is left, and finds its card
+					self.assertEqual(execute_cmd(COMMAND)["restaurant"]["name"], self.restaurant)
+					continue
 				with self.assertRaises(frappe.DoesNotExistError) as refused:
 					execute_cmd(COMMAND)
 

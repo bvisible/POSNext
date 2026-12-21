@@ -10,11 +10,24 @@ Why this patch exists:
 
 from __future__ import annotations
 
+import inspect
+
+
+# //// Neoffice — added function, see patch_packed_item_keying
+def _keys_the_rows_itself(packed_item_module):
+	return "linked_packed_item" in inspect.signature(packed_item_module.add_packed_item_row).parameters
+
 
 def patch_packed_item_keying(packed_item_module):
 	"""Monkey-patch packed item keying to prevent duplicate bundle rows."""
 
 	if getattr(packed_item_module, "_pos_next_packed_item_keying_patched", False):
+		return
+
+	# //// Neoffice — ERPNext 16 ties each packed row to the row it comes from (`linked_packed_item`), so nothing has to be
+	# //// keyed again there. The function below does not know that argument: every quotation, order, delivery and invoice
+	# //// that sold a Product Bundle was refused (« unexpected keyword argument 'linked_packed_item' »).
+	if _keys_the_rows_itself(packed_item_module):
 		return
 
 	original_get_indexed = packed_item_module.get_indexed_packed_items_table

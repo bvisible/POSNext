@@ -18,12 +18,16 @@ import frappe
 # //// own or the one of the sale being returned, never a value of the request, so the function erpnext itself calls
 # //// without a check (`_get_item_tax_map`) is the right one. Before v15.129.0 it does not exist and the public function
 # //// asks for nothing: it is used then. To remove when the fleet runs erpnext v15.129.0 or later everywhere.
+# //// ERPNext 16 takes keywords only (`doc`, `tax_template`), and adds the rates of the rows of `doc["taxes"]`: a `doc` that
+# //// holds only the company gives the answer of ERPNext 15. Called the old way, no takeaway sale and no return could be made.
 def get_item_tax_map(company, item_tax_template, as_json=True):
 	"""The JSON map account -> rate of an Item Tax Template, read for the till and not for a person's right."""
 	try:
 		from erpnext.stock.get_item_details import _get_item_tax_map as item_tax_map
 	except ImportError:
 		from erpnext.stock.get_item_details import get_item_tax_map as item_tax_map
+	if int(str(frappe.__version__).split(".")[0]) >= 16:
+		return item_tax_map(doc={"company": company}, tax_template=item_tax_template, as_json=as_json)
 	return item_tax_map(company, item_tax_template, as_json=as_json)
 
 from frappe.utils import cint, cstr, flt, nowdate

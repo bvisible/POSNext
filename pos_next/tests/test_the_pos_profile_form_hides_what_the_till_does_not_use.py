@@ -26,6 +26,10 @@ NOT_EVERYWHERE = {
 	"cloudprnt_printer_name",
 	"disable_auto_price",
 	"update_stock",
+	# ERPNext 15's name and ERPNext 16's of the same field, and a field ERPNext 16 took away
+	"campaign",
+	"utm_campaign",
+	"disable_grand_total_to_default_mop",
 }
 
 

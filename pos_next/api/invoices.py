@@ -5,6 +5,9 @@
 import json
 import re
 
+# //// Neoffice — the lines of each draft sale, counted in Python
+from collections import Counter
+
 # //// Neoffice — kept (upstream v3.0.0 dropped this import): the caches of our own functions below use it.
 from functools import lru_cache
 
@@ -532,12 +535,13 @@ def _settle_offer_line_like_the_payment(item):
 def _price_a_hand_discounted_line_like_the_till(item):
 	"""Give a line sent at its list price with a discount percentage the discounted rate and discount amount the till shows.
 
-	Only a line whose rate is its list price (to the rate's decimals) and whose list price and percentage are those of a discount (0 < percentage < 100). The percentage is used as
+	Only a line whose rate is its list price (to the rate's decimals) and whose list price and percentage are those of a discount (0 < percentage <= 100). The percentage is used as
 	sent, never rounded: a fixed amount comes as the percentage it makes (1.00 of 4.20 is 23.8095 %) and is a cent away from the till's figure once rounded to two decimals.
+	An offered line (100 %) is priced here too: ERPNext 15 puts it at nothing by itself, ERPNext 16 trusts the rate sent and would bill it in full.
 	"""
 	list_rate = flt(item.get("price_list_rate"))
 	percentage = flt(item.get("discount_percentage"))
-	if not (list_rate > 0 and 0 < percentage < 100):
+	if not (list_rate > 0 and 0 < percentage <= 100):  # //// Neoffice — an offered line too, see above
 		return
 	precision = item.precision("rate")
 	if flt(item.get("rate"), precision) != flt(list_rate, precision):
@@ -1257,16 +1261,22 @@ def _read_committed(query):
 	Used only after the original invoice row is locked, so no other return of it can commit while
 	this runs. The connection takes no locks and holds none of this request's transaction.
 	"""
-	import pymysql
+	from frappe.database import get_db  # //// Neoffice — the driver of the engine in use, see below
 
 	sql, params = query.walk()  # frappe's query builder: the statement and its bound values
-	connection = pymysql.connect(
-		**frappe.db.get_connection_settings(), cursorclass=pymysql.cursors.DictCursor, autocommit=True
+	# //// Neoffice — through frappe's own class, never the driver by name: Frappe 15 speaks to MariaDB with pymysql, Frappe 16 with
+	# mysqlclient, and the settings of the one are refused by the other (every return at the till failed there).
+	own = frappe.db
+	connection = get_db(
+		host=own.host,
+		port=own.port,
+		socket=own.socket,
+		user=own.user,
+		password=own.password,
+		cur_db_name=own.cur_db_name,
 	)
 	try:
-		with connection.cursor() as cursor:
-			cursor.execute(sql, params)
-			return [frappe._dict(row) for row in cursor.fetchall()]
+		return connection.sql(sql, params, as_dict=True)  # //// Neoffice — by frappe's class too
 	finally:
 		connection.close()
 
@@ -4331,13 +4341,13 @@ def get_loose_drafts(pos_profile: str | None = None):
 	)
 	counts = {}
 	if rows:
-		counts = dict(
+		# //// Neoffice — counted here: Frappe 16 refuses a SQL function written as text in `fields`, and Frappe 15 refuses 16's form of it.
+		counts = Counter(
 			frappe.get_all(
 				"Sales Invoice Item",
 				filters={"parent": ["in", [row.name for row in rows]], "parenttype": "Sales Invoice"},
-				fields=["parent", "count(name) as line_count"],
-				group_by="parent",
-				as_list=True,
+				pluck="parent",  # //// Neoffice — one name per line, counted by the Counter
+				limit_page_length=0,
 			)
 		)
 	for row in rows:

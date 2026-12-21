@@ -312,9 +312,8 @@ class TestWhoMayList(_HistoryBase):
 
 class TestEndpoint(_HistoryBase):
 	def test_frappe_checks_the_argument_types(self):
-		self.assertEqual(
-			sorted(frappe.allowed_http_methods_for_whitelisted_func[invoices.get_invoices]), ["GET", "POST"]
-		)
+		methods = set(frappe.allowed_http_methods_for_whitelisted_func[invoices.get_invoices])
+		self.assertEqual(methods - {"QUERY"}, {"GET", "POST"})  # //// Neoffice — Frappe 16 adds QUERY, a read too
 		with self.assertRaises(frappe.exceptions.FrappeTypeError):
 			frappe.call(invoices.get_invoices, pos_profile=self.profile.name, limit="many")
 		self.assertEqual(
