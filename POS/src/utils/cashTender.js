@@ -59,6 +59,16 @@ export function cashMadeOf(taps) {
 }
 
 /**
+ * What the cashier keeps as a tip when less than the whole change goes back (centimes): the surplus less what goes back. Under one step
+ * of the change's 5-centime grid it is the rounding of the change, not a tip. Asked on 2026-12-21: the change the block says to give back
+ * is never taken for a tip by itself, a tip is what the cashier says stays.
+ */
+export function cashTip(received, due, givenBack) {
+	const kept = Math.round(received) - Math.round(due) - Math.round(givenBack);
+	return kept >= CASH_GRID ? kept : 0;
+}
+
+/**
  * What the cash block adds to the payment entries, from the part collected now and what was handed over (centimes).
  * - the part is the whole of what is left: the entry is what was received, as the till always did with an overpayment, and the
  *   window's own change figure follows;

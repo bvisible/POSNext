@@ -43,7 +43,25 @@
 			<div class="till-cash__sum">
 				<div class="till-cash__figure">
 					<b>{{ __("To give back", null, "Cash") }}</b>
-					<span data-test="cash-change">{{ enough ? format(change / 100) : "–" }}</span>
+					<!-- //// Neoffice — a till that takes tips (asked on 2026-12-21): what goes back is a field. The whole change by default, and the
+					     cashier lowers it when the customer keeps some: the rest is the tip. The change said here is never a tip by itself. -->
+					<input
+						v-if="canKeepATip"
+						class="till-cash__back"
+						data-test="cash-give-back"
+						inputmode="decimal"
+						autocomplete="off"
+						:aria-label="__('To give back', null, 'Cash')"
+						:value="backShown"
+						@input="onBack"
+						@blur="settleBack"
+						@keydown.enter.prevent.stop="enter"
+					/>
+					<span v-else data-test="cash-change">{{ enough ? format(change / 100) : "–" }}</span>
+				</div>
+				<div v-if="canKeepATip" class="till-cash__tip">
+					<span v-if="tipCents > 0" data-test="cash-tip"><b>{{ __("Tip") }}</b> {{ format(tipCents / 100) }}</span>
+					<button v-else type="button" data-test="cash-keep-as-tip" @click="keepAsTip">{{ __("Keep as tip", null, "Cash") }}</button>
 				</div>
 				<div v-if="enough && said.length" class="till-cash__said">
 					<span v-for="(kind, i) in said" :key="i" class="till-cash__piece" :class="kind >= 1000 ? 'till-cash__piece--note' : 'till-cash__piece--coin'">{{
@@ -86,6 +104,7 @@ import {
 	cashPieceLabel,
 	cashPieces,
 	cashQuickAmounts,
+	cashTip,
 	parseCashAmount,
 } from "@/utils/cashTender";
 
@@ -99,6 +118,8 @@ const props = defineProps({
 	/** A short viewport: the pieces and the field take the till's compact sizes. */
 	compact: { type: Boolean, default: false },
 	disabled: { type: Boolean, default: false },
+	/** The till takes tips: what goes back can be lowered, and what stays is the tip (asked on 2026-12-21). */
+	tips: { type: Boolean, default: false },
 });
 // « Add » is the payment window's own button, on one line with its main button (it calls `add()` below)
 const emit = defineEmits(["add", "enter"]);
@@ -114,8 +135,17 @@ const typed = ref(null);
 const quick = computed(() => cashQuickAmounts(props.due));
 const enough = computed(() => received.value >= props.due);
 const change = computed(() => cashChange(received.value, props.due));
+//// Neoffice — what goes back: the whole change, or the figure the cashier typed (never more than the change). What stays is the tip.
+const backTyped = ref(null);
+const givenBack = computed(() =>
+	backTyped.value === null ? change.value : Math.min(change.value, parseCashAmount(backTyped.value))
+);
+const tipCents = computed(() => (props.tips && enough.value ? cashTip(received.value, props.due, givenBack.value) : 0));
+// The field and the tip are offered when there is change to give back (or to keep) on a till that takes tips
+const canKeepATip = computed(() => props.tips && enough.value && change.value > 0);
+const backShown = computed(() => (backTyped.value !== null ? backTyped.value : (change.value / 100).toFixed(2)));
 const said = computed(() => {
-	const pieces = cashPieces(change.value);
+	const pieces = cashPieces(givenBack.value);
 	return [...pieces.notes, ...pieces.coins];
 });
 // « 50 + 2 × 20 »: said only when more than one piece was tapped (one piece is what the field already shows)
@@ -132,8 +162,13 @@ watch(
 		received.value = due;
 		taps.value = {};
 		typed.value = null;
+		backTyped.value = null;
 	}
 );
+// Another amount received: the whole change goes back again
+watch(received, () => {
+	backTyped.value = null;
+});
 
 function pick(cents) {
 	taps.value = {};
@@ -158,12 +193,24 @@ function onInput(event) {
 }
 function add() {
 	if (!enough.value || props.disabled || props.due <= 0) return;
-	emit("add", received.value);
+	emit("add", received.value, tipCents.value);
 }
 // The Enter key does what the window's « Collect » button does: the dialog decides (what covers the rest pays and completes, a part is added)
 function enter() {
 	if (!enough.value || props.disabled || props.due <= 0) return;
-	emit("enter", received.value);
+	emit("enter", received.value, tipCents.value);
+}
+function onBack(event) {
+	backTyped.value = event.target.value;
+}
+// Left alone, the figure is said as an amount: « 30.5 » reads « 30.50 », and never more than the change
+function settleBack() {
+	if (backTyped.value === null) return;
+	backTyped.value = (givenBack.value / 100).toFixed(2);
+}
+// The customer keeps all of it: nothing goes back
+function keepAsTip() {
+	backTyped.value = "0.00";
 }
 // A digit typed with nothing focused starts the field over and goes on in it
 function typeIn(char) {
@@ -217,13 +264,49 @@ defineExpose({
 .till-cash--compact {
 	--cash-field-h: 48px;
 	--cash-pill-h: 36px;
-	--cash-note-w: 56px;
-	--cash-note-h: 36px;
-	--cash-coin: 36px;
+	--cash-note-w: 50px;
+	--cash-note-h: 34px;
+	--cash-coin: 32px;
 	--cash-said-note-w: 44px;
 	--cash-said-note-h: 30px;
 	--cash-said-coin: 30px;
 	gap: 8px;
+}
+/* //// Neoffice — the small till screen (asked on 2026-12-21: the window ran past its height with the loyalty card and the change). The amount
+   received and the pills stand on one row, the notes and the coins on one row: the two rows each wrap under the other when the window is too
+   narrow for them, so nothing is lost, only the height. The words « Notes » and « Coins » stay for a screen reader. */
+.till-cash--compact {
+	display: grid;
+	grid-template-columns: minmax(190px, 1fr) minmax(0, auto);
+	align-items: end;
+}
+.till-cash--compact > .till-cash__well,
+.till-cash--compact > .till-cash__tray {
+	grid-column: 1 / -1;
+	align-self: stretch;
+}
+.till-cash--compact .till-cash__quick {
+	justify-content: flex-end;
+	gap: 6px;
+}
+.till-cash--compact .till-cash__quick button {
+	padding: 0 12px;
+	font-size: 14px;
+}
+.till-cash--compact .till-cash__tray {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	padding: 6px 8px;
+}
+.till-cash--compact .till-cash__eyebrow {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
 }
 :global([data-theme="dark"] .till-cash),
 :global(.dark .till-cash) {
@@ -338,6 +421,43 @@ defineExpose({
 	font-size: 36px;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
+}
+/* //// Neoffice — what goes back as a field (a till that takes tips): the figure's look, a line under it that says it can be typed. */
+.till-cash__back {
+	width: 7ch;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px dashed var(--cash-piece-line);
+	background: transparent;
+	color: var(--pos-ink);
+	font-family: "Forum", Georgia, serif;
+	font-size: 36px;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+.till-cash__back:focus {
+	outline: none;
+	border-bottom: 1px solid var(--cash-signal);
+	box-shadow: 0 2px 0 var(--cash-ring);
+}
+.till-cash__tip {
+	display: flex;
+	align-items: baseline;
+	font-size: 15px;
+}
+.till-cash__tip b {
+	margin-inline-end: 6px;
+	font-weight: 600;
+}
+.till-cash__tip button {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--pos-ink-muted);
+	font: inherit;
+	font-weight: 500;
+	text-decoration: underline;
+	cursor: pointer;
 }
 .till-cash__said {
 	display: flex;

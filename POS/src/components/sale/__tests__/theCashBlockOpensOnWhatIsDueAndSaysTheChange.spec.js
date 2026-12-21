@@ -54,7 +54,7 @@ describe("the cash block of the till", () => {
 		const wrapper = block(2010);
 		await piece(wrapper, 5000).trigger("click");
 		wrapper.vm.add();
-		expect(wrapper.emitted("add")).toEqual([[5000]]);
+		expect(wrapper.emitted("add")).toEqual([[5000, 0]]);
 	});
 
 	it("starts again on the exact amount when what is collected changes", async () => {
@@ -70,7 +70,7 @@ describe("the cash block of the till", () => {
 		await field.setValue("50,10");
 		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 28.10");
 		await field.trigger("keydown", { key: "Enter" });
-		expect(wrapper.emitted("enter")).toEqual([[5010]]);
+		expect(wrapper.emitted("enter")).toEqual([[5010, 0]]);
 	});
 
 	it("starts over on the first digit typed with nothing focused", async () => {
@@ -81,3 +81,70 @@ describe("the cash block of the till", () => {
 		expect(wrapper.find("[data-test=cash-change]").text()).toBe("–");
 	});
 });
+
+describe("the cash block of a till that takes tips (asked on 2026-12-21)", () => {
+	const withTips = (due = 6750) =>
+		mount(CashTender, { props: { due, currency: "CHF", format, tips: true }, global: { mocks: { __ } } });
+	const give = (wrapper) => wrapper.find("[data-test=cash-give-back]");
+	const tip = (wrapper) => wrapper.find("[data-test=cash-tip]");
+
+	it("gives the whole change back by default and keeps no tip", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		expect(give(wrapper).element.value).toBe("32.50");
+		expect(tip(wrapper).exists()).toBe(false);
+		wrapper.vm.add();
+		expect(wrapper.emitted("add")).toEqual([[10000, 0]]);
+	});
+
+	it("keeps the difference as the tip when the cashier lowers what goes back", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		await give(wrapper).setValue("30.50");
+		expect(tip(wrapper).text()).toContain("CHF 2.00");
+		wrapper.vm.enter();
+		expect(wrapper.emitted("enter")).toEqual([[10000, 200]]);
+	});
+
+	it("says the pieces of what goes back, not of the whole change", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		await give(wrapper).setValue("30.50");
+		expect(said(wrapper)).toEqual(["20", "10", "50 ct"]);
+	});
+
+	it("keeps the whole change as the tip in one tap", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		await wrapper.find("[data-test=cash-keep-as-tip]").trigger("click");
+		expect(give(wrapper).element.value).toBe("0.00");
+		expect(tip(wrapper).text()).toContain("CHF 32.50");
+	});
+
+	it("starts again on the whole change when the amount received changes", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		await give(wrapper).setValue("30.50");
+		await wrapper.find("[data-test=cash-received]").setValue("80");
+		expect(give(wrapper).element.value).toBe("12.50");
+		expect(tip(wrapper).exists()).toBe(false);
+	});
+
+	it("takes no more than the change back: a higher figure is no tip and no extra change", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		await give(wrapper).setValue("50");
+		expect(tip(wrapper).exists()).toBe(false);
+		wrapper.vm.add();
+		expect(wrapper.emitted("add")).toEqual([[10000, 0]]);
+	});
+
+	it("shows no field and no tip to a till that takes no tips: the figure stays a figure", async () => {
+		const wrapper = block(6750);
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		expect(give(wrapper).exists()).toBe(false);
+		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 32.50");
+		expect(tip(wrapper).exists()).toBe(false);
+	});
+});
+

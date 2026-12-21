@@ -3,7 +3,7 @@
  * restaurant's, a shop till its own.
  */
 import { describe, expect, it } from "vitest";
-import { tipRules } from "@/utils/tillTips";
+import { tipOfTheChange, tipRules } from "@/utils/tillTips";
 
 const off = {
 	restaurantMode: false,
@@ -49,5 +49,33 @@ describe("tipRules", () => {
 			available: true,
 			autoDetect: false,
 		});
+	});
+});
+
+describe("tipOfTheChange (asked on 2026-12-21: the change the cash block says to give back is not a tip)", () => {
+	const takes = { available: true, autoDetect: true };
+
+	it("keeps the till's detection for an overpayment nobody commented: the whole surplus is the tip", () => {
+		expect(tipOfTheChange({ ...takes, change: 6.5 })).toBe(6.5);
+		expect(tipOfTheChange({ ...takes, autoDetect: false, change: 6.5 })).toBe(0);
+	});
+
+	it("takes nothing from a till that takes no tips, whatever was said", () => {
+		expect(tipOfTheChange({ available: false, autoDetect: true, change: 6.5 })).toBe(0);
+		expect(tipOfTheChange({ available: false, autoDetect: true, change: 6.5, statedTip: 2 })).toBe(0);
+	});
+
+	it("takes no tip from the change the cash block gave back whole, detection on or not", () => {
+		expect(tipOfTheChange({ ...takes, change: 6.5, statedTip: 0 })).toBe(0);
+	});
+
+	it("takes the tip the cashier kept when less than the whole change goes back", () => {
+		expect(tipOfTheChange({ ...takes, change: 32.5, statedTip: 2 })).toBe(2);
+		expect(tipOfTheChange({ available: true, autoDetect: false, change: 32.5, statedTip: 2 })).toBe(2);
+	});
+
+	it("never takes more than the surplus there is, and nothing when there is none", () => {
+		expect(tipOfTheChange({ ...takes, change: 1, statedTip: 2 })).toBe(1);
+		expect(tipOfTheChange({ ...takes, change: 0 })).toBe(0);
 	});
 });

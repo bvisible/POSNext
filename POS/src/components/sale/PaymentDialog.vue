@@ -1870,8 +1870,10 @@
 							:restaurant="!!restaurantStore?.isEnabled"
 							:format="formatCurrency"
 						/>
+						<!-- //// Neoffice — a till that takes tips lets the cashier keep part of the change as the tip, in the block (asked on 2026-12-21) -->
 						<CashTender
 							ref="cashBlock"
+							:tips="tipsAvailable"
 							:due="cashDueCents"
 							:currency="currencySymbol"
 							:format="formatCurrency"
@@ -2807,7 +2809,7 @@ import {
 	whoKeepsLabel,
 } from "@/utils/salesPersonLines";
 //// Neoffice — which tip settings the dialog follows, a restaurant till's or a shop till's (tips at a shop till, 09.11.2026)
-import { tipRules } from "@/utils/tillTips";
+import { tipOfTheChange, tipRules } from "@/utils/tillTips";
 //// Neoffice — the method of the « exact » button (see the file's header).
 import { exactPaymentMethod } from "@/utils/exactPayment";
 //// Neoffice — the payments typed so far, with the cash ones taken back before the ticket is closed (NeoResto lot 1, product owner, 05.11.2026; utils/paymentEntries.js)
@@ -2940,6 +2942,9 @@ function onSplitAmountEdit(event) {
 
 // Tip state
 const tipAmount = ref(0);
+//// Neoffice — what the cash block said about the surplus of the payment it added (asked on 2026-12-21): the tip the cashier kept, 0 when the whole
+//// change goes back. `null` = the block said nothing (an overpayment typed on the numpad): the till's own detection applies, as it always did.
+const cashStatedTip = ref(null);
 //// Neoffice — tips at a shop till (NeoCoiffeur study, product owner, 09.11.2026: « les pourboires, comme dans le restaurant »).
 //// A restaurant till keeps its restaurant's tip settings; a shop till reads its own (POS Settings). The server reads the same
 //// two places for the same till (pos_next.api.invoices._tip_settings_of), so the screen never offers a tip the server would drop.
@@ -4021,12 +4026,15 @@ const changeAmount = computed(() => {
 watch(
 	() => changeAmount.value,
 	(newChange) => {
-		//// Neoffice — the tip settings the till follows, a restaurant's or a shop till's (see tipsAvailable)
-		if (tipsAvailable.value && tipsAutoDetect.value && newChange > 0) {
-			tipAmount.value = newChange;
-		} else {
-			tipAmount.value = 0;
-		}
+		//// Neoffice — the tip settings the till follows, a restaurant's or a shop till's (see tipsAvailable). The change that the cash block said
+		//// to give back is change, not a tip taken by itself: only what the cashier kept (cashStatedTip) is a tip then (asked on 2026-12-21).
+		tipAmount.value = tipOfTheChange({
+			change: newChange,
+			available: tipsAvailable.value,
+			autoDetect: tipsAutoDetect.value,
+			statedTip: cashStatedTip.value,
+		});
+		if (!(newChange > 0)) cashStatedTip.value = null;
 	}
 );
 
@@ -4330,7 +4338,8 @@ function resetCashPart() {
 
 // What was handed over is added as the payment: the part when it is smaller than what is left (the rest stays owed),
 // else what was received (the till's overpayment path: the change follows in the window).
-function cashTenderAdd(receivedCents) {
+//// Neoffice — it also takes the tip the cashier kept in the block (tipCents), so the change that goes back is never a tip by itself (asked on 2026-12-21).
+async function cashTenderAdd(receivedCents, tipCents = 0) {
 	const method = lastSelectedMethod.value;
 	if (!method || !showCashBlock.value) return;
 	const entry = cashEntryOf(receivedCents, cashDueCents.value, cashRemainingCents.value);
@@ -4340,13 +4349,19 @@ function cashTenderAdd(receivedCents) {
 	const cents = netOnly ? Math.min(entry.amount, cashDueCents.value) : entry.amount;
 	//// Neoffice — the part starts again on the whole, and the promise goes back to « Collect », which completes the sale once the payment is in.
 	resetCashPart();
-	return addCustomPayment(method, cents / 100);
+	//// Neoffice — what the block said of the surplus (asked on 2026-12-21): it read the change to give back, less the tip the cashier kept. Said
+	//// before the payment goes in, so the window never takes that change for a tip by itself; taken back if the payment did not go in.
+	const paidBefore = totalPaid.value;
+	if (entry.received === null && !netOnly) cashStatedTip.value = tipsAvailable.value ? tipCents / 100 : 0;
+	await addCustomPayment(method, cents / 100);
+	if (totalPaid.value <= paidBefore) cashStatedTip.value = null;
 }
 
 //// Neoffice — « Collect » (the button, and Enter): what the block holds is added; when it covers all that is left, the sale is completed in the
 //// same gesture, as « Exact cash » did for the exact amount (the cashier has read the change in the block). Two cases keep the window open:
-//// a part (the rest is still to collect) and a restaurant tip proposed on the overpayment (the cashier answers « No tip » or not first).
-async function cashTenderEnter(receivedCents) {
+//// a part (the rest is still to collect) and a tip proposed on an overpayment nobody commented (the cashier answers « No tip » or not first): when
+//// the block said what goes back and what stays as a tip, the cashier has answered already.
+async function cashTenderEnter(receivedCents, tipCents = 0) {
 	if (
 		isTerminalPaymentActive({
 			terminalDialogShown: terminalDialogOnScreen.value,
@@ -4359,10 +4374,12 @@ async function cashTenderEnter(receivedCents) {
 	//// Neoffice — what the block holds is added; the sale completes at once only when it covers all that is left.
 	const coversTheRest = !cashPartIsAPart.value && receivedCents >= cashDueCents.value;
 	const paidBefore = totalPaid.value;
-	await cashTenderAdd(receivedCents);
+	await cashTenderAdd(receivedCents, tipCents);
 	if (!coversTheRest || totalPaid.value <= paidBefore) return;
 	await nextTick();
-	const tipProposed = changeAmount.value > 0 && allowsOverpayment.value && showTipDetection.value;
+	//// Neoffice — a tip is proposed (the window waits for the answer) only when nobody said anything of the surplus: the block did (cashStatedTip).
+	const tipProposed =
+		changeAmount.value > 0 && allowsOverpayment.value && showTipDetection.value && cashStatedTip.value === null;
 	if (remainingAmount.value === 0 && canComplete.value && !tipProposed) completePayment();
 }
 
@@ -4452,6 +4469,7 @@ watch(show, async (newVal) => {
 		//// ÷4 split leaking into the next table's bill is money charged to the wrong customer
 		//// (a750c5e3, 2026-03-23 tips; 2a539d5a, 2026-03-24 split payment bar).
 		tipAmount.value = 0;
+		cashStatedTip.value = null;
 		deactivateSplit();
 		//// Neoffice — the split choices start closed at every opening of the dialog (maintenance#2663)
 		splitChoicesOpen.value = false;

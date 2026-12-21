@@ -18,6 +18,7 @@ import {
 	cashMadeOf,
 	cashPieces,
 	cashQuickAmounts,
+	cashTip,
 	parseCashAmount,
 } from "../cashTender";
 
@@ -76,6 +77,30 @@ describe("what the block adds to the payment entries", () => {
 });
 
 // The design system's numbers, when its folder is on this machine (the CI has none: the desk's spec does the same comparison there).
+describe("what the cashier keeps as a tip when less than the whole change goes back (asked on 2026-12-21)", () => {
+	it("is nothing when the whole change goes back", () => {
+		expect(cashTip(5000, 2010, 2990)).toBe(0);
+	});
+
+	it("is the part of the change that stays: 100.00 for 67.50, 30.50 goes back, 2.00 stays", () => {
+		expect(cashTip(10000, 6750, 3050)).toBe(200);
+	});
+
+	it("is the whole surplus when nothing goes back", () => {
+		expect(cashTip(10000, 6750, 0)).toBe(3250);
+	});
+
+	it("is nothing under one step of the 5-centime grid: that is the rounding of the change, not a tip", () => {
+		expect(cashTip(10000, 6752, 3250)).toBe(0);
+		expect(cashTip(10000, 6753, 3245)).toBe(0);
+		expect(cashTip(10000, 6750, 3245)).toBe(5);
+	});
+
+	it("is never negative: more than the change cannot go back", () => {
+		expect(cashTip(10000, 6750, 4000)).toBe(0);
+	});
+});
+
 const contractPath = join(homedir(), "GitHub/neoffice-design-system/components/forms/cash-tender.contract.json");
 describe.skipIf(!existsSync(contractPath))("the design system's contract", () => {
 	const contract = existsSync(contractPath) ? JSON.parse(readFileSync(contractPath, "utf8")) : {};

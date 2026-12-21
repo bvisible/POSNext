@@ -29677,3 +29677,8 @@ msgstr "Ouverture · Caisse"
 #: POS/src/components/ShiftOpeningDialog.vue:181
 msgid "They open at 0.00: nothing to enter."
 msgstr "Ils s'ouvrent à 0.00 : rien à saisir."
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "Keep as tip"
+msgstr "Garder en pourboire"
