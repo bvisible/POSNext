@@ -9,8 +9,8 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "poulets-entiers-3-1-2-pound-chacun-ailerons-retires",
-      "name": "Poulets entiers (3 1/2 pound chacun), ailerons retirés",
+      "id": "poulets-entiers-3-1-2-lb-chacun-ailerons-retires",
+      "name": "Poulets entiers (3 1/2 lb chacun), ailerons retirés",
       "quantity": 2,
       "unit": "pièce",
       "category": "Alimentation"

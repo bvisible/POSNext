@@ -25,8 +25,24 @@ function ensure_style() {
 	.rcp-empty { padding: 22px; text-align: center; color: var(--text-muted); }
 	.rcp-licences { font-size: 12.5px; color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 14px; }
 	.rcp .alert { margin: 0; }
+	@media (max-width: 640px) {
+		.rcp-row { grid-template-columns: 28px minmax(0, 1fr); row-gap: 4px; }
+		.rcp-row > .rcp-meta, .rcp-row > .indicator-pill { grid-column: 2; justify-self: start; }
+		.rcp-list { max-height: 44vh; }
+		.rcp-filters .form-control { max-width: none; }
+	}
 	`;
 	$("<style>").attr("id", STYLE_ID).text(css).appendTo(document.head);
+}
+
+// A search that does not care for accents, ligatures or case: « boeuf » finds « bœuf », « puree » finds « purée »
+function fold(text) {
+	return String(text == null ? "" : text)
+		.toLowerCase()
+		.replace(/œ/g, "oe")
+		.replace(/æ/g, "ae")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "");
 }
 
 function esc(text) {
@@ -69,9 +85,9 @@ function open_library(listview) {
 			const available = fiches.filter((f) => f.state === "new").length;
 
 			const visible = () => {
-				const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+				const words = fold(state.q).split(/\s+/).filter(Boolean);
 				return fiches.filter((f) => {
-					const hay = `${f.title} ${f.family || ""} ${f.subtitle || ""}`.toLowerCase();
+					const hay = fold(`${f.title} ${f.family || ""} ${f.subtitle || ""}`);
 					return (
 						words.every((w) => hay.includes(w)) &&
 						(!state.vegetarian || f.vegetarian) &&
@@ -87,7 +103,12 @@ function open_library(listview) {
 				const on = state.selected.has(f.id);
 				const meta = [
 					f.minutes ? __("{0} min", [f.minutes]) : null,
-					f.portions ? __("{0} portions", [f.portions]) : null,
+					f.portions
+						? f.portions === 1
+							? __("1 portion")
+							: __("{0} portions", [f.portions])
+						: null,
+					f.family || null,
 				]
 					.filter(Boolean)
 					.join(" · ");
@@ -104,9 +125,7 @@ function open_library(listview) {
 					on ? "on" : ""
 				}" data-id="${esc(f.id)}">
 					<span class="rcp-box">${on ? "✓" : ""}</span>
-					<div><div class="rcp-title">${esc(f.title)}</div><div class="rcp-meta">${esc(meta)}${
-					f.family ? ` · ${esc(f.family)}` : ""
-				}</div></div>
+					<div><div class="rcp-title">${esc(f.title)}</div><div class="rcp-meta">${esc(meta)}</div></div>
 					<span class="rcp-meta" title="${esc(
 						f.season && f.season.out && f.season.out.length
 							? f.season.out.join(", ")
@@ -118,8 +137,9 @@ function open_library(listview) {
 				</div>`;
 			};
 
-			const render = () => {
+			const render = (keep_scroll) => {
 				const shown = visible();
+				const scrolled = keep_scroll ? $body.find(".rcp-list").scrollTop() : 0;
 				const chips = [
 					`<span class="rcp-chip ${
 						state.vegetarian ? "on" : ""
@@ -191,6 +211,7 @@ function open_library(listview) {
 					)}</a></div>
 					${licences}
 				</div>`);
+				if (scrolled) $body.find(".rcp-list").scrollTop(scrolled);
 				dialog.set_primary_action(
 					picked === 1
 						? __("Add one recipe")
@@ -221,6 +242,8 @@ function open_library(listview) {
 								(skipped ? " " + __("Left as they were: {0}.", [skipped]) : ""),
 							indicator: "green",
 						});
+						// the list opens on « Validated »: the recipes just added are « To review »
+						frappe.set_route("List", "Restaurant Recipe", { status: "To review" });
 						listview.refresh();
 					},
 				});
@@ -229,7 +252,7 @@ function open_library(listview) {
 			$body.on("click", ".rcp-row:not(.have)", function () {
 				const id = $(this).data("id");
 				state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
-				render();
+				render(true);
 			});
 			$body.on("click", ".rcp-chip", function () {
 				if ($(this).data("chip") === "vegetarian") state.vegetarian = !state.vegetarian;

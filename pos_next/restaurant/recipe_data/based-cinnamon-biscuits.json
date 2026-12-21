@@ -23,43 +23,43 @@
       "category": "Épicerie"
     },
     {
-      "id": "sucre-semoule-2-tablespoons",
-      "name": "Sucre semoule (2 tablespoons)",
+      "id": "sucre-semoule-2-c-a-soupe",
+      "name": "Sucre semoule (2 c. à soupe)",
       "quantity": 25,
       "unit": "g",
       "category": "Épicerie"
     },
     {
-      "id": "levure-chimique-2-teaspoons",
-      "name": "Levure chimique (2½ teaspoons)",
+      "id": "levure-chimique-2-c-a-cafe",
+      "name": "Levure chimique (2½ c. à café)",
       "quantity": 12,
       "unit": "g",
       "category": "Épicerie"
     },
     {
-      "id": "sel-fin-de-mer-1-teaspoon",
-      "name": "Sel fin de mer (1 teaspoon)",
+      "id": "sel-fin-de-mer-1-c-a-cafe",
+      "name": "Sel fin de mer (1 c. à café)",
       "quantity": 6,
       "unit": "g",
       "category": "Épicerie"
     },
     {
-      "id": "cannelle-moulue-tablespoon",
-      "name": "Cannelle moulue (½ tablespoon)",
+      "id": "cannelle-moulue-c-a-soupe",
+      "name": "Cannelle moulue (½ c. à soupe)",
       "quantity": 4,
       "unit": "g",
       "category": "Épicerie"
     },
     {
-      "id": "lait-entier-froid-cup-2-tablespoons",
-      "name": "Lait entier froid (½ cup + 2 tablespoons)",
+      "id": "lait-entier-froid-cup-2-c-a-soupe",
+      "name": "Lait entier froid (½ cup + 2 c. à soupe)",
       "quantity": 150,
       "unit": "ml",
       "category": "Produits laitiers"
     },
     {
-      "id": "beurre-non-sale-4-tablespoons-stick-pour-le-glacage",
-      "name": "Beurre non salé (4 tablespoons, ½ stick ; pour le glaçage)",
+      "id": "beurre-non-sale-4-c-a-soupe-stick-pour-le-glacage",
+      "name": "Beurre non salé (4 c. à soupe, ½ stick ; pour le glaçage)",
       "quantity": 57,
       "unit": "g",
       "category": "Produits laitiers"
@@ -72,8 +72,8 @@
       "category": "Épicerie"
     },
     {
-      "id": "cannelle-moulue-1-teaspoon-pour-le-glacage",
-      "name": "Cannelle moulue (1 teaspoon ; pour le glaçage)",
+      "id": "cannelle-moulue-1-c-a-cafe-pour-le-glacage",
+      "name": "Cannelle moulue (1 c. à café ; pour le glaçage)",
       "quantity": 3,
       "unit": "g",
       "category": "Épicerie"
@@ -86,10 +86,10 @@
     "Couper le beurre froid noisette en cubes. À l'aide d'un coupe-pâte ou des doigts, l'incorporer au mélange de farine jusqu'à obtenir une texture de miettes grossières.",
     "Faire un puits au centre et verser le lait froid. Mélanger délicatement à la fourchette jusqu'à former une pâte grossière.",
     "Déposer la pâte sur une surface farinée. Pétrir délicatement 4 à 5 fois, puis aplatir en rectangle. Plier la pâte en trois comme une lettre. Tourner de 90 degrés, aplatir, et répéter le pliage 3 fois de plus.",
-    "Après le dernier pli, former un carré de 1 inch d'épaisseur. Couper les bords avec un couteau fariné, puis découper 9 carrés égaux. Rassembler les chutes et former 1 à 2 biscuits supplémentaires.",
+    "Après le dernier pli, former un carré de 1 pouce d'épaisseur. Couper les bords avec un couteau fariné, puis découper 9 carrés égaux. Rassembler les chutes et former 1 à 2 biscuits supplémentaires.",
     "Préchauffer le four à 425 °F (218 °C). Disposer les biscuits serrés les uns contre les autres dans une poêle beurrée ou sur une plaque recouverte de papier sulfurisé.",
     "Cuire pendant 18 à 22 minutes, jusqu'à ce que le dessus soit bien doré.",
-    "Pendant la cuisson des biscuits, faire fondre les 4 cuillères à soupe de beurre pour le glaçage. Mélanger ¼ cup de sucre avec 1 teaspoon de cannelle dans un petit bol.",
+    "Pendant la cuisson des biscuits, faire fondre les 4 cuillères à soupe de beurre pour le glaçage. Mélanger ¼ cup de sucre avec 1 c. à café de cannelle dans un petit bol.",
     "Dès que les biscuits sortent du four, badigeonner généreusement le dessus de beurre fondu, puis saupoudrer ou tremper immédiatement dans le mélange sucre-cannelle. Servir tiède."
   ],
   "tip": "",

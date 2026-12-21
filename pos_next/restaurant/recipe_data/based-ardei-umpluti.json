@@ -9,16 +9,16 @@
   "basePortions": 4,
   "ingredients": [
     {
-      "id": "poivrons-jaunes-par-personne",
-      "name": "Poivrons jaunes (par personne)",
-      "quantity": 2,
+      "id": "poivrons-jaunes-par-personne-pour-4-personnes",
+      "name": "Poivrons jaunes (par personne, pour 4 personnes)",
+      "quantity": 8,
       "unit": "pièce",
       "category": "Fruits et légumes"
     },
     {
-      "id": "boeuf-hache-par-personne-environ",
-      "name": "Bœuf haché, par personne (environ)",
-      "quantity": 120,
+      "id": "boeuf-hache-par-personne-pour-4-personnes-environ",
+      "name": "Bœuf haché, par personne, pour 4 personnes (environ)",
+      "quantity": 480,
       "unit": "g",
       "category": "Alimentation"
     },

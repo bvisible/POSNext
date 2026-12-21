@@ -9,15 +9,15 @@
   "basePortions": 10,
   "ingredients": [
     {
-      "id": "preparation-pour-pain-de-mais-mexicain-paquet-de-6-ounces",
-      "name": "Préparation pour pain de maïs mexicain (paquet de 6 ounces)",
+      "id": "preparation-pour-pain-de-mais-mexicain-paquet-de-6-oz",
+      "name": "Préparation pour pain de maïs mexicain (paquet de 6 oz)",
       "quantity": 1,
       "unit": "paquet",
       "category": "Épicerie"
     },
     {
-      "id": "preparation-pour-sauce-ranch-au-babeurre-sachet-de-1-ounce",
-      "name": "Préparation pour sauce ranch au babeurre (sachet de 1 ounce)",
+      "id": "preparation-pour-sauce-ranch-au-babeurre-sachet-de-1-oz",
+      "name": "Préparation pour sauce ranch au babeurre (sachet de 1 oz)",
       "quantity": 1,
       "unit": "sachet",
       "category": "Épicerie"
@@ -37,15 +37,15 @@
       "category": "Fruits et légumes"
     },
     {
-      "id": "haricots-noirs-boite-de-15-ounces-rinces-et-egouttes",
-      "name": "Haricots noirs (boîte de 15 ounces), rincés et égouttés",
+      "id": "haricots-noirs-boite-de-15-oz-rinces-et-egouttes",
+      "name": "Haricots noirs (boîte de 15 oz), rincés et égouttés",
       "quantity": 1,
       "unit": "boîte",
       "category": "Épicerie"
     },
     {
-      "id": "melange-de-quatre-fromages-mexicains-rapes-paquet-de-8-ounce",
-      "name": "Mélange de quatre fromages mexicains râpés (paquet de 8 ounces)",
+      "id": "melange-de-quatre-fromages-mexicains-rapes-paquet-de-8-oz",
+      "name": "Mélange de quatre fromages mexicains râpés (paquet de 8 oz)",
       "quantity": 1,
       "unit": "paquet",
       "category": "Produits laitiers"

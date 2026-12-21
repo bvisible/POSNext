@@ -9,8 +9,8 @@
   "basePortions": 10,
   "ingredients": [
     {
-      "id": "farine-tout-usage-1-1-pound",
-      "name": "Farine tout usage (1.1 pound)",
+      "id": "farine-tout-usage-1-1-lb",
+      "name": "Farine tout usage (1.1 lb)",
       "quantity": 0.5,
       "unit": "kg",
       "category": "Épicerie"

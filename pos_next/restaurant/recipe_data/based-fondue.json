@@ -23,8 +23,8 @@
       "category": "Épicerie"
     },
     {
-      "id": "fromage-suisse-1-7-lbs-melange-50-50-de-gruyere-et-d-emmenta",
-      "name": "Fromage suisse (1.7 lbs ; mélange 50/50 de gruyère et d'emmental recommandé)",
+      "id": "fromage-suisse-1-7-lb-melange-50-50-de-gruyere-et-d-emmental",
+      "name": "Fromage suisse (1.7 lb ; mélange 50/50 de gruyère et d'emmental recommandé)",
       "quantity": 800,
       "unit": "g",
       "category": "Produits laitiers"
@@ -51,8 +51,8 @@
       "category": "Épicerie"
     },
     {
-      "id": "pain-blanc-environ-800-g-1-7-lbs",
-      "name": "Pain blanc (environ 800 g / 1.7 lbs)",
+      "id": "pain-blanc-environ-800-g-1-7-lb",
+      "name": "Pain blanc (environ 800 g / 1.7 lb)",
       "quantity": 1,
       "unit": "pièce",
       "category": "Boulangerie"

@@ -9,8 +9,8 @@
   "basePortions": 14,
   "ingredients": [
     {
-      "id": "tomates-1-1-4-lbs",
-      "name": "Tomates (1 1/4 lbs)",
+      "id": "tomates-1-1-4-lb",
+      "name": "Tomates (1 1/4 lb)",
       "quantity": 600,
       "unit": "g",
       "category": "Fruits et légumes"

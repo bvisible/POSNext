@@ -9,15 +9,15 @@
   "basePortions": 1,
   "ingredients": [
     {
-      "id": "liqueur-irlandaise-a-la-creme-1-5-fluid-ounce",
-      "name": "Liqueur irlandaise à la crème (1.5 fluid ounce)",
+      "id": "liqueur-irlandaise-a-la-creme-1-5-fluid-oz",
+      "name": "Liqueur irlandaise à la crème (1.5 fluid oz)",
       "quantity": 1,
       "unit": "verre",
       "category": "Épicerie"
     },
     {
-      "id": "whiskey-irlandais-1-5-fluid-ounce",
-      "name": "Whiskey irlandais (1.5 fluid ounce)",
+      "id": "whiskey-irlandais-1-5-fluid-oz",
+      "name": "Whiskey irlandais (1.5 fluid oz)",
       "quantity": 1,
       "unit": "verre",
       "category": "Épicerie"

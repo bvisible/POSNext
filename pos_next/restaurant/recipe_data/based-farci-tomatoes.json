@@ -9,9 +9,9 @@
   "basePortions": 4,
   "ingredients": [
     {
-      "id": "tomates-2-par-personne",
-      "name": "Tomates (2 par personne)",
-      "quantity": 2,
+      "id": "tomates-2-par-personne-pour-4-personnes",
+      "name": "Tomates (2 par personne, pour 4 personnes)",
+      "quantity": 8,
       "unit": "pièce",
       "category": "Fruits et légumes"
     },

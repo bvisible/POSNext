@@ -9,8 +9,8 @@
   "basePortions": 5,
   "ingredients": [
     {
-      "id": "pommes-de-terre-2-lbs",
-      "name": "Pommes de terre (2 lbs)",
+      "id": "pommes-de-terre-2-lb",
+      "name": "Pommes de terre (2 lb)",
       "quantity": 1,
       "unit": "kg",
       "category": "Fruits et légumes"
@@ -23,15 +23,15 @@
       "category": "Fruits et légumes"
     },
     {
-      "id": "cotelettes-de-porc-1-lbs",
-      "name": "Côtelettes de porc (1 lbs)",
+      "id": "cotelettes-de-porc-1-lb",
+      "name": "Côtelettes de porc (1 lb)",
       "quantity": 500,
       "unit": "g",
       "category": "Alimentation"
     },
     {
-      "id": "bacon-fume-14-ounce",
-      "name": "Bacon fumé (14 ounce)",
+      "id": "bacon-fume-14-oz",
+      "name": "Bacon fumé (14 oz)",
       "quantity": 400,
       "unit": "g",
       "category": "Alimentation"

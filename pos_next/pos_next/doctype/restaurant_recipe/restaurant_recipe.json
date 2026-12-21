@@ -130,7 +130,7 @@
   {
    "fieldname": "tip",
    "fieldtype": "Small Text",
-   "label": "Tip"
+   "label": "Note"
   },
   {
    "fieldname": "allergens",

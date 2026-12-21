@@ -9,8 +9,8 @@
   "basePortions": 8,
   "ingredients": [
     {
-      "id": "puree-de-tomates-boite-de-29-ounces",
-      "name": "Purée de tomates (boîte de 29 ounces)",
+      "id": "puree-de-tomates-boite-de-29-oz",
+      "name": "Purée de tomates (boîte de 29 oz)",
       "quantity": 1,
       "unit": "boîte",
       "category": "Épicerie"
@@ -101,7 +101,7 @@
     },
     {
       "id": "blancs-de-poulet-desosses-et-sans-peau-coupes-en-cubes-de-1-",
-      "name": "Blancs de poulet désossés et sans peau, coupés en cubes de 1-1/2 inch",
+      "name": "Blancs de poulet désossés et sans peau, coupés en cubes de 1-1/2 pouce",
       "quantity": 2.5,
       "unit": "lb (source)",
       "category": "Alimentation"

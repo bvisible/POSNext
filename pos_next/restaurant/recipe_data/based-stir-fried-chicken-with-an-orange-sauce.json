@@ -9,8 +9,8 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "poulet-a-pound-or-two",
-      "name": "Poulet (a pound or two)",
+      "id": "poulet-a-lb-or-two",
+      "name": "Poulet (a lb or two)",
       "quantity": 1,
       "unit": "lb (source)",
       "category": "Alimentation"

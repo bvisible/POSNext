@@ -9,8 +9,8 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "tomatillos-sans-leurs-enveloppes-1-pound",
-      "name": "Tomatillos, sans leurs enveloppes (1 pound)",
+      "id": "tomatillos-sans-leurs-enveloppes-1-lb",
+      "name": "Tomatillos, sans leurs enveloppes (1 lb)",
       "quantity": 450,
       "unit": "g",
       "category": "Fruits et légumes"

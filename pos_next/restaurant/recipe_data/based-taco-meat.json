@@ -9,8 +9,8 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "boeuf-hache-ou-dinde-hachee-1-pound",
-      "name": "Bœuf haché ou dinde hachée (1 pound)",
+      "id": "boeuf-hache-ou-dinde-hachee-1-lb",
+      "name": "Bœuf haché ou dinde hachée (1 lb)",
       "quantity": 500,
       "unit": "g",
       "category": "Alimentation"
@@ -51,8 +51,8 @@
       "category": "Épicerie"
     },
     {
-      "id": "poivre-une-pointe-1-8-teaspoon-ou-moins",
-      "name": "Poivre (une pointe, 1/8 teaspoon ou moins)",
+      "id": "poivre-une-pointe-1-8-c-a-cafe-ou-moins",
+      "name": "Poivre (une pointe, 1/8 c. à café ou moins)",
       "quantity": 0.125,
       "unit": "c. à café",
       "category": "Épicerie"

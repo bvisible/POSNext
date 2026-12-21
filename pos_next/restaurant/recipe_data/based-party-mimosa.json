@@ -9,22 +9,22 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "nectar-abricot-mangue-boite-de-12-ounce",
-      "name": "Nectar abricot-mangue (boîte de 12 ounce)",
+      "id": "nectar-abricot-mangue-boite-de-12-oz",
+      "name": "Nectar abricot-mangue (boîte de 12 oz)",
       "quantity": 1,
       "unit": "boîte",
       "category": "Épicerie"
     },
     {
-      "id": "jus-d-ananas-boite-de-12-ounce",
-      "name": "Jus d'ananas (boîte de 12 ounce)",
+      "id": "jus-d-ananas-boite-de-12-oz",
+      "name": "Jus d'ananas (boîte de 12 oz)",
       "quantity": 1,
       "unit": "boîte",
       "category": "Épicerie"
     },
     {
-      "id": "concentre-de-jus-d-orange-surgele-boite-de-6-ounce-decongele",
-      "name": "Concentré de jus d'orange surgelé (boîte de 6 ounce), décongelé et non dilué",
+      "id": "concentre-de-jus-d-orange-surgele-boite-de-6-oz-decongele-et",
+      "name": "Concentré de jus d'orange surgelé (boîte de 6 oz), décongelé et non dilué",
       "quantity": 1,
       "unit": "boîte",
       "category": "Épicerie"

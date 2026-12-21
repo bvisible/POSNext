@@ -198,6 +198,36 @@ class TestTheFichesReadAsPlainText(unittest.TestCase):
 		self.assertEqual(by_id["based-modern-borscht"]["basePortions"], 8)
 		self.assertEqual(by_id["based-modern-borscht"]["time"], 135)
 
+	def test_no_measure_word_is_left_in_english(self):
+		# //// Neoffice — « ounces », « inches », « tablespoons » in a French recipe: the units the till marks « (source) »
+		# (cup, oz, lb, pint, stick) stay as the source writes them, the other measure words are French
+		english = re.compile(r"\b(?:ounces?|pounds?|lbs|inch(?:es)?|tablespoons?|teaspoons?|half and half|bowls?)\b", re.I)
+		shown = []
+		for fiche in _fiches():
+			texts = [fiche["title"], fiche["subtitle"], fiche["tip"], *fiche["steps"]]
+			texts += [*fiche["unquantifiedIngredients"], *[row["name"] for row in fiche["ingredients"]]]
+			shown += [(fiche["id"], text) for text in texts if english.search(text)]
+		self.assertEqual(shown, [])
+
+	def test_a_source_that_gives_one_oven_temperature_twice_does_not_write_two(self):
+		# //// Neoffice — the source says 302 °F/150 °C, then 302 °F/105 °C: the second is its typo
+		by_id = {fiche["id"]: fiche for fiche in _fiches()}
+		steps = [s for s in by_id["based-beef-wellington"]["steps"] if "302" in s]
+		self.assertEqual(len(steps), 2)
+		self.assertTrue(all("302°F/150°C" in s for s in steps), steps)
+
+	def test_quantities_the_source_gives_per_person_are_written_for_the_portions(self):
+		# //// Neoffice — « 2 peppers per person » on a dish for four, scaled by portions, is eight peppers and not two
+		by_id = {fiche["id"]: fiche for fiche in _fiches()}
+		for slug, quantities in (
+			("based-ardei-umpluti", {"Poivrons jaunes": 8, "Bœuf haché": 480}),
+			("based-farci-tomatoes", {"Tomates": 8}),
+		):
+			fiche = by_id[slug]
+			self.assertEqual(fiche["basePortions"], 4)
+			for start, wanted in quantities.items():
+				self.assertEqual([r["quantity"] for r in fiche["ingredients"] if r["name"].startswith(start)], [wanted])
+
 
 class TestTheFreeLibraryEntersOnlyWhenSomeonePicksAFiche(RecipeCase):
 	def test_the_library_is_intact_and_adds_nothing_by_itself(self):
