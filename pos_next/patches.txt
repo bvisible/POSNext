@@ -91,5 +91,3 @@ pos_next.patches.the_tills_keep_their_returns
 pos_next.patches.the_cancelled_opening_shifts_say_cancelled
 # //// Neoffice — the client's « Admin » may delete a POS Opening Shift on the sites that customised the doctype's rules (the doctype's JSON never reaches them): its own rule gains the right to delete, nothing else. It runs after the doctype sync.
 pos_next.patches.the_admin_may_delete_an_opening_shift
-# //// Neoffice — the restaurants that had no station start with a kitchen, a bar and a pass (21.12.2026). It runs after the doctype sync.
-pos_next.patches.the_restaurants_start_with_their_stations

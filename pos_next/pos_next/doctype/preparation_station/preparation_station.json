@@ -26,7 +26,6 @@
   "print_at_send",
   "section_break_reach",
   "areas",
-  "tills",
   "via_pass",
   "section_break_floor_plan",
   "show_on_floor_plan",
@@ -226,13 +225,6 @@
    "label": "Areas served",
    "options": "Preparation Station Area",
    "description": "The areas whose tables send their dishes to this station. Empty: every area."
-  },
-  {
-   "fieldname": "tills",
-   "fieldtype": "Table",
-   "label": "Tills served",
-   "options": "Preparation Station Till",
-   "description": "The tills whose orders send their dishes to this station. Empty: every till."
   },
   {
    "fieldname": "via_pass",

@@ -11,10 +11,8 @@
 -->
 <template>
 	<!-- Icon-Only Sidebar - Hidden on Mobile, Visible on Desktop -->
-	<!-- //// Neoffice — on the management page (manage-only) the rail is wider and writes the name of each entry (asked on 21.12.2026); the till's rail stays icons only -->
 	<div
-		:class="manageOnly ? 'neo-labelled w-52' : 'w-16'"
-		class="hidden lg:flex flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
+		class="hidden lg:flex w-16 flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
 	>
 		<!-- Promotions -->
 		<!-- //// Neoffice — a company that said in the welcome of its spaces that it runs no promotions (neoffice_theme, -->
@@ -206,7 +204,7 @@
 			</button>
 
 			<!-- Workflows -->
-			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows); it is named « Stations and flow » since 21.12.2026, the screen it opens on the management page -->
+			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows) -->
 			<button
 				v-if="restaurantCan.manage_workflows"
 				@click="handleMenuClick('workflows')"
@@ -216,14 +214,13 @@
 						? 'bg-cyan-100 text-cyan-600'
 						: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
 				]"
-				:title="__('Stations and flow')"
+				:title="__('Workflows')"
 			>
 				<FeatherIcon name="git-branch" class="w-5 h-5" />
 				<div
 					class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
 				>
-					<!-- //// Neoffice — the one place where the flow of a station is set (21.12.2026) -->
-					{{ __("Stations and flow") }}
+					{{ __("Workflows") }}
 				</div>
 			</button>
 
@@ -356,32 +353,3 @@ function handleMenuClick(menuItem) {
 	emit("menu-clicked", menuItem);
 }
 </script>
-
-<!-- //// Neoffice — on the management page (no sale, nothing to hurry) the rail writes the name of each entry beside its icon, as the mock-up of
-     21.12.2026 shows: the tooltip of the till's rail becomes the label. The till's own rail is untouched (icons only, name on hover). -->
-<style scoped>
-.neo-labelled {
-	align-items: stretch;
-	padding-inline: 10px;
-}
-.neo-labelled > button {
-	width: 100%;
-	justify-content: flex-start;
-	gap: 10px;
-	padding-inline: 12px;
-}
-.neo-labelled > button > div.absolute {
-	position: static;
-	opacity: 1;
-	background: transparent;
-	color: inherit;
-	padding: 0;
-	margin: 0;
-	font-size: 13px;
-	font-weight: 600;
-	pointer-events: none;
-}
-.neo-labelled > div.border-t {
-	width: 100%;
-}
-</style>

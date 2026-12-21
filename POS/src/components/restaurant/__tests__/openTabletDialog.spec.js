@@ -101,12 +101,12 @@ afterEach(() => {
 })
 
 describe("opening a tablet at the till", () => {
-	it("offers the kitchen of every station, the kitchen of each station, the runner and the runner of each place", async () => {
+	it("offers the kitchen of every station, the kitchen of each station, and the runner", async () => {
 		const wrapper = open()
 		await flushPromises()
 
 		const choices = wrapper.findAll("[data-test=screen-choices] button").map((button) => button.text())
-		expect(choices).toEqual(["Kitchen, all stations", "Kitchen — Grill", "Runner", "Runner — Grill"])
+		expect(choices).toEqual(["Kitchen, all stations", "Kitchen — Grill", "Runner"])
 		expect(asked("pos_next.api.restaurant.get_preparation_stations")).toEqual([{ restaurant: "The Bistro" }])
 	})
 

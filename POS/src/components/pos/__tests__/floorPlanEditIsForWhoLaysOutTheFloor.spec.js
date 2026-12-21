@@ -109,31 +109,6 @@ describe("the floor plan's editor is for whoever may lay out the floor", () => {
 		expect(wrapper.findAll("button").some((button) => button.text() === "Save")).toBe(true)
 	})
 
-	//// Neoffice — the management page (asked on 21.12.2026): « Edit the floor plan » is a button of the line, no more an item of the « ⋯ »
-	it("shows « Edit the floor plan » as a button of the line on the management page, and not in the « ⋯ » menu", async () => {
-		theStore({ manage_floor: true })
-		wrapper = mount(FloorPlanEditor, {
-			props: { editButton: true },
-			global: { stubs: { FloorPlanWalls: true }, mocks: { __: globalThis.__ } },
-		})
-		await flushPromises()
-
-		expect(editItem().exists()).toBe(false)
-		await wrapper.find('[data-test="edit-floor-plan-button"]').trigger("click")
-		expect(wrapper.vm.isEditMode).toBe(true)
-	})
-
-	it("shows that button to nobody who may not lay out the floor", async () => {
-		theStore({ manage_floor: false })
-		wrapper = mount(FloorPlanEditor, {
-			props: { editButton: true },
-			global: { stubs: { FloorPlanWalls: true }, mocks: { __: globalThis.__ } },
-		})
-		await flushPromises()
-
-		expect(wrapper.find('[data-test="edit-floor-plan-button"]').exists()).toBe(false)
-	})
-
 	it("offers no way into the editor to a cashier: no « ⋯ », no menu, no item", async () => {
 		await floorPlan({ manage_floor: false, view_tips: true })
 

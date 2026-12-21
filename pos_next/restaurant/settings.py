@@ -224,8 +224,4 @@ def create_default_restaurant(
 	doc = frappe.get_doc({"doctype": "Restaurant", "restaurant_name": company, "company": company, **(values or {})})
 	doc.flags.ignore_validate = ignore_validate
 	doc.insert(ignore_permissions=ignore_permissions)
-	# //// Neoffice — the restaurant starts with its kitchen, its bar and a pass, ready (asked on 21.12.2026)
-	from pos_next.restaurant import service_flow
-
-	service_flow.ensure_defaults(doc.name)
 	return doc.name

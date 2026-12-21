@@ -466,7 +466,6 @@ detail is in the sections above.
 | `pos_next/pos_next/doctype/preparation_station/preparation_station.json` | 25: `section_break_main`, `restaurant`, `station_name`, `station_type`, `column_break_1`, `color`, `is_active`, `workflow`, `use_runner`, `paper_only`, `screen_opening`, `chip_blinks`, `ticket_text_size`, `print_at_send`, `section_break_floor_plan`, `show_on_floor_plan`, `area`, `column_break_fp`, `pos_x`, `pos_y` … |
 | `pos_next/pos_next/doctype/preparation_station_item/preparation_station_item.json` | 5: `item`, `item_name`, `prep_time`, `priority`, `workflow` |
 | `pos_next/pos_next/doctype/preparation_station_item_group/preparation_station_item_group.json` | 3: `item_group`, `prep_time`, `priority` |
-| `pos_next/pos_next/doctype/preparation_station_till/preparation_station_till.json` | 1: `pos_profile` (child table of `preparation_station`: the tills a station serves; a station naming none serves every till) |
 | `pos_next/pos_next/doctype/preparation_workflow/preparation_workflow.json` | 6: `workflow_name`, `is_default`, `section_steps`, `steps`, `section_items`, `applicable_items` |
 | `pos_next/pos_next/doctype/preparation_workflow_item/preparation_workflow_item.json` | 2: `item`, `item_name` |
 | `pos_next/pos_next/doctype/preparation_workflow_step/preparation_workflow_step.json` | 3: `step_name`, `color`, `allow_edit` |

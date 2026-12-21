@@ -150,8 +150,6 @@ const props = defineProps({
 	modelValue: { type: Boolean, default: false },
 	// The restaurant of the till (none: the server takes the till's own)
 	restaurant: { type: String, default: undefined },
-	// //// Neoffice — the screen to open at once, { screen, station }: asked from a station's window (21.12.2026)
-	start: { type: Object, default: undefined },
 })
 const emit = defineEmits(["update:modelValue"])
 const show = computed({
@@ -188,13 +186,6 @@ const choices = computed(() => [
 		label: __("Kitchen — {0}", [station.station_name]),
 	})),
 	{ key: "runner", screen: "Runner", station: null, label: __("Runner") },
-	// //// Neoffice — a runner screen can also be one place's (the kitchen pass, the bar): a place, whoever stands there (21.12.2026)
-	...stations.value.map((station) => ({
-		key: `runner-${station.name}`,
-		screen: "Runner",
-		station: station.name,
-		label: __("Runner — {0}", [station.station_name]),
-	})),
 ])
 
 const expired = computed(() => Boolean(code.value) && secondsLeft.value <= 0)
@@ -205,8 +196,7 @@ const timeLeft = computed(() => {
 
 /** A tablet is named by its screen and its station, in the language of the till. */
 function labelOf(tablet) {
-	if (tablet.screen === "Runner")
-		return tablet.station ? __("Runner — {0}", [tablet.station_name || tablet.station]) : __("Runner")
+	if (tablet.screen === "Runner") return __("Runner")
 	return tablet.station ? __("Kitchen — {0}", [tablet.station_name || tablet.station]) : __("Kitchen, all stations")
 }
 
@@ -351,14 +341,8 @@ watch(show, (open) => {
 	retireTheTokens()
 })
 
-onMounted(async () => {
-	await loadStations()
-	if (props.start) {
-		const wanted = choices.value.find(
-			(choice) => choice.screen === props.start.screen && (choice.station || null) === (props.start.station || null),
-		)
-		if (wanted) choose(wanted)
-	}
+onMounted(() => {
+	loadStations()
 	if (show.value) startRefreshing()
 	else loadTablets()
 })

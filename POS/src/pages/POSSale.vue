@@ -1621,8 +1621,7 @@
 			<!-- //// (6c598630, 2026-03-28 "cash in/out from POS using Journal Entry -->
 			<!-- //// Templates"). -->
 			<!-- Restaurant Editors -->
-			<!-- //// Neoffice — the till opens the same « Stations and flow » screen as the management page: the old list of workflows is gone (21.12.2026) -->
-			<ServiceFlowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
+			<WorkflowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
 			<ProductOptionsEditor
 				v-if="showProductOptionsEditor"
 				v-model="showProductOptionsEditor"
@@ -2474,8 +2473,7 @@ import CashDrawerDialog from "@/components/pos/CashDrawerDialog.vue";
 //// Neoffice — the sign-out dialog's notice of the held tickets it will erase (NeoResto lot 1, 08.11.2026).
 import HeldTicketsNotice from "@/components/pos/HeldTicketsNotice.vue";
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
-//// Neoffice — « Stations and flow » replaces the workflows' list here too (21.12.2026)
-import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
+import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import CardEditor from "@/components/restaurant/CardEditor.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
