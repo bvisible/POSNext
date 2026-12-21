@@ -30889,3 +30889,33 @@ msgstr "Où est-il ?"
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:413
 msgid "Yes, delete"
 msgstr "Oui, supprimer"
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "Received"
+msgstr "Reçu"
+
+#: POS/src/components/sale/CashPartChoice.vue
+msgctxt "Cash"
+msgid "Part"
+msgstr "Une partie"
+
+#: POS/src/components/sale/CashPartChoice.vue
+msgctxt "Split the bill"
+msgid "per person"
+msgstr "par personne"
+
+#: POS/src/components/sale/CashPartChoice.vue
+msgctxt "Split the bill"
+msgid "Less"
+msgstr "Moins"
+
+#: POS/src/components/sale/CashPartChoice.vue
+msgctxt "Split the bill"
+msgid "More"
+msgstr "Plus"
+
+#: POS/src/components/sale/CashPartChoice.vue
+msgctxt "Split the bill"
+msgid "Stop splitting"
+msgstr "Arrêter de fractionner"
