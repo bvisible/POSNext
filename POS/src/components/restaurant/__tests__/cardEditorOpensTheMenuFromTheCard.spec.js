@@ -64,7 +64,7 @@ const { default: MenuEditorDialog } = await import("../MenuEditorDialog.vue");
 // The menus window, stood in for: it says which menu it was asked to open, and is told when a menu is saved
 const MenusStub = defineComponent({
 	name: "MenuEditorDialog",
-	props: ["card", "openMenu"],
+	props: ["card", "openMenu", "startNew"],
 	emits: ["close", "saved"],
 	template: "<div data-menus-window />",
 });
@@ -215,6 +215,28 @@ describe("a menu button of the card view", () => {
 		await flushPromises();
 
 		expect(menusWindow(wrapper).props("openMenu")).toBe("");
+	});
+
+	//// Neoffice — « + Menu » next to « Item »: the drawer opens on a menu to write (21.12.2026)
+	it("opens the drawer on a blank menu from the toolbar's « + Menu »", async () => {
+		const wrapper = await editor();
+		await wrapper.get("[data-add-menu]").trigger("click");
+		await flushPromises();
+
+		expect(menusWindow(wrapper).props("startNew")).toBe(true);
+		expect(menusWindow(wrapper).props("openMenu")).toBe("");
+	});
+
+	it("opens the drawer on a menu when its row is clicked in the list", async () => {
+		const wrapper = await editor();
+		await wrapper.get("[data-view=list]").trigger("click");
+		await flushPromises();
+		const rows = wrapper.findAll("[data-card-row]");
+		await rows[1].trigger("click");
+		await flushPromises();
+
+		expect(menusWindow(wrapper).props("openMenu")).toBe("KIDS");
+		expect(menusWindow(wrapper).props("startNew")).toBe(false);
 	});
 
 	it("does nothing for a person who may not write the menus", async () => {

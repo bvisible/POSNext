@@ -69,13 +69,6 @@
 							</button>
 						</div>
 
-						<!-- //// Neoffice — the menus (formulas at a fixed price) are edited from here, by whoever may write them (product owner, 13.12.2026) -->
-						<div v-if="restaurantStore.can?.manage_menus && !showNewCard" class="rounded-lg p-2 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">
-							<button data-test="open-menu-editor" @click="menuToOpen = ''; showMenuEditor = true" class="text-sm font-medium text-gray-700 flex items-center gap-1 w-full justify-center">
-								{{ __("Edit the menus") }}
-							</button>
-						</div>
-
 						<!-- Separator -->
 						<div class="border-t border-gray-200 pt-2 mt-2">
 							<span class="text-xs font-bold text-gray-400 uppercase tracking-wider px-1">{{ __("Always available") }}</span>
@@ -215,6 +208,11 @@
 										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
 										{{ __("Item") }}
 									</button>
+									<!-- //// Neoffice — a menu is added like a dish, from the buttons above the card; its row opens its drawer (asked on 21.12.2026: « le bouton menu à gauche doit venir comme article ») -->
+									<button v-if="restaurantStore.can?.manage_menus" @click="addMenu" data-add-menu data-test="open-menu-editor" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
+										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+										{{ __("Menu") }}
+									</button>
 									<!-- //// Neoffice — the card as a list to edit, or as the till shows it (asked on 18.12.2026) -->
 									<div class="ms-auto inline-flex overflow-hidden rounded-lg border border-gray-300" data-view-switch role="group" :aria-label="__('View')">
 										<button type="button" data-view="list" :aria-pressed="view === 'list'" @click="view = 'list'"
@@ -243,7 +241,7 @@
 									@dragover.prevent="onDragOver(idx, $event)"
 									@drop="onDrop(idx)"
 									@dragend="endDrag"
-									@click="item.item_type === 'Item' && leaveItem(() => selectItemForBadges(item, idx))"
+									@click="item.item_type === 'Item' ? leaveItem(() => selectItemForBadges(item, idx)) : item.item_type === 'Menu' && restaurantStore.can?.manage_menus && editMenuFromCard(item.menu)"
 									data-card-row
 									:data-landing="landingMark(idx)"
 									:data-spread="landingSpread(idx)"
@@ -451,6 +449,7 @@
 		v-if="showMenuEditor"
 		:card="selectedCard || ''"
 		:open-menu="menuToOpen"
+		:start-new="menuIsNew"
 		@close="showMenuEditor = false"
 		@saved="menuSaved"
 	/>
@@ -780,6 +779,8 @@ const showDesigner = ref(false)
 const showMenuEditor = ref(false)
 //// Neoffice — the menu the menus window opens on: the one whose button was clicked in the card view, none from the list's button (the first)
 const menuToOpen = ref("")
+//// Neoffice — the menus window opens on a blank menu when it comes from the « + Menu » button
+const menuIsNew = ref(false)
 
 // Auto-select first card when dialog opens
 watch(show, (val) => {
@@ -816,6 +817,14 @@ function menuSaved() {
 //// Neoffice — a menu button of the card view sets its menu (asked on 18.12.2026: what is in the button, not its place, which is the till's)
 function editMenuFromCard(menu) {
 	menuToOpen.value = menu || ""
+	menuIsNew.value = false
+	showMenuEditor.value = true
+}
+
+//// Neoffice — « + Menu »: the drawer opens on a menu still to write, put on this card
+function addMenu() {
+	menuToOpen.value = ""
+	menuIsNew.value = true
 	showMenuEditor.value = true
 }
 

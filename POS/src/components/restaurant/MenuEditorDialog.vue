@@ -712,6 +712,8 @@ const props = defineProps({
 	card: { type: String, default: "" },
 	//// Neoffice — the menu to open first (the name of its document), when the card view asks for one of its menus (18.12.2026); none, or one that is not there: the first
 	openMenu: { type: String, default: "" },
+	//// Neoffice — open on a blank menu to write, from the card's « + Menu » button (21.12.2026)
+	startNew: { type: Boolean, default: false },
 });
 const emit = defineEmits(["close", "saved"]);
 const restaurantStore = useRestaurantStore();
@@ -818,8 +820,8 @@ async function load() {
 		});
 		menus.value = answer.menus || [];
 		today.value = answer.today || 1;
-		if (menus.value.length) select(menus.value.find((menu) => menu.name === props.openMenu) || menus.value[0]);
-		else startNew();
+		if (props.startNew || !menus.value.length) startNew();
+		else select(menus.value.find((menu) => menu.name === props.openMenu) || menus.value[0]);
 	} catch {
 		loadFailed.value = true;
 	} finally {
