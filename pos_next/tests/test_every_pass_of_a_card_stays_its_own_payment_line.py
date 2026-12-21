@@ -20,6 +20,7 @@ from pos_next.tests.test_till_closing_needs_the_till import (
 	CASHIER_ROLE,
 	MANAGER,
 	MANAGER_ROLE,
+	OTHER_TILL,
 	PROFILE,
 	TILL,
 	_as,
@@ -37,6 +38,8 @@ class TestEveryPassOfACardStaysItsOwnPaymentLine(FrappeTestCase):
 		no_commit.start()
 		self.addCleanup(no_commit.stop)
 		_user(TILL, [CASHIER_ROLE], "System User")
+		# The helper that builds the till assigns both cashiers to it: a site where no other test left the second one behind has none
+		_user(OTHER_TILL, [CASHIER_ROLE], "System User")
 		_user(MANAGER, [MANAGER_ROLE], "System User")
 		self.till = _till()
 		self.cash = self.till.mode
@@ -67,7 +70,9 @@ class TestEveryPassOfACardStaysItsOwnPaymentLine(FrappeTestCase):
 		)
 
 		self.assertEqual(self.ticket.docstatus, 1)
-		self.assertEqual([(line.mode_of_payment, line.amount) for line in lines], [(self.card, a) for a in PASSES])
+		self.assertEqual(
+			[(line.mode_of_payment, line.amount) for line in lines], [(self.card, a) for a in PASSES]
+		)
 		self.assertEqual(self.ticket.paid_amount, sum(PASSES))
 
 	def test_the_list_of_the_tickets_gives_each_pass_so_it_can_be_held_against_a_slip(self):
@@ -75,7 +80,8 @@ class TestEveryPassOfACardStaysItsOwnPaymentLine(FrappeTestCase):
 
 		ticket = next(row for row in listed["tickets"] if row["name"] == self.ticket.name)
 		self.assertEqual(
-			[(p["mode_of_payment"], p["amount"]) for p in ticket["payments"]], [(self.card, a) for a in PASSES]
+			[(p["mode_of_payment"], p["amount"]) for p in ticket["payments"]],
+			[(self.card, a) for a in PASSES],
 		)
 
 	def test_the_closing_expects_the_three_passes_as_one_card_amount(self):
@@ -86,12 +92,15 @@ class TestEveryPassOfACardStaysItsOwnPaymentLine(FrappeTestCase):
 
 	def test_the_statement_prints_each_pass_on_its_own_line(self):
 		sent = []
-		with patch.object(eod_report, "chrome_pdf", side_effect=lambda html, options: sent.append(html) or b"%PDF"):
+		with patch.object(
+			eod_report, "chrome_pdf", side_effect=lambda html, options: sent.append(html) or b"%PDF"
+		):
 			_as(
 				MANAGER,
 				tickets_statement.get_statement_pdf,
 				PROFILE,
-				None,
+				# A till manager names the session: with none named the list is the caller's own open session, and the manager has none
+				json.dumps([self.shift]),
 				json.dumps([self.ticket.name]),
 				json.dumps([]),
 				json.dumps([]),
