@@ -31045,3 +31045,7 @@ msgstr "Cocher les {0} premières"
 #: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe_list.js
 msgid "Untick all"
 msgstr "Tout décocher"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:190
+msgid "Who prepares"
+msgstr "Qui prépare"
