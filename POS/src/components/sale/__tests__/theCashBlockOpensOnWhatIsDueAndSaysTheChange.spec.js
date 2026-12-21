@@ -13,7 +13,8 @@ const __ = (s, args) => (args ? s.replace(/{(\d+)}/g, (_, n) => args?.[n] ?? _) 
 // the currency is written once, on the « To collect » line: the block says bare figures (asked on 2026-12-21)
 const block = (due = 5560) => mount(CashTender, { props: { due }, global: { mocks: { __ } } });
 const piece = (wrapper, kind) => wrapper.find(`[data-piece="${kind}"]`);
-const said = (wrapper) => wrapper.findAll(".till-cash__said .till-cash__piece").map((p) => p.text());
+// asked on 2026-12-21: the well gives the change as a figure; round pieces there looked like buttons and are gone (the tray below holds the only ones)
+const piecesInTheWell = (wrapper) => wrapper.findAll("[data-test=cash-well] .till-cash__piece").length;
 
 describe("the cash block of the till", () => {
 	it("opens on what is due, with nothing to give back", () => {
@@ -33,11 +34,11 @@ describe("the cash block of the till", () => {
 		expect(wrapper.find("[data-test=cash-made]").text()).toBe("50 + 2 × 10");
 	});
 
-	it("says the change in notes then coins, rounded to 5 centimes", async () => {
+	it("says the change as a figure rounded to 5 centimes, with no round piece in the well", async () => {
 		const wrapper = block(2288);
 		await piece(wrapper, 5000).trigger("click");
 		expect(wrapper.find("[data-test=cash-change]").text()).toBe("27.10");
-		expect(said(wrapper)).toEqual(["20", "5", "2", "10 ct"]);
+		expect(piecesInTheWell(wrapper)).toBe(0);
 	});
 
 	it("refuses to add below what is owed, and says why", async () => {
@@ -106,11 +107,11 @@ describe("the cash block of a till that takes tips (asked on 2026-12-21)", () =>
 		expect(wrapper.emitted("enter")).toEqual([[10000, 200]]);
 	});
 
-	it("says the pieces of what goes back, not of the whole change", async () => {
+	it("keeps the well free of round pieces when part of the change goes back", async () => {
 		const wrapper = withTips();
 		await wrapper.find("[data-test=cash-received]").setValue("100");
 		await give(wrapper).setValue("30.50");
-		expect(said(wrapper)).toEqual(["20", "10", "50 ct"]);
+		expect(piecesInTheWell(wrapper)).toBe(0);
 	});
 
 	it("keeps the whole change as the tip in one tap", async () => {

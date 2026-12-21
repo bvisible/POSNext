@@ -1,8 +1,8 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The cash-received block of the payment window (design system readme §6.27,
 	     20.12.2026; the desk's copy is neoffice_theme `frappe.neo_cash_tender`, both read cash-tender.contract.json): what was received, small,
-	     with the pills on ONE row (exact, then the next round amounts), the well « To give back » said in notes then coins rounded to 5
-	     centimes, and the notes and the coins to tap on ONE row. The currency is written once, on the « To collect » line (asked on 2026-12-21,
+	     with the pills on ONE row (exact, then the next round amounts), the well « To give back » rounded to 5
+	     centimes (the change is a figure, no longer said in round pieces that looked like buttons: asked on 2026-12-21), and the notes and the coins to tap on ONE row. The currency is written once, on the « To collect » line (asked on 2026-12-21,
 	     board explorations/cash-window-one-line, idea B). `due` and every amount below are in CENTIMES. -->
 	<div class="till-cash" :class="{ 'till-cash--compact': compact }" data-test="cash-tender">
 		<div class="till-cash__row">
@@ -59,11 +59,6 @@
 					<span v-if="tipCents > 0" data-test="cash-tip"><b>{{ __("Tip") }}</b> {{ fixed(tipCents) }}</span>
 					<button v-else type="button" data-test="cash-keep-as-tip" @click="keepAsTip">{{ __("Keep as tip", null, "Cash") }}</button>
 				</div>
-				<div v-if="enough && said.length" class="till-cash__said">
-					<span v-for="(kind, i) in said" :key="i" class="till-cash__piece" :class="kind >= 1000 ? 'till-cash__piece--note' : 'till-cash__piece--coin'">{{
-						label(kind)
-					}}</span>
-				</div>
 			</div>
 			<p v-if="!enough" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
 		</div>
@@ -93,7 +88,6 @@ import {
 	cashChange,
 	cashMadeOf,
 	cashPieceLabel,
-	cashPieces,
 	cashQuickAmounts,
 	cashTip,
 	parseCashAmount,
@@ -131,10 +125,6 @@ const tipCents = computed(() => (props.tips && enough.value ? cashTip(received.v
 // The field and the tip are offered when there is change to give back (or to keep) on a till that takes tips
 const canKeepATip = computed(() => props.tips && enough.value && change.value > 0);
 const backShown = computed(() => (backTyped.value !== null ? backTyped.value : (change.value / 100).toFixed(2)));
-const said = computed(() => {
-	const pieces = cashPieces(givenBack.value);
-	return [...pieces.notes, ...pieces.coins];
-});
 // « 50 + 2 × 20 »: said only when more than one piece was tapped (one piece is what the field already shows)
 const made = computed(() =>
 	Object.values(taps.value).reduce((sum, n) => sum + n, 0) > 1 ? cashMadeOf(taps.value) : ""
@@ -246,9 +236,6 @@ defineExpose({
 	--cash-note-w: 48px;
 	--cash-note-h: 40px;
 	--cash-coin: 34px;
-	--cash-said-note-w: 48px;
-	--cash-said-note-h: 34px;
-	--cash-said-coin: 34px;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -262,9 +249,6 @@ defineExpose({
 	--cash-note-w: 44px;
 	--cash-note-h: 34px;
 	--cash-coin: 32px;
-	--cash-said-note-w: 42px;
-	--cash-said-note-h: 28px;
-	--cash-said-coin: 28px;
 	gap: 8px;
 }
 :global([data-theme="dark"] .till-cash),
@@ -356,7 +340,7 @@ defineExpose({
 	background: var(--cash-well-bg);
 	color: var(--pos-ink);
 }
-/* The figure and the pieces said back share one line (they wrap under it when there are many): the window keeps its height. */
+/* The figure and the tip share one line (they wrap under it when the window is narrow): the window keeps its height. */
 .till-cash__sum {
 	display: flex;
 	flex-wrap: wrap;
@@ -420,13 +404,6 @@ defineExpose({
 	text-decoration: underline;
 	cursor: pointer;
 }
-.till-cash__said {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	gap: 6px;
-	margin-inline-start: auto;
-}
 .till-cash__below {
 	margin: 6px 0 0;
 	font-size: 14px;
@@ -480,17 +457,6 @@ button.till-cash__piece:focus-visible {
 	border-radius: 50%;
 	background: var(--cash-coin-bg);
 	font-size: 12px;
-}
-/* the pieces said back are smaller than the ones tapped: they are read, not pressed */
-.till-cash__said .till-cash__piece--note {
-	width: var(--cash-said-note-w);
-	height: var(--cash-said-note-h);
-	font-size: 15px;
-}
-.till-cash__said .till-cash__piece--coin {
-	width: var(--cash-said-coin);
-	height: var(--cash-said-coin);
-	font-size: 11px;
 }
 .till-cash__count {
 	position: absolute;

@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). The rules of the cash-received block of the payment window (design system
-//// readme §6.27, 20.12.2026): what goes back is the surplus rounded to 5 centimes and said in notes then coins, the pills are the
-//// exact amount then the next round amounts. Every number is the design system's `cash-tender.contract.json`, the same as the
+//// readme §6.27, 20.12.2026): what goes back is the surplus rounded to 5 centimes, as a figure (it is no longer said in round pieces, asked
+//// on 2026-12-21), the pills are the exact amount then the next round amounts. Every number is the design system's `cash-tender.contract.json`, the same as the
 //// desk's (neoffice_theme `cash_tender.js`); the spec of this file fails when they differ. All amounts here are in CENTIMES.
 
 export const CASH_NOTES = [1000, 2000, 5000, 10000, 20000, 100000];
@@ -15,29 +15,14 @@ export function cashChange(received, due) {
 	return surplus <= 0 ? 0 : Math.round(surplus / CASH_GRID) * CASH_GRID;
 }
 
-function take(left, kinds) {
-	const out = [];
-	[...kinds]
-		.sort((a, b) => b - a)
-		.forEach((kind) => {
-			while (left >= kind) {
-				out.push(kind);
-				left -= kind;
-			}
-		});
-	return { out, left };
-}
-
-/** What goes back, said in pieces: notes from the largest, then coins from the largest. */
-export function cashPieces(cents) {
-	const notes = take(cents, CASH_NOTES);
-	const coins = take(notes.left, CASH_COINS);
-	return { notes: notes.out, coins: coins.out, left: coins.left };
-}
-
-/** The pills under the field: the exact amount, then the next round amounts above it (three at most, no duplicate). */
+/**
+ * The pills under the field: the exact amount, then the next round amounts above it that no single note of the tray makes (three at most,
+ * no duplicate). A round amount that IS a note would be the same tap twice, once as a pill and once on the tray (asked on 2026-12-21: « 20 »,
+ * « 50 » and « 100 » stood twice, and a tap on the 20 note lit the 20 pill). The tray stays the way to hand over a note; the pills keep what it
+ * cannot say in one tap (« 40 » is two 20 notes).
+ */
 export function cashQuickAmounts(due) {
-	const rounds = [...new Set(CASH_ROUND_STEPS.map((step) => Math.ceil(due / step) * step))].filter((v) => v > due);
+	const rounds = [...new Set(CASH_ROUND_STEPS.map((step) => Math.ceil(due / step) * step))].filter((v) => v > due && !CASH_NOTES.includes(v));
 	return [due, ...rounds.slice(0, CASH_MAX_ROUND)];
 }
 

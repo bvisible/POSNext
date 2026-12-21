@@ -16,7 +16,6 @@ import {
 	cashChange,
 	cashEntryOf,
 	cashMadeOf,
-	cashPieces,
 	cashQuickAmounts,
 	cashTip,
 	parseCashAmount,
@@ -33,18 +32,27 @@ describe("the change a customer is given back", () => {
 		expect(cashChange(1000, 2010)).toBe(0);
 	});
 
-	it("is said in notes from the largest, then coins from the largest", () => {
-		expect(cashPieces(2800)).toEqual({ notes: [2000], coins: [500, 200, 100], left: 0 });
-		expect(cashPieces(3000)).toEqual({ notes: [2000, 1000], coins: [], left: 0 });
-		expect(cashPieces(2710)).toEqual({ notes: [2000], coins: [500, 200, 10], left: 0 });
+	// asked on 2026-12-21: the change is a figure, never said in round pieces (they looked like buttons); no helper says it any more
+	it("is a figure only: nothing in the rules says it in pieces", async () => {
+		const rules = await import("../cashTender");
+		expect(rules.cashPieces).toBeUndefined();
 	});
 });
 
 describe("the pills under the field", () => {
-	it("are the exact amount then the next round amounts above it, three at most", () => {
-		expect(cashQuickAmounts(2010)).toEqual([2010, 3000, 5000, 10000]);
+	it("are the exact amount then the next round amounts above it that no single note makes, three at most", () => {
+		expect(cashQuickAmounts(2010)).toEqual([2010, 3000]);
+		expect(cashQuickAmounts(3300)).toEqual([3300, 4000]);
 		expect(cashQuickAmounts(51075)).toEqual([51075, 52000, 55000, 60000]);
-		expect(cashQuickAmounts(10000)).toEqual([10000, 20000]);
+	});
+
+	it("leave out a round amount that is already a note of the tray, so no tap stands twice", () => {
+		// 15.60 would offer 20, 50 and 100: all three are notes of the tray, only « Exact » is left
+		expect(cashQuickAmounts(1560)).toEqual([1560]);
+		expect(cashQuickAmounts(10000)).toEqual([10000]);
+		for (const due of [150, 1560, 2010, 3300, 4790, 6750, 9990, 15500, 51075]) {
+			expect(cashQuickAmounts(due).slice(1).filter((v) => CASH_NOTES.includes(v))).toEqual([]);
+		}
 	});
 });
 
