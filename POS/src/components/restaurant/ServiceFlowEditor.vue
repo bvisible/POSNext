@@ -80,6 +80,95 @@
 							</p>
 						</div>
 
+						<!-- //// Neoffice — the stations of the restaurant in one place: in service or not, and one to add (21.12.2026) -->
+						<div data-flow-stations class="space-y-3">
+							<div class="flex flex-wrap gap-3 items-stretch">
+								<div
+									v-for="station in flow.stations"
+									:key="station.name"
+									data-station-card
+									:class="[
+										'flex items-center gap-3 rounded-xl border-2 bg-white px-4 py-2 cursor-pointer',
+										station.active ? '' : 'opacity-60',
+										selected === station.name ? 'ring-2 ring-orange-300' : '',
+									]"
+									:style="{
+										borderColor: station.active ? station.color : '#d1d5db',
+									}"
+									@click="selected = station.name"
+								>
+									<span
+										class="w-3 h-3 rounded-full"
+										:style="{ background: station.color }"
+									></span>
+									<span>
+										<span class="block font-semibold text-gray-900">{{
+											station.label
+										}}</span>
+										<span class="block text-xs text-gray-500">{{
+											station.active
+												? placeText(station)
+												: __("Out of service")
+										}}</span>
+									</span>
+									<label class="ms-2 flex items-center" @click.stop>
+										<input
+											type="checkbox"
+											data-station-active
+											:checked="station.active"
+											:disabled="busy"
+											:aria-label="__('In service')"
+											@change="toggleActive(station)"
+										/>
+									</label>
+								</div>
+								<button
+									v-if="!adding"
+									type="button"
+									data-station-add
+									class="rounded-xl border-2 border-dashed border-gray-400 px-4 py-2 text-sm font-semibold text-gray-900"
+									@click="adding = true"
+								>
+									{{ __("+ Add a station") }}
+								</button>
+								<form
+									v-else
+									data-station-form
+									class="flex items-center gap-2 rounded-xl border-2 border-gray-900 bg-white px-3 py-2"
+									@submit.prevent="addStation"
+								>
+									<input
+										v-model="newName"
+										data-station-name
+										class="px-3 py-1.5 border rounded-lg text-sm"
+										:placeholder="__('Name of the station')"
+									/>
+									<select
+										v-model="newType"
+										data-station-type
+										class="px-2 py-1.5 border rounded-lg text-sm"
+									>
+										<option value="Kitchen">{{ __("Kitchen") }}</option>
+										<option value="Bar">{{ __("Bar") }}</option>
+										<option value="Pass">{{ __("Pass") }}</option>
+										<option value="Other">{{ __("Other") }}</option>
+									</select>
+									<Button
+										type="submit"
+										variant="solid"
+										:disabled="busy || !newName.trim()"
+										>{{ __("Add") }}</Button
+									>
+									<Button
+										type="button"
+										variant="subtle"
+										@click="adding = false"
+										>{{ __("Cancel") }}</Button
+									>
+								</form>
+							</div>
+						</div>
+
 						<!-- The flow, from the left: who prepares, how it is told ready, where it arrives -->
 						<div
 							:class="[
@@ -110,7 +199,7 @@
 							>
 								{{ __("Where it arrives") }}
 							</div>
-							<template v-for="station in flow.stations" :key="station.name">
+							<template v-for="station in activeStations" :key="station.name">
 								<div
 									v-if="flow.tills_matter"
 									class="rounded-xl border-2 border-gray-900 bg-white px-4 py-3 flex flex-wrap gap-1.5 items-center"
@@ -166,13 +255,101 @@
 								</div>
 							</template>
 							<p
-								v-if="!flow.stations.length"
+								v-if="!activeStations.length"
 								:class="flow.tills_matter ? 'col-span-4' : 'col-span-3'"
 								class="text-sm text-gray-500"
 							>
+								{{ __("No station in service: switch one on above, or add one.") }}
+							</p>
+						</div>
+
+						<!-- //// Neoffice — the restaurant seen from above: the stations out of the rooms in a strip on top, those in a room inside it; the selected one shows where its dishes go (21.12.2026) -->
+						<div
+							data-flow-plan
+							class="rounded-xl border border-gray-200 bg-white p-4 space-y-3"
+						>
+							<div
+								data-plan-outside
+								class="flex flex-wrap items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-orange-50/40 px-3 py-2"
+							>
+								<span
+									class="text-xs font-semibold uppercase tracking-wide text-gray-500"
+									>{{ __("Outside the rooms") }}</span
+								>
+								<button
+									v-for="station in outsideStations"
+									:key="station.name"
+									type="button"
+									data-plan-station
+									:class="[
+										'px-3 py-1 rounded-lg text-sm font-semibold text-white border-2 border-gray-900',
+										selected === station.name ? 'ring-2 ring-orange-300' : '',
+									]"
+									:style="{ background: station.color }"
+									@click="selected = station.name"
+								>
+									{{ station.label }}
+									<span v-if="selected === station.name" class="flow-arrows"
+										>→→</span
+									>
+								</button>
+								<span
+									v-if="!outsideStations.length"
+									class="text-xs text-gray-500"
+									>{{ __("None") }}</span
+								>
+							</div>
+							<div
+								class="grid gap-3"
+								:style="{
+									gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+								}"
+							>
+								<div
+									v-for="room in flow.rooms"
+									:key="room.name"
+									:data-plan-room="room.name"
+									:class="[
+										'rounded-lg border-2 px-3 py-3 min-h-[84px]',
+										servedBySelected(room)
+											? 'border-orange-500 bg-orange-50'
+											: 'border-gray-900 bg-white',
+									]"
+								>
+									<div class="flex items-center justify-between">
+										<span class="text-sm font-bold text-gray-900">{{
+											room.label
+										}}</span>
+										<span
+											v-if="servedBySelected(room)"
+											class="flow-arrows text-orange-600"
+											>←←</span
+										>
+									</div>
+									<div class="mt-2 flex flex-wrap gap-2">
+										<button
+											v-for="station in stationsIn(room)"
+											:key="station.name"
+											type="button"
+											data-plan-station
+											:class="[
+												'px-3 py-1 rounded-lg text-sm font-semibold text-white border-2 border-gray-900',
+												selected === station.name
+													? 'ring-2 ring-orange-300'
+													: '',
+											]"
+											:style="{ background: station.color }"
+											@click="selected = station.name"
+										>
+											{{ station.label }}
+										</button>
+									</div>
+								</div>
+							</div>
+							<p class="text-xs text-gray-500">
 								{{
 									__(
-										"No station yet: add one on the floor plan, then come back here."
+										"Pick a station: the arrows show the rooms its dishes go to."
 									)
 								}}
 							</p>
@@ -184,7 +361,84 @@
 							data-flow-panel
 							class="rounded-xl border-2 border-gray-900 bg-white p-5 space-y-5"
 						>
-							<h3 class="text-lg font-bold text-gray-900">{{ current.label }}</h3>
+							<div class="flex items-center justify-between">
+								<h3 class="text-lg font-bold text-gray-900">
+									{{ current.label }}
+								</h3>
+								<div v-if="!confirmingDelete" class="flex">
+									<Button
+										variant="subtle"
+										data-station-delete
+										:disabled="busy"
+										@click="confirmingDelete = true"
+										>{{ __("Delete this station") }}</Button
+									>
+								</div>
+								<div
+									v-else
+									class="flex items-center gap-2"
+									data-station-delete-confirm
+								>
+									<span class="text-sm text-gray-700">{{
+										__(
+											"Delete {0}? A station used by sales is only put out of service.",
+											[current.label]
+										)
+									}}</span>
+									<Button
+										variant="solid"
+										:disabled="busy"
+										@click="removeStation"
+										>{{ __("Yes, delete") }}</Button
+									>
+									<Button variant="subtle" @click="confirmingDelete = false">{{
+										__("Cancel")
+									}}</Button>
+								</div>
+							</div>
+
+							<div data-place-question>
+								<p class="font-medium text-gray-900 mb-1">
+									{{ __("Where is it?") }}
+								</p>
+								<p class="text-xs text-gray-500 mb-2">
+									{{
+										__(
+											"In a room, or outside the rooms (a kitchen next door)."
+										)
+									}}
+								</p>
+								<div class="flex flex-wrap gap-2">
+									<label
+										:data-place="''"
+										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
+									>
+										<input
+											type="radio"
+											:name="'place-' + current.name"
+											:checked="!current.place"
+											:disabled="busy"
+											@change="save({ place: '' })"
+										/>
+										{{ __("Outside the rooms") }}
+									</label>
+									<label
+										v-for="room in flow.rooms"
+										:key="room.name"
+										:data-place="room.name"
+										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
+									>
+										<input
+											type="radio"
+											:name="'place-' + current.name"
+											:checked="current.place === room.name"
+											:disabled="busy"
+											@change="save({ place: room.name })"
+										/>
+										{{ room.label }}
+									</label>
+								</div>
+							</div>
 
 							<div>
 								<p class="font-medium text-gray-900 mb-2">
@@ -438,9 +692,21 @@ const showSteps = ref(false);
 const current = computed(
 	() => flow.value.stations.find((station) => station.name === selected.value) || null
 );
+const activeStations = computed(() => flow.value.stations.filter((station) => station.active));
 const otherStations = computed(() =>
-	flow.value.stations.filter((station) => station.name !== selected.value)
+	activeStations.value.filter((station) => station.name !== selected.value)
 );
+const outsideStations = computed(() => activeStations.value.filter((station) => !station.place));
+const stationsIn = (room) => activeStations.value.filter((station) => station.place === room.name);
+// The selected station reaches the rooms it names, else every room
+const servedBySelected = (room) =>
+	!!current.value &&
+	!!current.value.active &&
+	roomsOf(current.value).some((served) => served.name === room.name);
+function placeText(station) {
+	const room = flow.value.rooms.find((one) => one.name === station.place);
+	return room ? room.label : __("Outside the rooms");
+}
 
 // The three ways a station tells a dish is ready, in the words of the person who sets it up
 const modes = computed(() => [
@@ -530,6 +796,46 @@ function toggleTill(name) {
 		: [...current.value.tills, name];
 	return save({ tills: JSON.stringify(tills) });
 }
+// Adding, switching on or off, removing a station
+const adding = ref(false);
+const newName = ref("");
+const newType = ref("Kitchen");
+const confirmingDelete = ref(false);
+async function addStation() {
+	busy.value = true;
+	try {
+		const answer = await call("pos_next.api.service_flow.create_service_flow_station", {
+			station_name: newName.value,
+			station_type: newType.value,
+		});
+		flow.value = answer;
+		selected.value = answer.created;
+		newName.value = "";
+		adding.value = false;
+	} catch (error) {
+		showError(toldBy(error, __("The station was not added.")));
+	} finally {
+		busy.value = false;
+	}
+}
+const toggleActive = (station) => {
+	selected.value = station.name;
+	return save({ active: station.active ? 0 : 1 });
+};
+async function removeStation() {
+	busy.value = true;
+	try {
+		flow.value = await call("pos_next.api.service_flow.delete_service_flow_station", {
+			name: current.value.name,
+		});
+		confirmingDelete.value = false;
+		selected.value = flow.value.stations[0]?.name || null;
+	} catch (error) {
+		showError(toldBy(error, __("The station was not deleted.")));
+	} finally {
+		busy.value = false;
+	}
+}
 const choosePass = (name) => name && save({ ready: "pass", via_pass: name });
 function toggleRoom(name) {
 	const areas = current.value.areas.includes(name)
@@ -575,3 +881,26 @@ onMounted(async () => {
 	}
 });
 </script>
+
+<style scoped>
+/* //// Neoffice — the arrows move three times when a station is picked, then rest: never an endless animation (21.12.2026) */
+.flow-arrows {
+	display: inline-block;
+	font-weight: 700;
+	animation: flow-nudge 0.9s ease-in-out 3;
+}
+@keyframes flow-nudge {
+	0%,
+	100% {
+		transform: translateX(0);
+	}
+	50% {
+		transform: translateX(6px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.flow-arrows {
+		animation: none;
+	}
+}
+</style>

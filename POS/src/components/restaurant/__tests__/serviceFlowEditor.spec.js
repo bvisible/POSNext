@@ -30,6 +30,8 @@ const { call } = await import("@/utils/apiWrapper");
 const { default: ServiceFlowEditor } = await import("../ServiceFlowEditor.vue");
 
 const station = (name, over = {}) => ({
+	active: 1,
+	place: null,
 	tills: [],
 	name,
 	label: name,
@@ -242,5 +244,84 @@ describe("the editor of stations and flow", () => {
 				till: "Barn till",
 			});
 		});
+	});
+
+	// //// Neoffice — the stations in one place, their service, their place and the plan (21.12.2026)
+	it("lists every station, in service or not, and leaves the ones out of service out of the flow", async () => {
+		flow.stations[1].active = 0;
+		await open();
+
+		expect(wrapper.findAll("[data-station-card]")).toHaveLength(2);
+		expect(wrapper.findAll("[data-flow-station]")).toHaveLength(1);
+	});
+
+	it("switches a station on or off", async () => {
+		await open();
+
+		await wrapper.findAll("[data-station-active]")[1].setValue(false);
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.save_service_flow_station",
+			expect.objectContaining({ name: "Pass A", active: 0 })
+		);
+	});
+
+	it("adds a station with its name and type", async () => {
+		call.mockImplementation(async (method) =>
+			method.endsWith("create_service_flow_station")
+				? { ...flow, created: "Kitchen A" }
+				: method.endsWith("get_service_flow")
+				? flow
+				: {}
+		);
+		await open();
+
+		await wrapper.find("[data-station-add]").trigger("click");
+		await wrapper.find("[data-station-name]").setValue("Grill");
+		await wrapper.find("[data-station-type]").setValue("Kitchen");
+		await wrapper.find("[data-station-form]").trigger("submit");
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.create_service_flow_station",
+			{
+				station_name: "Grill",
+				station_type: "Kitchen",
+			}
+		);
+	});
+
+	it("places a station in a room or outside the rooms", async () => {
+		await open();
+
+		await wrapper.find('[data-place="R2"] input').setValue(true);
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.save_service_flow_station",
+			expect.objectContaining({ name: "Kitchen A", place: "R2" })
+		);
+	});
+
+	it("draws the stations outside the rooms on top and the ones in a room inside it", async () => {
+		flow.stations[1].place = "R1";
+		await open();
+
+		const outside = wrapper.find("[data-plan-outside]");
+		expect(outside.text()).toContain("Kitchen A");
+		expect(outside.text()).not.toContain("Pass A");
+		expect(wrapper.find('[data-plan-room="R1"]').text()).toContain("Pass A");
+	});
+
+	it("deletes a station only after a second click", async () => {
+		await open();
+
+		await wrapper.find("[data-station-delete]").trigger("click");
+		expect(call).not.toHaveBeenCalledWith(
+			"pos_next.api.service_flow.delete_service_flow_station",
+			expect.anything()
+		);
+		expect(wrapper.find("[data-station-delete-confirm]").exists()).toBe(true);
 	});
 });

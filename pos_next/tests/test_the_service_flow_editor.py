@@ -170,3 +170,61 @@ class TestTheServiceFlowEditor(TheFloorAndItsUsers):
 
 		self.assertEqual(walk["steps"], [])
 		self.assertIsNotNone(walk["warning"])
+
+	# //// Neoffice — the stations a restaurant starts with, their creation, their service and their place (21.12.2026)
+	def test_a_restaurant_without_stations_gets_a_kitchen_a_bar_and_a_pass_out_of_service(self):
+		empty = self.insert("Restaurant", restaurant_name="_Test Flow Empty", company=self.company)
+
+		made = service_flow.ensure_defaults(empty)
+
+		self.assertEqual(len(made), 3)
+		flow = service_flow.read(empty)
+		by_type = {row["type"]: row for row in flow["stations"]}
+		self.assertEqual(set(by_type), {"Kitchen", "Bar", "Pass"})
+		self.assertEqual(
+			[by_type["Kitchen"]["active"], by_type["Bar"]["active"], by_type["Pass"]["active"]], [1, 1, 0]
+		)
+		self.assertEqual(service_flow.ensure_defaults(empty), [])
+
+	def test_a_restaurant_that_has_a_station_is_given_nothing(self):
+		before = frappe.db.count("Preparation Station", {"restaurant": self.restaurant})
+
+		self.assertEqual(service_flow.ensure_defaults(self.restaurant), [])
+		self.assertEqual(frappe.db.count("Preparation Station", {"restaurant": self.restaurant}), before)
+
+	def test_a_station_is_made_then_removed(self):
+		flow = service_flow.create_station("_Test Flow Grill", "Kitchen", self.restaurant)
+
+		made = self.station(flow, flow["created"])
+		self.assertEqual((made["label"], made["active"], made["place"]), ("_Test Flow Grill", 1, None))
+		with self.assertRaises(frappe.ValidationError):
+			service_flow.create_station("_Test Flow Grill", "Kitchen", self.restaurant)
+
+		gone = service_flow.delete_station(flow["created"])
+		self.assertNotIn(flow["created"], [row["name"] for row in gone["stations"]])
+
+	def test_a_station_that_sales_used_is_put_out_of_service_not_deleted(self):
+		flow = service_flow.create_station("_Test Flow Used", "Bar", self.restaurant)
+		name = flow["created"]
+		original = frappe.db.exists
+
+		def sales_used_it(doctype, *args, **kwargs):
+			return True if doctype == "Sales Invoice Item" else original(doctype, *args, **kwargs)
+
+		with patch.object(frappe.db, "exists", side_effect=sales_used_it):
+			kept = service_flow.delete_station(name)
+
+		self.assertEqual(kept["kept"], 1)
+		self.assertEqual(self.station(kept, name)["active"], 0)
+
+	def test_a_station_is_switched_off_and_placed_in_a_room_or_outside(self):
+		service_flow.save_station(self.kitchen, active=0)
+		off = self.station(self.flow(), self.kitchen)
+		self.assertEqual(off["active"], 0)
+		# an inactive station is not part of the flow's problems
+		self.assertFalse([p for p in self.flow()["problems"] if p.get("station") == self.kitchen])
+
+		service_flow.save_station(self.kitchen, active=1, place=self.barn)
+		self.assertEqual(self.station(self.flow(), self.kitchen)["place"], self.barn)
+		service_flow.save_station(self.kitchen, place="")
+		self.assertIsNone(self.station(self.flow(), self.kitchen)["place"])

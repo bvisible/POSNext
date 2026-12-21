@@ -17,6 +17,8 @@ from frappe.utils import cint
 from pos_next.restaurant import routing, scope
 
 READY_MODES = ("till", "runner", "pass")
+STATION_TYPES = ("Kitchen", "Bar", "Pass", "Other")
+STATION_COLORS = {"Kitchen": "#F97316", "Bar": "#3B82F6", "Pass": "#8B5CF6", "Other": "#16A34A"}
 
 
 def _has(column):
@@ -52,9 +54,9 @@ def read(restaurant=None):
 	restaurant = restaurant or scope.current_restaurant()
 	fields = ["name", "station_name", "station_type", "color", "workflow", "use_runner"]
 	fields += [column for column in ("via_pass", "paper_only") if _has(column)]
+	fields += ["is_active", "area"]
 	rows = frappe.get_all(
 		"Preparation Station",
-		filters={"is_active": 1},
 		or_filters=scope.restaurant_or_filters(restaurant),
 		fields=fields,
 		order_by="creation asc, name asc",
@@ -90,6 +92,9 @@ def read(restaurant=None):
 		stations.append(
 			{
 				"tills": named_tills,
+				"active": cint(row.is_active),
+				# The room the station stands in on the plan; none: outside the rooms (a kitchen next door)
+				"place": row.area if row.area in room_names else None,
 				"name": row.name,
 				"label": row.station_name,
 				"type": row.station_type,
@@ -110,7 +115,9 @@ def read(restaurant=None):
 		"tills": tills,
 		# Where the order is taken only matters from two tills: with one, the question is not asked
 		"tills_matter": len(tills) >= 2,
-		"problems": problems(stations, rooms, tills if len(tills) >= 2 else []),
+		"problems": problems(
+			[station for station in stations if station["active"]], rooms, tills if len(tills) >= 2 else []
+		),
 	}
 
 
@@ -180,14 +187,23 @@ def problems(stations, rooms, tills=()):
 	return found
 
 
-def save_station(name, ready=None, via_pass=None, areas=None, workflow=None, tills=None):
+def save_station(
+	name, ready=None, via_pass=None, areas=None, workflow=None, tills=None, active=None, place=None
+):
 	"""Write what the flow editor sets on one station: how it says a dish is ready, the rooms it serves, its workflow.
 
 	`ready`: `till`, `runner` or `pass` (then `via_pass` names the pass station). `areas`: the rooms served, empty for every
 	room. `workflow`: a Preparation Workflow, empty for the default one. `tills`: the tills whose
-	orders it receives, empty for every till. A field left out (None) stays as it is.
+	orders it receives, empty for every till. `active`: in service or not. `place`: the room it stands in on the
+	plan, empty for outside the rooms. A field left out (None) stays as it is.
 	"""
 	doc = frappe.get_doc("Preparation Station", name)
+	if active is not None:
+		doc.is_active = 1 if cint(active) else 0
+	if place is not None:
+		if place and not frappe.db.exists("Restaurant Area", place):
+			frappe.throw(_("Unknown room: {0}").format(place))
+		doc.area = place or None
 	if ready is not None:
 		if ready not in READY_MODES:
 			frappe.throw(_("Unknown way of telling a dish is ready: {0}").format(ready))
@@ -213,6 +229,72 @@ def save_station(name, ready=None, via_pass=None, areas=None, workflow=None, til
 		doc.workflow = workflow or None
 	doc.save()
 	return read(doc.get("restaurant"))
+
+
+def create_station(station_name, station_type="Kitchen", restaurant=None):
+	"""A new station, in service, on the plan; returns the flow read again with the new station's name."""
+	restaurant = restaurant or scope.current_restaurant()
+	station_name = " ".join(str(station_name or "").split())[:100]
+	if not station_name:
+		frappe.throw(_("A station needs a name."))
+	if station_type not in STATION_TYPES:
+		station_type = "Other"
+	if frappe.db.exists("Preparation Station", {"restaurant": restaurant, "station_name": station_name}):
+		frappe.throw(_("A station called {0} already exists.").format(station_name))
+	doc = frappe.get_doc(
+		{
+			"doctype": "Preparation Station",
+			"restaurant": restaurant,
+			"station_name": station_name,
+			"station_type": station_type,
+			"color": STATION_COLORS[station_type],
+			"is_active": 1,
+			"show_on_floor_plan": 1,
+		}
+	).insert()
+	flow = read(restaurant)
+	flow["created"] = doc.name
+	return flow
+
+
+def delete_station(name):
+	"""Remove a station; one a sale already used is kept (the sales still name it): it is put out of service instead."""
+	doc = frappe.get_doc("Preparation Station", name)
+	restaurant = doc.get("restaurant")
+	if frappe.db.exists("Sales Invoice Item", {"preparation_station": name}):
+		doc.is_active = 0
+		doc.save()
+		flow = read(restaurant)
+		flow["kept"] = 1
+		return flow
+	frappe.delete_doc("Preparation Station", name)
+	return read(restaurant)
+
+
+def ensure_defaults(restaurant):
+	"""A restaurant that has no station yet gets the three it always needs: a kitchen and a bar in service, a pass ready to
+	be switched on. Nothing is done once the restaurant has any station, put out of service or not (asked on 21.12.2026,
+	« une structure intelligente, prête et fonctionnelle »). Returns the names made."""
+	if not restaurant or frappe.db.exists("Preparation Station", {"restaurant": restaurant}):
+		return []
+	made = []
+	for label, kind, active in ((_("Kitchen"), "Kitchen", 1), (_("Bar"), "Bar", 1), (_("Pass"), "Pass", 0)):
+		made.append(
+			frappe.get_doc(
+				{
+					"doctype": "Preparation Station",
+					"restaurant": restaurant,
+					"station_name": label,
+					"station_type": kind,
+					"color": STATION_COLORS[kind],
+					"is_active": active,
+					"show_on_floor_plan": 1,
+				}
+			)
+			.insert()
+			.name
+		)
+	return made
 
 
 def trial(item, area=None, restaurant=None, till=None):
