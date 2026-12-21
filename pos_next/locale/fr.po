@@ -29682,3 +29682,1108 @@ msgstr "Ils s'ouvrent à 0.00 : rien à saisir."
 msgctxt "Cash"
 msgid "Keep as tip"
 msgstr "Garder en pourboire"
+
+#: POS/src/components/sale/CouponDialog.vue:737
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:3
+msgid "A better discount already applies — the coupon was not applied."
+msgstr "Une meilleure remise s'applique déjà : le coupon n'a pas été appliqué."
+
+#: POS/src/components/restaurant/CardEditor.vue:1413
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "A category needs a name"
+msgstr "Une catégorie doit avoir un nom"
+
+#: pos_next/api/restaurant.py:5030 pos_next/api/restaurant.py:5034
+#: pos_next/pos_next/doctype/restaurant_card/restaurant_card.py:30
+msgid "A colour is written as #RRGGBB"
+msgstr "Une couleur s'écrit #RRGGBB"
+
+#: POS/src/components/sale/CreateCustomerDialog.vue:645
+#: pos_next/api/customers.py:278 pos_next/api/customers.py:391
+msgid "A customer with this email already exists."
+msgstr "Un client avec cette adresse e-mail existe déjà."
+
+#: pos_next/restaurant/note_split.py:185
+msgid "A dish held back has not been ordered yet: order it first"
+msgstr "Un plat mis de côté n'a pas encore été commandé : commandez-le d'abord"
+
+#. Description of the 'Goes through the pass' (Link) field in DocType
+#. 'Preparation Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:242
+msgid "A finished dish is put on this pass station, and handed on from there."
+msgstr "Un plat terminé est posé sur ce poste de passe, puis transmis depuis là."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:450
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "A green bubble on the till; no more equipment."
+msgstr "Une bulle verte sur la caisse ; plus d'équipement."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:454
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "A pass, then a runner"
+msgstr "Une passe, puis un runner"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:469
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "A runner brings it"
+msgstr "Un runner l'apporte"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:459
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "A runner directly"
+msgstr "Un runner directement"
+
+#: POS/src/components/sale/UnsettledCheckoutBanner.vue:30
+#, python-brace-format
+msgid "A sale of {0} at {1} may have been saved: the server did not answer. Check Invoice History before charging again. Pressing pay again with the same cart will not create a duplicate."
+msgstr "Une vente de {0} à {1} a peut-être été enregistrée : le serveur n'a pas répondu. Vérifiez l'historique des factures avant de payer à nouveau. Appuyer de nouveau sur payer avec le même panier ne créera pas de doublon."
+
+#: POS/src/components/restaurant/CardEditor.vue:1402
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "A sub-category needs a category above it"
+msgstr "Une sous-catégorie a besoin d'une catégorie au-dessus d'elle"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:517
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "Add a second station to use as a pass."
+msgstr "Ajoutez un deuxième poste pour servir de passe."
+
+#: POS/src/components/restaurant/CardEditor.vue:294
+msgid "Add an item to this category"
+msgstr "Ajouter un article à cette catégorie"
+
+#: POS/src/components/restaurant/CardEditor.vue:534
+#, python-brace-format
+msgid "Add its {0} items under this heading"
+msgstr "Ajoutez ses {0} articles sous ce titre"
+
+#: POS/src/components/restaurant/CardEditor.vue:534
+#, python-brace-format
+msgid "Add its {0} items under this heading ({1} already on the card)"
+msgstr "Ajoutez ses {0} articles sous ce titre ({1} déjà sur la carte)"
+
+#: POS/src/components/sale/CashPartChoice.vue:9
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgctxt "Cash"
+msgid "All"
+msgstr "Tout"
+
+#. Option for the 'Seat Layout' (Select) field in DocType 'Restaurant Table'
+#: POS/src/components/pos/FloorPlanEditor.vue:2650
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:97
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:2
+msgid "All around"
+msgstr "Tout autour"
+
+#: POS/src/pages/POSSale.vue:5187
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgid "Another POS tab is completing a sale. Wait for it to finish, or close it, then press pay again."
+msgstr "Un autre onglet de caisse est en train de finaliser une vente. Attendez qu'elle se termine ou fermez-le, puis appuyez de nouveau sur payer."
+
+#: pos_next/api/email_verification.py:86
+msgid "Another request is in progress. Please wait."
+msgstr "Une autre demande est en cours. Veuillez patienter."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:348
+msgid "Any room"
+msgstr "Toute salle"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:329
+msgid "Any till"
+msgstr "Toute caisse"
+
+#. Label of a Table field in DocType 'Preparation Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:226
+msgid "Areas served"
+msgstr "Zones desservies"
+
+#: POS/src/components/pos/FloorPlanEditor.vue:778
+#: POS/src/components/pos/FloorPlanEditor.vue:831
+msgid "Automatic follows the shape of the table: facing each other along its long sides."
+msgstr "Automatique suit la forme de la table : face à face le long de ses grands côtés."
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:200
+#: POS/src/components/restaurant/ItemEditPanel.vue:204
+msgid "Back to the family"
+msgstr "Retour à la famille"
+
+#. Label of a Link field in DocType 'Restaurant Area'
+#. Label of a Data field in DocType 'Restaurant Building'
+#: pos_next/pos_next/doctype/restaurant_area/restaurant_area.json:72
+#: pos_next/pos_next/doctype/restaurant_building/restaurant_building.json:105
+msgid "Building"
+msgstr "Bâtiment"
+
+#: POS/src/components/restaurant/CardEditor.vue:557
+#: POS/src/components/restaurant/CreateItemDialog.vue:31
+#: POS/src/components/restaurant/ItemEditPanel.vue:38
+msgid "Category on this card"
+msgstr "Catégorie sur cette carte"
+
+#: pos_next/restaurant/note_split.py:201
+msgid "Choose another group"
+msgstr "Choisissez un autre groupe"
+
+#: pos_next/restaurant/note_split.py:60 pos_next/restaurant/note_split.py:64
+#: pos_next/restaurant/note_split.py:67 pos_next/restaurant/note_split.py:69
+#: pos_next/restaurant/note_split.py:71 pos_next/restaurant/note_split.py:136
+#: pos_next/restaurant/note_split.py:171
+msgid "Choose the lines to move"
+msgstr "Choisissez les lignes à déplacer"
+
+#: POS/src/components/sale/CashTender.vue:11
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgctxt "Cash"
+msgid "Clear"
+msgstr "Effacer"
+
+#: POS/src/components/restaurant/CardEditor.vue:286
+msgid "Click to stop opening the till on this group"
+msgstr "Cliquez pour ne plus ouvrir la caisse sur ce groupe"
+
+#. Label of a Data field in DocType 'POS Closing Shift'
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json:248
+msgid "Closing Batch"
+msgstr "Lot de clôture"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:34
+#: pos_next/api/email_verification.py:80
+msgid "Code expired. Request a new one."
+msgstr "Code expiré. Demandez-en un nouveau."
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:106
+#, python-brace-format
+msgid "Code expires in {0}"
+msgstr "Le code expire dans {0}"
+
+#: POS/src/components/sale/CashTender.vue:85
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgctxt "Cash"
+msgid "Coins"
+msgstr "Pièces"
+
+#: POS/src/components/sale/PaymentDialog.vue:2452
+msgctxt "Cash"
+msgid "Collect"
+msgstr "Encaisser"
+
+#: POS/src/components/sale/PaymentDialog.vue:2452
+msgctxt "Cash"
+msgid "Collect this part"
+msgstr "Encaisser cette part"
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:184
+#: POS/src/components/restaurant/CreateItemDialog.vue:200
+#: POS/src/components/restaurant/ItemEditPanel.vue:187
+#: POS/src/components/restaurant/ItemEditPanel.vue:204
+msgid "Colour of this dish"
+msgstr "Couleur de ce plat"
+
+#: POS/src/components/restaurant/CardEditor.vue:529
+#: POS/src/components/restaurant/HeadingPanel.vue:84
+msgid "Colour of this heading"
+msgstr "Couleur de ce titre"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:289
+#: POS/src/components/sale/EmailVerificationPanel.vue:333
+#: pos_next/api/email_verification.py:78
+msgid "Could not send the code, please try again."
+msgstr "Impossible d'envoyer le code, veuillez réessayer."
+
+#: POS/src/components/sale/CouponDialog.vue:309
+msgid "Coupon not applied"
+msgstr "Coupon non appliqué"
+
+#: POS/src/components/sale/InvoiceCart.vue:3879
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:11
+#, python-brace-format
+msgid "Coupon {0} applied instead of Friends & Family"
+msgstr "Coupon {0} appliqué à la place de Friends & Family"
+
+#. Label of a Section Break field in DocType 'POS Settings'
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json:1141
+msgid "Customer Email Verification"
+msgstr "Vérification de l'e-mail client"
+
+#: pos_next/api/email_verification.py:70
+msgid "Customer has no phone number."
+msgstr "Le client n'a pas de numéro de téléphone."
+
+#: pos_next/api/email_verification.py:74
+msgid "Customer is not registered in Magento yet."
+msgstr "Le client n'est pas encore enregistré dans Magento."
+
+#: pos_next/api/email_verification.py:75
+msgid "Customer is saved but not synced with Magento yet. Please try again in a moment."
+msgstr "Le client est enregistré mais pas encore synchronisé avec Magento. Veuillez réessayer dans un instant."
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:51
+msgid "Customer is saved but not synced with Magento yet. Verification may take a moment to become available."
+msgstr "Le client est enregistré mais pas encore synchronisé avec Magento. La vérification peut prendre un moment avant d'être disponible."
+
+#: POS/src/components/restaurant/CardEditor.vue:299
+msgid "Edit the category"
+msgstr "Modifier la catégorie"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:37
+msgid "Edit the steps of a dish"
+msgstr "Modifier les étapes d'un plat"
+
+#: POS/src/components/restaurant/CardEditor.vue:299
+msgid "Edit the sub-category"
+msgstr "Modifier la sous-catégorie"
+
+#: POS/src/components/restaurant/CardMenuButtons.vue:12
+msgid "Edit this menu"
+msgstr "Modifier ce menu"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:21
+msgid "Email not verified"
+msgstr "E-mail non vérifié"
+
+#: pos_next/api/email_verification.py:84
+msgid "Email verification is disabled."
+msgstr "La vérification de l'e-mail est désactivée."
+
+#: POS/src/components/sale/CreateCustomerDialog.vue:916
+#: POS/src/components/sale/CreateCustomerDialog.vue:929
+msgid "Email verification is in progress. Leave without verifying?"
+msgstr "La vérification de l'e-mail est en cours. Quitter sans vérifier ?"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:13
+#: pos_next/api/email_verification.py:572
+msgid "Email verified"
+msgstr "E-mail vérifié"
+
+#. Label of a Check field in DocType 'POS Settings'
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json:1148
+msgid "Enable Customer Email Verification"
+msgstr "Activer la vérification de l'e-mail client"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:73
+#, python-brace-format
+msgid "Enter the 6-digit code sent to the email {0}"
+msgstr "Saisissez le code à 6 chiffres envoyé à l'adresse {0}"
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:204
+#: POS/src/components/restaurant/ItemEditPanel.vue:210
+msgid "Every dish of this family that has no colour of its own takes this colour, and so does a dish added to it."
+msgstr "Chaque plat de cette famille qui n'a pas de couleur propre prend cette couleur, et c'est aussi le cas d'un plat ajouté à la famille."
+
+#: POS/src/components/sale/EditItemDialog.vue:462
+msgid "F&F discount"
+msgstr "Remise F&F"
+
+#: POS/src/components/sale/InvoiceCart.vue:3876
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:11
+#, python-brace-format
+msgid "F&F {0}%"
+msgstr "F&F {0} %"
+
+#: POS/src/components/sale/EditItemDialog.vue:476
+msgid "Final price"
+msgstr "Prix final"
+
+#: POS/src/components/sale/InvoiceCart.vue:3881
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:11
+msgid "Friends & Family customer"
+msgstr "Client Friends & Family"
+
+#: POS/src/components/sale/CouponDialog.vue:52
+#, python-brace-format
+msgid "Friends & Family customer ({0}%). Only the better discount applies — coupon or Friends & Family, never both."
+msgstr "Client Friends & Family ({0} %). Seule la meilleure remise s'applique : coupon ou Friends & Family, jamais les deux."
+
+#: POS/src/stores/posCart.js:1136
+#: pos_next/public/pos/assets/index-CA3DuDGH.js:103
+#, python-brace-format, python-format
+msgid "Friends & Family customer — {0}% discount"
+msgstr "Client Friends & Family — remise de {0} %"
+
+#: POS/src/components/sale/EditItemDialog.vue:438
+#: POS/src/components/sale/EditItemDialog.vue:1069
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:8
+msgid "Friends & Family discount — set by the program, cannot be changed"
+msgstr "Remise Friends & Family fixée par le programme, non modifiable"
+
+#: POS/src/components/sale/EditItemDialog.vue:494
+msgid "Friends & Family reduced by the discount limit"
+msgstr "Friends & Family réduit par la limite de remise"
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:207
+#: POS/src/components/restaurant/ItemEditPanel.vue:212
+msgid "Give up the colour of the family"
+msgstr "Renoncer à la couleur de la famille"
+
+#: POS/src/components/restaurant/HeadingPanel.vue:15
+msgid "Go to this category"
+msgstr "Aller à cette catégorie"
+
+#. Label of a Link field in DocType 'Preparation Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:240
+msgid "Goes through the pass"
+msgstr "Passe par le poste de passe"
+
+#: pos_next/api/email_verification.py:71
+msgid "Invalid Iraqi phone number."
+msgstr "Numéro de téléphone irakien invalide."
+
+#. Label of a Select field in DocType 'POS Settings'
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json:1154
+msgid "Invoice Type Created via POS Screen"
+msgstr "Type de facture créé depuis l'écran de caisse"
+
+#: POS/src/components/restaurant/CardEditor.vue:1244
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "It goes at the end of the card. Drag it to move it."
+msgstr "Elle va à la fin de la carte. Glissez-la pour la déplacer."
+
+#: POS/src/components/restaurant/CardEditor.vue:1242
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+#, python-brace-format
+msgid "It goes at the end of « {0} »."
+msgstr "Elle va à la fin de « {0} »."
+
+#: pos_next/api/restaurant.py:5026
+#, python-brace-format
+msgid "Item Group {0} not found"
+msgstr "Groupe d'articles {0} introuvable"
+
+#: pos_next/api/invoices.py:1689
+#, python-brace-format
+msgid "Item {0}: pricing_rules must be text (comma-separated Pricing Rule names)."
+msgstr "Article {0} : pricing_rules doit être un texte (noms des règles de prix séparés par des virgules)."
+
+#: POS/src/components/restaurant/HeadingPanel.vue:90
+msgid "Items under this heading"
+msgstr "Articles sous ce titre"
+
+#: POS/src/components/restaurant/CardEditor.vue:538
+#, python-brace-format
+msgid "Keep its {0} sub-groups as sub-categories"
+msgstr "Garder ses {0} sous-groupes comme sous-catégories"
+
+#. Description of the 'Building' (Link) field in DocType 'Restaurant Area'
+#: pos_next/pos_next/doctype/restaurant_area/restaurant_area.json:74
+msgid "Leave empty when the restaurant has one building."
+msgstr "À laisser vide quand le restaurant n'a qu'un bâtiment."
+
+#. Option for the 'Seat Layout' (Select) field in DocType 'Restaurant Table'
+#: POS/src/components/pos/FloorPlanEditor.vue:2649
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:97
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:2
+msgid "Left and right"
+msgstr "Gauche et droite"
+
+#: POS/src/components/sale/InvoiceCart.vue:2334
+msgctxt "Cart"
+msgid "Left on the ticket"
+msgstr "Reste sur le ticket"
+
+#: pos_next/restaurant/kitchen_receipt.py:63
+#: pos_next/restaurant/kitchen_receipt.py:65
+msgid "Lines to acknowledge must be a list."
+msgstr "Les lignes à confirmer doivent être une liste."
+
+#: POS/src/components/sale/EditItemDialog.vue:1055
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:8
+msgid "Locked (Friends & Family)"
+msgstr "Verrouillé (Friends & Family)"
+
+#: pos_next/api/email_verification.py:83
+msgid "Magento credentials are invalid or lack permission."
+msgstr "Les identifiants Magento sont invalides ou n'ont pas les droits nécessaires."
+
+#: pos_next/api/email_verification.py:79
+msgid "Magento is unreachable."
+msgstr "Magento est injoignable."
+
+#: pos_next/api/email_verification.py:82
+msgid "Magento not configured"
+msgstr "Magento n'est pas configuré"
+
+#: pos_next/api/email_verification.py:77
+msgid "Magento rejected this customer's registration."
+msgstr "Magento a refusé l'inscription de ce client."
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:17
+msgid "New dish"
+msgstr "Nouveau plat"
+
+#: POS/src/components/restaurant/ItemEditPanel.vue:45
+msgid "No category"
+msgstr "Aucune catégorie"
+
+#: POS/src/components/restaurant/CardEditor.vue:529
+#: POS/src/components/restaurant/HeadingPanel.vue:84
+msgid "No colour: the dishes keep their own"
+msgstr "Pas de couleur : les plats gardent la leur"
+
+#: POS/src/components/restaurant/CardPreview.vue:49
+msgid "No dish on this card yet"
+msgstr "Aucun plat sur cette carte pour l'instant"
+
+#: POS/src/components/restaurant/HeadingPanel.vue:91
+msgid "No item yet. Drag one here from the card, or use « Item » on the heading."
+msgstr "Aucun article pour l'instant. Glissez-en un ici depuis la carte, ou utilisez « Article » sur le titre."
+
+#: pos_next/api/email_verification.py:73
+msgid "No Magento account was found for this customer's phone number."
+msgstr "Aucun compte Magento trouvé pour le numéro de téléphone de ce client."
+
+#: pos_next/api/customers.py:471
+msgid "No non-group Customer Group found. Please create one in Customer Group."
+msgstr "Aucun groupe de clients non parent trouvé. Veuillez en créer un dans Groupe de clients."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:460
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "No pass: the runner is told as soon as it is ready."
+msgstr "Pas de passe : le runner est prévenu dès que le plat est prêt."
+
+#: pos_next/restaurant/service_flow.py:231
+#, python-brace-format
+msgid "No station prepares {0}: it is served as it is, with no ticket."
+msgstr "Aucun poste ne prépare {0} : il est servi tel quel, sans ticket."
+
+#: pos_next/restaurant/service_flow.py:176
+#, python-brace-format
+msgid "No station receives the orders of the till {0}: its dishes are sent nowhere."
+msgstr "Aucun poste ne reçoit les commandes de la caisse {0} : ses plats ne sont envoyés nulle part."
+
+#: pos_next/restaurant/service_flow.py:161
+#, python-brace-format
+msgid "No station serves the room {0}: its dishes are sent nowhere."
+msgstr "Aucun poste ne sert la salle {0} : ses plats ne sont envoyés nulle part."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:174
+msgid "No station yet: add one on the floor plan, then come back here."
+msgstr "Aucun poste pour l'instant : ajoutez-en un sur le plan de salle, puis revenez ici."
+
+#: pos_next/api/email_verification.py:515
+msgid "No verification code is needed for this email."
+msgstr "Aucun code de vérification n'est nécessaire pour cette adresse e-mail."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:270
+msgid "None ticked: every room."
+msgstr "Aucune cochée : toutes les salles."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:245
+msgid "None ticked: every till."
+msgstr "Aucune cochée : toutes les caisses."
+
+#: POS/src/components/restaurant/CardEditor.vue:490
+msgid "None, I type the name"
+msgstr "Aucune, je saisis le nom"
+
+#: pos_next/api/product_management.py:239
+msgid "Not permitted to create Item"
+msgstr "Création d'article non autorisée"
+
+#: pos_next/restaurant/note_split.py:192
+msgid "Nothing stays on the ticket: pay it whole"
+msgstr "Rien ne reste sur le ticket : payez-le en entier"
+
+#: POS/src/components/sale/InvoiceCart.vue:1621
+msgctxt "Cart"
+msgid "One unit less to pay now"
+msgstr "Une unité de moins à payer maintenant"
+
+#: POS/src/components/sale/InvoiceCart.vue:1623
+msgctxt "Cart"
+msgid "One unit more to pay now"
+msgstr "Une unité de plus à payer maintenant"
+
+#: pos_next/api/restaurant.py:579 pos_next/restaurant/note_split.py:151
+msgid "Only the open order of a table can be cut"
+msgstr "Seule la commande ouverte d'une table peut être scindée"
+
+#: POS/src/components/restaurant/CardEditor.vue:290
+msgid "Open on this group"
+msgstr "Ouvrir sur ce groupe"
+
+#. Label of a Data field in DocType 'Restaurant Card'
+#: pos_next/pos_next/doctype/restaurant_card/restaurant_card.json:84
+msgid "Opening Group"
+msgstr "Groupe d'ouverture"
+
+#: POS/src/components/restaurant/CardEditor.vue:290
+msgid "Opens here"
+msgstr "S'ouvre ici"
+
+#: POS/src/components/sale/CashPartChoice.vue:24
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgctxt "Cash"
+msgid "Other amount"
+msgstr "Autre montant"
+
+#: POS/src/components/restaurant/ColorSwatches.vue:31
+msgid "Other colour"
+msgstr "Autre couleur"
+
+#: POS/src/components/sale/InvoiceCart.vue:762
+msgctxt "Cart"
+msgid "Pay part"
+msgstr "Payer une part"
+
+#: POS/src/components/sale/InvoiceCart.vue:771
+#: POS/src/components/sale/InvoiceCart.vue:772
+msgctxt "Cart"
+msgid "Pay part of the ticket"
+msgstr "Payer une part du ticket"
+
+#: POS/src/components/sale/InvoiceCart.vue:2448
+#: POS/src/components/sale/InvoiceCart.vue:2636
+msgctxt "Cart"
+msgid "Pay the selection"
+msgstr "Payer la sélection"
+
+#: POS/src/components/sale/InvoiceCart.vue:1523
+msgctxt "Cart"
+msgid "Pay this line now"
+msgstr "Payer cette ligne maintenant"
+
+#: POS/src/pages/POSSale.vue:5116
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgid "Payment cancelled. The ticket is whole again."
+msgstr "Paiement annulé. Le ticket est de nouveau complet."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:309
+msgid "Pick a dish"
+msgstr "Choisissez un plat"
+
+#: pos_next/api/service_flow.py:42
+msgid "Pick a dish."
+msgstr "Choisissez un plat."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:228
+msgid "Pick the pass station"
+msgstr "Choisissez le poste de passe"
+
+#: pos_next/restaurant/service_flow.py:196
+msgid "Pick the pass station the dishes are put on."
+msgstr "Choisissez le poste de passe où sont posés les plats."
+
+#. Name of a DocType
+#: pos_next/pos_next/doctype/preparation_station_area/preparation_station_area.json:32
+msgid "Preparation Station Area"
+msgstr "Zone du poste de préparation"
+
+#. Name of a DocType
+#: pos_next/pos_next/doctype/preparation_station_till/preparation_station_till.json:32
+msgid "Preparation Station Till"
+msgstr "Caisse du poste de préparation"
+
+#. Description of the 'Print Multiple Sales Persons' (Check) field in DocType
+#. 'POS Settings'
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json:1001
+msgid "Print all sales persons on the receipt when an invoice has more than one. When off, receipts with multiple sales persons do not show them (a single sales person always prints)."
+msgstr "Imprimer tous les vendeurs sur le ticket lorsqu'une facture en a plusieurs. Désactivé, les tickets à plusieurs vendeurs ne les affichent pas (un vendeur unique est toujours imprimé)."
+
+#. Label of a Check field in DocType 'POS Settings'
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json:1004
+msgid "Print Multiple Sales Persons"
+msgstr "Imprimer plusieurs vendeurs"
+
+#: POS/src/components/sale/InvoiceCart.vue:2330
+msgctxt "Cart"
+msgid "Quantity to pay"
+msgstr "Quantité à payer"
+
+#: pos_next/restaurant/service_flow.py:249
+#, python-brace-format
+msgid "Receives {0}, prepares it: {1}."
+msgstr "Reçoit {0}, le prépare : {1}."
+
+#: POS/src/components/restaurant/HeadingPanel.vue:122
+msgid "Remove this heading"
+msgstr "Supprimer ce titre"
+
+#: POS/src/components/restaurant/HeadingPanel.vue:125
+#, python-brace-format
+msgid "Remove this heading and its {0} items"
+msgstr "Supprimer ce titre et ses {0} articles"
+
+#: POS/src/components/restaurant/HeadingPanel.vue:122
+#, python-brace-format
+msgid "Remove this heading and keep its {0} items"
+msgstr "Supprimer ce titre et garder ses {0} articles"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:116
+#, python-brace-format
+msgid "Resend available in {0}s"
+msgstr "Renvoi disponible dans {0} s"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:118
+msgid "Resend code by email"
+msgstr "Renvoyer le code par e-mail"
+
+#. Name of a DocType
+#: pos_next/pos_next/doctype/restaurant_building/restaurant_building.json:12
+msgid "Restaurant Building"
+msgstr "Bâtiment du restaurant"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue:1569
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:11
+#, python-brace-format
+msgid "Return {0} was already created from an earlier attempt, with a different total. Check Invoice History before creating another return."
+msgstr "Le retour {0} a déjà été créé lors d'une tentative précédente, avec un total différent. Vérifiez l'historique des factures avant d'en créer un autre."
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:197
+#: POS/src/components/restaurant/ItemEditPanel.vue:200
+#, python-brace-format
+msgid "Same as the family {0}"
+msgstr "Comme la famille {0}"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:43
+#: pos_next/api/email_verification.py:85
+msgid "Save the customer's email before verifying it."
+msgstr "Saisissez l'e-mail du client avant de le vérifier."
+
+#. Label of a Select field in DocType 'Restaurant Table'
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:96
+msgid "Seat Layout"
+msgstr "Disposition des places"
+
+#: POS/src/components/sale/CreateCustomerDialog.vue:265
+msgid "Select this customer"
+msgstr "Sélectionner ce client"
+
+#: POS/src/components/sale/InvoiceCart.vue:1346
+#, python-brace-format
+msgid "Selected: {0} of {1}"
+msgstr "Sélectionné : {0} sur {1}"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:30
+msgid "Send new code by email"
+msgstr "Envoyer un nouveau code par e-mail"
+
+#: POS/src/components/sale/InvoiceCart.vue:2816
+#: POS/src/composables/useTableSelection.js:52
+msgctxt "Cart"
+msgid "Send the new lines to the kitchen first, then choose what to pay"
+msgstr "Envoyez d'abord les nouvelles lignes en cuisine, puis choisissez ce qu'il faut payer"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:67
+msgid "Sending code…"
+msgstr "Envoi du code…"
+
+#. Description of the 'Closing Batch' (Data) field in DocType 'POS Closing
+#. Shift'
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Shared by the closings made together in one « close every session »"
+msgstr "Partagé par les clôtures faites ensemble dans un même « clôturer toutes les sessions »"
+
+#. Description of the 'Enable Customer Email Verification' (Check) field in
+#. DocType 'POS Settings'
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json:1145
+msgid "Show the 'Verify email' (OTP) action in the customer dialog. Requires a Magento-synced customer and a configured Magento Setting. Informational badge only."
+msgstr "Affiche l'action « Vérifier l'e-mail » (code à usage unique) dans la fenêtre du client. Nécessite un client synchronisé avec Magento et un réglage Magento configuré. Simple indicateur."
+
+#: pos_next/restaurant/service_flow.py:237
+#, python-brace-format
+msgid "Some stations prepare {0}, none for {1}: tick this room or this till on one of them so that the dish is sent."
+msgstr "Certains postes préparent {0}, aucun pour {1} : cochez cette salle ou cette caisse sur l'un d'eux pour que le plat soit envoyé."
+
+#: POS/src/components/restaurant/CardEditor.vue:488
+msgid "Start from an item group"
+msgstr "Partir d'un groupe d'articles"
+
+#: POS/src/components/pos/ManagementSlider.vue:219
+#: POS/src/components/pos/ManagementSlider.vue:225
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:21
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "Stations and flow"
+msgstr "Postes et circuit"
+
+#: POS/src/components/restaurant/CardEditor.vue:478
+msgid "Stay here"
+msgstr "Rester ici"
+
+#: POS/src/components/sale/InvoiceCart.vue:759
+msgid "Stop choosing the lines to pay"
+msgstr "Arrêter de choisir les lignes à payer"
+
+#: POS/src/components/restaurant/HeadingPanel.vue:31
+msgid "Structure of the card"
+msgstr "Structure de la carte"
+
+#: POS/src/components/restaurant/HeadingPanel.vue:102
+msgid "Sub-categories"
+msgstr "Sous-catégories"
+
+#. Description of the 'Areas served' (Table) field in DocType 'Preparation
+#. Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:228
+msgid "The areas whose tables send their dishes to this station. Empty: every area."
+msgstr "Les zones dont les tables envoient leurs plats à ce poste. Vide : toutes les zones."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:505
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "The change was not saved."
+msgstr "La modification n'a pas été enregistrée."
+
+#: pos_next/api/invoices.py:2442
+#, python-brace-format
+msgid "The checkout key is longer than {0} characters."
+msgstr "La clé de paiement dépasse {0} caractères."
+
+#. Description of the 'Colour' (Data) field in DocType 'Restaurant Card Item'
+#: pos_next/pos_next/doctype/restaurant_card_item/restaurant_card_item.json
+msgid "The colour of the heading, « #RRGGBB »: the dishes under it that have no colour of their own, and none from their family, take it. Empty: the heading has none."
+msgstr "La couleur du titre, « #RRGGBB » : les plats qui se trouvent dessous et n'ont pas de couleur propre, ni de celle de leur famille, la prennent. Vide : le titre n'en a pas."
+
+#: POS/src/components/restaurant/CreateItemDialog.vue:183
+#: POS/src/components/restaurant/ItemEditPanel.vue:187
+msgid "The colour of this dish only. Without one, the dish takes the colour of its family."
+msgstr "La couleur de ce plat seulement. Sans couleur, le plat prend celle de sa famille."
+
+#: pos_next/api/restaurant.py:5028
+msgid "The colours of the families are not set up on this site yet"
+msgstr "Les couleurs des familles ne sont pas encore définies sur ce site"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:303
+msgid "The dish"
+msgstr "Le plat"
+
+#: pos_next/restaurant/service_flow.py:276
+msgid "The dish arrives; the table takes its colour back once served."
+msgstr "Le plat arrive ; la table reprend sa couleur une fois servi."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:455
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "The dish is put on a pass, the runner takes it from there."
+msgstr "Le plat est posé sur une passe, et le runner le prend à partir de là."
+
+#: pos_next/restaurant/service_flow.py:265
+msgid "The dish is put on this pass, and handed on from here."
+msgstr "Le plat est posé sur cette passe, et transmis depuis ici."
+
+#: pos_next/api/invoices.py:2496
+msgid "The draft key is not valid."
+msgstr "La clé de brouillon n'est pas valide."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:491
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "The flow could not be read."
+msgstr "Le circuit n'a pas pu être lu."
+
+#. Description of the 'Opening Group' (Data) field in DocType 'Restaurant Card'
+#: pos_next/pos_next/doctype/restaurant_card/restaurant_card.json:81
+msgid "The group the till shows first when a table is opened. Chosen in the card editor."
+msgstr "Le groupe que la caisse affiche en premier quand une table est ouverte. Choisi dans l'éditeur de carte."
+
+#: pos_next/restaurant/note_split.py:156
+msgid "The groups of a table cannot be used yet: this site has to be updated first"
+msgstr "Les groupes d'une table ne peuvent pas encore être utilisés : ce site doit d'abord être mis à jour"
+
+#: POS/src/composables/useTableSelection.js:69
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgid "The lines could not be moved to a group of their own"
+msgstr "Les lignes n'ont pas pu être déplacées dans un groupe à part"
+
+#: POS/src/composables/useTableSelection.js:93
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+#, python-brace-format
+msgid "The lines stay on group .{0}: put them back by hand if you wish"
+msgstr "Les lignes restent dans le groupe .{0} : remettez-les à la main si vous le souhaitez"
+
+#: pos_next/restaurant/item_texts.py:37
+msgid "The name of a dish cannot be empty."
+msgstr "Le nom d'un plat ne peut pas être vide."
+
+#: POS/src/pages/POSSale.vue:3886
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+#, python-brace-format
+msgid "The page closed while a part of a table was about to be paid: its lines are back on group .{0}."
+msgstr "La page s'est fermée pendant qu'une part de table allait être payée : ses lignes sont revenues dans le groupe .{0}."
+
+#: POS/src/pages/POSSale.vue:3882
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+#, python-brace-format
+msgid "The page closed while a part of a table was being paid. Check in the tickets of the session that group .{0} was paid: if it was not, it is still open on the table."
+msgstr "La page s'est fermée pendant qu'une part de table était payée. Vérifiez dans les tickets de la session que le groupe .{0} a été payé : si ce n'est pas le cas, il reste ouvert sur la table."
+
+#: POS/src/pages/POSSale.vue:3865
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+#, python-brace-format
+msgid "The page closed while a part of the ticket ({0}) was being paid. The rest is back in the cart: check in the tickets of the session that the part was paid."
+msgstr "La page s'est fermée pendant qu'une part du ticket ({0}) était payée. Le reste est revenu dans le panier : vérifiez dans les tickets de la session que la part a été payée."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:342
+msgid "The room"
+msgstr "La salle"
+
+#: pos_next/restaurant/service_flow.py:268
+msgid "The runner is told the dish is ready and brings it."
+msgstr "Le runner est prévenu que le plat est prêt et l'apporte."
+
+#: pos_next/restaurant/seat_layout.py:40
+#, python-brace-format
+msgid "The seats of a table stand on one of: {0}"
+msgstr "Les places d'une table se trouvent sur l'un de ces côtés : {0}"
+
+#: pos_next/restaurant/note_split.py:182
+msgid "The ticket changed: tick the lines again"
+msgstr "Le ticket a changé : cochez à nouveau les lignes"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:449
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:469
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "The till shows it"
+msgstr "La caisse l'affiche"
+
+#: pos_next/restaurant/service_flow.py:271
+msgid "The till shows the dish as ready: the waiter takes it."
+msgstr "La caisse affiche le plat comme prêt : le serveur le prend."
+
+#. Description of the 'Tills served' (Table) field in DocType 'Preparation
+#. Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:235
+msgid "The tills whose orders send their dishes to this station. Empty: every till."
+msgstr "Les caisses dont les commandes envoient leurs plats à ce poste. Vide : toutes les caisses."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:557
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "The trial failed."
+msgstr "L'essai a échoué."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:25
+msgid "The way of a dish, from the station that prepares it to the room where it arrives. Each setting is saved as soon as you change it."
+msgstr "Le circuit d'un plat, du poste qui le prépare à la salle où il arrive. Chaque réglage est enregistré dès que vous le modifiez."
+
+#: POS/src/components/restaurant/CardEditor.vue:1307
+#: POS/src/components/restaurant/CardEditor.vue:1405
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+msgid "This card already has a category with this name"
+msgstr "Cette carte a déjà une catégorie de ce nom"
+
+#: POS/src/components/restaurant/CardEditor.vue:471
+msgid "This card has changes that are not saved yet."
+msgstr "Cette carte a des modifications non enregistrées."
+
+#: pos_next/api/invoices.py:2756
+#, python-brace-format
+msgid "This checkout was already completed as invoice {0}."
+msgstr "Cet encaissement a déjà été finalisé sous la facture {0}."
+
+#: pos_next/api/invoices.py:2469 pos_next/api/invoices.py:2558
+msgid "This checkout was cancelled and can no longer be completed. Start a new sale."
+msgstr "Cet encaissement a été annulé et ne peut plus être finalisé. Commencez une nouvelle vente."
+
+#: pos_next/api/invoices.py:2762
+msgid "This draft key belongs to another document."
+msgstr "Cette clé de brouillon appartient à un autre document."
+
+#: pos_next/api/invoices.py:2768
+msgid "This draft key belongs to another POS Profile."
+msgstr "Cette clé de brouillon appartient à un autre profil de caisse POS."
+
+#: pos_next/api/email_verification.py:76
+msgid "This email belongs to another account."
+msgstr "Cette adresse e-mail appartient à un autre compte."
+
+#: POS/src/components/restaurant/CardEditor.vue:471
+msgid "This item has changes that are not saved yet."
+msgstr "Cet article a des modifications non enregistrées."
+
+#: pos_next/restaurant/note_split.py:153 pos_next/restaurant/note_split.py:211
+msgid "This order already holds a payment: it cannot be cut"
+msgstr "Cette commande a déjà un paiement : elle ne peut pas être scindée"
+
+#: pos_next/restaurant/service_flow.py:238
+msgid "this room"
+msgstr "cette salle"
+
+#: pos_next/restaurant/note_split.py:196
+msgid "This table has no free group left"
+msgstr "Cette table n'a plus de groupe libre"
+
+#: pos_next/restaurant/note_split.py:205
+#, python-brace-format
+msgid "This table has no open group {0}"
+msgstr "Cette table n'a pas de groupe {0} ouvert"
+
+#: pos_next/restaurant/note_split.py:102
+msgid "This ticket holds a discount on the whole ticket: pay it whole."
+msgstr "Ce ticket porte une remise sur tout le ticket : payez-le en entier."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:467
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+#, python-brace-format
+msgid "Through the pass {0}"
+msgstr "Par la passe {0}"
+
+#: POS/src/components/sale/InvoiceCart.vue:1348
+msgctxt "Cart"
+msgid "Tick the lines to pay now. Nothing ticked: the whole ticket."
+msgstr "Cochez les lignes à payer maintenant. Aucune cochée : tout le ticket."
+
+#. Label of a Table field in DocType 'Preparation Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:233
+msgid "Tills served"
+msgstr "Caisses desservies"
+
+#: POS/src/components/sale/CashPartChoice.vue:7
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgctxt "Cash"
+msgid "To collect"
+msgstr "À encaisser"
+
+#: POS/src/components/sale/CashTender.vue:45
+#: POS/src/components/sale/CashTender.vue:54
+#: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
+msgctxt "Cash"
+msgid "To give back"
+msgstr "À rendre"
+
+#: POS/src/components/sale/InvoiceCart.vue:2338
+msgctxt "Cart"
+msgid "To pay now"
+msgstr "À payer maintenant"
+
+#: pos_next/api/email_verification.py:101
+#, python-brace-format
+msgid "Too many attempts. Try again in {0}s."
+msgstr "Trop de tentatives. Réessayez dans {0} s."
+
+#. Option for the 'Seat Layout' (Select) field in DocType 'Restaurant Table'
+#: POS/src/components/pos/FloorPlanEditor.vue:2648
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:97
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:2
+msgid "Top and bottom"
+msgstr "Haut et bas"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:367
+msgid "Try"
+msgstr "Essayer"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:297
+msgid "Try this flow"
+msgstr "Essayer ce circuit"
+
+#: POS/src/components/restaurant/CardEditor.vue:521
+#: POS/src/components/restaurant/HeadingPanel.vue:77
+msgid "Under the category"
+msgstr "Sous la catégorie"
+
+#: pos_next/restaurant/service_flow.py:193
+#, python-brace-format
+msgid "Unknown way of telling a dish is ready: {0}"
+msgstr "Façon inconnue de signaler qu'un plat est prêt : {0}"
+
+#: POS/src/components/sale/InvoiceCart.vue:1357
+msgctxt "Cart"
+msgid "Untick all"
+msgstr "Tout décocher"
+
+#: pos_next/public/pos/assets/POSSale-DU_AQXZv.js:2
+msgid "Update Global Price"
+msgstr "Mettre à jour le prix global"
+
+#: pos_next/api/email_verification.py:528
+msgid "Verification code sent by email."
+msgstr "Code de vérification envoyé par e-mail."
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:37
+msgid "Verification requires an internet connection."
+msgstr "La vérification nécessite une connexion internet."
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:30
+msgid "Verify email"
+msgstr "Vérifier l'e-mail"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:99
+msgid "Verifying email…"
+msgstr "Vérification de l'e-mail…"
+
+#: POS/src/components/restaurant/CardEditor.vue:286
+msgid "When a table is opened, the till shows this group first"
+msgstr "Quand une table est ouverte, la caisse affiche d'abord ce groupe"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:106
+msgid "When it is ready"
+msgstr "Quand il est prêt"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:191
+msgid "When it is ready, how is the waiter told?"
+msgstr "Quand il est prêt, comment le serveur est-il prévenu ?"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:111
+msgid "Where it arrives"
+msgstr "Où il arrive"
+
+#. Label of a Section Break field in DocType 'Preparation Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json:221
+msgid "Where it works"
+msgstr "Où il travaille"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:96
+msgid "Where the order is taken"
+msgstr "Où la commande est prise"
+
+#: POS/src/components/pos/FloorPlanEditor.vue:766
+#: POS/src/components/pos/FloorPlanEditor.vue:819
+msgid "Where the seats stand"
+msgstr "Où sont les places"
+
+#. Description of the 'Seat Layout' (Select) field in DocType 'Restaurant
+#. Table'
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:93
+msgid "Where the seats stand around a rectangular table. Automatic follows the proportions of the table."
+msgstr "Où sont placées les places autour d'une table rectangulaire. Automatique suit les proportions de la table."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:267
+msgid "Which rooms does it serve?"
+msgstr "Quelles salles sert-il ?"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:242
+msgid "Which tills send their dishes to it?"
+msgstr "Quelles caisses lui envoient leurs plats ?"
+
+#: POS/src/components/sale/EmailVerificationPanel.vue:374
+#: pos_next/api/email_verification.py:81
+msgid "Wrong code (or email changed)."
+msgstr "Mauvais code (ou e-mail modifié)."
+
+#: pos_next/api/email_verification.py:587
+msgid "You don't have permission to read this customer"
+msgstr "Vous n'avez pas la permission de lire ce client"
+
+#: pos_next/api/customers.py:713
+msgid "You don't have permission to update this customer"
+msgstr "Vous n'avez pas la permission de modifier ce client"
+
+#: pos_next/api/email_verification.py:380
+msgid "You don't have permission to verify this customer's email"
+msgstr "Vous n'avez pas la permission de vérifier l'e-mail de ce client"
+
+#: pos_next/restaurant/service_flow.py:139
+#, python-brace-format
+msgid "{0} cannot hand its dishes to itself."
+msgstr "{0} ne peut pas se transmettre ses plats à lui-même."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue:473
+#: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
+#, python-brace-format
+msgid "{0} dishes"
+msgstr "{0} plats"
+
+#: pos_next/restaurant/service_flow.py:130
+#, python-brace-format
+msgid "{0} hands its dishes to a pass that is not in service: pick another way to say a dish is ready."
+msgstr "{0} transmet ses plats à une passe qui n'est pas en service : choisissez une autre façon de signaler qu'un plat est prêt."
+
+#: POS/src/components/sale/InvoiceCart.vue:1334
+#, python-brace-format
+msgid "{0} paid. An invoice was made for this selection; the rest of the ticket is below."
+msgstr "{0} payé. Une facture a été faite pour cette sélection ; le reste du ticket est ci-dessous."
+
+#: pos_next/restaurant/service_flow.py:147
+#, python-brace-format
+msgid "{0} prepares no dish and no family of dishes: nothing is sent to it."
+msgstr "{0} ne prépare aucun plat ni aucune famille de plats : rien ne lui est envoyé."
+
+#: pos_next/api/invoices.py:1405 pos_next/api/invoices.py:3124
+#, python-brace-format
+msgid "{0} {1} no longer exists. Send the cart again."
+msgstr "{0} {1} n'existe plus. Renvoyez le panier."
