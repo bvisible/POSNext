@@ -242,9 +242,14 @@ function open_library(listview) {
 								(skipped ? " " + __("Left as they were: {0}.", [skipped]) : ""),
 							indicator: "green",
 						});
-						// the list opens on « Validated »: the recipes just added are « To review »
-						frappe.set_route("List", "Restaurant Recipe", { status: "To review" });
-						listview.refresh();
+						// the list opens on « Validated »: the recipes just added are « To review », so the list shows those
+						listview.filter_area
+							.clear(false)
+							.then(() =>
+								listview.filter_area.add([
+									["Restaurant Recipe", "status", "=", "To review"],
+								])
+							);
 					},
 				});
 			};
