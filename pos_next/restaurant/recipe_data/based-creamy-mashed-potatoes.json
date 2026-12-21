@@ -6,7 +6,7 @@
   "family": "Accompagnements",
   "time": 0,
   "vegetarian": false,
-  "basePortions": null,
+  "basePortions": 4,
   "ingredients": [
     {
       "id": "pommes-de-terre",
@@ -17,14 +17,14 @@
     },
     {
       "id": "lait",
-      "name": "Lait*",
+      "name": "Lait",
       "quantity": 200,
       "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "mayonnaise",
-      "name": "Mayonnaise*",
+      "name": "Mayonnaise",
       "quantity": 200,
       "unit": "ml",
       "category": "Épicerie"
@@ -68,7 +68,7 @@
     "Lorsque le mélange est assez homogène et que les pommes de terre sont bien écrasées, ajouter le fromage râpé et le bacon frit, et mélanger légèrement.",
     "Servir et parsemer d'oignons verts hachés."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "La source précise qu'on peut jouer sur les proportions de lait et de mayonnaise.",
   "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -93,7 +93,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "portionNote": "La source écrit « about four adult portions » : 4 retenu.",
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

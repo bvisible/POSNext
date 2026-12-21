@@ -25,11 +25,11 @@
     "Thym",
     "Romarin",
     "Feuilles de laurier",
-    "Bouillon de bœuf ou [bouillon de poulet](/chicken-stock-bone-broth)"
+    "Bouillon de bœuf ou bouillon de poulet"
   ],
   "steps": [
     "Coupez l'oignon, la carotte et le céleri en morceaux de la taille d'une bouchée, à peu près de la même taille que la viande. L'ail peut être ajouté entier.",
-    "Faites dorer la viande sur toutes les faces. Chauffez une grande marmite avec un peu d'huile et saisissez les bords de la viande. Faites-le par lots et évitez de surcharger la marmite. Dorer la viande à l'extérieur lui donnera une bien meilleure texture à la dégustation, et cette étape **ne doit pas être sautée par commodité**.",
+    "Faites dorer la viande sur toutes les faces. Chauffez une grande marmite avec un peu d'huile et saisissez les bords de la viande. Faites-le par lots et évitez de surcharger la marmite. Dorer la viande à l'extérieur lui donnera une bien meilleure texture à la dégustation, et cette étape ne doit pas être sautée par commodité.",
     "Retirez la viande et ajoutez les légumes. Ajouter un peu de sel aidera à faire sortir l'humidité des légumes et à décoller les sucs caramélisés au fond de la marmite.",
     "(Facultatif) Si vous avez une Guinness ou un autre stout, remettez la viande et déglacez avec environ un tiers de la canette. Cela ajoutera un peu de saveur. Attendez que l'alcool soit complètement évaporé avant de remuer ou de continuer.",
     "Remettez la viande, ajoutez le bouillon et les herbes. Baissez le feu et laissez mijoter environ 2 - 2.5 heures.",
@@ -61,6 +61,6 @@
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
     "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

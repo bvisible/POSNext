@@ -9,8 +9,8 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "mayonnaise-ou-aioli-mayonnaise-or-aioli",
-      "name": "[Mayonnaise ou aïoli](/mayonnaise-or-aioli)",
+      "id": "mayonnaise-ou-aioli",
+      "name": "Mayonnaise ou aïoli",
       "quantity": 3,
       "unit": "c. à soupe",
       "category": "Épicerie"

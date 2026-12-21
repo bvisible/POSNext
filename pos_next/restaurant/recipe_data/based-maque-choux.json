@@ -6,7 +6,7 @@
   "family": "Accompagnements",
   "time": 0,
   "vegetarian": false,
-  "basePortions": null,
+  "basePortions": 4,
   "ingredients": [
     {
       "id": "epis-de-mais",
@@ -32,7 +32,7 @@
     "Couvrir et cuire 45 minutes, en remuant chaque fois que vous allez vous chercher une autre bière.",
     "Servir. (Pour 4 à 6 personnes)"
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -57,7 +57,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "portionNote": "La source écrit « Serves 4-6 » : 4 retenu.",
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

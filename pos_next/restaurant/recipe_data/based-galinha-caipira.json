@@ -6,7 +6,7 @@
   "family": "Plats",
   "time": 180,
   "vegetarian": false,
-  "basePortions": null,
+  "basePortions": 5,
   "ingredients": [
     {
       "id": "poulet-entier-de-pres-de-2-5-kg-environ-3-pounds-eviter-les-",
@@ -53,7 +53,7 @@
     "Quand les oignons dorent, couvrir la casserole d'eau bouillante et laisser mijoter pendant deux heures. Si le ragoût s'assèche, ajouter de l'eau.",
     "Après ces deux heures, ajouter la ciboulette coupée en dés et laisser mijoter encore trente minutes."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -78,7 +78,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source écrit « Usually enough for a family of five. » : pas un nombre de portions.",
+    "portionNote": "La source écrit « enough for a family of five » : 5 retenu.",
     "durationNote": "180 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

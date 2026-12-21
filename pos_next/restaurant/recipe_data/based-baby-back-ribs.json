@@ -16,8 +16,8 @@
       "category": "Alimentation"
     },
     {
-      "id": "rub-barbecue-traeger-pork-and-poultry-rub-https-www-traeger-",
-      "name": "Rub barbecue ([Traeger Pork and Poultry Rub](https://www.traeger.com/rubs-spices/pork-poultry) recommandé)",
+      "id": "rub-barbecue-traeger-pork-and-poultry-rub-recommande",
+      "name": "Rub barbecue (Traeger Pork and Poultry Rub recommandé)",
       "quantity": 1,
       "unit": "pot",
       "category": "Épicerie"
@@ -38,12 +38,12 @@
     "Sauce barbecue"
   ],
   "steps": [
-    "Préchauffez votre fumoir à 180 degrés Fahrenheit avec du bois de pommier.",
-    "Retirez la membrane au dos des travers si votre boucher ne l'a pas déjà fait ([tutoriel](https://www.youtube.com/watch?v=uQVIMKDpZfg))",
+    "Préchauffez votre fumoir à 180 degrés Fahrenheit (80 °C) avec du bois de pommier.",
+    "Retirez la membrane au dos des travers si votre boucher ne l'a pas déjà fait",
     "Couvrez généreusement les deux faces des travers de rub barbecue et laissez-les reposer à température ambiante pendant 30 minutes.",
-    "Placez les travers os vers le bas (viande vers le haut) sur votre fumoir et fumez-les à 180 degrés Fahrenheit pendant 3 heures.",
+    "Placez les travers os vers le bas (viande vers le haut) sur votre fumoir et fumez-les à 180 degrés Fahrenheit (80 °C) pendant 3 heures.",
     "Sortez la viande et posez-la sur deux feuilles de papier d'aluminium. Appliquez ensuite une généreuse quantité de sucre brun et de miel des deux côtés des travers, suivie d'une petite quantité de rub barbecue. Si vous avez du beurre, coupez-le en tranches et posez-les côté viande (le beurre est facultatif).",
-    "Enveloppez vos travers dans le papier d'aluminium et replacez-les sur le fumoir à 225 degrés Fahrenheit pendant 2 heures.",
+    "Enveloppez vos travers dans le papier d'aluminium et replacez-les sur le fumoir à 225 degrés Fahrenheit (105 °C) pendant 2 heures.",
     "Sortez les travers de l'aluminium et placez-les os vers le bas (viande vers le haut) sur votre fumoir.",
     "Appliquez généreusement votre sauce barbecue sur les travers toutes les 30 minutes pendant une heure (deux fois).",
     "Sortez du fumoir, couvrez de papier d'aluminium et laissez reposer 10-30 minutes avant de servir."
@@ -69,11 +69,12 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
     "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

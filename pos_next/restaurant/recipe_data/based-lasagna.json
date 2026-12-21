@@ -9,8 +9,8 @@
   "basePortions": 6,
   "ingredients": [
     {
-      "id": "sauce-bolognaise-fraiche-bolognese-sauce-ou-environ-1-litre-",
-      "name": "[Sauce bolognaise fraîche](/bolognese-sauce) ou environ 1 litre de sauce du commerce",
+      "id": "sauce-bolognaise-fraiche-ou-environ-1-litre-de-sauce-du-comm",
+      "name": "Sauce bolognaise fraîche ou environ 1 litre de sauce du commerce",
       "quantity": 1,
       "unit": "l",
       "category": "Épicerie"
@@ -20,7 +20,7 @@
     "Parmesan",
     "Emmental (facultatif)",
     "Mozzarella sèche",
-    "[Béchamel](/classic-bechamel-sauce) ou [garniture de lasagnes à la ricotta](/ricotta-lasagna-filling)",
+    "Béchamel ou garniture de lasagnes à la ricotta",
     "Feuilles de pâte à lasagnes"
   ],
   "steps": [

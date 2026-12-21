@@ -6,7 +6,7 @@
   "family": "Desserts",
   "time": 22,
   "vegetarian": true,
-  "basePortions": null,
+  "basePortions": 4,
   "ingredients": [
     {
       "id": "oeuf",
@@ -46,7 +46,7 @@
     "Cuire pendant 7 min au four à 200 °C.",
     "Servir chaud avec des baies et de la glace à la vanille."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -71,7 +71,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
+    "portionNote": "4 portions indiquées par la source.",
     "durationNote": "22 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

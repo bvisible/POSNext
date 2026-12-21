@@ -170,8 +170,8 @@
   "steps": [
     "Préparer votre poulet en le coupant en galettes de moins de 1/2\" d'épaisseur pour la friture.",
     "Préparer la pâte et la farine dans deux saladiers séparés.",
-    "Tremper le poulet dans la farine, puis dans la pâte, puis de nouveau dans la farine. Pendant que le poulet repose dans la pâte farinée, verser 2 1/2 cups d'huile de cuisson dans la poêle à feu moyen ou à 350 degrés. Laisser monter en température, environ 20 minutes.",
-    "Une fois l'huile à 350 degrés, faire frire 3 à 4 morceaux de poulet à la fois. Les faire frire 7 minutes (en les retournant à mi-cuisson), puis les sortir et les laisser reposer 5 minutes, puis les refrire une deuxième fois pendant 3 minutes ; cela dépend de l'épaisseur du poulet.",
+    "Tremper le poulet dans la farine, puis dans la pâte, puis de nouveau dans la farine. Pendant que le poulet repose dans la pâte farinée, verser 2 1/2 cups d'huile de cuisson dans la poêle à feu moyen ou à 350 degrés (175 °C). Laisser monter en température, environ 20 minutes.",
+    "Une fois l'huile à 350 degrés (175 °C), faire frire 3 à 4 morceaux de poulet à la fois. Les faire frire 7 minutes (en les retournant à mi-cuisson), puis les sortir et les laisser reposer 5 minutes, puis les refrire une deuxième fois pendant 3 minutes ; cela dépend de l'épaisseur du poulet.",
     "Une fois le poulet frit, placer une grille au-dessus d'une plaque de cuisson pour que le poulet croustillant y repose. Pendant ce temps de repos, faire chauffer l'assaisonnement Nashville Hot Chicken avec 1 1/2 cups de l'huile de cuisson que vous venez d'utiliser. Cela va mijoter ; fouetter rapidement jusqu'à obtenir un mélange lisse. Badigeonner ensuite cette sauce délicieuse sur tout le poulet croustillant, ou y tremper le poulet.",
     "Préparer les pains grillés et monter le sandwich. D'abord, mettre de la sauce sur le pain du dessus et sur celui du dessous, ajouter de la laitue romaine émincée, la galette de poulet, la tomate, puis finir avec le pain du dessus pour une création délicieuse.",
     "Régalez la famille et bonne dégustation ! Ça pique fort : >E N J O Y< :)"
@@ -197,7 +197,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

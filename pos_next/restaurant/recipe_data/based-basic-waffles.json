@@ -24,7 +24,7 @@
     },
     {
       "id": "sucre-vanille-16g-ou-autre-arome-vanille",
-      "name": "Sucre vanillé (16g) *ou* autre arôme vanille",
+      "name": "Sucre vanillé (16g) ou autre arôme vanille",
       "quantity": 2,
       "unit": "paquet",
       "category": "Épicerie"
@@ -67,7 +67,7 @@
     "Ajoutez alternativement le lait et la farine, en remuant sans cesse.",
     "Mixez et mélangez jusqu'à obtenir une pâte lisse. Utilisez la vitesse maximale de votre batteur.",
     "Laissez reposer la pâte quelques minutes. Allumez et préchauffez votre gaufrier, puis versez la pâte. Faites cuire dans le gaufrier jusqu'à ce qu'elle soit bien dorée.",
-    "***Bon appétit !***"
+    "Bon appétit !"
   ],
   "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
   "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",

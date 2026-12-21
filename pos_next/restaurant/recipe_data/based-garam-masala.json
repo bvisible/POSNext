@@ -81,7 +81,7 @@
   ],
   "unquantifiedIngredients": [],
   "steps": [
-    "L'anis étoilé et le macis ne sont normalement pas ajoutés au garam masala. On les ajoute spécialement quand on prépare un [biryani](/lamb-biriyani).",
+    "L'anis étoilé et le macis ne sont normalement pas ajoutés au garam masala. On les ajoute spécialement quand on prépare un biryani.",
     "Les clous de girofle rendent le mélange très piquant : n'en mettre que ce qu'on veut manger.",
     "Trop de macis rend le mélange assez amer : ne pas en ajouter plus que ce qui est recommandé. Les quantités des autres épices peuvent être modifiées selon le goût.",
     "Laver très soigneusement toutes les épices sèches.",
@@ -117,6 +117,6 @@
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
     "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

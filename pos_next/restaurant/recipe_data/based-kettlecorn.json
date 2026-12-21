@@ -6,7 +6,7 @@
   "family": "Accompagnements",
   "time": 7,
   "vegetarian": true,
-  "basePortions": null,
+  "basePortions": 14,
   "ingredients": [
     {
       "id": "huile-vegetale-ou-l-huile-de-votre-choix",
@@ -39,9 +39,9 @@
     "Une fois que les 3 grains ont éclaté, ajouter le reste des grains et secouer pour les enrober d'huile. Verser le sucre directement sur les grains.",
     "Secouer la casserole pendant 3 secondes, laisser reposer 3 secondes, et recommencer jusqu'à ce que les grains commencent à éclater régulièrement. Selon votre cuisinière, vous devrez peut-être soulever la casserole pour la secouer.",
     "Une fois que les grains commencent à éclater, secouer la casserole toutes les 1-2 secondes.",
-    "**Important**. Dès que vous n'entendez plus d'éclatements pendant environ 3 secondes, transférer immédiatement dans un saladier pour éviter de brûler."
+    "Important. Dès que vous n'entendez plus d'éclatements pendant environ 3 secondes, transférer immédiatement dans un saladier pour éviter de brûler."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Allergènes non établis. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -66,7 +66,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
+    "portionNote": "14 portions indiquées par la source.",
     "durationNote": "7 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

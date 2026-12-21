@@ -6,7 +6,7 @@
   "family": "Desserts",
   "time": 67,
   "vegetarian": true,
-  "basePortions": null,
+  "basePortions": 60,
   "ingredients": [
     {
       "id": "beurre-non-sale",
@@ -111,7 +111,7 @@
     "Former la pâte à la main en bandes de ½ pouce (½ inch) d'épaisseur et de 3 pouces (3 inch) de long, puis les torsader ou leur donner la forme de votre choix. Si la pâte colle, se tremper les mains dans de l'huile.",
     "Badigeonner de jaune d'œuf battu, puis cuire à 350 F (175 °C) pendant environ 20 minutes, ou à 325 F (165 °C) en convection. Surveiller attentivement, car ils peuvent brûler facilement !"
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -137,7 +137,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source écrit « Five-dozen individual cookies » : pas un nombre de portions.",
+    "portionNote": "La source écrit « Five-dozen individual cookies » : 60 retenu.",
     "durationNote": "67 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

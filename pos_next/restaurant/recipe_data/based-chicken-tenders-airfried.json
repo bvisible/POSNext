@@ -24,7 +24,7 @@
     "Répéter jusqu'à ce que toutes les lanières soient farinées, passées à l'œuf et panées.",
     "Enduire les deux faces des tenders d'une fine couche d'huile d'olive.",
     "Placer les tenders dans la friteuse à air, sans les superposer.",
-    "Régler la friteuse à air sur le mode poulet et cuire 20 minutes à 360 degrés Fahrenheit.",
+    "Régler la friteuse à air sur le mode poulet et cuire 20 minutes à 360 degrés Fahrenheit (180 °C).",
     "Servir avec de la moutarde au miel, pour un effet maximal."
   ],
   "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
@@ -48,7 +48,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

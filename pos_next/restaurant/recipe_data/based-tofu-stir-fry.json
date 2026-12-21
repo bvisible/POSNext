@@ -6,7 +6,7 @@
   "family": "Plats",
   "time": 20,
   "vegetarian": true,
-  "basePortions": null,
+  "basePortions": 3,
   "ingredients": [
     {
       "id": "tofu-extra-ferme-un-bloc",
@@ -51,7 +51,7 @@
     "Une fois les œufs fermes et dorés à votre goût, ajouter le chou. Le chou ramollit vite ; le réserver pour la fin lui permet de garder un peu de croquant.",
     "Une fois le chou ramolli, retirer le wok du feu. Servir dans une assiette avec vos accompagnements préférés."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Au moins : Gluten, Soja, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -76,7 +76,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
+    "portionNote": "La source écrit « 3 to 5. » : 3 retenu.",
     "durationNote": "20 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

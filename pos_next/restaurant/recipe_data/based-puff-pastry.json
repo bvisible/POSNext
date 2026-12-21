@@ -43,7 +43,7 @@
     "Mélanger la farine et le sel dans un grand saladier ou dans le bol d'un batteur sur socle muni d'un crochet à pâte. Incorporer progressivement l'eau jusqu'à ce que la pâte tienne assez pour se détacher des parois du bol. La pâte ne doit pas être collante, mais elle ne doit pas être sèche non plus. Ne pas mettre toute l'eau, car il se peut qu'on n'en ait pas besoin. Laisser reposer la pâte au moins 10 minutes.",
     "Sur une surface légèrement farinée, étaler la pâte en un grand rectangle d'environ 1/2 inch d'épaisseur. Placer le beurre au centre et rabattre les deux extrémités par-dessus, de sorte qu'il soit entièrement enveloppé de pâte. Étaler de nouveau la pâte en veillant à ce que le beurre ne perce pas. Une fois la pâte de nouveau épaisse d'environ 1/2 inch, la plier en trois. Le beurre doit être tiède maintenant : mettre au réfrigérateur pendant 30 minutes.",
     "Répéter l'étalage et le pliage deux fois de plus, puis remettre au réfrigérateur jusqu'à ce que la pâte soit ferme.",
-    "Répéter deux fois ou plus, jusqu'à ce que la pâte ait été étalée environ 6 fois, puis l'envelopper et la réfrigérer. La pâte peut maintenant servir dans les recettes qui demandent de la pâte feuilletée. L'étaler finement, à environ 1/4 inch, et cuire à 400 degrés F pour de meilleurs résultats."
+    "Répéter deux fois ou plus, jusqu'à ce que la pâte ait été étalée environ 6 fois, puis l'envelopper et la réfrigérer. La pâte peut maintenant servir dans les recettes qui demandent de la pâte feuilletée. L'étaler finement, à environ 1/4 inch, et cuire à 400 degrés F (205 °C) pour de meilleurs résultats."
   ],
   "tip": "",
   "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
@@ -66,7 +66,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Températures en degrés Fahrenheit complétées en degrés Celsius."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

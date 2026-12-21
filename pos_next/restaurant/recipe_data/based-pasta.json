@@ -21,7 +21,7 @@
     "Maintenir l'ébullition, mais baisser le feu dès que l'eau menace de déborder.",
     "Attendre que les pâtes aient la fermeté souhaitée (voir ci-dessous), puis les égoutter.",
     "Pendant que les pâtes reposent dans la passoire, vous pouvez ajouter des feuilles de basilic ou d'autres herbes et aromates. Je recommande aussi d'ajouter une noix de beurre à température ambiante et de remuer pour la faire fondre dans les pâtes.",
-    "La façon la plus souvent recommandée de cuire la plupart des pâtes est al dente, ce qui signifie souvent « légèrement en dessous de la cuisson », avec une fermeté subtile qui leur donne du corps. Cuire les pâtes un peu plus n'est pas un grand crime, mais si vous les laissez *trop* longtemps, elles deviendront de la bouillie."
+    "La façon la plus souvent recommandée de cuire la plupart des pâtes est al dente, ce qui signifie souvent « légèrement en dessous de la cuisson », avec une fermeté subtile qui leur donne du corps. Cuire les pâtes un peu plus n'est pas un grand crime, mais si vous les laissez trop longtemps, elles deviendront de la bouillie."
   ],
   "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
   "allergens": "Au moins : Gluten, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
@@ -49,6 +49,6 @@
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
     "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

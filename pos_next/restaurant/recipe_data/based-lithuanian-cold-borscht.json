@@ -6,7 +6,7 @@
   "family": "Soupes",
   "time": 123,
   "vegetarian": true,
-  "basePortions": null,
+  "basePortions": 1,
   "ingredients": [
     {
       "id": "betteraves-fraiches-ou-marinees",
@@ -70,7 +70,7 @@
     "Disposer quelques grosses cuillerées de betterave râpée refroidie et de légumes dans un bol. Verser le kefir froid. Ajouter le bouillon de betterave refroidi (50-150 ml). Si le kefir est trop épais, ajouter un peu de liquide (le rapport entre kefir et liquide de betterave varie selon les régions et s'ajuste au goût).",
     "Servir avec les pommes de terre, un œuf coupé en deux et une cuillerée de crème aigre épaisse sur le dessus ; saupoudrer de ciboulette. Si l'on préfère, on peut la préparer sans œuf (comme sur la photo)."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "La source donne la plupart des quantités par portion et les betteraves pour une marmite : vérifiez-les après un recalcul.",
   "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -95,7 +95,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
+    "portionNote": "La source écrit « per serving » : 1 retenu.",
     "durationNote": "123 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

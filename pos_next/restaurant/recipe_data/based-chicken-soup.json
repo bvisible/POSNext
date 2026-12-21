@@ -9,8 +9,8 @@
   "basePortions": null,
   "ingredients": [
     {
-      "id": "blancs-de-poulet-pan-seared-chicken",
-      "name": "[Blancs de poulet](/pan-seared-chicken)",
+      "id": "blancs-de-poulet",
+      "name": "Blancs de poulet",
       "quantity": 2,
       "unit": "pièce",
       "category": "Alimentation"
@@ -48,7 +48,7 @@
     "Pâtes (facultatif)"
   ],
   "steps": [
-    "Faites cuire les [blancs de poulet](/pan-seared-chicken), effilochez-les et mettez-les de côté dans un bol.",
+    "Faites cuire les blancs de poulet, effilochez-les et mettez-les de côté dans un bol.",
     "Coupez les carottes et le céleri, mettez-les dans la casserole et faites-les sauter.",
     "Ajoutez le poulet et le bouillon ou le fond, et mélangez bien. Salez, poivrez, ajoutez de la sauce piquante, selon vos envies.",
     "Laissez mijoter à feu doux pendant 2 heures, en remuant de temps en temps.",

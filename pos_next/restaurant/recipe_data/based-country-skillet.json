@@ -6,7 +6,7 @@
   "family": "Petit-déjeuner",
   "time": 0,
   "vegetarian": false,
-  "basePortions": null,
+  "basePortions": 1,
   "ingredients": [
     {
       "id": "oeufs",
@@ -23,22 +23,22 @@
       "category": "Fruits et légumes"
     },
     {
-      "id": "bacon",
-      "name": "Bacon*",
+      "id": "bacon-facultatif",
+      "name": "Bacon, facultatif",
       "quantity": 4,
       "unit": "tranche",
       "category": "Alimentation"
     },
     {
-      "id": "oignon",
-      "name": "Oignon*",
+      "id": "oignon-facultatif",
+      "name": "Oignon, facultatif",
       "quantity": 0.5,
       "unit": "pièce",
       "category": "Fruits et légumes"
     },
     {
-      "id": "champignons-de-paris",
-      "name": "Champignons de Paris**",
+      "id": "champignons-de-paris-facultatif",
+      "name": "Champignons de Paris, facultatif",
       "quantity": 2,
       "unit": "pièce",
       "category": "Fruits et légumes"
@@ -47,9 +47,9 @@
   "unquantifiedIngredients": [
     "Sel",
     "Poivre noir",
-    "Fromage (en général du gouda)*",
-    "Paprika*",
-    "Quelques tranches de poivron**"
+    "Fromage (en général du gouda), facultatif",
+    "Paprika, facultatif",
+    "Quelques tranches de poivron, facultatif"
   ],
   "steps": [
     "Couper le bacon en morceaux et le faire frire dans une poêle.",
@@ -58,16 +58,16 @@
     "Ajouter un peu de sel et de paprika aux pommes de terre, bien mélanger et cuire encore dix minutes.",
     "Couper les oignons et les ajouter dans la poêle. Cuire environ cinq minutes.",
     "Si vous décidez d'ajouter des légumes, comme des champignons ou des poivrons, ajoutez-les maintenant.",
-    "Il existe maintenant deux façons de cuire les œufs.*",
+    "Il existe maintenant deux façons de cuire les œufs.",
     "Battre les œufs dans un bol, puis les verser dans la poêle.",
     "Ou casser directement les œufs sur le mélange dans la poêle et bien mélanger le tout.",
     "Couper le fromage en fines tranches et l'ajouter.",
-    "Cuire encore quelques minutes, jusqu'à ce que les œufs soient assez cuits. Ne pas laisser les œufs sécher (sauf si c'est ainsi que vous les aimez ¯\\\\_(ツ)\\\\_/¯).",
+    "Cuire encore quelques minutes, jusqu'à ce que les œufs soient assez cuits. Ne pas laisser les œufs sécher (sauf si c'est ainsi que vous les aimez).",
     "Pour finir, hacher le persil (ou les autres épices ou herbes choisies) et le parsemer par-dessus.",
     "Servir chaud et ajouter un peu de poivre fraîchement moulu.",
-    "\\*Personnellement, je préfère battre les œufs dans un bol avant de les verser dans la poêle."
+    "Personnellement, je préfère battre les œufs dans un bol avant de les verser dans la poêle."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "La source ne tient que les œufs et les pommes de terre pour indispensables.",
   "allergens": "Au moins : Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -92,7 +92,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "portionNote": "La source écrit « calculated for one person » : 1 retenu.",
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

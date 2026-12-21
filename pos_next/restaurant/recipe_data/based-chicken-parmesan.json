@@ -16,7 +16,7 @@
     "Chapelure",
     "Œufs",
     "Farine",
-    "[Sauce pour pâtes](/pasta-sauce)"
+    "Sauce pour pâtes"
   ],
   "steps": [
     "Coupez les blancs de poulet dans leur largeur pour les rendre aussi plats que possible.",
@@ -29,7 +29,7 @@
     "Faites frire les blancs de poulet panés dans l'huile. Ajoutez généreusement du beurre pendant la friture pour que l'huile ne s'évapore pas.",
     "Transférez les blancs frits dans une poêle huilée ou beurrée, et disposez dessus la mozzarella et le parmesan.",
     "Faites griller ou cuire les blancs seulement le temps que le fromage fonde.",
-    "Servez les blancs avec la [sauce pour pâtes](/pasta-sauce), dessus ou à côté. Ce plat est souvent servi avec des [pâtes](/pasta)."
+    "Servez les blancs avec la sauce pour pâtes, dessus ou à côté. Ce plat est souvent servi avec des pâtes."
   ],
   "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Il y a une controverse sur le moment où ajouter la sauce pour pâtes à ce plat. Certains la placent sur le poulet avant de le cuire avec la mozzarella. Si la sauce reste trop longtemps sur le poulet, la chapelure ramollit, et les restes deviennent aussi mous (tout en restant bons). Je recommande de garder les blancs séparés et d'ajouter la sauce seulement au moment de servir.",
   "allergens": "Au moins : Gluten, Lait, Œufs. Relevé automatique, non vérifié : contrôlez chaque produit.",
@@ -57,6 +57,6 @@
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
     "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

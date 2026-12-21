@@ -6,7 +6,7 @@
   "family": "Accompagnements",
   "time": 0,
   "vegetarian": true,
-  "basePortions": null,
+  "basePortions": 2,
   "ingredients": [
     {
       "id": "haricots-precuits-boite-de-400-500-g",
@@ -51,7 +51,7 @@
     "Écraser les haricots et bien mélanger. Les faire frire à feu moyen-doux à moyen pendant environ 5 à 10 minutes, en mélangeant de temps en temps.",
     "Servir et déguster avec des totopos."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer.",
+  "tip": "",
   "allergens": "Au moins : Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -76,7 +76,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "portionNote": "La source écrit « about two adult portions » : 2 retenu.",
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

@@ -14,7 +14,7 @@
     "Grains de poivre (on peut aussi utiliser du poivre moulu, mais le goût change)"
   ],
   "steps": [
-    "Faites cuire la quantité de spaghettis choisie 3-4 minutes de moins que le temps indiqué sur l'emballage, selon les indications de l'emballage ou votre habitude. Voir [Pâtes](/pasta).",
+    "Faites cuire la quantité de spaghettis choisie 3-4 minutes de moins que le temps indiqué sur l'emballage, selon les indications de l'emballage ou votre habitude. Voir Pâtes.",
     "Pendant ce temps, placez les grains de poivre sur une planche à découper et écrasez-les avec un pilon.",
     "Placez la moitié des grains de poivre dans une poêle et faites-les griller à feu moyen.",
     "Égouttez les pâtes, placez-les dans la poêle et gardez l'eau de cuisson pour plus tard.",
@@ -49,6 +49,6 @@
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
     "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "durationNote": "La source ne donne pas de durée totale."
   }
 }

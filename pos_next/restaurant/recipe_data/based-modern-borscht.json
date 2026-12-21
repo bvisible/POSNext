@@ -4,9 +4,9 @@
   "title": "Bortsch moderne",
   "subtitle": "",
   "family": "Soupes",
-  "time": 0,
+  "time": 135,
   "vegetarian": false,
-  "basePortions": null,
+  "basePortions": 8,
   "ingredients": [
     {
       "id": "filet-de-boeuf-ou-viande-a-ragout-si-vous-etes-econome",
@@ -135,8 +135,8 @@
     "Émincer finement les carottes et le céleri (2-3 mm maximum, 1/16-1/8\" maximum). Ajouter au grand saladier 1.",
     "Râper les betteraves à la râpe à fromage. Ou, si vous préférez, les couper en petits cubes d'au plus 1x1 inch. Les betteraves râpées se défont mieux à la cuisson et libèrent davantage de saveur dans le bouillon. Réserver dans le grand saladier 2.",
     "Couper la viande en cubes de 1x1 inch, ou en cubes de « taille cuillère ».",
-    "*15 minutes avant la fin du premier mijotage* : couper les pommes de terre en cubes de 1x1. Ne les coupez pas trop tôt, sinon la chair va brunir.",
-    "*Après avoir ajouté les pommes de terre dans le mélange qui mijote* : retirer les feuilles extérieures, couper le chou en quartiers, puis les couper en dés.",
+    "15 minutes avant la fin du premier mijotage : couper les pommes de terre en cubes de 1x1. Ne les coupez pas trop tôt, sinon la chair va brunir.",
+    "Après avoir ajouté les pommes de terre dans le mélange qui mijote : retirer les feuilles extérieures, couper le chou en quartiers, puis les couper en dés.",
     "Mettre la cocotte de 5 quarts à feu vif pour la chauffer. Faire tomber quelques gouttes d'eau dessus : quand elles se mettent à « danser », elle est assez chaude.",
     "Couvrir le fond de la cocotte d'une fine couche d'huile d'olive et laisser chauffer environ 30 secondes à 1 minute.",
     "Saisir le bœuf sur tous les côtés jusqu'à ce que tous les cubes soient dorés. Saler et poivrer la viande au goût. Il n'est pas grave si la viande colle au fond de la cocotte. Placer une passoire dans le grand saladier 3.",
@@ -144,12 +144,12 @@
     "Ajouter le mélange carotte, oignon, céleri et ail du grand saladier 1 dans la cocotte chaude.",
     "Ajouter 1/4 à 1/3 de bâton de beurre à ce mélange de légumes. Remuer et agiter constamment jusqu'à ce que les oignons et le céleri deviennent translucides et que les carottes commencent à ramollir.",
     "Ajouter la viande égouttée, les betteraves du grand saladier 2, les tomates en boîte, le bouillon de bœuf, le cumin, les feuilles de laurier et la coriandre dans la cocotte. Remuer jusqu'à bien mélanger.",
-    "Porter le mélange à ébullition à feu vif. Une fois l'ébullition atteinte, réduire à feu doux et laisser mijoter 60 minutes couvercle fermé. *RAPPEL* : après 45 minutes, couper les pommes de terre en cubes.",
-    "Après 60 minutes de mijotage, ajouter les pommes de terre en cubes et l'aneth (au goût) au mélange. Remuer jusqu'à bien mélanger. Couvrir et laisser mijoter 15 minutes. *RAPPEL* : pendant ces 15 minutes de mijotage, couper en dés la 1/2 tête de chou.",
+    "Porter le mélange à ébullition à feu vif. Une fois l'ébullition atteinte, réduire à feu doux et laisser mijoter 60 minutes couvercle fermé. RAPPEL : après 45 minutes, couper les pommes de terre en cubes.",
+    "Après 60 minutes de mijotage, ajouter les pommes de terre en cubes et l'aneth (au goût) au mélange. Remuer jusqu'à bien mélanger. Couvrir et laisser mijoter 15 minutes. RAPPEL : pendant ces 15 minutes de mijotage, couper en dés la 1/2 tête de chou.",
     "Après 15 minutes, ou quand les pommes de terre sont tendres, ajouter le chou dans la cocotte. Laisser mijoter 2 minutes sans couvercle pour chauffer le chou.",
     "Servir. Le chou doit être chaud, tout en restant croquant. Il gardera ce croquant au réfrigérateur et au réchauffage, grâce au court temps de chauffe. 1 à 2 cuillerées de crème aigre par bol sont recommandées pour plus de saveur."
   ],
-  "tip": "Nombre de portions non indiqué par la source : les 4 posées sont une valeur par défaut, à corriger avant de recalculer. Une version moderne du bortsch est-européen classique. La viande est facultative, mais des morceaux de bœuf de qualité sont recommandés. Préparation : 30-45 min ; cuisson : 90 min ; 8-10 portions.",
+  "tip": "Une version moderne du bortsch est-européen classique. La viande est facultative, mais des morceaux de bœuf de qualité sont recommandés. Préparation : 30-45 min ; cuisson : 90 min ; 8-10 portions.",
   "allergens": "Au moins : Céleri, Lait. Relevé automatique, non vérifié : contrôlez chaque produit.",
   "provenance": {
     "kind": "catalog",
@@ -174,7 +174,7 @@
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
-    "portionNote": "La source n'indique pas le nombre de portions.",
-    "durationNote": "La source n'annonce pas de durée."
+    "portionNote": "La source écrit « 8-10 » : 8 retenu.",
+    "durationNote": "135 minutes : somme des durées annoncées par la source, non chronométrée ici."
   }
 }

@@ -16,8 +16,10 @@ The suite builds everything it needs and rolls back.
 """
 
 import json
+import re
 import shutil
 import tempfile
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -165,6 +167,36 @@ def _fiches():
 	# //// Neoffice — the fiches of the library as they are shipped
 	for entry in recipe_library._manifest()["entries"]:
 		yield recipe_library._read(recipe_library._manifest(), entry)
+
+
+class TestTheFichesReadAsPlainText(unittest.TestCase):
+	# //// Neoffice — reads the shipped files only: nothing is written, so this class needs no site
+
+	def test_no_fiche_shows_markup(self):
+		# //// Neoffice — the source writes links and emphasis the till does not read: none of it reaches a cook
+		markup = re.compile(r"\]\(|https?://|\*|_|\\")
+		shown = []
+		for fiche in _fiches():
+			texts = [fiche["title"], fiche["subtitle"], fiche["tip"], *fiche["steps"]]
+			texts += [*fiche["unquantifiedIngredients"], *[row["name"] for row in fiche["ingredients"]]]
+			shown += [(fiche["id"], text) for text in texts if markup.search(text)]
+			shown += [(fiche["id"], step) for step in fiche["steps"] if not any(c.isalpha() for c in step)]
+		self.assertEqual(shown, [])
+
+	def test_every_fahrenheit_temperature_says_its_celsius(self):
+		# //// Neoffice — the source is American: a Swiss oven is set in Celsius
+		hot = re.compile(r"\d{3}\s*(?:°|degrés)?\s*(?:[Ff]ahrenheit|F\b)|\b(?:3[5-9]\d|4\d\d)\s*(?:°|degrés)(?!\s*C)")
+		cold = re.compile(r"\d\s*(?:°|degrés)?\s*C\b|Celsius")
+		texts = [(fiche["id"], text) for fiche in _fiches() for text in [*fiche["steps"], fiche["tip"]]]
+		self.assertEqual([(i, t) for i, t in texts if hot.search(t) and not cold.search(t)], [])
+
+	def test_portions_the_source_says_in_a_sentence_are_kept(self):
+		# //// Neoffice — a recipe written for one person and scaled as if it fed four is four times short
+		by_id = {fiche["id"]: fiche for fiche in _fiches()}
+		self.assertEqual(by_id["based-country-skillet"]["basePortions"], 1)
+		self.assertEqual(by_id["based-pasta-navy-style"]["basePortions"], 2)
+		self.assertEqual(by_id["based-modern-borscht"]["basePortions"], 8)
+		self.assertEqual(by_id["based-modern-borscht"]["time"], 135)
 
 
 class TestTheFreeLibraryEntersOnlyWhenSomeonePicksAFiche(RecipeCase):
