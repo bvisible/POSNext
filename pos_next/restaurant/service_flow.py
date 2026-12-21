@@ -208,8 +208,13 @@ def save_station(
 		if ready not in READY_MODES:
 			frappe.throw(_("Unknown way of telling a dish is ready: {0}").format(ready))
 		if ready == "pass":
-			if not via_pass or via_pass == doc.name or not frappe.db.exists("Preparation Station", via_pass):
+			if not via_pass:
+				# The pass of the restaurant, put in service, or made: the runner picks the dishes up there
+				via_pass = pass_of(doc.get("restaurant"), exclude=doc.name)
+			if via_pass == doc.name or not frappe.db.exists("Preparation Station", via_pass):
 				frappe.throw(_("Pick the pass station the dishes are put on."))
+			if not frappe.db.get_value("Preparation Station", via_pass, "is_active"):
+				frappe.db.set_value("Preparation Station", via_pass, "is_active", 1)
 			if _has("via_pass"):
 				doc.via_pass = via_pass
 			doc.use_runner = 0
@@ -229,6 +234,37 @@ def save_station(
 		doc.workflow = workflow or None
 	doc.save()
 	return read(doc.get("restaurant"))
+
+
+def pass_of(restaurant, exclude=None):
+	"""The restaurant's pass station (the one in service first, else one put out of service), made when there is none.
+
+	The pass is the kitchen's pick-up point: the runner takes the dishes there, then carries them to the rooms."""
+	rows = frappe.get_all(
+		"Preparation Station",
+		filters={"station_type": "Pass", "name": ["!=", exclude or ""]},
+		or_filters=scope.restaurant_or_filters(restaurant),
+		fields=["name", "is_active"],
+		order_by="is_active desc, creation asc",
+		limit=1,
+	)
+	if rows:
+		return rows[0].name
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Preparation Station",
+				"restaurant": restaurant,
+				"station_name": _("Pass"),
+				"station_type": "Pass",
+				"color": STATION_COLORS["Pass"],
+				"is_active": 1,
+				"show_on_floor_plan": 1,
+			}
+		)
+		.insert()
+		.name
+	)
 
 
 def create_station(station_name, station_type="Kitchen", restaurant=None):

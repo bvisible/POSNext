@@ -228,3 +228,23 @@ class TestTheServiceFlowEditor(TheFloorAndItsUsers):
 		self.assertEqual(self.station(self.flow(), self.kitchen)["place"], self.barn)
 		service_flow.save_station(self.kitchen, place="")
 		self.assertIsNone(self.station(self.flow(), self.kitchen)["place"])
+
+	def test_choosing_the_pass_puts_the_pass_in_service_or_makes_one(self):
+		# no pass given: the restaurant's pass, put out of service, is switched on and used
+		service_flow.save_station(self.pass_station, active=0)
+		service_flow.save_station(self.kitchen, ready="pass")
+
+		kitchen = self.station(self.flow(), self.kitchen)
+		self.assertEqual((kitchen["ready"], kitchen["via_pass"]), ("pass", self.pass_station))
+		self.assertEqual(self.station(self.flow(), self.pass_station)["active"], 1)
+
+	def test_choosing_the_pass_makes_one_when_the_restaurant_has_none(self):
+		bare = self.insert("Restaurant", restaurant_name="_Test Flow Bare", company=self.company)
+		grill = self.insert("Preparation Station", restaurant=bare, station_name="_Test Flow Bare Grill")
+
+		service_flow.save_station(grill, ready="pass")
+
+		flow = service_flow.read(bare)
+		made = next(row for row in flow["stations"] if row["type"] == "Pass")
+		self.assertEqual(made["active"], 1)
+		self.assertEqual(self.station(flow, grill)["via_pass"], made["name"])

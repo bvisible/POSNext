@@ -115,7 +115,7 @@ describe("the editor of stations and flow", () => {
 		expect(wrapper.findAll("[data-flow-ready]")[0].text()).toContain("A runner brings it");
 	});
 
-	it("hands the dishes to the other station when a pass is chosen", async () => {
+	it("hands the dishes to the pass in service when a pass is chosen", async () => {
 		await open();
 
 		await wrapper.find('[data-ready-mode="pass"] input').trigger("change");
@@ -323,5 +323,33 @@ describe("the editor of stations and flow", () => {
 			expect.anything()
 		);
 		expect(wrapper.find("[data-station-delete-confirm]").exists()).toBe(true);
+	});
+
+	it("draws the way of a dish through the pass and the runner to the rooms", async () => {
+		flow.stations[0].ready = "pass";
+		flow.stations[0].via_pass = "Pass A";
+		await open();
+
+		const steps = wrapper.findAll("[data-path-step]").map((step) => step.text());
+		expect(steps).toEqual(["Kitchen A", "Pass A", "Runner", "Every room"]);
+	});
+
+	it("goes straight to the rooms when the till shows the dish", async () => {
+		await open();
+
+		const steps = wrapper.findAll("[data-path-step]").map((step) => step.text());
+		expect(steps).toEqual(["Kitchen A", "Shown on the till", "Every room"]);
+	});
+
+	it("chooses the pass without asking which one: the server puts it in service", async () => {
+		await open();
+
+		await wrapper.find('[data-ready-mode="pass"] input').setValue(true);
+		await flushPromises();
+
+		expect(call).toHaveBeenCalledWith(
+			"pos_next.api.service_flow.save_service_flow_station",
+			expect.objectContaining({ name: "Kitchen A", ready: "pass" })
+		);
 	});
 });

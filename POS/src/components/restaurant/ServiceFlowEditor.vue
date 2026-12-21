@@ -346,10 +346,31 @@
 									</div>
 								</div>
 							</div>
+							<!-- //// Neoffice — the way of a dish, step by step: the station, the pass where the runner takes it up, the runner, the rooms (21.12.2026) -->
+							<div
+								v-if="current && current.active"
+								data-flow-path
+								class="flex flex-wrap items-center gap-2 text-sm"
+							>
+								<template v-for="(step, index) in pathOf(current)" :key="index">
+									<span v-if="index" class="flow-arrows text-orange-600">→</span>
+									<span
+										data-path-step
+										:class="[
+											'px-3 py-1 rounded-lg border-2',
+											step.kind === 'station'
+												? 'text-white border-gray-900 font-semibold'
+												: 'border-gray-300 bg-white text-gray-900',
+										]"
+										:style="step.color ? { background: step.color } : {}"
+										>{{ step.label }}</span
+									>
+								</template>
+							</div>
 							<p class="text-xs text-gray-500">
 								{{
 									__(
-										"Pick a station: the arrows show the rooms its dishes go to."
+										"Pick a station: the arrows show the way its dishes take to the rooms."
 									)
 								}}
 							</p>
@@ -703,6 +724,24 @@ const servedBySelected = (room) =>
 	!!current.value &&
 	!!current.value.active &&
 	roomsOf(current.value).some((served) => served.name === room.name);
+// The way of a dish from a station: itself, the pass (where the runner takes it up), the runner, the rooms it serves
+function pathOf(station) {
+	const steps = [{ kind: "station", label: station.label, color: station.color }];
+	if (station.ready === "pass") {
+		const pass = flow.value.stations.find((other) => other.name === station.via_pass);
+		steps.push({ kind: "pass", label: pass ? pass.label : __("Pass") });
+	}
+	if (station.ready !== "till") steps.push({ kind: "runner", label: __("Runner") });
+	else steps.push({ kind: "till", label: __("Shown on the till") });
+	const rooms = roomsOf(station);
+	steps.push({
+		kind: "rooms",
+		label: station.areas.length
+			? rooms.map((room) => room.label).join(", ")
+			: __("Every room"),
+	});
+	return steps;
+}
 function placeText(station) {
 	const room = flow.value.rooms.find((one) => one.name === station.place);
 	return room ? room.label : __("Outside the rooms");
@@ -777,10 +816,13 @@ async function save(args) {
 
 function chooseReady(key) {
 	// A pass needs its station: the choice is saved once it is picked
+	// the pass is the restaurant's own: put in service, or made, by the server when none is given
 	if (key === "pass") {
-		const first = otherStations.value[0];
-		if (first) return save({ ready: "pass", via_pass: current.value.via_pass || first.name });
-		return showError(__("Add a second station to use as a pass."));
+		const pass = otherStations.value.find((station) => station.type === "Pass");
+		return save({
+			ready: "pass",
+			via_pass: current.value.via_pass || pass?.name || undefined,
+		});
 	}
 	return save({ ready: key });
 }
