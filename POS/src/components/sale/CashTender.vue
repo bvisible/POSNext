@@ -12,7 +12,7 @@
 				ref="input"
 				class="till-cash__field"
 				data-test="cash-received"
-				inputmode="decimal"
+				:inputmode="entry === 'pad' ? 'none' : 'decimal'"
 				autocomplete="off"
 				:value="shown"
 				@input="onInput"
@@ -64,7 +64,7 @@
 		</div>
 
 		<!-- //// Neoffice — the notes and the coins on one row, without a title of their own (the words stay for a screen reader). -->
-		<div class="till-cash__tray">
+		<div v-if="entry === 'notes'" class="till-cash__tray">
 			<div class="till-cash__pieces">
 				<span class="till-cash__eyebrow">{{ __("Notes", null, "Cash") }}</span>
 				<button v-for="kind in CASH_NOTES" :key="kind" type="button" class="till-cash__piece till-cash__piece--note" :data-piece="kind" @click="tap(kind)">
@@ -76,6 +76,28 @@
 					{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
 				</button>
 			</div>
+		</div>
+		<!-- //// Neoffice — the keypad, in the place of the tray (asked on 2026-12-21 on a restaurant tablet: the notes come back as pills beside « Received ») -->
+		<div v-else class="till-cash__pad" data-test="cash-pad">
+			<button
+				v-for="key in PAD_KEYS"
+				:key="key"
+				type="button"
+				class="till-cash__key"
+				:data-key="key"
+				:aria-label="key === 'back' ? __('Delete the last digit', null, 'Cash') : null"
+				@click="press(key)"
+			>
+				<svg v-if="key === 'back'" class="till-cash__back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+				</svg>
+				<template v-else>{{ key }}</template>
+			</button>
+		</div>
+		<div class="till-cash__entry">
+			<button type="button" class="till-cash__switch" data-test="cash-entry-switch" @click="toggleEntry">
+				{{ entry === "notes" ? __("Keypad", null, "Cash") : __("Notes and coins", null, "Cash") }}
+			</button>
 		</div>
 	</div>
 </template>
@@ -113,7 +135,38 @@ const received = ref(props.due);
 const taps = ref({});
 const typed = ref(null);
 
-const quick = computed(() => cashQuickAmounts(props.due));
+//// Neoffice — two ways to say what was handed over, one at a time, kept per device: the tray of notes and coins (the default) or a keypad
+const ENTRY_KEY = "pos_next_cash_entry";
+const PAD_KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "back"];
+function readEntry() {
+	try {
+		return localStorage.getItem(ENTRY_KEY) === "pad" ? "pad" : "notes";
+	} catch {
+		return "notes";
+	}
+}
+const entry = ref(readEntry());
+function toggleEntry() {
+	entry.value = entry.value === "pad" ? "notes" : "pad";
+	try {
+		localStorage.setItem(ENTRY_KEY, entry.value);
+	} catch {
+		// a window that keeps nothing keeps the choice for this visit only
+	}
+}
+// The first key starts the field over, the next ones add up; one point, two decimals at most; « back » deletes the last digit
+function press(key) {
+	taps.value = {};
+	let text = typed.value === null ? "" : typed.value;
+	if (key === "back") text = text.slice(0, -1);
+	else if (key === ".") {
+		if (!text.includes(".")) text = `${text || "0"}.`;
+	} else if (!(text.includes(".") && text.split(".")[1].length >= 2)) text += key;
+	typed.value = text;
+	received.value = parseCashAmount(text);
+}
+
+const quick = computed(() => cashQuickAmounts(props.due, { withNotes: entry.value === "pad" }));
 const enough = computed(() => received.value >= props.due);
 const change = computed(() => cashChange(received.value, props.due));
 //// Neoffice — what goes back: the whole change, or the figure the cashier typed (never more than the change). What stays is the tip.
@@ -238,6 +291,8 @@ defineExpose({
 	--cash-note-w: 48px;
 	--cash-note-h: 40px;
 	--cash-coin: 34px;
+	--cash-key-h: 44px;
+	--cash-switch-h: 32px;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -251,6 +306,7 @@ defineExpose({
 	--cash-note-w: 44px;
 	--cash-note-h: 34px;
 	--cash-coin: 32px;
+	--cash-key-h: 40px;
 	gap: 8px;
 }
 :global([data-theme="dark"] .till-cash),
@@ -473,6 +529,55 @@ button.till-cash__piece:focus-visible {
 	font: 600 12px/20px system-ui, sans-serif;
 	text-align: center;
 }
+/* the keypad takes the tray's place, under the field's column; the switch sits at the right under it */
+.till-cash__pad {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+	margin-inline-start: var(--cash-label-w);
+}
+.till-cash__key {
+	display: grid;
+	place-items: center;
+	height: var(--cash-key-h);
+	padding: 0;
+	border: 1px solid var(--cash-piece-line);
+	border-radius: 10px;
+	background: var(--cash-note-bg);
+	color: var(--pos-ink);
+	font-family: "Forum", Georgia, serif;
+	font-size: 22px;
+	cursor: pointer;
+}
+.till-cash__key:active {
+	background: var(--cash-ink);
+	color: var(--cash-ink-on);
+}
+.till-cash__key:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--cash-ring);
+}
+.till-cash__back-icon {
+	width: 22px;
+	height: 22px;
+}
+.till-cash__entry {
+	display: flex;
+	justify-content: flex-end;
+}
+.till-cash__switch {
+	height: var(--cash-switch-h);
+	padding: 0 14px;
+	border: 1px solid var(--pos-line);
+	border-radius: 10px;
+	background: transparent;
+	color: var(--pos-ink);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
 /* //// Neoffice — added file. A finger needs more than a mouse (asked on 2026-12-21 after a try on a restaurant tablet: « avec les doigts,
    c'est petit »): rows of 52 px, notes and coins of 56 px, the notes on one row and the coins on the next one, the window had 250 px to spare.
    The numbers are the design system's (cash-tender.contract.json « sizes.touch »). A mouse keeps the one-row tray above. */
@@ -484,6 +589,8 @@ button.till-cash__piece:focus-visible {
 		--cash-figure-font: 28px;
 		--cash-note-h: 56px;
 		--cash-coin: 56px;
+		--cash-key-h: 52px;
+		--cash-switch-h: 44px;
 		gap: 12px;
 	}
 	/* 42 columns: six notes of seven, then seven coins of six; the notes fill the first row, so the coins start the next one */

@@ -43,6 +43,8 @@
 						? 'calc(100dvh - 32px - 6rem)'
 						: paymentBodyMaxHeight,
 					overflowY: isMobileView ? 'auto' : undefined,
+					//// Neoffice — on a desktop layout the body keeps 640 px whatever the ticket, within what the window allows (asked on 2026-12-21: with one article the cash block was crammed); a long ticket scrolls in the left column
+					minHeight: isMobileView ? undefined : `min(640px, ${paymentBodyMaxHeight})`,
 				}"
 			>
 				<!-- Left Column (2/5): Sales Person + Invoice Summary -->

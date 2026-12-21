@@ -36,6 +36,8 @@ describe("the cash block for a finger", () => {
 		expect(tender).toContain("--cash-row-h: 52px");
 		expect(tender).toContain("--cash-note-h: 56px");
 		expect(tender).toContain("--cash-coin: 56px");
+		expect(tender).toContain("--cash-key-h: 52px");
+		expect(tender).toContain("--cash-switch-h: 44px");
 		expect(tender).toContain(".till-cash--compact");
 	});
 

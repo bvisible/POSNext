@@ -21,8 +21,9 @@ export function cashChange(received, due) {
  * « 50 » and « 100 » stood twice, and a tap on the 20 note lit the 20 pill). The tray stays the way to hand over a note; the pills keep what it
  * cannot say in one tap (« 40 » is two 20 notes).
  */
-export function cashQuickAmounts(due) {
-	const rounds = [...new Set(CASH_ROUND_STEPS.map((step) => Math.ceil(due / step) * step))].filter((v) => v > due && !CASH_NOTES.includes(v));
+export function cashQuickAmounts(due, { withNotes = false } = {}) {
+	// With the keypad there is no tray: the round amounts that are a note come back as pills, so 20, 50 and 100 stay one tap away (asked on 2026-12-21)
+	const rounds = [...new Set(CASH_ROUND_STEPS.map((step) => Math.ceil(due / step) * step))].filter((v) => v > due && (withNotes || !CASH_NOTES.includes(v)));
 	return [due, ...rounds.slice(0, CASH_MAX_ROUND)];
 }
 

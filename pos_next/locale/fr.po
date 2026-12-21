@@ -31015,3 +31015,18 @@ msgstr "{0} convives ont demandé, il en reste {1}"
 #, python-brace-format
 msgid "{0} menus left"
 msgstr "Il reste {0} menus"
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "Keypad"
+msgstr "Pavé numérique"
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "Notes and coins"
+msgstr "Billets et pièces"
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "Delete the last digit"
+msgstr "Effacez le dernier chiffre"

@@ -56,4 +56,10 @@ describe("the French catalogue of the cash block", () => {
 		expect(french["More:Split the bill"]).toBe("Plus")
 		expect(french["Stop splitting:Split the bill"]).toBe("Arrêter de fractionner")
 	})
+
+	it("says the keypad, its way back to the tray and its delete key in French", () => {
+		expect(french["Keypad:Cash"]).toBe("Pavé numérique")
+		expect(french["Notes and coins:Cash"]).toBe("Billets et pièces")
+		expect(french["Delete the last digit:Cash"]).toBe("Effacez le dernier chiffre")
+	})
 })
