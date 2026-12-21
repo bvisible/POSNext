@@ -1320,23 +1320,27 @@
 
 					<!-- Payment Methods -->
 					<div :class="isSmallMobile ? 'mb-1' : 'mb-1.5 lg:mb-3'">
+						<!-- //// Neoffice — on a desktop the « Payment Method » title is gone (the buttons say what they are) and the row is not drawn when it holds nothing: the clear-all button when a payment was added, the « Split » button for a method that has no « To collect » line (asked on 2026-12-21, board explorations/cash-window-one-line, idea B). -->
 						<div
 							:class="[
 								'flex items-center justify-between',
 								isSmallMobile ? 'mb-0.5' : 'mb-1 lg:mb-2',
+								paymentHeadIsEmptyOnDesktop && 'lg:hidden',
 							]"
 						>
+							<!-- //// Neoffice — the title is for a phone and a tablet only (see the note above the row). -->
 							<div
 								:class="[
-									'text-start font-semibold text-gray-500 uppercase tracking-wide',
+									'text-start font-semibold text-gray-500 uppercase tracking-wide lg:hidden',
 									isSmallMobile ? 'text-[10px]' : 'text-xs',
 								]"
 							>
 								{{ __("Payment Method") }}
 							</div>
 							<!-- //// Neoffice — the split choices wait behind this one button, closed by default, on a row that is there anyway (maintenance#2663): in a restaurant, with a customer who holds loyalty points, the split block's title, subtitle and ÷2 ÷3 ÷4 N row pushed the numpad under the right column's scroll at 1366 × 768. A running split is not behind it (see the split block below), and it gives way to that split. -->
+							<!-- //// Neoffice — while the cash block is drawn, « Split » stands on its « To collect » line (CashPartChoice.vue): never both. -->
 							<button
-								v-if="restaurantStore?.isEnabled && !splitMode"
+								v-if="restaurantStore?.isEnabled && !splitMode && !showCashBlock"
 								type="button"
 								data-test="split-toggle"
 								@click="splitChoicesOpen = !splitChoicesOpen"
@@ -1649,8 +1653,9 @@
 					<!-- //// redemption in POS payment dialog", "custom amount input"). -->
 					<!-- Split Payment (restaurant mode) -->
 					<!-- //// Neoffice — the block takes no height until the « Split » button of the Payment Method row is opened or a split runs (maintenance#2663): its title and subtitle (now that button's label and tooltip) and the ÷2 ÷3 ÷4 N row, always drawn, pushed the numpad under the right column's scroll at 1366 × 768 for a customer with loyalty points. The running split below is drawn as it was. -->
+					<!-- //// Neoffice — the cash block carries its own split on its « To collect » line (idea B of 2026-12-21): this block is for the other methods. -->
 					<div
-						v-if="restaurantStore?.isEnabled && (splitMode || splitChoicesOpen)"
+						v-if="restaurantStore?.isEnabled && !showCashBlock && (splitMode || splitChoicesOpen)"
 						:class="isCompactMode ? 'mb-2' : 'mb-3'"
 					>
 						<!-- //// Neoffice — the « Split Payment » title is gone: the « Split » button of the Payment Method row says it (maintenance#2663) -->
@@ -1859,24 +1864,32 @@
 						:class="isCompactMode ? 'mb-2' : 'mb-3'"
 						data-test="cash-block"
 					>
-						<!-- //// Neoffice — « To collect » is a choice made of words, a component of its own (CashPartChoice.vue): the figure shows only when it differs from the whole. -->
+						<!-- //// Neoffice — « To collect » is ONE line made of words and the amount collected at its right, a component of its own (CashPartChoice.vue): the currency is written there, once; « Split » opens ÷2 ÷3 ÷4 N on that line and a running split replaces it (idea B of 2026-12-21). -->
 						<CashPartChoice
-							v-if="!splitMode"
 							ref="cashPartChoice"
 							v-model="cashPartText"
-							class="mb-2"
+							:class="isCompactMode ? 'mb-2' : 'mb-3'"
 							:remaining="cashRemainingCents"
 							:due="cashDueCents"
 							:restaurant="!!restaurantStore?.isEnabled"
-							:format="formatCurrency"
+							:currency="currencySymbol"
+							:compact="isCompactMode"
+							:splitting="splitMode"
+							:split-open="splitChoicesOpen"
+							:split-index="splitPaymentIndex"
+							:split-count="splitCount"
+							:split-amount="splitAmount"
+							@split-open="splitChoicesOpen = $event"
+							@split="activateSplit"
+							@stop-split="deactivateSplit"
+							@adjust-split="adjustSplitAmount"
+							@set-split-amount="onSplitAmountEdit"
 						/>
 						<!-- //// Neoffice — a till that takes tips lets the cashier keep part of the change as the tip, in the block (asked on 2026-12-21) -->
 						<CashTender
 							ref="cashBlock"
 							:tips="tipsAvailable"
 							:due="cashDueCents"
-							:currency="currencySymbol"
-							:format="formatCurrency"
 							:compact="isCompactMode"
 							:disabled="isSubmitting"
 							@add="cashTenderAdd"
@@ -4314,6 +4327,12 @@ const cashPartText = ref("");
 const cashPartChoice = ref(null);
 const cashRemainingCents = computed(() => Math.max(0, Math.round(remainingAmount.value * 100)));
 // Desktop layout, cash picked, something left to collect
+//// Neoffice — what the head row of the methods holds on a desktop: the « Split » button of a method that has no « To collect » line, and the clear-all button once a payment was added.
+const paymentHeadIsEmptyOnDesktop = computed(
+	() =>
+		paymentEntries.value.length === 0 &&
+		!(restaurantStore?.isEnabled && !splitMode.value && !showCashBlock.value)
+);
 const showCashBlock = computed(
 	() =>
 		!!lastSelectedMethod.value &&

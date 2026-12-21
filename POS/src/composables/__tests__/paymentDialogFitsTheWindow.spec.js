@@ -190,10 +190,12 @@ describe("the right column at a restaurant table, for a customer with loyalty po
 		}
 		return true;
 	}
-	const table = ({ restaurant = true, splitMode = false, opened = false } = {}) => ({
+	//// Neoffice — `showCashBlock`: while the cash block is drawn, the split lives on its « To collect » line (idea B of 2026-12-21)
+	const table = ({ restaurant = true, splitMode = false, opened = false, showCashBlock = false } = {}) => ({
 		restaurantStore: { isEnabled: restaurant },
 		loyaltyDetails: { has_loyalty: true, loyalty_points: 1200 },
 		splitMode,
+		showCashBlock,
 		[open]: opened,
 	});
 
@@ -226,6 +228,38 @@ describe("the right column at a restaurant table, for a customer with loyalty po
 			table({ splitMode: true }),
 			table({ splitMode: true, opened: true }),
 		]) {
+			expect(drawn(loyaltyCard, state)).toBe(true);
+		}
+	});
+
+	it("while the cash block is drawn, its « To collect » line carries the split: the button and the blue card give way, the loyalty card stays", () => {
+		const line = all.find((node) => node.tag === "CashPartChoice");
+		expect(line, "the « To collect » line (CashPartChoice)").toBeTruthy();
+		for (const node of [toggle, ...choices, ...runningSplit]) {
+			for (const state of [
+				table({ showCashBlock: true }),
+				table({ showCashBlock: true, opened: true }),
+				table({ showCashBlock: true, splitMode: true }),
+			]) {
+				expect(drawn(node, state)).toBe(false);
+			}
+		}
+		// the line is told what the dialog owns, and hands the split back to it
+		const props = (line.props || []).map((p) => `${p.name}:${p.arg?.content || ""}:${p.exp?.content || ""}`);
+		for (const wanted of [
+			"bind:splitting:splitMode",
+			"bind:split-open:splitChoicesOpen",
+			"bind:split-index:splitPaymentIndex",
+			"bind:split-count:splitCount",
+			"bind:split-amount:splitAmount",
+			"on:split:activateSplit",
+			"on:stop-split:deactivateSplit",
+			"on:adjust-split:adjustSplitAmount",
+			"on:set-split-amount:onSplitAmountEdit",
+		]) {
+			expect(props, wanted).toContain(wanted);
+		}
+		for (const state of [table({ showCashBlock: true }), table({ showCashBlock: true, splitMode: true })]) {
 			expect(drawn(loyaltyCard, state)).toBe(true);
 		}
 	});

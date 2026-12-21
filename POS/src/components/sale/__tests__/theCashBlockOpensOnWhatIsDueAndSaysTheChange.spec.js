@@ -10,8 +10,8 @@ import CashTender from "../CashTender.vue";
 
 // the till's `__` is a global property of the app
 const __ = (s, args) => (args ? s.replace(/{(\d+)}/g, (_, n) => args?.[n] ?? _) : s);
-const format = (v) => `CHF ${Number(v).toFixed(2)}`;
-const block = (due = 5560) => mount(CashTender, { props: { due, currency: "CHF", format }, global: { mocks: { __ } } });
+// the currency is written once, on the « To collect » line: the block says bare figures (asked on 2026-12-21)
+const block = (due = 5560) => mount(CashTender, { props: { due }, global: { mocks: { __ } } });
 const piece = (wrapper, kind) => wrapper.find(`[data-piece="${kind}"]`);
 const said = (wrapper) => wrapper.findAll(".till-cash__said .till-cash__piece").map((p) => p.text());
 
@@ -19,7 +19,7 @@ describe("the cash block of the till", () => {
 	it("opens on what is due, with nothing to give back", () => {
 		const wrapper = block();
 		expect(wrapper.find("[data-test=cash-received]").element.value).toBe("55.60");
-		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 0.00");
+		expect(wrapper.find("[data-test=cash-change]").text()).toBe("0.00");
 		expect(wrapper.vm.enough()).toBe(true);
 	});
 
@@ -36,7 +36,7 @@ describe("the cash block of the till", () => {
 	it("says the change in notes then coins, rounded to 5 centimes", async () => {
 		const wrapper = block(2288);
 		await piece(wrapper, 5000).trigger("click");
-		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 27.10");
+		expect(wrapper.find("[data-test=cash-change]").text()).toBe("27.10");
 		expect(said(wrapper)).toEqual(["20", "5", "2", "10 ct"]);
 	});
 
@@ -68,7 +68,7 @@ describe("the cash block of the till", () => {
 		const wrapper = block(2200);
 		const field = wrapper.find("[data-test=cash-received]");
 		await field.setValue("50,10");
-		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 28.10");
+		expect(wrapper.find("[data-test=cash-change]").text()).toBe("28.10");
 		await field.trigger("keydown", { key: "Enter" });
 		expect(wrapper.emitted("enter")).toEqual([[5010, 0]]);
 	});
@@ -84,7 +84,7 @@ describe("the cash block of the till", () => {
 
 describe("the cash block of a till that takes tips (asked on 2026-12-21)", () => {
 	const withTips = (due = 6750) =>
-		mount(CashTender, { props: { due, currency: "CHF", format, tips: true }, global: { mocks: { __ } } });
+		mount(CashTender, { props: { due, tips: true }, global: { mocks: { __ } } });
 	const give = (wrapper) => wrapper.find("[data-test=cash-give-back]");
 	const tip = (wrapper) => wrapper.find("[data-test=cash-tip]");
 
@@ -101,7 +101,7 @@ describe("the cash block of a till that takes tips (asked on 2026-12-21)", () =>
 		const wrapper = withTips();
 		await wrapper.find("[data-test=cash-received]").setValue("100");
 		await give(wrapper).setValue("30.50");
-		expect(tip(wrapper).text()).toContain("CHF 2.00");
+		expect(tip(wrapper).text()).toContain("2.00");
 		wrapper.vm.enter();
 		expect(wrapper.emitted("enter")).toEqual([[10000, 200]]);
 	});
@@ -118,7 +118,7 @@ describe("the cash block of a till that takes tips (asked on 2026-12-21)", () =>
 		await wrapper.find("[data-test=cash-received]").setValue("100");
 		await wrapper.find("[data-test=cash-keep-as-tip]").trigger("click");
 		expect(give(wrapper).element.value).toBe("0.00");
-		expect(tip(wrapper).text()).toContain("CHF 32.50");
+		expect(tip(wrapper).text()).toContain("32.50");
 	});
 
 	it("starts again on the whole change when the amount received changes", async () => {
@@ -143,7 +143,7 @@ describe("the cash block of a till that takes tips (asked on 2026-12-21)", () =>
 		const wrapper = block(6750);
 		await wrapper.find("[data-test=cash-received]").setValue("100");
 		expect(give(wrapper).exists()).toBe(false);
-		expect(wrapper.find("[data-test=cash-change]").text()).toBe("CHF 32.50");
+		expect(wrapper.find("[data-test=cash-change]").text()).toBe("32.50");
 		expect(tip(wrapper).exists()).toBe(false);
 	});
 });

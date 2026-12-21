@@ -1,43 +1,39 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The cash-received block of the payment window (design system readme §6.27,
-	     20.12.2026; the desk's copy is neoffice_theme `frappe.neo_cash_tender`, both read cash-tender.contract.json): the amount received in
-	     a big field that opens on what is collected, the pills (exact, then the next round amounts), the well « To give back » said in notes
-	     then coins rounded to 5 centimes, and the tray of Swiss notes and coins to tap. `due` and every amount below are in CENTIMES. -->
+	     20.12.2026; the desk's copy is neoffice_theme `frappe.neo_cash_tender`, both read cash-tender.contract.json): what was received, small,
+	     with the pills on ONE row (exact, then the next round amounts), the well « To give back » said in notes then coins rounded to 5
+	     centimes, and the notes and the coins to tap on ONE row. The currency is written once, on the « To collect » line (asked on 2026-12-21,
+	     board explorations/cash-window-one-line, idea B). `due` and every amount below are in CENTIMES. -->
 	<div class="till-cash" :class="{ 'till-cash--compact': compact }" data-test="cash-tender">
-		<div>
-			<div class="till-cash__label">
-				<label :for="inputId">{{ __("Amount received") }}</label>
-				<button type="button" class="till-cash__clear" data-test="cash-clear" @click="clear">
-					{{ __("Clear", null, "Cash") }}
+		<div class="till-cash__row">
+			<label class="till-cash__label" :for="inputId">{{ __("Received", null, "Cash") }}</label>
+			<input
+				:id="inputId"
+				ref="input"
+				class="till-cash__field"
+				data-test="cash-received"
+				inputmode="decimal"
+				autocomplete="off"
+				:value="shown"
+				@input="onInput"
+				@keydown.enter.prevent.stop="enter"
+			/>
+			<div class="till-cash__quick">
+				<button
+					v-for="(cents, i) in quick"
+					:key="cents"
+					type="button"
+					:aria-pressed="String(cents === received)"
+					@click="pick(cents)"
+				>
+					{{ i === 0 ? __("Exact", null, "Cash") : plain(cents) }}
 				</button>
 			</div>
-			<div class="till-cash__field">
-				<input
-					:id="inputId"
-					ref="input"
-					data-test="cash-received"
-					inputmode="decimal"
-					autocomplete="off"
-					:value="shown"
-					@input="onInput"
-					@keydown.enter.prevent.stop="enter"
-				/>
-				<span dir="ltr">{{ currency }}</span>
-			</div>
-			<div v-if="made" class="till-cash__made" data-test="cash-made">{{ made }}</div>
-		</div>
-
-		<div class="till-cash__quick">
-			<button
-				v-for="(cents, i) in quick"
-				:key="cents"
-				type="button"
-				:aria-pressed="String(cents === received)"
-				@click="pick(cents)"
-			>
-				{{ i === 0 ? __("Exact amount") : format(cents / 100) }}
+			<button type="button" class="till-cash__clear" data-test="cash-clear" @click="clear">
+				{{ __("Clear", null, "Cash") }}
 			</button>
 		</div>
+		<div v-if="made" class="till-cash__made" data-test="cash-made">{{ made }}</div>
 
 		<div class="till-cash__well" data-test="cash-well">
 			<div class="till-cash__sum">
@@ -57,10 +53,10 @@
 						@blur="settleBack"
 						@keydown.enter.prevent.stop="enter"
 					/>
-					<span v-else data-test="cash-change">{{ enough ? format(change / 100) : "–" }}</span>
+					<span v-else data-test="cash-change">{{ enough ? fixed(change) : "–" }}</span>
 				</div>
 				<div v-if="canKeepATip" class="till-cash__tip">
-					<span v-if="tipCents > 0" data-test="cash-tip"><b>{{ __("Tip") }}</b> {{ format(tipCents / 100) }}</span>
+					<span v-if="tipCents > 0" data-test="cash-tip"><b>{{ __("Tip") }}</b> {{ fixed(tipCents) }}</span>
 					<button v-else type="button" data-test="cash-keep-as-tip" @click="keepAsTip">{{ __("Keep as tip", null, "Cash") }}</button>
 				</div>
 				<div v-if="enough && said.length" class="till-cash__said">
@@ -72,25 +68,20 @@
 			<p v-if="!enough" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
 		</div>
 
+		<!-- //// Neoffice — the notes and the coins on one row, without a title of their own (the words stay for a screen reader). -->
 		<div class="till-cash__tray">
-			<div class="till-cash__kind">
-				<div class="till-cash__eyebrow">{{ __("Notes", null, "Cash") }}</div>
-				<div class="till-cash__pieces">
-					<button v-for="kind in CASH_NOTES" :key="kind" type="button" class="till-cash__piece till-cash__piece--note" :data-piece="kind" @click="tap(kind)">
-						{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
-					</button>
-				</div>
-			</div>
-			<div class="till-cash__kind">
-				<div class="till-cash__eyebrow">{{ __("Coins", null, "Cash") }}</div>
-				<div class="till-cash__pieces">
-					<button v-for="kind in CASH_COINS" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :data-piece="kind" @click="tap(kind)">
-						{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
-					</button>
-				</div>
+			<div class="till-cash__pieces">
+				<span class="till-cash__eyebrow">{{ __("Notes", null, "Cash") }}</span>
+				<button v-for="kind in CASH_NOTES" :key="kind" type="button" class="till-cash__piece till-cash__piece--note" :data-piece="kind" @click="tap(kind)">
+					{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
+				</button>
+				<span class="till-cash__gap" aria-hidden="true"></span>
+				<span class="till-cash__eyebrow">{{ __("Coins", null, "Cash") }}</span>
+				<button v-for="kind in CASH_COINS" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :data-piece="kind" @click="tap(kind)">
+					{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
+				</button>
 			</div>
 		</div>
-
 	</div>
 </template>
 
@@ -111,10 +102,6 @@ import {
 const props = defineProps({
 	/** What is collected now, in centimes (a part of the ticket is a first-class case). */
 	due: { type: Number, required: true },
-	/** The currency symbol shown at the end of the field. */
-	currency: { type: String, default: "" },
-	/** Formats an amount in the currency's units (not centimes). */
-	format: { type: Function, required: true },
 	/** A short viewport: the pieces and the field take the till's compact sizes. */
 	compact: { type: Boolean, default: false },
 	disabled: { type: Boolean, default: false },
@@ -154,6 +141,9 @@ const made = computed(() =>
 );
 const shown = computed(() => (typed.value !== null ? typed.value : (received.value / 100).toFixed(2)));
 const label = cashPieceLabel;
+//// Neoffice — an amount without its currency (the currency is written once, on the « To collect » line): « 70 » for a round pill, « 30.50 » for a figure
+const plain = (cents) => (Number.isInteger(cents / 100) ? String(cents / 100) : (cents / 100).toFixed(2));
+const fixed = (cents) => (cents / 100).toFixed(2);
 
 // What is collected changed (another share, another part): the block starts again on the exact amount.
 watch(
@@ -237,81 +227,45 @@ defineExpose({
 </script>
 
 <style scoped>
-/* //// Neoffice — added file. The look of the design system's cash block (cash-tender.contract.json « sizes »), in the till's tokens. */
+/* //// Neoffice — added file. The look of the design system's cash block (cash-tender.contract.json « sizes »), in the till's tokens.
+   One row for what was received and its pills, the well, one row of notes and coins (board explorations/cash-window-one-line, idea B). */
 .till-cash {
 	--cash-ink: #141414;
 	--cash-ink-on: #fffdf8;
 	--cash-signal: #f55d1a;
 	--cash-ring: rgba(245, 93, 26, 0.22);
 	--cash-well-bg: #ffeae2;
-	--cash-tray-bg: #faf8f5;
 	--cash-piece-line: #bfb5a4;
 	--cash-note-bg: #ffffff;
 	--cash-coin-bg: #f6f3ed;
-	--cash-field-h: 60px;
-	--cash-pill-h: 44px;
-	--cash-note-w: 64px;
-	--cash-note-h: 44px;
-	--cash-coin: 44px;
-	--cash-said-note-w: 52px;
-	--cash-said-note-h: 36px;
-	--cash-said-coin: 36px;
+	/* the height, the font and the label of the « To collect » line above are the same: both rows are worth the same */
+	--cash-row-h: 44px;
+	--cash-row-font: 15px;
+	--cash-figure-font: 26px;
+	--cash-label-w: 88px;
+	--cash-note-w: 48px;
+	--cash-note-h: 40px;
+	--cash-coin: 34px;
+	--cash-said-note-w: 48px;
+	--cash-said-note-h: 34px;
+	--cash-said-coin: 34px;
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 10px;
 	color: var(--pos-ink);
 }
+/* the small till screen (1366 × 768 with the loyalty card and the change): the same rows, a little lower */
 .till-cash--compact {
-	--cash-field-h: 48px;
-	--cash-pill-h: 36px;
-	--cash-note-w: 50px;
+	--cash-row-h: 36px;
+	--cash-row-font: 14px;
+	--cash-figure-font: 22px;
+	--cash-note-w: 44px;
 	--cash-note-h: 34px;
-	--cash-coin: 36px;
-	--cash-said-note-w: 44px;
-	--cash-said-note-h: 30px;
-	--cash-said-coin: 30px;
+	--cash-coin: 32px;
+	--cash-said-note-w: 42px;
+	--cash-said-note-h: 28px;
+	--cash-said-coin: 28px;
 	gap: 8px;
-}
-/* //// Neoffice — the small till screen (asked on 2026-12-21: the window ran past its height with the loyalty card and the change). The amount
-   received and the pills stand on one row, the notes and the coins on one row: the two rows each wrap under the other when the window is too
-   narrow for them, so nothing is lost, only the height. The words « Notes » and « Coins » stay for a screen reader. */
-.till-cash--compact {
-	display: grid;
-	grid-template-columns: minmax(190px, 1fr) minmax(0, auto);
-	align-items: end;
-}
-.till-cash--compact > .till-cash__well,
-.till-cash--compact > .till-cash__tray {
-	grid-column: 1 / -1;
-	align-self: stretch;
-}
-.till-cash--compact .till-cash__quick {
-	justify-content: flex-end;
-	gap: 6px;
-}
-.till-cash--compact .till-cash__quick button {
-	padding: 0 12px;
-	font-size: 14px;
-}
-.till-cash--compact .till-cash__tray {
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px 12px;
-	padding: 6px 8px;
-}
-/* a coin of two words (« 50 ct ») stays on one line: at 36 px the 16 px figure of the full layout does not fit */
-.till-cash--compact .till-cash__piece--coin {
-	white-space: nowrap;
-	font-size: 12px;
-}
-.till-cash--compact .till-cash__eyebrow {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip: rect(0 0 0 0);
-	white-space: nowrap;
 }
 :global([data-theme="dark"] .till-cash),
 :global(.dark .till-cash) {
@@ -319,58 +273,56 @@ defineExpose({
 	--cash-ink-on: #141414;
 	--cash-ring: rgba(245, 93, 26, 0.4);
 	--cash-well-bg: rgba(245, 93, 26, 0.14);
-	--cash-tray-bg: rgba(255, 251, 245, 0.05);
 	--cash-piece-line: rgba(255, 251, 245, 0.28);
 	--cash-note-bg: rgba(255, 251, 245, 0.08);
 	--cash-coin-bg: rgba(255, 251, 245, 0.06);
 }
-.till-cash__label {
+.till-cash__row {
 	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	margin-bottom: 4px;
-	font-size: 13px;
-	font-weight: 600;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
 }
-.till-cash__clear {
-	border: 0;
-	background: transparent;
-	padding: 0;
-	color: var(--pos-ink-muted);
-	font: inherit;
+.till-cash__label {
+	flex: none;
+	width: var(--cash-label-w);
+	font-size: 14px;
 	font-weight: 500;
-	text-decoration: underline;
-	cursor: pointer;
+	color: var(--pos-ink-muted);
+	white-space: nowrap;
 }
 .till-cash__field {
-	position: relative;
-}
-.till-cash__field input {
-	width: 100%;
-	height: var(--cash-field-h);
-	padding: 0 62px 0 16px;
+	width: 112px;
+	height: var(--cash-row-h);
+	padding: 0 12px;
 	border: 1px solid var(--pos-line);
-	border-radius: 12px;
+	border-radius: 10px;
 	background: var(--pos-surface);
 	color: var(--pos-ink);
 	font-family: "Forum", Georgia, serif;
-	font-size: 28px;
+	font-size: var(--cash-figure-font);
 	font-variant-numeric: tabular-nums;
+	text-align: end;
 }
-.till-cash__field input:focus {
+.till-cash__field:focus {
 	outline: none;
 	border-color: var(--cash-signal);
 	box-shadow: 0 0 0 3px var(--cash-ring);
 }
-.till-cash__field span {
-	position: absolute;
-	right: 16px;
-	top: 50%;
-	transform: translateY(-50%);
+.till-cash__clear {
+	margin-inline-start: auto;
+	border: 0;
+	background: transparent;
+	padding: 0 2px;
 	color: var(--pos-ink-muted);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	text-decoration: underline;
+	cursor: pointer;
 }
 .till-cash__made {
-	margin-top: 4px;
+	margin-inline-start: var(--cash-label-w);
 	font-size: 13px;
 	color: var(--pos-ink-muted);
 	font-variant-numeric: tabular-nums;
@@ -378,16 +330,16 @@ defineExpose({
 .till-cash__quick {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 6px;
 }
 .till-cash__quick button {
-	height: var(--cash-pill-h);
-	padding: 0 16px;
+	height: var(--cash-row-h);
+	padding: 0 14px;
 	border: 1px solid var(--pos-line);
 	border-radius: 10px;
 	background: transparent;
 	color: var(--pos-ink);
-	font-size: 15px;
+	font-size: var(--cash-row-font);
 	font-weight: 600;
 	white-space: nowrap;
 	cursor: pointer;
@@ -399,8 +351,8 @@ defineExpose({
 }
 .till-cash__well {
 	min-width: 0;
-	padding: 12px 16px;
-	border-radius: 14px;
+	padding: 8px 14px;
+	border-radius: 12px;
 	background: var(--cash-well-bg);
 	color: var(--pos-ink);
 }
@@ -418,14 +370,18 @@ defineExpose({
 	gap: 12px;
 }
 .till-cash__figure b {
-	font-size: 15px;
+	font-size: 14px;
 	font-weight: 600;
 }
 .till-cash__figure span {
 	font-family: "Forum", Georgia, serif;
-	font-size: 36px;
+	font-size: 30px;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
+}
+.till-cash--compact .till-cash__figure span,
+.till-cash--compact .till-cash__back {
+	font-size: 26px;
 }
 /* //// Neoffice — what goes back as a field (a till that takes tips): the figure's look, a line under it that says it can be typed. */
 .till-cash__back {
@@ -436,7 +392,7 @@ defineExpose({
 	background: transparent;
 	color: var(--pos-ink);
 	font-family: "Forum", Georgia, serif;
-	font-size: 36px;
+	font-size: 30px;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
@@ -448,7 +404,7 @@ defineExpose({
 .till-cash__tip {
 	display: flex;
 	align-items: baseline;
-	font-size: 15px;
+	font-size: 14px;
 }
 .till-cash__tip b {
 	margin-inline-end: 6px;
@@ -476,33 +432,23 @@ defineExpose({
 	font-size: 14px;
 	color: var(--pos-ink-muted);
 }
-.till-cash__tray {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	padding: 8px 12px;
-	border-radius: 12px;
-	background: var(--cash-tray-bg);
-}
-/* The words « Notes » and « Coins » stand at the left of their row, not above it */
-.till-cash__kind {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-}
-.till-cash__eyebrow {
-	flex: none;
-	width: 56px;
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
-	color: var(--pos-ink-muted);
-}
+/* one row for the notes and the coins; it wraps under itself when the window is too narrow, nothing is lost but the height */
 .till-cash__pieces {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	align-items: center;
+	gap: 5px;
+}
+.till-cash__gap {
+	width: 10px;
+}
+.till-cash__eyebrow {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
 }
 .till-cash__piece {
 	position: relative;
@@ -512,6 +458,7 @@ defineExpose({
 	border: 1px solid var(--cash-piece-line);
 	color: var(--pos-ink);
 	font-family: "Forum", Georgia, serif;
+	white-space: nowrap;
 }
 button.till-cash__piece {
 	cursor: pointer;
@@ -525,14 +472,14 @@ button.till-cash__piece:focus-visible {
 	height: var(--cash-note-h);
 	border-radius: 6px;
 	background: var(--cash-note-bg);
-	font-size: 21px;
+	font-size: 18px;
 }
 .till-cash__piece--coin {
 	width: var(--cash-coin);
 	height: var(--cash-coin);
 	border-radius: 50%;
 	background: var(--cash-coin-bg);
-	font-size: 16px;
+	font-size: 12px;
 }
 /* the pieces said back are smaller than the ones tapped: they are read, not pressed */
 .till-cash__said .till-cash__piece--note {
@@ -543,7 +490,7 @@ button.till-cash__piece:focus-visible {
 .till-cash__said .till-cash__piece--coin {
 	width: var(--cash-said-coin);
 	height: var(--cash-said-coin);
-	font-size: 12px;
+	font-size: 11px;
 }
 .till-cash__count {
 	position: absolute;
