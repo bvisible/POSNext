@@ -4586,35 +4586,33 @@ def check_invoice_return_validity(invoice_name):
 	return {"valid": True}
 
 
-def _parse_item_wise_tax_detail(raw_detail):
-	"""Parse item_wise_tax_detail from string or dict format."""
-	if not raw_detail:
-		return {}
-	if isinstance(raw_detail, str):
-		return json.loads(raw_detail)
-	return raw_detail
+# //// Neoffice — the function read the JSON ERPNext 15 writes on each tax row (`item_wise_tax_detail`). ERPNext 16 took that
+# //// field out: the detail is in a table of the document, or in memory while it is not saved, as here. Read on 16 the old way,
+# //// a return showed no tax per unit, and a till whose prices exclude the tax offered a refund short of the tax.
+def _build_item_tax_map(doc) -> dict:
+	"""{item code: the tax of the document on this item, as a positive amount in the document's currency}.
 
-
-def _build_item_tax_map(taxes: list) -> dict:
-	"""Build item_code -> tax_amount map from taxes child table.
-
-	Args:
-	    taxes: List of tax row dicts containing item_wise_tax_detail
-
-	Returns:
-	    Dict mapping item_code to total tax amount (absolute value)
-
-	Note:
-	    item_wise_tax_detail format: {"ITEM-CODE": [tax_rate, tax_amount]}
-	    Return documents have negative amounts, hence abs() is used.
+	`doc` is a sale or the return being prepared from it (its amounts are then negative, hence abs()).
 	"""
 	from collections import defaultdict
 
 	tax_map = defaultdict(float)
+	# //// Neoffice — ERPNext 16: in memory first, a prepared return has no saved row yet
+	in_memory = doc.get("_item_wise_tax_details") or []
+	saved = doc.get("item_wise_tax_details") or []
+	if in_memory or saved:
+		company_currency = flt(doc.get("conversion_rate")) or 1.0
+		codes = {row.name: row.item_code for row in doc.get("items") or []}
+		for row in in_memory or saved:
+			code = row.item.item_code if in_memory else codes.get(row.item_row)
+			tax_map[code] += abs(flt(row.amount)) / company_currency
+		return dict(tax_map)
 
-	for tax_row in taxes:
+	for tax_row in doc.get("taxes") or []:
+		# //// Neoffice — ERPNext 15: {item code: [rate, tax]}, as JSON or as read
 		try:
-			details = _parse_item_wise_tax_detail(tax_row.get("item_wise_tax_detail"))
+			details = tax_row.get("item_wise_tax_detail") or {}
+			details = json.loads(details) if isinstance(details, str) else details
 			for item_code, (_, tax_amount) in details.items():
 				tax_map[item_code] += abs(flt(tax_amount))
 		except (json.JSONDecodeError, TypeError, ValueError, KeyError):
@@ -4919,7 +4917,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		"total_taxes_and_charges": invoice_info.total_taxes_and_charges,
 	}
 
-	item_tax_map = _build_item_tax_map(return_dict.get("taxes", []))
+	item_tax_map = _build_item_tax_map(return_doc)  # //// Neoffice — the document: ERPNext 16 keeps the detail there
 
 	# Check if taxes are inclusive by inspecting the tax rows copied from the original
 	# invoice (immutable after submission, unlike POS Settings which can change later).

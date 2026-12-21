@@ -144,7 +144,9 @@
   "session_lock_on_leave",
   "keep_signed_in_days",
   "barcode_tab",
-  "barcode_rules"
+  "barcode_rules",
+  "invoice_type",
+  "post_change_gl_entries"
  ],
  "fields": [
   {
@@ -1144,11 +1146,32 @@
    "fieldname": "enable_customer_email_verification",
    "fieldtype": "Check",
    "label": "Enable Customer Email Verification"
+  },
+  {
+   "fieldname": "invoice_type",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Invoice Type Created via POS Screen",
+   "no_copy": 1,
+   "options": "\nSales Invoice\nPOS Invoice",
+   "print_hide": 1,
+   "read_only": 1,
+   "report_hide": 1
+  },
+  {
+   "fieldname": "post_change_gl_entries",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Create Ledger Entries for Change Amount",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "report_hide": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 12:00:00.000000",
+ "modified": "2026-12-21 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",

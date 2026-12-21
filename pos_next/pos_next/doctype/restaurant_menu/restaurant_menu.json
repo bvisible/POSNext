@@ -132,7 +132,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 23:00:00.000000",
+ "modified": "2026-12-21 12:00:00.000000",
  "module": "POS Next",
  "name": "Restaurant Menu",
  "naming_rule": "By fieldname",
@@ -147,7 +147,6 @@
    "report": 1,
    "role": "System Manager",
    "share": 1,
-   "submit": 1,
    "write": 1
   },
   {
@@ -159,7 +158,6 @@
    "report": 1,
    "role": "Sales Manager",
    "share": 1,
-   "submit": 1,
    "write": 1
   },
   {
