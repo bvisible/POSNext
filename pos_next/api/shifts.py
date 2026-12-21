@@ -18,6 +18,23 @@ def company_of_the_till(company):
 	return frappe.db.get_value("Company", company, ["name", "default_currency"], as_dict=True)
 
 
+# //// Neoffice — added function (no upstream equivalent): see the call in get_opening_dialog_data.
+def _flag_cash_modes(payment_methods):
+	"""Set `is_cash` (1 or 0) on each POS Payment Method row: 1 when its Mode of Payment is of type Cash."""
+	if not payment_methods:
+		return
+	mode_types = dict(
+		frappe.get_all(
+			"Mode of Payment",
+			filters={"name": ["in", list({row["mode_of_payment"] for row in payment_methods})]},
+			fields=["name", "type"],
+			as_list=True,
+		)
+	)
+	for row in payment_methods:
+		row["is_cash"] = int(mode_types.get(row["mode_of_payment"]) == "Cash")
+
+
 @frappe.whitelist()
 def get_opening_dialog_data():
 	"""Get data required for opening shift dialog"""
@@ -78,6 +95,9 @@ def get_opening_dialog_data():
 		# Set currency from pos profile
 		for mode in data["payments_method"]:
 			mode["currency"] = frappe.get_cached_value("POS Profile", mode["parent"], "currency")
+		# //// Neoffice — says which modes are cash: the opening window asks for an amount for those only (a card, TWINT or a terminal
+		# //// has no float and opens at zero, so it is named and not asked). Upstream asked for an amount for every mode.
+		_flag_cash_modes(data["payments_method"])
 	else:
 		data["payments_method"] = []
 

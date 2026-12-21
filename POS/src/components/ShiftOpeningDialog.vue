@@ -11,7 +11,31 @@
   //// cash withdrawal at shift closing with suggested opening balance — 5783eb2
 -->
 <template>
-	<Dialog v-model="open" :options="{ title: __('Open POS Shift'), size: 'xl' }">
+	<Dialog v-model="open" :options="{ title: __('Open POS Shift'), size: step === 2 ? 'lg' : 'xl' }">
+		<!-- //// Neoffice — the head of the opening window (design system §6.18): the eyebrow above, the title in Forum, and on the
+		     opening balances the title is the question the cashier answers; upstream drew the plain title of frappe-ui. -->
+		<template #body-header>
+			<div class="mb-5 flex items-start justify-between gap-3" data-test="opening-head">
+				<div class="min-w-0">
+					<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500" data-test="opening-eyebrow">
+						{{ __("Opening · Till") }}
+					</p>
+					<h3 class="mt-1 text-2xl text-gray-900" style="font-family: Forum, Georgia, serif; font-weight: 400">
+						{{ step === 2 ? __("How much is in the cash drawer?") : __("Open POS Shift") }}
+					</h3>
+				</div>
+				<button
+					type="button"
+					class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100"
+					:aria-label="__('Close')"
+					@click="open = false"
+				>
+					<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+					</svg>
+				</button>
+			</div>
+		</template>
 		<template #body-content>
 			<div class="flex flex-col gap-6">
 				<!-- Step 1: Select POS Profile -->
@@ -91,10 +115,6 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium text-gray-700 mb-3 text-start">
-							{{ __("Opening Balance (Optional)") }}
-						</label>
-
 						<!-- //// Neoffice — the spinner must also cover the suggested-balance call: otherwise the -->
 						<!-- //// payment list rendered with empty amounts and the suggestion arrived afterwards, so -->
 						<!-- //// the cashier saw the field change under their fingers (5783eb27, 2026-03-28 "cash -->
@@ -108,40 +128,61 @@
 							></div>
 						</div>
 
-						<div v-else-if="paymentMethods.length > 0" class="flex flex-col gap-3">
-							<div
-								v-for="method in paymentMethods"
-								:key="method.name"
-								class="flex items-center gap-3 p-3 border rounded-lg"
-							>
-								<div class="flex-1 text-start">
-									<label class="text-sm font-medium text-gray-700">
-										{{ method.mode_of_payment }}
-									</label>
-									<!-- //// Neoffice — says where the pre-filled amount comes from: it is what the previous -->
-									<!-- //// shift left in the drawer after its closing withdrawal, not something anyone typed -->
-									<!-- //// (5783eb27, 2026-03-28). -->
-									<p
-										v-if="
-											suggestedCashMode === method.mode_of_payment &&
-											suggestedAmount > 0
-										"
-										class="text-xs text-blue-600 mt-0.5"
-									>
-										{{
-											__("Suggested from last shift: {0}", [suggestedAmount])
-										}}
-									</p>
-								</div>
-								<div class="w-32">
-									<Input
+						<!-- //// Neoffice — one field for each cash Mode of Payment, big and proposed from the last closing and editable; the other
+						     modes (card, TWINT, a terminal) have no float and open at zero, so they are named under it and not asked for a value.
+						     Upstream listed every mode with its own 0.00 field. A till with no cash mode at all keeps a field for each mode. -->
+						<div v-else-if="paymentMethods.length > 0" class="flex flex-col gap-5">
+							<div v-for="method in cashMethods" :key="method.name" data-test="opening-cash">
+								<label
+									:for="`opening-${method.name}`"
+									class="block text-start text-sm font-medium text-gray-700"
+								>
+									{{ method.mode_of_payment }}
+								</label>
+								<div
+									class="mt-1 flex items-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2 focus-within:border-gray-900"
+								>
+									<input
+										:id="`opening-${method.name}`"
 										v-model="openingBalances[method.mode_of_payment]"
 										type="number"
+										inputmode="decimal"
 										placeholder="0.00"
 										step="0.01"
 										min="0"
+										class="w-full border-0 bg-transparent p-0 text-3xl text-gray-900 focus:outline-none focus:ring-0"
+										@keydown.enter.prevent="openShift"
+										style="font-family: Forum, Georgia, serif"
 									/>
+									<span class="text-sm text-gray-500">{{ method.currency }}</span>
 								</div>
+								<!-- //// Neoffice — says where the pre-filled amount comes from: it is what the previous
+								     shift left in the drawer after its closing withdrawal, not something anyone typed
+								     (5783eb27, 2026-03-28). -->
+								<p
+									v-if="suggestedCashMode === method.mode_of_payment && suggestedAmount > 0"
+									class="mt-1 text-start text-xs text-gray-500"
+									data-test="opening-suggested"
+								>
+									{{ __("Carried over from the last closing. Editable.") }}
+								</p>
+							</div>
+							<div v-if="otherMethods.length" data-test="opening-other">
+								<p class="text-start text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+									{{ __("Also at this till") }}
+								</p>
+								<div class="mt-2 flex flex-wrap gap-2">
+									<span
+										v-for="method in otherMethods"
+										:key="method.name"
+										class="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-700"
+									>
+										{{ method.mode_of_payment }}
+									</span>
+								</div>
+								<p class="mt-2 text-start text-xs text-gray-500">
+									{{ __("They open at 0.00: nothing to enter.") }}
+								</p>
 							</div>
 						</div>
 
@@ -253,6 +294,8 @@
 						:disabled="createShiftResource.loading"
 					>
 						{{ __("Cancel") }}
+						<!-- //// Neoffice — the key that does the same is written on the button (design system §6.18). -->
+						<kbd v-if="step === 2" class="ms-1.5 rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium">Esc</kbd>
 					</Button>
 					<Button
 						v-if="step === 1"
@@ -263,15 +306,18 @@
 					>
 						{{ __("Next") }}
 					</Button>
-					<Button
+					<!-- //// Neoffice — the action of the opening balances is in ink and named by its verb, with its key written on it
+					     (design system §6.18); upstream drew the blue frappe-ui button. -->
+					<button
 						v-if="step === 2"
-						variant="solid"
-						theme="blue"
+						type="button"
+						class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+						:disabled="createShiftResource.loading"
 						@click="openShift"
-						:loading="createShiftResource.loading"
 					>
 						{{ __("Open Shift") }}
-					</Button>
+						<kbd class="rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium">↵</kbd>
+					</button>
 				</div>
 			</div>
 		</template>
@@ -286,7 +332,7 @@
 </template>
 
 <script setup>
-import { Button, Dialog, Input } from "frappe-ui";
+import { Button, Dialog } from "frappe-ui";
 import { createResource } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 //// Neoffice — the door the cashier came through is read from the route (NeoResto lot 1, task 5, see fetchProfiles).
@@ -371,6 +417,19 @@ const paymentMethods = computed(() => {
 		(method) => method.parent === selectedProfile.value.name
 	);
 });
+
+//// Neoffice — the modes that get a field: the cash ones (type Cash, flagged by the server, or the one the last closing proposed an
+//// amount for); the others are only named. A till with no cash mode keeps a field for each of its modes, as upstream did.
+const cashMethods = computed(() => {
+	const all = paymentMethods.value;
+	const cash = all.filter(
+		(method) => method.is_cash || method.mode_of_payment === suggestedCashMode.value
+	);
+	return cash.length ? cash : all;
+});
+const otherMethods = computed(() =>
+	paymentMethods.value.filter((method) => !cashMethods.value.includes(method))
+);
 
 // Watch dialog open state
 // Use { immediate: true } to ensure initDialog runs even when
