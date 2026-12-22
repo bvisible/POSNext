@@ -257,7 +257,11 @@ class TestTheTipsAreHandedOutAfterTheClosing(FrappeTestCase):
 		self.assertEqual(self._overview()["handed"]["list"][0]["signed"], paper.file_url)
 
 	def test_a_cashier_hands_nothing_out(self):
-		for call in (lambda: self._hand_out(user=TILL), lambda: _as(TILL, tips.ways, self.company)):
+		for call in (
+			lambda: self._hand_out(user=TILL),
+			lambda: _as(TILL, tips.ways, self.company),
+			lambda: _as(TILL, tips.shares, 100, [1, 1]),
+		):
 			with self.assertRaises(frappe.PermissionError):
 				call()
 

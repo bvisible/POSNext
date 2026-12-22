@@ -322,6 +322,7 @@ def _safe_of(company):
 @frappe.whitelist()
 def shares(total: float | str, parts: str | list):
 	"""How a sum is shared between so many parts, in amounts that can be given in coins."""
+	frappe.has_permission(PAYOUT, "submit", throw=True)
 	return tips_payout.share_out(flt(total), _listed(parts))
 
 
