@@ -55,3 +55,7 @@ def remove_with_the_profile(doc, method=None):
 	mention it) the request is rolled back whole, row included."""
 	for name in frappe.get_all("POS Settings", filters={"pos_profile": doc.name}, pluck="name"):
 		frappe.delete_doc("POS Settings", name, ignore_permissions=True, force=True)
+	# //// Neoffice — and so do the currencies it accepts (22.12.2026), for the same reason
+	from pos_next.till_settings.currencies import remove_with_the_till
+
+	remove_with_the_till(doc.name)

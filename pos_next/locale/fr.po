@@ -31937,3 +31937,353 @@ msgstr "Cette ligne est commandée : remettez-la à commander avant de la modif
 #, python-brace-format
 msgid "«{0}»: at most {1} packagings at once."
 msgstr "« {0} » : au plus {1} emballages à la fois."
+
+#: pos_next/till_settings/currencies.py:1
+msgid "The rate is either fixed or the rate of the day."
+msgstr "Le taux est soit fixé, soit le cours du jour."
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Only the till manager sets the currencies of the till"
+msgstr "Seul le gérant fixe les devises de la caisse."
+
+#: pos_next/till_settings/currencies.py:1
+msgid "1 euro is worth"
+msgstr "1 euro vaut"
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Accept the euro"
+msgstr "Accepter l'euro"
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Where do the euros go in the books?"
+msgstr "Où vont les euros en comptabilité ?"
+
+#: pos_next/till_settings/currencies.py:1
+msgid "The drawer in euros"
+msgstr "La caisse en euros"
+
+#: pos_next/till_settings/currencies.py:1
+msgctxt "Name of an account"
+msgid "Cash in euros"
+msgstr "Caisse euros"
+
+#: pos_next/till_settings/currencies.py:1
+msgctxt "Name of an account"
+msgid "Euros collected"
+msgstr "Euros encaissés"
+
+#: pos_next/till_settings/currencies.py:1
+msgctxt "Mode of payment"
+msgid "Cash in euros"
+msgstr "Espèces en euros"
+
+#: pos_next/till_settings/currencies.py:1
+msgid "The rate of the day cannot be read now. Fix a rate, or try again later."
+msgstr "Le cours du jour ne peut pas être lu maintenant. Fixez un taux, ou réessayez plus tard."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "1 {0} is worth"
+msgstr "1 {0} vaut"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "Accept {0}"
+msgstr "Accepter {0}"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "Where do the {0} go in the books?"
+msgstr "Où vont les {0} en comptabilité ?"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "The drawer in {0}"
+msgstr "La caisse en {0}"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgctxt "Name of an account"
+msgid "Cash in {0}"
+msgstr "Caisse {0}"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgctxt "Name of an account"
+msgid "{0} collected"
+msgstr "{0} encaissés"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgctxt "Mode of payment"
+msgid "Cash in {0}"
+msgstr "Espèces en {0}"
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "{0} is kept in another currency: choose the mode of payment of the till's own cash."
+msgstr "{0} est gardé dans une autre devise : choisissez le mode de paiement des espèces propres à la caisse."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "A session of this till is open and counts « {0} ». Close it first."
+msgstr "Une session de cette caisse est ouverte et compte « {0} ». Clôturez-la d'abord."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "Accepting a currency changes the payment methods of the till: it needs the right to change {0}."
+msgstr "Accepter une devise modifie les modes de paiement de la caisse : il faut le droit de modifier {0}."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "{0} is not a currency in use on this site."
+msgstr "{0} n'est pas une devise utilisée sur ce site."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "{0} is the company's own currency: the till already takes it."
+msgstr "{0} est la monnaie de la société : la caisse l'accepte déjà."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "This till does not accept {0}."
+msgstr "Cette caisse n'accepte pas {0}."
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "The mode of payment « {0} » is already used for something else: give this one another name."
+msgstr "Le mode de paiement « {0} » est déjà utilisé pour autre chose : donnez-lui un autre nom."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+msgid "The rate is a number above zero."
+msgstr "Le taux doit être un nombre supérieur à zéro."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+msgid "A rate already written is never rewritten: set a new one."
+msgstr "Un taux déjà enregistré ne se réécrit jamais : enregistrez-en un nouveau."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "This till does not sell in the company's currency ({0})."
+msgstr "Cette caisse ne vend pas dans la monnaie de la société ({0})."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "This till already has {0}."
+msgstr "Cette caisse a déjà {0}."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The mode of payment {0} is not cash."
+msgstr "Le mode de paiement {0} n'est pas en espèces."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The mode of payment {0} does not book on {1}."
+msgstr "Le mode de paiement {0} ne s'enregistre pas sur {1}."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "{0} already books on {1}: choose an account nothing else uses."
+msgstr "{0} s'enregistre déjà sur {1} : choisissez un compte que rien d'autre n'utilise."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "{0} is not an account of {1} in use."
+msgstr "{0} n'est pas un compte utilisé de {1}."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The account {0} is not kept in {1}."
+msgstr "Le compte {0} n'est pas tenu en {1}."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The account {0} is not a cash account."
+msgstr "Le compte {0} n'est pas un compte de caisse."
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "Rate fixed by {0}, {1} at {2}"
+msgstr "Taux fixé par {0}, {1} à {2}"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Rate of the day, read when the session opens"
+msgstr "Cours du jour, lu à l'ouverture de la session"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "The rate of the day cannot be read: the last one known, {0} at {1}"
+msgstr "Le cours du jour ne peut pas être lu : le dernier connu, {0} à {1}"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "cannot be read now"
+msgstr "ne peut pas être lu maintenant"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The rate of this till"
+msgstr "Le taux de cette caisse"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "I fix it"
+msgstr "Je le fixe"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "It stays the same until the till manager changes it."
+msgstr "Il reste le même jusqu'à ce que le gérant le change."
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Rate of the day"
+msgstr "Cours du jour"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Read when the session opens, kept until it closes."
+msgstr "Lu à l'ouverture de la session, gardé jusqu'à la clôture."
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "Far from the rate of the day ({0}). Check the number."
+msgstr "Loin du cours du jour ({0}). Vérifiez le chiffre."
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "New currency"
+msgstr "Nouvelle devise"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Which currency do you accept?"
+msgstr "Quelle devise acceptez-vous ?"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The transit account"
+msgstr "Le compte de passage"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "What the sales collect waits here, in the company's currency. The closing empties it into the drawer."
+msgstr "Les encaissements y attendent, dans la monnaie de la société. La clôture le vide dans la caisse de la devise."
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Its name at the till"
+msgstr "Le nom à la caisse"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Currency and rate"
+msgstr "Devise et taux"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "A sale of {0}"
+msgstr "Une vente de {0}"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "The customer owes {0}"
+msgstr "Le client doit {0}"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "They give {0}, worth {1}"
+msgstr "Il donne {0}, soit {1}"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "You give back {0}"
+msgstr "On rend {0}"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "1 account"
+msgstr "1 compte"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "{0} accounts"
+msgstr "{0} comptes"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "1 mode of payment, on this till only"
+msgstr "1 mode de paiement, sur cette caisse seulement"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The mode of payment is added to this till"
+msgstr "Le mode de paiement est ajouté à cette caisse"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Accounts are made by whoever keeps the books: ask them to accept this currency."
+msgstr "Les comptes sont créés par la personne qui tient la comptabilité : demandez-lui d'accepter cette devise."
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "At which rate do you take it from now on?"
+msgstr "À quel taux l'acceptez-vous désormais ?"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Change the rate"
+msgstr "Changer le taux"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The sales already made keep their rate."
+msgstr "Les ventes déjà faites gardent leur taux."
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Every rate"
+msgstr "Historique des taux"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Origin of the rate"
+msgstr "Origine du taux"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "notes only"
+msgstr "billets seulement"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Stop accepting"
+msgstr "Ne plus accepter"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Accepted currencies"
+msgstr "Devises acceptées"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "This till takes {0} only."
+msgstr "Cette caisse n'accepte que {0}."
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Accept a currency"
+msgstr "Accepter une devise"
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "Stop accepting « {0} » at this till? Its accounts and its rates stay."
+msgstr "Ne plus accepter « {0} » sur cette caisse ? Ses comptes et ses taux restent."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "POS Till Currency"
+msgstr "Devise d'une caisse"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Where the rate comes from"
+msgstr "D'où vient le taux"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "What one unit of the currency is worth in the company's currency"
+msgstr "Valeur d'une unité de la devise, en monnaie de la société"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Drawer in the currency"
+msgstr "Caisse en devise"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Kept in the currency: the closing brings the cash here"
+msgstr "Gardée en devise : la clôture y ramène les espèces"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Transit account"
+msgstr "Compte de passage"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Kept in the company's currency: the sales book here until the closing empties it"
+msgstr "Gardé en monnaie de la société : les ventes s'y enregistrent jusqu'à ce que la clôture le vide"
+
+#: pos_next/pos_next/doctype/pos_till_currency_rate/pos_till_currency_rate.json:1
+msgid "POS Till Currency Rate"
+msgstr "Taux d'une devise de caisse"

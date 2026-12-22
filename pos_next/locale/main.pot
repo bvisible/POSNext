@@ -30476,3 +30476,397 @@ msgstr ""
 #: POS/src/components/restaurant/MoveTableDialog.vue
 msgid "No table in this room"
 msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "The rate is either fixed or the rate of the day."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Only the till manager sets the currencies of the till"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Euro"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Euro (EUR)"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "1 euro is worth"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Accept the euro"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "Where do the euros go in the books?"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "The drawer in euros"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgctxt "Name of an account"
+msgid "Cash in euros"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgctxt "Name of an account"
+msgid "Euros collected"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgctxt "Mode of payment"
+msgid "Cash in euros"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+msgid "The rate of the day cannot be read now. Fix a rate, or try again later."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "1 {0} is worth"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "Accept {0}"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "Where do the {0} go in the books?"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "The drawer in {0}"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgctxt "Name of an account"
+msgid "Cash in {0}"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgctxt "Name of an account"
+msgid "{0} collected"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgctxt "Mode of payment"
+msgid "Cash in {0}"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "{0} is kept in another currency: choose the mode of payment of the till's own cash."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "A session of this till is open and counts « {0} ». Close it first."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "Accepting a currency changes the payment methods of the till: it needs the right to change {0}."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "{0} is not a currency in use on this site."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "{0} is the company's own currency: the till already takes it."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "This till does not accept {0}."
+msgstr ""
+
+#: pos_next/till_settings/currencies.py:1
+#, python-brace-format
+msgid "The mode of payment « {0} » is already used for something else: give this one another name."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+msgid "The rate is a number above zero."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+msgid "A rate already written is never rewritten: set a new one."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "This till does not sell in the company's currency ({0})."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "This till already has {0}."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The mode of payment {0} is not cash."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The mode of payment {0} does not book on {1}."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "{0} already books on {1}: choose an account nothing else uses."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "{0} is not an account of {1} in use."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The account {0} is not kept in {1}."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.py:1
+#, python-brace-format
+msgid "The account {0} is not a cash account."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "Rate fixed by {0}, {1} at {2}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Rate of the day, read when the session opens"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "The rate of the day cannot be read: the last one known, {0} at {1}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "cannot be read now"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The rate of this till"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "I fix it"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "It stays the same until the till manager changes it."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Rate of the day"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Read when the session opens, kept until it closes."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "Far from the rate of the day ({0}). Check the number."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "New currency"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Which currency do you accept?"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The transit account"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "What the sales collect waits here, in the company's currency. The closing empties it into the drawer."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Its name at the till"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "already there"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "to create"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Currency and rate"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "An example"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "A sale of {0}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "The customer owes {0}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "They give {0}, worth {1}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "You give back {0}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "1 account"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "{0} accounts"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "1 mode of payment, on this till only"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The mode of payment is added to this till"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Accounts are made by whoever keeps the books: ask them to accept this currency."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "What will be created"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "At which rate do you take it from now on?"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Change the rate"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "The sales already made keep their rate."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Fixed"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Every rate"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Since"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Origin of the rate"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Set by"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "notes only"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Stop accepting"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Accepted currencies"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "This till takes {0} only."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Accept a currency"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+#, python-brace-format
+msgid "Stop accepting « {0} » at this till? Its accounts and its rates stay."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "POS Till Currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Accepted"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Exchange Rate"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Where the rate comes from"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "What one unit of the currency is worth in the company's currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Drawer in the currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Kept in the currency: the closing brings the cash here"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Transit account"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
+msgid "Kept in the company's currency: the sales book here until the closing empties it"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency_rate/pos_till_currency_rate.json:1
+msgid "POS Till Currency Rate"
+msgstr ""

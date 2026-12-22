@@ -463,6 +463,8 @@ doc_events = {
 		"on_update": [
 			"pos_next.realtime_events.emit_pos_profile_updated_event",
 			"pos_next.pos_profile_settings.follow_the_profile",
+			# //// Neoffice — the currencies a till accepts follow its table of payments, and a copied till takes those of the till it copies (22.12.2026).
+			"pos_next.till_settings.currencies.follow_the_payments",
 		],
 		"on_trash": "pos_next.pos_profile_settings.remove_with_the_profile",
 	},

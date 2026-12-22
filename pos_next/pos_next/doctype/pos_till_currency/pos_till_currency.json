@@ -1,0 +1,192 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-22 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "pos_profile",
+  "currency",
+  "enabled",
+  "column_break_company",
+  "company",
+  "section_break_rate",
+  "rate_source",
+  "rate",
+  "column_break_rate",
+  "rate_since",
+  "section_break_books",
+  "mode_of_payment",
+  "column_break_books",
+  "cash_account",
+  "transit_account",
+  "section_break_rates",
+  "rates"
+ ],
+ "fields": [
+  {
+   "fieldname": "pos_profile",
+   "fieldtype": "Link",
+   "label": "Till",
+   "options": "POS Profile",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Accepted",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_company",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "set_only_once": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_rate",
+   "fieldtype": "Section Break",
+   "label": "Exchange Rate"
+  },
+  {
+   "fieldname": "rate_source",
+   "fieldtype": "Select",
+   "label": "Where the rate comes from",
+   "options": "Fixed\nRate of the day",
+   "default": "Fixed",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "6",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "What one unit of the currency is worth in the company's currency"
+  },
+  {
+   "fieldname": "column_break_rate",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rate_since",
+   "fieldtype": "Datetime",
+   "label": "Since",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_books",
+   "fieldtype": "Section Break",
+   "label": "Accounts"
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment",
+   "options": "Mode of Payment",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_books",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cash_account",
+   "fieldtype": "Link",
+   "label": "Drawer in the currency",
+   "options": "Account",
+   "reqd": 1,
+   "description": "Kept in the currency: the closing brings the cash here"
+  },
+  {
+   "fieldname": "transit_account",
+   "fieldtype": "Link",
+   "label": "Transit account",
+   "options": "Account",
+   "reqd": 1,
+   "description": "Kept in the company's currency: the sales book here until the closing empties it"
+  },
+  {
+   "fieldname": "section_break_rates",
+   "fieldtype": "Section Break",
+   "label": "Every rate"
+  },
+  {
+   "fieldname": "rates",
+   "fieldtype": "Table",
+   "label": "Every rate",
+   "options": "POS Till Currency Rate",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-22 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pos Next",
+ "name": "POS Till Currency",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "POSNext Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Admin",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "currency",
+ "track_changes": 1
+}
