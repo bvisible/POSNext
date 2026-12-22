@@ -157,7 +157,9 @@ class TestADishNamesItsRecipe(RecipeCardCase):
 class TestADishNamesAFicheOfTheFreeLibrary(RecipeCardCase):
 	def test_the_proposal_says_the_fiche_its_author_and_licence_and_writes_nothing(self):
 		recipes = self.count("Restaurant Recipe")
-		proposal = self.propose(self.plan(mains({"name": DISH, "price": 14.5, "library": "soupe courge"})))
+		# The fiche is named by its id: words fit every fiche that holds them, and the library grew from 24 to 433
+		# fiches (« soupe courge » also fits a mackerel with miso soup and squash), so words would turn « ambiguous ».
+		proposal = self.propose(self.plan(mains({"name": DISH, "price": 14.5, "library": FICHE})))
 		link = self.item_named(proposal, DISH)["recipe"]
 		self.assertEqual((link["status"], link["id"], link["title"]), ("library_new", FICHE, FICHE_TITLE))
 		self.assertTrue(link["author"] and link["license"])
