@@ -98,7 +98,7 @@
 					<h3 class="m-0 mb-2 mt-4 flex items-baseline gap-2 text-[17px] font-bold">
 						{{ __("What the list gets") }}
 						<span
-							v-if="worked.plan && worked.plan.estimated_total != null"
+							v-if="worked.plan && worked.plan.estimated_total > 0"
 							data-test="shopping-total"
 							class="text-[13px] font-normal text-[#524B41] dark:text-ds-sand-300"
 							>{{ __("about {0}", [money(worked.plan.estimated_total)])

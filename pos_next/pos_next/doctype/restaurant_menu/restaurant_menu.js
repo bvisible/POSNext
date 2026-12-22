@@ -8,76 +8,77 @@ const STYLE_ID = "restaurant-menu-card-style";
 const BADGE_CONTEXT = "Menu Badge";
 
 const CSS = `
-.rmc { margin: 0 0 18px; background: var(--paper-cream, #FAF3EA); border: 1px solid var(--border-default, #DCD4C7); border-radius: 16px; overflow: hidden; }
-.rmc-hero { padding: 18px 24px 14px; background: linear-gradient(180deg, var(--sand-50, #F6F3ED), var(--card-bg, #fff)); border-bottom: 1px solid var(--sand-100, #ECE7DE); }
-.rmc-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary, #8a8174); margin-bottom: 4px; }
+.rmc { margin: 0 0 18px; background: var(--nw-bg, #FAF3EA); border: 1px solid var(--nw-line, #DCD4C7); border-radius: 16px; overflow: hidden; }
+.rmc-hero { padding: 18px 24px 14px; background: linear-gradient(180deg, var(--nw-bg-sunken, #F6F3ED), var(--nw-bg-raised, #fff)); border-bottom: 1px solid var(--nw-line-soft, #ECE7DE); }
+.rmc-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--nw-ink-mute, #8a8174); margin-bottom: 4px; }
 .rmc-title { font-family: var(--font-display, "Forum", Georgia, serif); font-weight: 400; font-size: 36px; line-height: 1; margin: 0 0 8px; }
 .rmc-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.rmc-pill { display: inline-flex; align-items: center; border-radius: 20px; padding: 3px 11px; font-weight: 700; font-size: 12px; white-space: nowrap; background: var(--sand-100, #ECE7DE); color: var(--sand-600, #524B41); }
-.rmc-pill.green { background: var(--green-50, #E9F7EE); color: var(--green-700, #11663A); }
+.rmc-pill { display: inline-flex; align-items: center; border-radius: 20px; padding: 3px 11px; font-weight: 700; font-size: 12px; white-space: nowrap; background: var(--nw-line-soft, #ECE7DE); color: var(--nw-ink-soft, #524B41); }
+.rmc-pill.green { background: var(--nw-tone-green-soft, #E9F7EE); color: var(--nw-tone-green-ink, #11663A); }
 .rmc-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding: 18px 24px 22px; }
 @media (max-width: 900px) { .rmc-body { grid-template-columns: minmax(0, 1fr); } }
 .rmc-course { margin-bottom: 16px; }
 .rmc-course-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; }
 .rmc-course-head h4 { font-family: var(--font-display, "Forum", Georgia, serif); font-weight: 400; font-size: 24px; margin: 0; }
-.rmc-course-head small { color: var(--text-secondary, #524B41); font-size: 13px; }
-.rmc-course-head .rmc-rule { flex: 1; border-bottom: 1px dotted var(--border-strong, #C4BBAB); transform: translateY(-4px); }
-.rmc-dish { display: flex; align-items: center; gap: 12px; background: var(--card-bg, #fff); border: 1px solid var(--border-default, #DCD4C7); border-radius: 12px; padding: 8px 12px 8px 8px; margin-bottom: 7px; }
-.rmc-tile { flex: none; width: 46px; height: 46px; border-radius: 9px; background: var(--sand-100, #ECE7DE); display: grid; place-items: center; font-family: var(--font-display, "Forum", Georgia, serif); font-size: 21px; color: var(--sand-600, #524B41); }
+.rmc-course-head small { color: var(--nw-ink-soft, #524B41); font-size: 13px; }
+.rmc-course-head .rmc-rule { flex: 1; border-bottom: 1px dotted var(--nw-line-strong, #C4BBAB); transform: translateY(-4px); }
+.rmc-dish { display: flex; align-items: center; gap: 12px; background: var(--nw-bg-raised, #fff); border: 1px solid var(--nw-line, #DCD4C7); border-radius: 12px; padding: 8px 12px 8px 8px; margin-bottom: 7px; }
+.rmc-tile { flex: none; width: 46px; height: 46px; border-radius: 9px; background: var(--nw-line-soft, #ECE7DE); display: grid; place-items: center; font-family: var(--font-display, "Forum", Georgia, serif); font-size: 21px; color: var(--nw-ink-soft, #524B41); }
 .rmc-name { flex: 1; min-width: 0; }
 .rmc-name b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rmc-name span { color: var(--text-tertiary, #8a8174); font-size: 12px; }
-.rmc-sup { font-size: 12.5px; color: var(--text-secondary, #524B41); white-space: nowrap; }
+.rmc-name span { color: var(--nw-ink-mute, #8a8174); font-size: 12px; }
+.rmc-sup { font-size: 12.5px; color: var(--nw-ink-soft, #524B41); white-space: nowrap; }
 .rmc-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 9px; padding: 5px 10px; font-weight: 700; font-size: 12.5px; white-space: nowrap; border: 1.5px solid; background: transparent; cursor: pointer; }
-.rmc-chip.ok { background: var(--green-50, #E9F7EE); color: var(--green-700, #11663A); border-color: var(--green-200, #9AD2AF); }
-.rmc-chip.warn { background: var(--amber-50, #FCF2DD); color: var(--amber-700, #8a5a00); border-color: var(--amber-200, #E9C779); }
-.rmc-chip.none { color: var(--signal-600, #AA3700); border: 1.5px dashed var(--signal-600, #AA3700); }
-.rmc-add { display: block; width: 100%; border: 1.5px dashed var(--border-strong, #C4BBAB); border-radius: 12px; padding: 9px 14px; background: transparent; color: var(--text-secondary, #524B41); font-weight: 700; font-size: 14px; text-align: left; }
+.rmc-chip.ok { background: var(--nw-tone-green-soft, #E9F7EE); color: var(--nw-tone-green-ink, #11663A); border-color: color-mix(in srgb, var(--nw-tone-green-ink, #11663A) 40%, transparent); }
+.rmc-chip.warn { background: var(--nw-tone-amber-soft, #FCF2DD); color: var(--nw-tone-amber-ink, #8a5a00); border-color: color-mix(in srgb, var(--nw-tone-amber-ink, #8a5a00) 40%, transparent); }
+.rmc-chip.none { color: var(--nw-clay-deep, #AA3700); border: 1.5px dashed var(--nw-clay-deep, #AA3700); }
+.rmc-add { display: block; width: 100%; border: 1.5px dashed var(--nw-line-strong, #C4BBAB); border-radius: 12px; padding: 9px 14px; background: transparent; color: var(--nw-ink-soft, #524B41); font-weight: 700; font-size: 14px; text-align: left; }
 .rmc-add.big { text-align: center; padding: 12px; margin-top: 4px; }
-.rmc-side { background: var(--card-bg, #fff); border: 1px solid var(--border-default, #DCD4C7); border-radius: 14px; padding: 16px 16px 14px; align-self: start; }
+.rmc-side { background: var(--nw-bg-raised, #fff); border: 1px solid var(--nw-line, #DCD4C7); border-radius: 14px; padding: 16px 16px 14px; align-self: start; }
 .rmc-side h4 { font-family: var(--font-display, "Forum", Georgia, serif); font-weight: 400; font-size: 22px; margin: 0 0 10px; }
-.rmc-kv { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--sand-100, #ECE7DE); font-size: 14px; }
+.rmc-kv { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--nw-line-soft, #ECE7DE); font-size: 14px; }
 .rmc-kv:first-of-type { border-top: 0; }
-.rmc-kv > span { color: var(--text-secondary, #524B41); }
+.rmc-kv > span { color: var(--nw-ink-soft, #524B41); }
 .rmc-kv > b { text-align: right; }
-.rmc-kv > b small { display: block; font-weight: 400; color: var(--text-tertiary, #8a8174); font-size: 11.5px; }
-.rmc-bar { height: 7px; border-radius: 5px; background: var(--sand-100, #ECE7DE); margin-top: 6px; overflow: hidden; }
-.rmc-bar i { display: block; height: 100%; background: var(--green-700, #11663A); border-radius: 5px; }
+.rmc-kv > b small { display: block; font-weight: 400; color: var(--nw-ink-mute, #8a8174); font-size: 11.5px; }
+.rmc-bar { height: 7px; border-radius: 5px; background: var(--nw-line-soft, #ECE7DE); margin-top: 6px; overflow: hidden; }
+.rmc-bar i { display: block; height: 100%; background: var(--nw-tone-green-ink, #11663A); border-radius: 5px; }
 .rmc-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; justify-content: flex-end; }
-.rmc-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 20px; padding: 2px 9px 2px 6px; font-size: 12px; font-weight: 700; background: var(--sand-100, #ECE7DE); color: var(--sand-600, #524B41); }
+.rmc-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 20px; padding: 2px 9px 2px 6px; font-size: 12px; font-weight: 700; background: var(--nw-line-soft, #ECE7DE); color: var(--nw-ink-soft, #524B41); }
 .rmc-badge img { width: 16px; height: 16px; }
 .rmc-actions { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .rmd { display: flex; flex-direction: column; gap: 18px; }
-.rmd-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary, #8a8174); }
+.rmd-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--nw-ink-mute, #8a8174); }
 .rmd-sec > h4 { font-family: var(--font-display, "Forum", Georgia, serif); font-weight: 400; font-size: 22px; margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; }
-.rmd-sec > h4 small { font-family: inherit; font-size: 13px; color: var(--text-secondary, #524B41); }
+.rmd-sec > h4 small { font-family: inherit; font-size: 13px; color: var(--nw-ink-soft, #524B41); }
 .rmd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
-.rmd-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 4px 0; border-bottom: 1px solid var(--sand-100, #ECE7DE); }
-.rmd-kv > span { color: var(--text-secondary, #524B41); }
-.rmd-ing { display: grid; grid-template-columns: minmax(130px, 1.6fr) 74px 64px 28px minmax(150px, 1.4fr) 24px; gap: 6px; align-items: center; margin-bottom: 5px; }
-.rmd-ing.head { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary, #8a8174); margin-bottom: 2px; }
+.rmd-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 4px 0; border-bottom: 1px solid var(--nw-line-soft, #ECE7DE); }
+.rmd-kv > span { color: var(--nw-ink-soft, #524B41); }
+.rmd-ing { display: grid; grid-template-columns: minmax(130px, 1.6fr) 70px 96px 28px minmax(150px, 1.4fr) 24px; gap: 6px; align-items: center; margin-bottom: 5px; }
+.rmd-ing.head { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--nw-ink-mute, #8a8174); margin-bottom: 2px; }
 .rmd-ing input.form-control { height: 30px; font-size: 13.5px; }
 .rmd-ing .link-field, .rmd-ing .form-group { margin: 0; }
-.rmd-x { border: 0; background: transparent; color: var(--text-tertiary, #8a8174); font-size: 16px; line-height: 1; padding: 0; }
+.rmd-x { border: 0; background: transparent; color: var(--nw-ink-mute, #8a8174); font-size: 16px; line-height: 1; padding: 0; }
 .rmd-suggest { grid-column: 5 / span 2; display: flex; gap: 5px; flex-wrap: wrap; margin: -2px 0 4px; }
-.rmd-suggest button, .rmd-pick { border: 1px solid var(--border-strong, #C4BBAB); border-radius: 9px; background: var(--card-bg, #fff); font-size: 12px; padding: 2px 8px; font-weight: 700; color: var(--text-secondary, #524B41); }
+.rmd-suggest button, .rmd-pick { border: 1px solid var(--nw-line-strong, #C4BBAB); border-radius: 9px; background: var(--nw-bg-raised, #fff); font-size: 12px; padding: 2px 8px; font-weight: 700; color: var(--nw-ink-soft, #524B41); }
 .rmd-picks { display: flex; flex-wrap: wrap; gap: 6px; }
-.rmd-pick.on { background: var(--ink, #141414); border-color: var(--ink, #141414); color: #fff; }
+.rmd-pick.on { background: var(--nw-primary-solid, #141414); border-color: var(--nw-primary-solid, #141414); color: var(--nw-primary-on, #fff); }
 .rmd-pick img { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
 .rmd-pick.on img { filter: brightness(0) invert(1); }
-.rmd-note { background: var(--signal-50, #FFEAE2); border-radius: 10px; padding: 8px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rmd-note { background: var(--nw-clay-soft, #FFEAE2); border-radius: 10px; padding: 8px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .rmd-note + .rmd-note { margin-top: 6px; }
 .rmd-options { display: grid; gap: 10px; }
-.rmd-option { text-align: left; border: 1.5px solid var(--border-strong, #C4BBAB); border-radius: 12px; background: var(--card-bg, #fff); padding: 12px 14px; }
+.rmd-option { text-align: left; border: 1.5px solid var(--nw-line-strong, #C4BBAB); border-radius: 12px; background: var(--nw-bg-raised, #fff); padding: 12px 14px; }
 .rmd-option b { display: block; font-size: 15px; }
-.rmd-option span { color: var(--text-secondary, #524B41); font-size: 13px; }
-.rmd-fits .rmd-fit { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-default, #DCD4C7); border-radius: 12px; padding: 8px 12px; margin-bottom: 6px; background: var(--card-bg, #fff); }
+.rmd-option span { color: var(--nw-ink-soft, #524B41); font-size: 13px; }
+.rmd-fits .rmd-fit { display: flex; align-items: center; gap: 12px; border: 1px solid var(--nw-line, #DCD4C7); border-radius: 12px; padding: 8px 12px; margin-bottom: 6px; background: var(--nw-bg-raised, #fff); }
 .rmd-fit .rmd-name { flex: 1; min-width: 0; }
+.rmd-fit .rmd-name > b, .rmd-fit .rmd-name > span { display: block; }
 .rmd-steps { counter-reset: s; margin: 0 0 8px; padding: 0; list-style: none; font-size: 14px; }
 .rmd-steps li { counter-increment: s; display: flex; gap: 10px; margin-bottom: 4px; }
-.rmd-steps li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink, #141414); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
-.rms-table { border: 1px solid var(--border-default, #DCD4C7); border-radius: 12px; background: var(--card-bg, #fff); }
-.rms-row { display: grid; grid-template-columns: minmax(0, 1.5fr) 90px 90px; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--sand-100, #ECE7DE); align-items: center; font-size: 13.5px; }
+.rmd-steps li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--nw-primary-solid, #141414); color: var(--nw-primary-on, #fff); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.rms-table { border: 1px solid var(--nw-line, #DCD4C7); border-radius: 12px; background: var(--nw-bg-raised, #fff); }
+.rms-row { display: grid; grid-template-columns: minmax(0, 1.5fr) 90px 90px; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--nw-line-soft, #ECE7DE); align-items: center; font-size: 13.5px; }
 .rms-row:first-child { border-top: 0; }
 .rms-row input.form-control { height: 28px; }
 `;
@@ -118,10 +119,6 @@ function badge_icon(badge) {
 	return badge.icon ? `<img src="/assets/pos_next/icons/badges/${esc(badge.icon)}" alt="">` : "";
 }
 
-function many(n, one, other) {
-	return n === 1 ? __(one) : __(other, [n]);
-}
-
 function chip_of(dish) {
 	const recipe = dish.recipe;
 	if (!recipe) return { tone: "none", text: __("No recipe") + " · " + __("Add") };
@@ -130,17 +127,21 @@ function chip_of(dish) {
 		return {
 			tone: "ok",
 			text:
-				many(n, "Recipe · 1 ingredient", "Recipe · {0} ingredients") +
+				(n === 1 ? __("Recipe · 1 ingredient") : __("Recipe · {0} ingredients", [n])) +
 				" · " +
 				__("{0} / portion", [money(recipe.cost.per_portion)]),
 		};
 	}
 	if (recipe.chip === "unpriced") {
 		const missing = Math.max(1, recipe.cost.missing);
-		return { tone: "warn", text: many(missing, "1 ingredient without a price", "{0} ingredients without a price") };
+		return {
+			tone: "warn",
+			text: missing === 1 ? __("1 ingredient without a price") : __("{0} ingredients without a price", [missing]),
+		};
 	}
 	if (recipe.chip === "unlinked") {
-		return { tone: "warn", text: many(n - recipe.linked, "1 ingredient to link", "{0} ingredients to link") };
+		const unlinked = n - recipe.linked;
+		return { tone: "warn", text: unlinked === 1 ? __("1 ingredient to link") : __("{0} ingredients to link", [unlinked]) };
 	}
 	return { tone: "warn", text: __("Empty recipe") };
 }
@@ -309,6 +310,17 @@ class MenuCard {
 
 // ─── The recipe behind a dish ──────────────────────────────────────────────────────────────────────────
 
+// The rail of a drawer (design system 6.18): what the window is about, in the window model's own card
+function aside_card(eyebrow, title, tag, lines) {
+	const mono = (String(title).match(/\p{L}/gu) || []).slice(0, 2).join("").toUpperCase();
+	return `<p class="dlg-aside-eyebrow">${esc(eyebrow)}</p><div class="dlg-created">
+		<div class="dlg-created-head"><span class="dlg-created-mono" aria-hidden="true">${esc(mono)}</span>
+		<div class="dlg-created-who"><div class="dlg-created-name">${esc(title)}</div>${
+			tag ? `<div class="dlg-created-tags"><span>${esc(tag)}</span></div>` : ""
+		}</div></div>
+		${lines.map((line) => `<div class="dlg-created-sec is-only"><div class="dlg-created-text">${esc(line)}</div></div>`).join("")}</div>`;
+}
+
 class DishDrawer {
 	constructor(frm, card, dish, on_change) {
 		this.frm = frm;
@@ -319,10 +331,16 @@ class DishDrawer {
 		this.dialog = new frappe.ui.Dialog({
 			title: "…",
 			size: "large",
+			// A window wider than a question docks at the right (design system 6.18)
+			placement: "side",
 			fields: [{ fieldname: "body", fieldtype: "HTML" }],
 			primary_action_label: __("Save the recipe"),
 			primary_action: () => this.save(),
 		});
+		this.dialog.set_aside(() => this.aside());
+		// The drawer says itself what is not saved: reading, choosing a way to start or saving asks nothing on leaving
+		this.dirty = false;
+		this.dialog.neo_is_dirty = () => this.dirty;
 		this.$body = this.dialog.fields_dict.body.$wrapper;
 		this.$body.on("click", "[data-do]", (e) => this.do($(e.currentTarget)));
 		this.$body.on("input change", "[data-bind]", (e) => this.bind($(e.currentTarget)));
@@ -363,6 +381,7 @@ class DishDrawer {
 				: [{ name: "", qty: "", unit: "", to_taste: 0, shelf: "", item: "" }],
 		};
 		this.suggestions = {};
+		this.dirty = false;
 		this.render();
 		if (recipe && recipe.ingredients.some((row) => !row.item)) this.load_suggestions(recipe.name);
 	}
@@ -382,9 +401,28 @@ class DishDrawer {
 		return names.filter((n) => by[n]).map((n) => badge_label(by[n]));
 	}
 
+	aside() {
+		const sheet = this.sheet;
+		if (!sheet) return "";
+		const recipe = sheet.recipe;
+		const lines = [];
+		if (recipe) {
+			lines.push(`${__("Portions")}: ${recipe.base_portions}`);
+			if (recipe.cost && recipe.cost.per_portion != null) {
+				lines.push(`${__("Cost per portion")}: ${money(recipe.cost.per_portion)}`);
+			}
+			const names = this.labels_of(this.badges || []);
+			if (names.length) lines.push(`${__("Allergens")}: ${names.join(", ")}`);
+		} else {
+			lines.push(__("This dish has no recipe yet"));
+		}
+		return aside_card(__("Dish"), sheet.dish_name, this.card.menu_name, lines);
+	}
+
 	render() {
 		const sheet = this.sheet;
 		this.dialog.set_title(sheet.dish_name);
+		this.dialog.refresh_aside();
 		const eyebrow = `<div class="rmd-eyebrow">${__("Restaurant")} · ${esc(this.card.menu_name)} · ${__("Dish")}</div>`;
 		if (this.mode === "choose") {
 			this.$body.html(`<div class="rmd">${eyebrow}${this.choose_html()}</div>`);
@@ -495,7 +533,9 @@ class DishDrawer {
 					placeholder: __("Article bought"),
 					get_query: () => ({ filters: { disabled: 0, is_purchase_item: 1 } }),
 					change: () => {
-						row.item = control.get_value() || "";
+						const value = control.get_value() || "";
+						if (value !== (row.item || "")) this.dirty = true;
+						row.item = value;
 					},
 				},
 				render_input: true,
@@ -560,6 +600,7 @@ class DishDrawer {
 	}
 
 	bind($el) {
+		this.dirty = true;
 		const kind = $el.data("bind");
 		if (kind === "row") {
 			const row = this.state.rows[$el.closest("[data-i]").data("i")];
@@ -574,6 +615,7 @@ class DishDrawer {
 
 	do($el) {
 		const what = $el.data("do");
+		if (!["write", "library"].includes(what)) this.dirty = true;
 		if (what === "add-row") {
 			this.state.rows.push({ name: "", qty: "", unit: "", to_taste: 0, shelf: "", item: "" });
 			return this.render_rows();
@@ -655,7 +697,9 @@ class DishDrawer {
 			rows
 				.map(
 					(r) => `<div class="rmd-fit"><div class="rmd-name"><b>${esc(r.title)}</b><span>${esc(
-						[r.subtitle, many(r.ingredients, "1 ingredient", "{0} ingredients"), r.author].filter(Boolean).join(" · ")
+						[r.subtitle, r.ingredients === 1 ? __("1 ingredient") : __("{0} ingredients", [r.ingredients]), r.author]
+							.filter(Boolean)
+							.join(" · ")
 					)}</span></div>${
 						r.state === "name_taken"
 							? `<span class="text-muted small">${__("A recipe has this name")}</span>`
@@ -720,9 +764,17 @@ class ShoppingDialog {
 		this.dialog = new frappe.ui.Dialog({
 			title: __("Shopping list of the menu"),
 			size: "large",
+			placement: "side",
 			fields: [{ fieldname: "body", fieldtype: "HTML" }],
 			primary_action_label: __("Add to the shopping list"),
 			primary_action: () => this.add(),
+		});
+		this.dialog.neo_closable = true; // nothing typed here is worth keeping: leaving asks nothing
+		this.dialog.set_aside(() => {
+			const lines = [`${__("Guests")}: ${this.covers}`];
+			const plan = this.worked && this.worked.plan;
+			if (plan && plan.estimated_total > 0) lines.push(__("about {0}", [money(plan.estimated_total)]));
+			return aside_card(__("Purchases"), card.menu_name, "", lines);
 		});
 		this.$body = this.dialog.fields_dict.body.$wrapper;
 		this.$body.html(`<div class="rmd">
@@ -782,9 +834,10 @@ class ShoppingDialog {
 		this.$body.find('[data-slot="plan"]').html(`
 			<div class="rmd-sec"><h4>${__("Portions of each dish")}</h4><div class="rms-table">${dishes}</div></div>
 			${worked.without_recipe.length ? `<div class="rmd-note">${__("Without a recipe, left out: {0}.", [esc(worked.without_recipe.join(", "))])}</div>` : ""}
-			<div class="rmd-sec mt-3"><h4>${__("What the list gets")} ${plan && plan.estimated_total != null ? `<small>${__("about {0}", [money(plan.estimated_total)])}${plan.estimated_partial ? " · " + __("partial") : ""}</small>` : ""}</h4>
+			<div class="rmd-sec mt-3"><h4>${__("What the list gets")} ${plan && plan.estimated_total > 0 ? `<small>${__("about {0}", [money(plan.estimated_total)])}${plan.estimated_partial ? " · " + __("partial") : ""}</small>` : ""}</h4>
 				<div class="rms-table">${lines || `<div class="rms-row">${__("Nothing to buy yet.")}</div>`}</div>${left}</div>`);
 		this.dialog.get_primary_btn().prop("disabled", !(plan && plan.lines.length));
+		this.dialog.refresh_aside();
 	}
 
 	add() {

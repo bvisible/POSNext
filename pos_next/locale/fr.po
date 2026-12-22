@@ -31069,7 +31069,7 @@ msgstr "Une fiche à relire, avec son auteur et sa licence : personne ne l'a te
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "A guest takes one dish of each course: where there is a choice, the guests are shared among the dishes. Change a dish's portions if you know better."
-msgstr "Un convive prend un plat par service : lorsqu'il y a un choix, les convives se répartissent entre les plats. Modifiez les portions d'un plat si vous savez mieux faire."
+msgstr "Un convive prend un plat par catégorie : lorsqu'il y a un choix, les convives se répartissent entre les plats. Modifiez les portions d'un plat si vous savez mieux faire."
 
 #: POS/src/components/restaurant/RecipeSheetDialog.vue
 msgid "A quantity is a number of zero or more."
@@ -31105,7 +31105,7 @@ msgstr "environ {0}"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "Add a dish to this course"
-msgstr "Ajouter un plat à ce service"
+msgstr "Ajouter un plat à cette catégorie"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "Add an ingredient"
@@ -31154,7 +31154,7 @@ msgstr "Coût par portion"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "Course"
-msgstr "Service"
+msgstr "Catégorie"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "Diets"
@@ -31264,7 +31264,7 @@ msgstr "un choix parmi {0}"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "One choice per course"
-msgstr "Un choix par service"
+msgstr "Un choix par catégorie"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "one step per line"
@@ -31507,7 +31507,7 @@ msgstr "Ce plat n'a pas encore de recette"
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "This menu has no course yet."
-msgstr "Ce menu n'a pas encore de service."
+msgstr "Ce menu n'a pas encore de catégorie."
 
 #: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
 msgid "This menu in short"
@@ -31583,3 +31583,34 @@ msgstr "{0} par convive"
 #, python-brace-format
 msgid "«{0}» already follows a recipe."
 msgstr "« {0} » suit déjà une recette."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "1 ingredient"
+msgstr "1 ingrédient"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "1 ingredient to link"
+msgstr "1 ingrédient à lier"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "1 ingredient without a price"
+msgstr "1 ingrédient sans prix"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Recipe · 1 ingredient"
+msgstr "Recette · 1 ingrédient"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "Recipe · {0} ingredients"
+msgstr "Recette · {0} ingrédients"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} ingredients to link"
+msgstr "{0} ingrédients à lier"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} ingredients without a price"
+msgstr "{0} ingrédients sans prix"

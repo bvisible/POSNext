@@ -6,8 +6,6 @@ export const MOST_INGREDIENTS = 200;
 export const SPICE_LEVELS = [0, 1, 2, 3];
 const STATES = ["Draft", "To review", "Validated"];
 
-const plural = (count, one, other) => (count === 1 ? __(one) : __(other, [count]));
-
 /**
  * What a dish of a menu says about its recipe: a tone (`ok` green, `warn` amber, `none` dashed) and the words.
  * `recipe` is what the menu overview says of the dish (null when it follows none); `money` writes an amount.
@@ -18,7 +16,9 @@ export function chipOf(recipe, money) {
 		return {
 			tone: "ok",
 			text: [
-				plural(recipe.ingredients, "Recipe · 1 ingredient", "Recipe · {0} ingredients"),
+				recipe.ingredients === 1
+					? __("Recipe · 1 ingredient")
+					: __("Recipe · {0} ingredients", [recipe.ingredients]),
 				__("{0} / portion", [money(recipe.cost.per_portion)]),
 			].join(" · "),
 		};
@@ -27,12 +27,12 @@ export function chipOf(recipe, money) {
 		const missing = Math.max(1, recipe.cost?.missing ?? 1);
 		return {
 			tone: "warn",
-			text: plural(missing, "1 ingredient without a price", "{0} ingredients without a price"),
+			text: missing === 1 ? __("1 ingredient without a price") : __("{0} ingredients without a price", [missing]),
 		};
 	}
 	if (recipe.chip === "unlinked") {
 		const open = Math.max(1, recipe.ingredients - recipe.linked);
-		return { tone: "warn", text: plural(open, "1 ingredient to link", "{0} ingredients to link") };
+		return { tone: "warn", text: open === 1 ? __("1 ingredient to link") : __("{0} ingredients to link", [open]) };
 	}
 	return { tone: "warn", text: __("Empty recipe") };
 }

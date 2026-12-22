@@ -722,6 +722,7 @@ def _portions_asked(portions) -> dict:
 def shopping_plan(menu: str, covers, portions=None) -> dict:
 	"""What a menu needs for `covers` guests, ingredient by ingredient, and nothing written: the portions of each dish, the lines the shopping list
 	would get (the articles rounded up to their packaging) and what cannot be worked out. A dish with no recipe is left out and said."""
+	permissions.require(recipes.DOCTYPE, "read")
 	card = overview(menu)
 	covers = _covers(covers)
 	per_dish = portions_for(card, covers, _portions_asked(portions))
