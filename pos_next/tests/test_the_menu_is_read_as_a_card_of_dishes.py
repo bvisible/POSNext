@@ -23,6 +23,7 @@ import frappe
 from frappe.tests.roles import as_role
 
 from pos_next.restaurant import menu_sheet, recipes
+from pos_next.tests.test_service_families import the_root
 from pos_next.tests.test_the_menus_are_edited_at_the_till import (
 	CAKE,
 	MAINS,
@@ -350,7 +351,7 @@ class TestFromARecipeToADishSold(MenuSheetCase):
 	def test_the_root_of_the_families_takes_no_dish(self):
 		recipe = self.a_recipe(RISOTTO, "Rice")
 		with as_role("client_admin"), self.assertRaises(frappe.ValidationError):
-			menu_sheet.sell_recipe(recipe.name, self.root)
+			menu_sheet.sell_recipe(recipe.name, the_root())
 
 	def test_the_cashier_of_the_till_makes_no_dish(self):
 		recipe = self.a_recipe(RISOTTO, "Rice")
