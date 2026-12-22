@@ -46,15 +46,15 @@ def _amount(value) -> str:
 	return f"{flt(value):g}"
 
 
-def _line_text(line) -> str:
+def _quantity(line) -> str:
+	"""How much of a line, in words: a packaging is counted (two cases of 24), a unit of the article is a measure (3 Kg)."""
 	unit = (line.uom if line.item else line.unit_text) or ""
-	# A packaging is counted (two cases of 24), a unit of the article is a measure (3 Kg)
 	packaging = line.item and unit and unit != frappe.get_cached_value("Item", line.item, "stock_uom")
-	return " ".join(
-		part
-		for part in (_amount(line.qty), "\u00d7" if packaging else "", unit, line.item_name or line.free_text)
-		if part
-	)
+	return " ".join(part for part in (_amount(line.qty), "\u00d7" if packaging else "", unit) if part)
+
+
+def _line_text(line) -> str:
+	return f"{_quantity(line)} {line.item_name or line.free_text}"
 
 
 def _text(lines, company: str, delivery_date) -> str:
@@ -89,8 +89,7 @@ def sheet(list_name: str, supplier: str, delivery_date=None) -> dict:
 		"lines": [
 			{
 				"label": line.item_name or line.free_text,
-				"qty": flt(line.qty),
-				"unit": (line.uom if line.item else line.unit_text) or None,
+				"quantity": _quantity(line),
 				"amount": round(flt(line.qty) * flt(line.estimated_rate), 2)
 				if flt(line.estimated_rate)
 				else None,

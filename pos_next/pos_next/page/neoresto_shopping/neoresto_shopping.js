@@ -332,9 +332,7 @@
 									'<div class="nps-order-line"><b>' +
 									esc(line.label) +
 									"</b><span>" +
-									esc(line.qty) +
-									" " +
-									esc(line.unit || "") +
+									esc(line.quantity) +
 									'</span><span class="amount">' +
 									(line.amount ? esc(money(line.amount)) : "—") +
 									"</span></div>"
@@ -359,6 +357,31 @@
 				frappe.utils.copy_to_clipboard(sheet.text);
 			});
 			draw();
+			// The rail says whom the order is for and what it comes to, as in the other drawers
+			if (d.set_aside) {
+				d.set_aside(function () {
+					var total = sheet.lines.reduce(function (sum, line) {
+						return sum + (line.amount || 0);
+					}, 0);
+					var said = [__("{0} lines", [sheet.lines.length])];
+					if (total) said.push(__("about {0}", [money(total)]));
+					return (
+						'<p class="dlg-aside-eyebrow">' +
+						esc(__("Supplier")) +
+						'</p><div class="dlg-created"><div class="dlg-created-head"><span class="dlg-created-mono" aria-hidden="true">' +
+						esc((sheet.supplier_name.match(/\p{L}/gu) || []).slice(0, 2).join("").toUpperCase()) +
+						'</span><div class="dlg-created-who"><div class="dlg-created-name">' +
+						esc(sheet.supplier_name) +
+						"</div></div></div>" +
+						said
+							.map(function (line) {
+								return '<div class="dlg-created-sec is-only"><div class="dlg-created-text">' + esc(line) + "</div></div>";
+							})
+							.join("") +
+						"</div>"
+					);
+				});
+			}
 			d.show();
 		});
 	};

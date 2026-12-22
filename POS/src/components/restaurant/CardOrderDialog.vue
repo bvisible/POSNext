@@ -145,7 +145,7 @@
 										inputmode="decimal"
 										placeholder="0"
 										:aria-label="__('Quantity')"
-										:class="[FIELD, 'h-9 w-14 px-1 text-center font-bold tabular-nums']"
+										:class="[FIELD, 'h-9 w-14 px-1 text-center font-bold tabular-nums placeholder:font-normal placeholder:text-black/30 dark:placeholder:text-white/30']"
 										@input="type(item.item, $event.target.value)"
 									/>
 									<button
@@ -326,7 +326,7 @@
 			<div
 				class="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-black/10 dark:border-[rgba(255,251,245,0.14)] px-5 py-3"
 			>
-				<p data-test="order-foot" class="m-0 min-w-0 flex-1 text-[13px] text-[#524B41] dark:text-ds-sand-300">
+				<p data-test="order-foot" class="m-0 min-w-[130px] flex-1 text-[13px] text-[#524B41] dark:text-ds-sand-300">
 					{{ footText }}
 				</p>
 				<button

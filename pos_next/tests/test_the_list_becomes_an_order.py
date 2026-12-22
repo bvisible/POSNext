@@ -57,8 +57,8 @@ class TestTheOrderOfASupplier(SupplierOrderCase):
 		with as_role("client_admin"):
 			shown = supplier_order.sheet(self.list, self.supplier_a, self.tomorrow)
 		self.assertEqual(
-			[(line["label"], line["qty"], line["unit"], line["amount"]) for line in shown["lines"]],
-			[(COFFEE, 2, "_Test CO Sac", 48)],
+			[(line["label"], line["quantity"], line["amount"]) for line in shown["lines"]],
+			[(COFFEE, "2 \u00d7 _Test CO Sac", 48)],
 		)
 		self.assertIn(f"- 2 \u00d7 _Test CO Sac {COFFEE}", shown["text"])
 		self.assertNotIn(TEA, shown["text"])
