@@ -31049,3 +31049,537 @@ msgstr "Tout décocher"
 #: POS/src/components/restaurant/ServiceFlowEditor.vue:190
 msgid "Who prepares"
 msgstr "Qui prépare"
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "A badge is one of those the card offers."
+msgstr "Un badge fait partie de ceux que la carte propose."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "A dish named «{0}» already follows another recipe."
+msgstr "Un plat nommé « {0} » suit déjà une autre recette."
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "A dish with the name of this recipe is made, and follows it. If one exists already it is linked instead, never made twice."
+msgstr "Un plat portant le nom de cette recette est créé et suit la recette. S'il en existe déjà un, il est lié à la place, et jamais créé en double."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "A fiche to review, with its author and its licence: nobody has cooked it for you."
+msgstr "Une fiche à relire, avec son auteur et sa licence : personne ne l'a testée pour vous."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "A guest takes one dish of each course: where there is a choice, the guests are shared among the dishes. Change a dish's portions if you know better."
+msgstr "Un convive prend un plat par service : lorsqu'il y a un choix, les convives se répartissent entre les plats. Modifiez les portions d'un plat si vous savez mieux faire."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "A quantity is a number of zero or more."
+msgstr "Une quantité est un nombre égal ou supérieur à zéro."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "A recipe has this name"
+msgstr "Une recette porte ce nom"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+#, python-brace-format
+msgid "A recipe holds at most {0} ingredients."
+msgstr "Une recette compte au plus {0} ingrédients."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "A recipe named «{0}» already exists: take it for this dish instead of writing it again."
+msgstr "Une recette nommée « {0} » existe déjà : prenez-la pour ce plat au lieu de la rédiger à nouveau."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "A recipe named «{0}» already exists: take it for this dish instead."
+msgstr "Une recette nommée « {0} » existe déjà : prenez-la pour ce plat à la place."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "A recipe of the restaurant can become the dish:"
+msgstr "Une recette du restaurant peut devenir le plat :"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "about {0}"
+msgstr "environ {0}"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Add a dish to this course"
+msgstr "Ajouter un plat à ce service"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Add an ingredient"
+msgstr "Ajouter un ingrédient"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Add to the dish"
+msgstr "Ajouter au plat"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Add to the recipe"
+msgstr "Ajouter à la recette"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Add to the shopping list"
+msgstr "Ajouter à la liste de courses"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Allergens and diets"
+msgstr "Allergènes et régimes"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Allergens as the recipe writes them"
+msgstr "Allergènes tels que la recette les écrit"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Also the recipe of"
+msgstr "Aussi la recette de"
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "An ingredient is {name, qty, unit}."
+msgstr "Un ingrédient se décrit par {name, qty, unit}."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Article bought"
+msgstr "Article acheté"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Cost of the food"
+msgstr "Coût des aliments"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Cost per portion"
+msgstr "Coût par portion"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Course"
+msgstr "Service"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Diets"
+msgstr "Régimes"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Empty recipe"
+msgstr "Recette vide"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Family of the dish"
+msgstr "Famille du plat"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "Find the article"
+msgstr "Chercher l'article"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "for"
+msgstr "pour"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "For how many guests?"
+msgstr "Pour combien de convives ?"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Free library"
+msgstr "Bibliothèque gratuite"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "from the last purchases"
+msgstr "d'après les derniers achats"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Ingredients linked"
+msgstr "Ingrédients liés"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Ingredients, quantities and steps, from what the kitchen knows."
+msgstr "Ingrédients, quantités et étapes, d'après ce que la cuisine sait."
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Link"
+msgstr "Lier"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Link a recipe the restaurant already has"
+msgstr "Lier une recette que le restaurant possède déjà"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Link to a dish"
+msgstr "Lier à un plat"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Linked"
+msgstr "Liée"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Make the dish"
+msgstr "Créer le plat"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Margin"
+msgstr "Marge"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "No article bought"
+msgstr "Aucun article acheté"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+#, python-brace-format
+msgid "No article bought matches «{0}»."
+msgstr "Aucun article acheté ne correspond à « {0} »."
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "No dish of this menu has a recipe to take the ingredients from."
+msgstr "Aucun plat de ce menu n'a de recette d'où prendre les ingrédients."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "No fiche fits."
+msgstr "Aucune fiche ne convient."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "No recipe"
+msgstr "Sans recette"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "None named"
+msgstr "Aucun nommé"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Not active"
+msgstr "Inactive"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Not spicy"
+msgstr "Non épicé"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Nothing to buy yet."
+msgstr "Rien à acheter pour l'instant."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "one choice among {0}"
+msgstr "un choix parmi {0}"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "One choice per course"
+msgstr "Un choix par service"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "one step per line"
+msgstr "une étape par ligne"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Origin"
+msgstr "Origine"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "partial"
+msgstr "partielle"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Portions of each dish"
+msgstr "Portions de chaque plat"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Purchases"
+msgstr "Achats"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Qualities"
+msgstr "Qualités"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Recipe saved"
+msgstr "Recette enregistrée"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Recipes written"
+msgstr "Recettes rédigées"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "Remove the ingredient"
+msgstr "Retirer l'ingrédient"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Save the menu first."
+msgstr "Enregistrez d'abord le menu."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Save the menu to see its changes here."
+msgstr "Enregistrez le menu pour voir ses modifications ici."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Save the recipe"
+msgstr "Enregistrer la recette"
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "Say the family of the dish."
+msgstr "Indiquez la famille du plat."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Search a fiche"
+msgstr "Rechercher une fiche"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "Search a recipe"
+msgstr "Rechercher une recette"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Sell this recipe"
+msgstr "Vendre cette recette"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Selling price"
+msgstr "Prix de vente"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Shopping list of the menu"
+msgstr "Liste de courses du menu"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Spice"
+msgstr "Épices"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "State"
+msgstr "État"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "State of the recipe"
+msgstr "État de la recette"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "Suggested"
+msgstr "Suggérée"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Take a fiche of the free library"
+msgstr "Prendre une fiche de la bibliothèque gratuite"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Take it from the free library"
+msgstr "La prendre dans la bibliothèque gratuite"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Take this fiche"
+msgstr "Prendre cette fiche"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The articles could not be read."
+msgstr "Les articles n'ont pas pu être lus."
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "The badges could not be read."
+msgstr "Les badges n'ont pas pu être lus."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "The dish carries {0}, which the recipe does not name."
+msgstr "Le plat porte {0}, que la recette ne mentionne pas."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "The dish could not be made."
+msgstr "Le plat n'a pas pu être créé."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The dish follows this recipe."
+msgstr "Le plat suit cette recette."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+#, python-brace-format
+msgid "The dish {0} follows its recipe."
+msgstr "Le plat {0} suit sa recette."
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+#, python-brace-format
+msgid "The dish {0} follows this recipe."
+msgstr "Le plat {0} suit cette recette."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+#, python-brace-format
+msgid "The dish {0} is made and follows its recipe."
+msgstr "Le plat {0} est créé et suit sa recette."
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+#, python-brace-format
+msgid "The dish {0} is made and follows this recipe."
+msgstr "Le plat {0} est créé et suit cette recette."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+#, python-brace-format
+msgid "The dish «{0}»"
+msgstr "Le plat « {0} »"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "The families could not be read."
+msgstr "Les familles n'ont pas pu être lues."
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "The fiche could not be added."
+msgstr "La fiche n'a pas pu être ajoutée."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The fiche could not be taken."
+msgstr "La fiche n'a pas pu être prise."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "The fiche is the recipe of this dish. Read it before relying on it."
+msgstr "La fiche est la recette de ce plat. Relisez-la avant de vous y fier."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "The ingredients are a list of at most {0} rows."
+msgstr "Les ingrédients forment une liste d'au plus {0} lignes."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "The number of guests is between 1 and {0}."
+msgstr "Le nombre de convives est compris entre 1 et {0}."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The portions are a whole number of one or more."
+msgstr "Les portions sont un nombre entier égal ou supérieur à un."
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "The price cannot be negative."
+msgstr "Le prix ne peut pas être négatif."
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "The price is an amount of zero or more."
+msgstr "Le prix est un montant égal ou supérieur à zéro."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The recipe could not be linked."
+msgstr "La recette n'a pas pu être liée."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The recipe could not be read."
+msgstr "La recette n'a pas pu être lue."
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "The recipe could not be saved."
+msgstr "La recette n'a pas pu être enregistrée."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "The recipe names {0}, which the dish does not carry."
+msgstr "La recette mentionne {0}, que le plat ne porte pas."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "The recipe of another dish, or one written earlier."
+msgstr "La recette d'un autre plat, ou une recette rédigée auparavant."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "the same list as on the card"
+msgstr "la même liste que sur la carte"
+
+#: POS/src/components/restaurant/MenuShoppingDialog.vue
+msgid "The shopping list could not be written."
+msgstr "La liste de courses n'a pas pu être enregistrée."
+
+#: POS/src/components/restaurant/MenuShoppingDialog.vue
+msgid "The shopping of the menu could not be worked out."
+msgstr "Les achats du menu n'ont pas pu être calculés."
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "The spice level is from 0 to 3."
+msgstr "Le niveau d'épices va de 0 à 3."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "The {0} could not be read."
+msgstr "Le {0} n'a pas pu être lu."
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "There is no menu named «{0}»."
+msgstr "Aucun menu nommé « {0} »."
+
+#: pos_next/restaurant/menu_sheet.py
+msgid "There is no such fiche in the library."
+msgstr "Cette fiche ne figure pas dans la bibliothèque."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "This dish has no recipe yet"
+msgstr "Ce plat n'a pas encore de recette"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "This menu has no course yet."
+msgstr "Ce menu n'a pas encore de service."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "This menu in short"
+msgstr "Ce menu en bref"
+
+#: pos_next/pos_next/doctype/restaurant_recipe/restaurant_recipe.js
+msgid "To complete"
+msgstr "À compléter"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "To review"
+msgstr "À relire"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "To taste"
+msgstr "Selon le goût"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue
+msgid "Unlink"
+msgstr "Délier"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Validated"
+msgstr "Validée"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "What the list gets"
+msgstr "Ce que reçoit la liste"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "when every ingredient is linked and priced"
+msgstr "quand chaque ingrédient est lié et chiffré"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "Without a recipe, left out: {0}."
+msgstr "Sans recette, laissé de côté : {0}."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Write it"
+msgstr "La rédiger"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+msgid "Written here"
+msgstr "Rédigée ici"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} choices among {1}"
+msgstr "{0} choix parmi {1}"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} ingredients cannot be worked out yet (no quantity, no unit that fits the article)."
+msgstr "{0} ingrédients ne peuvent pas encore être calculés (ni quantité, ni unité qui convienne à l'article)."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} lines are on the shopping list."
+msgstr "{0} lignes figurent sur la liste de courses."
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} of {1} dishes"
+msgstr "{0} plats sur {1}"
+
+#: pos_next/pos_next/doctype/restaurant_menu/restaurant_menu.js
+#, python-brace-format
+msgid "{0} per guest"
+msgstr "{0} par convive"
+
+#: pos_next/restaurant/menu_sheet.py
+#, python-brace-format
+msgid "«{0}» already follows a recipe."
+msgstr "« {0} » suit déjà une recette."

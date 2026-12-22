@@ -516,6 +516,21 @@
 								:title="dish.item_name"
 								>{{ dish.item_name }}</span
 							>
+							<!-- //// Neoffice — the recipe behind this dish (22.12.2026): what it says at a glance (written and priced, to link, none), and the drawer where it is read, written or taken from the free library -->
+							<button
+								v-if="overviewRead"
+								type="button"
+								data-test="dish-recipe"
+								:data-tone="chipOfDish(dish).tone"
+								:class="[
+									'h-8 max-w-[260px] truncate rounded-[8px] border-[1.5px] px-2 text-[12.5px] font-bold',
+									CHIP_TONES[chipOfDish(dish).tone],
+								]"
+								:title="chipOfDish(dish).text"
+								@click="recipeOf = dish.item"
+							>
+								{{ chipOfDish(dish).text }}
+							</button>
 							<!-- //// Neoffice — the portions the kitchen makes of this dish, set where the dish is (asked at the till 18.12.2026: the menu lost what the card buttons have). -->
 							<button
 								type="button"
@@ -616,6 +631,61 @@
 							>
 								{{ __("No article for sale matches. A dish is an article of the catalogue: create it first.") }}
 							</p>
+							<!-- //// Neoffice — the other way, from a recipe to a dish sold (22.12.2026): a recipe the restaurant has becomes the dish, with its family and its price, and goes on the course -->
+							<div
+								v-if="finder.course === index && finder.searched && finder.results.length === 0 && finder.recipes.length"
+								data-test="dish-from-recipe"
+								class="mt-1 rounded-[10px] border border-black/10 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent p-2 text-[13px]"
+							>
+								<p class="m-0 mb-1 font-bold">{{ __("A recipe of the restaurant can become the dish:") }}</p>
+								<div v-for="found in finder.recipes" :key="found.name" class="flex items-center gap-2 py-0.5">
+									<span class="min-w-0 flex-1 truncate">{{ found.recipe }}</span>
+									<button
+										type="button"
+										data-test="dish-from-recipe-pick"
+										class="h-7 rounded-[8px] border border-black/20 dark:border-[rgba(255,251,245,0.24)] px-2 font-bold"
+										@click="startMaking(found, index)"
+									>
+										{{ __("Make the dish") }}
+									</button>
+								</div>
+							</div>
+							<div
+								v-if="making.recipe && making.course === index"
+								data-test="dish-making"
+								class="mt-1 flex flex-wrap items-center gap-2 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.24)] bg-white dark:bg-transparent p-2 text-[13px]"
+							>
+								<b class="min-w-0 basis-full">{{ __("The dish «{0}»", [making.recipe.recipe]) }}</b>
+								<select
+									v-model="making.family"
+									data-test="dish-making-family"
+									:aria-label="__('Family of the dish')"
+									class="h-8 min-w-[160px] flex-1 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2"
+								>
+									<option value="" disabled>{{ __("Family of the dish") }}</option>
+									<option v-for="family in families" :key="family.name" :value="family.name">
+										{{ family.name }}
+									</option>
+								</select>
+								<input
+									v-model="making.price"
+									data-test="dish-making-price"
+									type="text"
+									inputmode="decimal"
+									:placeholder="__('Selling price')"
+									:aria-label="__('Selling price')"
+									class="h-8 w-[110px] rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 text-end"
+								/>
+								<button
+									type="button"
+									data-test="dish-making-go"
+									:disabled="!making.family || making.busy"
+									class="h-8 rounded-[8px] bg-[#141414] dark:bg-ds-paper px-3 font-bold text-[#FFFDF8] dark:text-ds-ink disabled:opacity-40"
+									@click="makeDish(course, index)"
+								>
+									{{ __("Make the dish") }}
+								</button>
+							</div>
 							<div
 								v-if="finder.course === index && finder.results.length > 0"
 								data-test="dish-results"
@@ -663,6 +733,18 @@
 				</p>
 				<span v-else class="flex-1" />
 				<div class="flex shrink-0 items-center gap-2">
+					<!-- //// Neoffice — what the menu needs from the shops, from the recipes of its dishes (22.12.2026): worked out for so many guests, then put on the shopping list -->
+					<button
+						v-if="saved?.name && overviewRead"
+						type="button"
+						data-test="menu-shopping-open"
+						:disabled="changed"
+						:title="changed ? __('Save the menu first.') : ''"
+						class="h-10 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-4 text-[15px] font-medium text-[#141414] dark:text-ds-paper hover:bg-black/5 dark:hover:bg-[rgba(255,251,245,0.10)] disabled:opacity-40"
+						@click="shoppingOpen = true"
+					>
+						{{ __("Shopping list") }}
+					</button>
 					<button
 						v-if="changed"
 						type="button"
@@ -684,6 +766,21 @@
 				</div>
 			</div>
 		</div>
+		<!-- //// Neoffice — the recipe of a dish and the shopping list of the menu, in drawers of their own over this one (22.12.2026) -->
+		<RecipeSheetDialog
+			v-if="recipeOf"
+			:dish="recipeOf"
+			:menu-name="draft.menu_name"
+			@close="recipeOf = null"
+			@changed="loadOverview"
+		/>
+		<MenuShoppingDialog
+			v-if="shoppingOpen && saved?.name"
+			:menu="saved.name"
+			:menu-name="saved.menu_name"
+			:guests="Number(saved.portions_per_service) || Number(saved.min_guests) || 10"
+			@close="shoppingOpen = false"
+		/>
 	</div>
 </template>
 
@@ -695,10 +792,16 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useToast } from "@/composables/useToast";
 import ItemPortionsSection from "./ItemPortionsSection.vue";
+//// Neoffice — the recipe behind a dish and the shopping of a menu (22.12.2026)
+import MenuShoppingDialog from "./MenuShoppingDialog.vue";
+import RecipeSheetDialog from "./RecipeSheetDialog.vue";
 import { useRestaurantStore } from "@/stores/restaurant";
 import { call } from "@/utils/apiWrapper";
+import { formatCurrency } from "@/utils/currency";
 import { parseError } from "@/utils/errorHandler";
+import { chipOf } from "@/utils/menuSheet";
 import {
+	amountOf,
 	MOST_COURSES,
 	MOST_GUESTS,
 	MOST_PER_SERVICE,
@@ -809,11 +912,14 @@ function select(menu) {
 	saved.value = menu;
 	draft.value = draftOf(menu);
 	finder.course = -1;
+	making.recipe = null;
+	loadOverview();
 }
 
 function startNew() {
 	saved.value = null;
 	draft.value = draftOf(null);
+	loadOverview();
 	// A menu made here is meant to be sold: it goes on the card being edited unless the manager says otherwise
 	draft.value.on_card = !!props.card;
 	finder.course = -1;
@@ -878,7 +984,98 @@ function close() {
 // The dish a manager adds to a course: the articles for sale whose name holds the letters typed
 // The dish whose portions are open under its row
 const portionsOpen = ref(null);
-const finder = reactive({ course: -1, text: {}, results: [], searched: false });
+const finder = reactive({ course: -1, text: {}, results: [], searched: false, recipes: [] });
+
+//// Neoffice — the recipe behind each dish of the open menu (22.12.2026): read from the server once the menu is a saved one, so that every dish says at a glance whether its recipe is
+//// written, priced, still to link, or missing. Where the site does not run NeoResto, or the person may not read recipes, the server refuses and the dishes simply wear no chip.
+const overview = ref(null);
+const overviewRead = ref(false);
+const recipeOf = ref(null);
+const shoppingOpen = ref(false);
+const CHIP_TONES = {
+	ok: "border-[#9AD2AF] bg-[#E9F7EE] text-[#11663A] dark:border-[#2F7A52] dark:bg-[rgba(17,102,58,0.28)] dark:text-[#9AD2AF]",
+	warn: "border-[#E9C779] bg-[#FCF2DD] text-[#8a5a00] dark:border-[#8a6a1f] dark:bg-[rgba(233,199,121,0.16)] dark:text-[#E9C779]",
+	none: "border-dashed border-[#AA3700] text-[#AA3700] dark:border-[#FF9A6B] dark:text-[#FF9A6B]",
+};
+let overviewAsked = 0;
+async function loadOverview() {
+	const name = saved.value?.name;
+	const mine = ++overviewAsked;
+	if (!name) {
+		overview.value = null;
+		overviewRead.value = false;
+		return;
+	}
+	try {
+		const answer = await call("pos_next.api.menu_sheet.get_menu_overview", { menu: name });
+		// Only the answer to the menu open now
+		if (mine !== overviewAsked) return;
+		overview.value = answer?.courses ? answer : null;
+		overviewRead.value = !!answer?.courses;
+	} catch {
+		if (mine !== overviewAsked) return;
+		overview.value = null;
+		overviewRead.value = false;
+	}
+}
+const recipeOfItem = computed(() => {
+	const found = {};
+	for (const course of overview.value?.courses || []) {
+		for (const dish of course.items) found[dish.item] = dish.recipe;
+	}
+	return found;
+});
+const money = (amount) => formatCurrency(amount, overview.value?.currency || undefined);
+const chipOfDish = (dish) => chipOf(recipeOfItem.value[dish.item] ?? null, money);
+
+//// Neoffice — a recipe becomes a dish sold (22.12.2026): the family and the price are asked, the server makes the article (or links the dish of that name that exists) and the course takes it
+const making = reactive({ recipe: null, course: -1, family: "", price: "", busy: false });
+const families = ref([]);
+async function startMaking(found, index) {
+	making.recipe = found;
+	making.course = index;
+	making.family = "";
+	making.price = "";
+	if (families.value.length) return;
+	try {
+		families.value = (await call("pos_next.api.restaurant.get_card_families", {})) || [];
+	} catch {
+		making.recipe = null;
+		showError(__("The families could not be read."));
+	}
+}
+async function makeDish(course, index) {
+	if (!making.recipe || !making.family || making.busy) return;
+	const price = amountOf(making.price);
+	if (Number.isNaN(price) || price < 0) {
+		showError(__("The price is an amount of zero or more."));
+		return;
+	}
+	making.busy = true;
+	try {
+		const answer = await call("pos_next.api.menu_sheet.sell_recipe", {
+			recipe: making.recipe.name,
+			item_group: making.family,
+			price: price || undefined,
+		});
+		addDish(course, { item: answer.dish, item_name: making.recipe.recipe });
+		finder.text[index] = "";
+		finder.results = [];
+		finder.recipes = [];
+		showSuccess(
+			answer.created
+				? __("The dish {0} is made and follows its recipe.", [making.recipe.recipe])
+				: __("The dish {0} follows its recipe.", [making.recipe.recipe])
+		);
+		making.recipe = null;
+		loadOverview();
+	} catch (error) {
+		const told = error?._server_messages || error?.messages?.length;
+		showError((told && parseError(error).message) || __("The dish could not be made."));
+	} finally {
+		making.busy = false;
+	}
+}
 // The course names the restaurant's menus already use (Starter, Main, Dessert…), offered when a course is named
 const knownCourseNames = computed(() => {
 	const names = new Set();
@@ -895,6 +1092,7 @@ function search(index) {
 	finder.course = index;
 	clearTimeout(searchTimer);
 	finder.searched = false;
+	finder.recipes = [];
 	const text = (finder.text[index] || "").trim();
 	if (text.length < 2) {
 		finder.results = [];
@@ -911,12 +1109,23 @@ function search(index) {
 			if (finder.course === index && (finder.text[index] || "").trim() === text) {
 				finder.results = (found || []).slice(0, 6);
 				finder.searched = true;
+				// No article for sale matches: the recipes of the restaurant that do can become the dish
+				if (!finder.results.length && overview.value?.can?.create_dish) lookRecipes(index, text);
 			}
 		} catch {
 			finder.results = [];
 			finder.searched = false;
 		}
 	}, 250);
+}
+
+async function lookRecipes(index, text) {
+	try {
+		const answer = await call("pos_next.api.recipes.search_recipes", { query: text, limit: 4 });
+		if (finder.course === index && (finder.text[index] || "").trim() === text) finder.recipes = answer?.recipes || [];
+	} catch {
+		finder.recipes = [];
+	}
 }
 
 function pickDish(course, index, found) {

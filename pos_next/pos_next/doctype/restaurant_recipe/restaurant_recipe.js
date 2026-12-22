@@ -298,11 +298,91 @@ function link_ingredients(frm) {
 	});
 }
 
+//// Neoffice — the way from a recipe to a dish sold (22.12.2026): a recipe becomes a dish of the card, or is linked to a dish that exists, so that
+//// the link between what the kitchen makes and what the till sells runs both ways. The rules live on the server (pos_next/restaurant/menu_sheet.py).
+function sell_recipe(frm) {
+	const dialog = new frappe.ui.Dialog({
+		title: __("Sell this recipe"),
+		fields: [
+			{
+				fieldname: "item_group",
+				fieldtype: "Link",
+				options: "Item Group",
+				label: __("Family of the dish"),
+				reqd: 1,
+				get_query: () => ({ filters: { is_group: 0 } }),
+			},
+			{ fieldname: "price", fieldtype: "Currency", label: __("Selling price") },
+			{
+				fieldname: "hint",
+				fieldtype: "HTML",
+				options: `<p class="text-muted small">${__(
+					"A dish with the name of this recipe is made, and follows it. If one exists already it is linked instead, never made twice."
+				)}</p>`,
+			},
+		],
+		primary_action_label: __("Make the dish"),
+		primary_action: (values) => {
+			frappe
+				.call({
+					method: "pos_next.api.menu_sheet.sell_recipe",
+					args: { recipe: frm.doc.name, item_group: values.item_group, price: values.price || 0 },
+					type: "POST",
+				})
+				.then((r) => {
+					dialog.hide();
+					const done = r.message;
+					frappe.show_alert({
+						message: done.created
+							? __("The dish {0} is made and follows this recipe.", [done.dish])
+							: __("The dish {0} follows this recipe.", [done.dish]),
+						indicator: "green",
+					});
+					frm.reload_doc();
+				});
+		},
+	});
+	dialog.show();
+}
+
+function link_dish(frm) {
+	const dialog = new frappe.ui.Dialog({
+		title: __("Link to a dish"),
+		fields: [
+			{
+				fieldname: "dish",
+				fieldtype: "Link",
+				options: "Item",
+				label: __("Dish"),
+				reqd: 1,
+				get_query: () => ({ filters: { disabled: 0, is_sales_item: 1 } }),
+			},
+		],
+		primary_action_label: __("Link"),
+		primary_action: (values) => {
+			frappe
+				.call({
+					method: "pos_next.api.recipes.set_dish_recipe",
+					args: { dish: values.dish, recipe: frm.doc.name },
+					type: "POST",
+				})
+				.then(() => {
+					dialog.hide();
+					frappe.show_alert({ message: __("The dish {0} follows this recipe.", [values.dish]), indicator: "green" });
+					frm.reload_doc();
+				});
+		},
+	});
+	dialog.show();
+}
+
 frappe.ui.form.on("Restaurant Recipe", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 		frm.add_custom_button(__("Change the portions"), () => show_portions(frm));
 		frm.add_custom_button(__("Link the ingredients to articles"), () => link_ingredients(frm));
+		frm.add_custom_button(__("Sell this recipe"), () => sell_recipe(frm), __("Dish"));
+		frm.add_custom_button(__("Link to a dish"), () => link_dish(frm), __("Dish"));
 		if (frm.doc.status !== "Validated") {
 			frm.add_custom_button(__("Mark as validated"), () => {
 				frm.set_value("status", "Validated");
