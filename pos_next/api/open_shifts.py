@@ -695,8 +695,9 @@ def build_recap_report(docs, is_x, pos_profile):
 	currency = (company and frappe.db.get_value("Company", company, "default_currency")) or ""
 	withdrawn = flt(sum(flt(doc.get("cash_withdrawal_amount")) for doc in docs), 2)
 	left_in_drawer = flt(sum(flt(doc.get("cash_remaining_balance")) for doc in docs), 2)
-	# The tips handed out before the Z (22.12.2026)
-	handed_out = 0 if is_x else flt(sum(tips_paid(doc) for doc in docs), 2)
+	# The tips handed out before the Z (22.12.2026): in all, and by the closings themselves, out of the drawers they counted
+	handed_out = flt(sum(figures.tips_handed_out for _doc, figures in people), 2)
+	paid_at_the_closing = 0 if is_x else flt(sum(tips_paid(doc) for doc in docs), 2)
 	taxes = _taxes_of(
 		[
 			{
@@ -814,7 +815,7 @@ def build_recap_report(docs, is_x, pos_profile):
 				],
 			}
 		)
-	if (withdrawn or handed_out) and not is_x:
+	if (withdrawn or paid_at_the_closing) and not is_x:
 		sections.append(
 			{
 				"title": _("Cash Withdrawal"),
@@ -925,6 +926,19 @@ def _cash_spent(doc):
 	)
 
 
+def _tips_taken_out_of(docs):
+	"""The tips handed out from the « Tips » tab with the cash of these sessions' drawers."""
+	sessions = [doc.get("pos_opening_shift") for doc in docs if doc.get("pos_opening_shift")]
+	if not sessions:
+		return 0.0
+	payouts = frappe.get_all(
+		"Tip Payout",
+		filters={"opening_shift": ["in", sessions], "docstatus": 1, "money_from": tips_payout.FROM_TILL},
+		pluck="total",
+	)
+	return flt(sum(flt(total) for total in payouts), 2)
+
+
 def _drawer_of(docs, is_x, tips=0):
 	"""The cash of the till step by step (22.12.2026), from the float it opened with to what is left in it.
 
@@ -960,7 +974,16 @@ def _drawer_of(docs, is_x, tips=0):
 	if round(put_in, 2):
 		steps.append({"sign": "+", "label": _("Cash put in during the session"), "amount": put_in})
 	if round(taken_out, 2):
-		steps.append({"sign": "\u2212", "label": _("Cash taken out during the session"), "amount": taken_out})
+		# The tips the manager gave out of this drawer meanwhile are part of it: said, or nobody finds them again (22.12.2026)
+		given = _tips_taken_out_of(docs)
+		steps.append(
+			{
+				"sign": "\u2212",
+				"label": _("Cash taken out during the session"),
+				"amount": taken_out,
+				"note": f"{_('of which tips')} {money(given)}" if round(given, 2) else "",
+			}
+		)
 	steps.append({"sign": "=", "label": _("Expected in the drawer"), "amount": expected, "kind": "sum"})
 	difference = {"label": _("Difference"), "amount": flt(counted - expected, 2), "kind": "difference"}
 	if is_x:

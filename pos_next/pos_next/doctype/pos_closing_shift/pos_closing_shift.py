@@ -73,6 +73,17 @@ class POSClosingShift(Document):
 				_("Selected POS Opening Shift should be open."),
 				title=_("Invalid Opening Entry"),
 			)
+		# //// Neoffice — a drawer holds nothing or more: « -5 » typed for the cash closed a session on a false gap (seen on 22.12.2026). A
+		# //// card terminal can end a day below zero (refunds), so only the cash is refused.
+		for row in self.payment_reconciliation:
+			if (
+				flt(row.closing_amount) < 0
+				and frappe.get_cached_value("Mode of Payment", row.mode_of_payment, "type") == "Cash"
+			):
+				frappe.throw(
+					_("{0}: the cash counted cannot be less than zero.").format(row.mode_of_payment),
+					title=_("Counted in the drawer"),
+				)
 		self.update_payment_reconciliation()
 		# //// Neoffice — the drawer movements of the shift (ours, pos_next.cash_movement) are stored on the
 		# //// closing as the ledger has them, whatever the payload carried: the till's closing and a closing

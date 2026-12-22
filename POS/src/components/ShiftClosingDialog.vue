@@ -2016,6 +2016,11 @@ watch(open, async (isOpen) => {
 		//// Neoffice — reset the on-demand EOD print dialog along with the rest of the dialog
 		//// state (replaces the old eodPrintFailed reset) (5024c1cd, maintenance#1235).
 		showEodPrint.value = false;
+		//// Neoffice — left by Esc, the window forgot the count and kept the rest: the withdrawal, the tips ticked and the rows opened
+		//// at 0 came back beside an empty count (seen on 22.12.2026). They leave together.
+		cashWithdrawalAmount.value = "";
+		tipsAsked.value = [];
+		showQuietPayments.value = false;
 	}
 });
 

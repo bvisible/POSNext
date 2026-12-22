@@ -31679,3 +31679,39 @@ msgstr ""
 #, python-brace-format
 msgid "{0} invoice"
 msgstr ""
+
+#: POS/src/utils/closingFigures.js
+#, python-brace-format
+msgid "Tips in the total: {0}, still to hand out: {1}"
+msgstr ""
+
+#: POS/src/utils/closingFigures.js
+#, python-brace-format
+msgid "Tips in the total, already handed out: {0}"
+msgstr ""
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Whose drawer?"
+msgstr ""
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Choose the drawer the money comes from."
+msgstr ""
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "No tip in this period."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+#, python-brace-format
+msgid "{0}: the cash counted cannot be less than zero."
+msgstr ""
+
+#: pos_next/api/tips.py
+msgctxt "Tips"
+msgid "Parts"
+msgstr ""
+
+#: pos_next/pos_next/doctype/tip_payout_person/tip_payout_person.json
+msgid "Number of Parts"
+msgstr ""

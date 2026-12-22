@@ -571,8 +571,8 @@ def build_ticket_report(doc):
 		tip_rows.append(
 			{"label": _("Tips", context="Closing"), "value": _figure(figures.tips_total), "bold": True}
 		)
-		# //// Neoffice — those the closing took out of the drawer and handed out, before this Z (22.12.2026)
-		handed_out = 0 if is_x else tips_paid(doc)
+		# //// Neoffice — those handed out before this Z: by the closing from the drawer, or by the manager during the session (22.12.2026)
+		handed_out = figures.tips_handed_out
 		if handed_out:
 			tip_rows.append({"label": _("Handed out"), "value": _figure(handed_out)})
 			if round(figures.tips_total - handed_out, 2):

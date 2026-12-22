@@ -54,6 +54,24 @@ describe("one amount to count at the closing", () => {
 		expect(status(over).text()).toBe("Over by 2.00");
 	});
 
+	it("takes no amount under zero for the cash, and takes one for a card terminal that gave money back", async () => {
+		const minus = () => new KeyboardEvent("keydown", { key: "-", cancelable: true });
+		const cash = row({ state: "next" });
+		const typed = minus();
+		cash.find("input").element.dispatchEvent(typed);
+		expect(typed.defaultPrevented).toBe(true);
+		await cash.find("input").setValue("-5");
+		expect(cash.emitted("count")).toEqual([[""]]);
+		expect(cash.find("input").element.value).toBe("");
+
+		const card = row({ state: "next", isCash: false, payment: CARD });
+		const free = minus();
+		card.find("input").element.dispatchEvent(free);
+		expect(free.defaultPrevented).toBe(false);
+		await card.find("input").setValue("-5");
+		expect(card.emitted("count")).toEqual([["-5"]]);
+	});
+
 	it("tells the float of every drawer opened with money, not only of the one the change is given from", () => {
 		const second = { mode_of_payment: "Drawer 2", opening_amount: 50, expected_amount: 90.4 };
 		const wrapper = row({ state: "todo", isCash: false, payment: second });

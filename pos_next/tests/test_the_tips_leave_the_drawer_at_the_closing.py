@@ -13,10 +13,10 @@ from unittest.mock import patch
 import frappe
 from frappe import _
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import flt, getdate, nowdate
+from frappe.utils import add_days, flt, getdate, nowdate
 
 from pos_next import cash_movement, till_tips, tips_payout
-from pos_next.api import eod_report, open_shifts, shifts
+from pos_next.api import eod_report, open_shifts, shifts, tips
 from pos_next.tests.test_the_closing_report_belongs_to_its_cashier import _open
 from pos_next.tests.test_the_tickets_of_a_session_are_listed_for_searching import _card_mode, _sold
 from pos_next.tests.test_till_closing_needs_the_till import (
@@ -317,6 +317,75 @@ class TestTheTipsLeaveTheDrawerAtTheClosing(FrappeTestCase):
 		frappe.db.set_value("Restaurant Tip", self.card_tip, "status", "Distributed")
 
 		self.assertEqual(self._z(closing)["sheet"]["tips"], before)
+
+	# ------------------------------------------------------------------------------------------------ handed out before the closing
+	def _hand_out_the_cash_tip(self, money_from=tips_payout.GIVEN):
+		"""The manager hands the tip in cash out from the « Tips » tab, while the session is still open."""
+		frappe.db.set_value("Restaurant Tip", self.card_tip, "tip_date", add_days(nowdate(), -3))
+		return _as(
+			MANAGER,
+			lambda: tips.hand_out(
+				from_date=nowdate(),
+				to_date=nowdate(),
+				company=self.till.company,
+				who=json.dumps([frappe.utils.get_fullname(TILL)]),
+				total=5,
+				share=tips_payout.EACH_THEIR_OWN,
+				money_from=money_from,
+				opening_shift=self.shift if money_from == tips_payout.FROM_TILL else "",
+			),
+		)
+
+	def test_a_tip_handed_out_before_the_closing_is_never_said_to_hand_out_again(self):
+		"""Seen on screen on 22.12.2026: the closing and its Z still asked for a tip the manager had paid an hour before."""
+		self._hand_out_the_cash_tip()
+
+		data = _as(TILL, shifts.get_closing_shift_data, self.shift)
+		self.assertEqual((data["tips_total"], data["tips_handed_out"]), (9, 5))
+		so_far = open_shifts.build_recap_report([open_shifts._the_shift_so_far(self.shift)], True, PROFILE)
+		self.assertEqual(so_far["sheet"]["tips"][0]["paid"], 5)
+
+		report = self._z(self._close())
+
+		self.assertEqual(report["sheet"]["tips"][0]["paid"], 5)
+		self.assertIn(_("Left to hand out"), open_shifts.render_report_html(report))
+		tile = next(
+			tile for tile in report["sheet"]["tiles"] if tile["label"] == _("Tips", context="Closing")
+		)
+		self.assertEqual(tile["note"], f"{_('Handed out')} 5.00")
+		# The closing itself paid nothing: its drawer says no tip taken out after the count
+		self.assertNotIn(_("Tips handed out"), [step["label"] for step in report["sheet"]["drawer"]])
+
+	def test_the_tips_taken_out_of_the_drawer_during_the_session_are_named_there(self):
+		self._hand_out_the_cash_tip(tips_payout.FROM_TILL)
+		closing = self._close()
+
+		taken_out = next(
+			step
+			for step in self._z(closing)["sheet"]["drawer"]
+			if step["label"] == _("Cash taken out during the session")
+		)
+
+		self.assertEqual((taken_out["amount"], taken_out["note"]), (5, f"{_('of which tips')} 5.00"))
+
+	def test_the_roll_of_one_session_says_what_was_handed_out_before_it(self):
+		self._hand_out_the_cash_tip()
+		closing = self._close()
+
+		report = eod_report.build_ticket_report(closing)
+
+		rows = [row for section in report["sections"] for row in section["rows"]]
+		said = {row.get("label"): row.get("value") for row in rows}
+		self.assertEqual((said[_("Handed out")], said[_("Left to hand out")]), ("5.00", "4.00"))
+
+	def test_a_drawer_is_never_counted_below_zero(self):
+		payload = _closing(TILL, self.shift, self.till)
+		for row in payload["payment_reconciliation"]:
+			if row["mode_of_payment"] == self.cash:
+				row["closing_amount"] = -5
+
+		with self.assertRaises(frappe.ValidationError):
+			_as(TILL, shifts.submit_closing_shift, json.dumps(payload, default=str))
 
 	def test_the_ways_a_drawer_covers_are_the_cash_tips_first(self):
 		to_pay = {"cash": 5, "other": 4}

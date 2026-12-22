@@ -36,6 +36,10 @@ describe("the figures of the closing card", () => {
 		expect(variance(figures({})).classes()).toContain("text-gray-400");
 	});
 
+	it("give it its minus while it is grey too: the card beside it says the same figure", () => {
+		expect(variance(figures({ difference: -200 })).text()).toBe("-CHF 200.00");
+	});
+
 	it("turn it green with a tick when the count balances", () => {
 		const wrapper = figures({ actual: 62.9, difference: 0, ready: true });
 		expect(variance(wrapper).classes()).toContain("text-green-600");

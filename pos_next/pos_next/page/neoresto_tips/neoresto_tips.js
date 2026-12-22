@@ -175,7 +175,8 @@
 
 		show_from(start, end) {
 			this.period = "between";
-			this.range = [start, end];
+			// Typed the wrong way round, the days are put back in order, as the server reads them
+			this.range = [start, end].sort();
 			this.off.clear();
 			this.refresh();
 		}
@@ -295,13 +296,15 @@
 		}
 
 		people(range) {
-			const { waiting, may_hand_out } = this.held;
+			const { waiting, handed, may_hand_out } = this.held;
 			const head = `<header><h2>${esc(__("By person"))}</h2><small>${esc(range)}, ${esc(
 				__("not handed out yet")
 			)}</small></header>`;
 			if (!waiting.count) {
 				return `<section class="npt-card">${head}<div class="npt-empty">${esc(
-					__("Every tip of this period was handed out.")
+					handed.total
+						? __("Every tip of this period was handed out.")
+						: __("No tip in this period.")
 				)}</div></section>`;
 			}
 			const kept = this.ticked();
@@ -478,7 +481,9 @@
 				);
 			this.sessions = ways.sessions;
 			this.share = ways.share;
-			this.session = ways.sessions.length ? ways.sessions[0].name : null;
+			// Their own drawer, or the only one: a colleague's is never chosen for them
+			const own = ways.sessions.find((row) => row.mine);
+			this.session = (own || (ways.sessions.length === 1 ? ways.sessions[0] : {})).name || null;
 			this.account = ways.account || "";
 			const till = ways.sessions.length ? "Till" : "Other account";
 			this.from =
@@ -587,7 +592,9 @@
 					this.from === "Till"
 						? `<div class="npt-from"><select data-session aria-label="${esc(
 								__("Till session")
-						  )}">${this.sessions
+						  )}">${
+								this.session ? "" : `<option value="">${esc(__("Whose drawer?"))}</option>`
+						  }${this.sessions
 								.map(
 									(row) =>
 										`<option value="${esc(row.name)}" ${
@@ -630,7 +637,7 @@
 							person.ticked
 								? `<input type="number" class="part" data-part="${index}" min="0" step="0.5" value="${esc(
 										person.parts
-								  )}" title="${esc(__("Parts"))}" aria-label="${esc(
+								  )}" title="${esc(__("Parts", null, "Tips"))}" aria-label="${esc(
 										__("Parts of {0}", [person.name])
 								  )}">`
 								: ""
@@ -691,7 +698,7 @@
 				this.group[target.dataset.part].parts = Math.max(0, Number(target.value) || 0);
 				this.count_shares();
 			} else if (target.matches("[data-session]")) {
-				this.session = target.value;
+				this.session = target.value || null;
 				this.say();
 			}
 		}
@@ -714,6 +721,8 @@
 
 		missing() {
 			if (!this.receivers().length) return __("Tick the people who share the tips.");
+			if (this.from === "Till" && !this.session)
+				return __("Choose the drawer the money comes from.");
 			if (this.from === "Other account" && !this.account)
 				return __("Choose the account the money comes from.");
 			return "";

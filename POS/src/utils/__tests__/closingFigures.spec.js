@@ -29,6 +29,17 @@ describe("the closing's lines « ticket moyen » and « pourboires »", () => {
 		);
 	});
 
+	it("never asks to hand out again the tips the manager gave during the session", () => {
+		const line = (closing) => closingFiguresLines({ tips_total: 15, ...closing }, chf)[0];
+		expect(line({ tips_handed_out: 15 })).toBe(
+			"Tips in the total, already handed out: CHF 15.00"
+		);
+		expect(line({ tips_handed_out: 10.95 })).toBe(
+			"Tips in the total: CHF 15.00, still to hand out: CHF 4.05"
+		);
+		expect(line({ tips_handed_out: 0 })).toBe("Tips in the total, to hand out: CHF 15.00");
+	});
+
 	it("leaves out the tips when the shift holds none, and everything when it had no sale", () => {
 		expect(
 			closingFiguresLines({ tickets: 2, average_ticket: 12, tips_total: 0 }, chf)

@@ -5,6 +5,7 @@
   //// words). The cash says on one line that the float is inside the expected amount, and recognises a count that misses exactly that float.
   //// The row is low on purpose (several people with a float each must fit a screen): the sum is a line of text, not three boxes.
   //// A till that counts blind (`blind`) is told how to count and nothing of the figures it hides.
+  //// A drawer holds nothing or more: the minus is refused for the cash (a card terminal can end a day below zero, after refunds).
   //// A drawer kept in another currency (`payment.currency`, pos_next/currency_drawers.py) is counted and told in it; what a gap is worth in the
   //// company's money is said under the verdict, and the rate of its session where the list is of several sessions (`rate`).
 -->
@@ -66,7 +67,7 @@
 				data-count-field
 				type="number"
 				step="0.01"
-				min="0"
+				:min="cash ? 0 : undefined"
 				inputmode="decimal"
 				enterkeyhint="next"
 				:placeholder="__('To enter')"
@@ -76,7 +77,8 @@
 				class="h-9 w-28 flex-shrink-0 rounded-md border px-2.5 text-end text-base font-semibold tabular-nums placeholder:font-semibold placeholder:text-amber-700 placeholder:opacity-100 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-amber-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 				:class="FIELD[state] || FIELD.todo"
 				@focus="selectAmount"
-				@input="(event) => $emit('count', event.target.value)"
+				@input="(event) => $emit('count', amountIn(event.target))"
+				@keydown="refuseAMinus"
 				@keydown.enter.prevent="goToNext"
 			/>
 			<!-- The currency of the drawer; the other rows of a till with two keep its place, so that the fields stay in line -->
@@ -247,6 +249,15 @@ const forgotTheFloat = computed(
 		props.state === "short" &&
 		Math.abs(props.difference + opening.value) < 0.005
 );
+
+function refuseAMinus(event) {
+	if (cash.value && event.key === "-") event.preventDefault();
+}
+// The same for an amount that was pasted: the field asks again
+function amountIn(field) {
+	if (cash.value && Number(field.value) < 0) field.value = "";
+	return field.value;
+}
 
 function goToNext(event) {
 	focusNextToEnter(event.target.closest("[data-count-list]"), event.target);

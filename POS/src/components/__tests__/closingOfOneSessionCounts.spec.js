@@ -148,6 +148,22 @@ describe("the closing of one session", () => {
 		expect(states(wrapper)[2]).toBe("over");
 	});
 
+	it("starts again from nothing when it was left by Esc: no row opened at zero beside an empty count (22.12.2026)", async () => {
+		const wrapper = await open(false, {
+			tips_to_pay: { cash: 12.5, other: 22, problem: null },
+		});
+		await wrapper.find("[data-quiet-modes] button").trigger("click");
+		await wrapper.find('[data-tip-way="cash"] input').trigger("change");
+		expect(rows(wrapper)).toHaveLength(3);
+
+		await wrapper.setProps({ modelValue: false });
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+
+		expect(states(wrapper)).toEqual(["next", "todo"]);
+		expect(wrapper.find('[data-tip-way="cash"] input').element.checked).toBe(false);
+	});
+
 	it("closes with every mode counted, the quiet one at zero", async () => {
 		const wrapper = await open();
 		submit.mockResolvedValue({ name: "CLO-1" });

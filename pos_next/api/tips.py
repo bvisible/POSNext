@@ -130,6 +130,13 @@ def _listed(value):
 	return json.loads(value) if isinstance(value, str) and value.strip() else (value or [])
 
 
+def _may_read_everybody():
+	"""The tab names each person and what they received: it is for whoever may read the payouts, not for every cashier, who may read a tip
+	(the till writes them under the cashier's rights)."""
+	frappe.has_permission("Restaurant Tip", "read", throw=True)
+	frappe.has_permission(PAYOUT, "read", throw=True)
+
+
 def _may_hand_out():
 	return bool(frappe.has_permission(PAYOUT, "submit"))
 
@@ -137,7 +144,7 @@ def _may_hand_out():
 @frappe.whitelist()
 def overview(from_date: str | None = None, to_date: str | None = None, company: str | None = None):
 	"""What the « Tips » tab shows of a period: what waits, by person and by mode, what waits since before, and what was handed out."""
-	frappe.has_permission("Restaurant Tip", "read", throw=True)
+	_may_read_everybody()
 	start, end = _period(from_date, to_date)
 	every = _tips({"status": ["!=", CANCELLED], "tip_date": ["between", [start, end]]})
 	before = _tips({"status": tips_payout.COLLECTED, "tip_date": ["<", start]})
@@ -287,7 +294,8 @@ def _group(company):
 
 
 def _open_sessions(company):
-	"""The till sessions open now whose drawer can pay: their closing counts what is taken out."""
+	"""The till sessions open now whose drawer can pay: their closing counts what is taken out. The reader's own come first (`mine`): the
+	window never chooses a colleague's drawer for them."""
 	sessions = []
 	for shift in frappe.get_list(
 		"POS Opening Shift",
@@ -298,9 +306,13 @@ def _open_sessions(company):
 	):
 		if cash_movement.till_cash_account(shift.pos_profile, company, required=False):
 			sessions.append(
-				{"name": shift.name, "label": f"{get_fullname(shift.user)} · {shift.pos_profile}"}
+				{
+					"name": shift.name,
+					"label": f"{get_fullname(shift.user)} · {shift.pos_profile}",
+					"mine": shift.user == frappe.session.user,
+				}
 			)
-	return sessions
+	return sorted(sessions, key=lambda session: not session["mine"])
 
 
 def _safe_of(company):
@@ -493,7 +505,7 @@ def payout_sheet_html(doc):
 	equal = len({flt(person.parts) for person in doc.people}) == 1
 	heads = [_("Person")]
 	if shared:
-		heads += [] if equal else [_("Parts")]
+		heads += [] if equal else [_("Parts", context="Tips")]
 	else:
 		heads += [_("In cash"), _("Card and Twint")]
 	rows = [
@@ -578,7 +590,7 @@ def workbook(from_date: str | None = None, to_date: str | None = None, company: 
 	"""Every tip of the period in an Excel sheet: the day, whose, how it was paid, and when it was handed out."""
 	from frappe.utils.xlsxutils import make_xlsx
 
-	frappe.has_permission("Restaurant Tip", "read", throw=True)
+	_may_read_everybody()
 	start, end = _period(from_date, to_date)
 	rows = [
 		[

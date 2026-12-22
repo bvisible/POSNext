@@ -70,8 +70,8 @@ const sign = computed(() => signOf(props.difference));
 const varianceClass = computed(() => toneClass(props.difference));
 
 function signOf(difference) {
-	if (!props.ready) return "";
-	// Short reads with a minus, like the sentence under the closing button and the rows: one sign everywhere
+	// Grey or not, short reads with a minus, like the card beside it, the sentence under the closing button and the rows: one sign everywhere
+	if (!props.ready) return varianceTone(difference) === "short" ? "-" : "";
 	return { balanced: "✓ ", over: "+", short: "-" }[varianceTone(difference)];
 }
 function toneClass(difference) {

@@ -18,6 +18,7 @@ from frappe.utils import add_days, flt, nowdate
 from pos_next import tips_payout
 from pos_next.api import shifts, tips
 from pos_next.tests import test_the_tips_leave_the_drawer_at_the_closing as closing_scene
+from pos_next.tests.test_the_closing_report_belongs_to_its_cashier import _open
 from pos_next.tests.test_the_tickets_of_a_session_are_listed_for_searching import _sold
 from pos_next.tests.test_till_closing_needs_the_till import MANAGER, OTHER_TILL, TILL, _as, _closing
 
@@ -264,6 +265,21 @@ class TestTheTipsAreHandedOutAfterTheClosing(FrappeTestCase):
 		):
 			with self.assertRaises(frappe.PermissionError):
 				call()
+
+	def test_a_cashier_does_not_read_what_everybody_received(self):
+		"""The tab, its sheet and its workbook name each person and their amount: they are for whoever may read the payouts."""
+		for call in (tips.overview, tips.waiting_sheet, tips.workbook):
+			with self.assertRaises(frappe.PermissionError):
+				_as(TILL, call, nowdate(), nowdate(), self.company)
+
+	def test_the_drawer_proposed_is_the_readers_own_never_a_colleagues(self):
+		"""Seen on screen on 22.12.2026: the oldest session was chosen beforehand, whoever it belonged to."""
+		self.assertEqual([row["mine"] for row in _as(MANAGER, tips.ways, self.company)["sessions"]], [False])
+		own = _open(MANAGER, self.till)
+
+		sessions = _as(MANAGER, tips.ways, self.company)["sessions"]
+
+		self.assertEqual([(row["name"], row["mine"]) for row in sessions], [(own, True), (self.shift, False)])
 
 	def test_the_form_alone_pays_nobody(self):
 		with self.assertRaises(frappe.ValidationError):
