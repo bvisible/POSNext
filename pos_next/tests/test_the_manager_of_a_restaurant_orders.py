@@ -13,6 +13,7 @@ The suite pins:
 from unittest.mock import patch
 
 import frappe
+from frappe.permissions import setup_custom_perms
 from frappe.tests.roles import as_role
 
 from pos_next.restaurant import card_order, neoresto, permissions, shopping, supplier_order
@@ -25,6 +26,28 @@ LEVEL = ("Restaurant Manager", "POSNext Manager", "POSNext Cashier", "Retail")
 ROLE = permissions.MANAGER_ROLE
 
 
+def write_the_articles_as_at_a_client():
+	"""His level writes the articles on every site of ours, by its « Retail » role: a rule of the sites, not of this app. A site that has
+	this app alone (the CI's) has neither that role nor that rule, and what this suite pins starts from there: the same right, on his role."""
+	if frappe.has_permission("Item", "write", user=MANAGER):
+		return
+	setup_custom_perms("Item")
+	frappe.db.delete("Custom DocPerm", {"parent": "Item", "role": ROLE})
+	frappe.get_doc(
+		{
+			"doctype": "Custom DocPerm",
+			"parent": "Item",
+			"parenttype": "DocType",
+			"parentfield": "permissions",
+			"role": ROLE,
+			"permlevel": 0,
+			"read": 1,
+			"write": 1,
+		}
+	).insert(ignore_permissions=True)
+	frappe.clear_cache(doctype="Item")
+
+
 def rules(doctype):
 	return frappe.get_all("Custom DocPerm", filters={"parent": doctype, "role": ROLE}, pluck="name")
 
@@ -34,7 +57,7 @@ class TestTheManagerOfARestaurantOrders(SupplierOrderCase):
 		super().setUp()
 		# The rules a test gave leave the cache once the rollback has taken them from the table (registered first, run last)
 		self.addCleanup(
-			lambda: [frappe.clear_cache(doctype=doctype) for doctype in permissions.MANAGER_ORDERS]
+			lambda: [frappe.clear_cache(doctype=doctype) for doctype in (*permissions.MANAGER_ORDERS, "Item")]
 		)
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
@@ -57,6 +80,7 @@ class TestTheManagerOfARestaurantOrders(SupplierOrderCase):
 		]
 
 	def test_he_says_where_an_article_is_bought_and_is_asked_no_price(self):
+		write_the_articles_as_at_a_client()
 		permissions.open_the_orders_to_the_manager()
 		shown = self.as_the_manager(lambda: card_order.overview(self.card))
 		self.assertTrue(shown["can_set_supply"])
