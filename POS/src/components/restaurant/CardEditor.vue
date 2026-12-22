@@ -134,9 +134,9 @@
 									<div class="flex items-center gap-2">
 										<Button variant="solid" size="sm" @click="saveCard" :loading="saving">{{ __("Save") }}</Button>
 										<!-- //// Neoffice — ordering what the card sells and what its dishes are made of (22.12.2026) -->
-										<button v-if="restaurantStore.can?.manage_shopping" @click="showOrder = true" data-order-from-card
-											class="text-sm px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium transition-colors">
-											{{ __("Order from the card") }}
+										<button v-if="restaurantStore.can?.manage_shopping" @click="showOrder = true" data-order-from-card :title="__('Order from the card')"
+											class="text-sm px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium whitespace-nowrap transition-colors">
+											{{ __("Order…") }}
 										</button>
 										<button v-if="!isPermanentCard" @click="openDesigner"
 											class="text-sm px-3 py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 font-medium transition-colors">
