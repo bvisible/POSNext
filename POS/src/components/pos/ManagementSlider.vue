@@ -220,6 +220,7 @@
 				<div
 					class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
 				>
+					<!-- //// Neoffice — see the block marker above: workflows menu tooltip -->
 					{{ __("Workflows") }}
 				</div>
 			</button>
