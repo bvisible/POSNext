@@ -138,6 +138,39 @@
 			<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
 				<!-- Menu Items -->
 				<div class="py-1">
+					<!-- //// Neoffice — the tasks between colleagues (neoffice_theme/tasks), first of the entries: on a phone or a tablet the management -->
+					<!-- //// rail is hidden, and this is the only way to them. Shown to an account that has tasks (composables/useTasks.js). -->
+					<button
+						v-if="tasksOffered"
+						@click="openTasks()"
+						data-test="menu-tasks"
+						class="w-full text-start px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
+					>
+						<!-- //// Neoffice — a ticked box, the icon of the tasks in the till's rail -->
+						<svg
+							class="w-5 h-5 text-gray-600"
+							fill="none"
+							stroke="currentColor"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+						>
+							<!-- //// Neoffice — its two strokes -->
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"
+							/>
+						</svg>
+						<!-- //// Neoffice — its name, and how many are waited for today -->
+						<span>{{ __("Tasks") }}</span>
+						<span
+							v-if="tasksWaited > 0"
+							class="ms-auto text-xs bg-orange-500 text-gray-900 font-bold px-1.5 py-0.5 rounded-full"
+						>
+							{{ tasksWaited > 99 ? "99+" : tasksWaited }}
+						</span>
+					</button>
 					<slot name="menu-items"></slot>
 				</div>
 
@@ -239,6 +272,8 @@ import { computed, h, onMounted, onUnmounted, ref, watch } from "vue";
 import { useLocale } from "@/composables/useLocale";
 //// Neoffice — the shared colour mode (task 38a-2, ruling 131)
 import { applyColorMode as sharedApplyColorMode, readColorMode } from "@/utils/colorMode";
+//// Neoffice — the tasks between colleagues, whose drawer is the theme's (neoffice_theme/tasks)
+import { useTasks } from "@/composables/useTasks";
 
 // Avatar Sub-component
 const Avatar = (props) => {
@@ -267,6 +302,8 @@ const Avatar = (props) => {
 };
 
 const { locale, supportedLocales, changeLocale } = useLocale();
+//// Neoffice — whether this account has tasks, how many wait today, and the way to them
+const { offered: tasksOffered, waited: tasksWaited, openTasks } = useTasks();
 
 const props = defineProps({
 	userName: {

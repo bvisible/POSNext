@@ -73,6 +73,11 @@
   <!-- //// a bare type=tel input. A classic script, left alone by the build; where the theme is absent the inputs stay as they are. -->
   <!-- //// Keep its ?v with neoffice_theme hooks.py (web_include_js). -->
   <script src="/assets/neoffice_theme/js/phone_field_site.js?v=10" defer></script>
+  <!-- //// Neoffice — the tasks between colleagues (neoffice_theme, tasks/screen.py `tasks_door`): the server writes the door of the one -->
+  <!-- //// drawer here, for an account that has tasks; « over »: it opens over the sale, never beside it, and shows no tab, the till has its -->
+  <!-- //// own menus (composables/useTasks.js). « ignore missing »: without the theme, the page is as it was. -->
+  {% set neo_tasks_door = "over" %}
+  {% include "neoffice_theme/templates/includes/tasks_door.html" ignore missing %}
 </body>
 
 </html>

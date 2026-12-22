@@ -272,6 +272,32 @@
 		<!-- Spacer to push settings to bottom -->
 		<div class="flex-1"></div>
 
+		<!-- //// Neoffice — the tasks between colleagues (neoffice_theme/tasks): the drawer of the desk opens over the sale, and the badge says how -->
+		<!-- //// many tasks are waited for today. Shown to an account that has tasks (composables/useTasks.js). -->
+		<button
+			v-if="tasksOffered"
+			@click="openTasks()"
+			class="w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+			:title="__('Tasks')"
+			:aria-label="__('Tasks')"
+			data-test="rail-tasks"
+		>
+			<!-- //// Neoffice — the icon of the tasks, and how many are waited for -->
+			<FeatherIcon name="check-square" class="w-5 h-5" />
+			<span
+				v-if="tasksWaited > 0"
+				class="absolute -top-1 -end-1 min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-gray-900 text-[11px] font-bold flex items-center justify-center"
+				data-test="rail-tasks-count"
+			>
+				{{ tasksWaited > 99 ? "99+" : tasksWaited }}
+			</span>
+			<div
+				class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
+			>
+				{{ __("Tasks") }}
+			</div>
+		</button>
+
 		<!-- Divider -->
 		<div class="w-8 border-t border-gray-200 my-2"></div>
 
@@ -308,11 +334,15 @@ import { ref, computed } from "vue";
 import { useRestaurantStore } from "@/stores/restaurant";
 //// Neoffice — the till's settings say whether the company runs promotions (lot 10 of neoffice-maintenance#2961)
 import { usePOSSettingsStore } from "@/stores/posSettings";
+//// Neoffice — the tasks between colleagues, whose drawer is the theme's (neoffice_theme/tasks)
+import { useTasks } from "@/composables/useTasks";
 
 //// Neoffice — restaurant store, which drives the visibility of the entries added above
 //// (60d432a2, 2026-03-23). Upstream POSNext has no restaurant mode.
 const restaurantStore = useRestaurantStore();
 const emit = defineEmits(["menu-clicked"]);
+//// Neoffice — whether this account has tasks, how many wait today, and the way to them
+const { offered: tasksOffered, waited: tasksWaited, openTasks } = useTasks();
 
 defineProps({
 	canAccessProductManagement: {
