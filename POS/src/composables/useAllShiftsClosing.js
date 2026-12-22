@@ -5,6 +5,7 @@
 //// unnecessary), so the body and the buttons are two components that read the same state (AllShiftsClosingBody / AllShiftsClosingActions).
 import { computed, reactive, ref } from "vue";
 import { call } from "@/utils/apiWrapper";
+import { drawerAmount, drawerGap, hasAmount, roundCents, totalsByCurrency } from "@/utils/cashDrawers";
 import { varianceTone } from "@/utils/closingTone";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { useToast } from "./useToast";
@@ -12,8 +13,6 @@ import { useToast } from "./useToast";
 function unwrap(response) {
 	return response?.message ?? response;
 }
-
-const roundCents = (value) => Math.round(value * 100) / 100;
 
 /**
  * @param {() => string} posProfile the till whose sessions are listed
@@ -101,7 +100,7 @@ export function useAllShiftsClosing(posProfile) {
 	// A mode that holds no money and should hold none is not counted: the server takes it as zero.
 	function countable(shift) {
 		return shift.payments.filter(
-			(payment) => payment.expected_amount || payment.opening_amount
+			(payment) => drawerAmount(payment, "expected") || drawerAmount(payment, "opening")
 		);
 	}
 
@@ -110,12 +109,12 @@ export function useAllShiftsClosing(posProfile) {
 	}
 
 	function isCounted(shift, payment) {
-		const value = typed(shift, payment);
-		return value !== undefined && value !== "";
+		return hasAmount(typed(shift, payment));
 	}
 
+	// In the currency of the drawer, as what was typed (22.12.2026)
 	function differenceOf(shift, payment) {
-		return Math.round((Number(typed(shift, payment)) - payment.expected_amount) * 100) / 100;
+		return drawerGap(payment, typed(shift, payment));
 	}
 
 	function differenceClass(difference) {
@@ -144,20 +143,22 @@ export function useAllShiftsClosing(posProfile) {
 
 	// What the card of the closing drawer adds up over every session (20.12.2026), as the closing of one session does over its modes:
 	// what is expected, what is counted so far (a mode not counted yet is zero) and the variance; ready once everyone is counted.
+	// One total per currency (22.12.2026), the company's money first: the drawers in euros are never added to those in francs.
+	const byCurrency = computed(() =>
+		totalsByCurrency(
+			(recap.value?.shifts || []).flatMap((shift) =>
+				countable(shift).map((payment) => ({ ...payment, typed: typed(shift, payment) }))
+			),
+			(payment) => payment.typed
+		)
+	);
 	const totals = computed(() => {
-		let expected = 0;
-		let actual = 0;
-		for (const shift of recap.value?.shifts || []) {
-			for (const payment of countable(shift)) {
-				expected += Number(payment.expected_amount) || 0;
-				actual += isCounted(shift, payment) ? Number(typed(shift, payment)) || 0 : 0;
-			}
-		}
-		const round = (value) => Math.round(value * 100) / 100;
+		const [home, ...others] = byCurrency.value;
 		return {
-			expected: round(expected),
-			actual: round(actual),
-			difference: round(actual - expected),
+			expected: home.expected,
+			actual: home.actual,
+			difference: home.difference,
+			others,
 			ready: everyoneCounted.value,
 		};
 	});
@@ -251,6 +252,7 @@ export function useAllShiftsClosing(posProfile) {
 		typed,
 		rowTone,
 		totals,
+		byCurrency,
 		taxes,
 		totalTax,
 		canWithdraw,

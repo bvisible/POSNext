@@ -11,6 +11,12 @@ from frappe.utils import cint
 class POSOpeningShift(Document):
 	def validate(self):
 		self.validate_pos_profile_and_cashier()
+		# //// Neoffice — a drawer kept in another currency than the company's says its currency, the rate this session takes it at and both
+		# //// its amounts (asked on 2026-12-21, pos_next.currency_drawers). Upstream has one currency per till. On the document and not in the
+		# //// till's endpoint, so that an opening made at the desk says the same and no rate sent by a caller is believed.
+		from pos_next.currency_drawers import write_the_opening
+
+		write_the_opening(self)
 		self.set_status()
 
 	def validate_pos_profile_and_cashier(self):

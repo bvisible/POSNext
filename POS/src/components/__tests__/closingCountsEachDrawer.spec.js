@@ -1,0 +1,346 @@
+//// Neoffice — added file (no upstream equivalent). The closing of a session, and of every session, of a till that takes euros (asked on
+//// 21.12.2026, design validated on 22.12.2026): the drawer in euros is counted in euros, its gap is said in euros with its worth in
+//// francs, the rate of the session is only read, and francs and euros are never added.
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, nextTick, reactive, ref } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) => (args ? s.replace(/\{(\d+)\}/g, (_, i) => args[i]) : s);
+});
+const server = vi.hoisted(() => ({ closing: null, recap: null, submitted: [], sent: [], result: null }));
+const hidden = vi.hoisted(() => ({ value: false }));
+// The pieces of the window this spec is not about
+const nothing = vi.hoisted(() => () => ({ default: { template: "<div />" } }));
+
+vi.mock("frappe-ui", () => ({
+	Button: { template: "<button><slot /></button>" },
+	FeatherIcon: { template: "<i />" },
+	Input: { template: "<input />" },
+	createResource: () => ({ fetch: vi.fn(), submit: vi.fn(), data: null }),
+}));
+vi.mock("@/utils/apiWrapper", () => ({
+	call: vi.fn(async (method, args) => {
+		server.sent.push([method.split(".").pop(), args]);
+		if (method.endsWith("get_open_shifts_recap")) return server.recap;
+		if (method.endsWith("close_open_shifts")) return server.result;
+		return null;
+	}),
+}));
+vi.mock("../../composables/useShift", () => ({
+	shiftState: { value: {} },
+	useShift: () => ({
+		getClosingShiftData: { loading: false, submit: vi.fn(async () => structuredClone(server.closing)) },
+		submitClosingShift: {
+			loading: false,
+			submit: vi.fn(async (args) => {
+				server.submitted.push(structuredClone(JSON.parse(JSON.stringify(args))));
+				return { name: "POSA-CS-1" };
+			}),
+		},
+	}),
+}));
+vi.mock("../../composables/useFormatters", () => ({
+	useFormatters: () => ({
+		formatCurrency: (value) => Number(value || 0).toFixed(2),
+		formatQuantity: String,
+		formatDateTime: String,
+		formatTime: (value) => String(value).slice(11, 16),
+	}),
+}));
+vi.mock("../../composables/useToast", () => ({
+	useToast: () => ({ showSuccess: vi.fn(), showWarning: vi.fn(), showError: vi.fn() }),
+}));
+vi.mock("../../stores/posSettings", async () => {
+	const { defineStore } = await import("pinia");
+	return {
+		usePOSSettingsStore: defineStore("posSettings", () => ({
+			hideExpectedAmount: ref(hidden.value),
+			reloadSettings: async () => {},
+		})),
+	};
+});
+vi.mock("../../stores/restaurant", () => ({
+	useRestaurantStore: () => ({ can: { manage_till_settings: true } }),
+}));
+vi.mock("../../stores/posShift", () => ({ usePOSShiftStore: () => reactive({ shiftTimerPaused: false }) }));
+vi.mock("../../composables/useShiftRecapTable", () => ({
+	useShiftRecapTable: () => ({ table: ref(null), load: vi.fn() }),
+}));
+vi.mock("../../composables/useShiftTickets", () => ({ useShiftTickets: () => ({ load: vi.fn() }) }));
+vi.mock("../../utils/offline/cashMovements", () => ({
+	getRefusedCashMovements: vi.fn(async () => []),
+	sessionUserId: () => "",
+}));
+vi.mock("../EodPrintDialog.vue", nothing);
+vi.mock("../ShiftTicketsCard.vue", nothing);
+vi.mock("../ShiftTicketsList.vue", nothing);
+vi.mock("../ShiftTicketsTools.vue", nothing);
+vi.mock("../pos/OtherOpenSessionsNotice.vue", nothing);
+vi.mock("../pos/CashDrawerSummary.vue", nothing);
+vi.mock("../pos/ClosingStillOpen.vue", nothing);
+vi.mock("../NeoDrawer.vue", () => ({
+	default: { template: "<div><slot /><slot name='card' /><slot name='foot' /></div>" },
+}));
+
+const { default: ShiftClosingDialog } = await import("../ShiftClosingDialog.vue");
+const { default: AllShiftsClosingBody } = await import("../AllShiftsClosingBody.vue");
+const { default: AllShiftsClosingActions } = await import("../AllShiftsClosingActions.vue");
+const { default: ClosingRecapTable } = await import("../ClosingRecapTable.vue");
+const { useAllShiftsClosing } = await import("../../composables/useAllShiftsClosing");
+
+const CASH = { mode_of_payment: "Espèces", opening_amount: 200, expected_amount: 440, closing_amount: 0 };
+const EUROS = {
+	mode_of_payment: "Espèces en euros",
+	currency: "EUR",
+	exchange_rate: 0.93,
+	opening_amount: 46.5,
+	opening_in_currency: 50,
+	expected_amount: 65.1,
+	expected_in_currency: 70,
+	closing_amount: 0,
+	closing_in_currency: 0,
+};
+const closing = (extra = {}) => ({
+	pos_profile: "Caisse bar",
+	company_currency: "CHF",
+	pos_transactions: [],
+	taxes: [],
+	payment_reconciliation: [CASH, EUROS],
+	drawer_currencies: [
+		{
+			mode_of_payment: "Espèces en euros",
+			currency: "EUR",
+			symbol: "€",
+			rates: [{ rate: 0.93, since: "2026-12-22 08:00:00" }],
+		},
+	],
+	...extra,
+});
+const options = { global: { mocks: { __: globalThis.__ } } };
+const said = (node) => node.text().replace(/[\s\u00a0]+/g, " ");
+
+let wrapper;
+beforeEach(() => {
+	setActivePinia(createPinia());
+	hidden.value = false;
+	Object.assign(server, { closing: closing(), recap: null, submitted: [], sent: [], result: null });
+});
+afterEach(() => {
+	wrapper?.unmount();
+	wrapper = null;
+});
+
+describe("the closing of one session", () => {
+	async function open() {
+		wrapper = mount(ShiftClosingDialog, {
+			props: { modelValue: false, openingShift: "POSA-OS-1" },
+			...options,
+		});
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+	}
+	const fields = () => wrapper.findAll("input[type=number]");
+	const all = (name) => wrapper.findAll(`[data-test=${name}]`).map(said);
+	async function count(...amounts) {
+		for (const [index, amount] of amounts.entries()) await fields()[index].setValue(amount);
+		await nextTick();
+	}
+
+	it("reads and counts the euros in euros, and says the rate of the session", async () => {
+		await open();
+		expect(said(wrapper)).toContain("Opening 50.00 € · Expected 70.00 €");
+		expect(said(wrapper)).toContain("Opening 200.00 · Expected 440.00");
+		expect(all("count-symbol")).toEqual(["", "€"]);
+		expect(all("closing-rate")).toEqual(["Rate of the session: 1 € = 0.93 CHF"]);
+	});
+
+	it("says a gap in euros with its worth in francs, and never adds the two", async () => {
+		await open();
+		await count("442", "65");
+		expect(all("closing-gap")).toEqual(["+2.00", "-5.00 €that is 4.65 CHF"]);
+		expect(all("total-expected")).toEqual(["440.00", "70.00 €"]);
+		expect(all("total-actual")).toEqual(["442.00", "65.00 €"]);
+		expect(all("total-variance")).toEqual(["+2.00", "-5.00 €"]);
+		expect(said(wrapper)).toContain("Net variance +2.00 · -5.00 €: count again");
+		const figures = wrapper.find("[data-closing-figures]");
+		expect(said(figures.find("[data-variance]"))).toBe("+2.00");
+		expect(said(figures.find("[data-variance-other]"))).toBe("-5.00 €");
+	});
+
+	it("is balanced only when both drawers are", async () => {
+		await open();
+		await count("440", "65");
+		expect(said(wrapper)).toContain("Net variance -5.00 €");
+		await count("440", "70");
+		expect(said(wrapper)).toContain("✓ Everything is counted and right");
+		expect(wrapper.find("[data-test=closing-variance]").exists()).toBe(false);
+	});
+
+	it("waits for the drawer in euros as for the other", async () => {
+		await open();
+		await count("440");
+		expect(said(wrapper)).toContain("1 amount left to enter");
+	});
+
+	it("sends what was counted in euros, and its worth", async () => {
+		await open();
+		await count("440", "65");
+		await wrapper.vm.$.setupState.submitClosing();
+		await flushPromises();
+		const sent = JSON.stringify(server.submitted[0]);
+		expect(server.submitted).toHaveLength(1);
+		const rows = JSON.parse(sent.match(/\[\{\\?"mode_of_payment.*?\}\]/)[0].replace(/\\"/g, '"'));
+		expect(rows[1]).toMatchObject({
+			closing_in_currency: "65",
+			difference_in_currency: -5,
+			closing_amount: 60.45,
+			difference: -4.65,
+		});
+	});
+
+	it("says each rate of a day the manager changed it in", async () => {
+		server.closing.drawer_currencies[0].rates.push({ rate: 0.92, since: "2026-12-22 14:30:00" });
+		await open();
+		expect(all("closing-rate")).toEqual([
+			"Rates of the session: 1 € = 0.93 CHF, 1 € = 0.92 CHF from 14:30",
+		]);
+	});
+
+	it("tells a till that counts blind the currency to count in, and none of the figures", async () => {
+		hidden.value = true;
+		await open();
+		expect(all("count-symbol")).toEqual(["", "€"]);
+		expect(said(wrapper)).not.toContain("70.00");
+	});
+
+	it("stays as it was for a till with its own currency only", async () => {
+		server.closing = closing({ payment_reconciliation: [CASH], drawer_currencies: [] });
+		await open();
+		await count("430");
+		expect(all("count-symbol")).toEqual([]);
+		expect(all("closing-rate")).toEqual([]);
+		expect(all("total-variance")).toEqual(["-10.00"]);
+		expect(wrapper.find("[data-variance-other]").exists()).toBe(false);
+	});
+});
+
+describe("the closing of every session", () => {
+	const session = (name, person) => ({
+		opening_shift: name,
+		full_name: person,
+		started: "2026-12-22 08:00:00",
+		invoices: 3,
+		grand_total: 240,
+		payments: [
+			{ ...CASH },
+			{ ...EUROS, symbol: "€" },
+			{ ...EUROS, mode_of_payment: "Livres", currency: "GBP", symbol: "£", expected_in_currency: 0, opening_in_currency: 0 },
+		],
+	});
+	const Host = defineComponent({
+		setup(_, { expose }) {
+			const model = useAllShiftsClosing(() => "Caisse bar");
+			model.load();
+			expose({ model });
+			return () =>
+				h("div", [
+					h(AllShiftsClosingBody, { model, posProfile: "Caisse bar", ownShift: "" }),
+					h(AllShiftsClosingActions, { model }),
+				]);
+		},
+	});
+	async function open() {
+		server.recap = {
+			company_currency: "CHF",
+			shifts: [session("OS-1", "Anna"), session("OS-2", "Ben")],
+			totals: { sessions: 2, invoices: 6, grand_total: 480 },
+			table: null,
+		};
+		wrapper = mount(Host, options);
+		await flushPromises();
+	}
+	const count = async (...amounts) => {
+		const fields = wrapper.findAll("[data-mode-row] input");
+		for (const [index, amount] of amounts.entries()) await fields[index].setValue(amount);
+	};
+
+	it("counts each person's euros in euros, at the rate of their session", async () => {
+		await open();
+		// the empty drawer in pounds is not asked
+		expect(wrapper.findAll("[data-mode-row]")).toHaveLength(4);
+		expect(said(wrapper.findAll("[data-mode-row]")[1])).toContain("Opening 50.00 € · Expected 70.00 €");
+		expect(wrapper.findAll("[data-session-rate]").map(said)).toEqual([
+			"1 € = 0.93 CHF",
+			"1 € = 0.93 CHF",
+		]);
+		await count("440", "68", "441", "70");
+		expect(wrapper.findAll("[data-mode-status]").map(said)).toEqual([
+			"✓ Balanced",
+			"-2.00 €",
+			"+1.00",
+			"✓ Balanced",
+		]);
+		expect(wrapper.vm.model.totals.value).toMatchObject({
+			difference: 1,
+			others: [{ currency: "EUR", expected: 140, actual: 138, difference: -2 }],
+		});
+		expect(said(wrapper)).toContain("Net variance +1.00 · -2.00 €");
+	});
+
+	it("sends each amount in its drawer's currency, and says what came back per currency", async () => {
+		await open();
+		await count("440", "68", "441", "70");
+		server.result = {
+			closed: [
+				{
+					opening_shift: "OS-1",
+					closing_shift: "CS-1",
+					full_name: "Anna",
+					grand_total: 240,
+					difference: -1.86,
+					differences: [
+						{ currency: "CHF", symbol: "", amount: 0 },
+						{ currency: "EUR", symbol: "€", amount: -2 },
+					],
+				},
+			],
+			failed: [],
+		};
+		await wrapper.vm.model.closeAll();
+		await flushPromises();
+		const [, args] = server.sent.find(([name]) => name === "close_open_shifts");
+		expect(JSON.parse(args.counted)["OS-1"]).toEqual({ Espèces: 440, "Espèces en euros": 68 });
+		expect(wrapper.findAll("[data-closed-difference]").map(said)).toEqual([
+			"Difference 0.00",
+			"Difference -2.00 €",
+		]);
+	});
+});
+
+describe("the recap table", () => {
+	it("writes one line per currency, what the euros are worth in grey under them", () => {
+		wrapper = mount(ClosingRecapTable, {
+			props: {
+				table: {
+					columns: [
+						{ label: "Person" },
+						{ label: "Espèces en euros", numeric: true, key: "in_currency" },
+						{ label: "Opening float", numeric: true, key: "opening_float" },
+					],
+					rows: [["Anna", "20.00 €\n18.60 CHF", "200.00\n50.00 €"]],
+					total: ["Total", "20.00 €\n18.60 CHF", "200.00\n50.00 €"],
+				},
+			},
+			...options,
+		});
+		const lines = wrapper.findAll("tbody tr:first-child td:nth-child(2) span");
+		expect(lines.map(said)).toEqual(["20.00 €", "18.60 CHF"]);
+		expect(lines[1].classes()).toContain("text-gray-500");
+		const float = wrapper.findAll("tbody tr:first-child td:nth-child(3) span");
+		expect(float.map(said)).toEqual(["200.00", "50.00 €"]);
+		expect(float[1].classes()).not.toContain("text-gray-500");
+	});
+});

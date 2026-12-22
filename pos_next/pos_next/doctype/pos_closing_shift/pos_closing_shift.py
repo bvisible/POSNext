@@ -108,6 +108,11 @@ class POSClosingShift(Document):
 		precision = frappe.get_cached_value("System Settings", None, "currency_precision") or 3
 		for d in self.payment_reconciliation:
 			d.difference = +flt(d.closing_amount, precision) - flt(d.expected_amount, precision)
+		# //// Neoffice — a drawer kept in another currency is counted in it: its difference is said in that currency, and its worth in the
+		# //// company's follows (asked on 2026-12-21, pos_next.currency_drawers). Upstream counts every mode in the company's currency.
+		from pos_next.currency_drawers import reconcile
+
+		reconcile(self)
 
 	def on_submit(self):
 		opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
@@ -569,19 +574,35 @@ def _get_cash_mode_of_payment(pos_profile):
 		"POS Payment Method",
 		filters={"parent": pos_profile},
 		fields=["mode_of_payment"],
+		# //// Neoffice — in the order of the till's table (2026-12-22): without it the last mode added could come first.
+		order_by="idx asc",
 	)
+	# //// Neoffice — never a drawer kept in another currency (2026-12-22, pos_next.currency_drawers): the change, the withdrawal and the
+	# //// float are the company's money, and a till that names no cash mode took the drawer in euros for them.
+	from pos_next.currency_drawers import accepted
+
+	in_another_currency = accepted(pos_profile)
 	for pm in profile_payments:
+		# //// Neoffice — see above.
+		if pm.mode_of_payment in in_another_currency:
+			continue
 		mode_type = frappe.db.get_value("Mode of Payment", pm.mode_of_payment, "type")
 		if mode_type == "Cash":
 			return pm.mode_of_payment
 	return "Cash"
 
 
-def _aggregate_payment(payments, mode_of_payment, amount, opening_amount=0):
+# //// Neoffice — `in_currency` added: what entered or left a drawer kept in another currency, in that currency; without it the amount
+# //// counts at the rate of the session (asked on 2026-12-21, pos_next.currency_drawers). `amount` stays in the company's currency.
+def _aggregate_payment(payments, mode_of_payment, amount, opening_amount=0, in_currency=None):
 	"""Add or update payment amount for a mode of payment."""
+	from pos_next.currency_drawers import add_to_the_drawer
+
 	for pay in payments:
 		if pay.mode_of_payment == mode_of_payment:
 			pay.expected_amount += flt(amount)
+			# //// Neoffice — the drawer's own currency, beside (see above).
+			add_to_the_drawer(pay, amount, in_currency)
 			return
 	payments.append(
 		frappe._dict(
@@ -834,6 +855,10 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 	}
 
 	# Add opening balances to payments
+	# //// Neoffice — a drawer opened in another currency goes on in it, at the rate of the session (pos_next.currency_drawers).
+	from pos_next import currency_drawers
+
+	session_rates = currency_drawers.session_rates(opening_shift)
 	for detail in opening_shift.get("balance_details", []):
 		opening_amount = flt(detail.get("amount"))
 		payments.append(
@@ -842,6 +867,8 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 					"mode_of_payment": detail.get("mode_of_payment"),
 					"opening_amount": opening_amount,
 					"expected_amount": opening_amount,
+					# //// Neoffice — its currency, its rate and the same amounts in it; nothing for the company's own money (see above).
+					**currency_drawers.opened_with(detail, session_rates),
 				}
 			)
 		)
@@ -1043,6 +1070,9 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 			"closing_withdrawal_template": closing_withdrawal_template,
 			# //// Neoffice — why the withdrawal is not offered, for the closing dialog (see above).
 			"closing_withdrawal_problem": closing_withdrawal_problem,
+			# //// Neoffice — the drawers in another currency, how each is written, and the rates of the session, to read (asked on 2026-12-21).
+			"company_currency": company_currency,
+			"drawer_currencies": currency_drawers.shown_at_the_closing(opening_shift, session_rates),
 		}
 	)
 	# //// Neoffice — what the shift offered (« Offert », NeoResto lot 1, task 24): the units and their value at list

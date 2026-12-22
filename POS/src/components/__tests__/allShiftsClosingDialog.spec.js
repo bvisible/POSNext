@@ -435,10 +435,11 @@ describe("the main till's closing of every session", () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
 		const totals = () => wrapper.vm.model.totals.value;
 
-		expect(totals()).toEqual({ expected: 440, actual: 0, difference: -440, ready: false });
+		// `others`: a till with its own currency only has no other total (22.12.2026)
+		expect(totals()).toEqual({ expected: 440, actual: 0, difference: -440, others: [], ready: false });
 
 		await typeAll(wrapper, ["165", "60", "160", "60"]);
-		expect(totals()).toEqual({ expected: 440, actual: 445, difference: 5, ready: true });
+		expect(totals()).toEqual({ expected: 440, actual: 445, difference: 5, others: [], ready: true });
 	});
 
 	it("shows the closing button grey until everyone is counted, then green when it all balances and red when it does not", async () => {

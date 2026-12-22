@@ -97,7 +97,7 @@
 					<ClosingStillOpen
 						v-if="!showSuccessReport"
 						:active="open"
-						:cash-is-over="shouldShowSummary && getTotalDifference > 0"
+						:cash-is-over="shouldShowSummary && countGaps.some((gap) => gap.difference > 0)"
 						@settled="loadClosingData"
 					/>
 
@@ -1148,23 +1148,24 @@
 										{{ reconciliationMessage }}
 									</p>
 								</div>
+								<!-- //// Neoffice — one variance per currency, each with its sign and never their sum (a drawer in euros beside the one in francs, 22.12.2026); upstream wrote one total and no minus. -->
 								<div
-									v-if="shouldShowSummary && getTotalDifference !== 0"
+									v-if="shouldShowSummary && countGaps.length"
 									class="text-start sm:text-end"
+									data-test="closing-variance"
 								>
 									<div class="text-xs mb-1 text-gray-500 uppercase">
 										{{ __("Total Variance") }}
 									</div>
+									<!-- //// Neoffice — one line per currency, with its sign (see above). -->
 									<div
-										:class="[
-											'text-lg md:text-xl font-bold',
-											getTotalDifference > 0
-												? 'text-blue-600'
-												: 'text-red-600',
-										]"
+										v-for="gap in countGaps"
+										:key="gap.currency"
+										class="text-lg md:text-xl font-bold"
+										:class="gap.difference > 0 ? 'text-blue-600' : 'text-red-600'"
 									>
-										{{ getTotalDifference > 0 ? "+" : ""
-										}}{{ formatCurrency(Math.abs(getTotalDifference)) }}
+										<!-- //// Neoffice — the minus too: upstream wrote the amount alone. -->
+										{{ sayGap(gap.difference, gap.symbol, formatCurrency) }}
 									</div>
 								</div>
 							</div>
@@ -1229,9 +1230,10 @@
 										<!-- Live native input (updates on each keystroke, no blur needed) -->
 										<!-- //// select-all on focus so a pre-filled 0 is typed over, not appended -->
 										<!-- //// Neoffice — no spin arrows on the count field (20.12.2026): they hide the figure and move it by 10 on a wheel turn; the decimal keypad stays. -->
+										<!-- //// Neoffice — bound to what is counted in the drawer's own currency (22.12.2026); that currency is written after the field. -->
 										<input
 											:id="`payment-${idx}`"
-											:value="payment.closing_amount"
+											:value="countOf(payment)"
 											@input="
 												(e) => updateClosingAmount(payment, e.target.value)
 											"
@@ -1249,6 +1251,13 @@
 											"
 											class="w-32 md:w-40 px-2.5 py-1.5 text-base md:text-lg text-center font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 										/>
+										<!-- //// Neoffice — the currency of a drawer that is not the company's; the other rows keep its place so that the fields stay in line (22.12.2026). -->
+										<span
+											v-if="drawerCurrencies.length"
+											class="w-4 flex-shrink-0 text-sm text-gray-500"
+											data-test="count-symbol"
+											>{{ payment.symbol }}</span
+										>
 									</div>
 								</div>
 							</div>
@@ -1264,9 +1273,9 @@
 									:key="idx"
 									:class="[
 										'border rounded-lg px-2.5 py-2 md:px-3 md:py-2.5 transition-all',
-										payment.difference === 0
+										gapOf(payment) === 0
 											? 'border-green-200 bg-green-50'
-											: payment.difference > 0
+											: gapOf(payment) > 0
 											? 'border-blue-200 bg-blue-50'
 											: 'border-red-200 bg-red-50',
 									]"
@@ -1298,15 +1307,10 @@
 												</h4>
 												<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
 												<!-- //// Neoffice — the line wraps instead of cutting « Expected » off in the narrow column of the compact closing (20.12.2026). -->
-												<p
-													class="text-start text-xs text-gray-500"
-												>
-													{{ __("Opening") }}
-													{{ formatCurrency(payment.opening_amount) }} ·
-													{{ __("Expected") }}
-													<span class="font-medium text-gray-700">{{
-														formatCurrency(payment.expected_amount)
-													}}</span>
+												<!-- //// Neoffice — in the currency of the drawer: « Opening 50.00 € · Expected 70.00 € » (22.12.2026). -->
+												<p class="text-start text-xs text-gray-500">
+													{{ __("Opening") }} {{ moneyOf(payment, "opening") }} · {{ __("Expected") }}
+													<span class="font-medium text-gray-700">{{ moneyOf(payment, "expected") }}</span>
 												</p>
 												<!-- //// Neoffice — upstream develop's per-mode expense line, kept in our compact row. -->
 												<p
@@ -1330,8 +1334,9 @@
 										>
 											<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
 											<!-- //// Neoffice — no spin arrows on the count field either (20.12.2026), same reason as the entry-mode field. -->
+											<!-- //// Neoffice — what is counted, in the drawer's own currency (22.12.2026). -->
 											<input
-												:value="payment.closing_amount"
+												:value="countOf(payment)"
 												@input="
 													(e) =>
 														updateClosingAmount(
@@ -1355,39 +1360,40 @@
 												"
 												class="w-24 md:w-32 px-2.5 py-1.5 text-sm md:text-base text-end font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 											/>
+											<!-- //// Neoffice — the currency of the drawer, as in entry mode (22.12.2026). -->
+											<span
+												v-if="drawerCurrencies.length"
+												class="w-4 flex-shrink-0 text-sm text-gray-500"
+												data-test="count-symbol"
+												>{{ payment.symbol }}</span
+											>
 											<!-- //// Neoffice — inline balanced / over / short instead of upstream's difference alert. The -->
 											<!-- //// empty-string test comes with the 'not counted yet' default: a method that expects -->
 											<!-- //// money starts blank, so no status shows before the cashier counts (c91af424, ede9beb4). -->
 											<div
-												v-if="
-													payment.closing_amount !== null &&
-													payment.closing_amount !== undefined &&
-													payment.closing_amount !== ''
-												"
+												v-if="hasCount(payment)"
 												class="w-16 md:w-24 text-end"
+												data-test="closing-gap"
 											>
 												<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
 												<span
-													v-if="payment.difference === 0"
+													v-if="gapOf(payment) === 0"
 													class="text-xs md:text-sm font-semibold text-green-700 whitespace-nowrap"
 													>{{ __("✓ Balanced") }}</span
 												>
-												<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
-												<span
-													v-else-if="payment.difference > 0"
-													class="text-xs md:text-sm font-semibold text-blue-700 whitespace-nowrap"
-													>+{{
-														formatCurrency(payment.difference)
-													}}</span
-												>
+												<!-- //// Neoffice — the signed difference in the drawer's currency, and under it what it is worth in the company's (22.12.2026). -->
 												<span
 													v-else
-													class="text-xs md:text-sm font-semibold text-red-700 whitespace-nowrap"
-													>-{{
-														formatCurrency(
-															Math.abs(payment.difference)
-														)
-													}}</span
+													class="text-xs md:text-sm font-semibold whitespace-nowrap"
+													:class="gapOf(payment) > 0 ? 'text-blue-700' : 'text-red-700'"
+													>{{ sayGap(gapOf(payment), payment.symbol, formatCurrency) }}</span
+												>
+												<!-- //// Neoffice — the worth of the difference, for a drawer in another currency only (see above). -->
+												<span
+													v-if="payment.currency && gapOf(payment) !== 0"
+													class="block text-xs text-gray-600 whitespace-nowrap"
+													data-test="closing-worth"
+													>{{ worthOf(payment) }}</span
 												>
 												<!-- //// Neoffice — upstream's sentence under each variance ("You have more / less than -->
 												<!-- //// expected.") and its large signed amount are gone: the coloured amount above says the -->
@@ -1398,6 +1404,16 @@
 								</div>
 							</div>
 						</div>
+
+						<!-- //// Neoffice — the rate of the session, to read only: a day is counted at the rate it was sold at (asked on 21.12.2026). -->
+						<p
+							v-for="line in sessionRates"
+							:key="line"
+							class="text-start px-3 pb-3 md:px-4 text-xs md:text-sm text-gray-600"
+							data-test="closing-rate"
+						>
+							{{ line }}
+						</p>
 
 						<!-- //// ▲▲▲ Neoffice — end of the reworked payment reconciliation. -->
 						<!-- Reconciliation Summary (hidden in entry mode when hideExpectedAmount is enabled) -->
@@ -1411,39 +1427,51 @@
 									<p class="text-xs md:text-sm text-gray-600">
 										{{ __("Total Expected") }}
 									</p>
-									<p class="text-base md:text-xl font-semibold text-gray-900">
-										{{ formatCurrency(getTotalExpected) }}
+									<!-- //// Neoffice — a line per currency: francs and euros are never added (22.12.2026). -->
+									<p
+										v-for="total in countTotals"
+										:key="total.currency"
+										class="text-base md:text-xl font-semibold text-gray-900"
+										data-test="total-expected"
+									>
+										{{ sayMoney(total.expected, total.symbol, formatCurrency) }}
 									</p>
 								</div>
 								<div>
 									<p class="text-xs md:text-sm text-gray-600">
 										{{ __("Total Actual") }}
 									</p>
-									<p class="text-base md:text-xl font-semibold text-gray-900">
-										{{ formatCurrency(getTotalActual) }}
+									<!-- //// Neoffice — the same, for what was counted. -->
+									<p
+										v-for="total in countTotals"
+										:key="total.currency"
+										class="text-base md:text-xl font-semibold text-gray-900"
+										data-test="total-actual"
+									>
+										{{ sayMoney(total.actual, total.symbol, formatCurrency) }}
 									</p>
 								</div>
 								<div>
 									<p class="text-xs md:text-sm text-gray-600">
 										{{ __("Net Variance") }}
 									</p>
+									<!-- //// Neoffice — the same, for the variance, with its sign (upstream wrote no minus). -->
 									<p
+										v-for="total in countTotals"
+										:key="total.currency"
 										:class="[
 											'text-base md:text-xl font-bold',
-											getTotalDifference === 0
+											total.difference === 0
 												? 'text-green-600'
-												: getTotalDifference > 0
+												: total.difference > 0
 												? 'text-blue-600'
 												: 'text-red-600',
 										]"
+										data-test="total-variance"
 									>
-										{{
-											getTotalDifference === 0
-												? "✓ "
-												: getTotalDifference > 0
-												? "+"
-												: ""
-										}}{{ formatCurrency(Math.abs(getTotalDifference)) }}
+										<!-- //// Neoffice — one total per currency (22.12.2026). -->
+										{{ total.difference === 0 ? "✓ " : ""
+										}}{{ sayGap(total.difference, total.symbol, formatCurrency) }}
 									</p>
 								</div>
 							</div>
@@ -1820,6 +1848,20 @@ import ClosingRecapTable from "./ClosingRecapTable.vue";
 import { useShiftRecapTable } from "../composables/useShiftRecapTable";
 import { closingHint, closingTone } from "../utils/closingTone";
 import { getPaymentIcon } from "../utils/paymentIcon";
+//// Neoffice — each drawer in its currency (asked on 21.12.2026): which field a person reads and types, and the totals per currency.
+import {
+	amountField,
+	drawerAmount,
+	drawerGap,
+	gapsOf,
+	hasAmount,
+	reckonWorth,
+	sayGap,
+	sayGaps,
+	sayMoney,
+	saySessionRates,
+	totalsByCurrency,
+} from "../utils/cashDrawers";
 import { useShiftTickets } from "../composables/useShiftTickets";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
@@ -1950,10 +1992,13 @@ const cardFigures = computed(() => {
 		};
 	}
 	if (!closingData.value || !shouldShowSummary.value) return null;
+	//// Neoffice — the company's money large, a drawer in another currency under it (22.12.2026).
+	const [home, ...others] = countTotals.value;
 	return {
-		expected: getTotalExpected.value,
-		actual: getTotalActual.value,
-		difference: getTotalDifference.value,
+		expected: home.expected,
+		actual: home.actual,
+		difference: home.difference,
+		others,
 		ready: showSuccessReport.value || canSubmit.value,
 		sub: "",
 	};
@@ -1963,7 +2008,8 @@ const cardFigures = computed(() => {
 const closeTone = computed(() =>
 	closingTone({
 		ready: canSubmit.value,
-		difference: getTotalDifference.value,
+		//// Neoffice — balanced only when every currency is (22.12.2026): 5 € short and 5 francs over is no balance.
+		difference: countGaps.value[0]?.difference || 0,
 		blind: isInEntryMode.value,
 	})
 );
@@ -1981,13 +2027,8 @@ watch(closingData, loadShiftTable);
 const missingAmounts = computed(
 	() =>
 		(closingData.value?.payment_reconciliation || []).filter(
-			(payment) =>
-				!(
-					payment._touched &&
-					payment.closing_amount !== null &&
-					payment.closing_amount !== undefined &&
-					payment.closing_amount !== ""
-				)
+			//// Neoffice — counted in the currency of its drawer (22.12.2026).
+			(payment) => !(payment._touched && hasCount(payment))
 		).length
 );
 const closeHint = computed(() => {
@@ -1999,8 +2040,8 @@ const closeHint = computed(() => {
 	return closingHint({
 		tone: closeTone.value,
 		missing: missingAmounts.value,
-		difference: getTotalDifference.value,
-		format: (value) => (value > 0 ? "+" : value < 0 ? "-" : "") + formatCurrency(Math.abs(value)),
+		//// Neoffice — the variance of each currency in the same sentence (22.12.2026).
+		format: () => sayGaps(countTotals.value, formatCurrency),
 	});
 });
 const ticketsModel = reactive(
@@ -2107,15 +2148,20 @@ async function loadClosingData() {
 
 		// Make payment_reconciliation reactive
 		if (data.payment_reconciliation) {
+			//// Neoffice — how the currency of a drawer is written (« € »); nothing for the company's own money (22.12.2026).
+			const symbols = Object.fromEntries(
+				(data.drawer_currencies || []).map((drawer) => [drawer.currency, drawer.symbol])
+			);
 			data.payment_reconciliation = data.payment_reconciliation.map((payment) => {
 				//// zero-activity methods (nothing expected) need no manual count:
 				// pre-fill 0 and mark touched so they never block the close. Methods
 				// that DO expect money start empty (the backend's default 0 is treated
 				// as "not counted yet") so the cashier gets a blank field, not a
 				// premature deficit.
-				const expected = Number.parseFloat(payment.expected_amount) || 0;
+				//// Neoffice — both read in the currency of the drawer (22.12.2026).
+				const expected = Number.parseFloat(drawerAmount(payment, "expected")) || 0;
 				const autoZero = expected === 0;
-				const savedAmount = Number.parseFloat(payment.closing_amount) || null;
+				const savedAmount = Number.parseFloat(drawerAmount(payment, "counted")) || null;
 				//// Neoffice — closing_amount and _touched below carry the autoZero rule explained just
 				//// above (7d2771d4 + c91af424, 2026-07-09).
 				//// Neoffice — savedAmount is deliberately null and not 0: a 0 would read as a counted zero
@@ -2124,7 +2170,8 @@ async function loadClosingData() {
 				//// _touched fields below carry that Neoffice rule, not upstream's passthrough.
 				return reactive({
 					...payment,
-					closing_amount: autoZero ? 0 : savedAmount,
+					symbol: payment.currency ? symbols[payment.currency] || payment.currency : "",
+					[amountField(payment, "counted")]: autoZero ? 0 : savedAmount,
 					difference: 0,
 					//// Neoffice — the _touched half of the autoZero rule; see the marker above (c91af424).
 					_touched: autoZero,
@@ -2160,26 +2207,37 @@ async function loadClosingData() {
 //// -1.4e-14 and the row showed a red "Short 0.00" that no recount could clear. roundCents
 //// snaps the difference to the cent and kills the negative zero (4ce4bed2, 2026-07-09
 //// "snap closing reconciliation difference to the cent").
-//// round to cents & kill -0 so float residue isn't a phantom deficit
-// e.g. 86.05 - 86.05 === -1.4e-14 which rendered as a red "Short 0.00" and
-// blocked a clean balance. Snap the difference to the nearest cent instead.
-function roundCents(value) {
-	const rounded = Math.round((Number.parseFloat(value) || 0) * 100) / 100;
-	return rounded === 0 ? 0 : rounded;
+//// Neoffice — it lives in utils/cashDrawers.js since 22.12.2026 (roundCents, drawerGap), with the closing of every session.
+//// Neoffice — a drawer kept in another currency is counted in it, its difference is said there, and the company's money follows at the
+//// rate of the session (reckonWorth; the server writes the same, currency_drawers.reconcile).
+function calculateDifference(payment) {
+	payment[amountField(payment, "difference")] = drawerGap(payment, countOf(payment));
+	reckonWorth(payment);
 }
 
-function calculateDifference(payment) {
-	const closing = Number.parseFloat(payment.closing_amount) || 0;
-	const expected = Number.parseFloat(payment.expected_amount) || 0;
-	//// Neoffice — snapped to the cent by roundCents above: the raw float subtraction left
-	//// 86.05 - 86.05 === -1.4e-14, rendered as a red deficit no count could clear (4ce4bed2,
-	//// 2026-07-09 "snap closing reconciliation difference to the cent").
-	payment.difference = roundCents(closing - expected);
+//// Neoffice — what was typed for a line in the currency of its drawer, whether something was, its difference, and how each amount
+//// is written (22.12.2026).
+function countOf(payment) {
+	return drawerAmount(payment, "counted");
+}
+function hasCount(payment) {
+	return hasAmount(countOf(payment));
+}
+function gapOf(payment) {
+	return drawerAmount(payment, "difference");
+}
+function moneyOf(payment, what) {
+	return sayMoney(drawerAmount(payment, what), payment.symbol, formatCurrency);
+}
+function worthOf(payment) {
+	const home = closingData.value.company_currency;
+	return __("that is {0}", [sayMoney(Math.abs(payment.difference), home, formatCurrency)]);
 }
 
 // New function to handle closing amount updates with proper reactivity
 function updateClosingAmount(payment, value) {
-	payment.closing_amount = value;
+	//// Neoffice — on the field of the drawer's currency (22.12.2026).
+	payment[amountField(payment, "counted")] = value;
 	payment._touched = true;
 	calculateDifference(payment);
 }
@@ -2210,11 +2268,7 @@ const canSubmit = computed(() => {
 	//// Neoffice — the "every method counted" test moved into allFilled so the withdrawal
 	//// guard below can veto the close as well (5783eb27, 2026-03-28).
 	const allFilled = closingData.value.payment_reconciliation.every(
-		(payment) =>
-			payment._touched &&
-			payment.closing_amount !== null &&
-			payment.closing_amount !== undefined &&
-			payment.closing_amount !== ""
+		(payment) => payment._touched && hasCount(payment)
 	);
 
 	//// Neoffice — a cashier cannot take out more cash than was counted in the drawer;
@@ -2288,13 +2342,15 @@ async function reloadClosingDataKeepingCounts() {
 	const counted = new Map(
 		(closingData.value?.payment_reconciliation || [])
 			// Typed by the cashier: a method that expected nothing was pre-filled with 0, not counted.
-			.filter((payment) => payment._touched && (Number.parseFloat(payment.expected_amount) || 0) !== 0)
-			.map((payment) => [payment.mode_of_payment, payment.closing_amount]),
+			//// Neoffice — both amounts in the currency of the drawer (22.12.2026).
+			.filter((payment) => payment._touched && (Number.parseFloat(drawerAmount(payment, "expected")) || 0) !== 0)
+			.map((payment) => [payment.mode_of_payment, countOf(payment)]),
 	);
 	await loadClosingData();
 	for (const payment of closingData.value?.payment_reconciliation || []) {
 		if (!counted.has(payment.mode_of_payment)) continue;
-		payment.closing_amount = counted.get(payment.mode_of_payment);
+		//// Neoffice — put back in the field it was typed in (22.12.2026).
+		payment[amountField(payment, "counted")] = counted.get(payment.mode_of_payment);
 		payment._touched = true;
 		calculateDifference(payment);
 	}
@@ -2443,27 +2499,18 @@ const outstandingTotal = computed(() => {
 	if (!closingData.value) return 0;
 	return Number(closingData.value.outstanding_total ?? sumTransactions("outstanding_amount"));
 });
-const getTotalExpected = computed(() => {
-	if (!closingData.value || !closingData.value.payment_reconciliation) return 0;
-	return closingData.value.payment_reconciliation.reduce(
-		(sum, payment) => sum + Number.parseFloat(payment.expected_amount || 0),
-		0
-	);
-});
-
-const getTotalActual = computed(() => {
-	if (!closingData.value || !closingData.value.payment_reconciliation) return 0;
-	return closingData.value.payment_reconciliation.reduce(
-		(sum, payment) => sum + Number.parseFloat(payment.closing_amount || 0),
-		0
-	);
-});
-
-const getTotalDifference = computed(() => {
-	//// Neoffice — same cent snap as per method: a float residue used to show as a permanent
-	//// red Net Variance that no count could clear (4ce4bed2, 2026-07-09).
-	return roundCents(getTotalActual.value - getTotalExpected.value);
-});
+//// Neoffice — what is expected, counted and missing, one total per currency, the company's first (22.12.2026): upstream added every line
+//// into one number, which says nothing once a drawer holds euros. Snapped to the cent like each row: a float residue used to show as a
+//// permanent red Net Variance that no count could clear (4ce4bed2, 2026-07-09).
+const drawerCurrencies = computed(() => closingData.value?.drawer_currencies || []);
+const countTotals = computed(() => totalsByCurrency(closingData.value?.payment_reconciliation));
+const countGaps = computed(() => gapsOf(countTotals.value));
+//// Neoffice — « Rate of the session: 1 € = 0.93 CHF », for each currency (22.12.2026).
+const sessionRates = computed(() =>
+	drawerCurrencies.value.map((drawer) =>
+		saySessionRates(drawer, closingData.value.company_currency, formatTime)
+	)
+);
 
 //// Neoffice ▼▼▼ — everything down to updateWithdrawalAmount serves the cash withdrawal:
 //// what was actually counted (the reconciliation row of the profile's cash Mode of

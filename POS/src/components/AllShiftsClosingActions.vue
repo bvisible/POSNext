@@ -29,6 +29,7 @@
 <script setup>
 import { computed } from "vue";
 import { useFormatters } from "../composables/useFormatters";
+import { gapsOf, sayGaps } from "../utils/cashDrawers";
 import { closingHint, closingTone } from "../utils/closingTone";
 import ClosingFoot from "./ClosingFoot.vue";
 
@@ -46,7 +47,7 @@ const {
 	showRecapPrint,
 	ticketShifts,
 	everyoneCounted,
-	totals,
+	byCurrency,
 	withdrawalExceedsCash,
 	missingCount,
 	closeAll,
@@ -65,8 +66,9 @@ const tone = computed(() =>
 		? "ink"
 		: closingTone({
 				ready: everyoneCounted.value && !withdrawalExceedsCash.value,
-				difference: totals.value.difference,
-		  })
+				// Balanced only when every currency is (22.12.2026)
+				difference: gapsOf(byCurrency.value)[0]?.difference || 0,
+				})
 );
 const primaryDisabled = computed(
 	() => !result.value && (!everyoneCounted.value || closing.value || withdrawalExceedsCash.value)
@@ -78,12 +80,10 @@ const hint = computed(() => {
 	if (everyoneCounted.value && withdrawalExceedsCash.value) {
 		return { text: __("The withdrawal is larger than the cash counted"), tone: "bad" };
 	}
-	const difference = totals.value.difference;
 	return closingHint({
 		tone: tone.value,
 		missing: missingCount.value,
-		difference,
-		format: (value) => (value > 0 ? "+" : value < 0 ? "-" : "") + formatCurrency(Math.abs(value)),
+		format: () => sayGaps(byCurrency.value, formatCurrency),
 	});
 });
 </script>

@@ -36,7 +36,13 @@
 						:class="cellClass(index)"
 						:data-float="table.columns[index].key === 'opening_float' ? 'true' : undefined"
 					>
-						{{ value }}
+						<span
+							v-for="(line, at) in linesOf(value)"
+							:key="at"
+							class="block"
+							:class="lineClass(index, at)"
+							>{{ line }}</span
+						>
 					</td>
 				</tr>
 				<tr v-if="showTotal" data-total class="border-t-2 border-gray-900 font-semibold">
@@ -46,7 +52,13 @@
 						class="px-2.5 py-2.5"
 						:class="cellClass(index)"
 					>
-						{{ value }}
+						<span
+							v-for="(line, at) in linesOf(value)"
+							:key="at"
+							class="block"
+							:class="lineClass(index, at)"
+							>{{ line }}</span
+						>
 					</td>
 				</tr>
 			</tbody>
@@ -60,6 +72,18 @@ const props = defineProps({
 	table: { type: Object, default: null },
 	showTotal: { type: Boolean, default: true },
 });
+
+// A cell says one line per currency (22.12.2026): « 200.00 » and « 50.00 € » of the float, or what came in and, under it, its worth
+function linesOf(value) {
+	return String(value ?? "").split("\n");
+}
+function lineClass(index, at) {
+	const worth = props.table.columns[index].key === "in_currency" && at > 0;
+	return [
+		props.table.columns[index].numeric ? "whitespace-nowrap" : "",
+		worth ? "font-normal text-gray-500" : "",
+	];
+}
 
 function cellClass(index) {
 	const column = props.table.columns[index];

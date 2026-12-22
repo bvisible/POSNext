@@ -40,8 +40,15 @@
 					<p class="font-semibold text-gray-900">
 						{{ formatCurrency(row.grand_total) }}
 					</p>
-					<p class="text-xs" :class="differenceClass(row.difference)">
-						{{ __("Difference") }} {{ formatCurrency(row.difference) }}
+					<!-- One difference per currency (22.12.2026), the second one only when it is not zero: a drawer in euros is never added to one in francs -->
+					<p
+						v-for="gap in differencesOf(row)"
+						:key="gap.currency"
+						class="text-xs"
+						:class="differenceClass(gap.amount)"
+						data-closed-difference
+					>
+						{{ __("Difference") }} {{ sayMoney(gap.amount, gap.symbol, formatCurrency) }}
 					</p>
 				</div>
 			</div>
@@ -136,11 +143,21 @@
 									</p>
 									<p class="truncate text-xs text-gray-500">
 										{{ __("Opening") }}
-										{{ formatCurrency(payment.opening_amount) }} ·
+										{{ sayMoney(drawerAmount(payment, "opening"), payment.symbol, formatCurrency) }} ·
 										{{ __("Expected") }}
 										<span class="font-medium text-gray-700">{{
-											formatCurrency(payment.expected_amount)
+											sayMoney(drawerAmount(payment, "expected"), payment.symbol, formatCurrency)
 										}}</span>
+									</p>
+									<!-- The rate this session took the currency at, to read only (22.12.2026) -->
+									<p v-if="payment.currency" class="truncate text-xs text-gray-500" data-session-rate>
+										{{
+											sayExchange({
+												symbol: payment.symbol,
+												rate: payment.exchange_rate,
+												home: recap.company_currency,
+											})
+										}}
 									</p>
 								</div>
 							</div>
@@ -162,6 +179,13 @@
 									@focus="selectAmount"
 									@input="(event) => setCounted(shift, payment, event.target.value)"
 								/>
+								<!-- The currency of the drawer; the other rows of a till with two keep its place, so that the fields stay in line -->
+								<span
+									v-if="twoCurrencies"
+									class="w-4 flex-shrink-0 text-sm text-gray-500"
+									data-test="count-symbol"
+									>{{ payment.symbol }}</span
+								>
 								<span
 									v-if="isCounted(shift, payment)"
 									data-mode-status
@@ -171,8 +195,7 @@
 									{{
 										rowTone(shift, payment) === "balanced"
 											? __("✓ Balanced")
-											: (rowTone(shift, payment) === "over" ? "+" : "-") +
-											  formatCurrency(Math.abs(differenceOf(shift, payment)))
+											: sayGap(differenceOf(shift, payment), payment.symbol, formatCurrency)
 									}}
 								</span>
 							</div>
@@ -381,7 +404,9 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
 import { useFormatters } from "../composables/useFormatters";
+import { drawerAmount, sayExchange, sayGap, sayMoney } from "../utils/cashDrawers";
 import { getPaymentIcon } from "../utils/paymentIcon";
 import { selectAmount } from "../utils/selectAmount";
 import ClosingRecapTable from "./ClosingRecapTable.vue";
@@ -407,6 +432,12 @@ const ROW = {
 	short: "border-red-200 bg-red-50",
 };
 const STATUS = { balanced: "text-green-700", over: "text-blue-700", short: "text-red-700" };
+
+// What the server says of each currency; a till that answers with the one amount of before is read the same
+function differencesOf(row) {
+	const all = row.differences || [{ currency: "", symbol: "", amount: row.difference }];
+	return all.filter((gap, index) => !index || gap.amount);
+}
 
 // Refs of the model stay refs: the template reads them as plain values.
 const {
@@ -434,5 +465,7 @@ const {
 	cashRemaining,
 	withdrawalAmount,
 	withdrawalExceedsCash,
+	byCurrency,
 } = props.model;
+const twoCurrencies = computed(() => byCurrency.value.length > 1);
 </script>

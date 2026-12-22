@@ -21,7 +21,14 @@
 						{{ __("Opening · Till") }}
 					</p>
 					<h3 class="mt-1 text-2xl text-gray-900" style="font-family: Forum, Georgia, serif; font-weight: 400">
-						{{ step === 2 ? __("How much is in the cash drawer?") : __("Open POS Shift") }}
+						<!-- //// Neoffice — a till with two drawers (francs and euros, asked on 21.12.2026) is asked about both. -->
+						{{
+							step !== 2
+								? __("Open POS Shift")
+								: cashMethods.length > 1
+								? __("How much is in the cash drawers?")
+								: __("How much is in the cash drawer?")
+						}}
 					</h3>
 				</div>
 				<button
@@ -132,37 +139,51 @@
 						     modes (card, TWINT, a terminal) have no float and open at zero, so they are named under it and not asked for a value.
 						     Upstream listed every mode with its own 0.00 field. A till with no cash mode at all keeps a field for each mode. -->
 						<div v-else-if="paymentMethods.length > 0" class="flex flex-col gap-5">
-							<div v-for="method in cashMethods" :key="method.name" data-test="opening-cash">
-								<label
-									:for="`opening-${method.name}`"
-									class="block text-start text-sm font-medium text-gray-700"
-								>
-									{{ method.mode_of_payment }}
-								</label>
-								<div
-									class="mt-1 flex items-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2 focus-within:border-gray-900"
-								>
-									<!-- //// Neoffice — the cash amount is a big field in Forum (design validated on 21.12.2026); Enter opens the shift. -->
-									<input
-										:id="`opening-${method.name}`"
-										v-model="openingBalances[method.mode_of_payment]"
-										v-bind="cashFieldProps"
-										@keydown.enter.prevent="openShift"
-									/>
-									<!-- //// Neoffice — the currency of this cash mode is written beside its amount. -->
-									<span class="text-sm text-gray-500">{{ method.currency }}</span>
+							<!-- //// Neoffice — two drawers stand side by side, each in its currency (design validated on 22.12.2026); one under the other on a phone. -->
+							<div
+								class="grid grid-cols-1 gap-4"
+								:class="cashMethods.length > 1 ? 'sm:grid-cols-2' : ''"
+							>
+								<div v-for="method in cashMethods" :key="method.name" class="min-w-0" data-test="opening-cash">
+									<label
+										:for="`opening-${method.name}`"
+										class="block text-start text-sm font-medium text-gray-700"
+									>
+										{{ method.mode_of_payment }}
+									</label>
+									<div
+										class="mt-1 flex items-center gap-3 rounded-lg border border-gray-300 bg-white px-4 py-2 focus-within:border-gray-900"
+									>
+										<!-- //// Neoffice — the cash amount is a big field in Forum (design validated on 21.12.2026); Enter opens the shift. -->
+										<input
+											:id="`opening-${method.name}`"
+											v-model="openingBalances[method.mode_of_payment]"
+											v-bind="cashFieldProps"
+											@keydown.enter.prevent="openShift"
+										/>
+										<!-- //// Neoffice — the currency of this cash mode is written beside its amount. -->
+										<span class="text-sm text-gray-500">{{ method.currency_symbol || method.currency }}</span>
+									</div>
+									<!-- //// Neoffice — says where the pre-filled amount comes from: it is what the previous
+									     shift left in the drawer after its closing withdrawal, not something anyone typed
+									     (5783eb27, 2026-03-28). -->
+									<p
+										v-if="suggested[method.mode_of_payment] > 0"
+										class="mt-1 text-start text-xs text-gray-500"
+										data-test="opening-suggested"
+									>
+										{{ __("Carried over from the last closing. Editable.") }}
+									</p>
 								</div>
-								<!-- //// Neoffice — says where the pre-filled amount comes from: it is what the previous
-								     shift left in the drawer after its closing withdrawal, not something anyone typed
-								     (5783eb27, 2026-03-28). -->
-								<p
-									v-if="suggestedCashMode === method.mode_of_payment && suggestedAmount > 0"
-									class="mt-1 text-start text-xs text-gray-500"
-									data-test="opening-suggested"
-								>
-									{{ __("Carried over from the last closing. Editable.") }}
-								</p>
 							</div>
+							<!-- //// Neoffice — the rate each currency is taken at for this session (asked on 21.12.2026), changed here by a till manager when it is fixed. -->
+							<OpeningRate
+								v-for="rate in rates"
+								:key="rate.currency"
+								:rate="rate"
+								:pos-profile="selectedProfile?.name || ''"
+								@changed="readRates"
+							/>
 							<div v-if="otherMethods.length" data-test="opening-other">
 								<p class="text-start text-[11px] font-semibold uppercase tracking-wider text-gray-500">
 									{{ __("Also at this till") }}
@@ -339,6 +360,9 @@ import { useRoute } from "vue-router";
 import { doorOf } from "@/utils/neoresto";
 import { useShift } from "../composables/useShift";
 import { useFormatters } from "../composables/useFormatters";
+//// Neoffice — the rate of the session, for a till that takes another currency (asked on 21.12.2026).
+import { call } from "@/utils/apiWrapper";
+import OpeningRate from "./OpeningRate.vue";
 import ShiftClosingDialog from "./ShiftClosingDialog.vue";
 import TranslatedHTML from "./common/TranslatedHTML.vue";
 
@@ -364,9 +388,11 @@ const showClosingDialog = ref(false);
 const closingExistingShift = ref(false);
 const restartProfileName = ref(null);
 //// Neoffice — what the last closing left in the drawer, and for which Mode of Payment
-//// (5783eb27, 2026-03-28).
-const suggestedAmount = ref(0);
+//// (5783eb27, 2026-03-28). In each drawer since 22.12.2026, by Mode of Payment and in the drawer's currency: the second one was forgotten.
+const suggested = ref({});
 const suggestedCashMode = ref("");
+//// Neoffice — the currencies this till takes besides its own, each with the rate a session opened now takes (pos_next.currency_drawers).
+const rates = ref([]);
 
 // Get POS Profiles
 const profilesResource = createResource({
@@ -510,30 +536,51 @@ function selectPosProfile(profile) {
 async function nextStep() {
 	if (step.value === 1 && selectedProfile.value) {
 		await dialogDataResource.fetch();
-
-		//// Neoffice — pre-fills the cash opening balance from the last closing. Best effort: a
-		//// failure here must never stop the cashier from opening the shift, hence the silent
-		//// catch (5783eb27, 2026-03-28).
-		// Fetch suggested opening balance from last closing shift
-		suggestedAmount.value = 0;
-		suggestedCashMode.value = "";
-		try {
-			const result = await suggestedBalanceResource.submit({
-				pos_profile: selectedProfile.value.name,
-			});
-			if (result) {
-				suggestedAmount.value = result.suggested_amount || 0;
-				suggestedCashMode.value = result.cash_mode_of_payment || "";
-				// Pre-fill the cash opening balance
-				if (suggestedAmount.value > 0 && suggestedCashMode.value) {
-					openingBalances.value[suggestedCashMode.value] = suggestedAmount.value;
-				}
-			}
-		} catch {
-			// Suggestion is optional, don't block opening
-		}
-
+		//// Neoffice — what the drawers are proposed with and the rate of the session, read together (see below).
+		await Promise.all([proposeTheDrawers(), readRates()]);
 		step.value = 2;
+	}
+}
+
+//// Neoffice — pre-fills the opening balance of each cash drawer from the last closing. Best effort: a
+//// failure here must never stop the cashier from opening the shift, hence the silent
+//// catch (5783eb27, 2026-03-28). A function of its own since 22.12.2026: a shift opened right after the closing of the former one skipped it.
+async function proposeTheDrawers() {
+	suggested.value = {};
+	suggestedCashMode.value = "";
+	try {
+		const result = await suggestedBalanceResource.submit({
+			pos_profile: selectedProfile.value.name,
+		});
+		if (!result) return;
+		suggestedCashMode.value = result.cash_mode_of_payment || "";
+		suggested.value = result.by_mode || {
+			[suggestedCashMode.value]: result.suggested_amount || 0,
+		};
+		for (const [mode, amount] of Object.entries(suggested.value)) {
+			if (mode && amount > 0) openingBalances.value[mode] = amount;
+		}
+	} catch {
+		//// Neoffice — best effort (see above).
+		// Suggestion is optional, don't block opening
+	}
+}
+
+//// Neoffice — asked only for a till with a drawer in another currency. The server writes the rate on the session by itself: without this
+//// answer the shift opens all the same, the line is only not shown.
+async function readRates() {
+	const foreign = paymentMethods.value.some((method) => method.currency_symbol);
+	if (!foreign) {
+		rates.value = [];
+		return;
+	}
+	try {
+		const answer = await call("pos_next.currency_drawers.get_opening_rates", {
+			pos_profile: selectedProfile.value.name,
+		});
+		rates.value = answer?.message ?? answer ?? [];
+	} catch {
+		rates.value = [];
 	}
 }
 
@@ -602,6 +649,8 @@ async function handleExistingShiftClosed() {
 		if (matchedProfile) {
 			selectedProfile.value = matchedProfile;
 			await dialogDataResource.fetch();
+			//// Neoffice — the drawers just counted are proposed, with the rate of the session, as at any opening (see nextStep).
+			await Promise.all([proposeTheDrawers(), readRates()]);
 			step.value = 2;
 		}
 	}

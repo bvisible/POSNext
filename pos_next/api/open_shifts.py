@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, flt, format_datetime, formatdate, now_datetime
 
+from pos_next import currency_drawers
 from pos_next.api import eod_report
 from pos_next.api.eod_report import _figure, _on_a4, _the_shift_so_far
 from pos_next.pos_next.report.neopos_register import cash_report
@@ -95,15 +96,21 @@ def _the_shift_in_figures(opening_shift):
 				"mode_of_payment": row.mode_of_payment,
 				"opening_amount": flt(row.opening_amount),
 				"expected_amount": flt(row.expected_amount),
+				**currency_drawers.said_in_currency(row),
 			}
 			for row in doc.get("payment_reconciliation") or []
 		],
+		"company_currency": _home(doc.company),
 		# What was collected in taxes, one line per account and rate, as the closing of this session lists it
 		"taxes": [
 			{"account_head": row.account_head, "rate": flt(row.rate), "amount": flt(row.amount)}
 			for row in doc.get("taxes") or []
 		],
 	}
+
+
+def _home(company):
+	return (company and frappe.get_cached_value("Company", company, "default_currency")) or ""
 
 
 def _taxes_of(rows):
@@ -158,7 +165,8 @@ def get_shift_recap_table(opening_shift: str):
 	"""The recap table of ONE open shift (20.12.2026): the same row, with the same columns, as the main till's table, for a closing of
 	a single session. The access is the shift's own (a cashier reads theirs, a till manager any), and a till that hides the expected
 	amounts gives it to a till manager only, as the X ticket does (_the_shift_so_far refuses anyone else)."""
-	return recap_table([_recap_line(_the_shift_in_figures(opening_shift))], is_x=True)
+	figures = _the_shift_in_figures(opening_shift)
+	return recap_table([_recap_line(figures)], is_x=True, home=figures["company_currency"])
 
 
 @frappe.whitelist()
@@ -178,9 +186,11 @@ def get_open_shifts_recap(pos_profile: str):
 	tickets = sum(row["invoices"] for row in rows)
 	tips = sum(row["tips_total"] for row in rows)
 	grand_total = sum(row["grand_total"] for row in rows)
-	template, problem = _withdrawal_offer(pos_profile, _company_of(pos_profile, names))
+	company = _company_of(pos_profile, names)
+	template, problem = _withdrawal_offer(pos_profile, company)
 	return {
 		"pos_profile": pos_profile,
+		"company_currency": _home(company),
 		"shifts": rows,
 		# The tax summary of the whole till, and the cash withdrawal the closing of one session offers (20.12.2026)
 		"taxes": _taxes_of(rows),
@@ -188,7 +198,7 @@ def get_open_shifts_recap(pos_profile: str):
 		"closing_withdrawal_template": template,
 		"closing_withdrawal_problem": problem,
 		# The same table the A4 recap prints: a row per person, a column per mode of payment, the total of the till
-		"table": recap_table([_recap_line(row) for row in rows], is_x=True),
+		"table": recap_table([_recap_line(row) for row in rows], is_x=True, home=_home(company)),
 		"totals": {
 			"sessions": len(rows),
 			"invoices": tickets,
@@ -218,7 +228,13 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch=""):
 	payload = closing_figures_of_opening(json.loads(json.dumps(stored.as_dict(), default=str)))
 	payload["doctype"] = "POS Closing Shift"
 	for row in payload["payment_reconciliation"]:
-		row["closing_amount"] = flt(counted_modes.get(row["mode_of_payment"]))
+		counted = flt(counted_modes.get(row["mode_of_payment"]))
+		# A drawer in another currency was counted in it: the closing says what that is worth (currency_drawers.reconcile)
+		row.update(
+			{"closing_in_currency": counted, "closing_amount": 0}
+			if row.get("currency")
+			else {"closing_amount": counted}
+		)
 	rows = payload["payment_reconciliation"]
 	cash_mode = _get_cash_mode_of_payment(payload["pos_profile"])
 	cash = next((row for row in rows if cash_mode and row["mode_of_payment"] == cash_mode), None) or next(
@@ -283,8 +299,8 @@ def _missing_counts(shifts, counted):
 def close_open_shifts(pos_profile: str, counted, withdrawal=0):
 	"""Close every open shift of a till, each as its own cashier's closing, from the amounts counted for each person.
 
-	`counted` is {opening shift: {payment mode: amount counted}}. Nothing is closed until every person who holds money has been
-	counted. A shift that cannot be closed is left open and said, the others are closed anyway.
+	`counted` is {opening shift: {payment mode: amount counted}}, each drawer in its own currency. Nothing is closed until every person
+	who holds money has been counted. A shift that cannot be closed is left open and said, the others are closed anyway.
 
 	`withdrawal` is the cash taken out of the till's drawers when it is closed (20.12.2026), one amount for the whole till as the
 	manager counts it: each session books its share of it (`_withdrawal_shares`) and keeps the rest as the float of its next opening."""
@@ -329,6 +345,8 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0):
 				"full_name": _full_name(who),
 				"grand_total": flt(doc.grand_total),
 				"difference": sum(flt(row.difference) for row in doc.payment_reconciliation),
+				# What the screen says: one difference per currency, never their sum
+				"differences": currency_drawers.differences(doc.payment_reconciliation, _home(doc.company)),
 				"cash_withdrawn": flt(shares.get(name, 0)),
 			}
 		)
@@ -358,7 +376,18 @@ def _shown(payment):
 	return any(flt(payment.get(field)) for field in ("opening_amount", "expected_amount", "closing_amount"))
 
 
-def recap_table(lines, is_x):
+def _by_currency(amounts, symbols):
+	"""One amount per currency, one under the other, the company's first: two drawers in two currencies are never added."""
+	return "\n".join(
+		f"{_figure(amount)} {symbols.get(currency, '')}".strip() for currency, amount in amounts.items()
+	)
+
+
+def _add(amounts, currency, amount):
+	amounts[currency] = amounts.get(currency, 0.0) + flt(amount)
+
+
+def recap_table(lines, is_x, home=""):
 	"""The recap of a till as a table: a row per person, a column per mode of payment, a total row.
 
 	`lines` are dicts (name, tickets, grand_total, tips_total, average_ticket, payments, closed); each payment is a dict
@@ -366,35 +395,55 @@ def recap_table(lines, is_x):
 	(its expected amount less the float it opened with, tips included); « Expected drawer » is the cash the drawer should hold, the
 	float included. « Sales » and « Average ticket » leave the tips out. A closed recap says each person's difference instead of
 	leaving it to the closing documents.
+
+	A drawer kept in another currency (its payment carries `currency`, `symbol` and the amounts in it, currency_drawers.said_in_currency)
+	is said in it: its column says what came in, and under it what that is worth in `home`, the company's currency; the float, the
+	expected drawer and the difference have one line per currency.
 	"""
-	modes = []
+	modes, symbols, currency_of = [], {}, {}
 	for line in lines:
 		for payment in line["payments"]:
 			mode = payment["mode_of_payment"]
+			if payment.get("currency"):
+				currency_of[mode] = payment["currency"]
+				symbols[payment["currency"]] = payment.get("symbol") or payment["currency"]
 			if mode not in modes and (
 				flt(payment.get("expected_amount")) - flt(payment.get("opening_amount"))
 				or flt(payment.get("opening_amount"))
+				# A second drawer is said even empty: the person counts it
+				or payment.get("currency")
 			):
 				modes.append(mode)
 	cash_modes = {mode for mode in modes if frappe.db.get_value("Mode of Payment", mode, "type") == "Cash"}
 
 	def figures(line):
 		received = {mode: 0.0 for mode in modes}
-		drawer = difference = opening = 0.0
+		handed = {mode: 0.0 for mode in modes if mode in currency_of}
+		drawer, difference, opening = {"": 0.0}, {"": 0.0}, {"": 0.0}
 		for payment in line["payments"]:
 			mode = payment["mode_of_payment"]
+			currency = payment.get("currency") or ""
+			said = (
+				("opening_in_currency", "expected_in_currency", "difference_in_currency")
+				if currency
+				else ("opening_amount", "expected_amount", "difference")
+			)
+			float_in, expected, missing = (flt(payment.get(field)) for field in said)
 			if mode in received:
 				received[mode] += flt(payment.get("expected_amount")) - flt(payment.get("opening_amount"))
+			if mode in handed:
+				handed[mode] += expected - float_in
 			if mode in cash_modes:
-				drawer += flt(payment.get("expected_amount"))
-				opening += flt(payment.get("opening_amount"))
-			difference += flt(payment.get("difference"))
+				_add(drawer, currency, expected)
+				_add(opening, currency, float_in)
+			_add(difference, currency, missing)
 		sales = flt(line["grand_total"]) - flt(line["tips_total"])
 		return {
 			"tickets": cint(line["tickets"]),
 			"sales": sales,
 			"average": flt(line["average_ticket"]),
 			"received": received,
+			"handed": handed,
 			"tips": flt(line["tips_total"]),
 			"opening": opening,
 			"drawer": drawer,
@@ -407,15 +456,27 @@ def recap_table(lines, is_x):
 		{"label": _("Tickets"), "numeric": True},
 		{"label": _("Sales"), "numeric": True},
 		{"label": _("Average ticket"), "numeric": True},
-		*({"label": mode, "numeric": True} for mode in modes),
+		*(
+			{"label": mode, "numeric": True, **({"key": "in_currency"} if mode in currency_of else {})}
+			for mode in modes
+		),
 		{"label": _("Tips"), "numeric": True},
 		# The float each drawer was opened with (20.12.2026): what it must keep, and what the day adds to it
 		{"label": _("Opening float"), "numeric": True, "key": "opening_float"},
-		{"label": _("Expected drawer"), "numeric": True},
+		{"label": _("Expected drawers") if symbols else _("Expected drawer"), "numeric": True},
 		*([] if is_x else [{"label": _("Difference"), "numeric": True}]),
 		# The A4 sheet leaves it out (every row says the same), the screen keeps it
 		{"label": _("Status"), "key": "status"},
 	]
+
+	def came_in(f, mode):
+		if mode not in currency_of:
+			return _figure(f["received"][mode])
+		said = f"{_figure(f['handed'][mode])} {symbols[currency_of[mode]]}"
+		# What it is worth is said when something came in: « 0.00 » under « 0.00 € » says nothing
+		return (
+			f"{said}\n{_figure(f['received'][mode])} {home}".strip() if flt(f["received"][mode], 2) else said
+		)
 
 	def cells(name, f, status):
 		return [
@@ -423,11 +484,11 @@ def recap_table(lines, is_x):
 			str(f["tickets"]),
 			_figure(f["sales"]),
 			_figure(f["average"]),
-			*(_figure(f["received"][mode]) for mode in modes),
+			*(came_in(f, mode) for mode in modes),
 			_figure(f["tips"]),
-			_figure(f["opening"]),
-			_figure(f["drawer"]),
-			*([] if is_x else [_figure(f["difference"])]),
+			_by_currency(f["opening"], symbols),
+			_by_currency(f["drawer"], symbols),
+			*([] if is_x else [_by_currency(f["difference"], symbols)]),
 			status,
 		]
 
@@ -437,15 +498,26 @@ def recap_table(lines, is_x):
 	]
 	tickets = sum(f["tickets"] for _line, f in per_person)
 	sales = sum(f["sales"] for _line, f in per_person)
+
+	def added(field):
+		amounts = {"": 0.0}
+		for _line, f in per_person:
+			for currency, amount in f[field].items():
+				_add(amounts, currency, amount)
+		return amounts
+
 	total = {
 		"tickets": tickets,
 		"sales": sales,
 		"average": flt(sales / tickets, 2) if tickets else 0.0,
 		"received": {mode: sum(f["received"][mode] for _line, f in per_person) for mode in modes},
+		"handed": {
+			mode: sum(f["handed"][mode] for _line, f in per_person) for mode in modes if mode in currency_of
+		},
 		"tips": sum(f["tips"] for _line, f in per_person),
-		"opening": sum(f["opening"] for _line, f in per_person),
-		"drawer": sum(f["drawer"] for _line, f in per_person),
-		"difference": sum(f["difference"] for _line, f in per_person),
+		"opening": added("opening"),
+		"drawer": added("drawer"),
+		"difference": added("difference"),
 	}
 	return {
 		"columns": columns,
@@ -646,6 +718,7 @@ def build_recap_report(docs, is_x, pos_profile):
 							"expected_amount": row.expected_amount,
 							"closing_amount": row.closing_amount,
 							"difference": row.difference,
+							**currency_drawers.said_in_currency(row),
 						}
 						for row in doc.get("payment_reconciliation") or []
 					],
@@ -654,6 +727,7 @@ def build_recap_report(docs, is_x, pos_profile):
 				for doc, figures in people
 			],
 			is_x,
+			home=currency,
 		),
 		"sections": sections,
 		"footer": [
@@ -860,7 +934,8 @@ def _table_html(table):
 
 	def cell(tag, column, value):
 		side = ' class="n"' if column.get("numeric") else ""
-		return f"<{tag}{side}>{escape_html(value)}</{tag}>"
+		# One line per currency where a cell says two (recap_table)
+		return f"<{tag}{side}>{escape_html(value).replace(chr(10), '<br>')}</{tag}>"
 
 	def line(row, tag="td"):
 		return "".join(cell(tag, column, row[index]) for column, index in zip(columns, kept, strict=True))

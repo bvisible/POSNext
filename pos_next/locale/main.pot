@@ -30878,3 +30878,67 @@ msgstr ""
 #: pos_next/public/js/till_currencies.js:1
 msgid "On this till"
 msgstr ""
+
+#: pos_next/api/open_shifts.py:1
+msgid "Expected drawers"
+msgstr ""
+
+#: POS/src/components/OpeningRate.vue:1
+msgid "for this session"
+msgstr ""
+
+#: POS/src/components/OpeningRate.vue:1
+msgid "The rate was not changed. Try again."
+msgstr ""
+
+#: POS/src/components/ShiftOpeningDialog.vue:1
+msgid "How much is in the cash drawers?"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue:1
+#, python-brace-format
+msgid "that is {0}"
+msgstr ""
+
+#: POS/src/utils/cashDrawers.js:1
+#, python-brace-format
+msgid "{0} from {1}"
+msgstr ""
+
+#: POS/src/utils/cashDrawers.js:1
+#, python-brace-format
+msgid "Rates of the session: {0}"
+msgstr ""
+
+#: POS/src/utils/cashDrawers.js:1
+#, python-brace-format
+msgid "Rate of the session: {0}"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_opening_shift_detail/pos_opening_shift_detail.json:1
+msgid "The currency this drawer is counted in, when it is not the company's"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_opening_shift_detail/pos_opening_shift_detail.json:1
+msgid "Opening Amount in this Currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_opening_shift_detail/pos_opening_shift_detail.json:1
+msgid "What one unit of the currency is worth in the company's currency, for this session"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_opening_shift_detail/pos_opening_shift_detail.json:1
+msgid "Rate Known Since"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
+msgid "Expected Amount in this Currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
+msgid "Closing Amount in this Currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
+msgid "Difference in this Currency"
+msgstr ""

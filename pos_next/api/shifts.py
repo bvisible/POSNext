@@ -88,13 +88,23 @@ def get_opening_dialog_data():
 			filters=payment_filters,
 			fields=["*"],
 			limit_page_length=0,
-			order_by="parent",
+			# //// Neoffice — in the order of the till's own table: upstream sorted by till only, so two cash drawers changed places from one
+			# //// opening to the next (seen on 2026-12-22 on a till with two drawers).
+			order_by="parent, idx",
 			ignore_permissions=True,
 		)
 
 		# Set currency from pos profile
+		# //// Neoffice — but a drawer the till keeps in another currency is counted in that one (asked on 2026-12-21, currency_drawers).
+		from pos_next.currency_drawers import accepted, symbol_of
+
+		drawers = {name: accepted(name) for name in pos_profiles_list}
 		for mode in data["payments_method"]:
 			mode["currency"] = frappe.get_cached_value("POS Profile", mode["parent"], "currency")
+			# //// Neoffice — the currency of the drawer, and how it is written beside the amount (see above).
+			drawer = drawers[mode["parent"]].get(mode["mode_of_payment"])
+			mode["currency"] = drawer.currency if drawer else mode["currency"]
+			mode["currency_symbol"] = symbol_of(drawer.currency) if drawer else ""
 		# //// Neoffice — says which modes are cash: the opening window asks for an amount for those only (a card, TWINT or a terminal
 		# //// has no float and opens at zero, so it is named and not asked). Upstream asked for an amount for every mode.
 		_flag_cash_modes(data["payments_method"])
@@ -171,22 +181,36 @@ def get_suggested_opening_balance(pos_profile: str | None):
 			"pos_profile": pos_profile,
 			"docstatus": 1,
 		},
-		["cash_remaining_balance", "cash_withdrawal_amount"],
+		# //// Neoffice — its name too, to read what it left in each drawer (2026-12-22).
+		["name", "cash_remaining_balance", "cash_withdrawal_amount"],
 		order_by="period_end_date desc",
 		as_dict=True,
 	)
 
-	if not last_closing or flt(last_closing.cash_remaining_balance) <= 0:
+	# //// Neoffice — a first drawer left empty no longer ends here: another one may hold money (2026-12-22).
+	if not last_closing:
 		return None
 
-	# Get cash mode for this profile so frontend knows which payment method to prefill
+	# //// Neoffice — every cash drawer of the till, each in its currency (2026-12-22, see below).
+	from pos_next.currency_drawers import left_in_each_drawer
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
 		_get_cash_mode_of_payment,
 	)
 
+	# Get cash mode for this profile so frontend knows which payment method to prefill
+	# //// Neoffice — and every other cash drawer of the till, each in its currency (2026-12-22): a second drawer, in francs or in euros,
+	# //// was forgotten and opened at zero with money in it.
+	cash_mode = _get_cash_mode_of_payment(pos_profile)
+	remaining = max(0, flt(last_closing.cash_remaining_balance))
+	by_mode = left_in_each_drawer(pos_profile, last_closing.name, cash_mode, remaining)
+	if not remaining and not by_mode:
+		return None
+
+	# //// Neoffice — `by_mode` added: the amount of each drawer (see above).
 	return {
-		"suggested_amount": flt(last_closing.cash_remaining_balance),
-		"cash_mode_of_payment": _get_cash_mode_of_payment(pos_profile),
+		"suggested_amount": remaining,
+		"cash_mode_of_payment": cash_mode,
+		"by_mode": by_mode,
 	}
 
 
@@ -225,10 +249,17 @@ def create_opening_shift(pos_profile: str | None, company: str | None, balance_d
 	)
 
 	# Add balance details - map opening_amount to amount
+	# //// Neoffice — a drawer the till keeps in another currency was counted in that one: the amount goes to its own field, and the
+	# //// document adds the rate and the worth (asked on 2026-12-21, currency_drawers.write_the_opening).
+	from pos_next.currency_drawers import accepted
+
+	drawers = accepted(pos_profile)
 	formatted_balance_details = []
 	for detail in balance_details:
+		# //// Neoffice — see above: which of the two amounts was counted.
+		counted = "amount_in_currency" if detail.get("mode_of_payment") in drawers else "amount"
 		formatted_balance_details.append(
-			{"mode_of_payment": detail.get("mode_of_payment"), "amount": detail.get("opening_amount", 0)}
+			{"mode_of_payment": detail.get("mode_of_payment"), counted: detail.get("opening_amount", 0)}
 		)
 
 	new_pos_opening.set("balance_details", formatted_balance_details)
