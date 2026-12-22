@@ -425,9 +425,10 @@ const money = (amount) => formatCurrency(amount, (plan.value || overview.value)?
 const plain = (number) => String(Math.round(Number(number) * 1000) / 1000);
 // « 2 × Carton de 24 » for packagings, « 5 kg » for what is counted in its own unit
 const countText = (line) => `${plain(line.qty)}${line.pack?.uom ? " ×" : ""} ${line.unit || ""}`.trim();
-const doneText = computed(() =>
-	__("{0} lines are on the shopping list.", [(done.value?.articles || 0) + (done.value?.free || 0)])
-);
+const doneText = computed(() => {
+	const count = (done.value?.articles || 0) + (done.value?.free || 0);
+	return count === 1 ? __("1 line is on the shopping list.") : __("{0} lines are on the shopping list.", [count]);
+});
 
 const footText = computed(() => {
 	if (view.value === "done") return "";

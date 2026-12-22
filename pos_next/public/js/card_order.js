@@ -403,7 +403,10 @@ frappe.provide("pos_next.card_order");
 				this.written = true;
 				this.dialog.hide();
 				frappe.show_alert({
-					message: __("{0} lines are on the shopping list.", [done.articles + done.free]),
+					message:
+					done.articles + done.free === 1
+						? __("1 line is on the shopping list.")
+						: __("{0} lines are on the shopping list.", [done.articles + done.free]),
 					indicator: "green",
 				});
 				if (this.options.done) this.options.done(done);

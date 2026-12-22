@@ -844,7 +844,10 @@ class ShoppingDialog {
 		call("add_menu_to_shopping_list", { menu: this.frm.doc.name, covers: this.covers, portions: this.asked }).then((done) => {
 			this.dialog.hide();
 			frappe.show_alert({
-				message: __("{0} lines are on the shopping list.", [done.articles + done.free]),
+				message:
+					done.articles + done.free === 1
+						? __("1 line is on the shopping list.")
+						: __("{0} lines are on the shopping list.", [done.articles + done.free]),
 				indicator: "green",
 			});
 			frappe.set_route("neoresto-shopping");

@@ -245,7 +245,10 @@ async function add() {
 			covers: Number(covers.value),
 			portions: portionsAsked(typed.value),
 		});
-		showSuccess(__("{0} lines are on the shopping list.", [(done?.articles || 0) + (done?.free || 0)]));
+		const count = (done?.articles || 0) + (done?.free || 0);
+		showSuccess(
+			count === 1 ? __("1 line is on the shopping list.") : __("{0} lines are on the shopping list.", [count])
+		);
 		emit("added", done);
 		emit("close");
 	} catch (error) {

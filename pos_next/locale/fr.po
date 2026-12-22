@@ -31898,3 +31898,7 @@ msgstr "Les tasses, onces et livres d'origine sont converties en millilitres et 
 #, python-brace-format
 msgid "This line is on the order {0}: change it there."
 msgstr "Cette ligne est sur la commande {0} : c'est là qu'il faut la modifier."
+
+#: pos_next/public/js/card_order.js:1
+msgid "1 line is on the shopping list."
+msgstr "1 ligne figure sur la liste de courses."
