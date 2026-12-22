@@ -10,6 +10,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from pos_next.api import invoices
+from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, OTHER_TILL, TILL, _till_fixture, _user
 
 FORBIDS = {"allow_user_to_edit_rate": 0, "max_discount_allowed": 0}
 ALLOWS = {"allow_user_to_edit_rate": 1, "max_discount_allowed": 0}
@@ -20,6 +21,11 @@ class TestAnOpenPriceItemIsSoldAtTheAmountTyped(FrappeTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		frappe.set_user("Administrator")
+		if not frappe.db.exists("POS Profile", {"selling_price_list": ["is", "set"]}):
+			# A bare site has no till, unless a module that ran before left one: this one lays its own
+			_user(TILL, [CASHIER_ROLE], "System User")
+			_user(OTHER_TILL, ["Blogger"], "System User")
+			_till_fixture()
 		cls.profile, cls.price_list = frappe.db.get_value(
 			"POS Profile", {"selling_price_list": ["is", "set"]}, ["name", "selling_price_list"]
 		)

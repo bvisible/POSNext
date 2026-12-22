@@ -1028,8 +1028,15 @@ class TestTheMenuDesigner(RestaurantRights):
 			"Restaurant Card", self.card, "image", "/files/_test_rights_card.png", update_modified=False
 		)
 		real = pdfkit.from_string
+		# Frappe 16's PDFKit takes a page the engine printed although a file of it could not be fetched; Frappe 15's
+		# raises on it, and the card is printed again
+		try:
+			pdfkit.pdfkit.PDFKit.handle_error(1, "Exit with code 1 due to network error: HostNotFoundError")
+			without_the_fonts = 1
+		except OSError:
+			without_the_fonts = 2
 		with a_site_serving(buffer.getvalue()) as site_url:
-			for fonts_host, renders in ((f"{site_url}/", 1), ("https://fonts.invalid/", 2)):
+			for fonts_host, renders in ((f"{site_url}/", 1), ("https://fonts.invalid/", without_the_fonts)):
 				with (
 					self.subTest(fonts_host=fonts_host),
 					patch("frappe.utils.get_url", return_value=site_url),

@@ -7,6 +7,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, today
 
 from pos_next.restaurant import item_prices
+from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, OTHER_TILL, TILL, _till_fixture, _user
 
 
 class TestThePriceOfAnItemIsReadFromItsPriceList(FrappeTestCase):
@@ -14,6 +15,11 @@ class TestThePriceOfAnItemIsReadFromItsPriceList(FrappeTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		frappe.set_user("Administrator")
+		if not frappe.db.exists("POS Profile", {"selling_price_list": ["is", "set"]}):
+			# A bare site has no till, unless a module that ran before left one: this one lays its own
+			_user(TILL, [CASHIER_ROLE], "System User")
+			_user(OTHER_TILL, ["Blogger"], "System User")
+			_till_fixture()
 		cls.profile, cls.price_list = frappe.db.get_value(
 			"POS Profile", {"selling_price_list": ["is", "set"]}, ["name", "selling_price_list"]
 		)
@@ -61,7 +67,6 @@ class TestThePriceOfAnItemIsReadFromItsPriceList(FrappeTestCase):
 				frappe.delete_doc("Item Price", price, ignore_permissions=True, force=True)
 			frappe.delete_doc("Item", code, ignore_permissions=True, force=True)
 		self.items = []
-		frappe.db.commit()
 
 	def test_a_price_in_the_list_is_the_price_when_the_standard_rate_is_zero(self):
 		code = self._item("List only")
@@ -91,7 +96,8 @@ class TestThePriceOfAnItemIsReadFromItsPriceList(FrappeTestCase):
 
 	def test_a_price_that_is_over_or_not_yet_valid_is_no_price(self):
 		code = self._item("Dated", standard_rate=2)
-		self._price(code, 8, valid_upto=add_days(today(), -1))
+		self._price(code, 8, valid_from=add_days(today(), -10), valid_upto=add_days(today(), -1))
+		self._price(code, 9, valid_from=add_days(today(), 1))
 		self.assertEqual(item_prices.selling_rates([code], self.profile), {code: 2.0})
 
 	def test_every_code_asked_is_answered_and_an_unknown_one_is_zero(self):

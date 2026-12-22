@@ -101,9 +101,12 @@ def validate_offered_rows(doc, method=None):
 	for row in rows:
 		if cint(row.get("is_free_item")):
 			frappe.throw(_("Row {0}: a free item of a promotion cannot be offered.").format(row.idx))
-		if flt(row.discount_percentage) != 100 or row.get("pricing_rules"):
+		# Its rate too: ERPNext 15 puts a line at 100 % at nothing by itself, ERPNext 16 keeps the rate it finds (the
+		# one of a rule, of a tampered payload) and takes the discount off, so the gift was billed.
+		if flt(row.discount_percentage) != 100 or row.get("pricing_rules") or flt(row.rate):
 			row.discount_percentage = 100
 			row.pricing_rules = ""
+			row.rate = 0
 			changed = True
 	if changed:
 		doc.calculate_taxes_and_totals()

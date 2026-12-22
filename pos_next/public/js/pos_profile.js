@@ -9,11 +9,17 @@
 const UNUSED_PROFILE_FIELDS = [
 	"campaign",
 	"utm_campaign",
+	// //// Neoffice — ERPNext 16's own, beside the campaign: read by its till page only
+	"utm_source",
+	"utm_medium",
 	"hide_images",
 	"auto_add_item_to_cart",
 	"allow_rate_change",
 	"allow_discount_change",
 	"disable_grand_total_to_default_mop",
+	// //// Neoffice — ERPNext 16's own: what replaces the field above, and what its till page does after a sale
+	"set_grand_total_to_default_mop",
+	"action_on_new_invoice",
 	"validate_stock_on_save",
 	"project",
 	"allow_partial_payment",

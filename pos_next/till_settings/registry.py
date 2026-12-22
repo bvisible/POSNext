@@ -2606,11 +2606,15 @@ NOT_LISTED = {
 		"country": "information only, fetched from the company",
 		"campaign": _OLD_TILL,
 		"utm_campaign": _OLD_TILL,  # the same field, by its name in ERPNext 16
+		"utm_source": _OLD_TILL,  # ERPNext 16, beside the campaign
+		"utm_medium": _OLD_TILL,  # ERPNext 16, beside the campaign
 		"hide_images": _OLD_TILL,
 		"auto_add_item_to_cart": _OLD_TILL,
 		"allow_rate_change": _OLD_TILL + "; POS Settings.allow_user_to_edit_rate is the till's",
 		"allow_discount_change": _OLD_TILL + "; POS Settings.allow_user_to_edit_item_discount is the till's",
 		"disable_grand_total_to_default_mop": _OLD_TILL,
+		"set_grand_total_to_default_mop": _OLD_TILL,  # what ERPNext 16 has in its place
+		"action_on_new_invoice": _OLD_TILL,  # ERPNext 16
 		"validate_stock_on_save": (
 			"hidden on purpose (neoffice_theme): it acts on POS Invoices, the till books Sales Invoices"
 		),
