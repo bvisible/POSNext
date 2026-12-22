@@ -24,13 +24,15 @@ frappe.provide("pos_next.till_currencies");
 .ntc-label { display: flex; align-items: center; gap: 7px; margin: 0 0 5px; font-size: 13px; font-weight: 400; color: var(--nw-ink-soft, #524B41); }
 .ntc-pick { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; padding: 10px 12px; border: 1px solid var(--nw-line, #DCD4C7); border-radius: 10px; background: var(--nw-bg-raised, #fff); font-weight: 600; cursor: pointer; }
 .ntc-pick.on { border-color: var(--nw-ink, #141414); box-shadow: inset 0 0 0 1px var(--nw-ink, #141414); }
-.ntc-pick input { margin: 0; }
+/* On a phone the theme moves a radio for its own rows of labels: this one stands beside its words */
+.ntc-pick input[type="radio"] { flex: none; position: static; margin: 0 !important; align-self: center; }
 .ntc-pick .end { margin-inline-start: auto; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--nw-ink-soft, #524B41); }
 .ntc-hint { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--nw-line, #BFB5A4); border-radius: 50%; font-size: 11px; font-weight: 600; color: var(--nw-ink-soft, #6F665A); cursor: help; }
-.ntc-rate { display: flex; align-items: center; gap: 10px; }
-/* !important, and the weight: the theme gives every field of a window its size with « .modal-dialog .modal-body .form-control:not(…):not(…) » and !important; the one
-   number of this window is read from afar */
-.ntc-form .ntc-rate .form-control[data-rate]:not([type="checkbox"]):not([type="radio"]) { height: 52px !important; font-family: var(--font-display, "Forum", Georgia, serif); font-size: 24px !important; max-width: 200px; }
+.ntc-rate { position: relative; }
+.ntc-rate span { position: absolute; inset-inline-end: 13px; top: 50%; transform: translateY(-50%); color: var(--nw-ink-soft, #524B41); }
+/* !important and this weight: the theme gives every field of a form its height and its size so (document_views.css, « .form-layout .frappe-control .form-control:not(…) »).
+   The rate is the one number this window is about: large, as on the drawing approved on 2026-12-22 */
+.ntc-form .ntc-rate .form-control.ntc-number[data-rate]:not([type="checkbox"]):not([type="radio"]) { height: 52px !important; padding-inline-end: 56px; font-family: var(--font-display, "Forum", Georgia, serif); font-size: 24px !important; }
 .ntc-box { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--nw-line, #DCD4C7); border-radius: 10px; background: var(--nw-bg-raised, #fff); }
 .ntc-box small { font-size: 12px; font-weight: 700; color: var(--nw-ink-soft, #6F665A); white-space: nowrap; }
 .ntc-box small.new { color: var(--nw-clay-deep, #AA3700); }
@@ -98,7 +100,7 @@ frappe.provide("pos_next.till_currencies");
 			<label class="ntc-pick${state.source === DAY ? " on" : ""}"><input type="radio" name="ntc-source" value="${DAY}" ${state.source === DAY ? "checked" : ""} ${state.day_rate ? "" : "disabled"}>${esc(__("Rate of the day"))}
 				${hint(__("Read when the session opens, kept until it closes."))}<span class="end">${esc(day)}</span></label></div>
 			<div data-fixed ${state.source === FIXED ? "" : 'style="display:none"'}><label class="ntc-label" for="ntc-rate">${esc(words.worth)}</label>
-				<div class="ntc-rate"><input id="ntc-rate" class="form-control" inputmode="decimal" autocomplete="off" data-rate value="${esc(state.rate)}"><span>${esc(home)}</span></div></div>`;
+				<div class="ntc-rate"><input id="ntc-rate" class="form-control ntc-number" inputmode="decimal" autocomplete="off" data-rate value="${esc(state.rate)}"><span>${esc(home)}</span></div></div>`;
 	};
 	const chosen_rate = (state) => (state.source === DAY ? state.day_rate : rate_of(state.rate));
 	const far_note = (state) =>
@@ -266,7 +268,7 @@ frappe.provide("pos_next.till_currencies");
 				missing.length && !this.proposal.may_create
 					? `<p class="far">${esc(__("Accounts are made by whoever keeps the books: ask them to accept this currency."))}</p>`
 					: "";
-			return `<div class="ntc-side"><p class="eyebrow">${esc(__("What will be created"))}</p>${lines.map((line) => `<p>${esc(line)}</p>`).join("")}${refused}</div>`;
+			return `<div class="ntc-side"><p class="eyebrow">${esc(missing.length ? __("What will be created") : __("On this till"))}</p>${lines.map((line) => `<p>${esc(line)}</p>`).join("")}${refused}</div>`;
 		}
 
 		go() {

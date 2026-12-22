@@ -32291,3 +32291,7 @@ msgstr "Gardé en monnaie de la société : les ventes s'y enregistrent jusqu'�
 #: pos_next/pos_next/doctype/pos_till_currency_rate/pos_till_currency_rate.json:1
 msgid "POS Till Currency Rate"
 msgstr "Taux d'une devise de caisse"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "On this till"
+msgstr "Sur cette caisse"

@@ -316,6 +316,7 @@ describe("accepting a currency", () => {
 		type(find("[data-rate]"), "0.93");
 		last().primary_action();
 		expect(last().rail).not.toContain("account");
+		expect(last().rail).not.toContain("created");
 		expect(last().button.disabled).toBe(false);
 		await last().primary_action();
 		expect(called("accept_till_currency")[0].args).toMatchObject({ cash_account: "1002 - Cash", transit_account: "1092 - Transit" });

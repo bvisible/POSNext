@@ -30874,3 +30874,7 @@ msgstr ""
 #: pos_next/pos_next/doctype/pos_till_currency_rate/pos_till_currency_rate.json:1
 msgid "POS Till Currency Rate"
 msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "On this till"
+msgstr ""
