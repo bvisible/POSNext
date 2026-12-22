@@ -365,7 +365,7 @@
 
 	NeorestoShopping.prototype.from_the_card = function () {
 		var self = this;
-		frappe.require("/assets/pos_next/js/card_order.js?v=1", function () {
+		frappe.require("/assets/pos_next/js/card_order.js", function () {
 			pos_next.card_order.open({
 				list_name: self.list,
 				done: function (done) {

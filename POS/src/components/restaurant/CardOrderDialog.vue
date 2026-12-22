@@ -301,7 +301,7 @@
 										>{{ line.from.join(", ") }}</span
 									></span
 								>
-								<span class="text-end tabular-nums">{{ plain(line.qty) }} {{ line.unit || "" }}</span>
+								<span class="text-end tabular-nums">{{ countText(line) }}</span>
 								<span class="w-20 text-end tabular-nums text-[#524B41] dark:text-ds-sand-300">{{
 									line.estimated != null ? money(line.estimated) : ""
 								}}</span>
@@ -423,6 +423,8 @@ const asked = computed(() => rowsAsked(quantities.value));
 const groups = computed(() => linesBySupplier(plan.value));
 const money = (amount) => formatCurrency(amount, (plan.value || overview.value)?.currency || undefined);
 const plain = (number) => String(Math.round(Number(number) * 1000) / 1000);
+// « 2 × Carton de 24 » for packagings, « 5 kg » for what is counted in its own unit
+const countText = (line) => `${plain(line.qty)}${line.pack?.uom ? " ×" : ""} ${line.unit || ""}`.trim();
 const doneText = computed(() =>
 	__("{0} lines are on the shopping list.", [(done.value?.articles || 0) + (done.value?.free || 0)])
 );

@@ -13,7 +13,7 @@ frappe.ui.form.on("Restaurant Card", {
 		// //// Neoffice — order what the card sells, and what its dishes are made of (22.12.2026)
 		if (!frm.is_new() && frappe.model.can_write("Restaurant Shopping List")) {
 			frm.add_custom_button(__("Order from the card"), function () {
-				frappe.require("/assets/pos_next/js/card_order.js?v=1", function () {
+				frappe.require("/assets/pos_next/js/card_order.js", function () {
 					pos_next.card_order.open({ card: frm.doc.name });
 				});
 			});

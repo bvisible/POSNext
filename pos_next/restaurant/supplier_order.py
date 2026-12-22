@@ -48,7 +48,13 @@ def _amount(value) -> str:
 
 def _line_text(line) -> str:
 	unit = (line.uom if line.item else line.unit_text) or ""
-	return " ".join(part for part in (_amount(line.qty), unit, line.item_name or line.free_text) if part)
+	# A packaging is counted (two cases of 24), a unit of the article is a measure (3 Kg)
+	packaging = line.item and unit and unit != frappe.get_cached_value("Item", line.item, "stock_uom")
+	return " ".join(
+		part
+		for part in (_amount(line.qty), "\u00d7" if packaging else "", unit, line.item_name or line.free_text)
+		if part
+	)
 
 
 def _text(lines, company: str, delivery_date) -> str:

@@ -199,3 +199,15 @@ describe("the desk orders from the card", () => {
 		expect(desk.set_route).toHaveBeenCalledWith("neoresto-shopping");
 	});
 });
+
+describe("the three screens that open the window", () => {
+	const DESK = resolve(__dirname, "../../../../../pos_next/pos_next");
+	it.each(["doctype/restaurant_card/restaurant_card.js", "doctype/restaurant_recipe/restaurant_recipe.js", "page/neoresto_shopping/neoresto_shopping.js"])(
+		"%s loads it by its bare address",
+		(file) => {
+			// Frappe reads the kind of a file after the last « ? »: with a « ?v=1 » of ours it finds none, throws, and the desk stays frozen (seen on 22.12.2026). It adds its own version.
+			const asked = [...readFileSync(resolve(DESK, file), "utf8").matchAll(/frappe\.require\("([^"]+)"/g)].map((found) => found[1]);
+			expect(asked).toEqual(["/assets/pos_next/js/card_order.js"]);
+		}
+	);
+});

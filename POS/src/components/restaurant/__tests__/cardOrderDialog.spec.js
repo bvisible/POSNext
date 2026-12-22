@@ -56,7 +56,7 @@ const overview = (more = {}) => ({
 });
 const plan = (more = {}) => ({
 	lines: [
-		{ item: "TEA", item_name: "Thé vert", qty: 2, unit: "Boîte de 100", pack: { supplier: "Cash et carry" }, from: [], estimated: 24 },
+		{ item: "TEA", item_name: "Thé vert", qty: 2, unit: "Boîte de 100", pack: { supplier: "Cash et carry", uom: "Boîte de 100" }, from: [], estimated: 24 },
 		{ item: "BEEF", item_name: "Viande hachée", qty: 3, unit: "kg", pack: { supplier: "Boucherie" }, from: ["Lasagnes × 20"], estimated: 60 },
 		{ item: null, item_name: null, text: "Laurier", qty: 4, unit: null, pack: null, from: ["Lasagnes × 20"] },
 	],
@@ -208,6 +208,7 @@ describe("ordering from the card", () => {
 			{ item: "LASAGNE", qty: 20 },
 		]);
 		expect(all("order-supplier").map((s) => s.get("h3").text().split(" ")[0])).toEqual(["Boucherie", "Cash", "No"]);
+		expect(all("order-line").map((line) => line.findAll("span")[line.findAll("span").length - 2].text())).toEqual(["3 kg", "2 × Boîte de 100", "4"]);
 		expect(get("order-left-out").text()).toContain("Lasagnes · Sel (no quantity)");
 		expect(called("add_card_order_to_shopping_list")).toHaveLength(0);
 		await get("order-go").trigger("click");

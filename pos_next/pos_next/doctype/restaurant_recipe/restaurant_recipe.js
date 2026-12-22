@@ -382,7 +382,7 @@ function order_ingredients(frm) {
 		frappe.show_alert({ message: __("Save the recipe first: what is ordered is what is saved."), indicator: "orange" });
 		return;
 	}
-	frappe.require("/assets/pos_next/js/card_order.js?v=1", () =>
+	frappe.require("/assets/pos_next/js/card_order.js", () =>
 		pos_next.card_order.open({ recipe: frm.doc.name, title: frm.doc.recipe_name, portions: frm.doc.base_portions })
 	);
 }

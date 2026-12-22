@@ -17,22 +17,28 @@ frappe.provide("pos_next.card_order");
 .nco-table { border: 1px solid var(--nw-line, #DCD4C7); border-radius: 12px; background: var(--nw-bg-raised, #fff); }
 .nco-row { border-top: 1px solid var(--nw-line-soft, #ECE7DE); padding: 7px 12px; }
 .nco-row:first-child { border-top: 0; }
-.nco-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13.5px; }
-.nco-name { flex: 1 1 190px; min-width: 0; }
-.nco-name b, .nco-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nco-name span, .nco-sold, .nco-unit { font-size: 12px; color: var(--nw-ink-soft, #524B41); }
+.nco-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; font-size: 13.5px; }
+.nco-line.buy { grid-template-columns: minmax(0, 1fr) auto 84px; }
+.nco-name { min-width: 0; }
+.nco-name b, .nco-name span { display: block; }
+.nco-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nco-name span, .nco-unit { font-size: 12px; color: var(--nw-ink-soft, #524B41); }
 .nco-name span.open { color: var(--nw-clay-deep, #AA3700); }
-.nco-qty { display: flex; align-items: center; gap: 5px; }
+.nco-qty { display: flex; align-items: center; gap: 5px; justify-content: flex-end; }
 .nco-qty input.form-control { width: 58px; height: 30px; text-align: center; font-weight: 700; padding: 0 4px; }
-.nco-unit { width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nco-amount { min-width: 84px; text-align: end; font-variant-numeric: tabular-nums; }
+.nco-unit { width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nco-amount { text-align: end; font-variant-numeric: tabular-nums; }
 .nco-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--nw-bg-sunken, #F6F3ED); }
 .nco-form label { margin: 0; font-size: 12.5px; }
 .nco-form .foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .nco-form .foot p { flex: 1; margin: 0; font-size: 12.5px; color: var(--nw-clay-deep, #AA3700); }
 .nco-note { background: var(--nw-clay-soft, #FFEAE2); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 .nco-note ul { margin: 4px 0 0; padding: 0; list-style: none; }
-@media (max-width: 560px) { .nco-form { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+	.nco-form { grid-template-columns: minmax(0, 1fr); }
+	.nco-line.pick { grid-template-columns: minmax(0, 1fr); }
+	.nco-line.pick .nco-qty { justify-content: flex-start; }
+}
 `;
 
 	const esc = (text) => frappe.utils.escape_html(text == null ? "" : String(text));
@@ -114,7 +120,7 @@ frappe.provide("pos_next.card_order");
 		step(name) {
 			this.view = name;
 			if (!this.options.recipe && this.dialog.set_steps) {
-				this.dialog.set_steps([__("Choose"), __("Check")], name === "pick" ? 0 : 1);
+				this.dialog.set_steps([__("Choose"), __("Purchases")], name === "pick" ? 0 : 1);
 				this.dialog.set_back(name === "pick" ? null : () => this.pick());
 			}
 			this.dialog
@@ -219,12 +225,9 @@ frappe.provide("pos_next.card_order");
 					: item.how === "none"
 						? __("Not said where it is bought")
 						: [pack.uom, pack.supplier, pack.price == null ? __("no price yet") : this.money(pack.price)].filter(Boolean).join(" · ");
-			const sold =
-				item.sold > 0
-					? `<span class="nco-sold">${esc(__("{0} sold in {1} days", [plain(item.sold), this.overview.sold_days]))}</span>`
-					: "";
+			const sold = item.sold > 0 ? ` · ${esc(__("{0} sold in {1} days", [plain(item.sold), this.overview.sold_days]))}` : "";
 			const recipe = item.recipe
-				? `<a class="nco-sold" href="/app/restaurant-recipe/${encodeURIComponent(item.recipe)}" target="_blank" rel="noopener">${__("Recipe")}</a>`
+				? ` · <a href="/app/restaurant-recipe/${encodeURIComponent(item.recipe)}" target="_blank" rel="noopener">${__("Recipe")}</a>`
 				: "";
 			const actions =
 				item.how === "none"
@@ -233,13 +236,13 @@ frappe.provide("pos_next.card_order");
 								? `<button type="button" class="btn btn-default btn-xs" data-act="supply" data-item="${code}">${__("Say where it is bought")}</button>`
 								: ""
 						}<a class="btn btn-default btn-xs" href="/app/restaurant-recipe/new" target="_blank" rel="noopener">${__("Its recipe")}</a></span>`
-					: `${recipe}<span class="nco-qty">
+					: `<span class="nco-qty">
 						<button type="button" class="btn btn-default btn-xs" data-act="less" data-item="${code}" aria-label="${__("Less")}">−</button>
 						<input class="form-control" inputmode="decimal" placeholder="0" data-qty="${code}" aria-label="${__("Quantity")}" value="${esc(this.quantities[item.item] || "")}">
 						<button type="button" class="btn btn-default btn-xs" data-act="more" data-item="${code}" aria-label="${__("More")}">+</button>
 						<span class="nco-unit">${esc(item.how === "recipe" ? __("portions") : pack.uom || item.stock_uom)}</span></span>`;
-			return `<div class="nco-row" data-row="${code}"><div class="nco-line">
-				<div class="nco-name"><b>${esc(item.item_name)}</b><span class="${item.how === "none" ? "open" : ""}">${esc(how)}</span></div>${sold}${actions}</div>${
+			return `<div class="nco-row" data-row="${code}"><div class="nco-line pick">
+				<div class="nco-name"><b>${esc(item.item_name)}</b><span class="${item.how === "none" ? "open" : ""}">${esc(how)}${sold}${recipe}</span></div>${actions}</div>${
 					this.supply === item.item ? this.supply_form(item) : ""
 				}</div>`;
 		}
@@ -370,9 +373,9 @@ frappe.provide("pos_next.card_order");
 						mode ? ` <small>${esc(mode)}</small>` : ""
 					}${total}</h4><div class="nco-table">${lines
 						.map(
-							(line) => `<div class="nco-row"><div class="nco-line"><div class="nco-name"><b>${esc(line.item_name || line.text)}</b>${
+							(line) => `<div class="nco-row"><div class="nco-line buy"><div class="nco-name"><b>${esc(line.item_name || line.text)}</b>${
 								line.from && line.from.length ? `<span>${esc(line.from.join(", "))}</span>` : ""
-							}</div><span>${esc(plain(line.qty))} ${esc(line.unit || "")}</span><span class="nco-amount">${
+							}</div><span>${esc(plain(line.qty))}${line.pack && line.pack.uom ? " ×" : ""} ${esc(line.unit || "")}</span><span class="nco-amount">${
 								line.estimated != null ? esc(this.money(line.estimated)) : ""
 							}</span></div></div>`
 						)
