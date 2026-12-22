@@ -271,10 +271,16 @@ def grant_cashier_permissions():
 # //// At every migrate and install, since a fresh site's doctype sync makes the roles with desk access.
 def grant_restaurant_rights():
 	"""Make the restaurant's roles and give them their rules (pos_next.restaurant.permissions)."""
-	from pos_next.restaurant.permissions import ensure_restaurant_roles, grant_restaurant_permissions
+	from pos_next.restaurant.permissions import (
+		ensure_restaurant_roles,
+		grant_restaurant_permissions,
+		open_the_orders_to_the_manager,
+	)
 
 	ensure_restaurant_roles()
 	grant_restaurant_permissions()
+	# //// Neoffice — the manager of a restaurant orders from its suppliers, where the site runs one (22.12.2026)
+	open_the_orders_to_the_manager()
 
 
 # //// Neoffice — added function (no upstream equivalent). NeoResto's page and menu entry (NeoResto lot 1, task 6,

@@ -27,7 +27,7 @@ from functools import cache
 import frappe
 from frappe import _
 
-from pos_next.restaurant import supply_catalogue
+from pos_next.restaurant import permissions, supply_catalogue
 from pos_next.restaurant.door import restaurants_of_the_restaurant_tills
 from pos_next.restaurant.mode import neoresto_active
 from pos_next.restaurant.scope import current_restaurant, restaurant_or_filters
@@ -644,6 +644,9 @@ def setup():
 	Made once, and only made: its administrators may rename, reorder or hide the entry afterwards, and switching NeoResto
 	off hides it (the theme) without deleting anything. It works in a process of its own - no request, no migrate flag -
 	and leaves what is already there as it is, so that it can be called as often as wanted."""
+	if active():
+		# A restaurant switched on without a migrate: its manager orders from the suppliers at once
+		permissions.open_the_orders_to_the_manager()
 	if not active() or not frappe.db.exists("DocType", "App Customization"):
 		return
 	# The page first: the menu entry lists it, and the theme's workspace cleanup keeps the pages the entries list

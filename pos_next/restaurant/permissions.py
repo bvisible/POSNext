@@ -57,6 +57,21 @@ CASHIER_ROLE = "POSNext Cashier"
 ADMIN_ROLE = "Admin"
 GRANTED_ROLES = (*MANAGER_ROLES, TILL_MANAGER_ROLE, KITCHEN_ROLE, CASHIER_ROLE)
 
+# What whoever runs a restaurant needs of the ERP to order from its suppliers (the product owner's decision of 22.12.2026): he reads the
+# suppliers and writes none of them (their bank accounts are there), names a packaging, and makes orders; he reads every order and changes,
+# submits, cancels or deletes his own. The prices of the articles stay with whoever has them: that list also holds the selling prices.
+# Given only where the site runs NeoResto: the role comes with the till manager's level, in every shop.
+MANAGER_ORDERS = {
+	"Supplier": ({"read": 1, "select": 1},),
+	# An order shows where it is delivered: the ERP reads the company's address under his rights at every save, and refuses the order without
+	"Address": ({"read": 1, "select": 1},),
+	"UOM": ({"read": 1, "select": 1, "create": 1},),
+	"Purchase Order": (
+		{"read": 1, "select": 1, "create": 1, "print": 1, "email": 1},
+		{"if_owner": 1, "read": 1, "write": 1, "submit": 1, "cancel": 1, "delete": 1, "amend": 1},
+	),
+}
+
 # What the till is told the user may do, and the right on a doctype that decides it. The floor plan is the rooms':
 # a cashier may write a table (its status), never a room. The item sheet and the price list are the ERP's.
 RIGHTS = {
@@ -261,6 +276,85 @@ def grant_restaurant_permissions() -> list[str]:
 	for doctype in changed:
 		frappe.clear_cache(doctype=doctype)
 	return sorted(changed)
+
+
+def open_the_orders_to_the_manager() -> list[str]:
+	"""Give the restaurant's manager what he orders with (MANAGER_ORDERS) where the site runs NeoResto, and take it back where it no longer
+	does. Called at every migrate and when a restaurant is switched on; answers the doctypes whose rules changed.
+
+	As everywhere here, a rule the site wrote for this role is the site's: a doctype where the role already has one is left alone, and only
+	rules that are still exactly ours are taken back.
+	"""
+	changed = []
+	if not frappe.db.exists("Role", MANAGER_ROLE):
+		return changed
+	for doctype, rules in MANAGER_ORDERS.items():
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		# A migrate never fails on a rule, and never leaves half of a doctype's: undone together, said in the Error Log
+		save_point = "restaurant_manager_orders"
+		frappe.db.savepoint(save_point)
+		try:
+			if _give_or_take_back(doctype, rules):
+				changed.append(doctype)
+		except Exception:
+			frappe.db.rollback(save_point=save_point)
+			frappe.log_error(f"POS Next: orders of the manager on {doctype}", frappe.get_traceback())
+	for doctype in changed:
+		frappe.clear_cache(doctype=doctype)
+	return changed
+
+
+def _give_or_take_back(doctype: str, rules: tuple) -> bool:
+	from frappe.permissions import setup_custom_perms
+
+	from pos_next.restaurant.mode import neoresto_active
+
+	held = _rules_of(doctype, MANAGER_ROLE)
+	if not neoresto_active():
+		if not held or sorted(map(_signature, held)) != sorted(map(_signature, rules)):
+			return False
+		for rule in held:
+			frappe.delete_doc("Custom DocPerm", rule.name, ignore_permissions=True, force=True)
+		return True
+	if held:
+		return False
+	# A doctype that reads its JSON would read the custom rules alone from the first one on: they are copied first
+	setup_custom_perms(doctype)
+	for rule in rules:
+		frappe.get_doc(
+			{
+				"doctype": "Custom DocPerm",
+				"parent": doctype,
+				"parenttype": "DocType",
+				"parentfield": "permissions",
+				"role": MANAGER_ROLE,
+				"permlevel": 0,
+				# Named in full: a new rule is born with rights nobody gave it
+				**_every_right(rule),
+			}
+		).insert(ignore_permissions=True)
+	return True
+
+
+def _every_right(rule: dict) -> dict:
+	from frappe.permissions import rights
+
+	return {right: rule.get(right, 0) for right in (*rights, "if_owner")}
+
+
+def _signature(rule) -> tuple:
+	return tuple(sorted(right for right, given in _every_right(rule).items() if given))
+
+
+def _rules_of(doctype: str, role: str) -> list:
+	from frappe.permissions import rights
+
+	return frappe.get_all(
+		"Custom DocPerm",
+		filters={"parent": doctype, "role": role},
+		fields=["name", "permlevel", "if_owner", *rights],
+	)
 
 
 def _widen(doctype: str, role: str, granted: dict) -> bool:

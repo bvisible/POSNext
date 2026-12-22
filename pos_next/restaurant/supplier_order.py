@@ -99,10 +99,8 @@ def sheet(list_name: str, supplier: str, delivery_date=None) -> dict:
 		],
 		"text": _text(lines, doc.company, delivery_date),
 		"can_order": bool(frappe.has_permission(ORDER, "create")),
-		# How he is ordered from is kept by whoever makes the order and may write the supplier (see _remember)
-		"can_remember": bool(
-			frappe.has_permission(ORDER, "create") and frappe.has_permission("Supplier", "write", supplier)
-		),
+		# How he is ordered from is kept by whoever makes the order (see _remember)
+		"can_remember": bool(frappe.has_permission(ORDER, "create")),
 	}
 
 
@@ -238,9 +236,8 @@ def _default_item(supplier: str, company: str) -> str | None:
 
 
 def _remember(supplier: str, mode: str, email: str) -> None:
-	"""How this supplier is ordered from is said once: the next list starts from it, where the person may write the supplier."""
-	if not frappe.has_permission("Supplier", "write", supplier):
-		return
+	"""How this supplier is ordered from is said once: the next list starts from it. The two fields are the restaurant's own, on the fiche of a
+	supplier that whoever orders reads and may not write: `make` has asked the right to order, and nothing else of the fiche is touched."""
 	values = {"order_mode": mode}
 	if mode == "Email":
 		values["order_email"] = email
