@@ -85,6 +85,7 @@ def propose_till_currency(pos_profile: str, currency: str):
 	mode = known.mode_of_payment if known else ""
 	proposal = {
 		"currency": currency,
+		"symbol": _symbol(currency),
 		"company_currency": till.home,
 		"words": words,
 		"day_rate": rate_of_the_day(currency, till.home),
@@ -141,7 +142,7 @@ def accept_till_currency(
 	profile = frappe.get_doc(POS_PROFILE, pos_profile)
 	if mode not in [row.mode_of_payment for row in profile.payments]:
 		profile.append("payments", {"mode_of_payment": mode, "default": 0})
-		_write(profile)
+		_write_the_till(profile)
 	return _answer(_open(pos_profile))
 
 
@@ -168,7 +169,7 @@ def stop_till_currency(pos_profile: str, currency: str):
 	profile = frappe.get_doc(POS_PROFILE, pos_profile)
 	profile.payments = [row for row in profile.payments if row.mode_of_payment != record.mode_of_payment]
 	# The record follows the table of payments (`follow_the_payments`)
-	_write(profile)
+	_write_the_till(profile)
 	return _answer(_open(pos_profile))
 
 
@@ -334,6 +335,18 @@ def _write(doc):
 	doc.save()
 
 
+def _write_the_till(profile):
+	"""Save the till without what ERPNext says at each save of one (« User … doesn't have any default POS Profile »): nothing to do with a
+	currency, and it covered the card that had just changed. A refusal is still said."""
+	said = len(frappe.local.message_log)
+	_write(profile)
+	del frappe.local.message_log[said:]
+
+
+def _symbol(currency):
+	return frappe.db.get_value("Currency", currency, "symbol") or currency
+
+
 def _person(user):
 	return (frappe.db.get_value("User", user, "full_name") if user else "") or user or ""
 
@@ -349,7 +362,7 @@ def _answer(till):
 		accepted.append(
 			{
 				"currency": record.currency,
-				"symbol": frappe.db.get_value("Currency", record.currency, "symbol") or record.currency,
+				"symbol": _symbol(record.currency),
 				"words": _words(record.currency),
 				"rate_source": record.rate_source,
 				"rate": today or flt(record.rate, RATE_DECIMALS),

@@ -45,6 +45,7 @@ const screen = (more) => ({
 });
 const PROPOSAL = {
 	currency: "EUR",
+	symbol: "€",
 	company_currency: "CHF",
 	words: WORDS,
 	day_rate: 0.9312,
@@ -154,7 +155,6 @@ beforeEach(() => {
 		datetime: {},
 		utils: { escape_html: (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") },
 		ui: { Dialog },
-		confirm: vi.fn((_text, yes) => yes()),
 		call: async ({ method, args, type: verb }) => {
 			calls.push({ method, args, verb });
 			return { message: answers[method.replace(API, "")] };
@@ -233,7 +233,7 @@ describe("accepting a currency", () => {
 		expect(last().button.disabled).toBe(true);
 		type(find("[data-rate]"), "0,93");
 		expect(last().button.disabled).toBe(false);
-		expect(last().rail).toContain("13.45 EUR");
+		expect(last().rail).toContain("13.45 €");
 		expect(last().rail).toContain("6.10 CHF");
 
 		last().primary_action();
@@ -381,7 +381,9 @@ describe("a currency already accepted", () => {
 		const changed = vi.fn();
 		await mount({ changed });
 		await press("stop");
-		expect(desk.confirm).toHaveBeenCalledTimes(1);
+		expect([last().title, last().primary_action_label]).toEqual(["Stop accepting « Euro » at this till?", "Stop accepting"]);
+		expect(called("stop_till_currency")).toHaveLength(0);
+		await last().primary_action();
 		expect(called("stop_till_currency")[0].args).toEqual({ pos_profile: "Till", currency: "EUR" });
 		expect(changed).toHaveBeenCalledTimes(1);
 		expect(parent.textContent).toContain("This till takes CHF only.");

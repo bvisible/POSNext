@@ -30828,7 +30828,11 @@ msgstr ""
 
 #: pos_next/public/js/till_currencies.js:1
 #, python-brace-format
-msgid "Stop accepting « {0} » at this till? Its accounts and its rates stay."
+msgid "Stop accepting « {0} » at this till?"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Its accounts and its rates stay."
 msgstr ""
 
 #: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1

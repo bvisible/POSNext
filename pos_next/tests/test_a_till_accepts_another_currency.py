@@ -91,6 +91,15 @@ class TestATillAcceptsAnotherCurrency(TillSettingsCase):
 		self.assertEqual((shown["currency"], shown["rate"]), (self.other, 0.93))
 		self.assertEqual(shown["rate_source"], currencies.FIXED)
 
+	def test_what_erpnext_says_of_the_users_of_a_till_is_not_shown_with_its_currency(self):
+		# A user with no default till: ERPNext says so at each save of the till, over the card that has just changed
+		profile = frappe.get_doc("POS Profile", self.shop_till)
+		self.assertTrue([row for row in profile.applicable_for_users if not row.default])
+		frappe.local.message_log = []
+		self.accept()
+		stop_till_currency(self.shop_till, self.other)
+		self.assertEqual(frappe.local.message_log, [])
+
 	def test_nothing_is_made_twice_a_second_till_takes_what_the_first_one_uses(self):
 		self.accept()
 		first = self.record()

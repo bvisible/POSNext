@@ -28,7 +28,9 @@ frappe.provide("pos_next.till_currencies");
 .ntc-pick .end { margin-inline-start: auto; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--nw-ink-soft, #524B41); }
 .ntc-hint { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--nw-line, #BFB5A4); border-radius: 50%; font-size: 11px; font-weight: 600; color: var(--nw-ink-soft, #6F665A); cursor: help; }
 .ntc-rate { display: flex; align-items: center; gap: 10px; }
-.ntc-rate input.form-control { font-family: var(--font-display, "Forum", Georgia, serif); font-size: 24px; height: 48px; max-width: 200px; }
+/* !important, and the weight: the theme gives every field of a window its size with « .modal-dialog .modal-body .form-control:not(…):not(…) » and !important; the one
+   number of this window is read from afar */
+.ntc-form .ntc-rate .form-control[data-rate]:not([type="checkbox"]):not([type="radio"]) { height: 52px !important; font-family: var(--font-display, "Forum", Georgia, serif); font-size: 24px !important; max-width: 200px; }
 .ntc-box { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--nw-line, #DCD4C7); border-radius: 10px; background: var(--nw-bg-raised, #fff); }
 .ntc-box small { font-size: 12px; font-weight: 700; color: var(--nw-ink-soft, #6F665A); white-space: nowrap; }
 .ntc-box small.new { color: var(--nw-clay-deep, #AA3700); }
@@ -221,7 +223,7 @@ frappe.provide("pos_next.till_currencies");
 
 		head(title, action, back) {
 			this.dialog.set_title(title);
-			if (this.dialog.set_steps) this.dialog.set_steps([__("Currency and rate"), __("Accounts")], this.step - 1);
+			if (this.dialog.set_steps) this.dialog.set_steps([__("Currency and rate"), __("Accounting")], this.step - 1);
 			if (this.dialog.set_back) this.dialog.set_back(back);
 			this.dialog.get_primary_btn().text(action);
 		}
@@ -246,11 +248,11 @@ frappe.provide("pos_next.till_currencies");
 			const rate = chosen_rate(this.state);
 			const shown = rate ? example(rate) : null;
 			if (!shown) return `<div class="ntc-side">${far_note(this.state)}</div>`;
-			const code = this.state.currency;
+			const { symbol } = this.proposal;
 			return `<div class="ntc-side"><p class="eyebrow">${esc(__("An example"))}</p>
 				<p>${__("A sale of {0}", [strong(`${money(SALE)} ${this.home}`)])}</p>
-				<p>${__("The customer owes {0}", [strong(`${money(shown.due)} ${code}`)])}</p>
-				<p>${__("They give {0}, worth {1}", [strong(`${shown.note / 100} ${code}`), esc(`${money(shown.worth)} ${this.home}`)])}</p>
+				<p>${__("The customer owes {0}", [strong(`${money(shown.due)} ${symbol}`)])}</p>
+				<p>${__("They give {0}, worth {1}", [strong(`${shown.note / 100} ${symbol}`), esc(`${money(shown.worth)} ${this.home}`)])}</p>
 				<p>${__("You give back {0}", [strong(`${money(shown.change)} ${this.home}`)])}</p>${far_note(this.state)}</div>`;
 		}
 
@@ -425,11 +427,23 @@ frappe.provide("pos_next.till_currencies");
 		}
 
 		stop(one) {
-			frappe.confirm(__("Stop accepting « {0} » at this till? Its accounts and its rates stay.", [esc(one.words.name)]), () =>
-				call("stop_till_currency", { pos_profile: this.pos_profile, currency: one.currency }, true).then((answer) => {
-					if (answer) this.take(answer, true);
-				})
-			);
+			const dialog = new frappe.ui.Dialog({
+				eyebrow: [__("Till"), one.words.name].join(" · "),
+				title: __("Stop accepting « {0} » at this till?", [one.words.name]),
+				size: "small",
+				fields: [{ fieldname: "body", fieldtype: "HTML" }],
+				primary_action_label: __("Stop accepting"),
+				primary_action: () =>
+					call("stop_till_currency", { pos_profile: this.pos_profile, currency: one.currency }, true).then((answer) => {
+						if (!answer) return;
+						dialog.hide();
+						this.take(answer, true);
+					}),
+				secondary_action_label: __("Cancel"),
+				secondary_action: () => dialog.hide(),
+			});
+			body_of(dialog).textContent = __("Its accounts and its rates stay.");
+			dialog.show();
 		}
 	}
 

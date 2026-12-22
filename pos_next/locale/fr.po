@@ -32253,8 +32253,12 @@ msgstr "Accepter une devise"
 
 #: pos_next/public/js/till_currencies.js:1
 #, python-brace-format
-msgid "Stop accepting « {0} » at this till? Its accounts and its rates stay."
-msgstr "Ne plus accepter « {0} » sur cette caisse ? Ses comptes et ses taux restent."
+msgid "Stop accepting « {0} » at this till?"
+msgstr "Ne plus accepter « {0} » sur cette caisse ?"
+
+#: pos_next/public/js/till_currencies.js:1
+msgid "Its accounts and its rates stay."
+msgstr "Ses comptes et ses taux restent."
 
 #: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json:1
 msgid "POS Till Currency"
