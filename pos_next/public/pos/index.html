@@ -37,7 +37,7 @@
   <!-- //// missing files: that load was not taken. Upstream develop moved it to the end of the -->
   <!-- //// body behind a guard that loads nothing unless nexus_demo is installed; that block is -->
   <!-- //// taken as is (see its marker). A trial countdown of ours would live in erpnext_quota. -->
-  <script type="module" crossorigin src="/assets/pos_next/pos/assets/index-BH1H0JAO.js"></script>
+  <script type="module" crossorigin src="/assets/pos_next/pos/assets/index-C7ZTidAp.js"></script>
   <link rel="stylesheet" crossorigin href="/assets/pos_next/pos/assets/index-JnrTEU6B.css">
 <link rel="manifest" href="/assets/pos_next/pos/manifest.webmanifest"></head>
 
@@ -74,6 +74,11 @@
   <!-- //// a bare type=tel input. A classic script, left alone by the build; where the theme is absent the inputs stay as they are. -->
   <!-- //// Keep its ?v with neoffice_theme hooks.py (web_include_js). -->
   <script src="/assets/neoffice_theme/js/phone_field_site.js?v=10" defer></script>
+  <!-- //// Neoffice — the tasks between colleagues (neoffice_theme, tasks/screen.py `tasks_door`): the server writes the door of the one -->
+  <!-- //// drawer here, for an account that has tasks; « over »: it opens over the sale, never beside it, and shows no tab, the till has its -->
+  <!-- //// own menus (composables/useTasks.js). « ignore missing »: without the theme, the page is as it was. -->
+  {% set neo_tasks_door = "over" %}
+  {% include "neoffice_theme/templates/includes/tasks_door.html" ignore missing %}
 
           <script>
               {% for key in boot %}
