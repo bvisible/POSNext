@@ -716,6 +716,17 @@ textarea::placeholder { color: #6F665A; }
 	--pos-action-soft: rgba(214, 138, 89, 0.16);
 }
 
+/* //// Neoffice — the ink round buttons and boxes of the till's settings in the dark theme: the ink is nearly white there, so the forms plugin
+   //// drew a white dot and a white tick on a white button, and an empty one was white too: nothing told the default payment method from the
+   //// others (seen on 2026-12-23). An empty one is a dark well with a line, a chosen one keeps the light ink with a dark dot or tick. */
+:is([data-theme='dark'], .dark) .accent-pos-ink:not(:checked) { background-color: var(--pos-panel); border-color: var(--pos-ink-muted); }
+:is([data-theme='dark'], .dark) .accent-pos-ink[type='radio']:checked {
+	background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%231c1f26' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
+}
+:is([data-theme='dark'], .dark) .accent-pos-ink[type='checkbox']:checked {
+	background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%231c1f26' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+}
+
 /* //// Neoffice — the till's dialogs in the dark theme (maintenance#2678), once, for every frappe-ui Dialog (`.dialog-content` is its
    //// panel). The panel itself already turns dark through frappe-ui's own tokens; what stayed light inside it are the design
    //// system's light-theme colours written as literal values (the customer form's type switch and country list, the tablet pairing
