@@ -1,6 +1,6 @@
 {
   "id": "based-greek-easter-cookies",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Biscuits grecs de Pâques",
   "subtitle": "Une recette grecque très simple, délicieuse et traditionnelle de biscuits de Pâques.",
   "family": "Desserts",
@@ -11,15 +11,15 @@
     {
       "id": "beurre-non-sale",
       "name": "Beurre non salé",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -74,15 +74,15 @@
     {
       "id": "jus-d-orange",
       "name": "Jus d'orange",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "lait-tiede",
       "name": "Lait tiède",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -95,8 +95,8 @@
     {
       "id": "farine-assez-pour-une-pate-souple-et-malleable-environ-9-cup",
       "name": "Farine (assez pour une pâte souple et malléable, environ 9 cups ou un peu plus)",
-      "quantity": 9,
-      "unit": "cup (source)",
+      "quantity": 2130,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -133,7 +133,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre non salé : 1 lb → 455 g ; Sucre : 3 cup → 710 ml ; Jus d'orange : 0.5 cup → 120 ml ; Lait tiède : 1 cup → 235 ml ; Farine (assez pour une pâte souple et malléable, environ 9 cups ou un peu plus) : 9 cup → 2130 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

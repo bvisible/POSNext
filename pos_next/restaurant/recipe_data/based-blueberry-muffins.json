@@ -1,6 +1,6 @@
 {
   "id": "based-blueberry-muffins",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Muffins aux myrtilles",
   "subtitle": "",
   "family": "Desserts",
@@ -11,15 +11,15 @@
     {
       "id": "farine-tout-usage",
       "name": "Farine tout usage",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "sucre-semoule",
       "name": "Sucre semoule",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -39,15 +39,15 @@
     {
       "id": "beurre-non-sale-fondu",
       "name": "Beurre non salé, fondu",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -67,8 +67,8 @@
     {
       "id": "myrtilles-fraiches",
       "name": "Myrtilles fraîches",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Fruits et légumes"
     }
   ],
@@ -106,7 +106,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine tout usage : 2 cup → 475 ml ; Sucre semoule : 1 cup → 235 ml ; Beurre non salé, fondu : 0.5 cup → 120 ml ; Lait : 1 cup → 235 ml ; Myrtilles fraîches : 1.5 cup → 355 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

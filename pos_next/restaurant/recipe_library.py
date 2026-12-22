@@ -123,6 +123,15 @@ def _read(manifest: dict, entry: dict) -> dict:
 	return data
 
 
+def quantities_missing(data: dict) -> str | None:
+	# //// Neoffice — a fiche the cook cannot shop from as it is: « none » when no ingredient has a quantity, « partial » when more
+	# //// of them lack one than have one. The window says it before the fiche is ticked.
+	loose = len(data.get("unquantifiedIngredients") or [])
+	if not data["ingredients"]:
+		return "none"
+	return "partial" if loose > len(data["ingredients"]) else None
+
+
 def listing(month=None) -> dict:
 	"""What the library offers and what the restaurant already holds of it, and, when a season calendar is installed, whether each fiche is in
 	season for `month` (this month when not given). Read only."""
@@ -151,6 +160,7 @@ def listing(month=None) -> dict:
 				"portions": data.get("basePortions"),
 				"vegetarian": bool(data.get("vegetarian")),
 				"ingredients": len(data["ingredients"]) + len(data.get("unquantifiedIngredients") or []),
+				"missing": quantities_missing(data),
 				"author": source["author"],
 				"license": source["license"],
 				"state": "present"

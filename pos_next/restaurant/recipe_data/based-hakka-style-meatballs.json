@@ -1,6 +1,6 @@
 {
   "id": "based-hakka-style-meatballs",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Boulettes de viande à la mode hakka",
   "subtitle": "",
   "family": "Plats",
@@ -11,15 +11,15 @@
     {
       "id": "boeuf-hache",
       "name": "Bœuf haché",
-      "quantity": 0.5,
-      "unit": "lb (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "chapelure-panko",
       "name": "Chapelure panko",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "gingembre-hache",
       "name": "Gingembre haché",
-      "quantity": 0.5,
-      "unit": "oz (source)",
+      "quantity": 14,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -60,22 +60,22 @@
     {
       "id": "riz-basmati",
       "name": "Riz basmati",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "petits-pois",
       "name": "Petits pois",
-      "quantity": 2,
-      "unit": "oz (source)",
+      "quantity": 55,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "coriandre-fraiche-en-vrac",
       "name": "Coriandre fraîche, en vrac",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -126,7 +126,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bœuf haché : 0.5 lb → 225 g ; Chapelure panko : 0.25 cup → 60 ml ; Gingembre haché : 0.5 oz → 14 g ; Riz basmati : 0.75 cup → 175 ml ; Petits pois : 2 oz → 55 g ; Coriandre fraîche, en vrac : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

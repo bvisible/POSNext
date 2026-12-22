@@ -1,6 +1,6 @@
 {
   "id": "based-southern-biscuits",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Biscuits du Sud des États-Unis",
   "subtitle": "Ce sont des biscuits à la mode du Sud des États-Unis.",
   "family": "Pains et pâtes à cuire",
@@ -11,8 +11,8 @@
     {
       "id": "farine-tout-usage-ap",
       "name": "Farine tout usage (AP)",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -46,8 +46,8 @@
     {
       "id": "lait-entier",
       "name": "Lait entier",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -87,7 +87,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine tout usage (AP) : 2 cup → 475 ml ; Lait entier : 0.75 cup → 175 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

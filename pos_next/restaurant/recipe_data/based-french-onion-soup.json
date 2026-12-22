@@ -1,6 +1,6 @@
 {
   "id": "based-french-onion-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe à l'oignon gratinée",
   "subtitle": "",
   "family": "Soupes",
@@ -18,15 +18,15 @@
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 1,
-      "unit": "stick (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
       "id": "huile-d-olive",
       "name": "Huile d'olive",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -53,15 +53,15 @@
     {
       "id": "cassonade",
       "name": "Cassonade",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "bouillon-de-boeuf",
       "name": "Bouillon de bœuf",
-      "quantity": 64,
-      "unit": "oz (source)",
+      "quantity": 1895,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -108,7 +108,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre : 1 stick → 115 g ; Huile d'olive : 0.5 cup → 120 ml ; Cassonade : 0.25 cup → 60 ml ; Bouillon de bœuf : 64 oz → 1895 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

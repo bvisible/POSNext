@@ -1,6 +1,6 @@
 {
   "id": "based-easy-chicken-and-rice-casserole",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Gratin facile de poulet et de riz",
   "subtitle": "",
   "family": "Plats",
@@ -11,15 +11,15 @@
     {
       "id": "oignon-hache",
       "name": "Oignon, haché",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "celeri-hache",
       "name": "Céleri, haché",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -32,22 +32,22 @@
     {
       "id": "poulet-cuit-hache",
       "name": "Poulet cuit, haché",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "eau-chaude",
       "name": "Eau chaude",
-      "quantity": 1.75,
-      "unit": "cup (source)",
+      "quantity": 415,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "riz-blanc-a-grains-longs",
       "name": "Riz blanc à grains longs",
-      "quantity": 0.667,
-      "unit": "cup (source)",
+      "quantity": 160,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -60,8 +60,8 @@
     {
       "id": "petits-pois-et-carottes-surgeles",
       "name": "Petits pois et carottes surgelés",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -100,7 +100,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Oignon, haché : 0.5 cup → 120 ml ; Céleri, haché : 0.5 cup → 120 ml ; Poulet cuit, haché : 2 cup → 475 ml ; Eau chaude : 1.75 cup → 415 ml ; Riz blanc à grains longs : 0.667 cup → 160 ml ; Petits pois et carottes surgelés : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-puff-pastry",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pâte feuilletée",
   "subtitle": "Une pâte feuilletée de base, qui peut remplacer toute recette qui en demande.",
   "family": "Pains et pâtes à cuire",
@@ -11,8 +11,8 @@
     {
       "id": "farine-a-pain",
       "name": "Farine à pain",
-      "quantity": 5,
-      "unit": "cup (source)",
+      "quantity": 1185,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -25,15 +25,15 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "beurre-non-sale-ramolli",
       "name": "Beurre non salé, ramolli",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -67,7 +67,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine à pain : 5 cup → 1185 ml ; Eau : 2 cup → 475 ml ; Beurre non salé, ramolli : 2 cup → 475 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

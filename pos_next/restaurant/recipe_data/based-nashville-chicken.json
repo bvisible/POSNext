@@ -1,6 +1,6 @@
 {
   "id": "based-nashville-chicken",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Sandwich au poulet de Nashville",
   "subtitle": "Si vous aimez les plats épicés et le poulet, ce sandwich au poulet épicé de Nashville est fait pour vous.",
   "family": "Plats",
@@ -11,22 +11,22 @@
     {
       "id": "babeurre",
       "name": "Babeurre",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "sauce-piquante",
       "name": "Sauce piquante",
-      "quantity": 0.333,
-      "unit": "cup (source)",
+      "quantity": 80,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "farine-tout-usage",
       "name": "Farine tout usage",
-      "quantity": 2.5,
-      "unit": "cup (source)",
+      "quantity": 590,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -130,8 +130,8 @@
     {
       "id": "huile-de-cuisson-pour-frire-le-poulet",
       "name": "Huile de cuisson (pour frire le poulet)",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -198,7 +198,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Babeurre : 2 cup → 475 ml ; Sauce piquante : 0.333 cup → 80 ml ; Farine tout usage : 2.5 cup → 590 ml ; Huile de cuisson (pour frire le poulet) : 1.5 cup → 355 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-drunken-beans",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Haricots ivres (Pintos Borrachos)",
   "subtitle": "Haricots pintos cuits à la bière ; la bière choisie peut changer le plat.",
   "family": "Accompagnements",
@@ -32,15 +32,15 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 4,
-      "unit": "cup (source)",
+      "quantity": 945,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "haricots-pintos-secs-ou-en-conserve",
       "name": "Haricots pintos (secs ou en conserve)",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -67,8 +67,8 @@
     {
       "id": "biere-ou-ale-brune",
       "name": "Bière ou ale brune",
-      "quantity": 12,
-      "unit": "oz (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Alimentation"
     }
   ],
@@ -102,7 +102,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Eau : 4 cup → 945 ml ; Haricots pintos (secs ou en conserve) : 1.5 cup → 355 ml ; Bière ou ale brune : 12 oz → 355 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

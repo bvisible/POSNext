@@ -1,6 +1,6 @@
 {
   "id": "based-spicy-kung-pao-style-chicken",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Poulet épicé façon Kung Pao",
   "subtitle": "",
   "family": "Plats",
@@ -18,8 +18,8 @@
     {
       "id": "riz-basmati",
       "name": "Riz basmati",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -88,8 +88,8 @@
     {
       "id": "cacahuetes-hachees",
       "name": "Cacahuètes, hachées",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -125,7 +125,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Riz basmati : 0.75 cup → 175 ml ; Cacahuètes, hachées : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

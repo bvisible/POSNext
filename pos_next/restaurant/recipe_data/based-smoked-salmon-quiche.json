@@ -1,6 +1,6 @@
 {
   "id": "based-smoked-salmon-quiche",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Quiche au saumon fumé",
   "subtitle": "",
   "family": "Plats",
@@ -11,15 +11,15 @@
     {
       "id": "farine",
       "name": "Farine",
-      "quantity": 1.75,
-      "unit": "cup (source)",
+      "quantity": 415,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "beurre-pour-la-pate-et-la-garniture-reparti",
       "name": "Beurre (pour la pâte et la garniture, réparti)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -32,22 +32,22 @@
     {
       "id": "eau-froide-jusqu-a-1-3-cup",
       "name": "Eau froide (jusqu'à 1/3 cup)",
-      "quantity": 0.333,
-      "unit": "cup (source)",
+      "quantity": 80,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "oignon-finement-hache",
       "name": "Oignon finement haché",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "saumon-fume-hache",
       "name": "Saumon fumé haché",
-      "quantity": 14,
-      "unit": "oz (source)",
+      "quantity": 395,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -81,15 +81,15 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "creme-a-fouetter",
       "name": "Crème à fouetter",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -127,7 +127,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine : 1.75 cup → 415 ml ; Beurre (pour la pâte et la garniture, réparti) : 1 cup → 235 ml ; Eau froide (jusqu'à 1/3 cup) : 0.333 cup → 80 ml ; Oignon finement haché : 0.5 cup → 120 ml ; Saumon fumé haché : 14 oz → 395 g ; Lait : 1 cup → 235 ml ; Crème à fouetter : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

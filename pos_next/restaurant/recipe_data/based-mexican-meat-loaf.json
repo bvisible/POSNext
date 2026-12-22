@@ -1,6 +1,6 @@
 {
   "id": "based-mexican-meat-loaf",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pain de viande mexicain",
   "subtitle": "",
   "family": "Plats",
@@ -11,36 +11,36 @@
     {
       "id": "boeuf-hache-maigre",
       "name": "Bœuf haché maigre",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "haricots-noirs-en-conserve-rinces-et-egouttes",
       "name": "Haricots noirs en conserve, rincés et égouttés",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "salsa-a-repartir",
       "name": "Salsa (à répartir)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "mais-surgele",
       "name": "Maïs surgelé",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "chapelure",
       "name": "Chapelure",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Boulangerie"
     }
   ],
@@ -74,7 +74,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bœuf haché maigre : 1 lb → 455 g ; Haricots noirs en conserve, rincés et égouttés : 1 cup → 235 ml ; Salsa (à répartir) : 1 cup → 235 ml ; Maïs surgelé : 0.5 cup → 120 ml ; Chapelure : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

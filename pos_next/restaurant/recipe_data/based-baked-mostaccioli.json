@@ -1,6 +1,6 @@
 {
   "id": "based-baked-mostaccioli",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Mostaccioli au four",
   "subtitle": "Pâtes cuites au four dans un plat, avec une sauce épicée.",
   "family": "Pâtes",
@@ -25,8 +25,8 @@
     {
       "id": "mozzarella-rapee",
       "name": "Mozzarella râpée",
-      "quantity": 8,
-      "unit": "oz (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Produits laitiers"
     }
   ],
@@ -58,7 +58,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Mozzarella râpée : 8 oz → 225 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

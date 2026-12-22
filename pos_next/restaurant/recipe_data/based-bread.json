@@ -1,6 +1,6 @@
 {
   "id": "based-bread",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pain",
   "subtitle": "Recette d'un pain de base ; la même pâte sert aussi à faire des petits pains.",
   "family": "Pains et pâtes à cuire",
@@ -11,8 +11,8 @@
     {
       "id": "eau-tiede",
       "name": "Eau tiède",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -46,8 +46,8 @@
     {
       "id": "farine-tout-usage-non-blanchie-et-un-peu-pour-travailler-la-",
       "name": "Farine tout usage non blanchie (et un peu pour travailler la pâte)",
-      "quantity": 3.75,
-      "unit": "cup (source)",
+      "quantity": 885,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -86,7 +86,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Eau tiède : 1.5 cup → 355 ml ; Farine tout usage non blanchie (et un peu pour travailler la pâte) : 3.75 cup → 885 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-smoked-turkey",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Dinde fumée",
   "subtitle": "Une dinde fumée au gril à charbon.",
   "family": "Plats",
@@ -18,15 +18,15 @@
     {
       "id": "beurre-fouette-a-temperature-ambiante",
       "name": "Beurre fouetté (à température ambiante)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "bouillon-de-poulet",
       "name": "Bouillon de poulet",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "legumes-varies-carottes-pommes-de-terre-brocoli-etc-facultat",
       "name": "Légumes variés (carottes, pommes de terre, brocoli, etc.) (facultatif)",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Fruits et légumes"
     }
   ],
@@ -82,7 +82,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre fouetté (à température ambiante) : 1 cup → 235 ml ; Bouillon de poulet : 2 cup → 475 ml ; Légumes variés (carottes, pommes de terre, brocoli, etc.) (facultatif) : 1 lb → 455 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

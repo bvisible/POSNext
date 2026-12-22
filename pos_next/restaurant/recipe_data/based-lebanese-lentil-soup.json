@@ -1,6 +1,6 @@
 {
   "id": "based-lebanese-lentil-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe de lentilles libanaise",
   "subtitle": "Une soupe de lentilles de style libanais, aux blettes et au citron.",
   "family": "Soupes",
@@ -11,15 +11,15 @@
     {
       "id": "lentilles-corail",
       "name": "Lentilles corail",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 12,
-      "unit": "cup (source)",
+      "quantity": 2840,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
@@ -46,8 +46,8 @@
     {
       "id": "blettes-hachees",
       "name": "Blettes, hachées",
-      "quantity": 4,
-      "unit": "cup (source)",
+      "quantity": 945,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -60,8 +60,8 @@
     {
       "id": "jus-de-citron-davantage-au-gout",
       "name": "Jus de citron, davantage au goût",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -103,7 +103,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Lentilles corail : 3 cup → 710 ml ; Eau : 12 cup → 2840 ml ; Blettes, hachées : 4 cup → 945 ml ; Jus de citron, davantage au goût : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

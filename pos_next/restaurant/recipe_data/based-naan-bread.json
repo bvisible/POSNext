@@ -1,6 +1,6 @@
 {
   "id": "based-naan-bread",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Naan",
   "subtitle": "Le naan est le compagnon idéal d'un curry.",
   "family": "Pains et pâtes à cuire",
@@ -11,8 +11,8 @@
     {
       "id": "farine-tout-usage",
       "name": "Farine tout usage",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "lait-tiede",
       "name": "Lait tiède",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -84,7 +84,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine tout usage : 3 cup → 710 ml ; Lait tiède : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

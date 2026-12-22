@@ -1,6 +1,6 @@
 {
   "id": "based-ketchup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Ketchup",
   "subtitle": "",
   "family": "Conserves et bases",
@@ -11,8 +11,8 @@
     {
       "id": "tomates-tranchees-15-a-17-tomates-de-taille-moyenne",
       "name": "Tomates tranchées (15 à 17 tomates de taille moyenne)",
-      "quantity": 2.5,
-      "unit": "quart (source)",
+      "quantity": 2365,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -25,29 +25,29 @@
     {
       "id": "vinaigre",
       "name": "Vinaigre",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "oignon-hache",
       "name": "Oignon haché",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "baton-de-cannelle-morceau-de-3-pouces",
       "name": "Bâton de cannelle (morceau de 3 pouces)",
-      "quantity": 3,
-      "unit": "pouce (source)",
+      "quantity": 8,
+      "unit": "cm",
       "category": "Épicerie"
     },
     {
@@ -106,7 +106,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Tomates tranchées (15 à 17 tomates de taille moyenne) : 2.5 quart → 2365 ml ; Vinaigre : 1 cup → 235 ml ; Oignon haché : 0.25 cup → 60 ml ; Sucre : 0.5 cup → 120 ml ; Bâton de cannelle (morceau de 3 pouces) : 3 pouce → 8 cm."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

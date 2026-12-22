@@ -1,6 +1,6 @@
 {
   "id": "based-overnight-oats",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Overnight oats",
   "subtitle": "Les overnight oats se mangent crus, après au moins 12 heures de trempage au réfrigérateur.",
   "family": "Petit-déjeuner",
@@ -11,8 +11,8 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "flocons-d-avoine",
       "name": "Flocons d'avoine",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -84,7 +84,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Lait : 3 cup → 710 ml ; Flocons d'avoine : 3 cup → 710 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

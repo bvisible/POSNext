@@ -1,6 +1,6 @@
 {
   "id": "based-gooseberry-pudding",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pudding aux groseilles à maquereau",
   "subtitle": "",
   "family": "Desserts",
@@ -11,29 +11,29 @@
     {
       "id": "groseilles-a-maquereau-cuites-avec-tout-leur-jus",
       "name": "Groseilles à maquereau cuites, avec tout leur jus",
-      "quantity": 1,
-      "unit": "pint (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "sucre-glace",
       "name": "Sucre glace",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "beurre-frais",
       "name": "Beurre frais",
-      "quantity": 2,
-      "unit": "oz (source)",
+      "quantity": 55,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
       "id": "pain-rape",
       "name": "Pain râpé",
-      "quantity": 2,
-      "unit": "oz (source)",
+      "quantity": 55,
+      "unit": "g",
       "category": "Boulangerie"
     },
     {
@@ -73,7 +73,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Groseilles à maquereau cuites, avec tout leur jus : 1 pint → 475 ml ; Sucre glace : 0.25 lb → 115 g ; Beurre frais : 2 oz → 55 g ; Pain râpé : 2 oz → 55 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

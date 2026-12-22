@@ -1,6 +1,6 @@
 {
   "id": "based-ham-and-lentil-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe aux lentilles et au jambon",
   "subtitle": "Pour plus de goût, faire réduire un os à soupe et utiliser le bouillon pour remplir la mijoteuse.",
   "family": "Soupes",
@@ -11,15 +11,15 @@
     {
       "id": "lentilles",
       "name": "Lentilles",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "jambon-coupe-en-des",
       "name": "Jambon, coupé en dés",
-      "quantity": 0.5,
-      "unit": "lb (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -78,7 +78,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Lentilles : 2 cup → 475 ml ; Jambon, coupé en dés : 0.5 lb → 225 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

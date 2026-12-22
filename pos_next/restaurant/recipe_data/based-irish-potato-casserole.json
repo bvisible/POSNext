@@ -1,6 +1,6 @@
 {
   "id": "based-irish-potato-casserole",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Gratin irlandais de pommes de terre",
   "subtitle": "",
   "family": "Accompagnements",
@@ -11,15 +11,15 @@
     {
       "id": "pommes-de-terre-epluchees-et-rapees",
       "name": "Pommes de terre, épluchées et râpées",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "beurre-fondu",
       "name": "Beurre fondu",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -53,15 +53,15 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "cheddar-fort-rape",
       "name": "Cheddar fort, râpé",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -93,7 +93,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Pommes de terre, épluchées et râpées : 2 cup → 475 ml ; Beurre fondu : 0.5 cup → 120 ml ; Lait : 0.5 cup → 120 ml ; Cheddar fort, râpé : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

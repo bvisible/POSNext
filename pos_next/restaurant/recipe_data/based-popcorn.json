@@ -1,6 +1,6 @@
 {
   "id": "based-popcorn",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pop-corn",
   "subtitle": "",
   "family": "Entrées",
@@ -11,8 +11,8 @@
     {
       "id": "grains-de-mais-a-pop-corn",
       "name": "Grains de maïs à pop-corn",
-      "quantity": 0.333,
-      "unit": "cup (source)",
+      "quantity": 80,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -60,7 +60,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Grains de maïs à pop-corn : 0.333 cup → 80 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

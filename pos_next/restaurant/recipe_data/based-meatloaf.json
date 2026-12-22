@@ -1,6 +1,6 @@
 {
   "id": "based-meatloaf",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pain de viande",
   "subtitle": "Deux ou trois plats de pain de viande moelleux, parfaits pour les repas de famille.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "boeuf-hache",
       "name": "Bœuf haché",
-      "quantity": 4.5,
-      "unit": "lb (source)",
+      "quantity": 2040,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -105,7 +105,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bœuf haché : 4.5 lb → 2040 g ; Lait : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

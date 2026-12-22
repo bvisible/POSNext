@@ -1,6 +1,6 @@
 {
   "id": "based-chicken-paprikash",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Paprikash de poulet",
   "subtitle": "Un délicieux plat hongrois que je prépare souvent quand j'ai des invités.",
   "family": "Plats",
@@ -18,8 +18,8 @@
     {
       "id": "bouillon-de-poulet-ou-de-boeuf",
       "name": "Bouillon de poulet ou de bœuf",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -53,8 +53,8 @@
     {
       "id": "paprika-hongrois-ou-paprika-ordinaire",
       "name": "Paprika hongrois ou paprika ordinaire",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -67,8 +67,8 @@
     {
       "id": "creme-aigre-facultative",
       "name": "Crème aigre (facultative)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -110,7 +110,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bouillon de poulet ou de bœuf : 2 cup → 475 ml ; Paprika hongrois ou paprika ordinaire : 0.25 cup → 60 ml ; Crème aigre (facultative) : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

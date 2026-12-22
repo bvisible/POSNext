@@ -1,6 +1,6 @@
 {
   "id": "based-coleslaw",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Salade de chou (coleslaw)",
   "subtitle": "Recette de coleslaw que je tiens d'un restaurant de chili de mon quartier, fermé il y a quelques années.",
   "family": "Salades",
@@ -11,15 +11,15 @@
     {
       "id": "mayonnaise",
       "name": "Mayonnaise",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "babeurre",
       "name": "Babeurre",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -46,15 +46,15 @@
     {
       "id": "huile-d-olive",
       "name": "Huile d'olive",
-      "quantity": 0.333,
-      "unit": "cup (source)",
+      "quantity": 80,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "sucre-semoule",
       "name": "Sucre semoule",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -145,7 +145,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Mayonnaise : 0.75 cup → 175 ml ; Babeurre : 0.5 cup → 120 ml ; Huile d'olive : 0.333 cup → 80 ml ; Sucre semoule : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

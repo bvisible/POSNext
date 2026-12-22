@@ -1,6 +1,6 @@
 {
   "id": "based-spiced-cantaloupe",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Melon épicé en conserve",
   "subtitle": "Une recette simple de melon épicé.",
   "family": "Conserves et bases",
@@ -11,8 +11,8 @@
     {
       "id": "melon-cantaloup",
       "name": "Melon cantaloup",
-      "quantity": 3,
-      "unit": "lb (source)",
+      "quantity": 1360,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -25,29 +25,29 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 2,
-      "unit": "quart (source)",
+      "quantity": 1895,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "vinaigre",
       "name": "Vinaigre",
-      "quantity": 1,
-      "unit": "pint (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "batons-de-cannelle",
       "name": "Bâtons de cannelle",
       "quantity": 2,
-      "unit": "stick (source)",
+      "unit": "pièce",
       "category": "Épicerie"
     },
     {
@@ -95,7 +95,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Melon cantaloup : 3 lb → 1360 g ; Eau : 2 quart → 1895 ml ; Sucre : 3 cup → 710 ml ; Vinaigre : 1 pint → 475 ml ; Bâtons de cannelle : 2 stick → 2 pièce."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

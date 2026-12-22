@@ -1,6 +1,6 @@
 {
   "id": "based-butter-biscuits",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Biscuits au beurre",
   "subtitle": "",
   "family": "Desserts",
@@ -11,22 +11,22 @@
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.5,
-      "unit": "lb (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
       "id": "farine-tamisee",
       "name": "Farine tamisée",
-      "quantity": 2,
-      "unit": "lb (source)",
+      "quantity": 905,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "lait-ou-eau-froide",
       "name": "Lait, ou eau froide",
-      "quantity": 0.5,
-      "unit": "pint (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -65,7 +65,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre : 0.5 lb → 225 g ; Farine tamisée : 2 lb → 905 g ; Lait, ou eau froide : 0.5 pint → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

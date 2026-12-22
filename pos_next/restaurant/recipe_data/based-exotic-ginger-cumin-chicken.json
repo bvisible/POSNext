@@ -1,6 +1,6 @@
 {
   "id": "based-exotic-ginger-cumin-chicken",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Poulet exotique au gingembre et au cumin",
   "subtitle": "",
   "family": "Plats",
@@ -18,8 +18,8 @@
     {
       "id": "poulet-desosse-et-sans-peau-coupe-en-morceaux-a-bouchee",
       "name": "Poulet désossé et sans peau, coupé en morceaux à bouchée",
-      "quantity": 2,
-      "unit": "lb (source)",
+      "quantity": 905,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "oignon-hache",
       "name": "Oignon, haché",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -67,8 +67,8 @@
     {
       "id": "bouillon-de-poulet",
       "name": "Bouillon de poulet",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -95,8 +95,8 @@
     {
       "id": "yaourt-nature-allege",
       "name": "Yaourt nature allégé",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -128,7 +128,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Poulet désossé et sans peau, coupé en morceaux à bouchée : 2 lb → 905 g ; Oignon, haché : 0.5 cup → 120 ml ; Bouillon de poulet : 0.5 cup → 120 ml ; Yaourt nature allégé : 0.75 cup → 175 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

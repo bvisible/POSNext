@@ -1,6 +1,6 @@
 {
   "id": "based-chicken-biscuit-potpie",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Tourte au poulet et aux biscuits",
   "subtitle": "",
   "family": "Plats",
@@ -11,15 +11,15 @@
     {
       "id": "legumes-melanges-surgeles-decongeles",
       "name": "Légumes mélangés surgelés, décongelés",
-      "quantity": 1.667,
-      "unit": "cup (source)",
+      "quantity": 395,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "poulet-cuit-coupe-en-cubes",
       "name": "Poulet cuit coupé en cubes",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
@@ -39,15 +39,15 @@
     {
       "id": "preparation-pour-biscuits-patisserie",
       "name": "Préparation pour biscuits/pâtisserie",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "lait-entier",
       "name": "Lait entier",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -84,7 +84,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Légumes mélangés surgelés, décongelés : 1.667 cup → 395 ml ; Poulet cuit coupé en cubes : 1.5 cup → 355 ml ; Préparation pour biscuits/pâtisserie : 1 cup → 235 ml ; Lait entier : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

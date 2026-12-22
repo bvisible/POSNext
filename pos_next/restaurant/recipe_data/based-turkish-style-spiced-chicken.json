@@ -1,6 +1,6 @@
 {
   "id": "based-turkish-style-spiced-chicken",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Poulet épicé à la turque",
   "subtitle": "",
   "family": "Plats",
@@ -25,29 +25,29 @@
     {
       "id": "amandes-en-lamelles",
       "name": "Amandes, en lamelles",
-      "quantity": 1,
-      "unit": "oz (source)",
+      "quantity": 28,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "riz-basmati",
       "name": "Riz basmati",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "patate-douce",
       "name": "Patate douce",
-      "quantity": 12,
-      "unit": "oz (source)",
+      "quantity": 340,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "oignon-hache",
       "name": "Oignon, haché",
-      "quantity": 2,
-      "unit": "oz (source)",
+      "quantity": 55,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -81,8 +81,8 @@
     {
       "id": "bouillon-de-poulet",
       "name": "Bouillon de poulet",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -123,7 +123,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Amandes, en lamelles : 1 oz → 28 g ; Riz basmati : 0.75 cup → 175 ml ; Patate douce : 12 oz → 340 g ; Oignon, haché : 2 oz → 55 g ; Bouillon de poulet : 1.5 cup → 355 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

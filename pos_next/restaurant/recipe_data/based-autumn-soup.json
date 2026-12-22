@@ -1,6 +1,6 @@
 {
   "id": "based-autumn-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe de courge d’automne",
   "subtitle": "Courge, carottes et pommes de terre cuites au four.",
   "time": 60,
@@ -45,15 +45,15 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -90,7 +90,8 @@
       "Traduction et organisation françaises par Encore à table ; brouillon assisté, sans revue humaine ni essai culinaire.",
       "Les étapes renvoient aux quantités de la liste ; seules ces quantités sont recalculées avec les portions. Durées, températures et ingrédients à doser ne sont pas multipliés.",
       "Version au bouillon de poulet conservée : cette fiche n’est pas végétarienne.",
-      "350 °F convertis et arrondis à environ 180 °C. Le liquide excédentaire est réservé au lieu d’être jeté."
+      "350 °F convertis et arrondis à environ 180 °C. Le liquide excédentaire est réservé au lieu d’être jeté.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Eau : 1 cup → 235 ml ; Lait : 2 cup → 475 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

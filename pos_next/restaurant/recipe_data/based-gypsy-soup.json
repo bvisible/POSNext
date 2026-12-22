@@ -1,6 +1,6 @@
 {
   "id": "based-gypsy-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe gitane",
   "subtitle": "Les légumes de cette soupe sont modulables : tout légume orange peut être associé à un légume vert.",
   "family": "Soupes",
@@ -18,8 +18,8 @@
     {
       "id": "oignon-hache",
       "name": "Oignon haché",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -32,43 +32,43 @@
     {
       "id": "patates-douces-coupees-et-epluchees",
       "name": "Patates douces, coupées et épluchées",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "celeri-hache",
       "name": "Céleri haché",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "tomates-fraiches-hachees",
       "name": "Tomates fraîches hachées",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "poivrons-doux-haches",
       "name": "Poivrons doux hachés",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "pois-chiches-cuits",
       "name": "Pois chiches cuits",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "bouillon-ou-eau",
       "name": "Bouillon ou eau",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
@@ -145,7 +145,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Oignon haché : 2 cup → 475 ml ; Patates douces, coupées et épluchées : 2 cup → 475 ml ; Céleri haché : 0.5 cup → 120 ml ; Tomates fraîches hachées : 1 cup → 235 ml ; Poivrons doux hachés : 0.75 cup → 175 ml ; Pois chiches cuits : 1.5 cup → 355 ml ; Bouillon ou eau : 3 cup → 710 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

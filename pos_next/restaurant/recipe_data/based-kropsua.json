@@ -1,6 +1,6 @@
 {
   "id": "based-kropsua",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Kropsua (crêpe finlandaise au four)",
   "subtitle": "Se déguste idéalement au petit-déjeuner avec du café, de la saucisse, du bacon ou des fruits frais.",
   "family": "Petit-déjeuner",
@@ -11,8 +11,8 @@
     {
       "id": "beurre-non-sale",
       "name": "Beurre non salé",
-      "quantity": 1,
-      "unit": "stick (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
@@ -39,15 +39,15 @@
     {
       "id": "lait-entier",
       "name": "Lait entier",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "farine-tout-usage",
       "name": "Farine tout usage",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -93,7 +93,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre non salé : 1 stick → 115 g ; Lait entier : 2 cup → 475 ml ; Farine tout usage : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-butter-chicken-masala",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Curry masala au poulet au beurre (butter chicken)",
   "subtitle": "L'un des plats de poulet les plus populaires d'Inde : un curry doux à base de tomate, d'oignon et de crème, avec des morceaux de poulet désossé cuits à la perfection.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "poulet-desosse-coupe-en-cubes",
       "name": "Poulet désossé, coupé en cubes",
-      "quantity": 0.5,
-      "unit": "lb (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -138,7 +138,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Poulet désossé, coupé en cubes : 0.5 lb → 225 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

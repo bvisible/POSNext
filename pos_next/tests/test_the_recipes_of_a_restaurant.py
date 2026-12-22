@@ -248,6 +248,23 @@ class TestTheFreeLibraryEntersOnlyWhenSomeonePicksAFiche(RecipeCase):
 			listing = recipe_library.listing()
 		self.assertEqual(listing["most_at_once"], recipe_library.MOST_AT_ONCE)
 
+	def test_no_fiche_of_the_library_keeps_a_cup_an_ounce_or_a_pound(self):
+		english = ("cup", "oz", "lb", "pint", "quart", "stick", "pouce")
+		kept = [
+			(path.stem, row["name"])
+			for path in recipe_library.DATA.glob("based-*.json")
+			for row in json.loads(path.read_text(encoding="utf-8"))["ingredients"]
+			if row["unit"] in {f"{u} (source)" for u in english}
+		]
+		self.assertEqual(kept, [])
+
+	def test_the_listing_marks_the_fiches_that_miss_quantities(self):
+		with as_role("client_admin"):
+			rows = {r["id"]: r["missing"] for r in recipe_library.listing()["recipes"]}
+		self.assertEqual(rows["based-pork-based-chili-con-carne"], "none")
+		self.assertIsNone(rows["based-aelplermagronen"])
+		self.assertEqual(rows["based-parmesan-potatoes"], "partial")
+
 	def test_a_fiche_whose_source_gives_no_quantity_is_added_without_one(self):
 		# //// Neoffice
 		fiche = next(f for f in _fiches() if not f["ingredients"])

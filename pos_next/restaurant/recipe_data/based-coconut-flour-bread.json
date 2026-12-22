@@ -1,6 +1,6 @@
 {
   "id": "based-coconut-flour-bread",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pain keto à la farine de coco",
   "subtitle": "J'ai créé cette recette pour trouver une alternative au pain, sans céréales, sucre transformé ni huiles raffinées.",
   "family": "Pains et pâtes à cuire",
@@ -25,8 +25,8 @@
     {
       "id": "farine-de-coco",
       "name": "Farine de coco",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -77,7 +77,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine de coco : 0.75 cup → 175 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

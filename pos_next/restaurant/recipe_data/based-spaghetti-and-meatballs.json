@@ -1,6 +1,6 @@
 {
   "id": "based-spaghetti-and-meatballs",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Spaghetti et boulettes de viande",
   "subtitle": "",
   "family": "Pâtes",
@@ -25,15 +25,15 @@
     {
       "id": "carottes-finement-hachees",
       "name": "Carottes finement hachées",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "champignons-cremini-bruns-haches",
       "name": "Champignons cremini bruns, hachés",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -46,15 +46,15 @@
     {
       "id": "persil-italien-frais-hache",
       "name": "Persil italien frais, haché",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "basilic-frais-hache",
       "name": "Basilic frais haché",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -67,29 +67,29 @@
     {
       "id": "melange-de-fromage-parmesan-romano-rape",
       "name": "Mélange de fromage Parmesan-Romano râpé",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "vin-rouge-facultatif",
       "name": "Vin rouge (facultatif)",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "boeuf-hache",
       "name": "Bœuf haché",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "saucisse-italienne-fraiche-en-vrac-porc",
       "name": "Saucisse italienne fraîche en vrac (porc)",
-      "quantity": 0.5,
-      "unit": "lb (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -109,8 +109,8 @@
     {
       "id": "champignons-cremini-bruns-finement-haches",
       "name": "Champignons cremini bruns finement hachés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -123,22 +123,22 @@
     {
       "id": "chapelure-non-assaisonnee",
       "name": "Chapelure non assaisonnée",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Boulangerie"
     },
     {
       "id": "melange-de-fromage-parmesan-romano-rape-2",
       "name": "Mélange de fromage Parmesan-Romano râpé",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "spaghetti-secs",
       "name": "Spaghetti secs",
-      "quantity": 1.5,
-      "unit": "lb (source)",
+      "quantity": 680,
+      "unit": "g",
       "category": "Épicerie"
     }
   ],
@@ -189,7 +189,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Carottes finement hachées : 1 cup → 235 ml ; Champignons cremini bruns, hachés : 1 cup → 235 ml ; Persil italien frais, haché : 0.25 cup → 60 ml ; Basilic frais haché : 0.25 cup → 60 ml ; Mélange de fromage Parmesan-Romano râpé : 0.25 cup → 60 ml ; Vin rouge (facultatif) : 0.25 cup → 60 ml ; Bœuf haché : 1 lb → 455 g ; Saucisse italienne fraîche en vrac (porc) : 0.5 lb → 225 g ; Champignons cremini bruns finement hachés : 0.5 cup → 120 ml ; Chapelure non assaisonnée : 0.75 cup → 175 ml ; Mélange de fromage Parmesan-Romano râpé : 0.25 cup → 60 ml ; Spaghetti secs : 1.5 lb → 680 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

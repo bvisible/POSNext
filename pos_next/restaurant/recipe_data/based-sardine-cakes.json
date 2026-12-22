@@ -1,6 +1,6 @@
 {
   "id": "based-sardine-cakes",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Galettes de sardines",
   "subtitle": "Se servent en tapas ou en amuse-bouches, avec une sauce épicée au yaourt.",
   "family": "Entrées",
@@ -18,15 +18,15 @@
     {
       "id": "mayonnaise",
       "name": "Mayonnaise",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "chapelure-panko",
       "name": "Chapelure panko",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Boulangerie"
     },
     {
@@ -46,8 +46,8 @@
     {
       "id": "yaourt-nature-entier",
       "name": "Yaourt nature (entier)",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -107,7 +107,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Mayonnaise : 0.5 cup → 120 ml ; Chapelure panko : 0.5 cup → 120 ml ; Yaourt nature (entier) : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

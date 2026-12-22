@@ -1,6 +1,6 @@
 {
   "id": "based-pumpkin-loaves",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Cakes au potiron",
   "subtitle": "",
   "family": "Desserts",
@@ -11,8 +11,8 @@
     {
       "id": "farine",
       "name": "Farine",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -67,15 +67,15 @@
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -125,7 +125,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine : 2 cup → 475 ml ; Sucre : 2 cup → 475 ml ; Beurre : 0.75 cup → 175 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-tajine",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Tajine maadnous",
   "subtitle": "Semblable à une frittata, le tajine maadnous tunisien est une omelette facile et délicieuse.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "blancs-de-poulet-coupes-en-des",
       "name": "Blancs de poulet, coupés en dés",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
@@ -53,8 +53,8 @@
     {
       "id": "fromage",
       "name": "Fromage",
-      "quantity": 6,
-      "unit": "oz (source)",
+      "quantity": 170,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
@@ -160,7 +160,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Blancs de poulet, coupés en dés : 1 lb → 455 g ; Eau : 1 cup → 235 ml ; Fromage : 6 oz → 170 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

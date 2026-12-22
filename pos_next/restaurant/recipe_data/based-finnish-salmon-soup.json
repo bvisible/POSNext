@@ -1,6 +1,6 @@
 {
   "id": "based-finnish-salmon-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe finlandaise au saumon",
   "subtitle": "Pommes de terre, poireau, crème et saumon.",
   "time": 50,
@@ -17,8 +17,8 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 4,
-      "unit": "cup (source)",
+      "quantity": 945,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -31,8 +31,8 @@
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -52,8 +52,8 @@
     {
       "id": "creme-entiere",
       "name": "Crème entière",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -91,7 +91,8 @@
       "Traduction et organisation françaises par Encore à table ; brouillon assisté, sans revue humaine ni essai culinaire.",
       "Les étapes renvoient aux quantités de la liste ; seules ces quantités sont recalculées avec les portions. Durées, températures et ingrédients à doser ne sont pas multipliés.",
       "Eau choisie parmi eau ou bouillon. Borne basse retenue : 5 pommes de terre et 1 carotte. Vérification des arêtes explicitée en complément du choix source écailles ou peau.",
-      "La source annonce 6–8 portions ; base de calcul fixée à 6 sans mesure du rendement."
+      "La source annonce 6–8 portions ; base de calcul fixée à 6 sans mesure du rendement.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Eau : 4 cup → 945 ml ; Beurre : 0.25 cup → 60 ml ; Crème entière : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

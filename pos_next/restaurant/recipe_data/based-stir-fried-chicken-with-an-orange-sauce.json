@@ -1,6 +1,6 @@
 {
   "id": "based-stir-fried-chicken-with-an-orange-sauce",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Poulet sauté à la sauce à l'orange",
   "subtitle": "J'aurais pu l'appeler poulet à l'orange, mais certains ne classeraient pas ma recette ainsi.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "poulet-a-lb-or-two",
       "name": "Poulet (a lb or two)",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -67,7 +67,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Poulet (a lb or two) : 1 lb → 455 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

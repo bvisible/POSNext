@@ -1,6 +1,6 @@
 {
   "id": "based-greek-salad",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Salade grecque à la feta",
   "subtitle": "Tomates, concombre et olives avec une vinaigrette aux herbes.",
   "time": 15,
@@ -10,8 +10,8 @@
     {
       "id": "laitue",
       "name": "Laitue",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -45,15 +45,15 @@
     {
       "id": "olives-noires-denoyautees",
       "name": "Olives noires dénoyautées",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "feta-emiettee",
       "name": "Feta émiettée",
-      "quantity": 0.6,
-      "unit": "cup (source)",
+      "quantity": 140,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -94,8 +94,8 @@
     {
       "id": "persil-hache",
       "name": "Persil haché",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -136,7 +136,8 @@
     "changes": [
       "Traduction et organisation françaises par Encore à table ; brouillon assisté, sans revue humaine ni essai culinaire.",
       "Les étapes renvoient aux quantités de la liste ; seules ces quantités sont recalculées avec les portions. Durées, températures et ingrédients à doser ne sont pas multipliés.",
-      "Source 4–6 portions : base 4 retenue explicitement. Fraction 3/5 cup de feta écrite en décimal 0,6 cup, sans conversion."
+      "Source 4–6 portions : base 4 retenue explicitement. Fraction 3/5 cup de feta écrite en décimal 0,6 cup, sans conversion.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Laitue : 2 cup → 475 ml ; Olives noires dénoyautées : 0.5 cup → 120 ml ; Feta émiettée : 0.6 cup → 140 ml ; Persil haché : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

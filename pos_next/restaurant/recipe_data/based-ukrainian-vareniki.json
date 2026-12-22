@@ -1,6 +1,6 @@
 {
   "id": "based-ukrainian-vareniki",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Vareniki ukrainiens",
   "subtitle": "Les vareniki (« raviolis » en ukrainien) sont populaires dans le monde entier, mais portent d'autres noms à l'étranger.",
   "family": "Pâtes",
@@ -11,22 +11,22 @@
     {
       "id": "pommes-de-terre",
       "name": "Pommes de terre",
-      "quantity": 18,
-      "unit": "oz (source)",
+      "quantity": 510,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "farine-tout-usage",
       "name": "Farine tout usage",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "creme-aigre",
       "name": "Crème aigre",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -39,15 +39,15 @@
     {
       "id": "eau",
       "name": "Eau",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -60,8 +60,8 @@
     {
       "id": "champignons-de-paris-finement-haches",
       "name": "Champignons de Paris, finement hachés",
-      "quantity": 3.5,
-      "unit": "cup (source)",
+      "quantity": 830,
+      "unit": "ml",
       "category": "Fruits et légumes"
     }
   ],
@@ -94,7 +94,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Pommes de terre : 18 oz → 510 g ; Farine tout usage : 3 cup → 710 ml ; Crème aigre : 0.25 cup → 60 ml ; Eau : 0.5 cup → 120 ml ; Beurre : 0.25 cup → 60 ml ; Champignons de Paris, finement hachés : 3.5 cup → 830 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

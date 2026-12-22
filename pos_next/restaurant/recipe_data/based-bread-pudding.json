@@ -1,6 +1,6 @@
 {
   "id": "based-bread-pudding",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pudding au pain",
   "subtitle": "",
   "family": "Desserts",
@@ -11,15 +11,15 @@
     {
       "id": "pain-rassis-rape",
       "name": "Pain rassis râpé",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Boulangerie"
     },
     {
       "id": "lait-bouilli-avec-deux-ou-trois-batons-de-cannelle-legeremen",
       "name": "Lait, bouilli avec deux ou trois bâtons de cannelle, légèrement cassés",
-      "quantity": 1,
-      "unit": "quart (source)",
+      "quantity": 945,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Épicerie"
     }
   ],
@@ -66,7 +66,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Pain rassis râpé : 0.25 lb → 115 g ; Lait, bouilli avec deux ou trois bâtons de cannelle, légèrement cassés : 1 quart → 945 ml ; Sucre : 0.25 lb → 115 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

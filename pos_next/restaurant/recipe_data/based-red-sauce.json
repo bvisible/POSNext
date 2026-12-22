@@ -1,6 +1,6 @@
 {
   "id": "based-red-sauce",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Sauce rouge à l'italienne (ragù all'italiana)",
   "subtitle": "La sauce rouge de mon arrière-grand-mère, polyvalente pour pâtes, lasagnes et sandwichs.",
   "family": "Sauces",
@@ -11,15 +11,15 @@
     {
       "id": "poitrine-de-porc-salee",
       "name": "Poitrine de porc salée",
-      "quantity": 0.333,
-      "unit": "lb (source)",
+      "quantity": 150,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "roti-de-paleron-de-boeuf",
       "name": "Rôti de paleron de bœuf",
-      "quantity": 2,
-      "unit": "lb (source)",
+      "quantity": 905,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -46,22 +46,22 @@
     {
       "id": "concentre-de-tomate-boite-de-12-oz",
       "name": "Concentré de tomate (boîte de 12 oz)",
-      "quantity": 12,
-      "unit": "oz (source)",
+      "quantity": 340,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "tomates-en-des-boite-de-29-oz",
       "name": "Tomates en dés (boîte de 29 oz)",
-      "quantity": 29,
-      "unit": "oz (source)",
+      "quantity": 820,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "puree-de-tomate",
       "name": "Purée de tomate",
-      "quantity": 29,
-      "unit": "oz (source)",
+      "quantity": 820,
+      "unit": "g",
       "category": "Épicerie"
     }
   ],
@@ -102,7 +102,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Poitrine de porc salée : 0.333 lb → 150 g ; Rôti de paleron de bœuf : 2 lb → 905 g ; Concentré de tomate (boîte de 12 oz) : 12 oz → 340 g ; Tomates en dés (boîte de 29 oz) : 29 oz → 820 g ; Purée de tomate : 29 oz → 820 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

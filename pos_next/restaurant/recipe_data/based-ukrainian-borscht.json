@@ -1,6 +1,6 @@
 {
   "id": "based-ukrainian-borscht",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Bortsch ukrainien",
   "subtitle": "Le bortsch est une soupe de betteraves originaire d'Ukraine, courante en Europe de l'Est et du Nord de l'Asie.",
   "family": "Soupes",
@@ -25,8 +25,8 @@
     {
       "id": "bouillon-de-poulet-2-cups-d-eau",
       "name": "Bouillon de poulet (+ 2 cups d'eau)",
-      "quantity": 8,
-      "unit": "cup (source)",
+      "quantity": 1895,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -95,8 +95,8 @@
     {
       "id": "creme-aigre-facultatif",
       "name": "Crème aigre (facultatif)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -137,7 +137,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bouillon de poulet (+ 2 cups d'eau) : 8 cup → 1895 ml ; Crème aigre (facultatif) : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

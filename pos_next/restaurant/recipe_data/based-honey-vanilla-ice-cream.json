@@ -1,6 +1,6 @@
 {
   "id": "based-honey-vanilla-ice-cream",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Glace à la vanille et au miel",
   "subtitle": "",
   "family": "Desserts",
@@ -11,15 +11,15 @@
     {
       "id": "creme-epaisse",
       "name": "Crème épaisse",
-      "quantity": 1,
-      "unit": "pint (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "lait-entier-recommande",
       "name": "Lait entier (recommandé)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -32,15 +32,15 @@
     {
       "id": "miel",
       "name": "Miel",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -76,7 +76,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Crème épaisse : 1 pint → 475 ml ; Lait entier (recommandé) : 1 cup → 235 ml ; Miel : 0.5 cup → 120 ml ; Sucre : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

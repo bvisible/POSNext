@@ -1,6 +1,6 @@
 {
   "id": "based-marinated-pork-steaks",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Steaks de porc marinés",
   "subtitle": "Une marinade simple et savoureuse, idéale avec le porc.",
   "family": "Plats",
@@ -18,15 +18,15 @@
     {
       "id": "sauce-soja",
       "name": "Sauce soja",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "miel",
       "name": "Miel",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -80,7 +80,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Sauce soja : 0.25 cup → 60 ml ; Miel : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

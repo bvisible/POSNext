@@ -1,6 +1,6 @@
 {
   "id": "based-basic-meatballs",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Boulettes de viande de base",
   "subtitle": "Boulettes hybrides bœuf et porc, parfaites pour les spaghetti aux boulettes ou un sandwich aux boulettes.",
   "family": "Plats",
@@ -11,36 +11,36 @@
     {
       "id": "boeuf-hache-de-preference-90-10-ou-93-7",
       "name": "Bœuf haché (de préférence 90/10 ou 93/7)",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "porc-hache",
       "name": "Porc haché",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "chapelure-italienne",
       "name": "Chapelure italienne",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "lait-j-utilise-du-2-mais-ce-n-est-pas-tres-important",
       "name": "Lait (j'utilise du 2 %, mais ce n'est pas très important)",
-      "quantity": 0.333,
-      "unit": "cup (source)",
+      "quantity": 80,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "oignon-jaune-coupe-en-des-environ-1-2-petit-oignon-jaune",
       "name": "Oignon jaune coupé en dés (environ 1/2 petit oignon jaune)",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -53,15 +53,15 @@
     {
       "id": "parmesan-rape",
       "name": "Parmesan râpé",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "persil-hache",
       "name": "Persil haché",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -138,7 +138,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bœuf haché (de préférence 90/10 ou 93/7) : 1 lb → 455 g ; Porc haché : 1 lb → 455 g ; Chapelure italienne : 0.5 cup → 120 ml ; Lait (j'utilise du 2 %, mais ce n'est pas très important) : 0.333 cup → 80 ml ; Oignon jaune coupé en dés (environ 1/2 petit oignon jaune) : 0.25 cup → 60 ml ; Parmesan râpé : 0.5 cup → 120 ml ; Persil haché : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-shrimp-and-chicken-jambalaya",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Jambalaya aux crevettes et au poulet",
   "subtitle": "Servi avec du pain français et votre bière préférée.",
   "family": "Plats",
@@ -67,57 +67,57 @@
     {
       "id": "andouille-coupee-en-des-ou-saucisse-chorizo",
       "name": "Andouille coupée en dés (ou saucisse chorizo)",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "oignon-coupe-en-des",
       "name": "Oignon coupé en dés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "poivron-coupe-en-des",
       "name": "Poivron coupé en dés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "celeri-coupe-en-des",
       "name": "Céleri coupé en dés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "tomates-fraiches-coupees-en-des",
       "name": "Tomates fraîches coupées en dés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "sauce-tomate",
       "name": "Sauce tomate",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "riz-long-enrichi",
       "name": "Riz long enrichi",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "bouillon-de-poulet",
       "name": "Bouillon de poulet",
-      "quantity": 1.25,
-      "unit": "cup (source)",
+      "quantity": 295,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -137,15 +137,15 @@
     {
       "id": "poulet-coupe-en-des-cuit-ou-cru",
       "name": "Poulet coupé en dés (cuit ou cru)",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "crevettes-moyennes",
       "name": "Crevettes moyennes",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
@@ -198,7 +198,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Andouille coupée en dés (ou saucisse chorizo) : 0.5 cup → 120 ml ; Oignon coupé en dés : 0.5 cup → 120 ml ; Poivron coupé en dés : 0.5 cup → 120 ml ; Céleri coupé en dés : 0.5 cup → 120 ml ; Tomates fraîches coupées en dés : 0.5 cup → 120 ml ; Sauce tomate : 0.5 cup → 120 ml ; Riz long enrichi : 0.75 cup → 175 ml ; Bouillon de poulet : 1.25 cup → 295 ml ; Poulet coupé en dés (cuit ou cru) : 0.5 cup → 120 ml ; Crevettes moyennes : 1.5 cup → 355 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

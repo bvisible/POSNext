@@ -1,6 +1,6 @@
 {
   "id": "based-erwtensoep",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Erwtensoep (soupe aux pois néerlandaise)",
   "subtitle": "L'erwtensoep, aussi appelée snert, est la version néerlandaise de la soupe aux pois.",
   "family": "Soupes",
@@ -81,15 +81,15 @@
     {
       "id": "celeri-rave-en-cubes",
       "name": "Céleri-rave (en cubes)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "saucisse-rookworst-fume-hache",
       "name": "Saucisse (rookworst fumé, haché)",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     }
   ],
@@ -131,7 +131,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Céleri-rave (en cubes) : 1 cup → 235 ml ; Saucisse (rookworst fumé, haché) : 1 lb → 455 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

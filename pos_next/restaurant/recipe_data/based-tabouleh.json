@@ -1,6 +1,6 @@
 {
   "id": "based-tabouleh",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Taboulé au boulgour et aux herbes",
   "subtitle": "Menthe, persil, concombre et citron.",
   "time": 45,
@@ -10,15 +10,15 @@
     {
       "id": "boulgour",
       "name": "Boulgour",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "eau-tres-chaude",
       "name": "Eau très chaude",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -45,15 +45,15 @@
     {
       "id": "menthe-fraiche-hachee",
       "name": "Menthe fraîche hachée",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "persil-frais-hache",
       "name": "Persil frais haché",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -66,15 +66,15 @@
     {
       "id": "jus-de-citron",
       "name": "Jus de citron",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "huile-d-olive",
       "name": "Huile d’olive",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -123,7 +123,8 @@
     "changes": [
       "Traduction et organisation françaises par Encore à table ; brouillon assisté, sans revue humaine ni essai culinaire.",
       "Les étapes renvoient aux quantités de la liste ; seules ces quantités sont recalculées avec les portions. Durées, températures et ingrédients à doser ne sont pas multipliés.",
-      "Eau donnée comme 2 cups « ou selon indications » : ajustement signalé hors calcul. Cups conservées sans conversion."
+      "Eau donnée comme 2 cups « ou selon indications » : ajustement signalé hors calcul. Cups conservées sans conversion.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Boulgour : 2 cup → 475 ml ; Eau très chaude : 2 cup → 475 ml ; Menthe fraîche hachée : 0.5 cup → 120 ml ; Persil frais haché : 2 cup → 475 ml ; Jus de citron : 0.5 cup → 120 ml ; Huile d’olive : 0.75 cup → 175 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

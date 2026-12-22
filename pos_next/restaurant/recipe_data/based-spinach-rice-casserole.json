@@ -1,6 +1,6 @@
 {
   "id": "based-spinach-rice-casserole",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Gratin d'épinards et de riz",
   "subtitle": "",
   "family": "Plats",
@@ -11,22 +11,22 @@
     {
       "id": "riz-complet-cuit",
       "name": "Riz complet, cuit",
-      "quantity": 4,
-      "unit": "cup (source)",
+      "quantity": 945,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "epinards-crus-haches",
       "name": "Épinards crus, hachés",
-      "quantity": 2,
-      "unit": "lb (source)",
+      "quantity": 905,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "oignon-hache",
       "name": "Oignon, haché",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -53,22 +53,22 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "cheddar-rape",
       "name": "Cheddar, râpé",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "persil-hache",
       "name": "Persil, haché",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -88,8 +88,8 @@
     {
       "id": "graines-de-tournesol",
       "name": "Graines de tournesol",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -124,7 +124,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Riz complet, cuit : 4 cup → 945 ml ; Épinards crus, hachés : 2 lb → 905 g ; Oignon, haché : 1 cup → 235 ml ; Lait : 1 cup → 235 ml ; Cheddar, râpé : 1.5 cup → 355 ml ; Persil, haché : 0.25 cup → 60 ml ; Graines de tournesol : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

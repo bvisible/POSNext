@@ -1,6 +1,6 @@
 {
   "id": "based-smoked-salmon-pasta-primavera",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pâtes primavera au saumon fumé",
   "subtitle": "",
   "family": "Pâtes",
@@ -11,36 +11,36 @@
     {
       "id": "linguine",
       "name": "Linguine",
-      "quantity": 12,
-      "unit": "oz (source)",
+      "quantity": 340,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "asperges-coupees-en-morceaux-de-2",
       "name": "Asperges, coupées en morceaux de 2\"",
-      "quantity": 0.5,
-      "unit": "lb (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "haricots-verts-coupes-en-deux",
       "name": "Haricots verts, coupés en deux",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "pois-mange-tout-equeutes",
       "name": "Pois mange-tout, équeutés",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "edamames-ou-petits-pois-surgeles",
       "name": "Edamames ou petits pois surgelés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -74,22 +74,22 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 2.5,
-      "unit": "cup (source)",
+      "quantity": 590,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "saumon-fume-coupe-en-larges-lanieres",
       "name": "Saumon fumé, coupé en larges lanières",
-      "quantity": 0.333,
-      "unit": "lb (source)",
+      "quantity": 150,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "menthe-fraiche-grossierement-hachee",
       "name": "Menthe fraîche, grossièrement hachée",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -127,7 +127,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Linguine : 12 oz → 340 g ; Asperges, coupées en morceaux de 2\" : 0.5 lb → 225 g ; Haricots verts, coupés en deux : 0.25 lb → 115 g ; Pois mange-tout, équeutés : 1 cup → 235 ml ; Edamames ou petits pois surgelés : 0.5 cup → 120 ml ; Lait : 2.5 cup → 590 ml ; Saumon fumé, coupé en larges lanières : 0.333 lb → 150 g ; Menthe fraîche, grossièrement hachée : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

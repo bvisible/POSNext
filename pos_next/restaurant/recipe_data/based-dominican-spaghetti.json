@@ -1,6 +1,6 @@
 {
   "id": "based-dominican-spaghetti",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Spaghettis à la dominicaine",
   "subtitle": "",
   "family": "Plats",
@@ -60,8 +60,8 @@
     {
       "id": "sauce-tomate",
       "name": "Sauce tomate",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -74,8 +74,8 @@
     {
       "id": "lait-evapore",
       "name": "Lait évaporé",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -95,8 +95,8 @@
     {
       "id": "eau-de-cuisson-des-pates-riche-en-amidon",
       "name": "Eau de cuisson des pâtes (riche en amidon)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Alimentation"
     }
   ],
@@ -131,7 +131,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Sauce tomate : 1 cup → 235 ml ; Lait évaporé : 0.25 cup → 60 ml ; Eau de cuisson des pâtes (riche en amidon) : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-tzatziki",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Tzatziki au concombre",
   "subtitle": "Yaourt grec, ail, aneth et citron.",
   "time": 8,
@@ -10,15 +10,15 @@
     {
       "id": "yaourt-grec",
       "name": "Yaourt grec",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "concombre",
       "name": "Concombre",
-      "quantity": 3,
-      "unit": "pouce (source)",
+      "quantity": 8,
+      "unit": "cm",
       "category": "Fruits et légumes"
     },
     {
@@ -70,7 +70,8 @@
     "changes": [
       "Traduction et organisation françaises par Encore à table ; brouillon assisté, sans revue humaine ni essai culinaire.",
       "Les étapes renvoient aux quantités de la liste ; seules ces quantités sont recalculées avec les portions. Durées, températures et ingrédients à doser ne sont pas multipliés.",
-      "Gousse d’ail choisie parmi « clove/teaspoon ». Citron choisi parmi citron, citron vert ou vinaigre. Auteur non indiqué : attribution au dépôt et à ses contributeurs."
+      "Gousse d’ail choisie parmi « clove/teaspoon ». Citron choisi parmi citron, citron vert ou vinaigre. Auteur non indiqué : attribution au dépôt et à ses contributeurs.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Yaourt grec : 2 cup → 475 ml ; Concombre : 3 pouce → 8 cm."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

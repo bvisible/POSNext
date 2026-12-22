@@ -1,6 +1,6 @@
 {
   "id": "based-tofu-and-cashew-chow-mein",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Chow mein au tofu et aux noix de cajou",
   "subtitle": "Les nouilles de blé épaisses précuites se trouvent en général au rayon frais du supermarché.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "nouilles-de-ble-epaisses-precuites",
       "name": "Nouilles de blé épaisses précuites",
-      "quantity": 10,
-      "unit": "oz (source)",
+      "quantity": 285,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
@@ -46,8 +46,8 @@
     {
       "id": "tofu-ferme-coupe-en-cubes",
       "name": "Tofu ferme, coupé en cubes",
-      "quantity": 6,
-      "unit": "oz (source)",
+      "quantity": 170,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -60,8 +60,8 @@
     {
       "id": "petits-bouquets-de-brocoli",
       "name": "Petits bouquets de brocoli",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -81,8 +81,8 @@
     {
       "id": "noix-de-cajou-grillees",
       "name": "Noix de cajou grillées",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -116,7 +116,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Nouilles de blé épaisses précuites : 10 oz → 285 g ; Tofu ferme, coupé en cubes : 6 oz → 170 g ; Petits bouquets de brocoli : 2 cup → 475 ml ; Noix de cajou grillées : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

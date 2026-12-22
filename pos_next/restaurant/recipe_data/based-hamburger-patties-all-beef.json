@@ -1,6 +1,6 @@
 {
   "id": "based-hamburger-patties-all-beef",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Steaks hachés 100 % bœuf",
   "subtitle": "",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "boeuf-hache-20-de-matiere-grasse-ou-plus",
       "name": "Bœuf haché, 20 % de matière grasse ou plus",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     }
   ],
@@ -47,7 +47,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bœuf haché, 20 % de matière grasse ou plus : 1 lb → 455 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

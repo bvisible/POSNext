@@ -1,6 +1,6 @@
 {
   "id": "based-pate-chinois",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pâté chinois (tourte du berger québécoise)",
   "subtitle": "Le plat québécois le plus traditionnel, en trois couches : viande, maïs et purée.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "pommes-de-terre-environ-6-grosses-pelees-et-coupees-en-des",
       "name": "Pommes de terre (environ 6 grosses), pelées et coupées en dés",
-      "quantity": 1.5,
-      "unit": "lb (source)",
+      "quantity": 680,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -25,8 +25,8 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "cheddar-fort-rape-facultatif",
       "name": "Cheddar fort râpé (facultatif)",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -53,8 +53,8 @@
     {
       "id": "boeuf-hache",
       "name": "Bœuf haché",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -136,7 +136,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Pommes de terre (environ 6 grosses), pelées et coupées en dés : 1.5 lb → 680 g ; Lait : 0.5 cup → 120 ml ; Cheddar fort râpé (facultatif) : 0.5 cup → 120 ml ; Bœuf haché : 1 lb → 455 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

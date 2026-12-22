@@ -121,6 +121,11 @@ function open_library(listview) {
 								? __("Already in your recipes")
 								: __("Name already used")
 					  }</span>`
+					: f.missing
+					? // //// Neoffice — said before it is ticked: this fiche cannot be shopped from as it is
+					  `<span class="indicator-pill orange" title="${esc(f.license)}">${
+							f.missing === "none" ? __("No quantities") : __("Quantities missing")
+					  }</span>`
 					: `<span class="indicator-pill gray" title="${esc(f.license)}">${__(
 							"Public domain"
 					  )}</span>`;
@@ -142,7 +147,8 @@ function open_library(listview) {
 
 			// What « tick all » does with the fiches the list shows now: it leaves ticked as many of them as the server takes at once
 			const tick_all_plan = (shown) => {
-				const pickable = shown.filter((f) => f.state === "new");
+				// //// Neoffice — « tick all » leaves out the fiches that miss quantities: those are ticked one by one, knowingly
+				const pickable = shown.filter((f) => f.state === "new" && !f.missing);
 				const here = pickable.filter((f) => state.selected.has(f.id)).length;
 				const reach = Math.min(pickable.length, here + Math.max(0, most - state.selected.size));
 				if (!reach) return null;
@@ -230,7 +236,7 @@ function open_library(listview) {
 							  }</b> `
 							: ""
 					}${__(
-					"Quantities in cups, ounces and quarts stay in the unit of the source, marked « To convert »: Nora does not convert them for you."
+					"Cups, ounces and pounds of the source are converted into millilitres and grams (US measures assumed). Fiches that miss quantities are marked and left out of « Tick all »."
 				)}</div>
 					<div><a href="#" class="rcp-licence-link" style="font-weight:600">${__(
 						"See the licence of each fiche"

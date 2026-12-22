@@ -1,6 +1,6 @@
 {
   "id": "based-rice-pudding",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pudding au riz",
   "subtitle": "",
   "family": "Desserts",
@@ -11,29 +11,29 @@
     {
       "id": "riz",
       "name": "Riz",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "lait-ou-creme-et-lait",
       "name": "Lait (ou crème et lait)",
-      "quantity": 1,
-      "unit": "pint (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -86,7 +86,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Riz : 0.25 lb → 115 g ; Beurre : 0.25 lb → 115 g ; Sucre : 0.25 lb → 115 g ; Lait (ou crème et lait) : 1 pint → 475 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

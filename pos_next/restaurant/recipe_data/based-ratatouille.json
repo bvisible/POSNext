@@ -1,6 +1,6 @@
 {
   "id": "based-ratatouille",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Ratatouille mijotée",
   "subtitle": "Tomates, aubergine, courgette et poivrons en cocotte.",
   "time": 87,
@@ -10,22 +10,22 @@
     {
       "id": "tomates",
       "name": "Tomates",
-      "quantity": 3.5,
-      "unit": "lb (source)",
+      "quantity": 1590,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "aubergine",
       "name": "Aubergine",
-      "quantity": 1.5,
-      "unit": "lb (source)",
+      "quantity": 680,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "courgettes",
       "name": "Courgettes",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -38,8 +38,8 @@
     {
       "id": "oignon",
       "name": "Oignons",
-      "quantity": 2,
-      "unit": "lb (source)",
+      "quantity": 905,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -84,7 +84,8 @@
     "changes": [
       "Traduction et organisation françaises par Encore à table ; brouillon assisté, sans revue humaine ni essai culinaire.",
       "Les étapes renvoient aux quantités de la liste ; seules ces quantités sont recalculées avec les portions. Durées, températures et ingrédients à doser ne sont pas multipliés.",
-      "Poids en lb conservés sans conversion ; huile et herbes non chiffrées signalées. Option concentré séparée des courses automatiques."
+      "Poids en lb conservés sans conversion ; huile et herbes non chiffrées signalées. Option concentré séparée des courses automatiques.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Tomates : 3.5 lb → 1590 g ; Aubergine : 1.5 lb → 680 g ; Courgettes : 1 lb → 455 g ; Oignons : 2 lb → 905 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

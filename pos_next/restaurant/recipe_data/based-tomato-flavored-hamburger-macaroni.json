@@ -1,6 +1,6 @@
 {
   "id": "based-tomato-flavored-hamburger-macaroni",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Hamburger et macaronis à la tomate",
   "subtitle": "Un repas de base, facile et assez rapide à préparer.",
   "family": "Plats",
@@ -11,22 +11,22 @@
     {
       "id": "saucisse-de-porc",
       "name": "Saucisse de porc",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "boeuf-hache-moyennement-gras",
       "name": "Bœuf haché, moyennement gras",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "macaronis-coudes",
       "name": "Macaronis coudés",
-      "quantity": 1.75,
-      "unit": "cup (source)",
+      "quantity": 415,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -60,8 +60,8 @@
     {
       "id": "macaronis-coudes-2",
       "name": "Macaronis coudés",
-      "quantity": 1.75,
-      "unit": "cup (source)",
+      "quantity": 415,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -111,7 +111,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Saucisse de porc : 0.25 lb → 115 g ; Bœuf haché, moyennement gras : 1 lb → 455 g ; Macaronis coudés : 1.75 cup → 415 ml ; Macaronis coudés : 1.75 cup → 415 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

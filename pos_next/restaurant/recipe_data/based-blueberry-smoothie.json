@@ -1,6 +1,6 @@
 {
   "id": "based-blueberry-smoothie",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Smoothie aux myrtilles",
   "subtitle": "Un smoothie simple, entièrement naturel.",
   "family": "Boissons",
@@ -11,22 +11,22 @@
     {
       "id": "myrtilles",
       "name": "Myrtilles",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "lait-entier",
       "name": "Lait entier",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "yaourt-grec-entier",
       "name": "Yaourt grec entier",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -74,7 +74,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Myrtilles : 1 cup → 235 ml ; Lait entier : 1 cup → 235 ml ; Yaourt grec entier : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

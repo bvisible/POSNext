@@ -1,6 +1,6 @@
 {
   "id": "based-torta-frita-criolla",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Torta frita criolla (pain frit argentin)",
   "subtitle": "Une « merienda » (goûter) intimement liée à l'histoire de la colonisation de la région du Río de la Plata.",
   "family": "Pains et pâtes à cuire",
@@ -25,8 +25,8 @@
     {
       "id": "eau-melangee-avec-une-c-a-cafe-de-sel",
       "name": "Eau mélangée avec une c. à café de sel",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Alimentation"
     }
   ],
@@ -63,7 +63,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Eau mélangée avec une c. à café de sel : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

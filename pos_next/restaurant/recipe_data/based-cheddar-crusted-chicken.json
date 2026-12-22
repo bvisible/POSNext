@@ -1,6 +1,6 @@
 {
   "id": "based-cheddar-crusted-chicken",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Poulet en croûte de cheddar",
   "subtitle": "Accompagnements suggérés : haricots verts rôtis et patates douces écrasées avec de la crème aigre et du beurre.",
   "family": "Plats",
@@ -25,15 +25,15 @@
     {
       "id": "chapelure-panko",
       "name": "Chapelure panko",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "cheddar-rape",
       "name": "Cheddar râpé",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -73,7 +73,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Chapelure panko : 0.25 cup → 60 ml ; Cheddar râpé : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

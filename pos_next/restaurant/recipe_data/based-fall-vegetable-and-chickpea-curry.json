@@ -1,6 +1,6 @@
 {
   "id": "based-fall-vegetable-and-chickpea-curry",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Curry d'automne aux légumes et aux pois chiches",
   "subtitle": "Peut se servir sur du riz ou seul, avec une cuillerée de yaourt.",
   "family": "Plats",
@@ -60,8 +60,8 @@
     {
       "id": "pois-chiches-rinces-et-egouttes-boite-de-28-oz",
       "name": "Pois chiches, rincés et égouttés (boîte de 28 oz)",
-      "quantity": 28,
-      "unit": "oz (source)",
+      "quantity": 795,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
@@ -81,15 +81,15 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "coriandre-fraiche-hachee",
       "name": "Coriandre fraîche, hachée",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     }
   ],
@@ -121,7 +121,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Pois chiches, rincés et égouttés (boîte de 28 oz) : 28 oz → 795 g ; Lait : 1.5 cup → 355 ml ; Coriandre fraîche, hachée : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

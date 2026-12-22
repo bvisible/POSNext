@@ -1,6 +1,6 @@
 {
   "id": "based-one-pot-chicken-tetrazzini",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Tetrazzini au poulet en une seule casserole",
   "subtitle": "",
   "family": "Plats",
@@ -18,8 +18,8 @@
     {
       "id": "champignons-eminces",
       "name": "Champignons, émincés",
-      "quantity": 8,
-      "unit": "oz (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
@@ -53,8 +53,8 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 4,
-      "unit": "cup (source)",
+      "quantity": 945,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -67,36 +67,36 @@
     {
       "id": "nouilles-aux-oeufs-tres-larges",
       "name": "Nouilles aux œufs très larges",
-      "quantity": 8,
-      "unit": "oz (source)",
+      "quantity": 225,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "boursin-ail-et-fines-herbes",
       "name": "Boursin ail et fines herbes",
-      "quantity": 5,
-      "unit": "oz (source)",
+      "quantity": 140,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
       "id": "poulet-cuit-du-traiteur-coupe-en-morceaux-a-bouchee",
       "name": "Poulet cuit du traiteur, coupé en morceaux à bouchée",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
       "id": "petits-pois-surgeles",
       "name": "Petits pois surgelés",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "persil-frais-hache",
       "name": "Persil frais, haché",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     }
   ],
@@ -131,7 +131,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Champignons, émincés : 8 oz → 225 g ; Lait : 4 cup → 945 ml ; Nouilles aux œufs très larges : 8 oz → 225 g ; Boursin ail et fines herbes : 5 oz → 140 g ; Poulet cuit du traiteur, coupé en morceaux à bouchée : 3 cup → 710 ml ; Petits pois surgelés : 0.5 cup → 120 ml ; Persil frais, haché : 0.5 cup → 120 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

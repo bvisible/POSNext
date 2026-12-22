@@ -1,6 +1,6 @@
 {
   "id": "based-mapo-tofu",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Mapo tofu (麻婆豆腐)",
   "subtitle": "",
   "family": "Plats",
@@ -74,8 +74,8 @@
     {
       "id": "gingembre-hache-quantite-similaire-a-l-ail",
       "name": "Gingembre haché (quantité similaire à l'ail)",
-      "quantity": 2,
-      "unit": "pouce (source)",
+      "quantity": 5,
+      "unit": "cm",
       "category": "Fruits et légumes"
     },
     {
@@ -133,7 +133,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Gingembre haché (quantité similaire à l'ail) : 2 pouce → 5 cm."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

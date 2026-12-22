@@ -1,6 +1,6 @@
 {
   "id": "based-cocoanut-pudding",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Pudding à la noix de coco",
   "subtitle": "",
   "family": "Desserts",
@@ -11,22 +11,22 @@
     {
       "id": "noix-de-coco-rapee-cocoa-nut",
       "name": "Noix de coco râpée (cocoa-nut)",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "sucre-blanc-en-poudre",
       "name": "Sucre blanc en poudre",
-      "quantity": 0.25,
-      "unit": "lb (source)",
+      "quantity": 115,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "beurre-frais-3-5-oz",
       "name": "Beurre frais (3,5 oz)",
-      "quantity": 3,
-      "unit": "oz (source)",
+      "quantity": 85,
+      "unit": "g",
       "category": "Produits laitiers"
     },
     {
@@ -80,7 +80,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Noix de coco râpée (cocoa-nut) : 0.25 lb → 115 g ; Sucre blanc en poudre : 0.25 lb → 115 g ; Beurre frais (3,5 oz) : 3 oz → 85 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

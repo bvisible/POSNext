@@ -1,6 +1,6 @@
 {
   "id": "based-shrimp-creole",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Crevettes créoles",
   "subtitle": "Un ragoût sucré-salé aux crevettes, légèrement épicé, adapté de la recette de ma grand-mère.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "poivron-vert-coupe-en-des",
       "name": "Poivron vert coupé en dés",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
@@ -25,22 +25,22 @@
     {
       "id": "celeri-coupe-en-des-de-preference-avec-beaucoup-de-feuilles-",
       "name": "Céleri coupé en dés (de préférence avec beaucoup de feuilles vertes)",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "huile-d-olive-ou-de-cuisson",
       "name": "Huile d'olive ou de cuisson",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "sauce-chili-heinz-elle-ressemble-a-du-ketchup-mais-n-en-est-",
       "name": "Sauce chili Heinz (elle ressemble à du ketchup, mais n'en est pas)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -53,15 +53,15 @@
     {
       "id": "raisins-dores-sans-pepins",
       "name": "Raisins dorés sans pépins",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "amandes-effilees",
       "name": "Amandes effilées",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -102,15 +102,15 @@
     {
       "id": "persil",
       "name": "Persil",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "crevettes-nettoyees-et-decortiquees",
       "name": "Crevettes nettoyées et décortiquées",
-      "quantity": 2,
-      "unit": "lb (source)",
+      "quantity": 905,
+      "unit": "g",
       "category": "Alimentation"
     }
   ],
@@ -146,7 +146,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Poivron vert coupé en dés : 2 cup → 475 ml ; Céleri coupé en dés (de préférence avec beaucoup de feuilles vertes) : 2 cup → 475 ml ; Huile d'olive ou de cuisson : 0.25 cup → 60 ml ; Sauce chili Heinz (elle ressemble à du ketchup, mais n'en est pas) : 1 cup → 235 ml ; Raisins dorés sans pépins : 1 cup → 235 ml ; Amandes effilées : 1 cup → 235 ml ; Persil : 0.5 cup → 120 ml ; Crevettes nettoyées et décortiquées : 2 lb → 905 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

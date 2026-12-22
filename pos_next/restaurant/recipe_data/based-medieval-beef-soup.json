@@ -1,6 +1,6 @@
 {
   "id": "based-medieval-beef-soup",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Soupe médiévale au bœuf",
   "subtitle": "Soupe médiévale au bœuf, aux navets et à leurs fanes.",
   "family": "Soupes",
@@ -25,8 +25,8 @@
     {
       "id": "bouillon-de-poulet",
       "name": "Bouillon de poulet",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -39,8 +39,8 @@
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.25,
-      "unit": "stick (source)",
+      "quantity": 28,
+      "unit": "g",
       "category": "Produits laitiers"
     }
   ],
@@ -80,7 +80,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Bouillon de poulet : 2 cup → 475 ml ; Beurre : 0.25 stick → 28 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

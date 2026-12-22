@@ -1,6 +1,6 @@
 {
   "id": "based-cochinita-pibil",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Cochinita pibil",
   "subtitle": "Plat mexicain traditionnel du Yucatán, à base de porc mariné à l'achiote et enveloppé de feuilles de bananier.",
   "family": "Plats",
@@ -18,29 +18,29 @@
     {
       "id": "epaule-de-porc",
       "name": "Épaule de porc",
-      "quantity": 3.3,
-      "unit": "lb (source)",
+      "quantity": 1495,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "longe-de-porc-avec-les-cotes",
       "name": "Longe de porc avec les côtes",
-      "quantity": 1.1,
-      "unit": "lb (source)",
+      "quantity": 500,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "pate-d-achiote-pate-de-rocou-produit-du-commerce-convient",
       "name": "Pâte d'achiote (pâte de rocou, produit du commerce convient)",
-      "quantity": 7,
-      "unit": "oz (source)",
+      "quantity": 200,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
       "id": "jus-d-orange-aigre-ou-cup-de-vinaigre-cup-de-jus-d-orange-or",
       "name": "Jus d'orange aigre (ou ½ cup de vinaigre + ½ cup de jus d'orange ordinaire)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -102,8 +102,8 @@
     {
       "id": "saindoux",
       "name": "Saindoux",
-      "quantity": 4.5,
-      "unit": "oz (source)",
+      "quantity": 130,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -130,15 +130,15 @@
     {
       "id": "coriandre-finement-hachee",
       "name": "Coriandre, finement hachée",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Fruits et légumes"
     },
     {
       "id": "jus-d-orange-aigre-ou-vinaigre",
       "name": "Jus d'orange aigre (ou vinaigre)",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     }
   ],
@@ -176,7 +176,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Épaule de porc : 3.3 lb → 1495 g ; Longe de porc avec les côtes : 1.1 lb → 500 g ; Pâte d'achiote (pâte de rocou, produit du commerce convient) : 7 oz → 200 g ; Jus d'orange aigre (ou ½ cup de vinaigre + ½ cup de jus d'orange ordinaire) : 1 cup → 235 ml ; Saindoux : 4.5 oz → 130 g ; Coriandre, finement hachée : 0.5 cup → 120 ml ; Jus d'orange aigre (ou vinaigre) : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

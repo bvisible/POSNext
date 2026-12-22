@@ -1,6 +1,6 @@
 {
   "id": "based-hoisin-tofu-and-broccoli",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Tofu au hoisin et brocoli",
   "subtitle": "",
   "family": "Plats",
@@ -32,15 +32,15 @@
     {
       "id": "sauce-soja-claire",
       "name": "Sauce soja claire",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "sauce-soja-foncee",
       "name": "Sauce soja foncée",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -60,8 +60,8 @@
     {
       "id": "bouillon-de-legumes-ou-eau",
       "name": "Bouillon de légumes (ou eau)",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Alimentation"
     },
     {
@@ -142,7 +142,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Sauce soja claire : 0.5 cup → 120 ml ; Sauce soja foncée : 1 cup → 235 ml ; Bouillon de légumes (ou eau) : 0.25 cup → 60 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

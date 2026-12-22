@@ -1,6 +1,6 @@
 {
   "id": "based-ragu-napoletano",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Ragù napolitain (sauce du dimanche)",
   "subtitle": "Une sauce à la viande mijotée pendant des heures, connue des Italo-Américains sous le nom de « Sunday Gravy ».",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "tomates-san-marzano-fraiches-ou-pelees-en-conserve",
       "name": "Tomates San Marzano (fraîches ou pelées en conserve)",
-      "quantity": 6,
-      "unit": "lb (source)",
+      "quantity": 2720,
+      "unit": "g",
       "category": "Épicerie"
     },
     {
@@ -32,8 +32,8 @@
     {
       "id": "vin-rouge",
       "name": "Vin rouge",
-      "quantity": 6,
-      "unit": "oz (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -46,43 +46,43 @@
     {
       "id": "filet-mignon-de-porc",
       "name": "Filet mignon de porc",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "saucisses-italiennes-douces-et-ou-epicees",
       "name": "Saucisses italiennes, douces et/ou épicées",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "boeuf-a-mijoter-en-cubes-paleron-plat-de-cotes-ou-queue-de-b",
       "name": "Bœuf à mijoter en cubes (paleron, plat de côtes ou queue de bœuf)",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "boeuf-hache-paleron-veau-et-porc",
       "name": "Bœuf haché (paleron), veau et porc",
-      "quantity": 1,
-      "unit": "lb (source)",
+      "quantity": 455,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
       "id": "pecorino-romano-rape",
       "name": "Pecorino romano râpé",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "chapelure-pain-rassis-cuit-origan-sel-et-poivre-mixes-au-rob",
       "name": "Chapelure (pain rassis cuit, origan, sel et poivre mixés au robot)",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Boulangerie"
     },
     {
@@ -150,7 +150,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Tomates San Marzano (fraîches ou pelées en conserve) : 6 lb → 2720 g ; Vin rouge : 6 oz → 175 ml ; Filet mignon de porc : 1 lb → 455 g ; Saucisses italiennes, douces et/ou épicées : 1 lb → 455 g ; Bœuf à mijoter en cubes (paleron, plat de côtes ou queue de bœuf) : 1 lb → 455 g ; Bœuf haché (paleron), veau et porc : 1 lb → 455 g ; Pecorino romano râpé : 1.5 cup → 355 ml ; Chapelure (pain rassis cuit, origan, sel et poivre mixés au robot) : 1.5 cup → 355 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

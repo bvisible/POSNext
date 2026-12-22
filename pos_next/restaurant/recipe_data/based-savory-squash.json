@@ -1,6 +1,6 @@
 {
   "id": "based-savory-squash",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Purée de butternut au fromage bleu",
   "subtitle": "",
   "family": "Accompagnements",
@@ -18,8 +18,8 @@
     {
       "id": "beurre",
       "name": "Beurre",
-      "quantity": 0.5,
-      "unit": "stick (source)",
+      "quantity": 55,
+      "unit": "g",
       "category": "Produits laitiers"
     }
   ],
@@ -56,7 +56,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre : 0.5 stick → 55 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

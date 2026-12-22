@@ -1,6 +1,6 @@
 {
   "id": "based-scandinavian-coffee-cake",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Gâteau scandinave au café",
   "subtitle": "",
   "family": "Desserts",
@@ -11,22 +11,22 @@
     {
       "id": "lait",
       "name": "Lait",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
       "id": "shortening-graisse-vegetale",
       "name": "Shortening (graisse végétale)",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "sucre",
       "name": "Sucre",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -46,15 +46,15 @@
     {
       "id": "eau-tiede-pas-chaude",
       "name": "Eau tiède (pas chaude)",
-      "quantity": 0.25,
-      "unit": "cup (source)",
+      "quantity": 60,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "farine-enrichie-tamisee",
       "name": "Farine enrichie tamisée",
-      "quantity": 3,
-      "unit": "cup (source)",
+      "quantity": 710,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -67,8 +67,8 @@
     {
       "id": "cassonade-bien-tassee",
       "name": "Cassonade bien tassée",
-      "quantity": 0.667,
-      "unit": "cup (source)",
+      "quantity": 160,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -124,7 +124,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Lait : 0.5 cup → 120 ml ; Shortening (graisse végétale) : 0.5 cup → 120 ml ; Sucre : 0.5 cup → 120 ml ; Eau tiède (pas chaude) : 0.25 cup → 60 ml ; Farine enrichie tamisée : 3 cup → 710 ml ; Cassonade bien tassée : 0.667 cup → 160 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

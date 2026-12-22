@@ -1,6 +1,6 @@
 {
   "id": "based-chicken-tikka-masala",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Poulet tikka masala",
   "subtitle": "",
   "family": "Plats",
@@ -18,8 +18,8 @@
     {
       "id": "yaourt-nature",
       "name": "Yaourt nature",
-      "quantity": 1.5,
-      "unit": "cup (source)",
+      "quantity": 355,
+      "unit": "ml",
       "category": "Produits laitiers"
     },
     {
@@ -102,8 +102,8 @@
     {
       "id": "blancs-de-poulet-desosses-et-sans-peau-coupes-en-cubes-de-1-",
       "name": "Blancs de poulet désossés et sans peau, coupés en cubes de 1-1/2 pouce",
-      "quantity": 2.5,
-      "unit": "lb (source)",
+      "quantity": 1135,
+      "unit": "g",
       "category": "Alimentation"
     },
     {
@@ -130,8 +130,8 @@
     {
       "id": "creme-epaisse-a-fouetter",
       "name": "Crème épaisse à fouetter",
-      "quantity": 1,
-      "unit": "cup (source)",
+      "quantity": 235,
+      "unit": "ml",
       "category": "Produits laitiers"
     }
   ],
@@ -164,7 +164,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Yaourt nature : 1.5 cup → 355 ml ; Blancs de poulet désossés et sans peau, coupés en cubes de 1-1/2 pouce : 2.5 lb → 1135 g ; Crème épaisse à fouetter : 1 cup → 235 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

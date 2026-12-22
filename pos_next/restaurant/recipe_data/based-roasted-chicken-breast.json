@@ -1,6 +1,6 @@
 {
   "id": "based-roasted-chicken-breast",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Blanc de poulet rôti",
   "subtitle": "Rôtir un blanc de poulet avec une sonde thermique laissée dans la viande, pour qu'il reste juteux.",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "beurre-1-4-de-baton-par-blanc-de-poulet",
       "name": "Beurre (1/4 de bâton par blanc de poulet)",
-      "quantity": 0.25,
-      "unit": "stick (source)",
+      "quantity": 28,
+      "unit": "g",
       "category": "Produits laitiers"
     }
   ],
@@ -52,7 +52,8 @@
     "lineage": [],
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
-      "Quand la source donne une fourchette, la quantité retenue est la plus basse."
+      "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Beurre (1/4 de bâton par blanc de poulet) : 0.25 stick → 28 g."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",

@@ -1,6 +1,6 @@
 {
   "id": "based-pumpkin-flatbread",
-  "version": "9d4a31a040ee-fr-1",
+  "version": "9d4a31a040ee-fr-2",
   "title": "Galettes au potiron",
   "subtitle": "",
   "family": "Plats",
@@ -11,8 +11,8 @@
     {
       "id": "farine-de-ble-type-405-environ-8-8-oz",
       "name": "Farine de blé type 405 (environ 8.8 oz)",
-      "quantity": 2,
-      "unit": "cup (source)",
+      "quantity": 475,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -32,22 +32,22 @@
     {
       "id": "eau-environ-3-4-fl-oz",
       "name": "Eau (environ 3.4 fl oz)",
-      "quantity": 0.5,
-      "unit": "cup (source)",
+      "quantity": 120,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
       "id": "thym-frais-environ-1-c-a-soupe-hachee",
       "name": "Thym frais (environ 1 c. à soupe hachée)",
-      "quantity": 0.5,
-      "unit": "oz (source)",
+      "quantity": 14,
+      "unit": "g",
       "category": "Fruits et légumes"
     },
     {
       "id": "yaourt-au-soja-environ-7-oz",
       "name": "Yaourt au soja (environ 7 oz)",
-      "quantity": 0.75,
-      "unit": "cup (source)",
+      "quantity": 175,
+      "unit": "ml",
       "category": "Épicerie"
     },
     {
@@ -120,7 +120,8 @@
     "changes": [
       "Traduction automatique en français ; quantités contrôlées par programme contre l'original ; sans relecture humaine ni essai culinaire.",
       "Quand la source donne une fourchette, la quantité retenue est la plus basse.",
-      "Températures en degrés Fahrenheit complétées en degrés Celsius."
+      "Températures en degrés Fahrenheit complétées en degrés Celsius.",
+      "Unités de la source converties par calcul (mesures américaines supposées) : Farine de blé type 405 (environ 8.8 oz) : 2 cup → 475 ml ; Eau (environ 3.4 fl oz) : 0.5 cup → 120 ml ; Thym frais (environ 1 c. à soupe hachée) : 0.5 oz → 14 g ; Yaourt au soja (environ 7 oz) : 0.75 cup → 175 ml."
     ],
     "editorialStatus": "draft",
     "culinaryStatus": "not-tested",
