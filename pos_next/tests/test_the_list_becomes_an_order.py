@@ -28,10 +28,10 @@ EMAIL = "essais+commande-fournisseur@neoemail.ch"
 class SupplierOrderCase(CardOrderCase):
 	def setUp(self):
 		super().setUp()
-		self.coffee = a_supply(COFFEE, self.mains, self.company, self.supplier_a, "_Test CO Sac", 100, 24.0)
-		self.tea = a_supply(TEA, self.mains, self.company, self.supplier_b, "_Test CO Boite", 50, 9.0)
+		self.coffee = a_supply(COFFEE, self.mains, self.buyer, self.supplier_a, "_Test CO Sac", 100, 24.0)
+		self.tea = a_supply(TEA, self.mains, self.buyer, self.supplier_b, "_Test CO Boite", 50, 9.0)
 		with as_role("client_admin"):
-			self.list = shopping.new_list(company=self.company)
+			self.list = shopping.new_list(company=self.buyer)
 			shopping.add_article_line(self.list, self.coffee, 2)
 			shopping.add_article_line(self.list, self.tea, 1)
 		self.tomorrow = add_days(nowdate(), 1)
@@ -68,7 +68,7 @@ class TestTheOrderOfASupplier(SupplierOrderCase):
 	def test_the_order_is_a_draft_with_the_packaging_the_price_and_the_date(self):
 		done = self.make()
 		order = frappe.get_doc("Purchase Order", done["order"])
-		self.assertEqual((order.docstatus, order.supplier, order.company), (0, self.supplier_a, self.company))
+		self.assertEqual((order.docstatus, order.supplier, order.company), (0, self.supplier_a, self.buyer))
 		self.assertEqual(getdate(order.schedule_date), getdate(self.tomorrow))
 		self.assertEqual(len(order.items), 1)
 		row = order.items[0]
@@ -156,7 +156,7 @@ class TestTheOrderOfASupplier(SupplierOrderCase):
 
 	def test_a_supplier_who_bills_in_another_currency_gets_no_price_of_ours(self):
 		theirs = (
-			"EUR" if frappe.get_cached_value("Company", self.company, "default_currency") != "EUR" else "USD"
+			"EUR" if frappe.get_cached_value("Company", self.buyer, "default_currency") != "EUR" else "USD"
 		)
 		frappe.db.set_value("Supplier", self.supplier_a, "default_currency", theirs)
 		doc = frappe.get_doc(shopping.DOCTYPE, self.list)
@@ -173,7 +173,7 @@ class TestTheFreeLines(SupplierOrderCase):
 	def setUp(self):
 		super().setUp()
 		with as_role("client_admin"):
-			shopping.add_free_line(self.list, "Gift <wrap>", 3, "rolls", self.supplier_a)
+			shopping.add_free_line(self.list, "Gift <b>wrap</b>", 3, "rolls", self.supplier_a)
 			shopping.add_free_line(self.list, "Candles", 12, None, self.supplier_a)
 
 	def test_they_go_together_on_the_sites_default_article_as_its_description(self):
@@ -194,7 +194,7 @@ class TestTheFreeLines(SupplierOrderCase):
 		self.assertEqual(set(rows), {self.coffee, CARRIER})
 		self.assertIn("3 rolls Gift", rows[CARRIER].description)
 		self.assertIn("12 Candles", rows[CARRIER].description)
-		self.assertNotIn("<wrap>", rows[CARRIER].description)
+		self.assertNotIn("<b>", rows[CARRIER].description)
 		self.assertEqual(self.lines()["Candles"].purchase_order, done["order"])
 
 	def test_the_same_words_asked_again_take_the_quantity(self):
@@ -206,11 +206,13 @@ class TestTheFreeLines(SupplierOrderCase):
 			for line in frappe.get_doc(shopping.DOCTYPE, self.list).lines
 			if not line.item
 		]
-		self.assertEqual(lines, [("Gift <wrap>", 3, "rolls"), ("Candles", 18, None), ("Candles", 1, "box")])
+		self.assertEqual(
+			lines, [("Gift <b>wrap</b>", 3, "rolls"), ("Candles", 18, None), ("Candles", 1, "box")]
+		)
 
 	def test_they_are_said_and_stay_on_the_list_where_the_site_has_no_such_article(self):
 		done = self.make()
-		self.assertEqual(done["left"], ["Gift <wrap>", "Candles"])
+		self.assertEqual(done["left"], ["Gift <b>wrap</b>", "Candles"])
 		self.assertEqual(self.lines()["Candles"].line_state, "To buy")
 		with self.assertRaises(frappe.ValidationError):
 			self.make()
@@ -258,5 +260,5 @@ class TestWhoMayOrder(SupplierOrderCase):
 		self.assertEqual(self.lines()[self.coffee].line_state, "To buy")
 
 	def test_nothing_is_ordered_where_neoresto_is_off(self):
-		with patch.dict(frappe.conf, {"neoresto_active": 0}), self.assertRaises(frappe.PermissionError):
+		with patch.dict(frappe.conf, {"neoresto_active": 0}), self.assertRaises(frappe.ValidationError):
 			self.make()

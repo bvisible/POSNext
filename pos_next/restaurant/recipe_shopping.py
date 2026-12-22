@@ -265,7 +265,7 @@ def plan(said) -> dict:
 
 def plan_of(wanted: list[tuple[dict, float]]) -> dict:
 	"""What `plan` works out, for dishes already found: each a candidate (as `candidates` answers one) and its portions. The card of the
-	restaurant (`card_order`) names its dishes by their code, so that two recipes of one name are never taken one for the other."""
+	restaurant (`card_order`) names its dishes by their code, so that a dish that has the name of another one's recipe is not taken for it."""
 	require_neoresto()
 	supply_catalogue.require_purchases()
 	permissions.require(shopping.DOCTYPE, "write")

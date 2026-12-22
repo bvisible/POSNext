@@ -19,12 +19,13 @@ from frappe.tests.roles import as_role
 from frappe.utils import add_days, nowdate
 
 from pos_next.api import card_order as api
-from pos_next.restaurant import card_order, permissions, recipes, shopping
-from pos_next.tests.test_the_menus_are_edited_at_the_till import MenuEditCase
+from pos_next.restaurant import card_order, dishes, permissions, recipes, shopping
+from pos_next.tests.test_the_menus_are_edited_at_the_till import CAKE, MenuEditCase
 
 COFFEE = "_Test CO Cafe"
 TEA = "_Test CO The vert"
 BEEF = "_Test CO Viande hachee"
+FLOUR = "_Test CO Farine"
 SUPPLIER_A = "_Test CO Cash et carry"
 SUPPLIER_B = "_Test CO Boucherie"
 
@@ -59,6 +60,11 @@ def a_uom(name):
 	return name
 
 
+def a_warehouse(company):
+	"""Named in full: left out, the row takes the default warehouse of the site, which may be another company's."""
+	return frappe.db.get_value("Warehouse", {"company": company, "is_group": 0, "disabled": 0}, "name") or ""
+
+
 def a_supply(name, group, company, supplier, uom="Box", content=6, price=12.0, stock_uom="Nos"):
 	"""An article bought as it is sold: has an Item Supplier row and a UOM conversion and a buying price."""
 	item = frappe.get_doc(
@@ -68,9 +74,9 @@ def a_supply(name, group, company, supplier, uom="Box", content=6, price=12.0, s
 			"item_name": name,
 			"item_group": group,
 			"stock_uom": a_uom(stock_uom),
-			"is_stock_item": 1,
+			"is_stock_item": 0,
 			"is_restaurant_supply": 1,
-			"item_defaults": [{"company": company}],
+			"item_defaults": [{"company": company, "default_warehouse": a_warehouse(company)}],
 		}
 	)
 	a_uom(uom)
@@ -82,7 +88,8 @@ def a_supply(name, group, company, supplier, uom="Box", content=6, price=12.0, s
 			{
 				"doctype": "Item Price",
 				"item_code": item.name,
-				"price_list": frappe.db.get_value("Price List", {"buying": 1}, "name") or "Standard Buying",
+				"price_list": frappe.db.get_single_value("Buying Settings", "buying_price_list")
+				or frappe.db.get_value("Price List", {"buying": 1, "enabled": 1}, "name"),
 				"buying": 1,
 				"supplier": supplier,
 				"uom": uom,
@@ -101,6 +108,8 @@ class CardOrderCase(MenuEditCase):
 		self.supplier_a = a_supplier(SUPPLIER_A)
 		self.supplier_b = a_supplier(SUPPLIER_B)
 		self.card = self.a_card()
+		# Who buys: the site's own company, whose money its price list is in
+		self.buyer = frappe.db.get_single_value("Global Defaults", "default_company") or self.company
 
 	def overview(self, card=None):
 		with as_role("client_admin"):
@@ -143,7 +152,7 @@ class CardOrderCase(MenuEditCase):
 			return card_order.add(rows, list_name)
 
 	def a_supply_on_card(self, name, supplier, uom="Box", content=6, price=12.0):
-		item = a_supply(name, self.mains, self.company, supplier, uom, content, price)
+		item = a_supply(name, self.mains, self.buyer, supplier, uom, content, price)
 		doc = frappe.get_doc(card_order.CARD, self.card)
 		doc.append("items", {"item_type": "Item", "item": item, "sort_order": 100})
 		doc.flags.ignore_permissions = True
@@ -246,7 +255,7 @@ class TestThePlanOfACard(CardOrderCase):
 
 	def test_a_dish_comes_to_the_articles_of_its_recipe_rounded_up_to_the_packaging(self):
 		beef = a_supply(
-			BEEF, self.mains, self.company, self.supplier_b, "_Test CO Barquette", 500, 9.0, stock_uom=gram()
+			BEEF, self.mains, self.buyer, self.supplier_b, "_Test CO Barquette", 500, 9.0, stock_uom=gram()
 		)
 		self.a_recipe_dish_on_card(
 			self.roast, "_Test CO Roti", ("Beef", 100, "g", beef), ("Bay leaf", 1, None, None)
@@ -264,18 +273,14 @@ class TestThePlanOfACard(CardOrderCase):
 		self.assertEqual([g["supplier"] for g in worked["groups"]], [self.supplier_b, ""])
 		self.assertTrue(worked["estimated_partial"])
 
-	def test_two_recipes_of_one_name_are_not_taken_one_for_the_other(self):
-		self.a_recipe_dish_on_card(self.roast, "_Test CO Le plat du jour", ("Beef", 100, "g", None))
-		self.a_recipe_dish_on_card(self.cake, "_Test CO Le plat du jour!", ("Flour", 100, "g", None))
-		names = frappe.get_all(
-			"Item", filters={"name": ["in", [self.roast, self.cake]]}, pluck=recipes.ITEM_FIELD
-		)
-		for name in names:
-			frappe.db.set_value(
-				recipes.DOCTYPE, name, "recipe_name", "_Test CO Le plat du jour", update_modified=False
-			)
-		worked = self.plan([{"item": self.roast, "qty": 4}])
-		self.assertEqual([row["text"] for row in worked["lines"]], ["Beef"])
+	def test_a_dish_that_has_the_name_of_a_recipe_orders_its_own_ingredients(self):
+		"""Read by its name, the cake would be the recipe of the roast, which was given the cake's name."""
+		flour = a_supply(FLOUR, self.mains, self.buyer, self.supplier_a, "_Test CO Sachet", 100, 2.0, gram())
+		self.a_recipe_dish_on_card(self.roast, CAKE, ("Beef", 100, "g", None))
+		with as_role("client_admin"):
+			dishes.set_dish_ingredients(self.cake, [{"item": flour, "qty_per_portion": 60}])
+		worked = self.plan([{"item": self.cake, "qty": 4}])
+		self.assertEqual([(row["item"], row["qty"]) for row in worked["lines"]], [(flour, 3)])
 
 	def test_more_dishes_than_nora_is_told_at_once_can_be_ordered(self):
 		self.a_recipe_dish_on_card(self.roast, "_Test CO Roti", ("Beef", 100, "g", None))

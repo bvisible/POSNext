@@ -232,7 +232,7 @@ def plan(rows) -> dict:
 		if not fact:
 			frappe.throw(_("There is no article named «{0}».").format(row["item"]), frappe.DoesNotExistError)
 		if fact["how"] == "recipe":
-			# The dish is named by its code, never by its words: two recipes may have one name
+			# The dish is named by its code, never by its words: a dish may have the name of another one's recipe
 			found = {
 				"kind": "recipe" if fact["recipe"] else "dish",
 				"recipe": fact["recipe"],
