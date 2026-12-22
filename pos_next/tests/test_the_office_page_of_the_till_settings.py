@@ -38,8 +38,19 @@ DISABLED = "till-settings-disabled@yopmail.com"
 # negative stock asks (Stock Settings writes Property Setters)
 SYSTEM = "Administrator"
 SETUP_TAB = ["setup"]
-OFFICE_TABS = ["payments", "loyalty", "accounting"]
-SHOP_TABS = ["general", "sale_screen", "prices", "sales", "stock", "printing", "closing", "shop_scan"]
+OFFICE_TABS = ["loyalty", "accounting"]
+# //// Neoffice — the payments are a tab of the till too since 2026-12-22 (test_a_till_manager_chooses_the_payment_methods_of_the_till)
+SHOP_TABS = [
+	"general",
+	"sale_screen",
+	"prices",
+	"sales",
+	"payments",
+	"stock",
+	"printing",
+	"closing",
+	"shop_scan",
+]
 RESTAURANT_TABS = ["restaurant", "hours", "online", "reservations"]
 
 
@@ -99,13 +110,13 @@ class TestTheOfficePage(TillSettingsCase):
 					self.assertEqual(setting["store"], registry.DOCUMENT, setting["key"])
 					self.assertEqual(setting["kind"], registry.SETTING, setting["key"])
 
-	def test_the_tills_own_screen_is_unchanged_and_still_holds_none_of_the_office(self):
+	def test_the_tills_own_screen_holds_of_the_office_only_the_choice_of_the_payment_methods(self):
 		self.as_user(OFFICE)
 
 		answer = get_till_settings(self.shop_till)
 
 		self.assertEqual(till_tabs(answer), SHOP_TABS)
-		self.assertFalse(office_keys() & set(by_key(answer)))
+		self.assertEqual(office_keys() & set(by_key(answer)), {"payments"})
 		self.assertNotIn("left_out", answer)
 
 	def test_a_link_with_no_short_list_says_which_doctype_it_points_at(self):

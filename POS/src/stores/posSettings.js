@@ -37,6 +37,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allow_write_off_change: 0,
 		allow_partial_payment: 0,
 		use_exact_amount: 0,
+		//// Neoffice — the payment window opens with no method chosen (asked on 2026-12-22; ours, not in upstream)
+		ask_payment_method: 0,
 		// Display Settings
 		default_card_view: 0,
 		display_item_code: 0,
@@ -191,6 +193,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const allowWriteOffChange = computed(() => Boolean(settings.value.allow_write_off_change));
 	const allowPartialPayment = computed(() => Boolean(settings.value.allow_partial_payment));
 	const useExactAmount = computed(() => Boolean(settings.value.use_exact_amount));
+	//// Neoffice — see `ask_payment_method` above
+	const askPaymentMethod = computed(() => Boolean(settings.value.ask_payment_method));
 
 	// Computed - Display Settings
 	const defaultCardView = computed(() => Boolean(settings.value.default_card_view));
@@ -421,6 +425,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			allow_write_off_change: 0,
 			allow_partial_payment: 0,
 			use_exact_amount: 0,
+			//// Neoffice — see `ask_payment_method` above
+			ask_payment_method: 0,
 			default_card_view: 0,
 			display_item_code: 1,
 			show_customer_balance: 0,
@@ -605,6 +611,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allowWriteOffChange,
 		allowPartialPayment,
 		useExactAmount,
+		//// Neoffice — see `ask_payment_method` above
+		askPaymentMethod,
 
 		// Computed - Display Settings
 		defaultCardView,

@@ -55,7 +55,8 @@ AREA = "_Test Till Settings Terrace"
 WAREHOUSE = "_Test Till Settings Store"
 SAVEPOINT = "till_settings_test"
 
-SHOP_TABS = ["general", "sale_screen", "prices", "sales", "stock", "printing", "closing"]
+# //// Neoffice — the payments since 2026-12-22: a till manager chooses among the methods the office prepared
+SHOP_TABS = ["general", "sale_screen", "prices", "sales", "payments", "stock", "printing", "closing"]
 RESTAURANT_TABS = ["restaurant", "hours", "online", "reservations"]
 # //// Neoffice — the tab of scanning in the shop (lot 5, board 9 of the canvas): a shop till's only, its settings all say so
 SHOP_SCAN_TAB = ["shop_scan"]
@@ -132,7 +133,7 @@ class TestTheList(FrappeTestCase):
 							self.assertTrue(registry.shown_on(other, restaurant_till))
 					self.assertEqual(other.desk_only and not setting.desk_only, False)
 
-	def test_the_tabs_of_the_till_are_the_eleven_of_the_mockup(self):
+	def test_the_tabs_of_the_till_are_those_of_the_mockup_and_the_payments(self):
 		till = [tab.key for tab in registry.TABS if tab.section not in (registry.SECTION_DESK, registry.SECTION_SETUP)]
 		self.assertEqual(till, RESTAURANT_TABS + SHOP_TABS + SHOP_SCAN_TAB)
 		# The office's own settings never sit in a tab of the restaurant
@@ -510,7 +511,15 @@ class TestWhoOpensTheSettings(TillSettingsCase):
 		answer = get_till_settings(self.restaurant_till)
 
 		settings = by_key(answer)
-		for key in ("company", "payments", "enable_restaurant_mode", "restaurant", "allow_negative_stock"):
+		for key in (
+			"company",
+			"posa_cash_mode_of_payment",
+			"custom_active_payment_devices",
+			"write_off_account",
+			"enable_restaurant_mode",
+			"restaurant",
+			"allow_negative_stock",
+		):
 			with self.subTest(key=key):
 				self.assertNotIn(key, settings)
 				self.assertNotIn(key, answer["values"])

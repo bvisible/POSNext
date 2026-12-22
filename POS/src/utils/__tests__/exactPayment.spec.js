@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { exactPaymentMethod } from "../exactPayment"
+import { PAYMENT_METHODS_CHANGED, exactPaymentMethod, methodToOpenOn } from "../exactPayment"
 
 const CASH = { mode_of_payment: "Espèce", type: "Cash" }
 const CARD = { mode_of_payment: "Carte de crédit", type: "Bank" }
@@ -49,6 +49,20 @@ describe("the method of the « exact » button", () => {
 		expect(exact({ picked: CARD, writingOff: true })).toBeNull()
 		expect(exact({ methods: [CARD], picked: null })).toBeNull()
 	})
+
+	it("is none at a till that asks the method at each sale, until the cashier picks one", () => {
+		expect(exact({ mustPick: true, picked: null })).toBeNull()
+		expect(exact({ mustPick: true, picked: CARD })).toBe(CARD)
+		expect(exact({ mustPick: true, picked: CASH })).toBe(CASH)
+	})
+})
+
+describe("the method the window opens on", () => {
+	it("is the till's default one, else the first, else none", () => {
+		expect(methodToOpenOn([CASH, { ...CARD, default: 1 }])).toMatchObject(CARD)
+		expect(methodToOpenOn([TWINT, CASH])).toBe(TWINT)
+		expect(methodToOpenOn([])).toBeNull()
+	})
 })
 
 describe("PaymentDialog.vue", () => {
@@ -57,6 +71,23 @@ describe("PaymentDialog.vue", () => {
 	it("asks exactPaymentMethod with the cashier's pick", () => {
 		expect(source).toMatch(/exactCashMethod = computed\(\(\) =>\s*exactPaymentMethod\(\{/)
 		expect(source).toMatch(/picked: lastSelectedMethod\.value/)
+	})
+
+	it("picks no method by itself at a till that asks it at each sale: at the opening, after the points, nor with Enter", () => {
+		// The one place that opens on a method, and the setting stops it
+		expect(source.match(/methodToOpenOn\(/g)).toHaveLength(1)
+		expect(source).toMatch(/function openOnAMethod\(\) \{\s*if \(settingsStore\.askPaymentMethod\) return;/)
+		expect(source.match(/openOnAMethod\(\);/g)).toHaveLength(3)
+		expect(source).not.toMatch(/defaultMethod \|\| paymentMethods/)
+		expect(source).toMatch(/function switchToNextPaymentMethod\(partialAmount\) \{\s*\/\/[^\n]*\n\s*if \(settingsStore\.askPaymentMethod\) \{\s*lastSelectedMethod\.value = null;/)
+		expect(source).toMatch(/mustPick: settingsStore\.askPaymentMethod/)
+	})
+
+	it("reads the methods again, and their offline copy, once the till's settings changed them", () => {
+		expect(PAYMENT_METHODS_CHANGED).toBe("settings:payment-methods-changed")
+		expect(source).toMatch(
+			/usePOSEvents\(\)\.on\(PAYMENT_METHODS_CHANGED, async \(\) => \{\s*await loadPaymentMethods\(\);\s*await cachePaymentMethodsFromServer\(props\.posProfile\)/
+		)
 	})
 
 	it("says « Exact cash » only for cash, and opens the terminal of a method that has one", () => {

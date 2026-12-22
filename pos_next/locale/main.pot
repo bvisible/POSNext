@@ -23298,7 +23298,7 @@ msgid "The payment method that counts as cash: it gives change and enters the co
 msgstr ""
 
 #: pos_next/till_settings/registry.py:2196
-msgid "The payment methods offered at checkout; the one marked « Default » is selected first. Each is tied to an account."
+msgid "The payment methods offered at checkout; the one marked « Default » is selected first. A new method and its account are set up at the office."
 msgstr ""
 
 #: pos_next/shop_scan/control.py:76
@@ -31714,4 +31714,38 @@ msgstr ""
 
 #: pos_next/pos_next/doctype/tip_payout_person/tip_payout_person.json
 msgid "Number of Parts"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Choose the payment method at each sale"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "No payment method is chosen beforehand: the cashier taps one before taking the money."
+msgstr ""
+
+#: POS/src/components/sale/PaymentDialog.vue
+#, python-brace-format
+msgid "Points applied: {0}. Choose how to pay the remaining {1}."
+msgstr ""
+
+#: POS/src/components/settings/TillSettingField.vue
+msgid "Add a payment method"
+msgstr ""
+
+#: pos_next/till_settings/api.py
+msgid "The till needs at least one payment method."
+msgstr ""
+
+#: pos_next/till_settings/api.py
+msgid "A payment method is listed twice."
+msgstr ""
+
+#: pos_next/till_settings/api.py
+#, python-brace-format
+msgid "{0} is the cash of this till: it is changed at the office."
+msgstr ""
+
+#: pos_next/till_settings/api.py
+msgid "Choose the default payment method."
 msgstr ""

@@ -389,7 +389,12 @@ export async function cachePaymentMethodsFromServer(posProfile) {
 		}));
 
 		// Store in IndexedDB
-		await db.payment_methods.bulkPut(methodsWithProfile);
+		//// Neoffice — the methods taken off the till leave the copy too: upstream only added to it, so a method removed was still offered offline
+		//// (asked on 2026-12-22).
+		await db.transaction("rw", db.payment_methods, async () => {
+			await db.payment_methods.where("pos_profile").equals(posProfile).delete();
+			await db.payment_methods.bulkPut(methodsWithProfile);
+		});
 
 		// Update last sync timestamp
 		const timestamp = Date.now();

@@ -87,12 +87,14 @@ const TILL_TABS = [
 	{ key: "sale_screen", label: "Sale screen", section: "till" },
 	{ key: "prices", label: "Prices and discounts", section: "till" },
 	{ key: "sales", label: "Sales", section: "till" },
+	{ key: "payments", label: "Payments", section: "till" },
 	{ key: "stock", label: "Stock", section: "till" },
 	{ key: "printing", label: "Printing", section: "till" },
 	{ key: "closing", label: "Closing", section: "till" },
 ]
 const GROUPS = [
 	{ key: "service", tab: "restaurant", label: "Service", column: 1, scope: "restaurant" },
+	{ key: "payment_methods", tab: "payments", label: "Payment methods", column: 1, scope: "till" },
 	{ key: "room", tab: "restaurant", label: "Room", column: 1, scope: "till" },
 	{ key: "opening_hours", tab: "hours", label: "Opening hours", column: 1, scope: "restaurant" },
 	{ key: "cards", tab: "hours", label: "Restaurant cards", column: 2, scope: "restaurant" },
@@ -223,6 +225,14 @@ const TILL_SETTINGS = [
 			{ key: "allow_partial_payment", equals: null, off: true },
 		],
 	}),
+	// Chosen at the till among what the office prepared (asked on 2026-12-22)
+	setting("payments", "payment_methods", "payments", {
+		label: "Payment methods",
+		help: "The payment methods offered at checkout",
+		doctype: "POS Profile",
+		widget: "payment_methods",
+		applies: "payments",
+	}),
 	setting("warehouse", "warehouse", "stock", {
 		doctype: "POS Profile",
 		widget: "link",
@@ -291,6 +301,7 @@ const SHOP_VALUES = {
 	tiles_per_row: "Automatic",
 	item_groups: [],
 	barcode_rules: [],
+	payments: [{ mode_of_payment: "Cash", default: 1 }],
 	allow_credit_sale: 0,
 	allow_partial_payment: 0,
 	use_exact_amount: 0,
@@ -310,6 +321,10 @@ const RESTAURANT_VALUES = {
 	no_show_delay: 60,
 }
 const CHOICES = {
+	payments: [
+		{ value: "Cash", label: "Cash", fixed: true },
+		{ value: "Twint", label: "Twint", fixed: false },
+	],
 	item_groups: [
 		{ value: "Drinks", label: "Drinks" },
 		{ value: "Dishes", label: "Dishes" },
@@ -447,7 +462,7 @@ afterEach(() => {
 })
 
 describe("the tabs of the till's settings", () => {
-	it("shows the seven tabs of the till on a shop till, and opens on General", async () => {
+	it("shows the tabs of the till on a shop till, and opens on General", async () => {
 		await open(screenOf())
 
 		expect(railHeads()).toEqual(["Till"])
@@ -541,6 +556,30 @@ describe("one Save for the whole screen", () => {
 			{ posa_block_sale_beyond_available_qty: 0 },
 			{ posa_block_sale_beyond_available_qty: 1 }
 		)
+	})
+
+	it("names the payment methods once, in the title of their group", async () => {
+		await open(screenOf())
+		await openTab("payments")
+
+		expect(wrapper.find("[data-group='payment_methods']").text().match(/Payment methods/g)).toHaveLength(1)
+	})
+
+	it("asks the payment window to read its methods again when they changed, and says nothing of the items", async () => {
+		await open(screenOf())
+		await openTab("payments")
+		await row("payments").find("select").setValue("Twint")
+
+		await saveButton().trigger("click")
+		await flushPromises()
+
+		expect(saves()[0][1].values).toEqual({
+			payments: [
+				{ mode_of_payment: "Cash", default: 1 },
+				{ mode_of_payment: "Twint", default: 0 },
+			],
+		})
+		expect(emitEvent.mock.calls).toEqual([["settings:payment-methods-changed"]])
 	})
 
 	it("asks the till to read its items again when the catalogue changed", async () => {

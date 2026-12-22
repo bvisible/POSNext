@@ -28,6 +28,8 @@ POS_SETTINGS_FIELDS = [
 	"allow_return",
 	"allow_partial_payment",
 	"use_exact_amount",
+	# //// Neoffice — the payment window opens with no method chosen (asked on 2026-12-22; ours, not in upstream)
+	"ask_payment_method",
 	# //// Neoffice — tips at a shop till (pos_next.till_tips): whether the change can become one, and how
 	"enable_till_tips",
 	"till_tips_auto_detect",
@@ -135,6 +137,8 @@ DEFAULT_POS_SETTINGS = {
 	"allow_write_off_change": 0,  # Derived from POS Profile
 	"allow_partial_payment": 0,
 	"use_exact_amount": 0,
+	# //// Neoffice — see POS_SETTINGS_FIELDS
+	"ask_payment_method": 0,
 	# //// Neoffice — see POS_SETTINGS_FIELDS
 	"enable_till_tips": 0,
 	# //// Neoffice — on, as in a restaurant: the overpayment is the tip, the cashier can decline it (NeoCoiffeur, product owner, 09.11.2026)

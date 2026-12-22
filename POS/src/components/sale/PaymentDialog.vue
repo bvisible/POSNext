@@ -2826,7 +2826,9 @@ import {
 //// Neoffice — which tip settings the dialog follows, a restaurant till's or a shop till's (tips at a shop till, 09.11.2026)
 import { tipOfTheChange, tipRules } from "@/utils/tillTips";
 //// Neoffice — the method of the « exact » button (see the file's header).
-import { exactPaymentMethod } from "@/utils/exactPayment";
+import { PAYMENT_METHODS_CHANGED, exactPaymentMethod, methodToOpenOn } from "@/utils/exactPayment";
+import { cachePaymentMethodsFromServer } from "@/utils/offline/cache";
+import { usePOSEvents } from "@/composables/usePOSEvents";
 //// Neoffice — the payments typed so far, with the cash ones taken back before the ticket is closed (NeoResto lot 1, product owner, 05.11.2026; utils/paymentEntries.js)
 import PaymentEntries from "@/components/sale/PaymentEntries.vue";
 //// Neoffice — the cash-received block of the payment window (design system readme §6.27) and its rules (utils/cashTender.js)
@@ -3370,6 +3372,13 @@ const localAdditionalDiscount = ref(0);
 // Initialize discount type from settings (default to percentage if enabled, otherwise amount)
 const additionalDiscountType = ref(settingsStore.usePercentageDiscount ? "percentage" : "amount");
 
+//// Neoffice — the method the window opens on. Upstream always picks the till's default one, else the first; a till that asks the
+//// method at each sale (setting `ask_payment_method`, asked on 2026-12-22) picks none, and a list read again leaves the cashier's pick alone.
+function openOnAMethod() {
+	if (settingsStore.askPaymentMethod) return;
+	lastSelectedMethod.value = methodToOpenOn(paymentMethods.value);
+}
+
 const paymentMethodsResource = createResource({
 	url: "pos_next.api.pos_profile.get_payment_methods",
 	makeParams() {
@@ -3382,8 +3391,8 @@ const paymentMethodsResource = createResource({
 		paymentMethods.value = data?.message || data || [];
 		// Set first method as last selected for quick amounts
 		if (paymentMethods.value.length > 0) {
-			const defaultMethod = paymentMethods.value.find((m) => m.default);
-			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0];
+			//// Neoffice — none at a till that asks the method at each sale (see openOnAMethod)
+			openOnAMethod();
 		}
 		// Identify wallet payment methods
 		identifyWalletPaymentMethods();
@@ -3925,8 +3934,8 @@ async function loadPaymentMethods() {
 		const cached = await offlineWorker.getCachedPaymentMethods(props.posProfile);
 		if (cached && cached.length > 0) {
 			paymentMethods.value = cached;
-			const defaultMethod = paymentMethods.value.find((m) => m.default);
-			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0];
+			//// Neoffice — none at a till that asks the method at each sale (see openOnAMethod)
+			openOnAMethod();
 		}
 	};
 
@@ -4456,6 +4465,13 @@ watch(
 	{ immediate: true }
 );
 
+//// Neoffice — a till manager chose other payment methods in the till's settings: the window takes them at once, and the copy the till sells from
+//// offline too; upstream reads them when the till starts and never again (asked on 2026-12-22).
+usePOSEvents().on(PAYMENT_METHODS_CHANGED, async () => {
+	await loadPaymentMethods();
+	await cachePaymentMethodsFromServer(props.posProfile).catch(() => {});
+});
+
 // Pre-fetch customer balance when customer changes (before dialog opens)
 // This ensures data is available immediately when dialog opens
 watch(
@@ -4548,8 +4564,8 @@ watch(show, async (newVal) => {
 
 		// Set default payment method if already loaded
 		if (paymentMethods.value.length > 0 && !lastSelectedMethod.value) {
-			const defaultMethod = paymentMethods.value.find((m) => m.default);
-			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0];
+			//// Neoffice — none at a till that asks the method at each sale (see openOnAMethod)
+			openOnAMethod();
 		}
 
 		if (creditEnabled) {
@@ -5082,6 +5098,17 @@ function getDefaultNonWalletMethod() {
 
 // Helper to switch to next payment method after partial wallet payment
 function switchToNextPaymentMethod(partialAmount) {
+	//// Neoffice — a till that asks the method at each sale asks it for the rest too (setting `ask_payment_method`, 2026-12-22).
+	if (settingsStore.askPaymentMethod) {
+		lastSelectedMethod.value = null;
+		showInfo(
+			__("Points applied: {0}. Choose how to pay the remaining {1}.", [
+				formatCurrency(partialAmount),
+				formatCurrency(roundCurrency(remainingAmount.value)),
+			])
+		);
+		return;
+	}
 	const nextMethod = getDefaultNonWalletMethod();
 	if (nextMethod) {
 		lastSelectedMethod.value = nextMethod;
@@ -5424,6 +5451,8 @@ const exactCashMethod = computed(() =>
 		entered: paymentEntries.value.length > 0,
 		remaining: remainingAmount.value,
 		writingOff: Boolean(applyWriteOff.value && canWriteOff.value),
+		//// Neoffice — with none picked, « Exact cash » and Enter would book cash nobody chose (setting `ask_payment_method`, 2026-12-22)
+		mustPick: settingsStore.askPaymentMethod,
 	})
 );
 

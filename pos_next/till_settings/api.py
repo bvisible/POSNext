@@ -328,7 +328,12 @@ def _save(pos_profile, values, desk):
 		permissions.require("Restaurant", "write", till.restaurant)
 
 	choices = _choices(till, settings.values())
-	clean = {key: _clean(settings[key], value, till, choices) for key, value in values.items()}
+	clean = {
+		key: _chosen_at_the_till(settings[key], value, till, choices)
+		if settings[key].till_widget and not desk
+		else _clean(settings[key], value, till, choices)
+		for key, value in values.items()
+	}
 
 	frappe.db.savepoint(SAVEPOINT)
 	try:
@@ -518,8 +523,11 @@ def _editable(setting, can, desk=False):
 	a restaurant tab without that flag stays the till manager's. This computer's and the printer's are the screen's
 	own business (the printer app checks its rights). The office's own settings are the office's page's (`desk`), for
 	the till's managers who also hold the ERP's right on their document (`_desk_may_set`)."""
+	if setting.desk_only and not desk:
+		# //// Neoffice — a choice among what the office prepared (`till_widget`; asked on 2026-12-22): the till manager's, with no right of the ERP
+		return bool(setting.till_widget and can["till"])
 	if setting.desk_only:
-		return bool(desk and can["till"] and _desk_may_set(setting))
+		return bool(can["till"] and _desk_may_set(setting))
 	if setting.doctype == RESTAURANT:
 		return can["restaurant"]
 	if setting.doctype in (POS_SETTINGS, POS_PROFILE):
@@ -555,7 +563,9 @@ def _answer(till, can, desk=False):
 				definition["greyed_reason"] = str(registry.SITE_REASONS[setting.needs_site])
 		if setting.store == DOCUMENT:
 			definition["required"] = bool(frappe.get_meta(setting.doctype).get_field(setting.key).reqd)
-		if setting.widget == "table":
+		if setting.till_widget and not desk:
+			definition["widget"] = setting.till_widget
+		elif setting.widget == "table":
 			definition["columns"] = _columns(setting, rich=desk)
 		if desk:
 			_describe_for_the_office(setting, definition)
@@ -571,7 +581,11 @@ def _answer(till, can, desk=False):
 			registry.serialize_group(group) for group in registry.GROUPS.values() if group.key in group_keys
 		],
 		"settings": definitions,
-		"values": {setting.key: _read(setting, till) for setting in shown if setting.store == DOCUMENT},
+		"values": {
+			setting.key: _payment_methods(till) if setting.till_widget and not desk else _read(setting, till)
+			for setting in shown
+			if setting.store == DOCUMENT
+		},
 		"choices": _choices(till, shown),
 		"status": _status(till),
 	}
@@ -870,7 +884,7 @@ def _savable(key, till, desk=False):
 		setting = registry.get(key)
 	except KeyError:
 		frappe.throw(_("Unknown setting of the till: {0}").format(key))
-	if setting.desk_only and not desk:
+	if setting.desk_only and not desk and not setting.till_widget:
 		frappe.throw(_("{0} is set at the office, not at the till").format(str(setting.label)))
 	if desk and setting.kind != SETTING:
 		frappe.throw(_("{0} is not a setting of this till").format(str(setting.label)))
@@ -976,6 +990,50 @@ def _rows(setting, label, value):
 		frappe.throw(_("{0} is a list of lines").format(label))
 	fields = _table_fields(setting)
 	return [{field: row.get(field) for field in fields} for row in value]
+
+
+# //// Neoffice — which of the payment methods the office prepared a till offers, chosen at the till by its manager (asked on 2026-12-22)
+def _payment_methods(till):
+	"""The payment methods of the till as its screen shows them: their names, in their order, and the default one."""
+	return [
+		{"mode_of_payment": row.mode_of_payment, "default": cint(row.default)}
+		for row in till.profile.get("payments") or []
+	]
+
+
+def _chosen_at_the_till(setting, value, till, choices):
+	"""The payment methods a till manager chose, as rows of the profile: what the office set on a row that stays is kept."""
+	label = str(setting.label)
+	if not isinstance(value, list) or not all(
+		isinstance(row, dict) and isinstance(row.get("mode_of_payment"), str) for row in value
+	):
+		frappe.throw(_("{0} is a list of lines").format(label))
+	offered = {choice["value"]: choice for choice in choices.get(setting.key, [])}
+	chosen = [row["mode_of_payment"] for row in value]
+	refused = [mode for mode in chosen if mode not in offered]
+	if refused:
+		frappe.throw(_("{0}: {1} cannot be chosen at this till").format(label, ", ".join(refused)))
+	if not chosen:
+		frappe.throw(_("The till needs at least one payment method."))
+	if len(set(chosen)) != len(chosen):
+		frappe.throw(_("A payment method is listed twice."))
+	for mode, choice in offered.items():
+		if choice.get("fixed") and mode not in chosen:
+			frappe.throw(
+				_("{0} is the cash of this till: it is changed at the office.").format(choice["label"])
+			)
+	if sum(cint(row.get("default")) for row in value) != 1:
+		frappe.throw(_("Choose the default payment method."))
+	before = {row.mode_of_payment: row for row in till.profile.get("payments") or []}
+	fields = _table_fields(setting)
+	return [
+		{
+			**({field: before[mode].get(field) for field in fields} if mode in before else {}),
+			"mode_of_payment": mode,
+			"default": cint(row.get("default")),
+		}
+		for mode, row in zip(chosen, value, strict=True)
+	]
 
 
 def _opening_hours(label, value, till):
@@ -1277,6 +1335,44 @@ def _tip_accounts(till, current):
 	return _with_current(choices, "Account", current)
 
 
+# //// Neoffice — asked on 2026-12-22, see _chosen_at_the_till
+def _till_payment_methods(till, current):
+	"""The payment methods this till may offer: its own, and the others the office prepared for its company, which are the ones in use
+	that hold money in an account of the company. Left out, because the till would book them wrong: what is no money received (a gift
+	card, points, a customer's balance), the method a restaurant writes a loss off with, and a drawer kept in another currency that
+	this till does not have. The till's cash method is `fixed`: the closing counts that drawer."""
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
+	from pos_next.restaurant.settlement import LOSS_FIELD
+	from pos_next.till_settings import currencies
+
+	company = till.profile.company
+	own = [row.mode_of_payment for row in till.profile.get("payments") or []]
+	with_account = frappe.get_all(
+		"Mode of Payment Account",
+		filters={"parenttype": "Mode of Payment", "company": company, "default_account": ["is", "set"]},
+		pluck="parent",
+	)
+	filters = {"enabled": 1, "type": ["!=", "General"], "name": ["in", with_account or [""]]}
+	if frappe.db.has_column("Mode of Payment", "is_wallet_payment"):
+		filters["is_wallet_payment"] = 0
+	set_aside = set()
+	if frappe.db.has_column("Restaurant", LOSS_FIELD):
+		set_aside.update(frappe.get_all("Restaurant", filters={"company": company}, pluck=LOSS_FIELD))
+	if frappe.db.exists("DocType", currencies.RECORD):
+		held_here = set(
+			frappe.get_all(
+				currencies.RECORD, filters={"pos_profile": till.pos_profile}, pluck="mode_of_payment"
+			)
+		)
+		set_aside.update(set(frappe.get_all(currencies.RECORD, pluck="mode_of_payment")) - held_here)
+	others = frappe.get_all("Mode of Payment", filters=filters, pluck="name", order_by="name asc")
+	cash = _get_cash_mode_of_payment(till.pos_profile)
+	return [
+		{"value": mode, "label": _(mode), "fixed": bool(mode == cash)}
+		for mode in dict.fromkeys(own + [mode for mode in others if mode not in set_aside])
+	]
+
+
 def _journal_entry_templates(till, current):
 	rows = frappe.get_all(
 		"Journal Entry Template",
@@ -1316,4 +1412,6 @@ CHOICES = {
 	"item_tax_templates": _item_tax_templates,
 	"tip_accounts": _tip_accounts,
 	"liability_accounts": _liability_accounts,
+	# //// Neoffice — asked on 2026-12-22, see _chosen_at_the_till
+	"till_payment_methods": _till_payment_methods,
 }

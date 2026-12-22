@@ -469,6 +469,7 @@
 												:choices="screen.choices[block.setting.key] || []"
 												:greyed="greyed(block.setting)"
 												:locked="!block.setting.editable"
+												:titled="block.setting.widget === 'payment_methods' && Boolean(titleCarriesHelp(group))"
 											/>
 										</template>
 									</section>
@@ -506,6 +507,7 @@ import {
 	isTimeOfDay,
 } from "@/components/settings/tillSettingsForm"
 import { usePOSEvents } from "@/composables/usePOSEvents"
+import { PAYMENT_METHODS_CHANGED } from "@/utils/exactPayment"
 import { useQzTray } from "@/composables/useQzTray"
 import { useToast } from "@/composables/useToast"
 import { useCloudPrntStore } from "@/stores/cloudPrnt"
@@ -683,7 +685,9 @@ function greyed(setting) {
 
 // A group of one setting that is the group itself (the opening hours): its title carries the setting's bulb
 function titleCarriesHelp(group) {
-	return group.settings.length === 1 && group.settings[0].help && group.settings[0].label === group.label
+	//// Neoffice — or it opens on its payment methods: their name stood twice, one line under the other (asked on 2026-12-22)
+	const alone = group.settings.length === 1 || group.settings[0].widget === "payment_methods"
+	return alone && group.settings[0].help && group.settings[0].label === group.label
 }
 
 // What the group's settings apply to, when it is not plain from the tab: the restaurant's tabs say it for every
@@ -873,6 +877,9 @@ async function refreshTheTill(values, before) {
 	if (effects.has("catalogue") || "warehouse" in values) {
 		emitEvent("settings:catalogue-changed", { changes: keys })
 	}
+	//// Neoffice — the payment window keeps the methods it read when the till opened: it reads them again, and so does the copy the till sells
+	//// from offline (asked on 2026-12-22)
+	if (effects.has("payments")) emitEvent(PAYMENT_METHODS_CHANGED)
 	if (effects.has("restaurant")) {
 		await restaurantStore.fetchRestaurantSettings()
 		restaurantStore.fetchActiveCards?.()

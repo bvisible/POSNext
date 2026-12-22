@@ -30,7 +30,8 @@
 		</div>
 
 		<template v-else>
-			<div class="mb-[5px] flex flex-wrap items-center gap-1.5 text-[12.5px] text-pos-muted">
+			<!-- //// Neoffice — `titled`: the title of its group already says its name, right above (the payment methods, asked on 2026-12-22) -->
+			<div v-if="!titled" class="mb-[5px] flex flex-wrap items-center gap-1.5 text-[12.5px] text-pos-muted">
 				<label :for="inputId">{{ setting.label }}</label>
 				<HelpBulb v-if="setting.help" v-model:open="helpOpen" :text="setting.help" />
 			</div>
@@ -222,6 +223,53 @@
 				}}</span>
 			</div>
 
+			<!-- //// Neoffice — the payment methods the till offers: chosen among those the office prepared, one of them the default (asked on 2026-12-22) -->
+			<div v-else-if="setting.widget === 'payment_methods'" class="flex max-w-md flex-col gap-1.5" role="radiogroup" :aria-label="setting.label">
+				<div
+					v-for="row in rowsValue"
+					:key="row.mode_of_payment"
+					class="flex min-h-9 flex-wrap items-center gap-x-2 rounded-[10px] border border-pos-line bg-white pe-1.5 ps-3 max-sm:py-1.5"
+					:data-method="row.mode_of_payment"
+				>
+					<span class="min-w-0 flex-1 truncate text-[14px] text-pos-ink max-sm:whitespace-normal max-sm:leading-tight">{{ labelOf(row.mode_of_payment) }}</span>
+					<!-- On a phone the choice of the default goes under the name, which had no room left -->
+					<label
+						class="flex flex-none items-center gap-1.5 text-[12.5px] text-pos-muted max-sm:order-last max-sm:w-full"
+						:class="closed ? '' : 'cursor-pointer'"
+					>
+						<input
+							type="radio"
+							class="h-4 w-4 accent-pos-ink text-pos-ink"
+							:name="inputId"
+							:checked="Boolean(row.default)"
+							:disabled="closed"
+							@change="onDefaultMethod(row.mode_of_payment)"
+						/>
+						{{ __("Default") }}
+					</label>
+					<!-- The till's cash has no cross: the closing counts its drawer; the room is kept, so that the lines stay aligned -->
+					<button
+						type="button"
+						class="w-6 flex-none text-center text-[16px] text-pos-muted hover:text-pos-ink"
+						:class="closed || isTheTillsCash(row.mode_of_payment) ? 'invisible' : ''"
+						:aria-label="__('Remove {0}', [labelOf(row.mode_of_payment)])"
+						@click="onRemoveMethod(row.mode_of_payment)"
+					>
+						×
+					</button>
+				</div>
+				<select
+					v-if="!closed && methodsToAdd.length"
+					:id="inputId"
+					class="h-9 w-full min-w-0 rounded-[10px] border border-dashed border-pos-line bg-transparent px-3 py-0 text-[13px] text-pos-muted"
+					:aria-label="__('Add a payment method')"
+					@change="onAddMethod($event)"
+				>
+					<option value="">+ {{ __("Add a payment method") }}</option>
+					<option v-for="choice in methodsToAdd" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
+				</select>
+			</div>
+
 			<!-- The lines of a table -->
 			<div v-else-if="setting.widget === 'table'" class="flex flex-col gap-1.5">
 				<div v-for="(row, index) in rowsValue" :key="index" class="flex items-center gap-2">
@@ -331,6 +379,8 @@ const props = defineProps({
 	greyed: { type: Boolean, default: false },
 	// The user may not change it
 	locked: { type: Boolean, default: false },
+	//// Neoffice — the title of the group carries its name and its bulb (asked on 2026-12-22)
+	titled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(["update:modelValue"])
@@ -409,6 +459,28 @@ function onCell(index, fieldname, value) {
 		"update:modelValue",
 		rowsValue.value.map((row, at) => (at === index ? { ...row, [fieldname]: value } : row))
 	)
+}
+
+//// Neoffice — the payment methods of the till: one of them is always the default, as ERPNext asks (asked on 2026-12-22)
+const methodsToAdd = computed(() =>
+	props.choices.filter((choice) => !rowsValue.value.some((row) => row.mode_of_payment === choice.value))
+)
+const isTheTillsCash = (method) => Boolean(props.choices.find((choice) => choice.value === method)?.fixed)
+
+function onDefaultMethod(method) {
+	emit("update:modelValue", rowsValue.value.map((row) => ({ ...row, default: row.mode_of_payment === method ? 1 : 0 })))
+}
+
+function onRemoveMethod(method) {
+	const left = rowsValue.value.filter((row) => row.mode_of_payment !== method)
+	if (left.length && !left.some((row) => row.default)) left[0] = { ...left[0], default: 1 }
+	emit("update:modelValue", left)
+}
+
+function onAddMethod(event) {
+	const method = event.target.value
+	event.target.value = ""
+	if (method) emit("update:modelValue", [...rowsValue.value, { mode_of_payment: method, default: rowsValue.value.length ? 0 : 1 }])
 }
 
 function onAddRow() {

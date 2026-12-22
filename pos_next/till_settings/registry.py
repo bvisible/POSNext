@@ -68,6 +68,8 @@ WIDGETS = (
 	"link",
 	"multiselect",
 	"table",
+	# //// Neoffice — which of the prepared payment methods a till offers, and its default one (asked on 2026-12-22)
+	"payment_methods",
 	"text",
 	"email",
 	"lines",
@@ -81,6 +83,8 @@ APPLIES_PROFILE = "profile"  # the till's copy of its POS Profile is updated (de
 APPLIES_RESTAURANT = "restaurant"  # the restaurant's settings are read again
 # The till's settings store takes it again: a field of POS Profile the server sends with the till's settings
 APPLIES_SETTINGS = "settings"
+# //// Neoffice — the payment window reads the methods of the till again (asked on 2026-12-22)
+APPLIES_PAYMENTS = "payments"
 
 # The facts of the site a setting can need (Setting.needs_site): where the fact does not hold, the screen shows the
 # setting greyed, and its help says why (api._site_facts reads them)
@@ -149,6 +153,9 @@ class Setting:
 	# Every condition must hold for the setting to be set; otherwise the screen shows it greyed
 	depends_on: tuple[When, ...] = ()
 	desk_only: bool = False
+	# //// Neoffice — one of the office's settings (`desk_only`) of which the till's manager makes a choice at the till, among what the
+	# //// office prepared: how the till draws it, the office keeping its own way (the payment methods; asked on 2026-12-22)
+	till_widget: str | None = None
 	# (value, label) pairs of a select or a segmented control: the only values the screen offers and the server
 	# takes
 	options: tuple[tuple[str, object], ...] = ()
@@ -216,6 +223,9 @@ TABS = (
 	Tab("sale_screen", _lt("Sale screen"), SECTION_TILL),
 	Tab("prices", _lt("Prices and discounts"), SECTION_TILL),
 	Tab("sales", _lt("Sales"), SECTION_TILL),
+	# //// Neoffice — the payments were the office's only; a till manager now chooses there which of the methods the office prepared his till
+	# //// offers (asked on 2026-12-22). Their accounts, the cash method and the terminals stay the office's (`desk_only`).
+	Tab("payments", _lt("Payments"), SECTION_TILL),
 	Tab("stock", _lt("Stock"), SECTION_TILL),
 	Tab("printing", _lt("Printing"), SECTION_TILL),
 	Tab("closing", _lt("Closing"), SECTION_TILL),
@@ -223,7 +233,6 @@ TABS = (
 	# //// settings all say so and the tab goes with them
 	Tab("shop_scan", _lt("Scanning in the shop"), SECTION_TILL),
 	# The office's tabs: set-up and money, never at the till
-	Tab("payments", _lt("Payments"), SECTION_DESK),
 	Tab("loyalty", _lt("Loyalty"), SECTION_DESK),
 	Tab("accounting", _lt("Accounting"), SECTION_DESK),
 )
@@ -2249,18 +2258,31 @@ SETTINGS = (
 		depends_on=(on("enable_restaurant_mode"),),
 		desk_only=True,
 	),
+	# //// Neoffice — the till's manager chooses among them at the till; the help says where a new one comes from (asked on 2026-12-22)
 	Setting(
 		"payments",
 		"payment_methods",
 		_lt("Payment methods"),
 		_lt(
-			"The payment methods offered at checkout; the one marked « Default » is selected first. Each is"
-			" tied"
-			" to an account."
+			"The payment methods offered at checkout; the one marked « Default » is selected first. A new method"
+			" and its account are set up at the office."
 		),
 		"table",
 		doctype=POS_PROFILE,
 		desk_only=True,
+		till_widget="payment_methods",
+		choices="till_payment_methods",
+		applies=APPLIES_PAYMENTS,
+	),
+	# //// Neoffice — asked on 2026-12-22: the till always opened its payment window on the method marked « Default », and ERPNext
+	# //// requires one on the till; a cashier who did not look booked a card sale as cash.
+	Setting(
+		"ask_payment_method",
+		"payment_methods",
+		_lt("Choose the payment method at each sale"),
+		_lt("No payment method is chosen beforehand: the cashier taps one before taking the money."),
+		"check",
+		doctype=POS_SETTINGS,
 	),
 	Setting(
 		"posa_cash_mode_of_payment",
@@ -2677,8 +2699,9 @@ def get(key: str) -> Setting:
 
 
 def till_settings() -> list[Setting]:
-	"""What the till's screen may show, in the order of the list: every entry but the office's."""
-	return [setting for setting in SETTINGS if not setting.desk_only]
+	"""What the till's screen may show, in the order of the list: every entry but the office's, and those of the office's the till
+	makes a choice of (`till_widget`)."""
+	return [setting for setting in SETTINGS if not setting.desk_only or setting.till_widget]
 
 
 def document_settings(doctype: str) -> list[Setting]:
