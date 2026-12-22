@@ -660,7 +660,7 @@
 									v-model="making.family"
 									data-test="dish-making-family"
 									:aria-label="__('Family of the dish')"
-									class="h-8 min-w-[160px] flex-1 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2"
+									class="h-8 min-w-[160px] flex-1 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 py-0 text-[14px]"
 								>
 									<option value="" disabled>{{ __("Family of the dish") }}</option>
 									<option v-for="family in families" :key="family.name" :value="family.name">
@@ -1026,7 +1026,13 @@ const recipeOfItem = computed(() => {
 	return found;
 });
 const money = (amount) => formatCurrency(amount, overview.value?.currency || undefined);
-const chipOfDish = (dish) => chipOf(recipeOfItem.value[dish.item] ?? null, money);
+//// Neoffice — a dish made from a recipe in this window is not in the saved menu yet, so the server's overview does not know it: its chip says it follows its recipe until the menu is saved (22.12.2026)
+const madeFromRecipe = reactive({});
+const chipOfDish = (dish) => {
+	const known = recipeOfItem.value[dish.item];
+	if (!known && madeFromRecipe[dish.item]) return { tone: "ok", text: __("Follows its recipe · save to see the cost") };
+	return chipOf(known ?? null, money);
+};
 
 //// Neoffice — a recipe becomes a dish sold (22.12.2026): the family and the price are asked, the server makes the article (or links the dish of that name that exists) and the course takes it
 const making = reactive({ recipe: null, course: -1, family: "", price: "", busy: false });
@@ -1059,6 +1065,7 @@ async function makeDish(course, index) {
 			price: price || undefined,
 		});
 		addDish(course, { item: answer.dish, item_name: making.recipe.recipe });
+		madeFromRecipe[answer.dish] = true;
 		finder.text[index] = "";
 		finder.results = [];
 		finder.recipes = [];

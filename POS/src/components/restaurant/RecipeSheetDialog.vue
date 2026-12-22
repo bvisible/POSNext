@@ -233,7 +233,7 @@
 									:placeholder="__('Unit')"
 									:aria-label="__('Unit')"
 									:disabled="!!row.to_taste"
-									class="h-8 w-[64px] rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 text-[14px] disabled:opacity-40"
+									class="h-8 w-[108px] rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 text-[14px] disabled:opacity-40"
 								/>
 								<label
 									class="flex items-center gap-1 text-[12px] text-[#524B41] dark:text-ds-sand-300"
@@ -452,7 +452,7 @@
 							<select
 								v-model="state.status"
 								data-test="recipe-status"
-								class="h-8 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2"
+								class="h-8 rounded-[8px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-2 py-0 text-[14px]"
 							>
 								<option v-for="status in RECIPE_STATES" :key="status" :value="status">
 									{{ stateLabel(status) }}

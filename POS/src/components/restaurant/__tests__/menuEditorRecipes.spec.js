@@ -209,6 +209,9 @@ describe("a recipe that becomes a dish", () => {
 			expect.arrayContaining([expect.stringContaining("Risotto maison")])
 		);
 		expect(toast.showSuccess).toHaveBeenCalledWith("The dish Risotto maison is made and follows its recipe.");
+		// Not in the saved menu yet, so the overview does not know it: the chip must not say « No recipe »
+		const made = all("dish-row").find((row) => row.text().includes("Risotto maison"));
+		expect(made.find('[data-test="dish-recipe"]').text()).toBe("Follows its recipe · save to see the cost");
 	});
 
 	it("refuses a price that is not an amount before asking the server", async () => {

@@ -31614,3 +31614,7 @@ msgstr "{0} ingrédients à lier"
 #, python-brace-format
 msgid "{0} ingredients without a price"
 msgstr "{0} ingrédients sans prix"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Follows its recipe · save to see the cost"
+msgstr "Déjà lié à sa recette · enregistrez pour voir le coût de revient"
