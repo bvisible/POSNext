@@ -10,7 +10,8 @@ frappe.provide("pos_next.card_order");
 	const CSS = `
 .nco { display: flex; flex-direction: column; gap: 14px; }
 .nco-tools { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--modal-bg, var(--nw-bg-raised, #fff)); padding: 2px 0 8px; }
-.nco-tools > * { flex: 1 1 170px; min-width: 0; }
+.nco-tools > * { flex: 1 1 calc(33% - 8px); min-width: 140px; }
+.nco-tools.four > * { flex-basis: calc(50% - 8px); }
 .nco-sec h4 { font-family: var(--font-display, "Forum", Georgia, serif); font-weight: 400; font-size: 21px; margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .nco-sec h4 small { font-family: var(--font-stack, inherit); font-size: 13px; color: var(--nw-ink-soft, #524B41); }
 .nco-sec h4 small.end { margin-inline-start: auto; }
@@ -187,7 +188,7 @@ frappe.provide("pos_next.card_order");
 			]
 				.map(([value, label]) => `<option value="${value}" ${value === this.filter.way ? "selected" : ""}>${esc(label)}</option>`)
 				.join("");
-			this.box.innerHTML = `<div class="nco-tools">${cards}
+			this.box.innerHTML = `<div class="nco-tools${cards ? " four" : ""}">${cards}
 				<input class="form-control input-sm" type="search" data-search value="${esc(this.filter.text)}" placeholder="${__("Search an article or a supplier")}" aria-label="${__("Search an article or a supplier")}">
 				<select class="form-control input-sm" data-heading aria-label="${__("Category")}"><option value="">${__("All categories")}</option>${headings}</select>
 				<select class="form-control input-sm" data-way aria-label="${__("How it is ordered")}">${ways}</select></div>
@@ -413,7 +414,7 @@ frappe.provide("pos_next.card_order");
 		aside() {
 			const plan = this.view === "check" ? this.plan : null;
 			const lines = [];
-			if (this.options.recipe) lines.push(`${__("Portions")}: ${this.portions}`);
+			if (this.options.recipe) lines.push(`${this.portions || 0} ${__("portions")}`);
 			else {
 				const count = this.asked().length;
 				lines.push(count === 1 ? __("1 article chosen") : __("{0} articles chosen", [count]));

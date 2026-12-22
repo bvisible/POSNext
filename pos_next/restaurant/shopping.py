@@ -23,8 +23,9 @@ from pos_next.restaurant import permissions, supply_catalogue
 
 DOCTYPE = "Restaurant Shopping List"
 LINE_STATES = ("To order", "Ordered", "To buy", "Bought", "Not needed", "Already in stock", "Not found")
-# A line that is bought or put aside is closed: asking for the article again is a new line, not more of that one
-CLOSED_STATES = ("Bought", "Not needed", "Already in stock")
+# A line that is ordered, bought or put aside is closed: asking for the article again is a new line, not more of that one. An ordered
+# line was not, and what was added to it showed as ordered while the supplier's order did not hold it (seen on 22.12.2026).
+CLOSED_STATES = ("Ordered", "Bought", "Not needed", "Already in stock")
 # Lines that are no longer to be bought: they are in no count and in no estimate
 OUT_OF_COUNT = ("Not needed", "Already in stock")
 ORDERED_STATES = ("To order", "Ordered")
@@ -98,6 +99,12 @@ def _row(doc, row_name: str):
 	if not row:
 		frappe.throw(_("That line is no longer on the list."), frappe.DoesNotExistError)
 	return row
+
+
+def _not_on_an_order(line) -> None:
+	"""Refuse to change here what a supplier's order holds: the list would say one thing and the order another."""
+	if line.purchase_order:
+		frappe.throw(_("This line is on the order {0}: change it there.").format(line.purchase_order))
 
 
 def _pick_pack(item: str, packs: list[dict], supplier: str | None, uom: str | None):
@@ -209,17 +216,30 @@ def add_article_lines(list_name: str, lines: list[dict], spoken: bool = False) -
 def add_free_line(
 	list_name: str, text: str, qty=1, unit_text: str | None = None, supplier: str | None = None
 ) -> str:
-	"""Put on the list something that is not an article: a text, a quantity and, if known, a supplier."""
+	"""Put on the list something that is not an article: a text, a quantity and, if known, a supplier. The same words, in the same unit
+	and at the same supplier, still to buy, take the quantity instead of a second line, as an article does."""
 	doc = _list(list_name)
 	text = (text or "").strip()
 	if not text:
 		frappe.throw(_("Write what to buy."))
+	unit_text = (unit_text or "").strip() or None
+	for line in doc.lines:
+		if (
+			not line.item
+			and (line.free_text or "").strip().lower() == text.lower()
+			and (line.unit_text or None) == unit_text
+			and (line.supplier or None) == (supplier or None)
+			and line.line_state not in CLOSED_STATES
+		):
+			line.qty = flt(line.qty) + flt(qty)
+			doc.save()
+			return line.name
 	doc.append(
 		"lines",
 		{
 			"free_text": text,
 			"qty": flt(qty),
-			"unit_text": (unit_text or "").strip() or None,
+			"unit_text": unit_text,
 			"supplier": supplier or None,
 			"line_state": starting_state(supplier),
 			"origin": "Manual",
@@ -234,6 +254,7 @@ def change_supplier(list_name: str, row_name: str, supplier: str | None) -> None
 	article (else the packaging is kept and no price is known)."""
 	doc = _list(list_name)
 	line = _row(doc, row_name)
+	_not_on_an_order(line)
 	supplier = supplier or None
 	if line.item:
 		packs = supply_catalogue.item_packs(line.item)
@@ -265,7 +286,9 @@ def set_state(list_name: str, row_name: str, state: str, taken_qty=None, paid_ra
 
 def set_quantity(list_name: str, row_name: str, qty) -> None:
 	doc = _list(list_name)
-	_row(doc, row_name).qty = flt(qty)
+	line = _row(doc, row_name)
+	_not_on_an_order(line)
+	line.qty = flt(qty)
 	doc.save()
 
 

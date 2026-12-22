@@ -31893,3 +31893,8 @@ msgstr "Quantités manquantes"
 # //// Neoffice — the fiches of the free recipe library that miss quantities
 msgid "Cups, ounces and pounds of the source are converted into millilitres and grams (US measures assumed). Fiches that miss quantities are marked and left out of « Tick all »."
 msgstr "Les tasses, onces et livres d'origine sont converties en millilitres et en grammes (mesures américaines supposées). Les fiches dont il manque certaines quantités sont signalées et exclues de « Tout cocher »."
+
+#: pos_next/restaurant/shopping.py:1
+#, python-brace-format
+msgid "This line is on the order {0}: change it there."
+msgstr "Cette ligne est sur la commande {0} : c'est là qu'il faut la modifier."

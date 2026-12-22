@@ -96,6 +96,9 @@
 		'[data-theme="dark"] .nps-step{border-color:var(--border-color)}' +
 		'[data-theme="dark"] .nps-pill{background:var(--control-bg)}' +
 		'[data-theme="dark"] .nps-pill.aside{background:var(--control-bg);color:var(--text-color)}' +
+		// //// Neoffice — the ground above took the tinted pills with it: « Ordered » read dark green on black (seen on 22.12.2026)
+		'[data-theme="dark"] .nps-pill.done{background:#E9F7EE;color:#11663A}' +
+		'[data-theme="dark"] .nps-pill.lost{background:#FFEAE2;color:#AA3700}' +
 		'[data-theme="dark"] .nps-empty{color:var(--text-muted)}' +
 		'[data-theme="dark"] .nps-pick-search{border-color:var(--border-color)}' +
 		'[data-theme="dark"] .nps-pick-bar select{border-color:var(--border-color);background:var(--card-bg)}' +
@@ -637,7 +640,7 @@
 			'<option value="Not found">' +
 			esc(__("Not found")) +
 			"</option>" +
-			(line.free
+			(line.free || line.purchase_order
 				? ""
 				: '<option value="elsewhere">' + esc(__("Buy it elsewhere…")) + "</option>") +
 			'<option value="remove">' +
@@ -653,17 +656,20 @@
 			'<div class="c-unit">' +
 			esc(unit || "—") +
 			"</div>" +
-			'<div class="nps-step c-step"><button type="button" data-act="minus" data-row="' +
-			esc(line.name) +
-			'" aria-label="' +
-			esc(__("Less")) +
-			'">−</button><span>' +
-			esc(line.qty) +
-			'</span><button type="button" data-act="plus" data-row="' +
-			esc(line.name) +
-			'" aria-label="' +
-			esc(__("More")) +
-			'">+</button></div>' +
+			// //// Neoffice — what a supplier's order holds is changed on that order: its line shows its quantity, with nothing to press (22.12.2026)
+			(line.purchase_order
+				? '<div class="c-step"><b>' + esc(line.qty) + "</b></div>"
+				: '<div class="nps-step c-step"><button type="button" data-act="minus" data-row="' +
+				  esc(line.name) +
+				  '" aria-label="' +
+				  esc(__("Less")) +
+				  '">−</button><span>' +
+				  esc(line.qty) +
+				  '</span><button type="button" data-act="plus" data-row="' +
+				  esc(line.name) +
+				  '" aria-label="' +
+				  esc(__("More")) +
+				  '">+</button></div>') +
 			'<div class="nps-price c-price">' +
 			price +
 			'</div><div class="c-tick">' +

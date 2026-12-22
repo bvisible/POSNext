@@ -87,6 +87,35 @@ class TestTheOrderOfASupplier(SupplierOrderCase):
 			self.make()
 		self.assertEqual(frappe.db.count("Purchase Order"), before)
 
+	def test_an_article_asked_again_once_ordered_is_a_new_line_to_order(self):
+		"""Seen on the first trial: two more bags were added to the ordered line, and no order would ever have held them."""
+		done = self.make()
+		with as_role("client_admin"):
+			shopping.add_article_line(self.list, self.coffee, 5)
+		lines = [
+			line for line in frappe.get_doc(shopping.DOCTYPE, self.list).lines if line.item == self.coffee
+		]
+		self.assertEqual(
+			[(line.qty, line.line_state, line.purchase_order) for line in lines],
+			[(2, "Ordered", done["order"]), (5, "To order", None)],
+		)
+		again = self.make()
+		self.assertEqual([row.qty for row in frappe.get_doc("Purchase Order", again["order"]).items], [5])
+
+	def test_what_an_order_holds_is_not_changed_from_the_list(self):
+		self.make()
+		row = self.lines()[self.coffee].name
+		with as_role("client_admin"):
+			for change in (
+				lambda: shopping.set_quantity(self.list, row, 9),
+				lambda: shopping.change_supplier(self.list, row, self.supplier_b),
+			):
+				with self.assertRaises(frappe.ValidationError):
+					change()
+			shopping.set_state(self.list, row, "Bought")
+		line = self.lines()[self.coffee]
+		self.assertEqual((line.qty, line.supplier, line.line_state), (2, self.supplier_a, "Bought"))
+
 	def test_what_is_put_aside_or_bought_is_not_ordered(self):
 		with as_role("client_admin"):
 			shopping.set_state(self.list, self.lines()[self.coffee].name, "Already in stock")
@@ -167,6 +196,17 @@ class TestTheFreeLines(SupplierOrderCase):
 		self.assertIn("12 Candles", rows[CARRIER].description)
 		self.assertNotIn("<wrap>", rows[CARRIER].description)
 		self.assertEqual(self.lines()["Candles"].purchase_order, done["order"])
+
+	def test_the_same_words_asked_again_take_the_quantity(self):
+		with as_role("client_admin"):
+			shopping.add_free_line(self.list, "candles", 6, None, self.supplier_a)
+			shopping.add_free_line(self.list, "Candles", 1, "box", self.supplier_a)
+		lines = [
+			(line.free_text, line.qty, line.unit_text)
+			for line in frappe.get_doc(shopping.DOCTYPE, self.list).lines
+			if not line.item
+		]
+		self.assertEqual(lines, [("Gift <wrap>", 3, "rolls"), ("Candles", 18, None), ("Candles", 1, "box")])
 
 	def test_they_are_said_and_stay_on_the_list_where_the_site_has_no_such_article(self):
 		done = self.make()
