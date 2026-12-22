@@ -54,6 +54,19 @@ describe("one amount to count at the closing", () => {
 		expect(status(over).text()).toBe("Over by 2.00");
 	});
 
+	it("tells the float of every drawer opened with money, not only of the one the change is given from", () => {
+		const second = { mode_of_payment: "Drawer 2", opening_amount: 50, expected_amount: 90.4 };
+		const wrapper = row({ state: "todo", isCash: false, payment: second });
+
+		expect(wrapper.text()).toContain("Count the whole drawer, opening float included");
+		expect(wrapper.find("[data-float-sum]").text().replace(/\s+/g, " ")).toBe(
+			"Opening float 50.00 + cash received 40.40 = cash expected 90.40"
+		);
+		expect(row({ isCash: false, payment: CARD }).find("[data-float-sum]").exists()).toBe(
+			false
+		);
+	});
+
 	it("says that the expected cash holds the opening float, on one line", () => {
 		const wrapper = row({ state: "todo" });
 		expect(wrapper.text()).toContain("Count the whole drawer, opening float included");

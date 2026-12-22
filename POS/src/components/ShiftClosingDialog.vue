@@ -1149,8 +1149,9 @@
 									</p>
 								</div>
 								<!-- //// Neoffice — one variance per currency, each with its sign and never their sum (a drawer in euros beside the one in francs, 22.12.2026); upstream wrote one total and no minus. -->
+								<!-- //// Neoffice — only once everything is counted: before, what is not typed yet read as missing, in red (22.12.2026). -->
 								<div
-									v-if="shouldShowSummary && countGaps.length"
+									v-if="shouldShowSummary && countGaps.length && !(missingAmounts && !showSuccessReport)"
 									class="text-start sm:text-end"
 									data-test="closing-variance"
 								>
@@ -1264,13 +1265,17 @@
 									<p class="text-xs md:text-sm text-gray-600">
 										{{ __("Net Variance") }}
 									</p>
-									<!-- //// Neoffice — the same, for the variance, with its sign (upstream wrote no minus), red over as well as short. -->
+									<!-- //// Neoffice — the same, for the variance, with its sign (upstream wrote no minus), red over as well as short, grey until everything is counted. -->
 									<p
 										v-for="total in countTotals"
 										:key="total.currency"
 										:class="[
 											'text-base md:text-xl font-bold',
-											total.difference === 0 ? 'text-green-600' : 'text-red-600',
+											missingAmounts && !showSuccessReport
+												? 'text-gray-400'
+												: total.difference === 0
+												? 'text-green-600'
+												: 'text-red-600',
 										]"
 										data-test="total-variance"
 									>

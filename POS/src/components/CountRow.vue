@@ -204,9 +204,9 @@ const FIELD = {
 	typed: "border-gray-300 bg-white text-gray-900",
 };
 
-// A drawer kept in another currency holds cash, whatever the mode the till gives its change in
-const cash = computed(() => props.isCash || Boolean(props.payment.currency));
 const opening = computed(() => Number(drawerAmount(props.payment, "opening")) || 0);
+// Cash is what the till gives its change in, a drawer kept in another currency, and any second drawer: one opened with money holds money
+const cash = computed(() => props.isCash || Boolean(props.payment.currency) || opening.value > 0);
 const expected = computed(() => Number(drawerAmount(props.payment, "expected")) || 0);
 const money = (value) => sayMoney(value, props.payment.symbol, formatCurrency);
 const icon = computed(() => getPaymentIcon(props.payment.mode_of_payment, cash.value));

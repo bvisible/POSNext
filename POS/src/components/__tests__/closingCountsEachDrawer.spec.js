@@ -182,6 +182,18 @@ describe("the closing of one session", () => {
 		expect(wrapper.find("[data-test=closing-variance]").exists()).toBe(false);
 	});
 
+	it("says no variance in red before everything is counted: what is not typed yet is not missing", async () => {
+		await open();
+		await count("440");
+		expect(wrapper.find("[data-test=closing-variance]").exists()).toBe(false);
+		for (const total of wrapper.findAll("[data-test=total-variance]")) {
+			expect(total.classes()).toContain("text-gray-400");
+		}
+		await count("440", "65");
+		expect(all("closing-variance").join()).toContain("-5.00 €");
+		expect(wrapper.findAll("[data-test=total-variance]").at(-1).classes()).toContain("text-red-600");
+	});
+
 	it("waits for the drawer in euros as for the other", async () => {
 		await open();
 		await count("440");
