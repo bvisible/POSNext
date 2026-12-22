@@ -12,6 +12,7 @@ whoever may read the others' closings; a cashier gets the sheet of their own ses
 
 import json
 import re
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
@@ -481,6 +482,26 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 		# What is kept on a closing is that session's own
 		self.assertIn(closings[1], self.sheets[0])
 		self.assertNotIn(closings[0], self.sheets[0])
+
+	def test_the_papers_kept_on_the_closings_are_made_one_at_a_time(self):
+		"""Closing five sessions asked the shared Chrome for five sheets together: the last one waited too long and was never attached."""
+		closings = self._close_all()
+		steps = []
+
+		@contextmanager
+		def lock(name, **_kwargs):
+			steps.append(("taken", name, len(self.sheets)))
+			yield
+			steps.append(("given back", name, len(self.sheets)))
+
+		self.sheets.clear()
+		with patch.object(eod_report, "filelock", lock):
+			for closing in closings:
+				eod_report.attach_pdf(closing)
+
+		self.assertEqual([step[0] for step in steps], ["taken", "given back"] * len(closings))
+		self.assertEqual([step[2] for step in steps[:2]], [0, 1])
+		self.assertEqual(len({step[1] for step in steps}), 1)
 
 	def test_the_sheet_leaves_out_the_status_and_the_note_the_table_already_says(self):
 		closings = self._close_all()

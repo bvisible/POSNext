@@ -9,6 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, format_datetime, now_datetime, validate_email_address
 from frappe.utils.pdf import get_pdf
+from frappe.utils.synchronization import filelock
 
 from pos_next import currency_drawers
 from pos_next.closing_figures import tips_paid
@@ -149,7 +150,10 @@ def attach_pdf(closing_shift):
 		from pos_next.api.open_shifts import z_file_of
 
 		pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")
-		pdf = z_file_of([closing_shift], pos_profile)["fcontent"]
+		# //// Neoffice — one at a time: closing every session at once asked the shared Chrome for five sheets together, and the last one had
+		# waited longer than it may (22.12.2026).
+		with filelock("closing_z_pdf", timeout=120):
+			pdf = z_file_of([closing_shift], pos_profile)["fcontent"]
 		frappe.get_doc(
 			{
 				"doctype": "File",
