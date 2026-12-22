@@ -35,8 +35,8 @@ SECOND_MENU = "_Test Second Menu Units 22"
 TABLE = "_Test Table Units 22"
 TILL = "_Test Till Units 22"
 ITEM_GROUP = "_Test Group Units 22"
-# The items of every card, once; Frappe 16 reads the kind of document once more to check the filter
-READS_OF_THE_ITEMS = 2 if int(str(frappe.__version__).split(".")[0]) >= 16 else 1
+# The items of every card at once for their units, then at once for their prices (`item_prices.selling_rates`)
+READS_OF_THE_ITEMS = 2
 
 
 @contextmanager
@@ -197,12 +197,12 @@ class TestRestaurantLinesCarryTheirUnits(FrappeTestCase):
 		with counting_reads("Item", "UOM Conversion Detail") as reads:
 			restaurant.get_active_cards(self.restaurant)
 
-		# One card with two dishes: one read of the items, one of their units. A read per item would make four
+		# One card with two dishes: two reads of the items, one of their units. A read per item would make more
 		self.assertLessEqual(reads["Item"], READS_OF_THE_ITEMS)
 		self.assertEqual(reads["UOM Conversion Detail"], 1)
 
 	def test_the_units_of_all_the_cards_are_read_together_not_one_card_at_a_time(self):
-		# A second card with a dish of its own: the call reads the items of both cards once, with their units
+		# A second card with a dish of its own: the call reads the items of both cards together, with their units
 		self.insert(
 			"Restaurant Card",
 			restaurant=self.restaurant,

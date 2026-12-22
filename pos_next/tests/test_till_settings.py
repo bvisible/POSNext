@@ -563,7 +563,7 @@ class TestWhoOpensTheSettings(TillSettingsCase):
 		self.assertEqual(answer["can"], {"till": False, "restaurant": True})
 		settings = by_key(answer)
 		self.assertTrue(settings["enable_runner"]["editable"])
-		# The settings of the till that sit in his tabs are his too (ruling 63): every setting he is shown he may change
+		# The settings of the till that sit in his tabs are his too when the list names them one by one (ruling 63)
 		for key in (
 			"default_restaurant_area",
 			"default_restaurant_table",
@@ -572,7 +572,8 @@ class TestWhoOpensTheSettings(TillSettingsCase):
 		):
 			with self.subTest(key=key):
 				self.assertTrue(settings[key]["editable"])
-		self.assertEqual([key for key, setting in settings.items() if not setting["editable"]], [])
+		# //// Neoffice — « Stations screens » (20.12.2026) is a setting of the till without that flag: he reads it, the till's manager changes it
+		self.assertEqual([key for key, setting in settings.items() if not setting["editable"]], ["station_screens"])
 
 	def test_a_restaurant_manager_has_nothing_to_open_at_a_shop_till(self):
 		self.as_user(RESTAURANT_MANAGER)

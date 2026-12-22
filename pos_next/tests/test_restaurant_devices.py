@@ -38,7 +38,7 @@ from pos_next.api import cash_entry, restaurant, shifts
 from pos_next.pos_next.doctype.restaurant.restaurant import Restaurant
 from pos_next.restaurant import devices, permissions
 from pos_next.restaurant.permissions import ensure_restaurant_roles, grant_restaurant_permissions
-from pos_next.tests.test_keeping_staff_signed_in import kept_under
+from pos_next.tests.test_keeping_staff_signed_in import kept_under, stamped_in_the_row
 from pos_next.tests.test_till_writes_need_the_till import _company, _customer, _item, _user
 
 API = "pos_next.api.restaurant_devices"
@@ -394,10 +394,8 @@ class TestRedeemingAToken(Tablets):
 		token = self.token(station=self.grill)
 		with self.browser():
 			self.redeem(token)
-			data = frappe.db.sql(
-				"select sessiondata from tabSessions where sid = %s", kept_under(frappe.session.sid), pluck=True
-			)[0]
-			self.assertEqual(frappe.parse_json(data).get("session_expiry"), f"{devices.DEVICE_SESSION_DAYS * 24}:00:00")
+			# Read by the fork's own helper: Frappe 15 keeps the text of a Python dict there, Frappe 16 a JSON
+			self.assertEqual(stamped_in_the_row(frappe.session.sid), devices.DEVICE_SESSION_DAYS * 24 * 3600)
 			cookie = frappe.local.cookie_manager.cookies["sid"]
 			self.assertEqual(int(cookie["max_age"]), devices.DEVICE_SESSION_DAYS * 24 * 3600)
 
