@@ -309,9 +309,8 @@ class TestTheFreeLibraryEntersOnlyWhenSomeonePicksAFiche(RecipeCase):
 		self.assertIn("Unlicense", doc.source_license)
 		self.assertRegex(doc.source_hash, r"^[0-9a-f]{64}$")
 		self.assertEqual(doc.family, "Soupes")
-		self.assertTrue(
-			any(r.unit_to_convert for r in doc.ingredients), "cups stay as the source wrote them, to convert"
-		)
+		# The library is in millilitres and grams since 249dc77: nothing is left to convert
+		self.assertFalse(any(r.unit_to_convert for r in doc.ingredients))
 		self.assertTrue(
 			any(r.to_taste for r in doc.ingredients), "the unquantified ingredients stay without quantity"
 		)
