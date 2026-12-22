@@ -51,6 +51,9 @@ class SupplierOrderCase(CardOrderCase):
 			line.item or line.free_text: line for line in frappe.get_doc(shopping.DOCTYPE, self.list).lines
 		}
 
+	def lines_of(self, item):
+		return [line for line in frappe.get_doc(shopping.DOCTYPE, self.list).lines if line.item == item]
+
 
 class TestTheOrderOfASupplier(SupplierOrderCase):
 	def test_the_window_shows_what_is_left_to_order_there_and_says_it_in_words(self):
@@ -109,11 +112,19 @@ class TestTheOrderOfASupplier(SupplierOrderCase):
 			for change in (
 				lambda: shopping.set_quantity(self.list, row, 9),
 				lambda: shopping.change_supplier(self.list, row, self.supplier_b),
+				# Out of the list, or put aside, it would be asked for and ordered a second time
+				lambda: shopping.remove_line(self.list, row),
+				lambda: shopping.set_state(self.list, row, "Not needed"),
+				lambda: shopping.set_state(self.list, row, "Already in stock"),
+				lambda: shopping.set_state(self.list, row, "Not found"),
 			):
 				with self.assertRaises(frappe.ValidationError):
 					change()
+			# The stores round finds some left: the line on the order stays, the round has its own
+			shopping.round_answer(self.list, self.coffee, "enough")
+			self.assertEqual(self.lines_of(self.coffee)[0].line_state, "Ordered")
 			shopping.set_state(self.list, row, "Bought")
-		line = self.lines()[self.coffee]
+		line = self.lines_of(self.coffee)[0]
 		self.assertEqual((line.qty, line.supplier, line.line_state), (2, self.supplier_a, "Bought"))
 
 	def test_what_is_put_aside_or_bought_is_not_ordered(self):
@@ -154,19 +165,16 @@ class TestTheOrderOfASupplier(SupplierOrderCase):
 		self.assertEqual(frappe.db.count("Purchase Order"), before)
 		self.assertEqual(self.lines()[self.coffee].line_state, "To buy")
 
-	def test_a_supplier_who_bills_in_another_currency_gets_no_price_of_ours(self):
-		theirs = (
-			"EUR" if frappe.get_cached_value("Company", self.buyer, "default_currency") != "EUR" else "USD"
-		)
+	def test_the_order_of_a_supplier_who_bills_in_another_currency_is_in_his_with_no_price_of_ours(self):
+		ours = frappe.get_cached_value("Company", self.buyer, "default_currency")
+		theirs = "EUR" if ours != "EUR" else "USD"
 		frappe.db.set_value("Supplier", self.supplier_a, "default_currency", theirs)
-		doc = frappe.get_doc(shopping.DOCTYPE, self.list)
-		order = supplier_order.frappe.new_doc("Purchase Order")
-		with (
-			patch.object(supplier_order.frappe, "new_doc", return_value=order),
-			patch.object(order, "set_missing_values"),
-		):
-			supplier_order._order(doc, self.supplier_a, self.tomorrow, [self.lines()[self.coffee]], [], None)
-		self.assertFalse(order.items[0].rate)
+		# The rate of the day is the site's: given here, so that nothing is asked of the network
+		with patch("erpnext.controllers.accounts_controller.get_exchange_rate", return_value=0.93):
+			done = self.make()
+		order = frappe.get_doc("Purchase Order", done["order"])
+		self.assertEqual((order.currency, order.conversion_rate), (theirs, 0.93))
+		self.assertEqual([(row.qty, row.rate, row.price_list_rate) for row in order.items], [(2, 0, 0)])
 
 
 class TestTheFreeLines(SupplierOrderCase):
@@ -246,6 +254,19 @@ class TestWhoMayOrder(SupplierOrderCase):
 		self.assertEqual(self.lines()[self.coffee].line_state, "Ordered")
 		self.assertEqual(self.lines()[self.tea].line_state, "To buy")
 		self.assertEqual(frappe.db.count("Purchase Order"), before)
+
+	def test_what_was_ordered_by_hand_is_put_back_to_order_before_it_changes(self):
+		"""The supplier was called for two bags: three on the list would be one that nobody asked him for."""
+		with as_role("client_admin"):
+			supplier_order.mark_ordered(self.list, self.supplier_a)
+			row = self.lines()[self.coffee].name
+			with self.assertRaises(frappe.ValidationError):
+				shopping.set_quantity(self.list, row, 3)
+			shopping.set_state(self.list, row, "To order")
+			shopping.set_quantity(self.list, row, 3)
+		self.assertEqual(
+			(self.lines()[self.coffee].qty, self.lines()[self.coffee].line_state), (3, "To order")
+		)
 
 	def test_a_cashier_a_portal_account_and_a_visitor_order_nothing(self):
 		calls = (

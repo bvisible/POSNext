@@ -303,6 +303,11 @@ class TestThePlanOfACard(CardOrderCase):
 		worked = self.plan([{"item": coffee, "qty": 0}, {"item": coffee, "qty": -2}])
 		self.assertEqual(len(worked["lines"]), 0)
 
+	def test_a_quantity_with_a_digit_too_many_is_refused(self):
+		coffee = self.a_supply_on_card(COFFEE, self.supplier_a)
+		with as_role("client_admin"), self.assertRaises(frappe.ValidationError):
+			card_order.plan([{"item": coffee, "qty": card_order.MOST_PACKS + 1}])
+
 	def test_the_groups_are_by_supplier(self):
 		coffee = self.a_supply_on_card(COFFEE, self.supplier_a, price=10.0)
 		tea = self.a_supply_on_card(TEA, self.supplier_b, price=8.0)
@@ -381,6 +386,32 @@ class TestSetSupply(CardOrderCase):
 		self.assertEqual(
 			found["pack"], {"supplier": self.supplier_a, "uom": "_Test CO Carton", "content": 12, "price": 48}
 		)
+
+	def test_a_price_or_a_content_that_is_no_number_is_refused_and_writes_nothing(self):
+		for content, price in (
+			("12", "abc"),
+			("12", "-3"),
+			("12", "nan"),
+			("abc", "9"),
+			("0", "9"),
+			(10**9, "9"),
+		):
+			with self.subTest(content=content, price=price), as_role("client_admin"):
+				with self.assertRaises(frappe.ValidationError):
+					card_order.set_supply(self.roast, self.supplier_a, "_Test CO Carton", content, price)
+		self.assertEqual(self.article(self.roast)["how"], "none")
+
+	def test_a_price_typed_with_a_comma_is_that_price(self):
+		with as_role("client_admin"):
+			card_order.set_supply(self.roast, self.supplier_a, "_Test CO Carton", "12", "25,50")
+		self.assertEqual(self.article(self.roast)["pack"]["price"], 25.5)
+
+	def test_whoever_is_offered_to_name_a_supplier_is_given_some(self):
+		for role in ("client_admin", "till_manager", "cashier"):
+			with self.subTest(role), as_role(role):
+				shown = card_order.overview(self.card)
+				self.assertTrue(not shown["can_set_supply"] or shown["suppliers"])
+		self.assertTrue(self.overview()["can_set_supply"])
 
 	def test_set_supply_needs_write_permission_on_item(self):
 		with as_role("cashier"):

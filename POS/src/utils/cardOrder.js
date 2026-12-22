@@ -43,6 +43,14 @@ export function quantityOf(value) {
 	return Number.isFinite(qty) && qty > 0 ? qty : 0;
 }
 
+/** A price typed: null when nothing is, NaN for what is not a number of zero or more (« abc » became a price of nothing). */
+export function priceOf(value) {
+	const typed = String(value ?? "").trim();
+	if (!typed) return null;
+	const price = Number(typed.replace(",", "."));
+	return Number.isFinite(price) && price >= 0 ? price : NaN;
+}
+
 /** What is sent to the server: the articles given a quantity, by their code. */
 export function rowsAsked(quantities) {
 	return Object.entries(quantities || {})

@@ -57,6 +57,7 @@
 		".nps-order-line{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:12px;padding:7px 12px;border-top:1px solid var(--border-color);font-size:13.5px}" +
 		".nps-order-line:first-child{border-top:0}" +
 		".nps-order-line .amount{text-align:right;font-variant-numeric:tabular-nums}" +
+		"@media (max-width:560px){.nps-order-line{grid-template-columns:minmax(0,1fr) auto}.nps-order-line b{grid-column:1/-1}}" +
 		".nps-order-acts{display:flex;gap:8px;margin-top:8px}" +
 		"@media (max-width:1100px),(pointer:coarse){" +
 		'.nps-line{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"label label price" "unit unit unit" "step tick more";gap:8px 12px;padding:12px 16px}' +
@@ -255,7 +256,7 @@
 						],
 						default: sheet.mode || "Phone",
 						reqd: 1,
-						description: __("Kept for the next lists."),
+						description: sheet.can_remember ? __("Kept for the next lists.") : "",
 					},
 					{ fieldname: "cb", fieldtype: "Column Break" },
 					{
@@ -366,7 +367,7 @@
 					var total = sheet.lines.reduce(function (sum, line) {
 						return sum + (line.amount || 0);
 					}, 0);
-					var said = [__("{0} lines", [sheet.lines.length])];
+					var said = [sheet.lines.length === 1 ? __("1 line") : __("{0} lines", [sheet.lines.length])];
 					if (total) said.push(__("about {0}", [money(total)]));
 					return (
 						'<p class="dlg-aside-eyebrow">' +
@@ -478,7 +479,7 @@
 			return call("set_quantity", { qty: qty });
 		}
 		if (what === "state") return call("set_state", { state: arg });
-		if (what === "Not needed" || what === "Already in stock" || what === "Not found")
+		if (["Not needed", "Already in stock", "Not found", "Bought", "To order"].indexOf(what) >= 0)
 			return call("set_state", { state: what });
 		if (what === "remove") return call("remove_line");
 		if (what === "elsewhere") return this.buy_elsewhere(row);
@@ -562,7 +563,7 @@
 			? money(block.subtotal) +
 			  " · " +
 			  esc(__("{0} of {1} lines priced", [block.priced, block.counted]))
-			: esc(__("{0} lines", [block.counted]));
+			: esc(block.counted === 1 ? __("1 line") : __("{0} lines", [block.counted]));
 		var delivery = block.delivery ? " · " + esc(block.delivery) : "";
 		return (
 			'<section class="nps-card"><header><h3>' +
@@ -631,21 +632,30 @@
 			'"><option value="">' +
 			esc(__("More…")) +
 			"</option>" +
-			'<option value="Not needed">' +
-			esc(__("Not needed")) +
-			"</option>" +
-			'<option value="Already in stock">' +
-			esc(__("Already in stock")) +
-			"</option>" +
-			'<option value="Not found">' +
-			esc(__("Not found")) +
-			"</option>" +
-			(line.free || line.purchase_order
+			// //// Neoffice — a line that is ordered is received; put aside or removed, it would be asked for a second time. One marked by hand can be put
+			// //// back to order; one that a supplier's order holds is changed on that order (22.12.2026)
+			(line.state === "Ordered" ? '<option value="Bought">' + esc(__("Mark bought")) + "</option>" : "") +
+			(line.state === "Ordered" && !line.purchase_order
+				? '<option value="To order">' + esc(__("Put back to order")) + "</option>"
+				: "") +
+			(line.purchase_order
 				? ""
-				: '<option value="elsewhere">' + esc(__("Buy it elsewhere…")) + "</option>") +
-			'<option value="remove">' +
-			esc(__("Remove from the list")) +
-			"</option></select>";
+				: '<option value="Not needed">' +
+				  esc(__("Not needed")) +
+				  "</option>" +
+				  '<option value="Already in stock">' +
+				  esc(__("Already in stock")) +
+				  "</option>" +
+				  '<option value="Not found">' +
+				  esc(__("Not found")) +
+				  "</option>" +
+				  (line.free || line.state === "Ordered"
+						? ""
+						: '<option value="elsewhere">' + esc(__("Buy it elsewhere…")) + "</option>") +
+				  '<option value="remove">' +
+				  esc(__("Remove from the list")) +
+				  "</option>") +
+			"</select>";
 		return (
 			'<div class="nps-line' +
 			(aside ? " aside" : "") +
@@ -657,7 +667,7 @@
 			esc(unit || "—") +
 			"</div>" +
 			// //// Neoffice — what a supplier's order holds is changed on that order: its line shows its quantity, with nothing to press (22.12.2026)
-			(line.purchase_order
+			(line.purchase_order || line.state === "Ordered"
 				? '<div class="c-step"><b>' + esc(line.qty) + "</b></div>"
 				: '<div class="nps-step c-step"><button type="button" data-act="minus" data-row="' +
 				  esc(line.name) +

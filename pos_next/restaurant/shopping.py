@@ -107,6 +107,14 @@ def _not_on_an_order(line) -> None:
 		frappe.throw(_("This line is on the order {0}: change it there.").format(line.purchase_order))
 
 
+def _not_ordered(line) -> None:
+	"""Refuse to change what the supplier was asked for, by an order of the ERP or by hand (a call): a line marked ordered by hand is put
+	back to order first."""
+	_not_on_an_order(line)
+	if line.line_state == "Ordered":
+		frappe.throw(_("This line is ordered: put it back to order before changing it."))
+
+
 def _pick_pack(item: str, packs: list[dict], supplier: str | None, uom: str | None):
 	"""The packaging a line starts with: the one asked for, else the usual supplier's, else the first one; None where the
 	article has no packaging yet (it is then counted in its own unit)."""
@@ -254,7 +262,7 @@ def change_supplier(list_name: str, row_name: str, supplier: str | None) -> None
 	article (else the packaging is kept and no price is known)."""
 	doc = _list(list_name)
 	line = _row(doc, row_name)
-	_not_on_an_order(line)
+	_not_ordered(line)
 	supplier = supplier or None
 	if line.item:
 		packs = supply_catalogue.item_packs(line.item)
@@ -276,6 +284,9 @@ def set_state(list_name: str, row_name: str, state: str, taken_qty=None, paid_ra
 		frappe.throw(_("{0} is not a state of a line.").format(state))
 	doc = _list(list_name)
 	line = _row(doc, row_name)
+	# What a supplier's order holds is received (« Bought ») or waited for: put aside here, it would be asked for a second time
+	if state not in ("Ordered", "Bought"):
+		_not_on_an_order(line)
 	line.line_state = state
 	if taken_qty is not None and str(taken_qty) != "":
 		line.taken_qty = flt(taken_qty)
@@ -287,7 +298,7 @@ def set_state(list_name: str, row_name: str, state: str, taken_qty=None, paid_ra
 def set_quantity(list_name: str, row_name: str, qty) -> None:
 	doc = _list(list_name)
 	line = _row(doc, row_name)
-	_not_on_an_order(line)
+	_not_ordered(line)
 	line.qty = flt(qty)
 	doc.save()
 
@@ -295,6 +306,7 @@ def set_quantity(list_name: str, row_name: str, qty) -> None:
 def remove_line(list_name: str, row_name: str) -> None:
 	doc = _list(list_name)
 	line = _row(doc, row_name)
+	_not_on_an_order(line)
 	doc.remove(line)
 	doc.save()
 
@@ -308,7 +320,9 @@ def round_answer(list_name: str, item: str, answer: str) -> str:
 	if answer == "order":
 		return add_article_line(list_name, item, 1, origin="Stores round")
 	doc = _list(list_name)
-	asked = [row for row in doc.lines if row.item == item and row.line_state not in ("Bought",)]
+	asked = [
+		row for row in doc.lines if row.item == item and row.line_state != "Bought" and not row.purchase_order
+	]
 	if not asked:
 		row = add_article_line(list_name, item, 1, origin="Stores round")
 		set_state(list_name, row, "Already in stock")

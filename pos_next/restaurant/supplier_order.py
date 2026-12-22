@@ -6,8 +6,8 @@ Two ways to order: by e-mail (the ERP's Purchase Order, sent from its own form) 
 to send). What is bought on site is no order: it stays a list to tick. The document is ERPNext's own Purchase Order, made as a DRAFT under
 the user's rights: he checks it, submits it and sends it; nothing leaves the restaurant from here.
 
-- a line of the list becomes a line of the order, in its packaging, with the last known price (in the company's money: a supplier who bills in
-  another currency gets no price of ours);
+- a line of the list becomes a line of the order, in its packaging, with the last known price (in the company's money: the order of a supplier
+  who bills in another currency is in his, and carries no price of ours);
 - a free line (« 3 rolls of gift wrap ») has no article, which a Purchase Order asks for on every line: they go together on the site's default
   article (the one of the scanned invoices), as its description; where the site has none, they are said and left to the text;
 - the lines ordered say so and name their order; an order that is deleted or cancelled gives them back to the list.
@@ -99,6 +99,10 @@ def sheet(list_name: str, supplier: str, delivery_date=None) -> dict:
 		],
 		"text": _text(lines, doc.company, delivery_date),
 		"can_order": bool(frappe.has_permission(ORDER, "create")),
+		# How he is ordered from is kept by whoever makes the order and may write the supplier (see _remember)
+		"can_remember": bool(
+			frappe.has_permission(ORDER, "create") and frappe.has_permission("Supplier", "write", supplier)
+		),
 	}
 
 
@@ -156,7 +160,8 @@ def mark_ordered(list_name: str, supplier: str) -> int:
 def _order(doc, supplier: str, delivery_date, articles: list, free: list, carrier: str | None):
 	currency = frappe.get_cached_value("Company", doc.company, "default_currency")
 	# The list's prices are in the company's money: they are no price for a supplier who bills in another
-	ours = (frappe.db.get_value("Supplier", supplier, "default_currency") or currency) == currency
+	theirs = frappe.db.get_value("Supplier", supplier, "default_currency") or currency
+	ours = theirs == currency
 	order = frappe.new_doc(ORDER)
 	order.update(
 		{
@@ -164,6 +169,9 @@ def _order(doc, supplier: str, delivery_date, articles: list, free: list, carrie
 			"company": doc.company,
 			"transaction_date": nowdate(),
 			"schedule_date": delivery_date,
+			"currency": theirs,
+			# A new document comes with the rate of the company's own money: the ERP looks up the one of theirs
+			"conversion_rate": 1 if ours else None,
 		}
 	)
 	common = {"schedule_date": delivery_date}
@@ -185,6 +193,10 @@ def _order(doc, supplier: str, delivery_date, articles: list, free: list, carrie
 			},
 		)
 	order.set_missing_values()
+	if not ours and order.price_list_currency != theirs:
+		# Read from our price list and converted, a price of the catalogue would pass for the supplier's
+		for row in order.items:
+			row.rate = row.price_list_rate = 0
 	_give_a_warehouse(order)
 	return order
 

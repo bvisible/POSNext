@@ -27,7 +27,7 @@ vi.mock("@/composables/useToast", () => ({ useToast: () => toast }));
 vi.mock("@/utils/errorHandler", () => ({ parseError: (error) => ({ message: error.message }) }));
 
 const { default: CardOrderDialog } = await import("../CardOrderDialog.vue");
-const { linesBySupplier, quantityOf, reasonOf, rowsAsked, sectionsShown } = await import("@/utils/cardOrder");
+const { linesBySupplier, priceOf, quantityOf, reasonOf, rowsAsked, sectionsShown } = await import("@/utils/cardOrder");
 
 const API = "pos_next.api.card_order.";
 const TEA = {
@@ -52,6 +52,7 @@ const overview = (more = {}) => ({
 	suppliers: [{ name: "SUP-1", supplier_name: "Torréfacteur" }],
 	can_order: true,
 	can_set_supply: true,
+	can_set_price: true,
 	...more,
 });
 const plan = (more = {}) => ({
@@ -192,6 +193,50 @@ describe("ordering from the card", () => {
 		await get("supply-save").trigger("click");
 		await flushPromises();
 		expect(get("supply-problem").text()).toContain("counted in");
+	});
+
+	it("refuses a price that is not a number, instead of saving a price of nothing", async () => {
+		expect([priceOf(""), priceOf("25,50"), priceOf("0"), priceOf("abc"), priceOf("-3")]).toEqual([null, 25.5, 0, NaN, NaN]);
+		await open();
+		await inArticle("COFFEE", "order-say-supplier").trigger("click");
+		await get("supply-supplier").setValue("SUP-1");
+		await get("supply-pack").setValue("Sac 1 kg");
+		await get("supply-content").setValue("120");
+		await get("supply-price").setValue("abc");
+		await get("supply-save").trigger("click");
+		await flushPromises();
+		expect(called("set_supply_pack")).toHaveLength(0);
+		expect(get("supply-problem").text()).toContain("number");
+	});
+
+	it("says who names the suppliers to a person who may not, and asks no price of who may not write one", async () => {
+		answers[API + "get_card_order_overview"] = () => overview({ can_set_supply: false });
+		await open();
+		expect(all("order-who-says")).toHaveLength(1);
+		wrapper.unmount();
+		answers[API + "get_card_order_overview"] = () => overview({ can_set_price: false });
+		await open();
+		await inArticle("COFFEE", "order-say-supplier").trigger("click");
+		expect(all("supply-price")).toHaveLength(0);
+	});
+
+	it("comes back to the card after a refusal, with the articles to change", async () => {
+		answers[API + "get_card_order_plan"] = new Error("say the number of portions (between 1 and 1000)");
+		await open();
+		await inArticle("LASAGNE", "order-quantity").setValue("1001");
+		await get("order-go").trigger("click");
+		await flushPromises();
+		expect(get("order-failed").text()).toContain("1000");
+		await get("order-back").trigger("click");
+		expect(all("order-failed")).toHaveLength(0);
+		expect(inArticle("LASAGNE", "order-quantity").element.value).toBe("1001");
+		expect(get("order-go").element.disabled).toBe(false);
+	});
+
+	it("says that a card is empty, not that nothing fits", async () => {
+		answers[API + "get_card_order_overview"] = () => overview({ sections: [] });
+		await open();
+		expect(get("order-nothing").text()).toBe("This card has no article yet.");
 	});
 
 	it("shows the lines by supplier before anything is written, then writes what was chosen", async () => {

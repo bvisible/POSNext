@@ -116,15 +116,15 @@
 						v-for="(line, index) in worked.plan?.lines || []"
 						:key="index"
 						data-test="shopping-line"
-						class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-t border-black/5 py-1.5 text-[14px] first:border-t-0"
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] border-t border-black/5 py-1.5 text-[14px] first:border-t-0"
 					>
-						<span class="min-w-0"
+						<span class="col-span-2 min-w-0 sm:col-span-1"
 							><b>{{ line.item_name || line.text }}</b>
 							<span v-if="line.from" class="block truncate text-[12px] text-[#524B41] dark:text-ds-sand-300">{{
 								line.from.join(", ")
 							}}</span></span
 						>
-						<span class="text-end tabular-nums">{{ line.qty }} {{ line.unit || "" }}</span>
+						<span class="tabular-nums sm:text-end">{{ line.qty }} {{ line.unit || "" }}</span>
 						<span class="w-20 text-end tabular-nums text-[#524B41] dark:text-ds-sand-300">{{
 							line.estimated != null ? money(line.estimated) : ""
 						}}</span>

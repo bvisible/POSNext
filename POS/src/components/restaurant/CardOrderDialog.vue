@@ -91,7 +91,14 @@
 						data-test="order-nothing"
 						class="m-0 text-[14px] text-[#524B41] dark:text-ds-sand-300"
 					>
-						{{ __("No article of the card fits.") }}
+						{{ overview.sections.length ? __("No article of the card fits.") : __("This card has no article yet.") }}
+					</p>
+					<p
+						v-if="overview && !overview.can_set_supply && someoneMustSay"
+						data-test="order-who-says"
+						class="m-0 mb-2 text-[13px] text-[#524B41] dark:text-ds-sand-300"
+					>
+						{{ __("Suppliers are set by whoever manages the purchases.") }}
 					</p>
 					<section v-for="section in shown" :key="section.key" data-test="order-section" class="mb-3">
 						<h3 class="m-0 mb-1 text-[16px] font-bold">{{ section.label || __("No category") }}</h3>
@@ -116,7 +123,7 @@
 									v-if="item.sold > 0"
 									data-test="order-sold"
 									class="text-[12px] tabular-nums text-[#524B41] dark:text-ds-sand-300"
-									>{{ __("{0} sold in {1} days", [plain(item.sold), overview.sold_days]) }}</span
+									>{{ soldText(item) }}</span
 								>
 								<div v-if="item.how !== 'none'" class="flex items-center gap-1.5">
 									<button
@@ -217,7 +224,7 @@
 											:class="[FIELD, 'mt-0.5 h-9 w-full px-2']"
 										/>
 									</label>
-									<label class="text-[13px]"
+									<label v-if="overview.can_set_price" class="text-[13px]"
 										>{{ __("Price of one packaging, if you know it") }}
 										<input
 											v-model="supply.price"
@@ -291,9 +298,9 @@
 								v-for="(line, index) in group.rows"
 								:key="index"
 								data-test="order-line"
-								class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-t border-black/5 dark:border-[rgba(255,251,245,0.10)] py-1.5 text-[14px] first:border-t-0"
+								class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] border-t border-black/5 dark:border-[rgba(255,251,245,0.10)] py-1.5 text-[14px] first:border-t-0"
 							>
-								<span class="min-w-0"
+								<span class="col-span-2 min-w-0 sm:col-span-1"
 									><b>{{ line.item_name || line.text }}</b>
 									<span
 										v-if="line.from?.length"
@@ -301,7 +308,7 @@
 										>{{ line.from.join(", ") }}</span
 									></span
 								>
-								<span class="text-end tabular-nums">{{ countText(line) }}</span>
+								<span class="tabular-nums sm:text-end">{{ countText(line) }}</span>
 								<span class="w-20 text-end tabular-nums text-[#524B41] dark:text-ds-sand-300">{{
 									line.estimated != null ? money(line.estimated) : ""
 								}}</span>
@@ -334,7 +341,7 @@
 					type="button"
 					data-test="order-back"
 					:class="[QUIET, 'h-10 px-4 text-[15px]']"
-					@click="view = 'pick'"
+					@click="backToTheCard"
 				>
 					← {{ __("Back") }}
 				</button>
@@ -370,6 +377,7 @@ import {
 	WAYS,
 	linesBySupplier,
 	modeLabel,
+	priceOf,
 	quantityOf,
 	reasonOf,
 	rowsAsked,
@@ -455,6 +463,15 @@ const canGo = computed(() => {
 	return view.value === "pick" ? !!overview.value?.can_order : !!plan.value?.lines.length;
 });
 
+// Some article waits for a supplier that this person may not name: who does is said once
+const someoneMustSay = computed(() =>
+	(overview.value?.sections || []).some((section) => section.items.some((item) => item.how === "none"))
+);
+const soldText = (item) =>
+	item.sold === 1
+		? __("1 sold in {0} days", [overview.value.sold_days])
+		: __("{0} sold in {1} days", [plain(item.sold), overview.value.sold_days]);
+
 function howText(item) {
 	if (item.how === "recipe") return __("Made from its ingredients");
 	if (item.how === "none") return __("Not said where it is bought");
@@ -503,6 +520,11 @@ async function run() {
 		if (number === mine) failedText.value = parseError(error).message || __("What to buy could not be worked out.");
 	}
 }
+// A refusal of the lines is about what was asked: the card is there to change it
+function backToTheCard() {
+	failedText.value = "";
+	view.value = "pick";
+}
 const again = () => (view.value === "check" ? run() : load());
 
 async function go() {
@@ -545,16 +567,21 @@ function openSupply(item) {
 }
 async function saveSupply() {
 	if (!supplyReady.value) return;
-	saving.value = true;
 	supplyProblem.value = "";
-	const { item, supplier, pack_name, content, price } = supply.value;
+	const { item, supplier, pack_name, content } = supply.value;
+	const price = priceOf(supply.value.price);
+	if (Number.isNaN(price)) {
+		supplyProblem.value = __("The price is a number of zero or more.");
+		return;
+	}
+	saving.value = true;
 	try {
 		await call(API + "set_supply_pack", {
 			item,
 			supplier,
 			pack_name: pack_name.trim(),
 			content: quantityOf(content),
-			price: String(price).trim() === "" ? null : quantityOf(price),
+			price,
 		});
 		const saved = overview.value.sections.flatMap((section) => section.items).find((one) => one.item === item);
 		supply.value = null;

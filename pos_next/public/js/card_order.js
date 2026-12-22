@@ -38,6 +38,8 @@ frappe.provide("pos_next.card_order");
 @media (max-width: 560px) {
 	.nco-form { grid-template-columns: minmax(0, 1fr); }
 	.nco-line.pick { grid-template-columns: minmax(0, 1fr); }
+	.nco-line.buy { grid-template-columns: minmax(0, 1fr) auto; }
+	.nco-line.buy .nco-name { grid-column: 1 / -1; }
 	.nco-line.pick .nco-qty { justify-content: flex-start; }
 }
 `;
@@ -49,6 +51,12 @@ frappe.provide("pos_next.card_order");
 			.normalize("NFD")
 			.replace(/[\u0300-\u036f]/g, "")
 			.toLowerCase();
+	// A price typed: null when nothing is, NaN when it is not a number of zero or more (« abc » became a price of nothing)
+	const price_of = (value) => {
+		if (value === "") return null;
+		const price = Number(value.replace(",", "."));
+		return Number.isFinite(price) && price >= 0 ? price : NaN;
+	};
 	const quantity_of = (value) => {
 		const qty = Number(String(value == null ? "" : value).replace(",", "."));
 		return Number.isFinite(qty) && qty > 0 ? qty : 0;
@@ -120,6 +128,7 @@ frappe.provide("pos_next.card_order");
 
 		step(name) {
 			this.view = name;
+			this.forget_refusal();
 			if (!this.options.recipe && this.dialog.set_steps) {
 				this.dialog.set_steps([__("Choose"), __("Purchases")], name === "pick" ? 0 : 1);
 				this.dialog.set_back(name === "pick" ? null : () => this.pick());
@@ -128,6 +137,11 @@ frappe.provide("pos_next.card_order");
 				.get_primary_btn()
 				.text(name === "pick" ? __("See what to buy") : __("Add to the shopping list"));
 			this.wait();
+		}
+
+		// What the theme said of a refusal stays in the window until it is told that the question changed
+		forget_refusal() {
+			if (this.dialog.set_nora) this.dialog.set_nora(null);
 		}
 
 		// The ink button waits for something to do
@@ -213,8 +227,13 @@ frappe.provide("pos_next.card_order");
 						.join("")}</div></div>`;
 				})
 				.join("");
-			this.box.querySelector('[data-slot="articles"]').innerHTML =
-				html || `<p class="text-muted">${__("No article of the card fits.")}</p>`;
+			const empty = this.overview.sections.length ? __("No article of the card fits.") : __("This card has no article yet.");
+			const open = this.overview.sections.some((section) => section.items.some((item) => item.how === "none"));
+			const note =
+				open && !this.overview.can_set_supply
+					? `<p class="text-muted small">${__("Suppliers are set by whoever manages the purchases.")}</p>`
+					: "";
+			this.box.querySelector('[data-slot="articles"]').innerHTML = note + (html || `<p class="text-muted">${empty}</p>`);
 		}
 
 		article(item) {
@@ -226,7 +245,9 @@ frappe.provide("pos_next.card_order");
 					: item.how === "none"
 						? __("Not said where it is bought")
 						: [pack.uom, pack.supplier, pack.price == null ? __("no price yet") : this.money(pack.price)].filter(Boolean).join(" · ");
-			const sold = item.sold > 0 ? ` · ${esc(__("{0} sold in {1} days", [plain(item.sold), this.overview.sold_days]))}` : "";
+			const days = this.overview.sold_days;
+			const said = item.sold === 1 ? __("1 sold in {0} days", [days]) : __("{0} sold in {1} days", [plain(item.sold), days]);
+			const sold = item.sold > 0 ? ` · ${esc(said)}` : "";
 			const recipe = item.recipe
 				? ` · <a href="/app/restaurant-recipe/${encodeURIComponent(item.recipe)}" target="_blank" rel="noopener">${__("Recipe")}</a>`
 				: "";
@@ -257,17 +278,28 @@ frappe.provide("pos_next.card_order");
 				<label>${__("Supplier")}<select class="form-control input-sm" data-f="supplier"><option value="">${__("Choose")}</option>${suppliers}</select></label>
 				<label>${__("Packaging")}<input class="form-control input-sm" data-f="pack_name" placeholder="${__("Case of 24, bag of 1 kg…")}"></label>
 				<label>${esc(__("How many «{0}» does one packaging make?", [item.item_name]))}<input class="form-control input-sm" inputmode="decimal" data-f="content" placeholder="${__("24 bottles, 120 coffees…")}"></label>
-				<label>${__("Price of one packaging, if you know it")}<input class="form-control input-sm" inputmode="decimal" data-f="price"></label>
+				${
+					this.overview.can_set_price
+						? `<label>${__("Price of one packaging, if you know it")}<input class="form-control input-sm" inputmode="decimal" data-f="price"></label>`
+						: ""
+				}
 				<div class="foot"><p data-slot="problem"></p>
 				<button type="button" class="btn btn-default btn-sm" data-act="supply-cancel">${__("Cancel")}</button>
 				<button type="button" class="btn btn-default btn-sm" data-act="supply-save" data-item="${esc(item.item)}">${__("Save the supplier")}</button></div></div>`;
 		}
 
 		save_supply(item) {
-			const field = (name) => this.box.querySelector(`[data-f="${name}"]`).value.trim();
+			const field = (name) => {
+				const input = this.box.querySelector(`[data-f="${name}"]`);
+				return input ? input.value.trim() : "";
+			};
 			const content = quantity_of(field("content"));
-			if (!field("supplier") || !field("pack_name") || !content) {
-				this.box.querySelector('[data-slot="problem"]').textContent = __("Say the supplier, the packaging and what it makes.");
+			const price = price_of(field("price"));
+			const missing = !field("supplier") || !field("pack_name") || !content;
+			if (missing || Number.isNaN(price)) {
+				this.box.querySelector('[data-slot="problem"]').textContent = missing
+					? __("Say the supplier, the packaging and what it makes.")
+					: __("The price is a number of zero or more.");
 				return;
 			}
 			call(
@@ -277,7 +309,7 @@ frappe.provide("pos_next.card_order");
 					supplier: field("supplier"),
 					pack_name: field("pack_name"),
 					content,
-					price: field("price") === "" ? null : quantity_of(field("price")),
+					price,
 				},
 				{ freeze: true }
 			).then(() => {
@@ -292,9 +324,7 @@ frappe.provide("pos_next.card_order");
 			const { act, item } = button.dataset;
 			if (act === "less" || act === "more") {
 				const next = Math.max(0, quantity_of(this.quantities[item]) + (act === "more" ? 1 : -1));
-				this.quantities[item] = next || "";
-				button.parentNode.querySelector("input").value = next || "";
-				this.wait();
+				this.ask(item, next || "");
 			} else if (act === "supply") {
 				this.supply = this.supply === item ? null : item;
 				this.articles();
@@ -304,11 +334,19 @@ frappe.provide("pos_next.card_order");
 			} else if (act === "supply-save") this.save_supply(item);
 		}
 
+		// One quantity for an article, wherever the card shows it: a dish in two categories wore two figures, and the last one typed won
+		ask(item, value, typed_in) {
+			this.quantities[item] = value;
+			for (const input of this.box.querySelectorAll("[data-qty]")) {
+				if (input.dataset.qty === item && input !== typed_in) input.value = value;
+			}
+			this.wait();
+		}
+
 		typed(e) {
 			const data = e.target.dataset;
 			if (data.qty !== undefined) {
-				this.quantities[data.qty] = e.target.value;
-				this.wait();
+				this.ask(data.qty, e.target.value, e.target);
 			} else if (data.search !== undefined) {
 				this.filter.text = e.target.value;
 				this.articles();
@@ -351,17 +389,26 @@ frappe.provide("pos_next.card_order");
 				this.plan = { lines: [], groups: [], left_out: [] };
 				return this.draw_plan();
 			}
-			return call("get_card_order_plan", { rows }).then((plan) => {
-				// Only the answer to what is asked now
-				if (number !== this.number || this.view !== "check") return;
-				this.plan = plan;
-				this.currency = plan.currency || this.currency;
-				this.draw_plan();
-			});
+			return call("get_card_order_plan", { rows }).then(
+				(plan) => {
+					// Only the answer to what is asked now
+					if (number !== this.number || this.view !== "check") return;
+					this.plan = plan;
+					this.currency = plan.currency || this.currency;
+					this.draw_plan();
+				},
+				() => {
+					if (number !== this.number || this.view !== "check") return;
+					this.plan = null;
+					this.box.querySelector('[data-slot="plan"]').innerHTML = `<p class="text-muted">${__("What to buy could not be worked out.")}</p>`;
+					this.wait();
+				}
+			);
 		}
 
 		draw_plan() {
 			const plan = this.plan;
+			this.forget_refusal();
 			const groups = plan.groups
 				.map((group) => {
 					const lines = plan.lines.filter((line) => ((line.pack && line.pack.supplier) || "") === group.supplier);
@@ -417,7 +464,7 @@ frappe.provide("pos_next.card_order");
 		aside() {
 			const plan = this.view === "check" ? this.plan : null;
 			const lines = [];
-			if (this.options.recipe) lines.push(`${this.portions || 0} ${__("portions")}`);
+			if (this.options.recipe) lines.push(`${plain(quantity_of(this.portions))} ${__("portions")}`);
 			else {
 				const count = this.asked().length;
 				lines.push(count === 1 ? __("1 article chosen") : __("{0} articles chosen", [count]));

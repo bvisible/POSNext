@@ -74,6 +74,7 @@ const overview = {
 	suppliers: [{ name: "SUP-1", supplier_name: "Torréfacteur" }],
 	can_order: true,
 	can_set_supply: true,
+	can_set_price: true,
 };
 const plan = {
 	lines: [{ item: "TEA", item_name: "Thé vert", qty: 2, unit: "Boîte", pack: { supplier: "Grossiste" }, from: [], estimated: 24 }],
@@ -183,6 +184,40 @@ describe("the desk orders from the card", () => {
 		await flushPromises();
 		expect(called("set_supply_pack")[0].args).toEqual({ item: "COFFEE", supplier: "SUP-1", pack_name: "Sac 1 kg", content: 120, price: null });
 		expect(called("get_card_order_overview")).toHaveLength(2);
+	});
+
+	it("refuses a price that is not a number, and keeps one quantity for an article shown twice", async () => {
+		const twice = { ...overview, sections: [...overview.sections, { label: "Froid", items: [overview.sections[0].items[0]] }] };
+		const real = desk.call;
+		desk.call = async (asked) => (asked.method.endsWith("overview") ? { message: twice } : real(asked));
+		await open({ card: "CARD-1" });
+		const both = () => [...box().querySelectorAll('[data-qty="TEA"]')].map((input) => input.value);
+		type(box().querySelectorAll('[data-qty="TEA"]')[1], "4");
+		expect(both()).toEqual(["4", "4"]);
+		find('[data-act="less"][data-item="TEA"]').click();
+		expect(both()).toEqual(["3", "3"]);
+		find('[data-act="supply"]').click();
+		find('[data-f="supplier"]').value = "SUP-1";
+		find('[data-f="pack_name"]').value = "Sac 1 kg";
+		find('[data-f="content"]').value = "120";
+		find('[data-f="price"]').value = "abc";
+		find('[data-act="supply-save"]').click();
+		expect(called("set_supply_pack")).toHaveLength(0);
+		expect(find('[data-slot="problem"]').textContent).toContain("number");
+	});
+
+	it("says that the lines could not be worked out, instead of waiting for ever", async () => {
+		const real = desk.call;
+		desk.call = async (asked) => {
+			if (asked.method.endsWith("plan")) throw new Error("refused");
+			return real(asked);
+		};
+		await open({ card: "CARD-1" });
+		type(find('[data-qty="LASAGNE"]'), "1001");
+		dialog.primary_action();
+		await flushPromises();
+		expect(box().textContent).toContain("could not be worked out");
+		expect(dialog.button.disabled).toBe(true);
 	});
 
 	it("orders what a recipe needs, for the portions typed, and goes to the list", async () => {

@@ -31902,3 +31902,38 @@ msgstr "Cette ligne est sur la commande {0} : c'est là qu'il faut la modifier.
 #: pos_next/public/js/card_order.js:1
 msgid "1 line is on the shopping list."
 msgstr "1 ligne figure sur la liste de courses."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+#, python-brace-format
+msgid "1 sold in {0} days"
+msgstr "1 vendu en {0} jours"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Put back to order"
+msgstr "Remettre à commander"
+
+#: pos_next/restaurant/card_order.py:1
+#, python-brace-format
+msgid "Say how many one packaging makes, from 1 to {0}."
+msgstr "Indiquez combien d'articles vendus donne un emballage, de 1 à {0}."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Suppliers are set by whoever manages the purchases."
+msgstr "Les fournisseurs sont indiqués par la personne qui gère les achats."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "The price is a number of zero or more."
+msgstr "Le prix doit être un nombre, zéro au minimum."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "This card has no article yet."
+msgstr "Cette carte ne contient encore aucun article."
+
+#: pos_next/restaurant/shopping.py:1
+msgid "This line is ordered: put it back to order before changing it."
+msgstr "Cette ligne est commandée : remettez-la à commander avant de la modifier."
+
+#: pos_next/restaurant/card_order.py:1
+#, python-brace-format
+msgid "«{0}»: at most {1} packagings at once."
+msgstr "« {0} » : au plus {1} emballages à la fois."

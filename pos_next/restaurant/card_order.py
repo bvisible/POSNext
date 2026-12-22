@@ -19,6 +19,7 @@ seven days is shown beside it so that the person knows what is moving; it never 
 """
 
 import json
+import math
 
 import frappe
 from frappe import _
@@ -41,6 +42,9 @@ LIST = shopping.DOCTYPE
 MOST_ROWS = 300
 SOLD_DAYS = 7
 MOST_SUPPLIERS = 300
+# What one packaging makes, and how many are asked at once: beyond, a digit was typed twice
+MOST_IN_A_PACK = 100000
+MOST_PACKS = 9999
 
 
 def _rows(value) -> list[dict]:
@@ -66,6 +70,12 @@ def _rows(value) -> list[dict]:
 			continue
 		out.append({"item": item, "recipe": recipe, "qty": qty})
 	return out
+
+
+def _packs(qty: float, title: str) -> float:
+	if qty > MOST_PACKS:
+		frappe.throw(_("«{0}»: at most {1} packagings at once.").format(title, MOST_PACKS))
+	return qty
 
 
 def _portions(qty: float, title: str) -> float:
@@ -200,7 +210,11 @@ def overview(card: str) -> dict:
 		"sections": [section for section in sections if section["items"]],
 		"suppliers": [{"name": s.name, "supplier_name": s.supplier_name or s.name} for s in suppliers],
 		"can_order": permissions.can("manage_shopping"),
-		"can_set_supply": permissions.can("edit_items"),
+		# The three fiches of `set_supply` are the ERP's, and so are their rights: offered to whoever may write them all
+		"can_set_supply": permissions.can("edit_items")
+		and bool(suppliers)
+		and bool(frappe.has_permission("UOM", "create")),
+		"can_set_price": permissions.can("edit_prices"),
 	}
 
 
@@ -243,6 +257,7 @@ def plan(rows) -> dict:
 		elif fact["how"] == "supply":
 			pack = fact["pack"]
 			price = pack["price"]
+			_packs(row["qty"], fact["item_name"])
 			lines.append(
 				{
 					"text": fact["item_name"],
@@ -321,12 +336,28 @@ def add(rows, list_name=None) -> dict:
 	}
 
 
+def _number(value) -> float | None:
+	"""A number as it was typed (« 25,50 »), or None for what is not one: read as 0, « abc » became a price of nothing."""
+	try:
+		number = float(str(value).strip().replace(",", "."))
+	except ValueError:
+		return None
+	return number if math.isfinite(number) else None
+
+
 def set_supply(item: str, supplier: str, pack_name: str, content, price=None) -> dict:
 	"""Say once where an article of the card is bought: a packaging at a supplier (and its price, when known), and the article becomes one the
 	restaurant buys (`is_restaurant_supply`), so that the purchases' catalogue lists it as well."""
 	permissions.require("Item", "write", item)
 	require_neoresto()
 	supply_catalogue.require_purchases()
+	content = _number(content)
+	if content is None or not 0 < content <= MOST_IN_A_PACK:
+		frappe.throw(_("Say how many one packaging makes, from 1 to {0}.").format(MOST_IN_A_PACK))
+	if price is not None and str(price).strip() != "":
+		price = _number(price)
+		if price is None or price < 0:
+			frappe.throw(_("The price is a number of zero or more."))
 	written = supplies.add_supply_pack(item, supplier, pack_name, content, price, make_usual=1)
 	if not cint(frappe.db.get_value("Item", item, "is_restaurant_supply")):
 		frappe.db.set_value("Item", item, "is_restaurant_supply", 1, update_modified=False)
