@@ -31618,3 +31618,266 @@ msgstr "{0} ingrédients sans prix"
 #: POS/src/components/restaurant/MenuEditorDialog.vue
 msgid "Follows its recipe · save to see the cost"
 msgstr "Déjà lié à sa recette · enregistrez pour voir le coût de revient"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "1 article chosen"
+msgstr "1 article choisi"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "24 bottles, 120 coffees…"
+msgstr "24 bouteilles, 120 cafés…"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "All categories"
+msgstr "Toutes les catégories"
+
+#: pos_next/restaurant/card_order.py:1
+#, python-brace-format
+msgid "At most {0} rows can be ordered at once."
+msgstr "Au plus {0} lignes peuvent être commandées à la fois."
+
+#: POS/src/utils/cardOrder.js:1
+msgid "Bought as it is sold"
+msgstr "Acheté tel quel"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Case of 24, bag of 1 kg…"
+msgstr "Carton de 24, sac de 1 kg…"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Close without putting your choice on the list?"
+msgstr "Fermer sans mettre votre choix sur la liste ?"
+
+#: pos_next/restaurant/card_order.py:1
+msgid "Each row names an article or a recipe."
+msgstr "Chaque ligne désigne un article ou une recette."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Every article"
+msgstr "Tous les articles"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "For how many portions?"
+msgstr "Pour combien de portions ?"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "From the card"
+msgstr "Depuis la carte"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "How it is ordered"
+msgstr "Mode de commande"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+#, python-brace-format
+msgid "How many «{0}» does one packaging make?"
+msgstr "Un emballage donne combien de « {0} » vendus ?"
+
+#: POS/src/utils/cardOrder.js:1
+msgid "its quantity is to convert"
+msgstr "sa quantité est à convertir"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Its recipe"
+msgstr "Sa recette"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Left off the list, to complete in the recipe:"
+msgstr "Non repris dans la liste, à compléter dans la recette :"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Made from its ingredients"
+msgstr "Préparé à partir de ses ingrédients"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "No article of the card fits."
+msgstr "Aucun article de la carte ne correspond."
+
+#: POS/src/utils/cardOrder.js:1
+msgid "no quantity"
+msgstr "pas de quantité"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Not said where it is bought"
+msgstr "Fournisseur à indiquer"
+
+#: pos_next/restaurant/card_order.py:1
+msgid "Nothing to put on the shopping list: say how much of what is needed."
+msgstr "Rien à mettre sur la liste de courses : indiquez de combien il faut de chaque chose."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Open the shopping list"
+msgstr "Ouvrir la liste de courses"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Order from the card"
+msgstr "Commander depuis la carte"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Order the ingredients"
+msgstr "Commander les ingrédients"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Price of one packaging, if you know it"
+msgstr "Prix d'un emballage, si vous le connaissez"
+
+#: POS/src/components/restaurant/RecipeSheetDialog.vue:1
+msgid "Save the recipe first: what is ordered is what is saved."
+msgstr "Enregistrez d'abord la recette : la commande reprend ce qui est enregistré."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Save the supplier"
+msgstr "Enregistrer le fournisseur"
+
+#: pos_next/public/js/card_order.js:1
+msgid "Say the supplier, the packaging and what it makes."
+msgstr "Indiquez le fournisseur, l'emballage et combien d'articles vendus il donne."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Say where it is bought"
+msgstr "Indiquer le fournisseur"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "Search an article or a supplier"
+msgstr "Rechercher un article ou un fournisseur"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "See what to buy"
+msgstr "Voir ce qu'il faut acheter"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "The card could not be read."
+msgstr "La carte n'a pas pu être lue."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "The list holds them by supplier: order there, or tick them while you shop."
+msgstr "La liste les regroupe par fournisseur : commandez-les chez lui, ou cochez-les pendant vos achats."
+
+#: pos_next/public/js/card_order.js:1
+msgid "The restaurant has no card yet."
+msgstr "Le restaurant n'a pas encore de carte."
+
+#: pos_next/restaurant/card_order.py:1
+msgid "The rows to order are not readable."
+msgstr "Les lignes à commander ne sont pas lisibles."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "The supplier could not be saved."
+msgstr "Le fournisseur n'a pas pu être enregistré."
+
+#: pos_next/restaurant/card_order.py:1
+#, python-brace-format
+msgid "There is no card named «{0}»."
+msgstr "Il n'existe aucune carte nommée « {0} »."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "What to buy could not be worked out."
+msgstr "Impossible de déterminer ce qu'il faut acheter."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+msgid "You may read the card, not write the shopping list."
+msgstr "Vous pouvez consulter la carte, mais pas modifier la liste de courses."
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+#, python-brace-format
+msgid "{0} articles chosen"
+msgstr "{0} articles choisis"
+
+#: POS/src/utils/cardOrder.js:1
+#, python-brace-format
+msgid "{0} cannot be counted in {1}"
+msgstr "{0} ne peut pas se compter en {1}"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+#, python-brace-format
+msgid "{0} sold in {1} days"
+msgstr "{0} vendus en {1} jours"
+
+#: POS/src/components/restaurant/CardOrderDialog.vue:1
+#, python-brace-format
+msgid "«{0}» can be ordered now."
+msgstr "« {0} » peut être commandé dès maintenant."
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Copy the text"
+msgstr "Copier le texte"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Create the draft order"
+msgstr "Créer la commande en brouillon"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Delivery on"
+msgstr "Livraison le"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "How do you order there?"
+msgstr "Comment commandez-vous chez lui ?"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Kept for the next lists."
+msgstr "Conservé pour les prochaines listes."
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Mark as ordered"
+msgstr "Marquer comme commandé"
+
+#: pos_next/restaurant/supplier_order.py:1
+msgid "Only free lines are left, and an order needs an article: order them with the text."
+msgstr "Il ne reste que des lignes libres, et une commande a besoin d'un article : commandez-les avec le texte."
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+#, python-brace-format
+msgid "Order from {0}"
+msgstr "Commander chez {0}"
+
+#: pos_next/restaurant/supplier_order.py:1
+#, python-brace-format
+msgid "Order of {0}, for delivery on {1}:"
+msgstr "Commande de {0}, livraison le {1} :"
+
+#: pos_next/restaurant/supplier_order.py:1
+#, python-brace-format
+msgid "Order of {0}:"
+msgstr "Commande de {0} :"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Order…"
+msgstr "Commander…"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Say these yourself"
+msgstr "Les transmettre vous-même"
+
+#: pos_next/restaurant/supplier_order.py:1
+msgid "Say whether the order goes by e-mail or by phone."
+msgstr "Indiquez si la commande part par e-mail ou par téléphone."
+
+#: pos_next/restaurant/supplier_order.py:1
+msgid "The delivery date is today or later."
+msgstr "La date de livraison est aujourd'hui ou ultérieure."
+
+#: pos_next/restaurant/supplier_order.py:1
+#, python-brace-format
+msgid "The list has nothing left to order from {0}."
+msgstr "La liste ne contient plus rien à commander chez {0}."
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "The order in words"
+msgstr "Texte à lire ou à copier"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "The order is a draft: check it, submit it, then send it by e-mail from « … »."
+msgstr "La commande est un brouillon : contrôlez-la, validez-la, puis envoyez-la par e-mail depuis « … »."
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "The order is a draft: submit it once it is placed on the phone."
+msgstr "La commande est un brouillon : validez-la une fois passée par téléphone."
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "Their address for orders"
+msgstr "Leur adresse pour les commandes"
+
+#: pos_next/pos_next/page/neoresto_shopping/neoresto_shopping.js:1
+msgid "These free lines are not on the order, which needs an article:"
+msgstr "Ces lignes libres ne figurent pas dans la commande, qui a besoin d'un article :"

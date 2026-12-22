@@ -349,3 +349,27 @@ describe("leaving", () => {
 		ask.mockRestore();
 	});
 });
+
+describe("ordering what the recipe needs", () => {
+	it("is offered only where the window around can order, and only for a dish that has a recipe", async () => {
+		await open();
+		expect(all("recipe-order")).toHaveLength(0);
+		wrapper.unmount();
+		await open({ orderable: true });
+		expect(all("recipe-order")).toHaveLength(1);
+		wrapper.unmount();
+		answers["pos_next.api.menu_sheet.get_dish_sheet"] = () => sheet({ recipe: null });
+		await open({ orderable: true });
+		expect(all("recipe-order")).toHaveLength(0);
+	});
+
+	it("names the dish and the portions of its recipe, and waits for a change to be saved", async () => {
+		await open({ orderable: true });
+		await get("recipe-order").trigger("click");
+		expect(wrapper.emitted("order")[0][0]).toEqual({ item: "RISOTTO", item_name: "Risotto aux cèpes", portions: 4 });
+		await get("recipe-steps").setValue("Autre chose.");
+		await get("recipe-order").trigger("click");
+		expect(wrapper.emitted("order")).toHaveLength(1);
+		expect(toast.showError).toHaveBeenCalledWith("Save the recipe first: what is ordered is what is saved.");
+	});
+});

@@ -771,8 +771,18 @@
 			v-if="recipeOf"
 			:dish="recipeOf"
 			:menu-name="draft.menu_name"
+			:orderable="!!restaurantStore.can?.manage_shopping"
 			@close="recipeOf = null"
 			@changed="loadOverview"
+			@order="orderOf = $event"
+		/>
+		<!-- //// Neoffice — what one dish needs, on the shopping list (22.12.2026) -->
+		<CardOrderDialog
+			v-if="orderOf"
+			:dish="orderOf.item"
+			:dish-name="orderOf.item_name"
+			:portions="orderOf.portions"
+			@close="orderOf = null"
 		/>
 		<MenuShoppingDialog
 			v-if="shoppingOpen && saved?.name"
@@ -793,6 +803,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useToast } from "@/composables/useToast";
 import ItemPortionsSection from "./ItemPortionsSection.vue";
 //// Neoffice — the recipe behind a dish and the shopping of a menu (22.12.2026)
+import CardOrderDialog from "./CardOrderDialog.vue";
 import MenuShoppingDialog from "./MenuShoppingDialog.vue";
 import RecipeSheetDialog from "./RecipeSheetDialog.vue";
 import { useRestaurantStore } from "@/stores/restaurant";
@@ -991,6 +1002,8 @@ const finder = reactive({ course: -1, text: {}, results: [], searched: false, re
 const overview = ref(null);
 const overviewRead = ref(false);
 const recipeOf = ref(null);
+//// Neoffice — the dish whose ingredients are being ordered, from its recipe (22.12.2026)
+const orderOf = ref(null);
 const shoppingOpen = ref(false);
 const CHIP_TONES = {
 	ok: "border-[#9AD2AF] bg-[#E9F7EE] text-[#11663A] dark:border-[#2F7A52] dark:bg-[rgba(17,102,58,0.28)] dark:text-[#9AD2AF]",

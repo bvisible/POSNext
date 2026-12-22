@@ -124,6 +124,7 @@ async function editor() {
 				ItemEditPanel: true,
 				MenuDesignerDialog: true,
 				MenuEditorDialog: MenusStub,
+				CardOrderDialog: true,
 			},
 			mocks: { __: globalThis.__ },
 		},
@@ -356,5 +357,19 @@ describe("the menus window asked for a menu", () => {
 		const missing = await open({ card: "Lunch card", openMenu: "MENU-9" });
 		expect(missing.get('[data-test="menu-name"]').element.value).toBe("Menu de la semaine");
 		missing.unmount();
+	});
+});
+
+describe("« Order from the card »", () => {
+	it("opens the ordering window on the card that is selected, for whoever may write the shopping list", async () => {
+		const without = await editor();
+		expect(without.find("[data-order-from-card]").exists()).toBe(false);
+		restaurantStore.can = { manage_menus: true, manage_shopping: true };
+		const wrapper = await editor();
+		await wrapper.find("[data-order-from-card]").trigger("click");
+		restaurantStore.can = { manage_menus: true };
+		const order = wrapper.findComponent({ name: "CardOrderDialog" });
+		expect(order.exists()).toBe(true);
+		expect(order.props("card")).toBe("Lunch card");
 	});
 });

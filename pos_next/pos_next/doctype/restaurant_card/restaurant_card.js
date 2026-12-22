@@ -10,6 +10,14 @@ frappe.ui.form.on("Restaurant Card", {
 		setTimeout(function () {
 			hide_category_prices(frm);
 		}, 200);
+		// //// Neoffice — order what the card sells, and what its dishes are made of (22.12.2026)
+		if (!frm.is_new() && frappe.model.can_write("Restaurant Shopping List")) {
+			frm.add_custom_button(__("Order from the card"), function () {
+				frappe.require("/assets/pos_next/js/card_order.js?v=1", function () {
+					pos_next.card_order.open({ card: frm.doc.name });
+				});
+			});
+		}
 		// //// Neoffice — the sheet with the QR code of the public menu, to print and stand on the tables. It is on the
 		// //// card that guests read (the restaurant's guest menu); the server says what to set first when this card is
 		// //// not yet that one, in a window. The PDF opens in the browser's viewer, from which any printer, a tablet's

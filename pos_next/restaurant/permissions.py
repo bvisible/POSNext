@@ -67,6 +67,8 @@ RIGHTS = {
 	"manage_cards": ("Restaurant Card", "write"),
 	# //// Neoffice — the menus (formulas) are edited at the till by whoever may write them (13.12.2026)
 	"manage_menus": ("Restaurant Menu", "write"),
+	# //// Neoffice — ordering from the card and from a recipe writes the shopping list (22.12.2026)
+	"manage_shopping": ("Restaurant Shopping List", "write"),
 	"manage_options": ("Product Option Group", "write"),
 	"manage_workflows": ("Preparation Workflow", "write"),
 	"manage_settings": ("Restaurant", "write"),

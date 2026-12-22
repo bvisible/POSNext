@@ -326,6 +326,8 @@ def grouped(list_name: str) -> dict:
 				"counted": len(counted),
 				"priced": len(priced),
 				"subtotal": sum(flt(line.qty) * flt(line.estimated_rate) for line in priced),
+				# What is left to order or to buy there (lot D): the block then offers « Order »
+				"open": sum(1 for line in lines if line.line_state in ("To order", "To buy")),
 			}
 		)
 	return {
@@ -355,4 +357,5 @@ def _line_dict(line) -> dict:
 		"taken_qty": flt(line.taken_qty) or None,
 		"paid_rate": flt(line.paid_rate) or None,
 		"origin": line.origin,
+		"purchase_order": line.purchase_order or None,
 	}

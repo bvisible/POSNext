@@ -42,6 +42,8 @@ export const RESTAURANT_RIGHTS = [
 	"manage_cards",
 	//// Neoffice — the menus (formulas) are edited from the card editor by whoever may write them (13.12.2026)
 	"manage_menus",
+	//// Neoffice — ordering from the card and from a recipe, for whoever may write a shopping list (22.12.2026)
+	"manage_shopping",
 	"manage_options",
 	"manage_workflows",
 	"manage_settings",

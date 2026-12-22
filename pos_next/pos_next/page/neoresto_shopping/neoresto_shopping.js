@@ -53,6 +53,11 @@
 		".nps-pick-row input[type=checkbox]{width:18px;height:18px}" +
 		".nps-pick-row .price{text-align:right;font-variant-numeric:tabular-nums}" +
 		".nps-pick-none{padding:28px 16px;text-align:center;color:#6F665A}" +
+		".nps-order{border:1px solid var(--border-color);border-radius:12px;margin-bottom:12px}" +
+		".nps-order-line{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:12px;padding:7px 12px;border-top:1px solid var(--border-color);font-size:13.5px}" +
+		".nps-order-line:first-child{border-top:0}" +
+		".nps-order-line .amount{text-align:right;font-variant-numeric:tabular-nums}" +
+		".nps-order-acts{display:flex;gap:8px;margin-top:8px}" +
 		"@media (max-width:1100px),(pointer:coarse){" +
 		'.nps-line{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"label label price" "unit unit unit" "step tick more";gap:8px 12px;padding:12px 16px}' +
 		".nps-line .c-label{grid-area:label}.nps-line .c-unit{grid-area:unit;color:#6F665A;font-size:13.5px}.nps-line .c-price{grid-area:price}" +
@@ -156,6 +161,12 @@
 		this.page.set_primary_action(__("Add an article"), function () {
 			self.add_article();
 		});
+		// //// Neoffice — the card as a catalogue: its drinks in packagings, its dishes as their ingredients (22.12.2026)
+		if (frappe.model.can_read("Restaurant Card")) {
+			this.page.add_inner_button(__("From the card"), function () {
+				self.from_the_card();
+			});
+		}
 		this.page.add_inner_button(__("Add a free line"), function () {
 			self.add_free();
 		});
@@ -185,6 +196,9 @@
 		this.$root.on("click", "[data-add-to]", function () {
 			self.add_article($(this).attr("data-add-to"));
 		});
+		this.$root.on("click", "[data-order-from]", function () {
+			self.order_from($(this).attr("data-order-from"));
+		});
 		this.$root.on("click", "[data-new-list]", function () {
 			frappe.call({ method: API + "new_list", freeze: true }).then(function (r) {
 				self.list = r.message;
@@ -203,6 +217,165 @@
 			if (value) self.act(value, row);
 		});
 		this.render();
+	};
+
+	// //// Neoffice — the order of one supplier (lot D, 22.12.2026): by e-mail or by phone, said once per supplier. The document is the ERP's own Purchase
+	// //// Order, made as a draft: it is checked, submitted and sent from its own form, and nothing leaves from here. Who makes no order copies the text.
+	NeorestoShopping.prototype.order_from = function (supplier) {
+		var self = this;
+		var ask = function (method, args) {
+			return frappe
+				.call({
+					method: API + method,
+					args: Object.assign({ list_name: self.list, supplier: supplier }, args || {}),
+					type: "POST",
+					freeze: method !== "get_supplier_order",
+				})
+				.then(function (r) {
+					return r.message;
+				});
+		};
+		var tomorrow = frappe.datetime.add_days(frappe.datetime.get_today(), 1);
+		ask("get_supplier_order", { delivery_date: tomorrow }).then(function (sheet) {
+			var d = new frappe.ui.Dialog({
+				eyebrow: __("Shopping list"),
+				title: __("Order from {0}", [sheet.supplier_name]),
+				placement: "side",
+				fields: [
+					{
+						fieldname: "mode",
+						fieldtype: "Select",
+						label: __("How do you order there?"),
+						options: [
+							{ value: "Email", label: __("By e-mail") },
+							{ value: "Phone", label: __("By phone") },
+						],
+						default: sheet.mode || "Phone",
+						reqd: 1,
+						description: __("Kept for the next lists."),
+					},
+					{ fieldname: "cb", fieldtype: "Column Break" },
+					{
+						fieldname: "delivery_date",
+						fieldtype: "Date",
+						label: __("Delivery on"),
+						default: tomorrow,
+						reqd: 1,
+						description: sheet.delivery ? esc(sheet.delivery) : "",
+						onchange: function () {
+							var date = d.get_value("delivery_date");
+							if (!date || date === d.told) return;
+							d.told = date;
+							ask("get_supplier_order", { delivery_date: date }).then(function (again) {
+								sheet = again;
+								draw();
+							});
+						},
+					},
+					{ fieldname: "sb", fieldtype: "Section Break" },
+					{
+						fieldname: "email",
+						fieldtype: "Data",
+						options: "Email",
+						label: __("Their address for orders"),
+						default: sheet.email || "",
+						depends_on: "eval:doc.mode=='Email'",
+						mandatory_depends_on: "eval:doc.mode=='Email'",
+					},
+					{ fieldname: "lines", fieldtype: "HTML" },
+				],
+				primary_action_label: sheet.can_order ? __("Create the draft order") : __("Mark as ordered"),
+				primary_action: function (values) {
+					if (!sheet.can_order) {
+						return ask("mark_supplier_ordered").then(function () {
+							d.hide();
+							return self.refresh();
+						});
+					}
+					ask("make_supplier_order", {
+						delivery_date: values.delivery_date,
+						mode: values.mode,
+						email: values.mode === "Email" ? values.email : null,
+					}).then(function (done) {
+						d.hide();
+						if (done.left.length) {
+							frappe.msgprint({
+								title: __("Say these yourself"),
+								message:
+									__("These free lines are not on the order, which needs an article:") +
+									"<br>" +
+									done.left.map(esc).join("<br>"),
+							});
+						}
+						frappe.show_alert(
+							{
+								message:
+									values.mode === "Email"
+										? __("The order is a draft: check it, submit it, then send it by e-mail from « … ».")
+										: __("The order is a draft: submit it once it is placed on the phone."),
+								indicator: "green",
+							},
+							10
+						);
+						frappe.set_route("Form", "Purchase Order", done.order);
+					});
+				},
+			});
+			d.told = tomorrow;
+			var draw = function () {
+				var phone = sheet.phone ? String(sheet.phone).replace(/[^\d+]/g, "") : "";
+				d.fields_dict.lines.$wrapper.html(
+					'<div class="nps-order">' +
+						sheet.lines
+							.map(function (line) {
+								return (
+									'<div class="nps-order-line"><b>' +
+									esc(line.label) +
+									"</b><span>" +
+									esc(line.qty) +
+									" " +
+									esc(line.unit || "") +
+									'</span><span class="amount">' +
+									(line.amount ? esc(money(line.amount)) : "—") +
+									"</span></div>"
+								);
+							})
+							.join("") +
+						'</div><label class="control-label">' +
+						esc(__("The order in words")) +
+						'</label><textarea class="form-control" rows="' +
+						Math.min(12, sheet.lines.length + 2) +
+						'" readonly></textarea><div class="nps-order-acts"><button type="button" class="btn btn-default btn-sm" data-copy>' +
+						esc(__("Copy the text")) +
+						"</button>" +
+						(phone
+							? '<a class="btn btn-default btn-sm" href="tel:' + esc(phone) + '">' + esc(__("Call {0}", [sheet.phone])) + "</a>"
+							: "") +
+						"</div>"
+				);
+				d.fields_dict.lines.$wrapper.find("textarea").val(sheet.text);
+			};
+			d.fields_dict.lines.$wrapper.on("click", "[data-copy]", function () {
+				frappe.utils.copy_to_clipboard(sheet.text);
+			});
+			draw();
+			d.show();
+		});
+	};
+
+	NeorestoShopping.prototype.from_the_card = function () {
+		var self = this;
+		frappe.require("/assets/pos_next/js/card_order.js?v=1", function () {
+			pos_next.card_order.open({
+				list_name: self.list,
+				done: function (done) {
+					self.list = done.list;
+					self.load_lists().then(function () {
+						return self.refresh();
+					});
+				},
+			});
+		});
 	};
 
 	NeorestoShopping.prototype.load_lists = function () {
@@ -373,6 +546,14 @@
 			sub +
 			delivery +
 			"</span>" +
+			// //// Neoffice — what is left on the list is ordered from this supplier in one go (lot D, 22.12.2026)
+			(block.supplier && block.open
+				? '<button type="button" class="nps-btn sm" data-order-from="' +
+				  esc(block.supplier) +
+				  '">' +
+				  esc(__("Order…")) +
+				  "</button>"
+				: "") +
 			(block.supplier
 				? '<button type="button" class="nps-btn sm" data-add-to="' +
 				  esc(block.supplier) +
@@ -407,6 +588,16 @@
 				  '">' +
 				  esc(line.state === "To order" ? __("Mark ordered") : __("Mark bought")) +
 				  "</button>"
+				: line.purchase_order
+				? '<a class="nps-pill' +
+				  tone +
+				  '" href="/app/purchase-order/' +
+				  encodeURIComponent(line.purchase_order) +
+				  '" title="' +
+				  esc(line.purchase_order) +
+				  '">' +
+				  esc(stateLabel(line.state)) +
+				  "</a>"
 				: '<span class="nps-pill' + tone + '">' + esc(stateLabel(line.state)) + "</span>";
 		var more =
 			'<select class="nps-more" data-row="' +

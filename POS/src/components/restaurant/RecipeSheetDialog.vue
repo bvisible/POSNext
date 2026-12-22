@@ -487,6 +487,15 @@
 					{{ __("Close") }}
 				</button>
 				<button
+					v-if="orderable && mode === 'edit' && sheet?.recipe"
+					type="button"
+					data-test="recipe-order"
+					class="h-10 rounded-[10px] border border-black/15 dark:border-[rgba(255,251,245,0.14)] bg-white dark:bg-transparent px-4 text-[15px] font-medium"
+					@click="order"
+				>
+					{{ __("Order the ingredients") }}
+				</button>
+				<button
 					v-if="mode === 'edit'"
 					type="button"
 					data-test="recipe-save"
@@ -504,7 +513,8 @@
 <script setup>
 /**
  * The recipe behind one dish, at the till (see pos_next/restaurant/menu_sheet.py for the rules the server holds to).
- * Emits `changed` after the recipe or the dish's badges are written (the menu's chips read again), and `close`.
+ * Emits `changed` after the recipe or the dish's badges are written (the menu's chips read again), `order` with the dish when its
+ * ingredients are to be ordered, and `close`.
  */
 import { computed, onMounted, ref } from "vue";
 import { useBadges } from "@/composables/useBadges";
@@ -530,8 +540,10 @@ const props = defineProps({
 	dish: { type: String, required: true },
 	// The menu the dish is read from, for the heading
 	menuName: { type: String, default: "" },
+	// Whether « Order the ingredients » shows: the window around answers `order`
+	orderable: { type: Boolean, default: false },
 });
-const emit = defineEmits(["close", "changed"]);
+const emit = defineEmits(["close", "changed", "order"]);
 const { showSuccess, showError } = useToast();
 const { getBadgeIconUrl } = useBadges();
 
@@ -803,6 +815,16 @@ function dirty() {
 	if (badgesChanged(state.value, sheet.value)) return true;
 	const before = stateOf(sheet.value);
 	return JSON.stringify({ ...before, badges: [], spice: 0 }) !== JSON.stringify({ ...state.value, badges: [], spice: 0 });
+}
+
+// The ingredients ordered are the ones that are saved: changes still on the screen are saved first
+function order() {
+	if (saving.value) return;
+	if (dirty()) {
+		showError(__("Save the recipe first: what is ordered is what is saved."));
+		return;
+	}
+	emit("order", { item: props.dish, item_name: sheet.value.dish_name, portions: Number(state.value.base_portions) || 4 });
 }
 
 function close() {

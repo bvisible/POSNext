@@ -239,7 +239,7 @@ def plan(said) -> dict:
 	permissions.require(shopping.DOCTYPE, "write")
 	permissions.require(recipes.DOCTYPE, "read")
 	asked = _read(said)
-	report, needs, free, left_out = [], {}, {}, []
+	report, wanted = [], []
 	for want in asked:
 		found = candidates(want["name"])
 		entry = {"said": want["name"], "portions": want["portions"], "status": "matched"}
@@ -255,8 +255,25 @@ def plan(said) -> dict:
 		cand = found[0]
 		entry.update(title=cand["title"], source="recipe" if cand["kind"] == "recipe" else "dish ingredients")
 		report.append(entry)
-		label = f"{cand['title']} \u00d7 {want['portions']:g}"
-		for row in _rows_of(cand, want["portions"]):
+		wanted.append((cand, want["portions"]))
+	return {
+		"ok": all(d["status"] == "matched" for d in report),
+		"dishes": report,
+		**plan_of(wanted),
+	}
+
+
+def plan_of(wanted: list[tuple[dict, float]]) -> dict:
+	"""What `plan` works out, for dishes already found: each a candidate (as `candidates` answers one) and its portions. The card of the
+	restaurant (`card_order`) names its dishes by their code, so that two recipes of one name are never taken one for the other."""
+	require_neoresto()
+	supply_catalogue.require_purchases()
+	permissions.require(shopping.DOCTYPE, "write")
+	permissions.require(recipes.DOCTYPE, "read")
+	needs, free, left_out = {}, {}, []
+	for cand, portions in wanted:
+		label = f"{cand['title']} \u00d7 {portions:g}"
+		for row in _rows_of(cand, portions):
 			if row["why"] == "one_pack":
 				needs.setdefault(row["item"], {"stock": None, "from": []})["from"].append(label)
 			elif row["why"]:
@@ -371,8 +388,6 @@ def plan(said) -> dict:
 		"unknown": sum(1 for line in lines if line["status"] == "unknown"),
 	}
 	return {
-		"ok": all(d["status"] == "matched" for d in report),
-		"dishes": report,
 		"lines": lines,
 		"counts": counts,
 		"left_out": left_out,

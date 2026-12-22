@@ -6,7 +6,14 @@ import json
 
 import frappe
 
-from pos_next.restaurant import dishes, shopping, spoken_changes, spoken_list, supply_catalogue
+from pos_next.restaurant import (
+	dishes,
+	shopping,
+	spoken_changes,
+	spoken_list,
+	supplier_order,
+	supply_catalogue,
+)
 
 
 def _gate():
@@ -140,3 +147,24 @@ def round_answer(list_name, item, answer):
 	"""One answer of the stores round: `order` or `enough`."""
 	_gate()
 	return shopping.round_answer(list_name, item, answer)
+
+
+@frappe.whitelist()
+def get_supplier_order(list_name, supplier, delivery_date=None):
+	"""What the list still has to order from a supplier, and the text of the order (see supplier_order.sheet)."""
+	_gate()
+	return supplier_order.sheet(list_name, supplier, delivery_date or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def make_supplier_order(list_name, supplier, delivery_date, mode, email=None):
+	"""Make the draft Purchase Order of a supplier from the list (see supplier_order.make)."""
+	_gate()
+	return supplier_order.make(list_name, supplier, delivery_date, mode, email)
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_supplier_ordered(list_name, supplier):
+	"""The order was placed outside of the ERP: its lines say so (see supplier_order.mark_ordered)."""
+	_gate()
+	return supplier_order.mark_ordered(list_name, supplier)

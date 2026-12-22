@@ -376,9 +376,23 @@ function link_dish(frm) {
 	dialog.show();
 }
 
+//// Neoffice — what the recipe needs, on the shopping list (22.12.2026): the window is shared with the card and the shopping list. What is ordered is what is saved.
+function order_ingredients(frm) {
+	if (frm.is_dirty()) {
+		frappe.show_alert({ message: __("Save the recipe first: what is ordered is what is saved."), indicator: "orange" });
+		return;
+	}
+	frappe.require("/assets/pos_next/js/card_order.js?v=1", () =>
+		pos_next.card_order.open({ recipe: frm.doc.name, title: frm.doc.recipe_name, portions: frm.doc.base_portions })
+	);
+}
+
 frappe.ui.form.on("Restaurant Recipe", {
 	refresh(frm) {
 		if (frm.is_new()) return;
+		if (frappe.model.can_write("Restaurant Shopping List")) {
+			frm.add_custom_button(__("Order the ingredients"), () => order_ingredients(frm));
+		}
 		frm.add_custom_button(__("Change the portions"), () => show_portions(frm));
 		frm.add_custom_button(__("Link the ingredients to articles"), () => link_ingredients(frm));
 		frm.add_custom_button(__("Sell this recipe"), () => sell_recipe(frm), __("Dish"));

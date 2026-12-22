@@ -133,6 +133,11 @@
 									</div>
 									<div class="flex items-center gap-2">
 										<Button variant="solid" size="sm" @click="saveCard" :loading="saving">{{ __("Save") }}</Button>
+										<!-- //// Neoffice — ordering what the card sells and what its dishes are made of (22.12.2026) -->
+										<button v-if="restaurantStore.can?.manage_shopping" @click="showOrder = true" data-order-from-card
+											class="text-sm px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium transition-colors">
+											{{ __("Order from the card") }}
+										</button>
 										<button v-if="!isPermanentCard" @click="openDesigner"
 											class="text-sm px-3 py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 font-medium transition-colors">
 											{{ __("Designer & PDF") }}
@@ -454,6 +459,14 @@
 		@saved="menuSaved"
 	/>
 
+	<!-- //// Neoffice — the articles of the card, ordered: on the shopping list (22.12.2026) -->
+	<CardOrderDialog
+		v-if="showOrder && selectedCard"
+		:card="selectedCard"
+		:card-name="cardDetail ? cardLabel(cardDetail) : ''"
+		@close="showOrder = false"
+	/>
+
 	<!-- Menu Designer Dialog -->
 	<MenuDesignerDialog
 		v-if="showDesigner"
@@ -627,6 +640,8 @@ import HeadingPanel from "@/components/restaurant/HeadingPanel.vue"
 import MenuDesignerDialog from "@/components/restaurant/MenuDesignerDialog.vue"
 //// Neoffice — the menus edited at the till (13.12.2026)
 import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue"
+//// Neoffice — ordering from the card (22.12.2026)
+import CardOrderDialog from "@/components/restaurant/CardOrderDialog.vue"
 import { badgeLabel } from "@/utils/badgeLabel"
 import { cardLabel } from "@/utils/cardLabel"
 import { cardColor } from "@/utils/phoneCard"
@@ -777,6 +792,8 @@ function moveOpenDishTo(heading) {
 const showDesigner = ref(false)
 //// Neoffice — the window of the menus, opened from the card editor's list
 const showMenuEditor = ref(false)
+//// Neoffice — the window that orders from the card (22.12.2026)
+const showOrder = ref(false)
 //// Neoffice — the menu the menus window opens on: the one whose button was clicked in the card view, none from the list's button (the first)
 const menuToOpen = ref("")
 //// Neoffice — the menus window opens on a blank menu when it comes from the « + Menu » button

@@ -341,6 +341,12 @@ doc_events = {
 	"Item": {
 		"on_update": "pos_next.restaurant.item_texts.follow_the_name",
 	},
+	# //// Neoffice — added entry (no upstream equivalent): a supplier's order made from the shopping list gives its lines back when it is
+	# //// deleted or cancelled, before Frappe refuses to delete an order the list still names (22.12.2026)
+	"Purchase Order": {
+		"on_cancel": "pos_next.restaurant.supplier_order.give_the_lines_back",
+		"on_trash": "pos_next.restaurant.supplier_order.give_the_lines_back",
+	},
 	"Restaurant Reservation": {
 		"on_update": "pos_next.restaurant.figures.figures_changed",
 		"on_trash": "pos_next.restaurant.figures.figures_changed",

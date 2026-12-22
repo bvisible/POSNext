@@ -42,6 +42,8 @@ describe("the restaurant store knows what the user may manage", () => {
 			"set_table_status",
 			"manage_cards",
 			"manage_menus",
+			//// Neoffice — ordering from the card and from a recipe (22.12.2026)
+			"manage_shopping",
 			"manage_options",
 			"manage_workflows",
 			"manage_settings",
