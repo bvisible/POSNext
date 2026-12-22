@@ -129,7 +129,7 @@ class TestTheXTicketAndTheRecapGoOutAsAPdfOrAnEmail(FrappeTestCase):
 		self.assertEqual(frappe.local.response.type, "pdf")
 		self.assertEqual(frappe.local.response.filecontent, PDF)
 		self.assertTrue(frappe.local.response.filename.endswith(".pdf"))
-		self.assertIn(_("X RECAP OF ALL SESSIONS (NOT CLOSED)"), self.rendered[0])
+		self.assertIn(_("Till so far (X): nothing is closed"), self.rendered[0])
 		# One upright A4 sheet with a margin on every side, in mm
 		self.assertEqual(self.chrome_options[0], open_shifts.RECAP_PDF_OPTIONS)
 		self.assertEqual(

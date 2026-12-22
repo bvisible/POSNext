@@ -33,7 +33,12 @@ describe("the buttons of the closing card", () => {
 	it("are real buttons, the closing one under the others in the markup so the card shows it first", () => {
 		const wrapper = foot();
 		const buttons = wrapper.findAll("button");
-		expect(buttons.map((b) => b.attributes("type"))).toEqual(["button", "button", "button", "button"]);
+		expect(buttons.map((b) => b.attributes("type"))).toEqual([
+			"button",
+			"button",
+			"button",
+			"button",
+		]);
 		// the card reverses the order: way out, tickets, X ticket, then the main one last in the markup
 		expect(buttons.map((b) => b.text().replace(/Esc$/, "").trim())).toEqual([
 			"Cancel",
@@ -65,12 +70,11 @@ describe("the buttons of the closing card", () => {
 		await $(wrapper, "data-tickets").trigger("click");
 		await $(wrapper, "data-recap").trigger("click");
 		await $(wrapper, "data-way-out").trigger("click");
-		expect(Object.keys(wrapper.emitted()).filter((name) => name !== "click").sort()).toEqual([
-			"primary",
-			"recap",
-			"tickets",
-			"way-out",
-		]);
+		expect(
+			Object.keys(wrapper.emitted())
+				.filter((name) => name !== "click")
+				.sort()
+		).toEqual(["primary", "recap", "tickets", "way-out"]);
 		expect($(wrapper, "data-way-out").find("kbd").text()).toBe("Esc");
 	});
 
@@ -95,10 +99,33 @@ describe("the buttons of the closing card", () => {
 	});
 
 	it("refuses every button but the way out's own while the closing is in progress", () => {
-		const wrapper = foot({ tone: "balanced", primaryDisabled: true, primaryLoading: true, busy: true });
+		const wrapper = foot({
+			tone: "balanced",
+			primaryDisabled: true,
+			primaryLoading: true,
+			busy: true,
+		});
 		expect($(wrapper, "data-way-out").attributes("disabled")).toBeDefined();
 		expect($(wrapper, "data-tickets").attributes("disabled")).toBeDefined();
 		expect($(wrapper, "data-recap").attributes("disabled")).toBeDefined();
 		expect($(wrapper, "data-primary").attributes("aria-busy")).toBe("true");
+	});
+
+	it("goes to the missing amount when it is pressed grey, and only then (22.12.2026)", async () => {
+		const wrapper = foot();
+		await $(wrapper, "data-primary-box").trigger("click");
+		expect(wrapper.emitted("missing")).toHaveLength(1);
+		expect(wrapper.emitted("primary")).toBeUndefined();
+		// a disabled button hears no press: it lets it through to the box around it
+		expect($(wrapper, "data-primary").classes()).toContain("pointer-events-none");
+
+		await wrapper.setProps({ tone: "balanced", primaryDisabled: false });
+		await $(wrapper, "data-primary").trigger("click");
+		expect(wrapper.emitted("missing")).toHaveLength(1);
+		expect(wrapper.emitted("primary")).toHaveLength(1);
+
+		await wrapper.setProps({ primaryDisabled: true, primaryLoading: true });
+		await $(wrapper, "data-primary-box").trigger("click");
+		expect(wrapper.emitted("missing")).toHaveLength(1);
 	});
 });

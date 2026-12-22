@@ -1,22 +1,27 @@
 /**
- * //// Neoffice — added file (no upstream equivalent). The papers of a closed session, on the form of the closing (20.12.2026): the
- * //// end-of-day report and the cash report are pills of the theme's head, kept in its row, and the end-of-day report offers its two
- * //// ways (the ticket on the till's receipt printer, the PDF on an A4 sheet). The desk script is run here with a desk of its own.
+ * //// Neoffice — added file (no upstream equivalent). The paper of a closed session, on the form of the closing (22.12.2026): ONE button in the
+ * //// page, « Print the Z », and a window that asks whether the tickets are wanted, then how the sheet goes out. It takes the place of four
+ * //// papers (the end-of-day report, the cash report, the recap of all sessions, the mail). The desk script is run here with a desk of its own.
  */
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 const SCRIPT = readFileSync(
-	new URL("../../../../pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js", import.meta.url),
+	new URL(
+		"../../../../pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js",
+		import.meta.url
+	),
 	"utf8"
 );
 
 // The desk as the script meets it: the theme's head when `withHead` is true, stock Frappe otherwise.
-function desk(withHead) {
+function desk(withHead, { refuse = false } = {}) {
+	const { document } = new JSDOM().window;
 	const providers = [];
 	const handlers = {};
-	const calls = { opened: [], menus: [], called: [], buttons: [] };
+	const calls = { opened: [], called: [], alerts: [], dialogs: [] };
 	const form = {
 		on: (doctype, map) => {
 			handlers[doctype] = map;
@@ -26,23 +31,79 @@ function desk(withHead) {
 		form.add_hero_step_action = (doctype, provider) => {
 			if (doctype === "POS Closing Shift") providers.push(provider);
 		};
-		form.show_hero_menu = (anchor, items) => calls.menus.push({ anchor, items });
 	}
-	const frappe = {
-		boot: { lang: "fr" },
-		ui: { form },
-		call: (args) => calls.called.push(args),
-		show_alert: () => {},
-		utils: { print: () => {} },
-	};
+	class Dialog {
+		constructor(options) {
+			Object.assign(this, {
+				options,
+				label: options.primary_action_label,
+				values: {},
+				open: false,
+				busy: false,
+			});
+			const wrapper = document.createElement("div");
+			wrapper.innerHTML = options.fields.map((field) => field.options || "").join("");
+			this.$wrapper = [wrapper];
+			this.hidden = Object.fromEntries(
+				options.fields.map((field) => [field.fieldname, field.hidden || 0])
+			);
+			calls.dialogs.push(this);
+		}
+		show() {
+			this.open = true;
+		}
+		hide() {
+			this.open = false;
+		}
+		set_df_property(field, _property, value) {
+			this.hidden[field] = value;
+		}
+		set_primary_action_label(label) {
+			this.label = label;
+		}
+		disable_primary_action() {
+			this.busy = true;
+		}
+		enable_primary_action() {
+			this.busy = false;
+		}
+		get_value(field) {
+			return this.values[field];
+		}
+		set_value(field, value) {
+			this.values[field] = value;
+		}
+		pick(selector) {
+			this.$wrapper[0].querySelector(selector).click();
+		}
+		chosen() {
+			return [...this.$wrapper[0].querySelectorAll('[aria-checked="true"]')].map(
+				(button) => button.dataset.zWay ?? button.dataset.zTickets
+			);
+		}
+		async go() {
+			this.options.primary_action(this.values);
+			await new Promise((resolve) => setTimeout(resolve));
+		}
+	}
 	vm.runInNewContext(SCRIPT, {
-		frappe,
+		frappe: {
+			boot: { lang: "fr" },
+			ui: { form, Dialog },
+			datetime: { str_to_user: (day) => day },
+			xcall: (method, args) => {
+				calls.called.push([method, { ...args }]);
+				if (method.endsWith("get_eod_email_defaults"))
+					return Promise.resolve({ recipients: "boss@example.com" });
+				return refuse ? Promise.reject(new Error("no printer")) : Promise.resolve({});
+			},
+			show_alert: (alert) => calls.alerts.push(alert.message),
+		},
 		__: (text) => text,
 		window: { open: (url) => calls.opened.push(url) },
 		encodeURIComponent,
-		JSON,
 	});
-	return { frappe, providers, handlers, calls };
+	return { providers, handlers, calls };
 }
 
 // `batch` is what the closings made in one « close every session » share (a closing made alone has none)
@@ -50,102 +111,135 @@ const closing = (docstatus = 1, batch = "") => ({
 	docstatus,
 	doctype: "POS Closing Shift",
 	docname: "POSA-CS-26-0000068",
-	doc: { docstatus, language: "fr", closing_batch: batch },
+	doc: { docstatus, closing_batch: batch, pos_profile: "Till 1", posting_date: "2026-12-21" },
 	buttons: [],
 	add_custom_button(label, action, group) {
 		this.buttons.push({ label, group, action });
 	},
+	change_custom_button_type() {},
 });
 
-describe("the papers of a closed session, on the form of the closing", () => {
-	it("are the pills the head keeps in its row: the report, the cash report, and the recap of every session", () => {
+function openWindow(options) {
+	const { providers, calls } = desk(true, options);
+	providers[0](closing()).run();
+	return { dialog: calls.dialogs[0], calls };
+}
+
+describe("the paper of a closed session, on the form of the closing", () => {
+	it("is one button of the head, kept in its row, and it takes the place of the theme's own Print", () => {
 		const { providers } = desk(true);
-		expect(providers).toHaveLength(3);
-		const [report, cash, recap] = providers.map((provider) => provider(closing(1, "1ef4ef434090")));
-		expect(report).toMatchObject({ label: "End-of-day report", menu: true, keep: true });
-		expect(cash).toMatchObject({ label: "Cash report (PDF)", keep: true });
-		expect(recap).toMatchObject({ label: "Recap of all sessions (PDF)", keep: true });
-		// the head's pill is drawn from an icon name or an icon of its own
-		expect(report.icon).toBe("print");
-		expect(cash.icon_svg).toContain("<svg");
-		expect(recap.icon_svg).toContain("<svg");
-	});
-
-	it("are offered on a validated closing only", () => {
-		const { providers } = desk(true);
-		for (const provider of providers) {
-			expect(provider(closing(0, "1ef4ef434090"))).toBeNull();
-			expect(provider(closing(2, "1ef4ef434090"))).toBeNull();
-		}
-	});
-
-	it("offer the recap of every session on a closing made with the other sessions only", () => {
-		const { providers, calls } = desk(true);
-		const recap = providers[2];
-		expect(recap(closing(1))).toBeNull();
-		recap(closing(1, "1ef4ef434090")).run();
-		expect(calls.opened).toHaveLength(1);
-		expect(calls.opened[0]).toContain("pos_next.api.open_shifts.get_closing_recap_pdf");
-		expect(calls.opened[0]).toContain("closing_shift=POSA-CS-26-0000068");
-	});
-
-	it("give the end-of-day report as a ticket on the till's printer or as a PDF on A4", () => {
-		const { providers, calls } = desk(true);
-		const frm = closing();
-		const report = providers[0](frm);
-		const anchor = {};
-		report.run(anchor);
-		expect(calls.menus).toHaveLength(1);
-		expect(calls.menus[0].anchor).toBe(anchor);
-		expect(calls.menus[0].items.map((item) => item.label)).toEqual(["Ticket", "PDF"]);
-
-		calls.menus[0].items[0].run();
-		expect(calls.called[0]).toMatchObject({
-			method: "pos_next.api.eod_report.print_on_till_printer",
-			args: { closing_shift: "POSA-CS-26-0000068" },
+		expect(providers).toHaveLength(1);
+		expect(providers[0](closing())).toMatchObject({
+			label: "Print the Z",
+			primary: true,
+			keep: true,
+			prints: true,
 		});
-
-		calls.menus[0].items[1].run();
-		const url = calls.opened[0];
-		expect(url).toContain("frappe.utils.print_format.download_pdf");
-		expect(url).toContain("name=POSA-CS-26-0000068");
-		expect(url).toContain("format=POS%20Next%20EOD%20Report");
-		expect(url).toContain("paper=a4");
 	});
 
-	it("open the cash report as a PDF", () => {
-		const { providers, calls } = desk(true);
-		providers[1](closing()).run();
-		expect(calls.opened[0]).toContain("export_cash_report_pdf");
-		expect(calls.opened[0]).toContain(encodeURIComponent('"pos_closing_shift":"POSA-CS-26-0000068"'));
+	it("is there for a session closed alone as for one closed with the others", () => {
+		const { providers } = desk(true);
+		expect(providers[0](closing(1, ""))).not.toBeNull();
+		expect(providers[0](closing(1, "1ef4ef434090"))).not.toBeNull();
 	});
 
-	it("leave only the e-mail behind « … » when the head draws the pills", () => {
-		const { handlers } = desk(true);
-		const frm = closing();
-		handlers["POS Closing Shift"].refresh(frm);
-		expect(frm.buttons.map((button) => button.label)).toEqual(["Send the end-of-day report by e-mail"]);
+	it("is offered on a validated closing only", () => {
+		const { providers, handlers } = desk(true);
+		expect(providers[0](closing(0))).toBeNull();
+		expect(providers[0](closing(2))).toBeNull();
+		const draft = closing(0);
+		handlers["POS Closing Shift"].refresh(draft);
+		expect(draft.buttons).toEqual([]);
 	});
 
-	it("keep the buttons of the Print group where the theme's head is missing", () => {
-		const { handlers, providers } = desk(false);
-		expect(providers).toHaveLength(0);
-		const frm = closing();
-		handlers["POS Closing Shift"].refresh(frm);
-		expect(frm.buttons.map((button) => button.label)).toEqual([
-			"Print EOD Report",
-			"Cash report (PDF)",
-			"Send the end-of-day report by e-mail",
+	it("leaves nothing behind « … », and is a button of the page, in no group, where the theme's head is missing", () => {
+		const withHead = closing();
+		desk(true).handlers["POS Closing Shift"].refresh(withHead);
+		expect(withHead.buttons).toEqual([]);
+
+		const stock = closing();
+		desk(false).handlers["POS Closing Shift"].refresh(stock);
+		expect(stock.buttons.map(({ label, group }) => [label, group])).toEqual([
+			["Print the Z", undefined],
 		]);
-		expect(new Set(frm.buttons.map((button) => button.group))).toEqual(new Set(["Print"]));
+	});
+});
+
+describe("the window of the Z", () => {
+	it("starts on the sheet alone, as a PDF, and names its action by what it does", async () => {
+		const { dialog, calls } = openWindow();
+		expect(dialog.open).toBe(true);
+		expect(dialog.options.eyebrow).toBe("Closing · Till 1 · 2026-12-21");
+		expect(dialog.chosen()).toEqual(["0", "pdf"]);
+		expect(dialog.label).toBe("Open the PDF");
+
+		await dialog.go();
+		expect(calls.opened).toEqual([
+			"/api/method/pos_next.api.open_shifts.get_closing_recap_pdf?closing_shift=POSA-CS-26-0000068&with_tickets=0",
+		]);
+		expect(dialog.open).toBe(false);
 	});
 
-	it("add the recap of every session to the Print group of a closing made with the other sessions", () => {
-		const { handlers } = desk(false);
-		const frm = closing(1, "1ef4ef434090");
-		handlers["POS Closing Shift"].refresh(frm);
-		const recap = frm.buttons.find((button) => button.label === "Recap of all sessions (PDF)");
-		expect(recap.group).toBe("Print");
+	it("opens the sheet with its tickets when they are asked for", async () => {
+		const { dialog, calls } = openWindow();
+		dialog.pick('[data-z-tickets="1"]');
+		expect(dialog.chosen()).toEqual(["1", "pdf"]);
+		await dialog.go();
+		expect(calls.opened[0]).toContain("with_tickets=1");
+	});
+
+	it("sends it to the receipt printer of the till", async () => {
+		const { dialog, calls } = openWindow();
+		dialog.pick('[data-z-way="roll"]');
+		expect(dialog.label).toBe("Print");
+		await dialog.go();
+		expect(calls.called).toEqual([
+			[
+				"pos_next.api.eod_report.print_on_till_printer",
+				{ closing_shift: "POSA-CS-26-0000068", with_tickets: 0 },
+			],
+		]);
+		expect(calls.alerts).toEqual(["The Z was sent to the receipt printer."]);
+	});
+
+	it("mails it to the addresses of the till, asked for once the mail is chosen", async () => {
+		const { dialog, calls } = openWindow();
+		expect(dialog.hidden.recipients).toBe(1);
+		dialog.pick('[data-z-way="email"]');
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(dialog.hidden.recipients).toBe(0);
+		expect(dialog.values.recipients).toBe("boss@example.com");
+
+		await dialog.go();
+		expect(calls.called.at(-1)).toEqual([
+			"pos_next.api.eod_report.send_eod_email",
+			{
+				closing_shift: "POSA-CS-26-0000068",
+				with_tickets: 0,
+				recipients: "boss@example.com",
+			},
+		]);
+	});
+
+	it("asks for an address rather than sending to nobody", async () => {
+		const { dialog, calls } = openWindow();
+		dialog.pick('[data-z-way="email"]');
+		await new Promise((resolve) => setTimeout(resolve));
+		dialog.values.recipients = "  ";
+		await dialog.go();
+		expect(calls.called.map(([method]) => method)).not.toContain(
+			"pos_next.api.eod_report.send_eod_email"
+		);
+		expect(dialog.open).toBe(true);
+	});
+
+	it("stays open, ready for another way, when the printer refuses", async () => {
+		const { dialog, calls } = openWindow({ refuse: true });
+		dialog.pick('[data-z-way="roll"]');
+		await dialog.go();
+		expect(dialog.open).toBe(true);
+		expect(dialog.busy).toBe(false);
+		expect(calls.alerts).toEqual([]);
 	});
 });
 
@@ -154,7 +248,10 @@ describe("the cash report of a closing", () => {
 	it("is open to the till manager, who has the closing and the invoices already", () => {
 		const report = JSON.parse(
 			readFileSync(
-				new URL("../../../../pos_next/pos_next/report/neopos_register/neopos_register.json", import.meta.url),
+				new URL(
+					"../../../../pos_next/pos_next/report/neopos_register/neopos_register.json",
+					import.meta.url
+				),
 				"utf8"
 			)
 		);

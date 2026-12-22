@@ -290,12 +290,25 @@ describe("the main till's closing of every session", () => {
 		expect(JSON.parse(sheet.attributes("data-recap"))).toEqual({
 			posProfile: "Till",
 			closingShifts: [],
+			counted: {},
 		});
 		// Nothing was closed by asking for it
 		expect(callMock).not.toHaveBeenCalledWith(
 			"pos_next.api.open_shifts.close_open_shifts",
 			expect.anything()
 		);
+	});
+
+	it("gives the X the amounts typed so far, person by person, and leaves out those still to enter (22.12.2026)", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		await typeAll(wrapper, ["158.5", "", "0"]);
+
+		await button(wrapper, "X recap").trigger("click");
+
+		expect(JSON.parse(wrapper.find("[data-recap]").attributes("data-recap")).counted).toEqual({
+			"OS-1": { Cash: 158.5 },
+			"OS-2": { Cash: 0 },
+		});
 	});
 
 	it("prints the recap of the closings made together, once they are made", async () => {
@@ -326,12 +339,14 @@ describe("the main till's closing of every session", () => {
 		await flushPromises();
 
 		expect(button(wrapper, "X recap")).toBeUndefined();
-		await button(wrapper, "Print the recap").trigger("click");
+		await button(wrapper, "Print the Z").trigger("click");
 
 		const sheet = wrapper.find("[data-recap]");
 		expect(JSON.parse(sheet.attributes("data-recap"))).toEqual({
 			posProfile: "Till",
 			closingShifts: ["CLO-1", "CLO-2"],
+			// A Z says the amounts of its closings, never what the window still holds
+			counted: {},
 		});
 	});
 
@@ -381,24 +396,102 @@ describe("the main till's closing of every session", () => {
 		expect(wrapper.vm.model.ticketShifts.value).toEqual(["OS-1", "OS-2"]);
 	});
 
-	it("colours each row as the closing of one session does: grey until counted, then green balanced, red short, blue over", async () => {
+	it("asks for each amount in orange, then colours its row: green right, red short or over, in words (22.12.2026)", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana")));
 		const rows = () => wrapper.findAll("[data-mode-row]");
+		const states = () => rows().map((row) => row.attributes("data-state"));
 
 		// Cash and Card hold money; Twint holds none and is not counted
-		expect(rows()).toHaveLength(2);
-		expect(rows()[0].classes()).toContain("bg-gray-50");
+		expect(states()).toEqual(["next", "todo"]);
+		expect(rows()[0].find("input").attributes("placeholder")).toBe("To enter");
 		expect(rows()[0].find("[data-mode-status]").exists()).toBe(false);
 
+		await typeAll(wrapper, ["160"]);
+		expect(states()).toEqual(["balanced", "next"]);
+
 		await typeAll(wrapper, ["160", "50"]);
-		expect(rows()[0].classes()).toContain("bg-green-50");
-		expect(rows()[0].find("[data-mode-status]").text()).toBe("✓ Balanced");
-		expect(rows()[1].classes()).toContain("bg-red-50");
-		expect(rows()[1].find("[data-mode-status]").text()).toBe("-CHF 10.00");
+		expect(states()).toEqual(["balanced", "short"]);
+		expect(rows()[0].find("[data-mode-status]").text()).toBe("✓ Right");
+		expect(rows()[1].find("[data-mode-status]").text()).toBe("Short by CHF 10.00");
 
 		await typeAll(wrapper, ["160", "70"]);
-		expect(rows()[1].classes()).toContain("bg-blue-50");
-		expect(rows()[1].find("[data-mode-status]").text()).toBe("+CHF 10.00");
+		expect(states()).toEqual(["balanced", "over"]);
+		expect(rows()[1].find("[data-mode-status]").text()).toBe("Over by CHF 10.00");
+	});
+
+	it("says how far the count is, one mark per amount, over every session (22.12.2026)", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
+		const progress = () => wrapper.find("[data-progress]");
+
+		expect(progress().text()).toBe("4 amounts left to enter");
+		expect(progress().findAll("span")).toHaveLength(4);
+		await typeAll(wrapper, ["160", "50"]);
+		expect(progress().text()).toBe("2 amounts left to enter");
+		expect(
+			progress()
+				.findAll("span")
+				.map((mark) => mark.classes().at(-1))
+		).toEqual(["bg-green-500", "bg-red-500", "bg-amber-300", "bg-amber-300"]);
+		await typeAll(wrapper, ["160", "60", "160", "60"]);
+		expect(progress().text()).toBe("Everything is counted");
+	});
+
+	it("draws no card for a session that holds nothing, closes it with the others, and keeps the card of one that left something waiting (22.12.2026)", async () => {
+		const nothing = {
+			invoices: 0,
+			grand_total: 0,
+			tips_total: 0,
+			payments: [{ mode_of_payment: "Cash", opening_amount: 0, expected_amount: 0 }],
+		};
+		const wrapper = await open(
+			recap(
+				shift("OS-1", "Ana"),
+				shift("OS-2", "Bob", nothing),
+				shift("OS-3", "Cleo", { ...nothing, waiting_bills: 2 })
+			)
+		);
+		const cards = wrapper.findAll("[data-session]").map((card) => card.text());
+
+		expect(cards).toHaveLength(2);
+		expect(cards[0]).toContain("Ana");
+		expect(cards[1]).toContain("Cleo");
+		expect(cards[1]).toContain("Printed bills not paid yet, submitted by the closing: 2");
+
+		await typeAll(wrapper, ["160", "60"]);
+		await button(wrapper, "Close 3 sessions").trigger("click");
+		await flushPromises();
+		expect(Object.keys(JSON.parse(callMock.mock.calls.at(-1)[1].counted))).toEqual([
+			"OS-1",
+			"OS-2",
+			"OS-3",
+		]);
+	});
+
+	it("says it when no session holds money: the till closes with nothing to count (22.12.2026)", async () => {
+		const wrapper = await open(recap(shift("OS-1", "Ana", { payments: [] })));
+
+		expect(wrapper.find("[data-nothing-to-count]").exists()).toBe(true);
+		expect(wrapper.find("[data-progress]").exists()).toBe(false);
+		expect(button(wrapper, "Close 1 sessions").attributes("disabled")).toBeUndefined();
+	});
+
+	it("goes to the first amount still to enter when the grey button is pressed, and to the next one with Enter (22.12.2026)", async () => {
+		callMock.mockResolvedValue({ message: recap(shift("OS-1", "Ana")) });
+		const wrapper = mount(AllShiftsClosingDialog, {
+			props: { posProfile: "Till", ownShift: "OS-1" },
+			global: { mocks: { __: globalThis.__ } },
+			attachTo: document.body,
+		});
+		await flushPromises();
+
+		await wrapper.find("[data-primary-box]").trigger("click");
+		expect(document.activeElement).toBe(inputs(wrapper)[0].element);
+
+		await typeAll(wrapper, ["160"]);
+		await inputs(wrapper)[0].trigger("keydown", { key: "Enter" });
+		expect(document.activeElement).toBe(inputs(wrapper)[1].element);
+		expect(callMock).toHaveBeenCalledTimes(1);
+		wrapper.unmount();
 	});
 
 	it("selects the whole amount on entering a count field, once the click has placed its caret", async () => {
@@ -419,16 +512,44 @@ describe("the main till's closing of every session", () => {
 
 		expect(input.attributes("inputmode")).toBe("decimal");
 		expect(input.classes().join(" ")).toContain("[appearance:textfield]");
-		expect(input.classes().join(" ")).toContain("[&::-webkit-inner-spin-button]:appearance-none");
+		expect(input.classes().join(" ")).toContain(
+			"[&::-webkit-inner-spin-button]:appearance-none"
+		);
 	});
 
-	it("says the opening and the expected amount on each row, with the icon of the mode", async () => {
-		const wrapper = await open(recap(shift("OS-1", "Ana")));
-		const first = wrapper.findAll("[data-mode-row]")[0];
+	it("says on the cash that the float is in the expected amount, and tells a count that forgot it (22.12.2026)", async () => {
+		const wrapper = await open({
+			...recap(shift("OS-1", "Ana")),
+			cash_mode_of_payment: "Cash",
+		});
+		const [cash, card] = wrapper.findAll("[data-mode-row]");
 
-		expect(first.text()).toContain("Cash");
-		expect(first.text()).toContain("Opening CHF 100.00 · Expected CHF 160.00");
-		expect(first.find("[data-mode-icon]").exists()).toBe(true);
+		expect(cash.find("[data-mode-icon]").exists()).toBe(true);
+		expect(cash.find("[data-float-sum]").text().replace(/\s+/g, " ")).toBe(
+			"Opening float CHF 100.00 + cash received CHF 60.00 = cash expected CHF 160.00"
+		);
+		expect(card.text()).toContain("Expected CHF 60.00");
+
+		await typeAll(wrapper, ["60"]);
+		expect(wrapper.find("[data-float-forgotten]").text()).toContain("CHF 100.00");
+		await typeAll(wrapper, ["160"]);
+		expect(wrapper.find("[data-float-forgotten]").exists()).toBe(false);
+	});
+
+	it("says the tips of each amount, and the part in cash of the whole till", async () => {
+		const withTips = shift("OS-1", "Anna");
+		withTips.payments[0].tips_amount = 4;
+		withTips.payments[1].tips_amount = 6;
+		const data = recap(withTips);
+		data.totals.tips_in_cash = 4;
+		const wrapper = await open(data);
+		expect(wrapper.findAll("[data-tips]").map((said) => said.text())).toEqual([
+			"of which tips CHF 4.00",
+			"of which tips CHF 6.00",
+		]);
+		expect(wrapper.find("[data-tips-in-cash]").text().replace(/\s+/g, " ")).toBe(
+			"(in cash CHF 4.00)"
+		);
 	});
 
 	it("adds up what is expected, what is counted and the variance over every session, for the card", async () => {
@@ -469,7 +590,9 @@ describe("the main till's closing of every session", () => {
 		expect(hint().classes()).toContain("text-green-600");
 
 		await typeAll(wrapper, ["160", "60", "150", "60"]);
-		expect(hint().text()).toBe("Net variance -CHF 10.00: count again, or close with the variance");
+		expect(hint().text()).toBe(
+			"Net variance -CHF 10.00: count again, or close with the variance"
+		);
 		expect(hint().classes()).toContain("text-red-600");
 	});
 
@@ -576,7 +699,9 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 
 	it("adds the cash counted over every session and says what stays in the drawers", async () => {
 		const wrapper = await open(withFacts(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
-		expect(wrapper.find("[data-cash-counted]").text()).toBe("CHF 0.00");
+		// Nothing counted yet is not a drawer with nothing in it
+		expect(wrapper.find("[data-cash-counted]").text()).toBe("–");
+		expect(wrapper.find("[data-cash-remaining]").text()).toBe("–");
 
 		await countEveryone(wrapper);
 		expect(wrapper.find("[data-cash-counted]").text()).toBe("CHF 310.00");
@@ -609,8 +734,20 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		callMock.mockResolvedValue({
 			message: {
 				closed: [
-					{ opening_shift: "OS-1", closing_shift: "CLO-1", full_name: "Ana", grand_total: 120, difference: 0 },
-					{ opening_shift: "OS-2", closing_shift: "CLO-2", full_name: "Bob", grand_total: 120, difference: 0 },
+					{
+						opening_shift: "OS-1",
+						closing_shift: "CLO-1",
+						full_name: "Ana",
+						grand_total: 120,
+						difference: 0,
+					},
+					{
+						opening_shift: "OS-2",
+						closing_shift: "CLO-2",
+						full_name: "Bob",
+						grand_total: 120,
+						difference: 0,
+					},
 				],
 				failed: [],
 				cash_withdrawn: 300,
@@ -626,7 +763,9 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		expect(field(wrapper).exists()).toBe(false);
 		expect(wrapper.find("[data-withdrawn]").text()).toContain("Cash Withdrawn");
 		expect(wrapper.find("[data-withdrawn]").text()).toContain("CHF 300.00");
-		expect(wrapper.find("[data-withdrawn]").text()).toContain("Remaining balance for next shift: CHF 10.00");
+		expect(wrapper.find("[data-withdrawn]").text()).toContain(
+			"Remaining balance for next shift: CHF 10.00"
+		);
 		// The taxes stay in front of the person once everything is closed
 		expect(wrapper.find("[data-tax-summary]").exists()).toBe(true);
 	});
@@ -643,7 +782,10 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 	});
 
 	it("offers no withdrawal where the till has no template to book it, and says so when the template cannot be booked", async () => {
-		const none = await open({ ...withFacts(shift("OS-1", "Ana")), closing_withdrawal_template: "" });
+		const none = await open({
+			...withFacts(shift("OS-1", "Ana")),
+			closing_withdrawal_template: "",
+		});
 		expect(none.find("[data-withdrawal]").exists()).toBe(false);
 		await typeAll(none, ["160", "60"]);
 		callMock.mockResolvedValue({ message: { closed: [], failed: [] } });
@@ -654,11 +796,124 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		const refused = await open({
 			...withFacts(shift("OS-1", "Ana")),
 			closing_withdrawal_template: "",
-			closing_withdrawal_problem: "Safe puts money into the drawer: a withdrawal takes it out.",
+			closing_withdrawal_problem:
+				"Safe puts money into the drawer: a withdrawal takes it out.",
 		});
 		expect(refused.find("[data-withdrawal]").exists()).toBe(false);
 		expect(refused.text()).toContain(
 			"No cash withdrawal at this closing: Safe puts money into the drawer: a withdrawal takes it out."
 		);
+	});
+});
+
+describe("the tips handed out before the Z, at the closing of every session (22.12.2026)", () => {
+	const tips = (cash, other, problem = null) => ({ tips_to_pay: { cash, other, problem } });
+	const till = (...shifts) => ({
+		...recap(...shifts),
+		cash_mode_of_payment: "Cash",
+		closing_withdrawal_template: "Takings to the safe",
+	});
+	const two = () => till(shift("OS-1", "Ana", tips(8, 2)), shift("OS-2", "Bob", tips(0, 12)));
+	const line = (wrapper, way) => wrapper.find(`[data-tip-way="${way}"]`);
+	const tick = (wrapper, way) => line(wrapper, way).find("input").trigger("change");
+	const countEveryone = (wrapper) => typeAll(wrapper, ["160", "60", "160", "60"]);
+
+	it("proposes the tips the drawers hold and those that reached the bank, none ticked", async () => {
+		const wrapper = await open(two());
+
+		expect(line(wrapper, "cash").text()).toContain("CHF 8.00");
+		expect(line(wrapper, "other").text()).toContain("CHF 14.00");
+		expect(line(wrapper, "other").text()).toContain("paid with the cash of the drawer");
+		expect(wrapper.findAll("[data-tip-way] input").every((box) => !box.element.checked)).toBe(
+			true
+		);
+		expect(wrapper.find("[data-tips-total]").exists()).toBe(false);
+	});
+
+	it("takes what is ticked off the cash that stays, and sends the ways with the closing", async () => {
+		const wrapper = await open(two());
+		await countEveryone(wrapper);
+		await tick(wrapper, "cash");
+		await tick(wrapper, "other");
+
+		expect(wrapper.find("[data-tips-total]").text()).toContain("CHF 22.00");
+		expect(wrapper.find("[data-cash-counted]").text()).toBe("CHF 320.00");
+		expect(wrapper.find("[data-cash-tips]").text()).toContain("tips CHF 22.00");
+		expect(wrapper.find("[data-cash-after-tips]").text()).toBe("= CHF 298.00");
+		expect(wrapper.find("[data-cash-remaining]").text()).toBe("CHF 298.00");
+
+		callMock.mockResolvedValue({
+			message: {
+				closed: [
+					{
+						opening_shift: "OS-1",
+						closing_shift: "CLO-1",
+						full_name: "Ana",
+						grand_total: 120,
+						difference: 0,
+					},
+				],
+				failed: [],
+				cash_withdrawn: 0,
+				tips_paid: 22,
+			},
+		});
+		await button(wrapper, "Close 2 sessions").trigger("click");
+		await flushPromises();
+
+		expect(JSON.parse(callMock.mock.calls.at(-1)[1].tips_out)).toEqual(["cash", "other"]);
+		expect(wrapper.find("[data-tips-paid]").text()).toContain("CHF 22.00");
+		expect(wrapper.find("[data-tips-payout]").exists()).toBe(false);
+	});
+
+	it("sends nothing of the tips when none is ticked, and unticks a line", async () => {
+		const wrapper = await open(two());
+		await countEveryone(wrapper);
+		await tick(wrapper, "cash");
+		await tick(wrapper, "cash");
+		await button(wrapper, "Close 2 sessions").trigger("click");
+		await flushPromises();
+
+		expect(callMock.mock.calls.at(-1)[1]).not.toHaveProperty("tips_out");
+	});
+
+	it("says whose drawer does not hold the tips ticked: theirs stays to hand out", async () => {
+		const wrapper = await open(
+			till(shift("OS-1", "Ana", tips(8, 2)), shift("OS-2", "Bob", tips(0, 200)))
+		);
+		await countEveryone(wrapper);
+		await tick(wrapper, "other");
+
+		expect(wrapper.find("[data-tips-kept]").text()).toBe(
+			"Bob: not enough cash, CHF 200.00 stays to hand out"
+		);
+		expect(wrapper.find("[data-tips-total]").text()).toContain("CHF 2.00");
+	});
+
+	it("refuses a withdrawal larger than what the tips leave", async () => {
+		const wrapper = await open(two());
+		await countEveryone(wrapper);
+		await tick(wrapper, "cash");
+		const field = wrapper.find("[data-withdrawal-input]");
+		field.element.value = "315";
+		await field.trigger("input");
+
+		expect(wrapper.find("[data-withdrawal-warning]").text()).toContain(
+			"The withdrawal is larger than the cash the tips leave in the drawer."
+		);
+		expect(button(wrapper, "Close 2 sessions").attributes("disabled")).toBeDefined();
+	});
+
+	it("shows no such card where nobody has tips to be paid, and says why where the till cannot pay them", async () => {
+		const none = await open(till(shift("OS-1", "Ana", tips(0, 0))));
+		expect(none.find("[data-tips-payout]").exists()).toBe(false);
+
+		const refused = await open(
+			till(shift("OS-1", "Ana", tips(8, 0, "This till has no account for its tips.")))
+		);
+		expect(refused.find("[data-tips-payout]").text()).toContain(
+			"This till has no account for its tips."
+		);
+		expect(refused.find("[data-tip-way]").exists()).toBe(false);
 	});
 });

@@ -17,6 +17,18 @@ describe("the closing's lines « ticket moyen » and « pourboires »", () => {
 		]);
 	});
 
+	it("says the part of each mode of payment: in the drawer, or gone to the bank", () => {
+		const closing = {
+			tickets: 3,
+			average_ticket: 17.5,
+			tips_total: 7,
+			tips_by_mode: { Cash: 2, "Credit Card": 5, Twint: 0 },
+		};
+		expect(closingFiguresLines(closing, chf)[1]).toBe(
+			"Tips in the total, to hand out: CHF 7.00 (Cash CHF 2.00 · Credit Card CHF 5.00)"
+		);
+	});
+
 	it("leaves out the tips when the shift holds none, and everything when it had no sale", () => {
 		expect(
 			closingFiguresLines({ tickets: 2, average_ticket: 12, tips_total: 0 }, chf)

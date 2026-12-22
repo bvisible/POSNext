@@ -114,6 +114,13 @@ class POSClosingShift(Document):
 
 		reconcile(self)
 
+	# //// Neoffice — added hook (no upstream equivalent, 22.12.2026): the tips this closing hands out leave the drawer before the Z; which
+	# //// ones, and what stays in the drawer once they are out, is decided on the server (pos_next.tips_payout).
+	def before_submit(self):
+		from pos_next import tips_payout
+
+		tips_payout.prepare_closing(self)
+
 	def on_submit(self):
 		opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
 		opening_entry.pos_closing_shift = self.name
@@ -136,6 +143,10 @@ class POSClosingShift(Document):
 		# //// cash withdrawal at shift closing with suggested opening balance — 5783eb2
 		# Create withdrawal journal entry if amount > 0
 		self._create_withdrawal_journal_entry()
+		# //// Neoffice — the tips handed out are booked like the withdrawal, and marked on each tip (22.12.2026).
+		from pos_next import tips_payout
+
+		tips_payout.pay_at_closing(self)
 
 	def on_cancel(self):
 		if frappe.db.exists("POS Opening Shift", self.pos_opening_shift):
@@ -153,6 +164,10 @@ class POSClosingShift(Document):
 		# //// balance").
 		# Cancel withdrawal journal entry if one was created
 		self._cancel_withdrawal_journal_entry()
+		# //// Neoffice — the tips this closing handed out wait again: their entry is cancelled with the one of the withdrawal (22.12.2026).
+		from pos_next import tips_payout
+
+		tips_payout.give_back(self)
 
 	def _set_closing_entry_invoices(self):
 		"""Set `pos_closing_entry` on linked invoices."""
@@ -1088,6 +1103,14 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 	from pos_next.closing_figures import figures_of
 
 	result.update(figures_of(pos_transactions))
+	# //// Neoffice — the tips nobody was paid yet, which the closing proposes to take out of the drawer (22.12.2026).
+	from pos_next import tips_payout
+
+	result["tips_to_pay"] = tips_payout.offer(
+		[row.get("sales_invoice") for row in pos_transactions],
+		opening_shift.get("pos_profile"),
+		opening_shift.get("company"),
+	)
 
 	return result
 
@@ -1193,6 +1216,8 @@ def submit_closing_shift(closing_shift):
 			for row in closing_shift.get("cash_movements") or []
 			if row.get("journal_entry")
 		]
+	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
+	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
 	closing_shift_doc.flags.ignore_permissions = True
 	closing_shift_doc.save()
 	closing_shift_doc.submit()

@@ -15229,7 +15229,7 @@ msgstr "Tiroir-caisse"
 #: POS/src/components/pos/CashDrawerDialog.vue:100
 #: pos_next/public/pos/assets/POSSale-B5SOmhmA.js:2
 msgid "Cash float"
-msgstr "Fond de caisse"
+msgstr "Fonds de caisse"
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:169
 #: pos_next/public/pos/assets/POSSale-B5SOmhmA.js:36
@@ -19474,7 +19474,7 @@ msgstr "Modèle de retrait à la clôture"
 
 #: pos_next/till_settings/registry.py:1240
 msgid "The journal entry template of a cash withdrawal at closing. The balance left becomes the float offered at the next opening."
-msgstr "Le modèle d'écriture comptable d'un retrait d'espèces à la clôture. Le solde restant devient le fond de caisse proposé à l'ouverture suivante."
+msgstr "Le modèle d'écriture comptable d'un retrait d'espèces à la clôture. Le solde restant devient le fonds de caisse proposé à l'ouverture suivante."
 
 #: pos_next/till_settings/registry.py:1251
 msgid "Hide the expected amount"
@@ -26892,7 +26892,6 @@ msgstr "Je le prends"
 msgid "Nobody has this appointment yet. Take it to work on it: it becomes yours alone."
 msgstr "Personne n'a encore ce rendez-vous. Prenez-le pour y travailler : il ne sera qu'à vous."
 
-
 #. Custom Field label (fixtures/custom_field.json): the extractor does not read fixtures
 msgid "Neopos Gift Card"
 msgstr "Carte cadeau Neopos"
@@ -27560,27 +27559,27 @@ msgstr "Les menus vendus aujourd'hui, avec leurs plats du jour, en tête de cart
 #: pos_next/api/eod_report.py
 #: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
 msgid "of which tips"
-msgstr "dont pourboires"
+msgstr "dont tips"
 
 # Used in the print format's HTML, which Babel does not extract: keep by hand.
 #: pos_next/api/eod_report.py
 #: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
 msgid "Average ticket (without tips)"
-msgstr "Ticket moyen (sans pourboires)"
+msgstr "Ticket moyen (sans tips)"
 
 # Used in the print format's HTML, which Babel does not extract: keep by hand.
 #: pos_next/api/eod_report.py
 #: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
 msgid "Tips to hand out"
-msgstr "Pourboires à distribuer"
+msgstr "Tips à remettre"
 
 #: POS/src/utils/closingFigures.js
 msgid "Average ticket (without tips): {0}"
-msgstr "Ticket moyen (sans pourboires) : {0}"
+msgstr "Ticket moyen (sans tips) : {0}"
 
 #: POS/src/utils/closingFigures.js
 msgid "Tips in the total, to hand out: {0}"
-msgstr "Pourboires compris dans le total, à distribuer : {0}"
+msgstr "Tips compris dans le total, à distribuer : {0}"
 
 #: pos_next/api/eod_report.py
 #: pos_next/pos_next/print_format/pos_next_eod_report/pos_next_eod_report.json
@@ -29460,15 +29459,15 @@ msgstr "Le retrait est supérieur à l'argent compté"
 
 #: pos_next/api/open_shifts.py
 msgid "Opening float"
-msgstr "Fond de caisse"
+msgstr "Fonds de caisse"
 
 #: POS/src/components/ClosingFoot.vue
 msgid "View and correct the tickets"
 msgstr "Consulter et corriger les tickets"
 
 #: pos_next/api/open_shifts.py
-msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, the opening float included."
-msgstr "Les ventes et le ticket moyen excluent les pourboires. Les colonnes des modes de paiement indiquent les encaissements de chaque mode, pourboires inclus. Le fond de caisse est le montant avec lequel chaque tiroir a été ouvert. Le tiroir attendu est l'argent que le tiroir doit contenir, fond de caisse compris."
+msgid "Sales and Average leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Drawer total is the cash the drawer should hold, the opening float included."
+msgstr "Les ventes et le ticket moyen excluent les tips. Les colonnes des modes de paiement indiquent les encaissements de chaque mode, tips inclus. Le fonds de caisse est le montant avec lequel chaque tiroir a été ouvert. Le total tiroir est l'argent que le tiroir doit contenir, fonds de caisse compris."
 
 #: pos_next/api/ticket_correction.py
 msgid "This till hides the expected amounts: ask a till manager to correct a ticket."
@@ -32359,3 +32358,735 @@ msgstr "Montant de clôture dans cette devise"
 #: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
 msgid "Difference in this Currency"
 msgstr "Écart dans cette devise"
+
+#: pos_next/api/open_shifts.py:805
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:133
+msgid "1 till session"
+msgstr "1 session de caisse"
+
+#: POS/src/components/CountRow.vue:166
+msgid "All the cash in the drawer"
+msgstr "Tout l'argent du tiroir"
+
+#: POS/src/components/CountRow.vue:81
+#, python-brace-format
+msgid "cash expected {0}"
+msgstr "attendu {0}"
+
+#: pos_next/api/open_shifts.py:723
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:220
+msgid "Cash put in during the session"
+msgstr "Espèces ajoutées pendant la session"
+
+#: POS/src/components/CountRow.vue:77
+#, python-brace-format
+msgid "cash received {0}"
+msgstr "encaissé {0}"
+
+#: pos_next/api/open_shifts.py:725
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:221
+msgid "Cash taken out during the session"
+msgstr "Espèces sorties pendant la session"
+
+#: POS/src/components/CountRow.vue:76
+#, python-brace-format
+msgid "cash taken out {0}"
+msgstr "sorti {0}"
+
+#: pos_next/api/open_shifts.py:841
+#, python-brace-format
+msgid "Closing made on {0}"
+msgstr "Clôture faite le {0}"
+
+#: POS/src/components/CountRow.vue:165
+msgid "Count the whole drawer, opening float included"
+msgstr "Comptez tout le tiroir, fonds de caisse compris"
+
+#: pos_next/api/open_shifts.py:732
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:223
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:239
+msgid "Counted in the drawer"
+msgstr "Compté dans le tiroir"
+
+#: POS/src/components/ShiftClosingDialog.vue:1202
+msgid "Enter an amount anyway"
+msgstr "Saisir quand même un montant"
+
+#: POS/src/components/AllShiftsClosingBody.vue:438
+msgid "Everything is counted"
+msgstr "Tout est compté"
+
+#: pos_next/api/open_shifts.py:415
+#: pos_next/tests/test_the_main_till_closes_every_users_shift.py:116
+#: pos_next/tests/test_the_main_till_closes_every_users_shift.py:367
+#: pos_next/tests/test_the_main_till_closes_every_users_shift.py:375
+#: pos_next/tests/test_the_main_till_closes_every_users_shift.py:407
+msgid "Drawer total"
+msgstr "Total tiroir"
+
+#: pos_next/api/open_shifts.py:726 pos_next/api/open_shifts.py:812
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:222
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:235
+msgid "Expected in the drawer"
+msgstr "Attendu dans le tiroir"
+
+#: pos_next/api/open_shifts.py:719
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:218
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:235
+msgid "Float at the opening"
+msgstr "Fonds de caisse à l'ouverture"
+
+#: POS/src/components/EodPrintDialog.vue:36
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:215
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:216
+msgid "How should it come out?"
+msgstr "Comment le sortir ?"
+
+#: POS/src/components/AllShiftsClosingBody.vue:243
+#: POS/src/components/ShiftClosingDialog.vue:1328
+msgid "Leave it empty if you take nothing out"
+msgstr "Laissez vide si vous ne sortez rien"
+
+#: pos_next/api/open_shifts.py:735 pos_next/api/open_shifts.py:823
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:133
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:226
+msgid "Left in the drawer"
+msgstr "Reste en caisse"
+
+#: pos_next/api/closing_sheet.py:218
+msgid "No sale"
+msgstr "Aucune vente"
+
+#: POS/src/components/AllShiftsClosingBody.vue:84
+msgid "No session holds money: there is nothing to count."
+msgstr "Aucune session ne détient d'argent : il n'y a rien à compter."
+
+#: POS/src/components/ShiftClosingDialog.vue:1195
+#, python-brace-format
+msgid "Nothing to count for: {0}"
+msgstr "Rien à compter pour : {0}"
+
+#: POS/src/components/ZPaperChoice.vue:78
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:208
+msgid "One page: totals, cash drawer, payments, VAT"
+msgstr "Une page : totaux, tiroir, paiements, TVA"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:100
+msgid "Open the PDF"
+msgstr "Ouvrir le PDF"
+
+#: pos_next/api/closing_sheet.py:210
+#, python-brace-format
+msgid "opened on {0}"
+msgstr "ouverte le {0}"
+
+#: pos_next/api/open_shifts.py:814
+msgid "Opening float included"
+msgstr "Fonds de caisse compris"
+
+#: POS/src/components/CountRow.vue:72
+#, python-brace-format
+msgid "Opening float {0}"
+msgstr "Fonds de caisse {0}"
+
+#: pos_next/api/closing_sheet.py:267 pos_next/api/open_shifts.py:890
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:283
+msgid "Other movements"
+msgstr "Autres mouvements"
+
+#: POS/src/components/CountRow.vue:173
+#, python-brace-format
+msgid "Over by {0}"
+msgstr "{0} de trop"
+
+#: pos_next/api/open_shifts.py:950
+msgid "Please find the Z attached."
+msgstr "Vous trouverez le Z en pièce jointe."
+
+#: POS/src/components/EodPrintDialog.vue:203
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:35
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:36
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:193
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:294
+msgid "Print the Z"
+msgstr "Imprimer le Z"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:101
+msgid "Receipt printer"
+msgstr "Imprimante de caisse"
+
+#: POS/src/components/CountRow.vue:172
+#, python-brace-format
+msgid "Short by {0}"
+msgstr "Il manque {0}"
+
+#: pos_next/api/open_shifts.py:734
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:225
+msgid "Taken out of the drawer"
+msgstr "Sorti du tiroir"
+
+#: POS/src/components/CountRow.vue:105
+#, python-brace-format
+msgid "That is exactly the opening float: count the {0} the drawer was opened with too."
+msgstr "C'est exactement le fonds de caisse : comptez aussi les {0} qui étaient dans le tiroir à l'ouverture."
+
+#: POS/src/components/ZPaperChoice.vue:84
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:209
+msgid "The same page, then the list of the tickets"
+msgstr "La même page, puis la liste des tickets"
+
+#: POS/src/components/CountRow.vue:162
+msgid "The total of the terminal"
+msgstr "Le total du terminal"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:141
+msgid "The Z was sent by e-mail."
+msgstr "Le Z a été envoyé par e-mail."
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:129
+msgid "The Z was sent to the receipt printer."
+msgstr "Le Z a été envoyé à l'imprimante de caisse."
+
+#: POS/src/components/EodPrintDialog.vue:175
+msgid "This receipt printer cannot print the list of the tickets: take the PDF, or send it by e-mail."
+msgstr "Cette imprimante de caisse ne peut pas imprimer la liste des tickets : prenez le PDF, ou envoyez-le par e-mail."
+
+#: pos_next/api/open_shifts.py:834
+#: pos_next/tests/test_the_main_till_closes_every_users_shift.py:323
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:117
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:133
+msgid "Till closing (Z)"
+msgstr "Clôture de caisse (Z)"
+
+#: pos_next/api/open_shifts.py:949
+#, python-brace-format
+msgid "Till closing (Z) - {0}"
+msgstr "Clôture de caisse (Z) - {0}"
+
+#: pos_next/api/open_shifts.py:834
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:238
+#: pos_next/tests/test_the_x_ticket_and_the_recap_go_out_as_a_pdf_or_an_email.py:132
+msgid "Till so far (X): nothing is closed"
+msgstr "État de caisse (X) : rien n'est clôturé"
+
+#: POS/src/components/CountRow.vue:54
+msgid "To enter"
+msgstr "À saisir"
+
+#: POS/src/components/ZPaperChoice.vue:7
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:205
+msgid "What to print"
+msgstr "Quoi imprimer"
+
+#: pos_next/api/closing_sheet.py:230
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:137
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:404
+msgid "Whole till"
+msgstr "Toute la caisse"
+
+#: POS/src/components/ZPaperChoice.vue:83
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:209
+msgid "With the tickets"
+msgstr "Avec les tickets"
+
+#: POS/src/components/ZPaperChoice.vue:77
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:208
+msgid "Without the tickets"
+msgstr "Sans les tickets"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js:237
+msgid "Write an e-mail address first."
+msgstr "Saisissez d'abord une adresse e-mail."
+
+#: pos_next/api/open_shifts.py:805
+#: pos_next/tests/test_the_recap_sheet_is_one_upright_sheet_found_again_from_a_closing.py:118
+#, python-brace-format
+msgid "{0} till sessions"
+msgstr "{0} sessions de caisse"
+
+#: POS/src/components/CountRow.vue:170
+msgid "✓ Right"
+msgstr "✓ Juste"
+
+#: pos_next/api/closing_sheet.py:188
+#: pos_next/api/open_shifts.py:533
+msgid "Counted (provisional)"
+msgstr "Compté (provisoire)"
+
+#: pos_next/api/open_shifts.py:863
+#, python-brace-format
+msgid "Provisional count: {0} of {1}"
+msgstr "Comptage provisoire : {0} sur {1}"
+
+#: POS/src/components/EodPrintDialog.vue:22
+msgid "The amounts already entered are on it, marked as provisional. Nothing is closed."
+msgstr "Les montants saisis y figurent, marqués comme provisoires. Rien n'est clôturé."
+
+#: pos_next/api/open_shifts.py:426
+msgid "Tips in cash"
+msgstr "Tips espèces"
+
+#: pos_next/api/open_shifts.py:427
+msgid "Tips card/Twint"
+msgstr "Tips CC/Twint"
+
+#: pos_next/api/open_shifts.py:610
+msgid "in cash"
+msgstr "en espèces"
+
+#: pos_next/api/open_shifts.py:610
+msgid "by card/Twint"
+msgstr "par CC/Twint"
+
+#: pos_next/api/closing_sheet.py:120
+msgid "In cash"
+msgstr "Espèces"
+
+#: pos_next/api/closing_sheet.py:120
+msgid "Card/Twint"
+msgstr "CC/Twint"
+
+#: pos_next/api/open_shifts.py
+msgctxt "Closing"
+msgid "Average"
+msgstr "Moyen"
+
+#: pos_next/api/open_shifts.py
+msgctxt "Closing"
+msgid "Tips"
+msgstr "Tips"
+
+#: pos_next/api/open_shifts.py
+msgctxt "Credit card, in short"
+msgid "CC"
+msgstr "CC"
+
+#: pos_next/api/open_shifts.py
+msgid "Expected in the drawer, opening float included"
+msgstr "Attendu dans le tiroir, fonds de caisse compris"
+
+#: POS/src/components/TipsPayoutCard.vue
+#, python-brace-format
+msgid "{0}: not enough cash, {1} stays to hand out"
+msgstr "{0} : pas assez d'espèces, il reste {1} à remettre"
+
+#: POS/src/components/TipsPayoutCard.vue
+#, python-brace-format
+msgid "Not enough cash, {0} stays to hand out"
+msgstr "Pas assez d'espèces, il reste {0} à remettre"
+
+#: POS/src/components/TipsPayoutCard.vue
+msgid "Count the whole drawer, tips included. What you tick is taken out of the drawer before the Z and handed to the staff."
+msgstr "Comptez tout le tiroir, tips compris. Ce que vous cochez est retiré du tiroir avant le Z et remis au personnel."
+
+#: POS/src/components/TipsPayoutCard.vue
+msgid "What you do not tick is not lost: it stays to hand out. The card and Twint tips reached the bank, and the manager gives them in cash later, to each person their own or shared between everybody."
+msgstr "Ce que vous ne cochez pas n'est pas perdu : il reste à remettre. Les tips payés par carte et Twint sont arrivés à la banque ; le responsable les remet en espèces plus tard, à chacun les siens ou partagés entre tout le monde."
+
+#: POS/src/components/TipsPayoutCard.vue
+msgid "It is done at the office, in the « Tips » tab: Neoffice writes down who gave, to whom and how much, books the money out and prints the sheet to sign."
+msgstr "Cela se fait au bureau, dans l'onglet « Tips » : Neoffice note qui a donné, à qui et combien, comptabilise la sortie d'argent et imprime la feuille à signer."
+
+#: POS/src/components/TipsPayoutCard.vue
+msgid "paid with the cash of the drawer"
+msgstr "payés avec les espèces du tiroir"
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "The withdrawal is larger than the cash the tips leave in the drawer."
+msgstr "Le retrait dépasse les espèces que les tips laissent dans le tiroir."
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "Tips handed out"
+msgstr "Tips remis"
+
+#: pos_next/api/tips.py
+msgid "No name"
+msgstr "Sans nom"
+
+#: pos_next/api/tips.py
+msgid "At the closing"
+msgstr "À la clôture"
+
+#: pos_next/api/tips.py
+#, python-brace-format
+msgid "The tips changed meanwhile: {0} to hand out now. Look at them again."
+msgstr "Les tips ont changé entre-temps : {0} à remettre maintenant. Regardez-les à nouveau."
+
+#: pos_next/api/tips.py
+msgid "This till has no account for its tips."
+msgstr "Cette caisse n'a pas de compte pour ses tips."
+
+#: pos_next/api/tips.py
+msgid "This till session is no longer open: choose where the money comes from."
+msgstr "Cette session de caisse n'est plus ouverte : choisissez d'où vient l'argent."
+
+#: pos_next/api/tips.py
+msgid "Choose the account the money comes from."
+msgstr "Choisissez le compte d'où vient l'argent."
+
+#: pos_next/api/tips.py
+#, python-brace-format
+msgid "{0} is the account the tips wait on: the money comes from another one."
+msgstr "{0} est le compte où attendent les tips : l'argent doit venir d'un autre compte."
+
+#: pos_next/api/tips.py
+msgid "Tick the people who share the tips."
+msgstr "Cochez les personnes qui partagent les tips."
+
+#: pos_next/api/tips.py
+msgid "Attach the signed sheet to this payout first."
+msgstr "Joignez d'abord la feuille signée à cette remise."
+
+#: pos_next/api/tips.py
+msgid "Card and Twint"
+msgstr "CC et Twint"
+
+#: pos_next/api/tips.py
+#, python-brace-format
+msgid "handed out on {0}"
+msgstr "remis le {0}"
+
+#: pos_next/api/tips.py
+#, python-brace-format
+msgid "{0} shared between {1} people"
+msgstr "{0} partagés entre {1} personnes"
+
+#: pos_next/api/tips.py
+msgctxt "Tips"
+msgid "Count"
+msgstr "Nombre"
+
+#: pos_next/api/tips.py
+msgid "Handed Out On"
+msgstr "Remis le"
+
+#: pos_next/api/tips.py
+msgid "Payout"
+msgstr "Remise"
+
+#: pos_next/api/tips.py
+msgid "Handed out"
+msgstr "Remis"
+
+#: pos_next/api/tips.py
+msgid "To hand out"
+msgstr "À remettre"
+
+#: pos_next/tips_payout.py
+msgid "The cash counted does not cover the tips and the withdrawal together."
+msgstr "Les espèces comptées ne couvrent pas les tips et le retrait ensemble."
+
+#: pos_next/tips_payout.py
+#, python-brace-format
+msgid "The till counted this payout in the closing {0}: it can no longer be cancelled."
+msgstr "La caisse a compté cette remise dans la clôture {0} : elle ne peut plus être annulée."
+
+#: pos_next/api/open_shifts.py
+msgid "Left to hand out"
+msgstr "À remettre"
+
+#: pos_next/api/open_shifts.py
+msgid "After the tips"
+msgstr "Après les tips"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Tips of which period?"
+msgstr "Tips de quelle période ?"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "From … to …"
+msgstr "Du … au …"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Print the sheet"
+msgstr "Imprimer la feuille"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Hand out the tips"
+msgstr "Remettre les tips"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+#, python-brace-format
+msgid "{0} still to hand out from before, since {1}."
+msgstr "Il reste {0} à remettre d'avant cette période, depuis le {1}."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Show them"
+msgstr "Les afficher"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Nothing to hand out"
+msgstr "Rien à remettre"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "reached the bank"
+msgstr "arrivés à la banque"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Already handed out"
+msgstr "Déjà remis"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+#, python-brace-format
+msgid "the last on {0}"
+msgstr "le dernier le {0}"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "By person"
+msgstr "Par personne"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "not handed out yet"
+msgstr "pas encore remis"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Every tip of this period was handed out."
+msgstr "Tous les tips de cette période ont été remis."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "See every tip"
+msgstr "Voir chaque tip"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Marked by hand"
+msgstr "Marqué à la main"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Signed sheet"
+msgstr "Feuille signée"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Attach the signed sheet"
+msgstr "Joindre la feuille signée"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Given by"
+msgstr "Donné par"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Money from"
+msgstr "Argent pris dans"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgctxt "Tips"
+msgid "People"
+msgstr "Personnes"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "shared"
+msgstr "partagés"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+#, python-brace-format
+msgid "Hand out {0}"
+msgstr "Remettre {0}"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Account the money comes from"
+msgstr "Compte d'où vient l'argent"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Hand out and print"
+msgstr "Remettre et imprimer"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "How are they shared?"
+msgstr "Comment les partager ?"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Each their own"
+msgstr "Chacun les siens"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Each person receives the tips rung up under their name."
+msgstr "Chaque personne reçoit les tips encaissés à son nom."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Shared between everybody"
+msgstr "Partagés entre tout le monde"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "The sum is divided between the people ticked, kitchen included."
+msgstr "La somme est divisée entre les personnes cochées, cuisine comprise."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Who receives what?"
+msgstr "Qui reçoit quoi ?"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Another person"
+msgstr "Une autre personne"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Where does the money come from?"
+msgstr "D'où vient l'argent ?"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "The drawer of a till"
+msgstr "Le tiroir d'une caisse"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "No till session is open now."
+msgstr "Aucune session de caisse n'est ouverte."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "The closing of the session counts it."
+msgstr "La clôture de la session le comptera."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Another account"
+msgstr "Un autre compte"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "The safe, the bank: Neoffice books it out."
+msgstr "Le coffre, la banque : Neoffice le comptabilise."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Already given"
+msgstr "Déjà donnés"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Written down, nothing is booked."
+msgstr "Noté seulement, rien n'est comptabilisé."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "Till session"
+msgstr "Session de caisse"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+#, python-brace-format
+msgid "Parts of {0}"
+msgstr "Parts de {0}"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+#, python-brace-format
+msgid "{0} people"
+msgstr "{0} personnes"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgctxt "Tips"
+msgid "Then"
+msgstr "Ensuite"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "The sheet opens, one line per person to sign."
+msgstr "La feuille s'ouvre, une ligne par personne à signer."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+#, python-brace-format
+msgid "{0} handed out"
+msgstr "{0} remis"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.py
+msgid "The tips are handed out from the « Tips » tab, never from this form."
+msgstr "Les tips se remettent depuis l'onglet « Tips », jamais depuis ce formulaire."
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.py
+msgid "The amounts of the people do not add up to the tips handed out."
+msgstr "Les montants des personnes ne correspondent pas aux tips remis."
+
+#: pos_next/pos_next/doctype/restaurant_tip/restaurant_tip.py
+#, python-brace-format
+msgid "This tip was handed out by {0}: cancel that one to hand it out again."
+msgstr "Ce tip a été remis par {0} : annulez celui-là pour le remettre à nouveau."
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Tip Payout"
+msgstr "Remise de tips"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Handed Out By"
+msgstr "Remis par"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Tips From"
+msgstr "Tips du"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Tips To"
+msgstr "Tips au"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Who Received Them"
+msgstr "Qui les a reçus"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "How They Are Shared"
+msgstr "Mode de partage"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "People Paid"
+msgstr "Bénéficiaires"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Where the Money Comes From"
+msgstr "D'où vient l'argent"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Money From"
+msgstr "Argent pris dans"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Other account"
+msgstr "Autre compte"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Till Session"
+msgstr "Session de caisse"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "Signed Sheet"
+msgstr "Feuille signée"
+
+#: pos_next/pos_next/doctype/tip_payout/tip_payout.json
+msgid "The sheet each person signed, scanned or photographed"
+msgstr "La feuille signée par chaque personne, scannée ou photographiée"
+
+#: pos_next/pos_next/doctype/tip_payout_person/tip_payout_person.json
+msgid "Tip Payout Person"
+msgstr "Ligne de remise de tips"
+
+#: pos_next/pos_next/doctype/tip_payout_person/tip_payout_person.json
+msgid "In Cash"
+msgstr "En espèces"
+
+#: pos_next/pos_next/doctype/tip_payout_person/tip_payout_person.json
+msgid "By Card or Twint"
+msgstr "Par CC ou Twint"
+
+#: pos_next/pos_next/doctype/restaurant_tip/restaurant_tip.json
+msgid "Paid at Closing"
+msgstr "Payé à la clôture"
+
+#: pos_next/pos_next/doctype/restaurant_tip/restaurant_tip.json
+msgid "Payout Entry"
+msgstr "Écriture de paiement"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Cash Tips Handed Out"
+msgstr "Tips espèces remis"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Tips paid in cash, taken out of the drawer at the closing"
+msgstr "Tips payés en espèces, retirés du tiroir à la clôture"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Card and Twint Tips Handed Out"
+msgstr "Tips CC/Twint remis"
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Tips paid by card or Twint, paid with the cash of the drawer at the closing"
+msgstr "Tips payés par carte ou Twint, remis avec les espèces du tiroir à la clôture"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "left with the money of the till"
+msgstr "restés avec l'argent de la caisse"
+
+#: pos_next/api/tips.py
+#, python-brace-format
+msgid "Printed on {0}"
+msgstr "Imprimé le {0}"
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
+msgid "1 person"
+msgstr "1 personne"

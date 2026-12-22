@@ -22,6 +22,7 @@
 		@way-out="result ? $emit('finish') : $emit('back')"
 		@tickets="$emit('tickets')"
 		@recap="showRecapPrint = true"
+		@missing="goToMissing"
 		@primary="result?.closed.length ? (showRecapPrint = true) : closeAll()"
 	/>
 </template>
@@ -31,6 +32,7 @@ import { computed } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { gapsOf, sayGaps } from "../utils/cashDrawers";
 import { closingHint, closingTone } from "../utils/closingTone";
+import { focusNextToEnter } from "../utils/countFields";
 import ClosingFoot from "./ClosingFoot.vue";
 
 const props = defineProps({
@@ -59,7 +61,7 @@ const showPrimary = computed(() =>
 	result.value ? Boolean(result.value.closed.length) : Boolean(recap.value?.shifts.length)
 );
 const primaryLabel = computed(() =>
-	result.value ? __("Print the recap") : __("Close {0} sessions", [recap.value?.shifts.length])
+	result.value ? __("Print the Z") : __("Close {0} sessions", [recap.value?.shifts.length])
 );
 const tone = computed(() =>
 	result.value
@@ -68,11 +70,16 @@ const tone = computed(() =>
 				ready: everyoneCounted.value && !withdrawalExceedsCash.value,
 				// Balanced only when every currency is (22.12.2026)
 				difference: gapsOf(byCurrency.value)[0]?.difference || 0,
-				})
+		  })
 );
 const primaryDisabled = computed(
 	() => !result.value && (!everyoneCounted.value || closing.value || withdrawalExceedsCash.value)
 );
+// The grey button goes to the first amount still to enter, or to the withdrawal when that is what holds it
+function goToMissing() {
+	if (focusNextToEnter(document.querySelector('[data-count-list="sessions"]'))) return;
+	document.querySelector("[data-withdrawal-input]")?.focus();
+}
 // Why the button is grey, green or red, in a sentence under it; nothing once the closing is done
 const hint = computed(() => {
 	if (result.value || !showPrimary.value) return { text: "", tone: "muted" };

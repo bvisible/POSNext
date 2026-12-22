@@ -1,6 +1,6 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). The figures at the top of the closing drawer's card (20.12.2026): the net variance
-  //// large, in the colour of the count (grey until everything is counted, green with a tick when it balances, red short, blue over),
+  //// large, in the colour of the count (grey until everything is counted, green with a tick when it balances, red short or over),
   //// with what was expected and what was counted under it. One component for the closing of one session and of every session.
 -->
 <template>
@@ -76,7 +76,7 @@ function signOf(difference) {
 }
 function toneClass(difference) {
 	if (!props.ready) return "text-gray-400";
-	return { balanced: "text-green-600", over: "text-blue-600", short: "text-red-600" }[
+	return { balanced: "text-green-600", over: "text-red-600", short: "text-red-600" }[
 		varianceTone(difference)
 	];
 }

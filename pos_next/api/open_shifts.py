@@ -3,15 +3,23 @@
 # //// them all in one go, each shift closing under its own cashier's name, the way the cashier's own closing dialog
 # //// would close it. Upstream knows only a cashier closing their own shift.
 import json
+import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, flt, format_datetime, formatdate, now_datetime
+from frappe.utils import cint, flt, format_datetime, formatdate, get_datetime, get_fullname, now_datetime
 
-from pos_next import currency_drawers
-from pos_next.api import eod_report
-from pos_next.api.eod_report import _figure, _on_a4, _the_shift_so_far
-from pos_next.pos_next.report.neopos_register import cash_report
+from pos_next import currency_drawers, tips_payout
+from pos_next.api import closing_sheet, eod_report
+from pos_next.api.eod_report import (
+	_figure,
+	_the_shift_so_far,
+	is_all_counted,
+	is_counted,
+	rows_of_the_cash_taken_out,
+)
+from pos_next.closing_figures import tips_paid
+from pos_next.pos_next.report.neopos_register.cash_report import money
 
 
 def _require_till_manager():
@@ -85,7 +93,12 @@ def _the_shift_in_figures(opening_shift):
 		"grand_total": flt(doc.grand_total),
 		"net_total": flt(doc.net_total),
 		"tips_total": flt(figures.tips_total),
+		"tips_in_cash": flt(figures.tips_in_cash),
 		"average_ticket": flt(figures.average_ticket),
+		# The tips nobody was paid yet, by the way they came in: the closing proposes to hand them out (22.12.2026)
+		"tips_to_pay": tips_payout.offer(
+			[row.sales_invoice for row in doc.get("pos_transactions") or []], doc.pos_profile, doc.company
+		),
 		# A bill printed and not paid yet is submitted by the closing; a draft never printed stays where it is.
 		"waiting_bills": cint(doc.flags.get("waiting_bills")),
 		"open_drafts": frappe.db.count(
@@ -97,6 +110,8 @@ def _the_shift_in_figures(opening_shift):
 				"opening_amount": flt(row.opening_amount),
 				"expected_amount": flt(row.expected_amount),
 				**currency_drawers.said_in_currency(row),
+				# The tips the expected amount holds (22.12.2026)
+				"tips_amount": flt(figures.tips_by_mode.get(row.mode_of_payment)),
 			}
 			for row in doc.get("payment_reconciliation") or []
 		],
@@ -154,6 +169,7 @@ def _recap_line(row):
 		"tickets": row["tickets"],
 		"grand_total": row["grand_total"],
 		"tips_total": row["tips_total"],
+		"tips_in_cash": row["tips_in_cash"],
 		"average_ticket": row["average_ticket"],
 		"payments": row["payments"],
 		"closed": False,
@@ -204,6 +220,7 @@ def get_open_shifts_recap(pos_profile: str):
 			"invoices": tickets,
 			"grand_total": grand_total,
 			"tips_total": tips,
+			"tips_in_cash": sum(row["tips_in_cash"] for row in rows),
 			# The average ticket leaves the tips out, as each person's own does.
 			"average_ticket": (grand_total - tips) / tickets if tickets else 0,
 			"expected_by_mode": by_mode,
@@ -212,11 +229,11 @@ def get_open_shifts_recap(pos_profile: str):
 
 
 def _counted_by_shift(counted):
-	counted = json.loads(counted) if isinstance(counted, str) else counted
+	counted = json.loads(counted) if isinstance(counted, str) and counted else counted
 	return counted if isinstance(counted, dict) else {}
 
 
-def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch=""):
+def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch="", tips_out=()):
 	"""What the cashier's own closing dialog would send for this shift, each mode counted as given, and `withdrawal` of the
 	cash taken out of the drawer (what the manager withdrew from the whole till falls on the sessions, see `_withdrawal_shares`)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
@@ -248,16 +265,43 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch=""):
 	# What is withdrawn leaves the drawer and is booked by the closing; what stays in it is offered as the next opening's float.
 	payload["cash_withdrawal_amount"] = flt(withdrawal)
 	payload["cash_remaining_balance"] = max(0, flt(cash["closing_amount"]) - flt(withdrawal)) if cash else 0
+	# Which tips this session hands out: the closing reads them, books them and takes them off what stays (pos_next.tips_payout)
+	payload["tips_out"] = list(tips_out)
 	# The closings of one « close every session » carry the same batch: from any of them the recap of the whole till is found again
 	payload["closing_batch"] = batch
 	return payload
 
 
-def _withdrawal_shares(pos_profile, names, counted, withdrawal):
+def _tips_shares(pos_profile, figures, counted, tips_out):
+	"""Which tips each session hands out, and how much: those asked (`cash`, `other`) that the cash it counted pays whole. A drawer that
+	does not hold them keeps them to hand out later, and the others are paid (22.12.2026)."""
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
+
+	asked = json.loads(tips_out) if isinstance(tips_out, str) and tips_out else tips_out
+	if not isinstance(asked, list) or not asked:
+		return {}
+	cash_mode = _get_cash_mode_of_payment(pos_profile)
+	shares = {}
+	for shift in figures:
+		to_pay = shift["tips_to_pay"]
+		if to_pay["problem"]:
+			frappe.throw(to_pay["problem"], title=_("Tips handed out"))
+		cash = flt((counted.get(shift["opening_shift"]) or {}).get(cash_mode))
+		ways = tips_payout.ways_covered(to_pay, cash, asked)
+		if ways:
+			shares[shift["opening_shift"]] = {
+				"ways": ways,
+				"amount": flt(sum(to_pay[way] for way in ways), 2),
+			}
+	return shares
+
+
+def _withdrawal_shares(pos_profile, names, counted, withdrawal, tips=None):
 	"""What each session takes out of its drawer so that together they take out `withdrawal`, the oldest session first and
 	never more than it counted in cash: the closing of a session books its own share, as the closing of one session books its own.
 
-	Refused, before anything is closed, when the till cannot book a withdrawal or when it is larger than the cash counted."""
+	Refused, before anything is closed, when the till cannot book a withdrawal or when it is larger than the cash counted, less the
+	`tips` each session hands out first (_tips_shares)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
 
 	if withdrawal < 0:
@@ -271,7 +315,12 @@ def _withdrawal_shares(pos_profile, names, counted, withdrawal):
 			title=_("Cash Withdrawal"),
 		)
 	cash_mode = _get_cash_mode_of_payment(pos_profile)
-	cash = {name: flt((counted.get(name) or {}).get(cash_mode)) for name in names}
+	cash = {
+		name: flt(
+			flt((counted.get(name) or {}).get(cash_mode)) - flt((tips or {}).get(name, {}).get("amount")), 2
+		)
+		for name in names
+	}
 	if withdrawal > flt(sum(cash.values()), 2):
 		frappe.throw(
 			_("Withdrawal amount cannot exceed the counted cash amount."), title=_("Cash Withdrawal")
@@ -296,26 +345,31 @@ def _missing_counts(shifts, counted):
 
 
 @frappe.whitelist()
-def close_open_shifts(pos_profile: str, counted, withdrawal=0):
+def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None):
 	"""Close every open shift of a till, each as its own cashier's closing, from the amounts counted for each person.
 
 	`counted` is {opening shift: {payment mode: amount counted}}, each drawer in its own currency. Nothing is closed until every person
 	who holds money has been counted. A shift that cannot be closed is left open and said, the others are closed anyway.
 
 	`withdrawal` is the cash taken out of the till's drawers when it is closed (20.12.2026), one amount for the whole till as the
-	manager counts it: each session books its share of it (`_withdrawal_shares`) and keeps the rest as the float of its next opening."""
+	manager counts it: each session books its share of it (`_withdrawal_shares`) and keeps the rest as the float of its next opening.
+
+	`tips_out` are the tips handed out before the Z (22.12.2026): `cash` for the ones the drawers hold, `other` for the ones paid by card
+	or Twint. Each session pays its own from its own drawer (`_tips_shares`)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import submit_closing_shift
 
 	_require_till_manager()
 	names = _open_shift_names(pos_profile)
 	counted = _counted_by_shift(counted)
-	missing = _missing_counts([_the_shift_in_figures(name) for name in names], counted)
+	figures = [_the_shift_in_figures(name) for name in names]
+	missing = _missing_counts(figures, counted)
 	if missing:
 		frappe.throw(
 			_("Count every payment mode of every session before closing: {0}").format("; ".join(missing)),
 			title=_("Amounts missing"),
 		)
-	shares = _withdrawal_shares(pos_profile, names, counted, flt(withdrawal, 2))
+	tips = _tips_shares(pos_profile, figures, counted, tips_out)
+	shares = _withdrawal_shares(pos_profile, names, counted, flt(withdrawal, 2), tips)
 
 	batch = frappe.generate_hash(length=12)
 	closed, failed = [], []
@@ -326,7 +380,14 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0):
 		try:
 			closing = submit_closing_shift(
 				json.dumps(
-					_closing_payload(name, counted.get(name) or {}, shares.get(name, 0), batch), default=str
+					_closing_payload(
+						name,
+						counted.get(name) or {},
+						shares.get(name, 0),
+						batch,
+						tips.get(name, {}).get("ways", ()),
+					),
+					default=str,
 				)
 			)
 		except Exception as error:
@@ -348,24 +409,33 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0):
 				# What the screen says: one difference per currency, never their sum
 				"differences": currency_drawers.differences(doc.payment_reconciliation, _home(doc.company)),
 				"cash_withdrawn": flt(shares.get(name, 0)),
+				"tips_paid": tips_paid(doc),
 			}
 		)
 	# What really left the drawers: the share of a session that could not be closed is still in its drawer
 	cash_withdrawn = flt(sum(row["cash_withdrawn"] for row in closed), 2)
-	return {"closed": closed, "failed": failed, "cash_withdrawn": cash_withdrawn}
+	return {
+		"closed": closed,
+		"failed": failed,
+		"cash_withdrawn": cash_withdrawn,
+		"tips_paid": flt(sum(row["tips_paid"] for row in closed), 2),
+	}
 
 
 # //// Neoffice — the recap of the whole till (14.12.2026): one sheet, person by person with the totals of the till. While the sessions
 # //// are open it is the X recap (what each holds so far, nothing counted, nothing closed); after the closing of all of them it is the
 # //// recap of those closings (what each counted and the difference). It is laid out like the end-of-day report: the receipt printer
 # //// takes the same title / sections / foot, and an A4 sheet is drawn from the same lines.
-def _recap_docs(pos_profile, closing_shifts):
-	"""The documents the recap reads: the closings named (all of this till's, submitted), else the open shifts of the till as X reports."""
+def _recap_docs(pos_profile, closing_shifts, counted=None):
+	"""The documents the recap reads: the closings named (all of this till's, submitted), else the open shifts of the till as X reports.
+
+	`counted` is what the closing window holds so far, `{opening shift: {mode of payment: amount}}`: the X says it as provisional."""
 	names = (
 		json.loads(closing_shifts) if isinstance(closing_shifts, str) and closing_shifts else closing_shifts
 	)
 	if not names:
-		return [_the_shift_so_far(name) for name in _open_shift_names(pos_profile)], True
+		counted = _counted_by_shift(counted)
+		return [_the_shift_so_far(name, counted.get(name)) for name in _open_shift_names(pos_profile)], True
 	docs = [frappe.get_doc("POS Closing Shift", name) for name in names]
 	if any(doc.docstatus != 1 or doc.pos_profile != pos_profile for doc in docs):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
@@ -379,7 +449,7 @@ def _shown(payment):
 def _by_currency(amounts, symbols):
 	"""One amount per currency, one under the other, the company's first: two drawers in two currencies are never added."""
 	return "\n".join(
-		f"{_figure(amount)} {symbols.get(currency, '')}".strip() for currency, amount in amounts.items()
+		f"{money(amount)} {symbols.get(currency, '')}".strip() for currency, amount in amounts.items()
 	)
 
 
@@ -387,14 +457,35 @@ def _add(amounts, currency, amount):
 	amounts[currency] = amounts.get(currency, 0.0) + flt(amount)
 
 
+# A card in the languages the till speaks: the name a shop gives its mode of payment is its own, and stays whole everywhere but in a head
+CARDS = ("credit card", "carte de crédit", "carte de credit", "kreditkarte", "carta di credito")
+
+
+def _short_modes(modes):
+	"""The modes of payment as the head of a column says them, on one line (22.12.2026): « CC » for the credit card, « Wallee » for
+	« Terminal Wallee ». Two modes that would then read the same keep their whole names."""
+
+	def short(mode):
+		if mode.strip().lower() in CARDS:
+			return _("CC", context="Credit card, in short")
+		return re.sub(r"^terminal\s+|\s+terminal$", "", mode.strip(), flags=re.IGNORECASE) or mode
+
+	said = {mode: short(mode) for mode in modes}
+	taken = [*said.values()]
+	return {mode: label if taken.count(label) == 1 else mode for mode, label in said.items()}
+
+
 def recap_table(lines, is_x, home=""):
 	"""The recap of a till as a table: a row per person, a column per mode of payment, a total row.
 
-	`lines` are dicts (name, tickets, grand_total, tips_total, average_ticket, payments, closed); each payment is a dict
+	`lines` are dicts (name, tickets, grand_total, tips_total, tips_in_cash, average_ticket, payments, closed); each payment is a dict
 	(mode_of_payment, opening_amount, expected_amount, closing_amount, difference). A mode's column is what came in by that mode
-	(its expected amount less the float it opened with, tips included); « Expected drawer » is the cash the drawer should hold, the
-	float included. « Sales » and « Average ticket » leave the tips out. A closed recap says each person's difference instead of
-	leaving it to the closing documents.
+	(its expected amount less the float it opened with, tips included); « Drawer total » is the cash the drawer should hold, the
+	float included. « Sales » and « Average » leave the tips out. A head is one or two words, so that the heads hold on one line
+	(22.12.2026); `hint` is what it stands for. A closed recap says each person's difference instead of
+	leaving it to the closing documents. The tips are said three times: whole (`tips`), and, once there are some, the part the drawer
+	holds and the part that reached the bank (22.12.2026). The screen shows the two parts, the A4 sheet the whole: it has the parts
+	person by person in a block of their own.
 
 	A drawer kept in another currency (its payment carries `currency`, `symbol` and the amounts in it, currency_drawers.said_in_currency)
 	is said in it: its column says what came in, and under it what that is worth in `home`, the company's currency; the float, the
@@ -445,25 +536,44 @@ def recap_table(lines, is_x, home=""):
 			"received": received,
 			"handed": handed,
 			"tips": flt(line["tips_total"]),
+			"tips_cash": flt(line.get("tips_in_cash")),
 			"opening": opening,
 			"drawer": drawer,
 			"difference": difference,
 		}
 
 	per_person = [(line, figures(line)) for line in lines]
+	split_tips = any(f["tips"] for _line, f in per_person)
 	columns = [
 		{"label": _("Person")},
 		{"label": _("Tickets"), "numeric": True},
 		{"label": _("Sales"), "numeric": True},
-		{"label": _("Average ticket"), "numeric": True},
+		{"label": _("Average", context="Closing"), "numeric": True, "hint": _("Average ticket")},
 		*(
-			{"label": mode, "numeric": True, **({"key": "in_currency"} if mode in currency_of else {})}
-			for mode in modes
+			{
+				"label": label,
+				"numeric": True,
+				"hint": mode,
+				**({"key": "in_currency"} if mode in currency_of else {}),
+			}
+			for mode, label in _short_modes(modes).items()
 		),
-		{"label": _("Tips"), "numeric": True},
+		{"label": _("Tips", context="Closing"), "numeric": True, "key": "tips"},
+		*(
+			[
+				{"label": _("Tips in cash"), "numeric": True, "key": "tips_cash"},
+				{"label": _("Tips card/Twint"), "numeric": True, "key": "tips_other"},
+			]
+			if split_tips
+			else []
+		),
 		# The float each drawer was opened with (20.12.2026): what it must keep, and what the day adds to it
 		{"label": _("Opening float"), "numeric": True, "key": "opening_float"},
-		{"label": _("Expected drawers") if symbols else _("Expected drawer"), "numeric": True},
+		{
+			"label": _("Drawer total"),
+			"numeric": True,
+			"hint": _("Expected in the drawer, opening float included"),
+		},
 		*([] if is_x else [{"label": _("Difference"), "numeric": True}]),
 		# The A4 sheet leaves it out (every row says the same), the screen keeps it
 		{"label": _("Status"), "key": "status"},
@@ -471,21 +581,20 @@ def recap_table(lines, is_x, home=""):
 
 	def came_in(f, mode):
 		if mode not in currency_of:
-			return _figure(f["received"][mode])
-		said = f"{_figure(f['handed'][mode])} {symbols[currency_of[mode]]}"
+			return money(f["received"][mode])
+		said = f"{money(f['handed'][mode])} {symbols[currency_of[mode]]}"
 		# What it is worth is said when something came in: « 0.00 » under « 0.00 € » says nothing
-		return (
-			f"{said}\n{_figure(f['received'][mode])} {home}".strip() if flt(f["received"][mode], 2) else said
-		)
+		return f"{said}\n{money(f['received'][mode])} {home}".strip() if flt(f["received"][mode], 2) else said
 
 	def cells(name, f, status):
 		return [
 			name,
 			str(f["tickets"]),
-			_figure(f["sales"]),
-			_figure(f["average"]),
+			money(f["sales"]),
+			money(f["average"]),
 			*(came_in(f, mode) for mode in modes),
-			_figure(f["tips"]),
+			money(f["tips"]),
+			*([money(f["tips_cash"]), money(f["tips"] - f["tips_cash"])] if split_tips else []),
 			_by_currency(f["opening"], symbols),
 			_by_currency(f["drawer"], symbols),
 			*([] if is_x else [_by_currency(f["difference"], symbols)]),
@@ -515,6 +624,7 @@ def recap_table(lines, is_x, home=""):
 			mode: sum(f["handed"][mode] for _line, f in per_person) for mode in modes if mode in currency_of
 		},
 		"tips": sum(f["tips"] for _line, f in per_person),
+		"tips_cash": sum(f["tips_cash"] for _line, f in per_person),
 		"opening": added("opening"),
 		"drawer": added("drawer"),
 		"difference": added("difference"),
@@ -524,8 +634,8 @@ def recap_table(lines, is_x, home=""):
 		"rows": rows,
 		"total": cells(_("Total"), total, ""),
 		"note": _(
-			"Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, "
-			"tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, "
+			"Sales and Average leave the tips out. The columns of the modes of payment are what came in by each mode, "
+			"tips included. Opening float is what each drawer was opened with. Drawer total is the cash the drawer should hold, "
 			"the opening float included."
 		),
 	}
@@ -536,21 +646,40 @@ def build_recap_report(docs, is_x, pos_profile):
 	from pos_next.closing_figures import get_closing_figures
 
 	people, by_mode, tips_for = [], {}, {}
-	grand_total = tips_total = tickets = invoices = 0
+	grand_total = tips_total = tips_in_cash = tickets = invoices = 0
 	for doc in docs:
 		figures = get_closing_figures(doc)
 		people.append((doc, figures))
 		grand_total += flt(doc.grand_total)
 		tips_total += flt(figures.tips_total)
+		tips_in_cash += flt(figures.tips_in_cash)
 		tickets += cint(figures.tickets)
 		invoices += len(doc.get("pos_transactions") or [])
 		for payment in doc.get("payment_reconciliation") or []:
-			total = by_mode.setdefault(payment.mode_of_payment, {"expected": 0, "counted": 0})
+			total = by_mode.setdefault(
+				payment.mode_of_payment,
+				{
+					"expected": 0,
+					"counted": 0,
+					"whole": True,
+					"currency": payment.get("currency"),
+					"expected_in_currency": 0,
+					"counted_in_currency": 0,
+				},
+			)
 			total["expected"] += flt(payment.expected_amount)
 			total["counted"] += flt(payment.closing_amount)
+			total["expected_in_currency"] += flt(payment.get("expected_in_currency"))
+			total["counted_in_currency"] += flt(payment.get("closing_in_currency"))
+			# On an X a mode is added up once everyone's is counted: a sum of a part of the drawers would read as money missing
+			if _shown(payment) and not is_counted(doc, payment):
+				total["whole"] = False
 		for person in figures.tips_by_person:
-			label = person["person"] or _("Tips")
-			tips_for[label] = tips_for.get(label, 0) + flt(person["amount"])
+			label = person["person"] or _("Tips", context="Closing")
+			tips = tips_for.setdefault(label, {"person": label, "cash": 0, "other": 0, "paid": 0})
+			tips["paid"] += flt(person.get("paid"))
+			tips["cash"] += flt(person["in_cash"])
+			tips["other"] += flt(person["amount"]) - flt(person["in_cash"])
 
 	address_name = frappe.db.get_value("POS Profile", pos_profile, "company_address")
 	address = (
@@ -566,6 +695,8 @@ def build_recap_report(docs, is_x, pos_profile):
 	currency = (company and frappe.db.get_value("Company", company, "default_currency")) or ""
 	withdrawn = flt(sum(flt(doc.get("cash_withdrawal_amount")) for doc in docs), 2)
 	left_in_drawer = flt(sum(flt(doc.get("cash_remaining_balance")) for doc in docs), 2)
+	# The tips handed out before the Z (22.12.2026)
+	handed_out = 0 if is_x else flt(sum(tips_paid(doc) for doc in docs), 2)
 	taxes = _taxes_of(
 		[
 			{
@@ -595,6 +726,7 @@ def build_recap_report(docs, is_x, pos_profile):
 		)
 	sections = [{"title": _("Sales Totals"), "rows": totals, "in_table": True}]
 
+	counted_label = _("Counted (provisional)") if is_x else _("Counted")
 	for doc, figures in people:
 		rows = [{"label": _("Session opened at"), "value": format_datetime(doc.period_start_date)}]
 		if not is_x:
@@ -612,11 +744,11 @@ def build_recap_report(docs, is_x, pos_profile):
 		for payment in filter(_shown, doc.get("payment_reconciliation") or []):
 			rows.append({"text": payment.mode_of_payment, "bold": True})
 			rows.append({"label": _("Expected"), "value": _figure(payment.expected_amount)})
-			if not is_x:
+			if is_counted(doc, payment):
 				difference = flt(payment.difference)
 				tag = f" {_('SHORT')}" if difference < 0 else f" {_('OVER')}" if difference > 0 else ""
 				rows += [
-					{"label": _("Counted"), "value": _figure(payment.closing_amount)},
+					{"label": counted_label, "value": _figure(payment.closing_amount)},
 					{"label": _("Difference"), "value": _figure(difference) + tag},
 				]
 		sections.append({"title": _full_name(doc.user), "rows": rows})
@@ -628,17 +760,40 @@ def build_recap_report(docs, is_x, pos_profile):
 		difference = total["counted"] - total["expected"]
 		payment_rows.append({"text": mode, "bold": True})
 		payment_rows.append({"label": _("Expected"), "value": _figure(total["expected"])})
-		if not is_x:
+		if total["whole"]:
 			payment_rows += [
-				{"label": _("Counted"), "value": _figure(total["counted"])},
+				{"label": counted_label, "value": _figure(total["counted"])},
 				{"label": _("Difference"), "value": _figure(difference)},
 			]
 	sections.append({"title": _("Payments"), "rows": payment_rows or [{"text": _("No payment rows")}]})
 
 	if tips_for:
-		tip_rows = [{"label": person, "value": _figure(amount)} for person, amount in tips_for.items()]
-		tip_rows.append({"label": _("Tips"), "value": _figure(sum(tips_for.values())), "bold": True})
-		sections.append({"title": _("Tips to hand out"), "kind": "tips", "rows": tip_rows})
+		# Where the money is, under each name and under the total (22.12.2026): the drawer, or the bank
+		tip_rows = []
+		whole = {
+			"person": _("Tips", context="Closing"),
+			"cash": sum(tips["cash"] for tips in tips_for.values()),
+			"other": sum(tips["other"] for tips in tips_for.values()),
+			"paid": handed_out,
+		}
+		for tips in (*tips_for.values(), whole):
+			tip_rows.append(
+				{"label": tips["person"], "value": _figure(tips["cash"] + tips["other"]), "bold": True}
+			)
+			tip_rows += [
+				{"label": label, "value": _figure(amount)}
+				for label, amount in ((_("in cash"), tips["cash"]), (_("by card/Twint"), tips["other"]))
+				if round(amount, 2)
+			]
+			if handed_out:
+				left = flt(tips["cash"] + tips["other"] - tips["paid"], 2)
+				tip_rows += [
+					{"label": label, "value": _figure(amount)}
+					for label, amount in ((_("Handed out"), tips["paid"]), (_("Left to hand out"), left))
+					if amount
+				]
+		title = closing_sheet.tips_title(whole)
+		sections.append({"title": title, "kind": "tips", "rows": tip_rows})
 
 	# What the closing of one session lists too (20.12.2026): the taxes collected and the cash taken out of the drawers
 	# A tax that collected nothing says nothing; a line that carries no rate is named by its account alone
@@ -659,26 +814,23 @@ def build_recap_report(docs, is_x, pos_profile):
 				],
 			}
 		)
-	if withdrawn and not is_x:
+	if (withdrawn or handed_out) and not is_x:
 		sections.append(
 			{
 				"title": _("Cash Withdrawal"),
 				"kind": "withdrawal",
-				"rows": [
-					{"label": _("Cash Withdrawal"), "value": _figure(withdrawn), "bold": True},
-					{"label": _("Remaining Cash Balance"), "value": _figure(left_in_drawer)},
-				],
+				"rows": rows_of_the_cash_taken_out(docs),
 			}
 		)
 
 	expected = sum(total["expected"] for total in by_mode.values())
 	counted = sum(total["counted"] for total in by_mode.values())
-	if is_x:
+	if is_x and not (docs and is_all_counted(*docs)):
 		final = [{"label": _("Total Expected"), "value": _figure(expected), "bold": True}]
 	else:
 		final = [
 			{"label": _("Total Expected"), "value": _figure(expected)},
-			{"label": _("Total Counted"), "value": _figure(counted)},
+			{"label": counted_label if is_x else _("Total Counted"), "value": _figure(counted)},
 			{"label": _("Short / Over"), "value": _figure(counted - expected), "bold": True},
 		]
 	sections.append({"title": _("Final Summary"), "rows": final})
@@ -695,6 +847,9 @@ def build_recap_report(docs, is_x, pos_profile):
 			"sessions": len(docs),
 			"sales": flt(grand_total - tips_total, 2),
 			"tips": tips_total,
+			"tips_in_cash": tips_in_cash,
+			"tips_for": list(tips_for.values()),
+			"tips_paid": handed_out,
 			"withdrawn": withdrawn,
 			"left": left_in_drawer,
 		},
@@ -710,6 +865,7 @@ def build_recap_report(docs, is_x, pos_profile):
 					"tickets": figures.tickets,
 					"grand_total": doc.grand_total,
 					"tips_total": figures.tips_total,
+					"tips_in_cash": figures.tips_in_cash,
 					"average_ticket": figures.average_ticket,
 					"payments": [
 						{
@@ -747,349 +903,545 @@ def _days_of(docs):
 	return formatdate(days[0]) if len(days) == 1 else f"{formatdate(days[0])} \u2013 {formatdate(days[-1])}"
 
 
+def _moment(value):
+	"""A day and an hour to the minute, as the people of a till say them."""
+	return f"{formatdate(value)} {get_datetime(value):%H:%M}" if value else ""
+
+
+def _is_cash(mode):
+	return frappe.db.get_value("Mode of Payment", mode, "type") == "Cash"
+
+
+def _cash_spent(doc):
+	"""The expenses of the session paid from the cash of the drawer."""
+	if not doc.get("pos_expenses"):
+		return 0.0
+	from pos_next.api.expenses import get_pos_expenses
+
+	return sum(
+		flt(expense.amount)
+		for expense in get_pos_expenses(doc.pos_opening_shift)
+		if _is_cash(expense.mode_of_payment)
+	)
+
+
+def _drawer_of(docs, is_x, tips=0):
+	"""The cash of the till step by step (22.12.2026), from the float it opened with to what is left in it.
+
+	The expected amount of the cash is a total of its own: the float, the sales, what was put in and taken out during the session. It
+	is taken apart here so that the reader finds the float in it and can redo the sum. What is left is what was counted less what was
+	taken out at the closing. On an X the count is said once every drawer has its own, as provisional. `tips` are the ones paid in
+	cash: they are in what was received, and in the drawer (22.12.2026). A drawer kept in another currency is told apart, in it
+	(_drawers_in_currency): francs and euros are never added."""
+	opening = expected = counted = put_in = taken_out = 0.0
+	all_counted = bool(docs)
+	for doc in docs:
+		for payment in doc.get("payment_reconciliation") or []:
+			if _is_cash(payment.mode_of_payment) and not payment.get("currency"):
+				opening += flt(payment.opening_amount)
+				expected += flt(payment.expected_amount)
+				counted += flt(payment.closing_amount)
+				all_counted = all_counted and (is_counted(doc, payment) or not _shown(payment))
+		for movement in doc.get("cash_movements") or []:
+			if movement.direction == "In":
+				put_in += flt(movement.amount)
+			else:
+				taken_out += flt(movement.amount)
+		taken_out += _cash_spent(doc)
+	steps = [
+		{"label": _("Float at the opening"), "amount": opening},
+		{
+			"sign": "+",
+			"label": _("Received in cash"),
+			"amount": expected - opening - put_in + taken_out,
+			"note": f"{_('of which tips')} {money(tips)}" if round(tips, 2) else "",
+		},
+	]
+	if round(put_in, 2):
+		steps.append({"sign": "+", "label": _("Cash put in during the session"), "amount": put_in})
+	if round(taken_out, 2):
+		steps.append({"sign": "\u2212", "label": _("Cash taken out during the session"), "amount": taken_out})
+	steps.append({"sign": "=", "label": _("Expected in the drawer"), "amount": expected, "kind": "sum"})
+	difference = {"label": _("Difference"), "amount": flt(counted - expected, 2), "kind": "difference"}
+	if is_x:
+		if not all_counted or not (counted or expected):
+			return steps
+		return [*steps, {"label": _("Counted (provisional)"), "amount": counted}, difference]
+	withdrawn = sum(flt(doc.get("cash_withdrawal_amount")) for doc in docs)
+	handed_out = sum(tips_paid(doc) for doc in docs)
+	return [
+		*steps,
+		{"label": _("Counted in the drawer"), "amount": counted},
+		difference,
+		# The tips leave the drawer before the Z (22.12.2026): what is taken out for the shop comes after
+		*(
+			[
+				{"sign": "\u2212", "label": _("Tips handed out"), "amount": handed_out},
+				{"sign": "=", "label": _("After the tips"), "amount": counted - handed_out, "kind": "sum"},
+			]
+			if round(handed_out, 2)
+			else []
+		),
+		{"sign": "\u2212", "label": _("Taken out of the drawer"), "amount": withdrawn},
+		{
+			"sign": "=",
+			"label": _("Left in the drawer"),
+			"amount": counted - handed_out - withdrawn,
+			"kind": "end",
+		},
+	]
+
+
+def _drawers_in_currency(docs, is_x):
+	"""The drawers kept in another currency (asked on 2026-12-21), each step by step in that currency, as the one of the company's money."""
+	drawers = {}
+	for doc in docs:
+		for payment in doc.get("payment_reconciliation") or []:
+			if not payment.get("currency"):
+				continue
+			said = drawers.setdefault(
+				payment.currency,
+				{"opening": 0.0, "expected": 0.0, "counted": 0.0, "whole": True},
+			)
+			said["opening"] += flt(payment.get("opening_in_currency"))
+			said["expected"] += flt(payment.get("expected_in_currency"))
+			said["counted"] += flt(payment.get("closing_in_currency"))
+			said["whole"] = said["whole"] and (is_counted(doc, payment) or not _shown(payment))
+	return [
+		{
+			"currency": currency,
+			"symbol": currency_drawers.symbol_of(currency),
+			"steps": [
+				{"label": _("Float at the opening"), "amount": said["opening"]},
+				{"sign": "+", "label": _("Received in cash"), "amount": said["expected"] - said["opening"]},
+				{
+					"sign": "=",
+					"label": _("Expected in the drawer"),
+					"amount": said["expected"],
+					"kind": "sum",
+				},
+				*(
+					[
+						{
+							"label": _("Counted (provisional)") if is_x else _("Counted in the drawer"),
+							"amount": said["counted"],
+						},
+						{
+							"label": _("Difference"),
+							"amount": flt(said["counted"] - said["expected"], 2),
+							"kind": "difference",
+						},
+					]
+					if said["whole"]
+					else []
+				),
+			],
+		}
+		for currency, said in drawers.items()
+	]
+
+
+def _tickets_of(docs):
+	"""The operations the closings counted: their sales, and what else moved the money of the till.
+
+	They are the register's own entries narrowed to each closing, as the cash report lists them; the right on the closing is asked
+	again by it."""
+	from pos_next.pos_next.report.neopos_register import neopos_register
+
+	sales, other = [], []
+	for doc in docs:
+		filters = frappe._dict(pos_closing_shift=doc.name)
+		neopos_register.apply_closing(filters)
+		for entry in neopos_register.get_entries(filters, None):
+			is_sale = entry.get("transaction_type") == _("POS Sale")
+			about = (
+				""
+				if is_sale
+				else " \u00b7 ".join(filter(None, (entry.get("transaction_type"), entry.get("customer"))))
+			)
+			(sales if is_sale else other).append(
+				{
+					"name": entry.get("sales_invoice") or "",
+					"about": _("Return") if entry.get("is_return") else about,
+					"day": str(entry.get("posting_date") or ""),
+					"date": formatdate(entry.get("posting_date")),
+					"person": get_fullname(entry.get("owner")) or "",
+					"mode": entry.get("mode_of_payment") or "",
+					"amount": flt(entry.get("grand_total")),
+				}
+			)
+	return {"sales": sorted(sales, key=lambda sale: (sale["day"], sale["name"])), "other": other}
+
+
+def _line_in_currency(currency, expected, counted):
+	"""What a line of the payments says of a drawer kept in another currency, beside its worth; {} for the company's money."""
+	if not currency:
+		return {}
+	return {
+		"symbol": currency_drawers.symbol_of(currency),
+		"in_currency": {
+			"expected": flt(expected, 2),
+			"counted": None if counted is None else flt(counted, 2),
+			"difference": None if counted is None else flt(flt(counted) - flt(expected), 2),
+		},
+	}
+
+
 def _sheet_of(people, by_mode, is_x, currency, header, pos_profile, figures):
-	"""What the A4 sheet draws besides the table of people (20.12.2026): the tiles, a block per person, the payments of the till.
+	"""What the A4 sheet draws besides the table of people: the tiles, the drawer, the payments of each person and of the till.
 
 	`people` are the (document, closing figures) of the sessions, `by_mode` the expected and counted amounts per mode of payment.
-	It is made once with the report so that the sheet and the roll never say two different things."""
+	It is made once with the report so that the sheet and the roll never say two different things. The tiles are always the same ones,
+	at zero when there is nothing to say (22.12.2026): two closings are compared by laying their sheets side by side."""
 
-	def mode_line(payment):
+	def mode_line(doc, payment):
+		said = is_counted(doc, payment)
 		return {
 			"mode": payment.mode_of_payment,
 			"expected": flt(payment.expected_amount),
-			"counted": flt(payment.closing_amount),
-			"difference": flt(payment.difference),
+			# None is an amount not counted yet, which is not a drawer with nothing in it
+			"counted": flt(payment.closing_amount) if said else None,
+			"difference": flt(payment.difference) if said else None,
+			**_line_in_currency(
+				payment.get("currency"),
+				payment.get("expected_in_currency"),
+				payment.get("closing_in_currency") if said else None,
+			),
 		}
 
-	def money(value):
-		return f"{_figure(value)} {currency}".strip()
+	def with_currency(value):
+		return f"{money(value)} {currency}".strip()
 
-	expected = sum(total["expected"] for total in by_mode.values())
-	counted = sum(total["counted"] for total in by_mode.values())
-	cash_expected = sum(
-		total["expected"]
-		for mode, total in by_mode.items()
-		if frappe.db.get_value("Mode of Payment", mode, "type") == "Cash"
-	)
-	tickets = figures["tickets"]
+	from pos_next.paid_online import get_paid_online
+
+	docs = [doc for doc, _closing_figures in people]
+	drawer = _drawer_of(docs, is_x, figures["tips_in_cash"])
+	others = _drawers_in_currency(docs, is_x)
+	at_home = [total for total in by_mode.values() if not total.get("currency")]
+	expected = sum(total["expected"] for total in at_home)
+	counted = sum(total["counted"] for total in at_home)
+	tickets, sessions = figures["tickets"], figures["sessions"]
 	tiles = [
 		{
 			"label": _("Sales"),
-			"value": money(figures["sales"]),
-			"note": f"{_('Average ticket')} {_figure(figures['sales'] / tickets if tickets else 0)}",
+			"value": with_currency(figures["sales"]),
+			"note": f"{_('Average ticket')} {money(figures['sales'] / tickets if tickets else 0)}",
 		},
 		{
 			"label": _("Tickets"),
 			"value": str(tickets),
-			"note": f"{_('Sessions on this till')}: {figures['sessions']}",
+			"note": _("1 till session") if sessions == 1 else _("{0} till sessions").format(sessions),
+		},
+		{
+			"label": _("Tips", context="Closing"),
+			"value": with_currency(figures["tips"]),
+			"note": f"{_('Handed out')} {money(figures['tips_paid'])}"
+			if figures["tips_paid"]
+			else f"{_('in cash')} {money(figures['tips_in_cash'])}"
+			if figures["tips"]
+			else "",
 		},
 	]
-	if figures["tips"]:
-		tiles.append({"label": _("Tips"), "value": money(figures["tips"]), "note": ""})
 	if is_x:
-		tiles.append({"label": _("Expected drawer"), "value": money(cash_expected), "note": ""})
-	else:
-		if figures["withdrawn"]:
-			tiles.append(
-				{
-					"label": _("Cash Withdrawal"),
-					"value": money(figures["withdrawn"]),
-					"note": f"{_('Remaining Cash Balance')} {_figure(figures['left'])}",
-				}
-			)
-		difference = flt(counted - expected, 2)
 		tiles.append(
 			{
-				"label": _("Cash difference"),
-				"value": money(difference),
-				"note": _("Balanced") if not difference else _("To check"),
-				"negative": bool(difference),
+				"label": _("Expected in the drawer"),
+				"value": with_currency(next(step["amount"] for step in drawer if step.get("kind") == "sum")),
+				"note": _("Opening float included"),
 			}
 		)
+	else:
+		difference = flt(counted - expected, 2)
+		# A gap in a drawer of another currency is said beside, in it
+		apart = [
+			f"{money(step['amount'])} {other['symbol']}"
+			for other in others
+			for step in other["steps"]
+			if step.get("kind") == "difference" and step["amount"]
+		]
+		tiles += [
+			{
+				"label": _("Cash Withdrawal"),
+				"value": with_currency(figures["withdrawn"]),
+				"note": f"{_('Left in the drawer')} {money(drawer[-1]['amount'])}",
+			},
+			{
+				"label": _("Cash difference"),
+				"value": with_currency(difference),
+				"note": " \u00b7 ".join([*apart, _("To check")]) if difference or apart else _("Balanced"),
+				"negative": bool(difference or apart),
+			},
+		]
+	# How far the count is, on an X printed while it is made (22.12.2026)
+	to_count = [
+		is_counted(doc, payment)
+		for doc in docs
+		for payment in filter(_shown, doc.get("payment_reconciliation") or [])
+	]
+	provisional = is_x and any(to_count)
+	closed_on = "" if is_x else max((str(doc.period_end_date or "") for doc in docs), default="")
 	return {
-		"subtitle": " · ".join(
+		"title": _("Till so far (X): nothing is closed") if is_x else _("Till closing (Z)"),
+		"subtitle": " \u00b7 ".join(
 			part
 			for part in (
 				*header[1:],
 				f"{_('Profile')}: {pos_profile}",
-				_days_of(doc for doc, _closing_figures in people),
+				_days_of(docs),
+				_("Closing made on {0}").format(_moment(closed_on)) if closed_on else "",
+				_("Provisional count: {0} of {1}").format(sum(to_count), len(to_count))
+				if provisional
+				else "",
 			)
 			if part
 		),
 		"tiles": tiles,
+		"drawer": drawer,
+		"drawers_in_currency": others,
+		"tips": figures["tips_for"],
 		"people": [
 			{
 				"name": _full_name(doc.user),
 				"closing": None if is_x else doc.name,
-				"opened": format_datetime(doc.period_start_date),
+				"opened": _moment(doc.period_start_date),
 				"modes": [
-					mode_line(payment) for payment in filter(_shown, doc.get("payment_reconciliation") or [])
+					mode_line(doc, payment)
+					for payment in filter(_shown, doc.get("payment_reconciliation") or [])
 				],
 			}
-			for doc, _closing_figures in people
+			for doc in docs
 		],
 		"payments": [
 			{
 				"mode": mode,
 				"expected": total["expected"],
-				"counted": total["counted"],
-				"difference": total["counted"] - total["expected"],
+				"counted": total["counted"] if total["whole"] else None,
+				"difference": total["counted"] - total["expected"] if total["whole"] else None,
+				**_line_in_currency(
+					total.get("currency"),
+					total["expected_in_currency"],
+					total["counted_in_currency"] if total["whole"] else None,
+				),
 			}
 			for mode, total in by_mode.items()
 			if total["expected"] or total["counted"]
 		],
+		# Sold by the till and paid by the guest online: without it the sales and the payments of the sheet would not agree
+		"paid_online": sum(flt(online["amount"]) for online in map(get_paid_online, docs) if online),
 		"closed": not is_x,
+		# Whether the sheet has the columns of the count, and whether that count is provisional
+		"counts": not is_x or provisional,
+		"provisional": provisional,
+		"day": (closed_on or str(now_datetime()))[:10],
 	}
 
 
-# //// Neoffice — the recap sheet is an accounting document (20.12.2026): the layout of the cash report (a company head, a row of tiles,
-# //// small dense tables in Arial at 9 px), on ONE upright A4 sheet with the detail in two columns, made by Chrome so that no margin
-# //// cuts the top of the page or the right of a table. The figures are the report's own; nothing is computed here.
-RECAP_PDF_OPTIONS = {
-	"page-width": "210mm",
-	"page-height": "297mm",
-	"margin-top": "10mm",
-	"margin-bottom": "10mm",
-	"margin-left": "10mm",
-	"margin-right": "10mm",
-}
-
-RECAP_CSS = """<style>
-@page { size: A4; margin: 10mm }
-* { font-family: Arial, 'Liberation Sans', Helvetica, sans-serif }
-body { margin: 0; font-size: 9px; line-height: 1.35; color: #1a1a1a }
-.report-header { margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 5px }
-.report-header .company-name { font-weight: bold; font-size: 11px; color: #555 }
-.report-header .title { font-weight: bold; font-size: 14px; letter-spacing: .02em; margin-top: 1px }
-.report-header .subtitle { color: #555; margin-top: 2px }
-table { width: 100%; border-collapse: collapse }
-th { padding: 2px 3px; text-align: left; font-weight: bold; font-size: 7.5px; text-transform: uppercase; letter-spacing: .05em;
-	color: #555; background: #f0f0f0; border-bottom: 1px solid #ccc; vertical-align: bottom }
-td { padding: 2px 3px; vertical-align: top; border-bottom: 1px solid #eee }
-.n { text-align: right; white-space: nowrap }
-.b td { font-weight: bold }
-tr.total td { border-top: 2px solid #1a1a1a; border-bottom: 0; font-weight: bold }
-.recap-table td { padding: 3px }
-.cols { column-count: 2; column-gap: 9mm }
-.blk { break-inside: avoid; margin: 0 0 9px }
-.blk-h { display: flex; justify-content: space-between; align-items: baseline; font-weight: bold; padding-bottom: 2px;
-	margin-bottom: 2px; border-bottom: 1px solid #1a1a1a }
-.blk-h span { font-weight: normal; font-size: 8px; color: #555; text-align: right }
-.foot { margin-top: 12px; color: #6b6b6b; font-size: 7.5px; text-align: center }
-</style>"""
+# //// Neoffice — the layout is closing_sheet.py's (22.12.2026); both names stay here for whoever reads them from this file.
+RECAP_PDF_OPTIONS = closing_sheet.PDF_OPTIONS
+render_report_html = closing_sheet.render
 
 
-def _difference_html(difference):
-	"""A difference of the count: its figure, red when it is not nil, with the tag the roll writes after it."""
-	if not round(difference, 2):
-		return _figure(0)
-	tag = _("SHORT") if difference < 0 else _("OVER")
-	return f'<span class="cr-negative">{_figure(difference)}</span><span class="cr-tag">{escape_html(tag)}</span>'
-
-
-def _modes_html(modes, closed, total=False):
-	"""The payment modes of a person or of the till: what was expected, and when closed what was counted and the difference."""
-	head = f'<th>{escape_html(_("Payment Method"))}</th><th class="n">{escape_html(_("Expected"))}</th>'
-	if closed:
-		head += (
-			f'<th class="n">{escape_html(_("Counted"))}</th><th class="n">{escape_html(_("Difference"))}</th>'
-		)
-	rows = []
-	for line in modes:
-		cells = f'<td>{escape_html(line["mode"])}</td><td class="n">{_figure(line["expected"])}</td>'
-		if closed:
-			cells += f'<td class="n">{_figure(line["counted"])}</td><td class="n">{_difference_html(line["difference"])}</td>'
-		rows.append(f"<tr>{cells}</tr>")
-	if total and len(modes) > 1:
-		expected = sum(line["expected"] for line in modes)
-		cells = f'<td>{escape_html(_("Total"))}</td><td class="n">{_figure(expected)}</td>'
-		if closed:
-			counted = sum(line["counted"] for line in modes)
-			cells += f'<td class="n">{_figure(counted)}</td><td class="n">{_difference_html(counted - expected)}</td>'
-		rows.append(f'<tr class="total">{cells}</tr>')
-	return f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
-
-
-def _block(title, body, note=""):
-	side = f"<span>{escape_html(note)}</span>" if note else ""
-	return f'<div class="blk"><div class="blk-h"><div>{escape_html(title)}</div>{side}</div>{body}</div>'
-
-
-def _rows_html(rows):
-	"""Label and value rows (the tips, the taxes, the cash taken out), the bold ones as the roll has them."""
+def _named(closing_shifts):
 	return (
-		"<table><tbody>"
-		+ "".join(
-			f'<tr{" class=b" if row.get("bold") else ""}><td>{escape_html(row["label"])}</td><td class="n">{escape_html(row["value"])}</td></tr>'
-			for row in rows
-		)
-		+ "</tbody></table>"
-	)
+		json.loads(closing_shifts) if isinstance(closing_shifts, str) and closing_shifts else closing_shifts
+	) or []
 
 
-def _table_html(table):
-	"""The recap table on an A4 sheet: heads, a row per person, a bold total row. The status column stays on the screen only."""
-	kept = [index for index, column in enumerate(table["columns"]) if column.get("key") != "status"]
-	columns = [table["columns"][index] for index in kept]
+def _with_the_tickets(report, docs):
+	"""The report with the list of its tickets: a page of the sheet, a section of the roll."""
+	tickets = _tickets_of(docs)
+	report["sheet"]["tickets"] = tickets
+	for title, entries in ((_("Tickets"), tickets["sales"]), (_("Other movements"), tickets["other"])):
+		if entries:
+			report["sections"].append(
+				{
+					"title": f"{title} ({len(entries)})",
+					"kind": "tickets",
+					"rows": [
+						{
+							"label": " \u00b7 ".join(filter(None, (entry["name"], entry["mode"]))),
+							"value": _figure(entry["amount"]),
+						}
+						for entry in entries
+					],
+				}
+			)
+	return report
 
-	def cell(tag, column, value):
-		side = ' class="n"' if column.get("numeric") else ""
-		# One line per currency where a cell says two (recap_table)
-		return f"<{tag}{side}>{escape_html(value).replace(chr(10), '<br>')}</{tag}>"
 
-	def line(row, tag="td"):
-		return "".join(cell(tag, column, row[index]) for column, index in zip(columns, kept, strict=True))
-
-	head = "".join(cell("th", column, column["label"]) for column in columns)
-	body = "".join(f"<tr>{line(row)}</tr>" for row in table["rows"])
-	return (
-		f'<table class="recap-table"><thead><tr>{head}</tr></thead><tbody>{body}'
-		f'<tr class="total">{line(table["total"])}</tr></tbody></table>'
-	)
+def _recap(pos_profile, closing_shifts=None, with_tickets=0, counted=None):
+	"""The report of the closings named, or of the sessions still open; the caller has read the access."""
+	docs, is_x = _recap_docs(pos_profile, _named(closing_shifts), counted)
+	report = build_recap_report(docs, is_x, pos_profile)
+	# The sessions still open have no closing to list the tickets of
+	return _with_the_tickets(report, docs) if cint(with_tickets) and not is_x else report
 
 
-def render_report_html(report):
-	"""The recap of the till on ONE upright A4 sheet: the head, the tiles, the table of people, then the detail in two columns."""
-	sheet = report["sheet"]
-	closed = sheet["closed"]
-	head = (
-		'<div class="report-header">'
-		f'<div class="company-name">{escape_html(report["lines"][0])}</div>'
-		f'<div class="title">{escape_html(report["title"])}</div>'
-		f'<div class="subtitle">{escape_html(sheet["subtitle"])}</div></div>'
-	)
-	tiles = (
-		'<table class="cr-kpis"><tr>'
-		+ "".join(
-			cash_report.kpi_card(tile["label"], tile["value"], tile["note"], tile.get("negative", False))
-			for tile in sheet["tiles"]
-		)
-		+ "</tr></table>"
-	)
-	blocks = [
-		_block(
-			person["name"],
-			_modes_html(person["modes"], closed),
-			" · ".join(part for part in (person["closing"], person["opened"]) if part),
-		)
-		for person in sheet["people"]
-	]
-	if sheet["payments"]:
-		blocks.append(_block(_("Payments"), _modes_html(sheet["payments"], closed, total=True)))
-	blocks += [
-		_block(section["title"], _rows_html(section["rows"]))
-		for section in report["sections"]
-		if section.get("kind") in ("tips", "taxes", "withdrawal")
-	]
-	return (
-		'<!doctype html><html><head><meta charset="utf-8">'
-		+ RECAP_CSS
-		+ cash_report.SHEET_CSS
-		# The tiles span the page: a table does not grow with negative margins the way the cash report's PDF engine drew them
-		+ "<style>.cr-kpis { width: calc(100% + 14px) }</style>"
-		+ "</head><body>"
-		+ head
-		+ tiles
-		+ _table_html(report["table"])
-		+ f'<div class="cr-section">{escape_html(_("Detail by person"))}</div>'
-		+ f'<div class="cols">{"".join(blocks)}</div>'
-		+ f'<div class="foot">{" · ".join(escape_html(line) for line in report["footer"])}</div>'
-		+ "</body></html>"
-	)
+def _file_of(pos_profile, report):
+	"""The name of the file: what it is, the till, and the day it was made, so that a month of Z sheets sorts itself."""
+	kind = "Z" if report["sheet"]["closed"] else "X"
+	return f"{kind}-{frappe.scrub(pos_profile)}-{report['sheet']['day']}.pdf"
 
 
 @frappe.whitelist()
-def get_recap_report(pos_profile: str, closing_shifts=None):
-	"""The recap of the till as the report the roll and the sheet are laid out from (a till manager's)."""
+def get_recap_report(
+	pos_profile: str,
+	closing_shifts=None,
+	with_tickets: int | str = 0,
+	counted: str | dict | None = None,
+):
+	"""The recap of the till as the report the roll and the sheet are laid out from (a till manager's).
+
+	`counted`: the amounts typed so far in the closing window, for the sessions still open (see _recap_docs)."""
 	_require_till_manager()
-	docs, is_x = _recap_docs(pos_profile, closing_shifts)
-	return build_recap_report(docs, is_x, pos_profile)
+	return _recap(pos_profile, closing_shifts, with_tickets, counted)
 
 
 @frappe.whitelist()
-def get_recap_html(pos_profile: str, closing_shifts=None):
+def get_recap_html(
+	pos_profile: str,
+	closing_shifts=None,
+	with_tickets: int | str = 0,
+	counted: str | dict | None = None,
+):
 	"""The recap of the till on an A4 sheet."""
-	report = get_recap_report(pos_profile, closing_shifts)
-	with _on_a4():
-		return {"html": render_report_html(report)}
+	return {
+		"html": closing_sheet.render(get_recap_report(pos_profile, closing_shifts, with_tickets, counted))
+	}
 
 
 @frappe.whitelist()
-def get_recap_pdf(pos_profile: str, closing_shifts=None):
+def get_recap_pdf(
+	pos_profile: str,
+	closing_shifts=None,
+	with_tickets: int | str = 0,
+	counted: str | dict | None = None,
+):
 	"""The recap of the till as a PDF to save (the A4 sheet), a till manager's."""
-	_require_till_manager()
-	eod_report.pdf_download(
-		f"recap-{frappe.scrub(pos_profile)}.pdf",
-		get_recap_html(pos_profile, closing_shifts)["html"],
+	_download(pos_profile, get_recap_report(pos_profile, closing_shifts, with_tickets, counted))
+
+
+def _download(pos_profile, report):
+	eod_report.pdf_download(_file_of(pos_profile, report), closing_sheet.render(report), RECAP_PDF_OPTIONS)
+
+
+def _mail(pos_profile, report, recipients, message, reference_doctype, reference_name):
+	closed = report["sheet"]["closed"]
+	return eod_report.mail_the_pdf(
+		recipients,
+		(_("Till closing (Z) - {0}") if closed else _("Recap of all sessions - {0}")).format(pos_profile),
+		message or (_("Please find the Z attached.") if closed else _("Please find the recap attached.")),
+		_file_of(pos_profile, report),
+		closing_sheet.render(report),
+		reference_doctype,
+		reference_name,
 		RECAP_PDF_OPTIONS,
 	)
 
 
-def _closings_made_together(closing_shift):
-	"""The closings made in the same « close every session » as this one, the oldest session first, and their till.
+def _print_on_the_roll(pos_profile, report, reference_doctype, reference_name):
+	try:
+		from cloudprnt.report_ticket import print_report
+	except ImportError:
+		frappe.throw(_("The till has no receipt printer to print the report on"), frappe.ValidationError)
+	return print_report(
+		# A table of many columns does not fit a roll: it gets the same facts person by person
+		{key: value for key, value in report.items() if key not in ("table", "sheet")},
+		pos_profile,
+		reference_doctype=reference_doctype,
+		reference_name=reference_name,
+	)
 
-	A closing made alone, or before the sessions were closed together, has no batch: there is no recap of the till to find again."""
+
+@frappe.whitelist()
+def send_recap_email(
+	pos_profile: str,
+	recipients: str,
+	closing_shifts=None,
+	message: str | None = None,
+	with_tickets: int | str = 0,
+	counted: str | dict | None = None,
+):
+	"""E-mail the recap of the till (the A4 sheet as a PDF), a till manager's."""
+	report = get_recap_report(pos_profile, closing_shifts, with_tickets, counted)
+	return _mail(pos_profile, report, recipients, message, "POS Profile", pos_profile)
+
+
+@frappe.whitelist()
+def print_recap_on_till_printer(
+	pos_profile: str,
+	closing_shifts=None,
+	with_tickets: int | str = 0,
+	counted: str | dict | None = None,
+):
+	"""Queue the recap of the till on its CloudPRNT receipt printer."""
+	report = get_recap_report(pos_profile, closing_shifts, with_tickets, counted)
+	names = _named(closing_shifts)
+	return _print_on_the_roll(
+		pos_profile,
+		report,
+		"POS Closing Shift" if names else "POS Profile",
+		names[0] if names else pos_profile,
+	)
+
+
+# //// Neoffice — the Z of a closing (22.12.2026): the same sheet for every closing, one session or several. Until then it was offered on the
+# //// closings made in a « close every session » only: a session closed by itself had other papers and never this one.
+def _reads(closing_shift):
+	"""Whoever reads a closing in the desk prints it: a till manager, or the right on the document (a cashier has it on their own)."""
+	from pos_next.api.cash_entry import is_till_manager
+
+	return is_till_manager() or bool(frappe.has_permission("POS Closing Shift", "read", doc=closing_shift))
+
+
+def closings_of_the_z(closing_shift):
+	"""The till of a closing and the closings its Z covers: those made together with it, else that one alone.
+
+	Only the closings the reader may read: a cashier who closed with the others gets the Z of their own session."""
+	if not _reads(closing_shift):
+		eod_report._require_closing_shift_access(closing_shift)
 	row = frappe.db.get_value(
 		"POS Closing Shift", closing_shift, ["pos_profile", "closing_batch", "docstatus"], as_dict=True
 	)
 	if not row or row.docstatus != 1:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	if not row.closing_batch:
-		frappe.throw(_("This closing was not made together with the other sessions of the till."))
-	names = frappe.get_all(
-		"POS Closing Shift",
-		filters={"closing_batch": row.closing_batch, "pos_profile": row.pos_profile, "docstatus": 1},
-		order_by="creation asc",
-		pluck="name",
-	)
-	return row.pos_profile, names
+	names = []
+	if row.closing_batch:
+		names = frappe.get_all(
+			"POS Closing Shift",
+			filters={"closing_batch": row.closing_batch, "pos_profile": row.pos_profile, "docstatus": 1},
+			order_by="creation asc",
+			pluck="name",
+		)
+	return row.pos_profile, [name for name in names if _reads(name)] or [closing_shift]
+
+
+def z_file_of(closings, pos_profile, with_tickets=0):
+	"""The Z of some closings as a file: {fname, fcontent}, what a mail and an attachment take. The caller has read the access."""
+	report = _recap(pos_profile, closings, with_tickets)
+	return {
+		"fname": _file_of(pos_profile, report),
+		"fcontent": eod_report.pdf_of(closing_sheet.render(report), RECAP_PDF_OPTIONS),
+	}
 
 
 @frappe.whitelist()
-def get_closing_recap_pdf(closing_shift: str):
-	"""The recap of the whole till as a PDF, found again from one of the closings made together (20.12.2026): the same sheet that
-	the closing window printed, a till manager's."""
-	_require_till_manager()
-	pos_profile, names = _closings_made_together(closing_shift)
-	eod_report.pdf_download(
-		f"recap-{frappe.scrub(pos_profile)}.pdf",
-		get_recap_html(pos_profile, names)["html"],
-		RECAP_PDF_OPTIONS,
-	)
+def get_closing_recap_pdf(closing_shift: str, with_tickets: int | str = 0):
+	"""The Z of a closing as a PDF, with the list of its tickets when it is asked for."""
+	pos_profile, names = closings_of_the_z(closing_shift)
+	_download(pos_profile, _recap(pos_profile, names, with_tickets))
 
 
-@frappe.whitelist()
-def send_recap_email(pos_profile: str, recipients: str, closing_shifts=None, message: str | None = None):
-	"""E-mail the recap of the till (the A4 sheet as a PDF), a till manager's."""
-	_require_till_manager()
-	html = get_recap_html(pos_profile, closing_shifts)["html"]
-	return eod_report.mail_the_pdf(
-		recipients,
-		_("Recap of all sessions - {0}").format(pos_profile),
-		message or _("Please find the recap attached."),
-		f"recap-{frappe.scrub(pos_profile)}.pdf",
-		html,
-		"POS Profile",
-		pos_profile,
-		RECAP_PDF_OPTIONS,
-	)
+def roll_of_the_z(closing_shift, with_tickets=0):
+	"""The till of a closing and its Z as the receipt printer lays it out.
 
-
-@frappe.whitelist()
-def print_recap_on_till_printer(pos_profile: str, closing_shifts=None):
-	"""Queue the recap of the till on its CloudPRNT receipt printer."""
-	report = get_recap_report(pos_profile, closing_shifts)
-	try:
-		from cloudprnt.report_ticket import print_report
-	except ImportError:
-		frappe.throw(_("The till has no receipt printer to print the report on"), frappe.ValidationError)
-	names = (
-		json.loads(closing_shifts) if isinstance(closing_shifts, str) and closing_shifts else closing_shifts
-	)
-	return print_report(
-		# A table of many columns does not fit a roll: it gets the same facts person by person
-		{key: value for key, value in report.items() if key not in ("table", "sheet")},
-		pos_profile,
-		reference_doctype="POS Closing Shift" if names else "POS Profile",
-		reference_name=names[0] if names else pos_profile,
-	)
+	One session keeps the end-of-day ticket, which also says its movements and its cashier; several get the recap of the till."""
+	pos_profile, names = closings_of_the_z(closing_shift)
+	if len(names) > 1:
+		report = _recap(pos_profile, names, with_tickets)
+	else:
+		doc = frappe.get_doc("POS Closing Shift", closing_shift)
+		report = {**eod_report.build_ticket_report(doc), "sheet": {}}
+		if cint(with_tickets):
+			_with_the_tickets(report, [doc])
+	return pos_profile, {key: value for key, value in report.items() if key not in ("table", "sheet")}

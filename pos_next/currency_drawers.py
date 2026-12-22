@@ -237,19 +237,25 @@ def reconcile(closing):
 		rate = session["exchange_rate"]
 		expected = flt(row.get("expected_in_currency"), CENTS) or flt(flt(row.expected_amount) / rate, CENTS)
 		counted = flt(row.get("closing_in_currency"), CENTS) or flt(flt(row.closing_amount) / rate, CENTS)
-		missing = flt(counted - expected, CENTS)
-		# An empty drawer is worth nothing, whatever the rate its money came in at
-		worth = flt(flt(row.expected_amount) + missing * rate, CENTS) if counted else 0
-		row.update(
-			{
-				**session,
-				"expected_in_currency": expected,
-				"closing_in_currency": counted,
-				"difference_in_currency": missing,
-				"closing_amount": worth,
-				"difference": flt(worth - flt(row.expected_amount), CENTS),
-			}
-		)
+		row.update({**session, "expected_in_currency": expected})
+		put_the_count_on(row, counted)
+
+
+def put_the_count_on(row, counted):
+	"""What was counted in a drawer kept in another currency, on its line of a closing: what is missing in it, and what that is worth."""
+	counted = flt(counted, CENTS)
+	missing = flt(counted - flt(row.get("expected_in_currency")), CENTS)
+	expected = flt(row.get("expected_amount"))
+	# An empty drawer is worth nothing, whatever the rate its money came in at
+	worth = flt(expected + missing * flt(row.get("exchange_rate")), CENTS) if counted else 0
+	row.update(
+		{
+			"closing_in_currency": counted,
+			"difference_in_currency": missing,
+			"closing_amount": worth,
+			"difference": flt(worth - expected, CENTS),
+		}
+	)
 
 
 # ------------------------------------------------------------------------------------------------ what the screens and the sheets say

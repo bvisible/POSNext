@@ -130,6 +130,18 @@ class TestTheClosingSaysItsAverageTicketAndItsTips(FrappeTestCase):
 			[(frappe.utils.get_fullname(TILL), 5), (frappe.utils.get_fullname(OTHER), 2)],
 		)
 
+	def test_the_tips_in_the_drawer_are_told_apart_from_those_gone_to_the_bank(self):
+		"""Asked on 22.12.2026: whoever hands the tips out must know which part is in the drawer."""
+		self._tips()
+		_tip("c", 3, self.till.mode)
+		figures = closing_figures.figures_of(self.rows)
+
+		self.assertEqual((figures.tips_total, figures.tips_in_cash), (10, 5))
+		self.assertEqual(
+			[(row["person"], row["amount"], row["in_cash"]) for row in figures.tips_by_person],
+			[(frappe.utils.get_fullname(TILL), 8, 3), (frappe.utils.get_fullname(OTHER), 2, 2)],
+		)
+
 	def test_a_tip_for_the_pot_and_a_cancelled_tip(self):
 		_tip("a", 5, self.card, server=None, common_pot=1)
 		_tip("b", 9, self.till.mode, status="Cancelled")
@@ -144,6 +156,7 @@ class TestTheClosingSaysItsAverageTicketAndItsTips(FrappeTestCase):
 		figures = closing_figures.figures_of([_row("ret", -5, is_return=1)])
 
 		self.assertEqual((figures.tickets, figures.average_ticket, figures.tips_total), (0, 0, 0))
+		self.assertEqual(figures.tips_in_cash, 0)
 		self.assertEqual(figures.tips_by_mode, {})
 		self.assertEqual(figures.tips_by_person, [])
 

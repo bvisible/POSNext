@@ -1,0 +1,234 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). The closing of ONE session counts with the same rows as the closing of every session
+ * //// (22.12.2026): the amounts that expect something are asked for in orange, one that expects nothing is only named, the grey button goes to
+ * //// what is missing, and a till that counts blind says nothing of what it hides.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, ref } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
+});
+const hide = vi.hoisted(() => ({ ref: null }));
+const read = vi.hoisted(() => vi.fn());
+const submit = vi.hoisted(() => vi.fn());
+
+vi.mock("../../composables/useShift", async () => {
+	const { ref: r } = await import("vue");
+	return {
+		shiftState: r({}),
+		useShift: () => ({
+			getClosingShiftData: { submit: read, loading: false, error: null },
+			submitClosingShift: { submit, loading: false, error: null },
+		}),
+	};
+});
+vi.mock("../../composables/useFormatters", () => ({
+	useFormatters: () => ({
+		formatCurrency: (value) => Number(value).toFixed(2),
+		formatQuantity: String,
+		formatDateTime: String,
+		formatTime: String,
+	}),
+}));
+vi.mock("../../composables/useToast", () => ({
+	useToast: () => ({ showSuccess: vi.fn(), showWarning: vi.fn(), showError: vi.fn() }),
+}));
+vi.mock("../../composables/useShiftRecapTable", () => ({
+	useShiftRecapTable: () => ({ table: ref(null), load: vi.fn() }),
+}));
+vi.mock("pinia", async (original) => ({ ...(await original()), storeToRefs: (store) => store }));
+vi.mock("../../stores/posSettings", async () => {
+	const { ref: r } = await import("vue");
+	hide.ref = r(false);
+	return {
+		usePOSSettingsStore: () => ({ hideExpectedAmount: hide.ref, reloadSettings: vi.fn() }),
+	};
+});
+vi.mock("../../stores/restaurant", () => ({ useRestaurantStore: () => ({ can: {} }) }));
+vi.mock("../../stores/posShift", () => ({
+	usePOSShiftStore: () => ({ shiftTimerPaused: false }),
+}));
+vi.mock("../../utils/offline/cashMovements", () => ({
+	getRefusedCashMovements: vi.fn(async () => []),
+	sessionUserId: () => "",
+}));
+const nothing = { default: defineComponent({ render: () => null }) };
+vi.mock("../EodPrintDialog.vue", () => ({
+	default: defineComponent({
+		props: ["openingShift", "counted"],
+		setup: (props) => () =>
+			props.openingShift ? h("div", { "data-x": JSON.stringify(props.counted) }) : null,
+	}),
+}));
+vi.mock("../AllShiftsClosingBody.vue", () => nothing);
+vi.mock("../AllShiftsClosingActions.vue", () => nothing);
+vi.mock("../pos/OtherOpenSessionsNotice.vue", () => nothing);
+vi.mock("../pos/CashDrawerSummary.vue", () => nothing);
+vi.mock("../pos/ClosingStillOpen.vue", () => nothing);
+vi.mock("../ShiftTicketsCard.vue", () => nothing);
+vi.mock("../ShiftTicketsList.vue", () => nothing);
+vi.mock("../ShiftTicketsTools.vue", () => nothing);
+vi.mock("../NeoDrawer.vue", () => ({
+	default: defineComponent({
+		setup:
+			(_, { slots }) =>
+			() =>
+				h("div", [slots.default?.(), slots.card?.(), slots.foot?.()]),
+	}),
+}));
+vi.mock("frappe-ui", () => ({
+	Button: nothing.default,
+	FeatherIcon: nothing.default,
+	Input: defineComponent({
+		props: ["modelValue"],
+		setup: (props) => () => h("input", { "data-withdraw": "", value: props.modelValue }),
+	}),
+}));
+
+const { default: ShiftClosingDialog } = await import("../ShiftClosingDialog.vue");
+
+const payments = () => [
+	{ mode_of_payment: "Cash", opening_amount: 500, expected_amount: 659.9 },
+	{ mode_of_payment: "Card", opening_amount: 0, expected_amount: 582.6 },
+	{ mode_of_payment: "Twint", opening_amount: 0, expected_amount: 0 },
+];
+async function open(blind = false, more = {}) {
+	hide.ref.value = blind;
+	read.mockImplementation(async () => ({
+		pos_profile: "Till",
+		cash_mode_of_payment: "Cash",
+		closing_withdrawal_template: "Takings to the safe",
+		payment_reconciliation: payments(),
+		pos_transactions: [],
+		taxes: [],
+		...more,
+	}));
+	const wrapper = mount(ShiftClosingDialog, {
+		props: { modelValue: false, openingShift: "OS-1" },
+		global: { mocks: { __: globalThis.__ } },
+		attachTo: document.body,
+	});
+	await wrapper.setProps({ modelValue: true });
+	await flushPromises();
+	return wrapper;
+}
+const rows = (wrapper) => wrapper.findAll("[data-mode-row]");
+const states = (wrapper) => rows(wrapper).map((row) => row.attributes("data-state"));
+async function count(wrapper, index, value) {
+	const field = rows(wrapper)[index].find("input");
+	field.element.value = value;
+	await field.trigger("input");
+}
+
+afterEach(() => {
+	document.body.replaceChildren();
+	vi.clearAllMocks();
+});
+
+describe("the closing of one session", () => {
+	it("asks for the amounts that hold money, and only names a mode that expects nothing", async () => {
+		const wrapper = await open();
+
+		expect(rows(wrapper).map((row) => row.find("p").text())).toEqual(["Cash", "Card"]);
+		expect(states(wrapper)).toEqual(["next", "todo"]);
+		expect(wrapper.find("[data-quiet-modes]").text()).toContain("Nothing to count for: Twint");
+		expect(wrapper.find("[data-hint]").text()).toBe("2 amounts left to enter");
+	});
+
+	it("opens a mode that expected nothing when money was found for it, and counts it", async () => {
+		const wrapper = await open();
+		await wrapper.find("[data-quiet-modes] button").trigger("click");
+
+		expect(states(wrapper)).toEqual(["next", "todo", "balanced"]);
+		await count(wrapper, 2, "20");
+		expect(states(wrapper)[2]).toBe("over");
+	});
+
+	it("closes with every mode counted, the quiet one at zero", async () => {
+		const wrapper = await open();
+		submit.mockResolvedValue({ name: "CLO-1" });
+		await count(wrapper, 0, "659.90");
+		await count(wrapper, 1, "582.60");
+		expect(states(wrapper)).toEqual(["balanced", "balanced"]);
+
+		await wrapper.find("[data-primary]").trigger("click");
+		await flushPromises();
+
+		const sent = submit.mock.calls[0][0].closing_shift;
+		expect(
+			sent.payment_reconciliation.map((row) => [
+				row.mode_of_payment,
+				Number(row.closing_amount),
+			])
+		).toEqual([
+			["Cash", 659.9],
+			["Card", 582.6],
+			["Twint", 0],
+		]);
+		expect(sent.cash_withdrawal_amount).toBe(0);
+		expect(sent.cash_remaining_balance).toBeCloseTo(659.9);
+	});
+
+	it("hands out the tips ticked: they leave the cash that stays, and the ways go with the closing (22.12.2026)", async () => {
+		const wrapper = await open(false, {
+			tips_to_pay: { cash: 12.5, other: 22, problem: null },
+		});
+		submit.mockResolvedValue({ name: "CLO-1" });
+		await count(wrapper, 0, "659.90");
+		await count(wrapper, 1, "582.60");
+		await wrapper.find('[data-tip-way="cash"] input').trigger("change");
+		await wrapper.find("[data-primary]").trigger("click");
+		await flushPromises();
+
+		const sent = submit.mock.calls[0][0].closing_shift;
+		expect(sent.tips_out).toEqual(["cash"]);
+		expect(sent.cash_remaining_balance).toBeCloseTo(647.4);
+	});
+
+	it("does not show the tips on a till that counts blind (22.12.2026)", async () => {
+		const wrapper = await open(true, {
+			tips_to_pay: { cash: 12.5, other: 22, problem: null },
+		});
+
+		expect(wrapper.find("[data-tips-payout]").exists()).toBe(false);
+	});
+
+	it("tells a count of the takings alone that the float is missing", async () => {
+		const wrapper = await open();
+		await count(wrapper, 0, "159.90");
+		expect(wrapper.find("[data-float-forgotten]").text()).toContain("500.00");
+	});
+
+	it("goes to the missing amount when the grey button is pressed", async () => {
+		const wrapper = await open();
+		await count(wrapper, 0, "659.90");
+		await wrapper.find("[data-primary-box]").trigger("click");
+		expect(document.activeElement).toBe(rows(wrapper)[1].find("input").element);
+	});
+
+	it("gives the X ticket the amounts typed so far, and not the zero nobody typed", async () => {
+		const wrapper = await open();
+		const onTheX = () => JSON.parse(wrapper.get("[data-x]").attributes("data-x"));
+		expect(onTheX()).toEqual({});
+
+		await count(wrapper, 0, "657");
+
+		expect(onTheX()).toEqual({ Cash: 657 });
+	});
+
+	it("counts blind without a figure, a verdict nor a colour that gives them away", async () => {
+		const wrapper = await open(true);
+		expect(rows(wrapper)).toHaveLength(3);
+		await count(wrapper, 0, "159.90");
+
+		const list = wrapper.find('[data-count-list="session"]');
+		expect(states(wrapper)[0]).toBe("typed");
+		for (const said of ["659.90", "500.00", "582.60", "Short", "Right"])
+			expect(list.text()).not.toContain(said);
+		expect(wrapper.find("[data-quiet-modes]").exists()).toBe(false);
+	});
+});

@@ -15,17 +15,21 @@ describe("the closing of a session on a narrow screen", () => {
 		expect(grid).not.toContain("minmax(26rem,1fr)");
 	});
 
-	it("draws no spin arrows on either count field (entry and review)", () => {
-		// An input holds arrow functions, so cut the source at each <input and keep the pieces that name a count field
-		const fields = source
-			.split("<input")
-			.slice(1)
-			.map((piece) => piece.slice(0, piece.indexOf("/>")))
-			.filter((piece) => piece.includes("Enter actual amount"));
-		expect(fields.length).toBe(2);
-		for (const field of fields) {
-			expect(field).toContain("[&::-webkit-inner-spin-button]:appearance-none");
-			expect(field).toContain("[appearance:textfield]");
+	it("draws no spin arrows on the count field, the one row both closings share", () => {
+		const row = readFileSync(new URL("../CountRow.vue", import.meta.url), "utf8");
+		const field = row.slice(row.indexOf("<input"), row.indexOf("/>", row.indexOf("<input")));
+		expect(field).toContain("[&::-webkit-inner-spin-button]:appearance-none");
+		expect(field).toContain("[appearance:textfield]");
+		// The closing of one session and of every session draw that row, and no count field of their own (22.12.2026)
+		for (const file of ["../ShiftClosingDialog.vue", "../AllShiftsClosingBody.vue"]) {
+			const closing = readFileSync(new URL(file, import.meta.url), "utf8");
+			expect(closing).toContain("<CountRow");
+			expect(
+				closing
+					.split("<input")
+					.slice(1)
+					.some((piece) => piece.includes('placeholder="0.00"'))
+			).toBe(false);
 		}
 	});
 
@@ -35,11 +39,5 @@ describe("the closing of a session on a narrow screen", () => {
 		expect(details).not.toContain("v-show");
 		expect(source).not.toContain("data-details-toggle");
 		expect(source).not.toContain("detailsOpen");
-	});
-
-	it("lets the line « Opening · Expected » wrap, not cut « Expected » off", () => {
-		const line = source.match(/<p\s+class="text-start text-xs text-gray-500[^"]*"\s*>\s*\{\{ __\("Opening"\) \}\}/)?.[0] ?? "";
-		expect(line).not.toBe("");
-		expect(line).not.toContain("truncate");
 	});
 });

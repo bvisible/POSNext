@@ -1,0 +1,234 @@
+{
+ "actions": [],
+ "autoname": "TIPS-.YYYY.-.#####",
+ "creation": "2026-12-22 23:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "handed_by",
+  "company",
+  "cb_1",
+  "from_date",
+  "to_date",
+  "total",
+  "people_section",
+  "share",
+  "people",
+  "money_section",
+  "money_from",
+  "opening_shift",
+  "cb_2",
+  "account",
+  "journal_entry",
+  "proof_section",
+  "signed_sheet",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Handed Out On",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "handed_by",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Handed Out By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "Tips From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "Tips To",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total",
+   "options": "Company:company:default_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "people_section",
+   "fieldtype": "Section Break",
+   "label": "Who Received Them"
+  },
+  {
+   "fieldname": "share",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "How They Are Shared",
+   "options": "Each their own\nShared between everybody",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "people",
+   "fieldtype": "Table",
+   "label": "People Paid",
+   "options": "Tip Payout Person",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Where the Money Comes From"
+  },
+  {
+   "fieldname": "money_from",
+   "fieldtype": "Select",
+   "label": "Money From",
+   "options": "Till\nOther account\nAlready given",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.money_from == \"Till\"",
+   "fieldname": "opening_shift",
+   "fieldtype": "Link",
+   "label": "Till Session",
+   "options": "POS Opening Shift",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "account",
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Account",
+   "options": "Account",
+   "read_only": 1
+  },
+  {
+   "depends_on": "journal_entry",
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "proof_section",
+   "fieldtype": "Section Break",
+   "label": "Signed Sheet"
+  },
+  {
+   "allow_on_submit": 1,
+   "description": "The sheet each person signed, scanned or photographed",
+   "fieldname": "signed_sheet",
+   "fieldtype": "Attach",
+   "label": "Signed Sheet",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Tip Payout",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-22 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Next",
+ "name": "Tip Payout",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Restaurant Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "POSNext Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Admin",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

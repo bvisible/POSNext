@@ -328,7 +328,7 @@
 														v-if="shift.closing_shift_name"
 														type="button"
 														class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
-														:title="__('Print the end-of-day report')"
+														:title="__('Print the Z')"
 														@click.stop="eodPrintShift = shift.closing_shift_name"
 													>
 														<FeatherIcon name="printer" class="w-3.5 h-3.5" />

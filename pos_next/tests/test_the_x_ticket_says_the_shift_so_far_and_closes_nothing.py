@@ -79,6 +79,60 @@ class TestTheXTicketSaysTheShiftSoFarAndClosesNothing(FrappeTestCase):
 				self.assertNotIn(_(said), labels)
 		self.assertIn(_("The shift is still open: nothing was closed."), report["footer"])
 
+	def _papers(self, counted):
+		"""The roll and the A4 layout of an X printed while the closing window holds these amounts."""
+		doc = _as(TILL, eod_report._the_shift_so_far, self.shift, counted)
+		html = frappe.render_template(self._layout(), {"doc": doc, "no_letterhead": 1})
+		rows = [
+			(row.get("label"), row.get("value"))
+			for section in eod_report.build_ticket_report(doc)["sections"]
+			for row in section["rows"]
+		]
+		return doc, rows, html
+
+	def test_an_amount_typed_in_the_closing_window_is_said_as_provisional(self):
+		# Asked on 22.12.2026: what is missing is looked for before the closing, while it can still be put right
+		_doc, rows, html = self._papers(json.dumps({self.till.mode: 18}))
+
+		self.assertEqual(rows.count((_("Counted (provisional)"), "18.00")), 2)  # the payment, then the total
+		self.assertIn((_("Difference"), f"-2.00 {_('SHORT')}"), rows)
+		self.assertIn((_("Short / Over"), "-2.00"), rows)
+		self.assertEqual(html.count(f">{_('Counted (provisional)')}<"), 2)
+		self.assertIn(_("X REPORT (SHIFT NOT CLOSED)"), html)
+		for said in ("Counted", "Total Counted"):
+			with self.subTest(said=said):
+				self.assertNotIn(_(said), [label for label, _value in rows])
+				self.assertNotIn(f">{_(said)}<", html)
+
+	def test_a_method_still_to_count_holds_the_total_back(self):
+		doc = self._x_doc()
+		doc.append(
+			"payment_reconciliation", {"mode_of_payment": "Card", "opening_amount": 0, "expected_amount": 30}
+		)
+		eod_report._put_the_count_on(doc, {self.till.mode: 18})
+		labels = _labels(eod_report.build_ticket_report(doc))
+		html = frappe.render_template(self._layout(), {"doc": doc, "no_letterhead": 1})
+
+		self.assertEqual(labels.count(_("Counted (provisional)")), 1)
+		self.assertNotIn(_("Short / Over"), labels)
+		self.assertEqual(html.count(f">{_('Counted (provisional)')}<"), 1)
+		self.assertNotIn(f">{_('Short / Over')}<", html)
+
+	def test_the_zero_of_a_method_that_expects_nothing_is_no_count(self):
+		doc = self._x_doc()
+		doc.append("payment_reconciliation", {"mode_of_payment": "Card", "expected_amount": 0})
+
+		eod_report._put_the_count_on(doc, {"Card": 0, self.till.mode: ""})
+
+		self.assertEqual(doc.flags.counted_so_far, [])
+		self.assertNotIn(_("Counted (provisional)"), _labels(eod_report.build_ticket_report(doc)))
+
+	def test_a_till_that_hides_the_expected_amounts_still_refuses_the_x_to_its_cashier(self):
+		self._hide_expected_amounts()
+
+		with self.assertRaises(frappe.PermissionError):
+			self._papers({self.till.mode: 18})
+
 	def test_it_reads_the_figures_the_closing_dialog_reads(self):
 		on_screen = _as(TILL, shifts.get_closing_shift_data, self.shift)
 		said = {

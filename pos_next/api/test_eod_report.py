@@ -175,6 +175,12 @@ class TestEodReportOnTheTillPrinter(unittest.TestCase):
 		with (
 			patch.dict(sys.modules, {"cloudprnt": MagicMock(), "cloudprnt.report_ticket": fake}),
 			patch("pos_next.api.eod_report._require_closing_shift_access") as gate,
+			# Not a reader of the document in the desk: the till's own rule answers. A closing made alone has no batch.
+			patch("pos_next.api.open_shifts._reads", return_value=False),
+			patch(
+				"pos_next.api.open_shifts.frappe.db.get_value",
+				return_value=frappe._dict(pos_profile="Till", closing_batch=None, docstatus=1),
+			),
 			patch("pos_next.api.eod_report.frappe.get_doc", return_value=doc),
 			patch("pos_next.api.eod_report.build_ticket_report", return_value={"title": "T"}),
 		):

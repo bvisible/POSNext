@@ -3,6 +3,7 @@
 # //// can be cleared against named servers instead of being a black box. Upstream has no tip concept
 # //// (a750c5e3, 2026-03-23 "add tip/pourboire management for restaurant module").
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 from pos_next.restaurant import scope
@@ -15,6 +16,7 @@ class RestaurantTip(Document):
 		# //// employee of the user's only Employee user permission when the record is made: every tip a cashier rang up, his
 		# //// colleague's share included, said it was distributed to him, and that permission then hid it from the colleague.
 		if self.status != "Distributed":
+			self._refuse_to_undo_a_payment()
 			self.distributed_to = None
 			self.distribution_date = None
 		# //// Neoffice — a tip belongs to the restaurant it was taken in (NeoResto lot 1, task 2): the one of its
@@ -33,3 +35,12 @@ class RestaurantTip(Document):
 		if self.sales_invoice:
 			profile = frappe.db.get_value("Sales Invoice", self.sales_invoice, "pos_profile")
 		scope.attach_to_restaurant(self, restaurant_for_profile(profile))
+
+	# //// Neoffice — a tip that a closing or a payout handed out waits again only when that one is cancelled, with its entry (22.12.2026):
+	# //// its status changed by hand would have it paid a second time.
+	def _refuse_to_undo_a_payment(self):
+		paid_by = self.payout or self.paid_closing
+		if paid_by:
+			frappe.throw(
+				_("This tip was handed out by {0}: cancel that one to hand it out again.").format(paid_by)
+			)

@@ -10,6 +10,9 @@ from frappe import _
 from frappe.utils import cint, flt, format_datetime, now_datetime, validate_email_address
 from frappe.utils.pdf import get_pdf
 
+from pos_next import currency_drawers
+from pos_next.closing_figures import tips_paid
+
 EOD_PRINT_FORMAT = "POS Next EOD Report"
 
 
@@ -60,8 +63,14 @@ def _parse_recipients(recipients):
 	return [validate_email_address(r, throw=True) for r in recipients or []]
 
 
-def _send(closing_shift, recipients, message=None):
-	"""Send the report through Frappe's Communication, so it shows on the shift's timeline."""
+# //// Neoffice — the report that is mailed and the one kept on the closing are the Z sheet (22.12.2026), the paper every closing prints
+# //// (open_shifts, closing_sheet): the A4 layout of the 80 mm ticket, which they were until then, was a second look for the same figures.
+def _send(closing_shift, recipients, message=None, closings=None, with_tickets=0):
+	"""Send the Z through Frappe's Communication, so it shows on the shift's timeline. `closings`: those it covers, this one by default."""
+	from pos_next.api.open_shifts import z_file_of
+
+	pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")
+	z_file = z_file_of(closings or [closing_shift], pos_profile, with_tickets)
 	company = frappe.db.get_value("POS Closing Shift", closing_shift, "company") or ""
 	# //// Neoffice — Frappe's make() asks the caller the « email » right on the document, whatever flags.ignore_permissions says, and
 	# //// the cashier role does not hold it: a cashier's own report could not be mailed (403, « the e-mail was not sent »). Its internal
@@ -72,18 +81,16 @@ def _send(closing_shift, recipients, message=None):
 	previous = frappe.flags.ignore_permissions
 	frappe.flags.ignore_permissions = True
 	try:
-		with _on_a4():
-			_make(
-				doctype="POS Closing Shift",
-				name=closing_shift,
-				subject=_("End-of-day report {0} - {1}").format(closing_shift, company),
-				content=message or _("Please find the end-of-day report attached."),
-				recipients=",".join(recipients),
-				send_email=True,
-				print_format=EOD_PRINT_FORMAT,
-				print_letterhead=False,
-				add_signature=False,
-			)
+		_make(
+			doctype="POS Closing Shift",
+			name=closing_shift,
+			subject=_("End-of-day report {0} - {1}").format(closing_shift, company),
+			content=message or _("Please find the end-of-day report attached."),
+			recipients=",".join(recipients),
+			send_email=True,
+			attachments=[z_file],
+			add_signature=False,
+		)
 	finally:
 		frappe.flags.ignore_permissions = previous
 
@@ -125,7 +132,7 @@ def after_close(closing_shift):
 
 
 def attach_pdf(closing_shift):
-	"""Render the end-of-day report and attach it, privately, to its POS Closing Shift.
+	"""Make the Z of the session and attach it, privately, to its POS Closing Shift.
 
 	Idempotent: it can be re-run by hand.
 	"""
@@ -139,14 +146,10 @@ def attach_pdf(closing_shift):
 			},
 		):
 			return
-		with _on_a4():
-			pdf = frappe.get_print(
-				"POS Closing Shift",
-				closing_shift,
-				print_format=EOD_PRINT_FORMAT,
-				as_pdf=True,
-				no_letterhead=1,
-			)
+		from pos_next.api.open_shifts import z_file_of
+
+		pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")
+		pdf = z_file_of([closing_shift], pos_profile)["fcontent"]
 		frappe.get_doc(
 			{
 				"doctype": "File",
@@ -184,7 +187,10 @@ def get_eod_email_defaults(
 	signed-in user's own address."""
 	configured = []
 	if closing_shift:
-		_require_closing_shift_access(closing_shift)
+		# //// Neoffice — who prints the Z of a closing may be proposed its addresses (22.12.2026).
+		from pos_next.api.open_shifts import closings_of_the_z
+
+		closings_of_the_z(closing_shift)
 		pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")
 	elif opening_shift:
 		from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import require_shift_access
@@ -201,15 +207,18 @@ def get_eod_email_defaults(
 
 
 @frappe.whitelist()
-def send_eod_email(closing_shift, recipients, message=None):
-	"""E-mail the end-of-day report (PDF) of a closing shift."""
+# //// Neoffice — the mail carries the Z of the closing, of the whole till when it was closed together, with its tickets on request (22.12.2026).
+def send_eod_email(closing_shift, recipients, message=None, with_tickets: int | str = 0):
+	"""E-mail the Z (PDF) of a closing shift."""
 	if not closing_shift or not recipients:
 		frappe.throw(_("Closing shift and recipients are required"))
-	_require_closing_shift_access(closing_shift)
+	from pos_next.api.open_shifts import closings_of_the_z
+
+	_pos_profile, closings = closings_of_the_z(closing_shift)
 	recipients = _parse_recipients(recipients)
 	if not recipients:
 		frappe.throw(_("Closing shift and recipients are required"))
-	_send(closing_shift, recipients, message)
+	_send(closing_shift, recipients, message, closings, with_tickets)
 	return {"success": True, "recipients": recipients}
 
 
@@ -217,19 +226,21 @@ def send_eod_email(closing_shift, recipients, message=None):
 # //// it through QZ Tray or the browser only, which a tablet has neither of. The report is laid out here, in the words of the
 # //// print format (same msgids, so the same translations), and the cloudprnt app lays it out for the paper and queues it.
 @frappe.whitelist()
-def print_on_till_printer(closing_shift: str):
-	"""Queue the end-of-day report of a closing shift on the CloudPRNT receipt printer of the till it was worked at."""
-	_require_closing_shift_access(closing_shift)
+# //// Neoffice — the Z of the closing on the roll: of the whole till when it was closed together, with its tickets on request (22.12.2026).
+def print_on_till_printer(closing_shift: str, with_tickets: int | str = 0):
+	"""Queue the Z of a closing shift on the CloudPRNT receipt printer of the till it was worked at."""
+	from pos_next.api.open_shifts import roll_of_the_z
+
+	pos_profile, report = roll_of_the_z(closing_shift, with_tickets)
 	try:
 		from cloudprnt.report_ticket import print_report
 	except ImportError:
 		frappe.throw(_("The till has no receipt printer to print the report on"), frappe.ValidationError)
-	doc = frappe.get_doc("POS Closing Shift", closing_shift)
 	return print_report(
-		build_ticket_report(doc),
-		doc.pos_profile,
+		report,
+		pos_profile,
 		reference_doctype="POS Closing Shift",
-		reference_name=doc.name,
+		reference_name=closing_shift,
 	)
 
 
@@ -237,8 +248,55 @@ def print_on_till_printer(closing_shift: str):
 # //// the Z ticket (the closing's own report) is. It is read from the figures of an OPEN shift the way the closing dialog reads
 # //// them, and writes nothing: no closing is made, the shift stays open, and the printed drafts are left as they are.
 # //// A till that hides the expected amounts (the blind count) shows them to a till manager only.
-def _the_shift_so_far(opening_shift):
-	"""The closing of an open shift as it would be made now, not saved, flagged as an X report."""
+# //// Neoffice — the amounts already typed in the closing window are said on the X, as provisional (asked on 22.12.2026): what is missing is
+# //// looked for before the closing, while it can still be put right. Nothing is saved, and an X printed before any count is what it was.
+def _put_the_count_on(doc, counted):
+	"""Put on an X report the amounts counted so far, `{mode of payment: amount}` as the closing window holds them.
+
+	An empty amount is not counted yet. A zero on a mode that expects nothing is the window's own, nobody typed it."""
+	counted = json.loads(counted) if isinstance(counted, str) and counted else counted
+	doc.flags.counted_so_far = []
+	if not isinstance(counted, dict):
+		return
+	for payment in doc.get("payment_reconciliation") or []:
+		amount = counted.get(payment.mode_of_payment)
+		if amount in (None, ""):
+			continue
+		if not (flt(amount) or flt(payment.expected_amount) or flt(payment.opening_amount)):
+			continue
+		if payment.get("currency"):
+			# Counted in the currency of its drawer, as the closing window asks it
+			currency_drawers.put_the_count_on(payment, amount)
+		else:
+			payment.closing_amount = flt(amount)
+			payment.difference = flt(flt(amount) - flt(payment.expected_amount), 2)
+		doc.flags.counted_so_far.append(payment.mode_of_payment)
+
+
+def is_counted(doc, payment) -> bool:
+	"""Whether a report says a count for this payment: always on a closing, on an X once its amount was typed."""
+	flags = doc.get("flags") or {}
+	return not flags.get("is_x_report") or payment.get("mode_of_payment") in (
+		flags.get("counted_so_far") or ()
+	)
+
+
+def is_all_counted(*docs) -> bool:
+	"""Whether the counts of the reports may be added up: on an X, once every payment that expects money has its amount.
+
+	A session that expects nothing has nothing to count, and does not hold the total back."""
+	if not all((doc.get("flags") or {}).get("is_x_report") for doc in docs):
+		return True
+	return any((doc.get("flags") or {}).get("counted_so_far") for doc in docs) and all(
+		is_counted(doc, payment)
+		for doc in docs
+		for payment in doc.get("payment_reconciliation") or []
+		if flt(payment.get("expected_amount")) or flt(payment.get("opening_amount"))
+	)
+
+
+def _the_shift_so_far(opening_shift, counted=None):
+	"""The closing of an open shift as it would be made now, not saved, flagged as an X report; `counted` see _put_the_count_on."""
 	from pos_next.api.cash_entry import is_till_manager
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
 		closing_figures_of_opening,
@@ -262,6 +320,7 @@ def _the_shift_so_far(opening_shift):
 	)
 	doc = frappe.get_doc({**figures, "doctype": "POS Closing Shift"})
 	doc.flags.is_x_report = True
+	_put_the_count_on(doc, counted)
 	# A bill printed and not yet paid is no sale yet: the closing would submit it, the X ticket leaves it where it is and says so.
 	doc.flags.waiting_bills = frappe.db.count(
 		"Sales Invoice", {"posa_pos_opening_shift": opening_shift, "docstatus": 0, "posa_is_printed": 1}
@@ -270,9 +329,9 @@ def _the_shift_so_far(opening_shift):
 
 
 @frappe.whitelist()
-def print_x_on_till_printer(opening_shift: str):
+def print_x_on_till_printer(opening_shift: str, counted: str | dict | None = None):
 	"""Queue the X ticket of an open shift on the CloudPRNT receipt printer of its till."""
-	doc = _the_shift_so_far(opening_shift)
+	doc = _the_shift_so_far(opening_shift, counted)
 	try:
 		from cloudprnt.report_ticket import print_report
 	except ImportError:
@@ -286,9 +345,9 @@ def print_x_on_till_printer(opening_shift: str):
 
 
 @frappe.whitelist()
-def get_x_report_html(opening_shift: str):
+def get_x_report_html(opening_shift: str, counted: str | dict | None = None):
 	"""The X ticket of an open shift laid out on an A4 sheet by the print format of the end-of-day report."""
-	doc = _the_shift_so_far(opening_shift)
+	doc = _the_shift_so_far(opening_shift, counted)
 	print_format = frappe.get_doc("Print Format", EOD_PRINT_FORMAT)
 	with _on_a4():
 		return {"html": frappe.render_template(print_format.html, {"doc": doc, "no_letterhead": 1})}
@@ -339,15 +398,20 @@ def mail_the_pdf(
 
 
 @frappe.whitelist()
-def get_x_report_pdf(opening_shift: str):
+def get_x_report_pdf(opening_shift: str, counted: str | dict | None = None):
 	"""The X ticket of an open shift as a PDF to save (the A4 sheet)."""
-	pdf_download(f"X-{opening_shift}.pdf", get_x_report_html(opening_shift)["html"])
+	pdf_download(f"X-{opening_shift}.pdf", get_x_report_html(opening_shift, counted)["html"])
 
 
 @frappe.whitelist()
-def send_x_report_email(opening_shift: str, recipients: str, message: str | None = None):
+def send_x_report_email(
+	opening_shift: str,
+	recipients: str,
+	message: str | None = None,
+	counted: str | dict | None = None,
+):
 	"""E-mail the X ticket of an open shift (the A4 sheet as a PDF); it closes nothing."""
-	html = get_x_report_html(opening_shift)["html"]
+	html = get_x_report_html(opening_shift, counted)["html"]
 	return mail_the_pdf(
 		recipients,
 		_("X ticket {0}").format(opening_shift),
@@ -361,6 +425,26 @@ def send_x_report_email(opening_shift: str, recipients: str, message: str | None
 
 def _figure(value):
 	return f"{flt(value):.2f}"
+
+
+# //// Neoffice — what left the drawer at the closing, on the roll as on the sheet (22.12.2026): the count, less the tips handed out, less the
+# //// withdrawal. The roll of one session said nothing of it before; the roll of the whole till said the withdrawal and what was left.
+def rows_of_the_cash_taken_out(docs):
+	"""The lines of the roll that take the cash counted down to what stays in the drawer, over these closings."""
+	withdrawn = sum(flt(doc.get("cash_withdrawal_amount")) for doc in docs)
+	left = sum(flt(doc.get("cash_remaining_balance")) for doc in docs)
+	handed_out = sum(tips_paid(doc) for doc in docs)
+	sign = -1 if handed_out else 1
+	tips = [
+		{"label": _("Counted in the drawer"), "value": _figure(left + withdrawn + handed_out)},
+		{"label": _("Tips handed out"), "value": _figure(-handed_out)},
+		{"label": _("After the tips"), "value": _figure(left + withdrawn), "bold": True},
+	]
+	return [
+		*(tips if handed_out else []),
+		{"label": _("Cash Withdrawal"), "value": _figure(sign * withdrawn or 0), "bold": True},
+		{"label": _("Remaining Cash Balance"), "value": _figure(left)},
+	]
 
 
 # //// Neoffice — a card, a TWINT payment or a terminal has no float: nothing is put in it at the opening and nothing is carried over
@@ -378,7 +462,8 @@ def build_ticket_report(doc):
 	(cloudprnt.report_ticket). It says what the print format "POS Next EOD Report" says, section for section.
 
 	//// Neoffice — an X report (the shift so far, see _the_shift_so_far) has no closing yet: no closing name, no closing time,
-	//// nothing counted, so no difference either; it says the expected amounts and that nothing was closed.
+	//// and it says that nothing was closed. An amount typed in the closing window before the closing is said as provisional, with its
+	//// difference (22.12.2026); the others keep their expected amount alone, and the totals wait for the last one.
 
 	//// Neoffice — the report is the recap: it lists no item sold, on the roll as on the A4 sheet (the print format) and the PDF. A busy
 	//// till sells a hundred different items and their list made the ticket metres long (20.12.2026)."""
@@ -449,6 +534,7 @@ def build_ticket_report(doc):
 	]
 	sections.append({"title": _("Taxes"), "rows": tax_rows or [{"text": _("No tax rows")}]})
 
+	counted_label = _("Counted (provisional)") if is_x else _("Counted")
 	payment_rows = []
 	for payment in payments:
 		difference = flt(payment.difference)
@@ -458,9 +544,9 @@ def build_ticket_report(doc):
 		if has_a_float(payment):
 			payment_rows.append({"label": _("Opening"), "value": _figure(payment.opening_amount)})
 		payment_rows.append({"label": _("Expected"), "value": _figure(payment.expected_amount)})
-		if not is_x:
+		if is_counted(doc, payment):
 			payment_rows += [
-				{"label": _("Counted"), "value": _figure(payment.closing_amount)},
+				{"label": counted_label, "value": _figure(payment.closing_amount)},
 				{"label": _("Difference"), "value": _figure(difference) + tag},
 			]
 		if figures.tips_by_mode.get(payment.mode_of_payment):
@@ -475,11 +561,23 @@ def build_ticket_report(doc):
 	# //// Neoffice — who the tips of the shift are for, to hand out (the drawer holds them with the takings).
 	if figures.tips_total:
 		tip_rows = [
-			{"label": person["person"] or _("Tips"), "value": _figure(person["amount"])}
+			{"label": person["person"] or _("Tips", context="Closing"), "value": _figure(person["amount"])}
 			for person in figures.tips_by_person
 		]
-		tip_rows.append({"label": _("Tips"), "value": _figure(figures.tips_total), "bold": True})
-		sections.append({"title": _("Tips to hand out"), "rows": tip_rows})
+		tip_rows.append(
+			{"label": _("Tips", context="Closing"), "value": _figure(figures.tips_total), "bold": True}
+		)
+		# //// Neoffice — those the closing took out of the drawer and handed out, before this Z (22.12.2026)
+		handed_out = 0 if is_x else tips_paid(doc)
+		if handed_out:
+			tip_rows.append({"label": _("Handed out"), "value": _figure(handed_out)})
+			if round(figures.tips_total - handed_out, 2):
+				tip_rows.append(
+					{"label": _("Left to hand out"), "value": _figure(figures.tips_total - handed_out)}
+				)
+		sections.append(
+			{"title": _("Tips", context="Closing") if handed_out else _("Tips to hand out"), "rows": tip_rows}
+		)
 
 	if movements:
 		movement_rows = []
@@ -500,7 +598,11 @@ def build_ticket_report(doc):
 		]
 		sections.append({"title": _("Cash Movements"), "rows": movement_rows})
 
-	if is_x:
+	# //// Neoffice — what left the drawer before this Z (22.12.2026)
+	if not is_x and (tips_paid(doc) or flt(doc.get("cash_withdrawal_amount"))):
+		sections.append({"title": _("Cash Withdrawal"), "rows": rows_of_the_cash_taken_out([doc])})
+
+	if not is_all_counted(doc):
 		sections.append(
 			{
 				"title": _("Final Summary"),
@@ -513,7 +615,7 @@ def build_ticket_report(doc):
 				"title": _("Final Summary"),
 				"rows": [
 					{"label": _("Total Expected"), "value": _figure(total_expected)},
-					{"label": _("Total Counted"), "value": _figure(total_counted)},
+					{"label": counted_label if is_x else _("Total Counted"), "value": _figure(total_counted)},
 					{
 						"label": _("Short / Over"),
 						"value": _figure(total_counted - total_expected),

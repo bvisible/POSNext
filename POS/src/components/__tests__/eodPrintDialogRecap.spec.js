@@ -74,7 +74,9 @@ describe("the recap of the whole till in the print dialog", () => {
 		const wrapper = await openRecap();
 
 		expect(wrapper.find("select").exists()).toBe(false);
-		expect(wrapper.text()).toContain("The report goes to the till's receipt printer (Star kitchen).");
+		expect(wrapper.text()).toContain(
+			"The report goes to the till's receipt printer (Star kitchen)."
+		);
 		// the address proposed for the mail is asked for the till, as a till manager
 		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.get_eod_email_defaults", {
 			pos_profile: "Till",
@@ -89,14 +91,16 @@ describe("the recap of the whole till in the print dialog", () => {
 		expect(wrapper.get('[data-way="pdf"]').attributes("aria-checked")).toBe("true");
 	});
 
-	it("says the sessions are still open for the X recap, and closed together for the recap", async () => {
+	it("says the sessions are still open for the X recap, and offers the Z with or without its tickets once they are closed", async () => {
 		const x = await openRecap();
 		expect(x.find("[data-title]").attributes("data-title")).toBe("X recap of all sessions");
 		expect(x.text()).toContain("The sessions stay open");
 
 		const closed = await openRecap(["CLO-1"]);
-		expect(closed.find("[data-title]").attributes("data-title")).toBe("Recap of all sessions");
-		expect(closed.text()).toContain("every session closed together");
+		expect(closed.find("[data-title]").attributes("data-title")).toBe("Print the Z");
+		expect(closed.findAll("[data-z-tickets]")).toHaveLength(2);
+		// sessions still open have no closing to list the tickets of
+		expect(x.find("[data-z-tickets]").exists()).toBe(false);
 	});
 
 	it("prints the recap of the till on the chosen printer and says it is done", async () => {
@@ -110,10 +114,10 @@ describe("the recap of the whole till in the print dialog", () => {
 			.trigger("click");
 		await flushPromises();
 
-		expect(printRecap).toHaveBeenCalledWith({
-			posProfile: "Till",
-			closingShifts: ["CLO-1", "CLO-2"],
-		});
+		expect(printRecap).toHaveBeenCalledWith(
+			{ posProfile: "Till", closingShifts: ["CLO-1", "CLO-2"] },
+			false
+		);
 		expect(printEODReport).not.toHaveBeenCalled();
 		expect(printXReport).not.toHaveBeenCalled();
 		expect(wrapper.emitted("done")).toHaveLength(1);

@@ -1157,12 +1157,11 @@
 									<div class="text-xs mb-1 text-gray-500 uppercase">
 										{{ __("Total Variance") }}
 									</div>
-									<!-- //// Neoffice — one line per currency, with its sign (see above). -->
+									<!-- //// Neoffice — one line per currency, with its sign (see above); over is a variance as short is: red, the colour of the closing button (22.12.2026). -->
 									<div
 										v-for="gap in countGaps"
 										:key="gap.currency"
-										class="text-lg md:text-xl font-bold"
-										:class="gap.difference > 0 ? 'text-blue-600' : 'text-red-600'"
+										class="text-lg md:text-xl font-bold text-red-600"
 									>
 										<!-- //// Neoffice — the minus too: upstream wrote the amount alone. -->
 										{{ sayGap(gap.difference, gap.symbol, formatCurrency) }}
@@ -1171,238 +1170,48 @@
 							</div>
 						</div>
 
-						<!-- //// Neoffice ▼▼▼ — the payment reconciliation below is ours, not upstream's. Upstream -->
-						<!-- //// drew one tall card per method: icon, name, a three-box grid for opening / expected / -->
-						<!-- //// actual, and a difference alert underneath. With five methods the cashier had to -->
-						<!-- //// scroll to reach the Close button. We draw one compact row per method — icon, name, -->
-						<!-- //// 'Opening x · Expected y', the amount field, and the balanced / over / short status -->
-						<!-- //// inline (ede9beb4, 2026-07-09 "compact closing dialog, live amount input, collapsed -->
-						<!-- //// invoices"). The field is a native input with @input instead of a frappe-ui Input -->
-						<!-- //// with @update:modelValue, so the variance follows every keystroke instead of waiting -->
-						<!-- //// for a blur, and @focus selects its content so a pre-filled 0 is typed over -->
-						<!-- //// (2afb9f4c + 3cc8535f, 2026-07-09). The 'Expected:' hint used to be a TranslatedHTML -->
-						<!-- //// whose entity-encoded msgid never resolved and stayed English; it is now a plain -->
-						<!-- //// __('Expected') label (82ccf62b, 2026-07-09). -->
-						<div class="p-3 md:p-4">
-							<!-- ENTRY MODE: Simple blind input list (when hideExpectedAmount is enabled and not showing report) -->
-							<!-- //// Neoffice — entry mode has no upstream equivalent: when the profile hides expected -->
-							<!-- //// amounts the cashier counts blind, so this branch renders a bare list of methods with -->
-							<!-- //// no figure to anchor on (ede9beb4 + 7d2771d4, 2026-07-09). -->
-							<div v-if="isInEntryMode" class="flex flex-col gap-2 md:gap-2.5">
-								<div
-									v-for="(payment, idx) in closingData.payment_reconciliation"
-									:key="idx"
-									class="border border-gray-200 rounded-lg px-2.5 py-2 md:px-3 md:py-2.5 bg-white hover:border-gray-300 transition-colors"
-								>
-									<div class="flex items-center justify-between gap-3">
-										<!-- Payment Method Name with Icon -->
-										<!-- //// Neoffice — min-w-0 so a long method name truncates instead of pushing the amount -->
-										<!-- //// field off the row (ede9beb4, 2026-07-09). -->
-										<div
-											class="flex items-center gap-2 md:gap-3 flex-1 min-w-0"
-										>
-											<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
-											<div
-												:class="[
-													'rounded-lg p-1.5 flex-shrink-0',
-													getPaymentIcon(payment.mode_of_payment).color,
-												]"
-											>
-												<!-- //// Neoffice — fix: auto-select default customer group from POS profile (f5bffe4f, 2026-03-25). -->
-												<span class="text-base md:text-lg">{{
-													getPaymentIcon(payment.mode_of_payment).icon
-												}}</span>
-											</div>
-											<!-- //// Neoffice — truncate, for the same reason as min-w-0 above (ede9beb4). -->
-											<label
-												:for="`payment-${idx}`"
-												class="text-start text-sm md:text-base font-semibold text-gray-900 cursor-pointer truncate"
-											>
-												{{ payment.mode_of_payment }}
-											</label>
-										</div>
-
-										<!-- //// Neoffice — a native input with @input replaces upstream's frappe-ui Input bound on -->
-										<!-- //// @update:modelValue: the difference under the row has to follow every keystroke, not -->
-										<!-- //// wait for a blur, or the cashier reads a stale variance (ede9beb4). @focus selects the -->
-										<!-- //// content so the pre-filled 0 is typed over instead of appended to (2afb9f4c + -->
-										<!-- //// 3cc8535f, 2026-07-09). -->
-										<!-- Live native input (updates on each keystroke, no blur needed) -->
-										<!-- //// select-all on focus so a pre-filled 0 is typed over, not appended -->
-										<!-- //// Neoffice — no spin arrows on the count field (20.12.2026): they hide the figure and move it by 10 on a wheel turn; the decimal keypad stays. -->
-										<!-- //// Neoffice — bound to what is counted in the drawer's own currency (22.12.2026); that currency is written after the field. -->
-										<input
-											:id="`payment-${idx}`"
-											:value="countOf(payment)"
-											@input="
-												(e) => updateClosingAmount(payment, e.target.value)
-											"
-											@focus="selectAmountField"
-											type="number"
-											step="10"
-											min="0"
-											inputmode="decimal"
-											placeholder="0.00"
-											:disabled="submitResource.loading"
-											:aria-label="
-												__('Enter actual amount for {0}', [
-													payment.mode_of_payment,
-												])
-											"
-											class="w-32 md:w-40 px-2.5 py-1.5 text-base md:text-lg text-center font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-										/>
-										<!-- //// Neoffice — the currency of a drawer that is not the company's; the other rows keep its place so that the fields stay in line (22.12.2026). -->
-										<span
-											v-if="drawerCurrencies.length"
-											class="w-4 flex-shrink-0 text-sm text-gray-500"
-											data-test="count-symbol"
-											>{{ payment.symbol }}</span
-										>
-									</div>
-								</div>
+						<!-- //// Neoffice ▼▼▼ — the payment reconciliation below is ours, not upstream's. Upstream drew one tall card per method -->
+						<!-- //// (icon, name, a three-box grid, a difference alert): five methods pushed the Close button off a tablet. It became one -->
+						<!-- //// compact row per method (ede9beb4 + 7d2771d4, 2026-07-09), and since 22.12.2026 that row is CountRow, the same for the -->
+						<!-- //// closing of one session and of every session: the field asks for the amount in words (« To enter »), orange until it is -->
+						<!-- //// filled, then green or red, and the cash says that the opening float is inside the expected amount. `@count` follows -->
+						<!-- //// every keystroke (upstream waited for a blur) and the field selects its content on focus (2afb9f4c + 3cc8535f). -->
+						<!-- //// A till that hides the expected amounts counts blind (`blind`): every method is listed and no figure is said. -->
+						<div class="p-2 md:p-3">
+							<div class="flex flex-col gap-1.5" data-count-list="session">
+								<CountRow
+									v-for="payment in shownPayments"
+									:key="payment.mode_of_payment"
+									:payment="payment"
+									:is-cash="payment.mode_of_payment === closingData.cash_mode_of_payment"
+									:value="countOf(payment) ?? ''"
+									:difference="gapOf(payment) || 0"
+									:state="paymentState(payment)"
+									:tips="closingData.tips_by_mode?.[payment.mode_of_payment] || 0"
+									:symbol-place="drawerCurrencies.length > 0"
+									:home="closingData.company_currency"
+									:blind="isInEntryMode"
+									:disabled="showSuccessReport || submitResource.loading"
+									@count="(value) => updateClosingAmount(payment, value)"
+								/>
 							</div>
-
-							<!-- //// Neoffice — review mode: one compact row per Mode of Payment instead of upstream's -->
-							<!-- //// tall card, so five methods still fit above the Close button on a tablet (ede9beb4, -->
-							<!-- //// 2026-07-09 "compact closing dialog, live amount input, collapsed invoices"). -->
-							<!-- REVIEW MODE: compact one-row cards (when not in entry mode) -->
-							<!-- //// compact single-row reconciliation + live native input (no blur needed) -->
-							<div v-else class="flex flex-col gap-2 md:gap-2.5">
-								<div
-									v-for="(payment, idx) in closingData.payment_reconciliation"
-									:key="idx"
-									:class="[
-										'border rounded-lg px-2.5 py-2 md:px-3 md:py-2.5 transition-all',
-										gapOf(payment) === 0
-											? 'border-green-200 bg-green-50'
-											: gapOf(payment) > 0
-											? 'border-blue-200 bg-blue-50'
-											: 'border-red-200 bg-red-50',
-									]"
+							<!-- //// Neoffice — a method that expects nothing asks for nothing (22.12.2026): it is named on one line, and opened when money was found for it. -->
+							<p
+								v-if="quietPayments.length"
+								data-quiet-modes
+								class="mt-2 px-1 text-start text-xs text-gray-500"
+							>
+								{{ __("Nothing to count for: {0}", [quietNames]) }}
+								<button
+									v-if="!showSuccessReport"
+									type="button"
+									class="ms-1 font-medium text-gray-700 underline hover:text-gray-900"
+									@click="showQuietPayments = true"
 								>
-									<!-- //// Neoffice — one compact row per method instead of upstream's tall card; see the note -->
-									<!-- //// above the section (ede9beb4, 2026-07-09). -->
-									<div class="flex items-center justify-between gap-2 md:gap-3">
-										<!-- Left: icon + name + opening/expected -->
-										<div class="flex items-center gap-2 md:gap-3 min-w-0">
-											<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
-											<div
-												:class="[
-													'rounded-lg p-1.5 flex-shrink-0',
-													getPaymentIcon(payment.mode_of_payment).color,
-												]"
-											>
-												<!-- //// Neoffice — fix: auto-select default customer group from POS profile (f5bffe4f, 2026-03-25). -->
-												<span class="text-base md:text-lg">{{
-													getPaymentIcon(payment.mode_of_payment).icon
-												}}</span>
-											</div>
-											<!-- //// Neoffice — opening and expected now sit inline under the name, replacing upstream's -->
-											<!-- //// three-box grid (ede9beb4, 2026-07-09). -->
-											<div class="min-w-0">
-												<h4
-													class="text-start text-sm md:text-base font-semibold text-gray-900 truncate"
-												>
-													{{ payment.mode_of_payment }}
-												</h4>
-												<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
-												<!-- //// Neoffice — the line wraps instead of cutting « Expected » off in the narrow column of the compact closing (20.12.2026). -->
-												<!-- //// Neoffice — in the currency of the drawer: « Opening 50.00 € · Expected 70.00 € » (22.12.2026). -->
-												<p class="text-start text-xs text-gray-500">
-													{{ __("Opening") }} {{ moneyOf(payment, "opening") }} · {{ __("Expected") }}
-													<span class="font-medium text-gray-700">{{ moneyOf(payment, "expected") }}</span>
-												</p>
-												<!-- //// Neoffice — upstream develop's per-mode expense line, kept in our compact row. -->
-												<p
-													v-if="payment.expense_amount > 0"
-													class="text-start text-xs text-amber-700"
-												>
-													{{
-														__("Expenses: -{0}", [
-															formatCurrency(payment.expense_amount),
-														])
-													}}
-												</p>
-											</div>
-										</div>
-
-										<!-- //// Neoffice — amount field and status share the row; upstream put the status in a badge -->
-										<!-- //// above the card and the difference in an alert below it (ede9beb4, 2026-07-09). -->
-										<!-- Right: live input + inline status -->
-										<div
-											class="flex items-center gap-2 md:gap-3 flex-shrink-0"
-										>
-											<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
-											<!-- //// Neoffice — no spin arrows on the count field either (20.12.2026), same reason as the entry-mode field. -->
-											<!-- //// Neoffice — what is counted, in the drawer's own currency (22.12.2026). -->
-											<input
-												:value="countOf(payment)"
-												@input="
-													(e) =>
-														updateClosingAmount(
-															payment,
-															e.target.value
-														)
-												"
-												@focus="selectAmountField"
-												type="number"
-												step="0.01"
-												min="0"
-												inputmode="decimal"
-												placeholder="0.00"
-												:disabled="
-													showSuccessReport || submitResource.loading
-												"
-												:aria-label="
-													__('Enter actual amount for {0}', [
-														payment.mode_of_payment,
-													])
-												"
-												class="w-24 md:w-32 px-2.5 py-1.5 text-sm md:text-base text-end font-semibold text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-											/>
-											<!-- //// Neoffice — the currency of the drawer, as in entry mode (22.12.2026). -->
-											<span
-												v-if="drawerCurrencies.length"
-												class="w-4 flex-shrink-0 text-sm text-gray-500"
-												data-test="count-symbol"
-												>{{ payment.symbol }}</span
-											>
-											<!-- //// Neoffice — inline balanced / over / short instead of upstream's difference alert. The -->
-											<!-- //// empty-string test comes with the 'not counted yet' default: a method that expects -->
-											<!-- //// money starts blank, so no status shows before the cashier counts (c91af424, ede9beb4). -->
-											<div
-												v-if="hasCount(payment)"
-												class="w-16 md:w-24 text-end"
-												data-test="closing-gap"
-											>
-												<!-- //// Neoffice — feat(pos): compact closing dialog, live amount input, collapsed invoices (ede9beb4, 2026-07-09). -->
-												<span
-													v-if="gapOf(payment) === 0"
-													class="text-xs md:text-sm font-semibold text-green-700 whitespace-nowrap"
-													>{{ __("✓ Balanced") }}</span
-												>
-												<!-- //// Neoffice — the signed difference in the drawer's currency, and under it what it is worth in the company's (22.12.2026). -->
-												<span
-													v-else
-													class="text-xs md:text-sm font-semibold whitespace-nowrap"
-													:class="gapOf(payment) > 0 ? 'text-blue-700' : 'text-red-700'"
-													>{{ sayGap(gapOf(payment), payment.symbol, formatCurrency) }}</span
-												>
-												<!-- //// Neoffice — the worth of the difference, for a drawer in another currency only (see above). -->
-												<span
-													v-if="payment.currency && gapOf(payment) !== 0"
-													class="block text-xs text-gray-600 whitespace-nowrap"
-													data-test="closing-worth"
-													>{{ worthOf(payment) }}</span
-												>
-												<!-- //// Neoffice — upstream's sentence under each variance ("You have more / less than -->
-												<!-- //// expected.") and its large signed amount are gone: the coloured amount above says the -->
-												<!-- //// same, on one row per payment method that fits a 10-inch tablet (ede9beb4, 2026-07-09). -->
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
+									{{ __("Enter an amount anyway") }}
+								</button>
+							</p>
+							<!-- //// Neoffice — the tall cards of upstream, one per method, end here: a method is a CountRow above (22.12.2026). -->
 						</div>
 
 						<!-- //// Neoffice — the rate of the session, to read only: a day is counted at the rate it was sold at (asked on 21.12.2026). -->
@@ -1455,17 +1264,13 @@
 									<p class="text-xs md:text-sm text-gray-600">
 										{{ __("Net Variance") }}
 									</p>
-									<!-- //// Neoffice — the same, for the variance, with its sign (upstream wrote no minus). -->
+									<!-- //// Neoffice — the same, for the variance, with its sign (upstream wrote no minus), red over as well as short. -->
 									<p
 										v-for="total in countTotals"
 										:key="total.currency"
 										:class="[
 											'text-base md:text-xl font-bold',
-											total.difference === 0
-												? 'text-green-600'
-												: total.difference > 0
-												? 'text-blue-600'
-												: 'text-red-600',
+											total.difference === 0 ? 'text-green-600' : 'text-red-600',
 										]"
 										data-test="total-variance"
 									>
@@ -1479,6 +1284,40 @@
 					</div>
 
 					<!-- //// Neoffice — the tax summary moved into the session details (20.12.2026), see there. -->
+					<!-- //// Neoffice — the tips handed out before the Z (22.12.2026), above the withdrawal: they leave the drawer first. A till that -->
+					<!-- //// counts blind does not show them: their amounts would tell a part of what the drawer should hold. -->
+					<TipsPayoutCard
+						v-if="tipsOffered && !showSuccessReport"
+						:payout="tipsPaid"
+						:asked="tipsAsked"
+						:left="
+							closingData.closing_withdrawal_template || !cashIsCounted
+								? null
+								: cashRemainingBalance
+						"
+						:disabled="submitResource.loading"
+						@toggle="toggleTips"
+					/>
+					<!-- //// Neoffice — and, once closed, what was handed out. -->
+					<div
+						v-if="showSuccessReport && tipsPaid.total > 0"
+						data-tips-paid
+						class="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 md:p-4"
+					>
+						<div>
+							<p class="text-sm font-medium text-gray-900">{{ __("Tips handed out") }}</p>
+							<p class="mt-1 text-xs text-gray-600">
+								{{
+									__("Remaining balance for next shift: {0}", [
+										formatCurrency(cashRemainingBalance),
+									])
+								}}
+							</p>
+						</div>
+						<p class="text-lg font-bold tabular-nums text-gray-900 md:text-xl">
+							{{ formatCurrency(tipsPaid.total) }}
+						</p>
+					</div>
 					<!-- //// Neoffice ▼▼▼ — cash withdrawal at closing; no upstream equivalent. A Swiss shop -->
 					<!-- //// takes the day's takings out of the drawer and leaves a float behind. The cashier -->
 					<!-- //// types what they remove and sees what stays; on submit the server posts a Journal -->
@@ -1522,12 +1361,12 @@
 										class="block text-xs font-medium text-gray-500 uppercase mb-1"
 										>{{ __("Cash Counted") }}</label
 									>
-									<div class="text-lg md:text-xl font-bold text-gray-900">
-										{{ formatCurrency(cashClosingAmount) }}
-									</div>
-									<div class="text-xs text-gray-500 mt-1">
-										{{ __("From reconciliation") }}
-									</div>
+									<!-- //// Neoffice — the same figure as the closing of every session: what was counted (a drawer not counted yet -->
+									<!-- //// is no drawer with nothing in it), less the tips ticked above, equals what can be withdrawn (22.12.2026). -->
+									<CashCountedFigure
+										:counted="cashIsCounted ? cashClosingAmount : null"
+										:tips="tipsPaid.total"
+									/>
 								</div>
 
 								<!-- Withdrawal Amount -->
@@ -1538,6 +1377,7 @@
 										class="block text-xs font-medium text-amber-700 uppercase mb-1"
 										>{{ __("Withdraw") }}</label
 									>
+									<!-- //// Neoffice — no grey 0.00 in the empty field (22.12.2026): it read as an amount already entered. -->
 									<Input
 										:modelValue="cashWithdrawalAmount"
 										@update:modelValue="updateWithdrawalAmount"
@@ -1545,12 +1385,12 @@
 										step="0.01"
 										min="0"
 										:max="cashClosingAmount"
-										placeholder="0.00"
 										:disabled="submitResource.loading"
 										class="text-lg"
 									/>
 									<div class="text-xs text-amber-600 mt-1">
-										{{ __("Amount to take out") }}
+										<!-- //// Neoffice — no grey 0.00 in the field: what an empty one means is said instead (22.12.2026). -->
+										{{ __("Leave it empty if you take nothing out") }}
 									</div>
 								</div>
 
@@ -1580,7 +1420,8 @@
 												: 'text-gray-900'
 										"
 									>
-										{{ formatCurrency(cashRemainingBalance) }}
+										<!-- //// Neoffice — a dash until the cash is counted (22.12.2026): 0.00 read as an empty drawer. -->
+										{{ cashIsCounted ? formatCurrency(cashRemainingBalance) : "–" }}
 									</div>
 									<div
 										class="text-xs mt-1"
@@ -1601,10 +1442,11 @@
 								class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg"
 							>
 								<p class="text-xs md:text-sm text-red-700 font-medium">
+									<!-- //// Neoffice — said apart when the tips are what leaves too little (22.12.2026). -->
 									{{
-										__(
-											"Withdrawal amount cannot exceed the counted cash amount."
-										)
+										tipsPaid.total
+											? __("The withdrawal is larger than the cash the tips leave in the drawer.")
+											: __("Withdrawal amount cannot exceed the counted cash amount.")
 									}}
 								</p>
 							</div>
@@ -1749,7 +1591,7 @@
 				v-show="!allShiftsMode"
 				:primary-label="
 					showSuccessReport
-						? __('Print the end-of-day report')
+						? __('Print the Z')
 						: submitResource.loading
 						? __('Closing Shift...')
 						: __('Close Shift')
@@ -1769,6 +1611,7 @@
 				@way-out="closeDialog"
 				@tickets="step = 'tickets'"
 				@recap="showXPrint = true"
+				@missing="goToMissing"
 				@primary="showSuccessReport ? (showEodPrint = true) : submitClosing()"
 			/>
 			<!-- //// Neoffice — end of the foot's step A (20.12.2026): the closing's own buttons, then the drawer. -->
@@ -1803,6 +1646,7 @@
 	<EodPrintDialog
 		v-model="showXPrint"
 		:opening-shift="openingShift"
+		:counted="countedSoFar"
 		:pos-profile="closingData?.pos_profile || ''"
 		@done="showSuccess(__('X ticket printed'))"
 	/>
@@ -1845,8 +1689,16 @@ import ShiftTicketsTools from "./ShiftTicketsTools.vue";
 import ClosingFoot from "./ClosingFoot.vue";
 import ClosingCardFigures from "./ClosingCardFigures.vue";
 import ClosingRecapTable from "./ClosingRecapTable.vue";
+//// Neoffice — one amount to count, the same row as the closing of every session, and the way to the next one (22.12.2026).
+import CountRow from "./CountRow.vue";
+//// Neoffice — the tips handed out before the Z (22.12.2026)
+import CashCountedFigure from "./CashCountedFigure.vue";
+import TipsPayoutCard from "./TipsPayoutCard.vue";
+import { focusNextToEnter } from "../utils/countFields";
 import { useShiftRecapTable } from "../composables/useShiftRecapTable";
-import { closingHint, closingTone } from "../utils/closingTone";
+//// Neoffice — `varianceTone`: the colour of a row of the count (22.12.2026).
+import { closingHint, closingTone, varianceTone } from "../utils/closingTone";
+import { tipsPayout } from "../utils/tipsPayout";
 import { getPaymentIcon } from "../utils/paymentIcon";
 //// Neoffice — each drawer in its currency (asked on 21.12.2026): which field a person reads and types, and the totals per currency.
 import {
@@ -2024,13 +1876,45 @@ const compactView = computed(() => Boolean(shiftTable.value) && !showSuccessRepo
 watch(closingData, loadShiftTable);
 //// Neoffice — the sentence under the closing button (20.12.2026): how many amounts are left, that all is right, the variance, or why the
 //// button has no colour. A withdrawal larger than the counted cash is told apart: the button is grey for that reason, not for a missing count.
-const missingAmounts = computed(
-	() =>
-		(closingData.value?.payment_reconciliation || []).filter(
-			//// Neoffice — counted in the currency of its drawer (22.12.2026).
-			(payment) => !(payment._touched && hasCount(payment))
-		).length
+//// Neoffice — entered in the currency of its drawer (22.12.2026).
+const isEntered = (payment) => Boolean(payment._touched) && hasCount(payment);
+const missingPayments = computed(() =>
+	(closingData.value?.payment_reconciliation || []).filter((payment) => !isEntered(payment))
 );
+const missingAmounts = computed(() => missingPayments.value.length);
+//// Neoffice — the methods the count shows (22.12.2026): those that hold or should hold money. One that expects nothing is counted as zero by the
+//// closing already; it is only named, and shown when the cashier found money for it. A blind till keeps the whole list it always had.
+const showQuietPayments = ref(false);
+const isQuiet = (payment) =>
+	!["expected", "opening", "counted"].some((what) => Number(drawerAmount(payment, what)));
+const quietPayments = computed(() =>
+	isInEntryMode.value || showQuietPayments.value
+		? []
+		: (closingData.value?.payment_reconciliation || []).filter(isQuiet)
+);
+const quietNames = computed(() => quietPayments.value.map((payment) => payment.mode_of_payment).join(", "));
+const shownPayments = computed(() =>
+	(closingData.value?.payment_reconciliation || []).filter(
+		(payment) => !quietPayments.value.includes(payment)
+	)
+);
+//// Neoffice — what is typed so far, for an X printed during the count (22.12.2026): it says these amounts as provisional.
+const countedSoFar = computed(() =>
+	Object.fromEntries(
+		(closingData.value?.payment_reconciliation || [])
+			.filter((payment) => isEntered(payment) && !isQuiet(payment))
+			.map((payment) => [payment.mode_of_payment, Number(countOf(payment))])
+	)
+);
+//// Neoffice — what a row says (CountRow): to enter (the next one, or a later one), then balanced, over or short; nothing but « entered » on a blind till.
+function paymentState(payment) {
+	if (!isEntered(payment)) return missingPayments.value[0] === payment ? "next" : "todo";
+	return isInEntryMode.value ? "typed" : varianceTone(gapOf(payment));
+}
+//// Neoffice — the grey closing button goes to the first amount still to enter (22.12.2026).
+function goToMissing() {
+	focusNextToEnter(document.querySelector('[data-count-list="session"]'));
+}
 const closeHint = computed(() => {
 	if (showSuccessReport.value) return { text: __("✓ Shift closed successfully"), tone: "ok" };
 	if (!closingData.value) return { text: "", tone: "muted" };
@@ -2090,7 +1974,8 @@ const showIdleWarning = ref(false);
 //// withdrawal at all: the count is the count. Ours books a Journal Entry from the template
 //// set in POS Settings and records what stays in the till for the next opening (5783eb27,
 //// 2026-03-28 "cash withdrawal at shift closing with suggested opening balance").
-const cashWithdrawalAmount = ref(0);
+//// Neoffice — empty, not 0 (22.12.2026): the field shows no figure nobody typed.
+const cashWithdrawalAmount = ref("");
 //// Neoffice — the cashier's refused drawer movements and those kept for the manager, listed at the closing.
 const refusedCashMovements = ref([]);
 let _idleWarningTimer = null;
@@ -2215,8 +2100,7 @@ function calculateDifference(payment) {
 	reckonWorth(payment);
 }
 
-//// Neoffice — what was typed for a line in the currency of its drawer, whether something was, its difference, and how each amount
-//// is written (22.12.2026).
+//// Neoffice — what was typed for a line in the currency of its drawer, whether something was, and its difference (22.12.2026).
 function countOf(payment) {
 	return drawerAmount(payment, "counted");
 }
@@ -2226,13 +2110,7 @@ function hasCount(payment) {
 function gapOf(payment) {
 	return drawerAmount(payment, "difference");
 }
-function moneyOf(payment, what) {
-	return sayMoney(drawerAmount(payment, what), payment.symbol, formatCurrency);
-}
-function worthOf(payment) {
-	const home = closingData.value.company_currency;
-	return __("that is {0}", [sayMoney(Math.abs(payment.difference), home, formatCurrency)]);
-}
+//// Neoffice — how an amount of a drawer and the worth of its gap are written is CountRow's (22.12.2026).
 
 // New function to handle closing amount updates with proper reactivity
 function updateClosingAmount(payment, value) {
@@ -2241,25 +2119,7 @@ function updateClosingAmount(payment, value) {
 	payment._touched = true;
 	calculateDifference(payment);
 }
-
-//// Neoffice — the amount fields are pre-filled, so a focus that leaves the caret in place
-//// makes the cashier type 5 onto 0 and count 05. The content is selected on focus, deferred
-//// one tick because on a mouse click the caret is placed on mouseup, after focus, which
-//// would wipe a synchronous select() (2afb9f4c + 3cc8535f, 2026-07-09).
-//// select the field content on focus so a pre-filled 0 is typed over.
-// Deferred to the next tick: on a mouse click the caret is placed on mouseup
-// (after focus), which would clear a synchronous select() — the timeout runs
-// after that, so the selection sticks for both click and keyboard focus.
-function selectAmountField(event) {
-	const el = event.target;
-	setTimeout(() => {
-		try {
-			el.select();
-		} catch {
-			// some inputs don't support select(); ignore
-		}
-	}, 0);
-}
+//// Neoffice — the selection of an amount on focus is CountRow's (selectAmount), no longer a function of this file (22.12.2026).
 
 const canSubmit = computed(() => {
 	if (!closingData.value || !closingData.value.payment_reconciliation) return false;
@@ -2302,6 +2162,8 @@ async function submitClosing() {
 		const withdrawal = Number.parseFloat(cashWithdrawalAmount.value || 0);
 		closingData.value.cash_withdrawal_amount = withdrawal;
 		closingData.value.cash_remaining_balance = cashRemainingBalance.value;
+		//// Neoffice — the tips to hand out before the Z: the ways only, the server reads the tips and their amounts (22.12.2026).
+		closingData.value.tips_out = tipsPaid.value.ways.own || [];
 
 		// Submit to server
 		const result = await submitResource.submit({ closing_shift: closingData.value });
@@ -2403,7 +2265,9 @@ function closeDialog() {
 	//// Neoffice — Biome quote pass (458d81a9); the reset below clears the withdrawal field
 	//// so a re-opened dialog never carries the previous amount (5783eb27, 2026-03-28).
 	errorMessage.value = ""; // Clear error messages
-	cashWithdrawalAmount.value = 0;
+	cashWithdrawalAmount.value = "";
+	tipsAsked.value = [];
+	showQuietPayments.value = false;
 	showEodPrint.value = false;
 }
 
@@ -2529,14 +2393,55 @@ const cashClosingAmount = computed(() => {
 	return Number.parseFloat(cashPayment?.closing_amount || 0);
 });
 
+//// Neoffice — before the cash is counted there is nothing to say of what stays in the drawer (22.12.2026).
+const cashIsCounted = computed(() =>
+	(closingData.value?.payment_reconciliation || []).some(
+		(payment) =>
+			payment.mode_of_payment === closingData.value.cash_mode_of_payment && isEntered(payment)
+	)
+);
+
+//// Neoffice — the tips handed out before the Z (22.12.2026): what is ticked, and what this drawer can pay of it (utils/tipsPayout.js).
+const tipsAsked = ref([]);
+const tipsPaid = computed(() => {
+	const cash = (closingData.value?.payment_reconciliation || []).find(
+		(payment) => payment.mode_of_payment === closingData.value.cash_mode_of_payment
+	);
+	return tipsPayout(
+		[
+			{
+				key: "own",
+				name: "",
+				cash: cashIsCounted.value ? cashClosingAmount.value : cash?.expected_amount || 0,
+				tips: closingData.value?.tips_to_pay,
+			},
+		],
+		tipsAsked.value
+	);
+});
+const tipsOffered = computed(
+	() => !isInEntryMode.value && tipsPaid.value.offered.cash + tipsPaid.value.offered.other > 0
+);
+function toggleTips(way) {
+	tipsAsked.value = tipsAsked.value.includes(way)
+		? tipsAsked.value.filter((asked) => asked !== way)
+		: [...tipsAsked.value, way];
+}
+
 const cashRemainingBalance = computed(() => {
-	const remaining = cashClosingAmount.value - Number.parseFloat(cashWithdrawalAmount.value || 0);
-	return Math.max(0, remaining);
+	//// Neoffice — the tips leave the drawer before the withdrawal (22.12.2026).
+	const remaining =
+		cashClosingAmount.value -
+		tipsPaid.value.total -
+		Number.parseFloat(cashWithdrawalAmount.value || 0);
+	return Math.max(0, Math.round(remaining * 100) / 100);
 });
 
 const withdrawalExceedsCash = computed(() => {
 	return (
-		Number.parseFloat(cashWithdrawalAmount.value || 0) > cashClosingAmount.value &&
+		//// Neoffice — what the tips leave is what can be withdrawn (22.12.2026).
+		Number.parseFloat(cashWithdrawalAmount.value || 0) >
+			Math.round((cashClosingAmount.value - tipsPaid.value.total) * 100) / 100 &&
 		cashClosingAmount.value > 0
 	);
 });

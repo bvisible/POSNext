@@ -53,6 +53,7 @@ describe("the end-of-day report on the till's receipt printer", () => {
 		expect(callMock).toHaveBeenCalledTimes(1);
 		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.print_on_till_printer", {
 			closing_shift: "POS-CLO-1",
+			with_tickets: 0,
 		});
 		expect(qzPrintHTML).not.toHaveBeenCalled();
 	});
@@ -76,16 +77,34 @@ describe("the X ticket and the recap on the till's receipt printer", () => {
 		});
 	});
 
+	it("sends the amounts typed so far with an X, and nothing of them when none is typed (22.12.2026)", async () => {
+		callMock.mockResolvedValue({ message: { success: true } });
+
+		await printXReport("POS-OPEN-1", { Cash: 158.5 });
+		await printXReport("POS-OPEN-1", {});
+		await printRecap({ posProfile: "Till 1", counted: { "OPEN-1": { Cash: 0 } } });
+
+		expect(callMock.mock.calls.map(([, params]) => params.counted)).toEqual([
+			'{"Cash":158.5}',
+			undefined,
+			'{"OPEN-1":{"Cash":0}}',
+		]);
+	});
+
 	it("queues the recap of the till with the closings it covers", async () => {
 		callMock.mockResolvedValue({ message: { success: true } });
 
-		await printRecap({ posProfile: "Till 1", closingShifts: ["CLO-1", "CLO-2"] });
+		await printRecap({ posProfile: "Till 1", closingShifts: ["CLO-1", "CLO-2"] }, true);
 
 		expect(callMock).toHaveBeenCalledTimes(1);
-		expect(callMock).toHaveBeenCalledWith("pos_next.api.open_shifts.print_recap_on_till_printer", {
-			pos_profile: "Till 1",
-			closing_shifts: '["CLO-1","CLO-2"]',
-		});
+		expect(callMock).toHaveBeenCalledWith(
+			"pos_next.api.open_shifts.print_recap_on_till_printer",
+			{
+				pos_profile: "Till 1",
+				closing_shifts: '["CLO-1","CLO-2"]',
+				with_tickets: 1,
+			}
+		);
 	});
 
 	it("does not read as printed when the server refuses", async () => {

@@ -1,13 +1,13 @@
 # //// Neoffice — added file (no upstream equivalent).
-"""The recap of every session is one upright A4 sheet, and it is found again from any of the closings it was made with (20.12.2026).
+"""The Z of a till is one upright A4 sheet, the same for every closing, and it is found again from any of them (20.12, 22.12.2026).
 
-The sheet was printed on two pages with its last column cut off, in a size of text no accounting paper has, with a note that
-explained what the table already says. It is now laid out like the cash report: a company head, a row of tiles, a dense table of the
-people, then the detail in two columns (a block per person, the payments of the till, the tips, the taxes, the cash taken out), made
-by Chrome on one A4 sheet with a margin on every side.
+The sheet was first the recap of the sessions closed together, and of them only: a session closed by itself had other papers and
+never this one. It is now the paper of every closing. Its drawer is told step by step, so that the opening float is seen in what the
+drawer should hold, and its tiles are always the same ones, so that two sheets can be laid side by side. The list of the tickets is
+a page of its own, added when it is asked for.
 
-The closings made in the same « close every session » share a batch, so that once the window is closed the sheet is still one click
-away from the closing of any of the people: the closing form offers « Recap of all sessions (PDF) », a till manager's.
+The closings made in the same « close every session » share a batch: from any of them the sheet of the whole till comes back, for
+whoever may read the others' closings; a cashier gets the sheet of their own session.
 """
 
 import json
@@ -32,6 +32,12 @@ from pos_next.tests.test_till_closing_needs_the_till import (
 from pos_next.tests.test_till_writes_need_the_till import _user
 
 TEMPLATE = "Takings to the safe"
+
+
+def _name_of(user):
+	return frappe.db.get_value("User", user, "full_name") or user
+
+
 PDF = b"%PDF-1.4 the recap"
 
 
@@ -114,26 +120,48 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 
 				self.assertEqual(frappe.local.response.type, "pdf")
 				self.assertEqual(frappe.local.response.filecontent, PDF)
-				self.assertIn(_("RECAP OF ALL SESSIONS"), self.sheets[0])
+				self.assertIn(_("Till closing (Z)"), self.sheets[0])
+				self.assertIn(_("{0} till sessions").format(2), self.sheets[0])
 				for person in self._names():
 					self.assertIn(person, self.sheets[0])
 				for closing in closings:
 					self.assertIn(closing, self.sheets[0])
 
-	def test_a_closing_made_alone_has_no_recap_to_find(self):
+	def test_a_closing_made_alone_has_the_same_sheet(self):
 		closing = self._close_all()[0]
 		frappe.db.set_value("POS Closing Shift", closing, "closing_batch", "")
 
-		with self.assertRaises(frappe.ValidationError):
-			_as(MANAGER, open_shifts.get_closing_recap_pdf, closing)
+		_as(MANAGER, open_shifts.get_closing_recap_pdf, closing)
+
+		self.assertEqual(frappe.local.response.filecontent, PDF)
+		self.assertTrue(frappe.local.response.filename.startswith("Z-"))
+		sheet = self.sheets[0]
+		for said in (_("Till closing (Z)"), _("1 till session"), closing, _("Left in the drawer")):
+			with self.subTest(said=said):
+				self.assertIn(said, sheet)
+		# One person is the till: their payments are not written twice
+		self.assertNotIn(_("Whole till"), sheet)
+
+	def test_a_cashier_gets_the_sheet_of_their_own_session_and_not_everyones_money(self):
+		closings = self._close_all()
+		own = next(n for n in closings if frappe.db.get_value("POS Closing Shift", n, "user") == TILL)
+		other = next(n for n in closings if n != own)
+
+		_as(TILL, open_shifts.get_closing_recap_pdf, own)
+
+		self.assertIn(own, self.sheets[0])
+		self.assertNotIn(other, self.sheets[0])
+		self.sheets.clear()
+		with self.assertRaises(frappe.PermissionError):
+			_as(TILL, open_shifts.get_closing_recap_pdf, other)
 		self.assertEqual(self.sheets, [])
 
-	def test_a_cashier_does_not_find_the_sheet_of_everyones_money(self):
+	def test_a_draft_closing_has_no_sheet(self):
 		closing = self._close_all()[0]
+		frappe.db.set_value("POS Closing Shift", closing, "docstatus", 2)
 
 		with self.assertRaises(frappe.PermissionError):
-			_as(TILL, open_shifts.get_closing_recap_pdf, closing)
-		self.assertEqual(self.sheets, [])
+			_as(MANAGER, open_shifts.get_closing_recap_pdf, closing)
 
 	def test_the_closing_of_another_till_does_not_bring_this_tills_sheet(self):
 		closings = self._close_all()
@@ -165,13 +193,194 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 		section = next(s for s in report["sections"] if s.get("kind") == "withdrawal")
 		self.assertEqual(section["rows"][0], {"label": _("Cash Withdrawal"), "value": "10.00", "bold": True})
 
-	def test_a_recap_with_no_withdrawal_has_no_withdrawal_block(self):
+	def test_the_tiles_are_the_same_ones_whatever_there_is_to_say(self):
 		closings = self._close_all(withdrawal=0)
 
 		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
 
+		self.assertEqual(
+			[tile["label"] for tile in report["sheet"]["tiles"]],
+			[
+				_("Sales"),
+				_("Tickets"),
+				_("Tips", context="Closing"),
+				_("Cash Withdrawal"),
+				_("Cash difference"),
+			],
+		)
+		# The roll keeps no block for a withdrawal nobody made
 		self.assertNotIn("withdrawal", [section.get("kind") for section in report["sections"]])
-		self.assertNotIn(_("Cash Withdrawal"), [tile["label"] for tile in report["sheet"]["tiles"]])
+
+	def test_the_drawer_is_told_step_by_step_from_its_float_to_what_is_left(self):
+		closings = self._close_all(first=25, second=20, withdrawal=10)
+		docs = [frappe.get_doc("POS Closing Shift", name) for name in closings]
+		# What went in and out of the drawer during a session is in its expected cash: 40 of float + 9 - 4
+		docs[0].append("cash_movements", {"direction": "In", "amount": 9})
+		docs[0].append("cash_movements", {"direction": "Out", "amount": 4})
+		docs[0].payment_reconciliation[0].expected_amount += 5
+
+		steps = [
+			(step.get("sign", ""), step["label"], round(step["amount"], 2))
+			for step in open_shifts._drawer_of(docs, False)
+		]
+
+		self.assertEqual(
+			steps,
+			[
+				("", _("Float at the opening"), 40.0),
+				("+", _("Received in cash"), 0.0),
+				("+", _("Cash put in during the session"), 9.0),
+				("\u2212", _("Cash taken out during the session"), 4.0),
+				("=", _("Expected in the drawer"), 45.0),
+				("", _("Counted in the drawer"), 45.0),
+				("", _("Difference"), 0.0),
+				("\u2212", _("Taken out of the drawer"), 10.0),
+				("=", _("Left in the drawer"), 35.0),
+			],
+		)
+
+	def test_the_drawer_of_open_sessions_stops_at_what_is_expected(self):
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE)
+
+		self.assertEqual(
+			[step["label"] for step in report["sheet"]["drawer"]],
+			[_("Float at the opening"), _("Received in cash"), _("Expected in the drawer")],
+		)
+		html = open_shifts.render_report_html(report)
+		self.assertIn(_("Till so far (X): nothing is closed"), html)
+		self.assertNotIn(_("Counted in the drawer"), html)
+
+	def test_the_sheet_says_where_the_tips_of_each_person_are(self):
+		"""In the drawer, or gone to the bank with the card and Twint (22.12.2026)."""
+		tips = [
+			frappe._dict(sales_invoice="_PNXT tip a", amount=2, payment_method=self.cash, server=TILL),
+			frappe._dict(sales_invoice="_PNXT tip b", amount=5, payment_method="_PNXT a card", server=TILL),
+		]
+		closings = self._close_all()
+		# Each of the two closings holds these two tips
+		with patch("pos_next.closing_figures._tip_records", return_value=tips):
+			report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
+		sheet = report["sheet"]
+
+		self.assertEqual(sheet["tips"], [{"person": _name_of(TILL), "cash": 4, "other": 10, "paid": 0}])
+		tile = next(tile for tile in sheet["tiles"] if tile["label"] == _("Tips", context="Closing"))
+		self.assertEqual(tile["note"], f"{_('in cash')} 4.00")
+		received = next(step for step in sheet["drawer"] if step["label"] == _("Received in cash"))
+		self.assertEqual(received["note"], f"{_('of which tips')} 4.00")
+
+		html = open_shifts.render_report_html(report)
+		block = html[html.index(f"<h2>{_('Tips to hand out')}</h2>") :].split("</section>")[0]
+		for said in (_("In cash"), _("Card/Twint"), "4.00", "10.00", "14.00"):
+			self.assertIn(said, block)
+		# Said once on the sheet: its table of people keeps one column for the tips
+		self.assertNotIn(_("Tips in cash"), html)
+		# The roll has no room for columns: the parts go under the name
+		roll = next(section for section in report["sections"] if section.get("kind") == "tips")["rows"]
+		self.assertEqual(
+			[(row["label"], row["value"]) for row in roll[:3]],
+			[(_name_of(TILL), "14.00"), (_("in cash"), "4.00"), (_("by card/Twint"), "10.00")],
+		)
+
+	def test_a_sheet_with_no_tip_has_no_block_nor_a_word_of_them(self):
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(self._close_all()))
+
+		self.assertEqual(report["sheet"]["tips"], [])
+		self.assertEqual({step.get("note", "") for step in report["sheet"]["drawer"]}, {""})
+		html = open_shifts.render_report_html(report)
+		self.assertNotIn(_("Tips to hand out"), html)
+		self.assertNotIn(_("of which tips"), html)
+
+	# ------------------------------------------------------------------------------------------------ an X printed during the count
+	def _x(self, counted):
+		return _as(MANAGER, open_shifts.get_recap_report, PROFILE, None, 0, counted)
+
+	def _said(self, report, title):
+		"""What a section of the roll says, as (label or text, value)."""
+		section = next(section for section in report["sections"] if section["title"] == title)
+		return [(row.get("label") or row.get("text"), row.get("value")) for row in section["rows"]]
+
+	def test_an_x_says_the_amounts_typed_so_far_as_provisional_and_a_dash_for_the_others(self):
+		report = self._x(json.dumps({self.shift: {self.cash: 18}}))
+		sheet, html = report["sheet"], open_shifts.render_report_html(report)
+		own = _name_of(TILL)
+		count = {
+			person["name"]: (person["modes"][0]["counted"], person["modes"][0]["difference"])
+			for person in sheet["people"]
+		}
+
+		self.assertEqual(count, {own: (18.0, -2.0), _name_of(OTHER_TILL): (None, None)})
+		self.assertIn(_("Till so far (X): nothing is closed"), html)
+		self.assertIn(_("Provisional count: {0} of {1}").format(1, 2), html)
+		self.assertIn(f"<th>{_('Counted (provisional)')}</th>", html)
+		self.assertIn("<td>\u2013</td><td>\u2013</td>", html)
+		# The till is not added up while a drawer is missing: 18.00 of 40.00 would read as 22.00 gone
+		self.assertEqual(
+			[(line["counted"], line["difference"]) for line in sheet["payments"]], [(None, None)]
+		)
+		self.assertEqual(sheet["drawer"][-1]["label"], _("Expected in the drawer"))
+		self.assertEqual(self._said(report, _("Final Summary")), [(_("Total Expected"), "40.00")])
+		self.assertIn((_("Counted (provisional)"), "18.00"), self._said(report, own))
+		self.assertNotIn(_("Counted (provisional)"), dict(self._said(report, _name_of(OTHER_TILL))))
+		self.assertNotIn(_("Counted (provisional)"), dict(self._said(report, _("Payments"))))
+
+	def test_an_x_adds_the_count_up_once_every_drawer_has_its_amount(self):
+		report = self._x({self.shift: {self.cash: "18.00"}, self.other_shift: {self.cash: 20}})
+		sheet = report["sheet"]
+
+		self.assertEqual(
+			[(line["counted"], line["difference"]) for line in sheet["payments"]], [(38.0, -2.0)]
+		)
+		self.assertEqual(
+			[(step["label"], step["amount"]) for step in sheet["drawer"]][-2:],
+			[(_("Counted (provisional)"), 38.0), (_("Difference"), -2.0)],
+		)
+		self.assertEqual(
+			self._said(report, _("Final Summary")),
+			[
+				(_("Total Expected"), "40.00"),
+				(_("Counted (provisional)"), "38.00"),
+				(_("Short / Over"), "-2.00"),
+			],
+		)
+		# The tile keeps what the drawer should hold
+		self.assertTrue(sheet["tiles"][-1]["value"].startswith("40.00"))
+
+	def test_a_session_that_expects_nothing_does_not_hold_the_total_back(self):
+		frappe.db.set_value("POS Opening Shift Detail", {"parent": self.other_shift}, "amount", 0)
+
+		report = self._x({self.shift: {self.cash: 18}})
+
+		self.assertEqual(
+			self._said(report, _("Final Summary"))[1:],
+			[(_("Counted (provisional)"), "18.00"), (_("Short / Over"), "-2.00")],
+		)
+		self.assertEqual(report["sheet"]["drawer"][-2]["amount"], 18.0)
+
+	def test_an_x_with_nothing_typed_says_no_count(self):
+		for counted in (None, "", "{}", {self.shift: {self.cash: ""}}, {"another shift": {self.cash: 5}}):
+			with self.subTest(counted=counted):
+				report = self._x(counted)
+				html = open_shifts.render_report_html(report)
+				self.assertNotIn(_("Counted (provisional)"), html + json.dumps(report["sections"]))
+				self.assertNotIn(f"<th>{_('Difference')}</th>", html)
+
+	def test_printing_an_x_during_the_count_saves_nothing(self):
+		self._x({self.shift: {self.cash: 18}, self.other_shift: {self.cash: 20}})
+
+		for shift in (self.shift, self.other_shift):
+			self.assertEqual(frappe.db.get_value("POS Opening Shift", shift, "status"), "Open")
+			self.assertFalse(frappe.db.exists("POS Closing Shift", {"pos_opening_shift": shift}))
+
+	def test_a_closing_never_takes_an_amount_from_the_window(self):
+		closings = self._close_all(first=25, second=20)
+
+		with_it, without = (
+			_as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings), 0, counted)["sheet"]
+			for counted in ({self.shift: {self.cash: 1}}, None)
+		)
+
+		self.assertEqual(with_it["people"], without["people"])
+		self.assertEqual(with_it["payments"][0]["counted"], 45.0)
 
 	def test_the_sheet_is_made_for_a_single_upright_page(self):
 		closings = self._close_all()
@@ -179,14 +388,98 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 		html = _as(MANAGER, open_shifts.get_recap_html, PROFILE, json.dumps(closings))["html"]
 
 		self.assertIn("size: A4", html)
-		self.assertIn("column-count: 2", html)
 		self.assertEqual(
 			(open_shifts.RECAP_PDF_OPTIONS["page-width"], open_shifts.RECAP_PDF_OPTIONS["page-height"]),
 			("210mm", "297mm"),
 		)
-		# The tiles come first, then the table, then the detail
-		self.assertLess(html.index("cr-kpi-label"), html.index('<table class="recap-table">'))
-		self.assertLess(html.index('<table class="recap-table">'), html.index(_("Detail by person")))
+		# The tiles come first, then the people, then the drawer beside the payments
+		order = [
+			html.index(part)
+			for part in ('<div class="tiles">', 'class="people"', _("Cash drawer"), _("Payments"))
+		]
+		self.assertEqual(order, sorted(order))
+
+	# ------------------------------------------------------------------------------------------------ with the tickets
+	def _with_entries(self, *entries):
+		"""The register's entries of the first closing asked (the register has its own tests); the next ones hold nothing."""
+		register = "pos_next.pos_next.report.neopos_register.neopos_register"
+		patcher = patch(f"{register}.get_entries", side_effect=[list(entries), [], [], []])
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def test_the_tickets_are_a_page_of_their_own_when_they_are_asked_for(self):
+		closings = self._close_all()
+		self._with_entries(
+			{"sales_invoice": "SINV-2", "posting_date": "2026-12-21", "owner": TILL, "mode_of_payment": "Card",
+				"grand_total": 1234.5, "transaction_type": _("POS Sale")},
+			{"sales_invoice": "SINV-1", "posting_date": "2026-12-21", "owner": TILL, "mode_of_payment": "Cash",
+				"grand_total": 12, "transaction_type": _("POS Sale")},
+			{"sales_invoice": "JE-1", "posting_date": "2026-12-21", "owner": TILL, "mode_of_payment": "Cash",
+				"grand_total": -50, "customer": "Change for the baker", "transaction_type": _("Cash Out")},
+		)  # fmt: skip
+
+		_as(MANAGER, open_shifts.get_closing_recap_pdf, closings[0], 1)
+
+		sheet = self.sheets[0]
+		self.assertIn(f"{_('Tickets')} (2)", sheet)
+		self.assertLess(sheet.index("SINV-1"), sheet.index("SINV-2"))
+		# What is no sale is listed apart: the total of the tickets stays the one of the sales
+		self.assertIn(f"{_('Other movements')} (1)", sheet)
+		self.assertIn("Change for the baker", sheet)
+		self.assertIn(open_shifts.money(1246.5), sheet)
+
+	def test_the_sheet_alone_reads_no_ticket(self):
+		closings = self._close_all()
+		self._with_entries({"sales_invoice": "SINV-1", "transaction_type": _("POS Sale")})
+
+		_as(MANAGER, open_shifts.get_closing_recap_pdf, closings[0])
+
+		self.assertNotIn("SINV-1", self.sheets[0])
+		self.assertNotIn('class="tickets"', self.sheets[0])
+
+	def test_the_roll_lists_the_tickets_too_when_they_are_asked_for(self):
+		closings = self._close_all()
+		entry = {
+			"sales_invoice": "SINV-1",
+			"mode_of_payment": "Card",
+			"grand_total": 12,
+			"transaction_type": _("POS Sale"),
+		}
+		self._with_entries(entry)
+
+		_till, roll = _as(MANAGER, open_shifts.roll_of_the_z, closings[0], 1)
+
+		section = next(s for s in roll["sections"] if s.get("kind") == "tickets")
+		self.assertEqual(section["rows"], [{"label": "SINV-1 \u00b7 Card", "value": "12.00"}])
+		self.assertNotIn("sheet", roll)
+
+	def test_the_roll_of_a_session_closed_alone_is_its_end_of_day_ticket(self):
+		closing = self._close_all()[0]
+		together, _roll = _as(MANAGER, open_shifts.roll_of_the_z, closing)
+		self.assertEqual((together, _roll["title"]), (PROFILE, _("RECAP OF ALL SESSIONS")))
+
+		frappe.db.set_value("POS Closing Shift", closing, "closing_batch", "")
+		_till, alone = _as(MANAGER, open_shifts.roll_of_the_z, closing)
+		self.assertEqual(alone["title"], _("END-OF-DAY REPORT"))
+
+	# ------------------------------------------------------------------------------------------------ kept and mailed
+	def test_the_z_is_the_paper_mailed_and_kept_on_the_closing(self):
+		closings = self._close_all()
+		made = []
+		with patch(
+			"frappe.core.doctype.communication.email._make", side_effect=lambda **kwargs: made.append(kwargs)
+		):
+			_as(MANAGER, eod_report.send_eod_email, closings[0], "boss@example.com")
+		self.assertEqual(made[0]["attachments"][0]["fcontent"], PDF)
+		self.assertTrue(made[0]["attachments"][0]["fname"].startswith("Z-"))
+		for closing in closings:
+			self.assertIn(closing, self.sheets[0])
+
+		self.sheets.clear()
+		eod_report.attach_pdf(closings[1])
+		# What is kept on a closing is that session's own
+		self.assertIn(closings[1], self.sheets[0])
+		self.assertNotIn(closings[0], self.sheets[0])
 
 	def test_the_sheet_leaves_out_the_status_and_the_note_the_table_already_says(self):
 		closings = self._close_all()
@@ -201,8 +494,13 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 		self.assertTrue(report["table"]["note"])
 		self.assertIn(_("Status"), [column["label"] for column in report["table"]["columns"]])
 
-	def test_the_sheet_draws_the_blocks_it_is_given_and_tags_a_short_count(self):
-		report = {
+	def _report_of(self, people):
+		"""A report as the sheet reads it, for `people` people with two payment methods each."""
+		modes = [
+			{"mode": "Card", "expected": 10, "counted": 5, "difference": -5},
+			{"mode": "Cash", "expected": 1000, "counted": 1000, "difference": 0},
+		]
+		return {
 			"title": "RECAP",
 			"lines": ["A company", "A street"],
 			"table": {
@@ -212,33 +510,59 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 				"note": "a note",
 			},
 			"sheet": {
+				"title": "Z",
 				"subtitle": "A street",
 				"closed": True,
+				"tips": [],
+				"provisional": False,
 				"tiles": [{"label": "Sales", "value": "1.00 CHF", "note": ""}],
-				"people": [
-					{
-						"name": "A",
-						"closing": "C-1",
-						"opened": "20.12.2026",
-						"modes": [{"mode": "Card", "expected": 10, "counted": 5, "difference": -5}],
-					}
+				"drawer": [
+					{"label": "Float", "amount": 500},
+					{"label": "Gap", "amount": -5, "kind": "difference"},
 				],
-				"payments": [{"mode": "Card", "expected": 10, "counted": 5, "difference": -5}],
+				"people": [
+					{"name": f"P{index} <b>", "closing": f"C-{index}", "opened": "20.12.2026", "modes": modes}
+					for index in range(people)
+				],
+				"payments": modes,
+				"counts": True,
 			},
 			"sections": [
 				{"title": "Taxes", "kind": "taxes", "rows": [{"label": "VAT (8.1 %)", "value": "0.81"}]},
-				{
-					"title": "Cash Withdrawal",
-					"kind": "withdrawal",
-					"rows": [{"label": "Out", "value": "5.00", "bold": True}],
-				},
 			],
 			"footer": ["Printed at now"],
 		}
 
-		html = open_shifts.render_report_html(report)
+	def test_the_sheet_draws_what_it_is_given_and_marks_a_short_count(self):
+		html = open_shifts.render_report_html(self._report_of(1))
 
-		for said in ("VAT (8.1 %)", "0.81", "Out", "C-1 · 20.12.2026", _("SHORT"), "Printed at now"):
+		for said in ("VAT (8.1 %)", "0.81", "C-0", "500.00", "Printed at now", open_shifts.money(1000)):
 			with self.subTest(said=said):
 				self.assertIn(said, html)
+		self.assertIn(f'<span class="bad">{open_shifts.money(-5)}</span>', html)
 		self.assertNotIn("a note", html)
+		# What a person typed is text, never markup
+		self.assertNotIn("P0 <b>", html)
+
+	def test_a_long_evening_is_set_smaller_to_stay_one_page(self):
+		self.assertNotIn("class=many", open_shifts.render_report_html(self._report_of(2)))
+		many = open_shifts.render_report_html(self._report_of(6))
+		self.assertIn("class=many", many)
+		self.assertIn(_("Whole till"), many)
+
+	def test_what_was_paid_online_is_said_under_the_payments(self):
+		"""The guests of a QR order pay by themselves: in the sales of the till, never in its count."""
+		for people in (1, 3):
+			with self.subTest(people=people):
+				report = self._report_of(people)
+				self.assertNotIn(_("Paid online, not counted"), open_shifts.render_report_html(report))
+				report["sheet"]["paid_online"] = 37.8
+				html = open_shifts.render_report_html(report)
+				self.assertEqual(html.count(_("Paid online, not counted")), 1)
+				self.assertIn("37.80", html)
+
+		closings = self._close_all()
+		online = {"label": "Paid online, not counted", "amount": 12.5}
+		with patch("pos_next.paid_online.get_paid_online", side_effect=[online, None]):
+			report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, json.dumps(closings))
+		self.assertEqual(report["sheet"]["paid_online"], 12.5)

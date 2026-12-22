@@ -28,45 +28,14 @@ frappe.ui.form.on("POS Closing Shift", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1) return;
 
-		//// Neoffice — with the theme's head (20.12.2026) the end-of-day report and the cash report are two pills of the head,
-		//// registered below, and no longer two lines behind its « … » menu; stock Frappe keeps the two buttons of the « Print » group.
-		if (!papers_are_in_the_head()) {
-			frm.add_custom_button(
-				__("Print EOD Report"),
-				() => {
-					frappe.utils.print(
-						frm.doctype,
-						frm.docname,
-						"POS Next EOD Report",
-						frm.doc.letter_head,
-						frm.doc.language || frappe.boot.lang
-					);
-				},
-				__("Print")
-			);
-
-			//// Neoffice — the cash report of this closing on A4 paper: the register narrowed to what the closing
-			//// counted (neopos_register.apply_closing) with the drawer's cash control. Upstream prints only the 80 mm EOD ticket,
-			//// and its Payments and Cash Control report lists the closings without a sheet to print.
-			frm.add_custom_button(
-				__("Cash report (PDF)"),
-				() => open_cash_report(frm),
-				__("Print")
-			);
-
-			//// Neoffice — the recap of the whole till, found again from a closing made with the other sessions (20.12.2026).
-			if (frm.doc.closing_batch) {
-				frm.add_custom_button(__("Recap of all sessions (PDF)"), () => open_recap(frm), __("Print"));
-			}
+		//// Neoffice — one button in the page, « Print the Z » (22.12.2026), for the four papers that waited behind « … » or stood side by side (the
+		//// end-of-day report, the cash report, the recap of all sessions, the mail): upstream has the first one only, in a « Print » group. The
+		//// theme's head draws it as a pill (registered below); stock Frappe has it as a button of the page.
+		if (!has_a_head()) {
+			frm.add_custom_button(__("Print the Z"), () => print_the_z(frm));
+			frm.change_custom_button_type(__("Print the Z"), null, "primary");
 		}
-
-		//// Neoffice — the same report by e-mail, as the till's window offers it (20.12.2026). It waits behind « … » with the
-		//// linked documents: the head keeps its three gestures, and a menu of one line is no menu.
-		frm.add_custom_button(
-			__("Send the end-of-day report by e-mail"),
-			() => send_report_by_email(frm),
-			__("Print")
-		);
+		//// Neoffice — the mail, the cash report and the recap had each a button here: they are ways out of that window.
 	},
 
 	pos_opening_shift(frm) {
@@ -125,128 +94,218 @@ frappe.ui.form.on("POS Closing Shift", {
 	},
 });
 
-//// Neoffice — the papers of a closed session, in the head of the document (20.12.2026). The end-of-day report was a line behind the
-//// « … » menu that printed a small file in the format of a ticket (the 80 mm print format of the roll): it is now a pill with its two
-//// ways, the ticket on the till's receipt printer (the same call as the till's window) and the PDF on an A4 sheet; the cash report (A4)
-//// is the pill beside it. `keep` holds them in the row of the head, before « Linked documents » and next to « Print ».
-const EOD_PRINT_FORMAT = "POS Next EOD Report";
+//// Neoffice — the Z of a closing (22.12.2026): the same A4 sheet for every closing, one session or several closed together. The window asks
+//// whether the tickets are wanted, then how the sheet goes out: a PDF, the till's receipt printer, or an e-mail. The four papers it replaces
+//// said the same figures in four layouts, and the sheet itself was offered only on closings made with the other sessions.
+const Z_WAYS = [
+	{ value: "pdf", label: () => __("PDF"), action: () => __("Open the PDF") },
+	{ value: "roll", label: () => __("Receipt printer"), action: () => __("Print") },
+	{ value: "email", label: () => __("E-mail"), action: () => __("Send") },
+];
 
-function papers_are_in_the_head() {
-	return Boolean(frappe.ui.form.add_hero_step_action && frappe.ui.form.show_hero_menu);
+//// Neoffice — the head of a document is the theme's; without the theme the button is the page's own.
+function has_a_head() {
+	return Boolean(frappe.ui.form.add_hero_step_action);
 }
 
-function open_eod_pdf(frm) {
-	window.open(
-		"/api/method/frappe.utils.print_format.download_pdf?doctype=" +
-			encodeURIComponent(frm.doctype) +
-			"&name=" +
-			encodeURIComponent(frm.docname) +
-			"&format=" +
-			encodeURIComponent(EOD_PRINT_FORMAT) +
-			"&no_letterhead=1&paper=a4&language=" +
-			encodeURIComponent(frm.doc.language || frappe.boot.lang || ""),
-		"_blank"
-	);
+//// Neoffice — what the three ways out send: the closing, and whether its tickets are wanted.
+function z_args(frm, state) {
+	return { closing_shift: frm.docname, with_tickets: state.tickets ? 1 : 0 };
 }
 
-function print_eod_on_the_till_printer(frm) {
-	frappe.call({
-		method: "pos_next.api.eod_report.print_on_till_printer",
-		args: { closing_shift: frm.docname },
-		freeze: true,
-		callback: () =>
-			frappe.show_alert({
-				message: __("The report was sent to the receipt printer."),
-				indicator: "green",
-			}),
-	});
+//// Neoffice — the ways out, one function each: the PDF in a tab, the till's printer, the mail.
+const Z_ROADS = {
+	pdf(frm, state) {
+		const args = z_args(frm, state);
+		window.open(
+			`/api/method/pos_next.api.open_shifts.get_closing_recap_pdf?closing_shift=${encodeURIComponent(
+				args.closing_shift
+			)}&with_tickets=${args.with_tickets}`,
+			"_blank"
+		);
+		return Promise.resolve();
+	},
+	roll(frm, state) {
+		return frappe
+			.xcall("pos_next.api.eod_report.print_on_till_printer", z_args(frm, state))
+			.then(() =>
+				frappe.show_alert({
+					message: __("The Z was sent to the receipt printer."),
+					indicator: "green",
+				})
+			);
+	},
+	email(frm, state) {
+		return frappe
+			.xcall("pos_next.api.eod_report.send_eod_email", {
+				...z_args(frm, state),
+				recipients: state.recipients,
+			})
+			.then(() =>
+				frappe.show_alert({ message: __("The Z was sent by e-mail."), indicator: "green" })
+			);
+	},
+};
+
+//// Neoffice — the drawing of a choice: one page, or the same page with the list behind it.
+function z_drawing(with_tickets) {
+	const page = (x, lines) =>
+		`<g transform="translate(${x} 6)"><rect width="46" height="62" rx="2.5" class="z-page"/>${lines
+			.map(
+				([y, width, height]) =>
+					`<rect x="6" y="${y}" width="${width}" height="${height}" rx="1" class="z-line"/>`
+			)
+			.join("")}</g>`;
+	const sheet = [
+		[7, 22, 3],
+		[14, 34, 8],
+		[27, 34, 1.6],
+		[32, 34, 1.6],
+		[40, 15, 1.6],
+		[45, 15, 1.6],
+		[50, 15, 1.6],
+	];
+	const list = [8, 14, 20, 26, 32, 38, 44, 50].map((y) => [y, 34, 1.6]);
+	return `<svg viewBox="0 0 120 74" aria-hidden="true">${
+		with_tickets ? page(58, list) + page(22, sheet) : page(37, sheet)
+	}</svg>`;
 }
 
-function open_cash_report(frm) {
-	window.open(
-		"/api/method/pos_next.pos_next.report.neopos_register.neopos_register.export_cash_report_pdf?filters=" +
-			encodeURIComponent(JSON.stringify({ pos_closing_shift: frm.docname })),
-		"_blank"
-	);
-}
+//// Neoffice — the look of the two cards and of the ways out, in the variables of the theme's window model.
+const Z_STYLE = `<style>
+.z-choice { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.z-choice button { padding: 12px; border: 1px solid var(--dlg-border, #dcd4c7); border-radius: 12px; background: var(--dlg-outline-bg, #fff);
+	color: var(--text-color, #141414); font: inherit; text-align: start; }
+.z-choice button[aria-checked="true"] { border-color: var(--dlg-ink, #141414); box-shadow: inset 0 0 0 1px var(--dlg-ink, #141414); }
+.z-choice button:focus-visible { outline: 2px solid var(--dlg-step-now, #f55d1a); outline-offset: 2px; }
+.z-choice svg { display: block; width: 100%; height: 92px; margin-bottom: 10px; border-radius: 8px; background: var(--dlg-step-done-bg, #f6f3ed); }
+.z-choice .z-page { fill: var(--dlg-outline-bg, #fff); stroke: var(--dlg-border, #dcd4c7); }
+.z-choice .z-line { fill: var(--dlg-step-todo, #dcd4c7); }
+.z-choice b, .z-choice small { display: block; }
+.z-choice small { color: var(--dlg-text-muted, #6f665a); font-size: 13px; }
+.z-ways { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.z-ways button { min-height: 44px; padding: 8px 10px; text-align: center; font-weight: 600; }
+.z-label { margin: 4px 0 8px; font-weight: 600; }
+</style>`;
 
-//// Neoffice — the recap sheet of every session closed together with this closing: the same A4 sheet the closing window printed.
-function open_recap(frm) {
-	window.open(
-		"/api/method/pos_next.api.open_shifts.get_closing_recap_pdf?closing_shift=" + encodeURIComponent(frm.docname),
-		"_blank"
-	);
-}
-
-function send_report_by_email(frm) {
-	frappe.call({
-		method: "pos_next.api.eod_report.get_eod_email_defaults",
-		args: { closing_shift: frm.docname },
-		callback: (r) => {
-			frappe.prompt(
-				[
-					{
-						fieldname: "recipients",
-						fieldtype: "Small Text",
-						label: __("Recipients"),
-						reqd: 1,
-						default: (r.message || {}).recipients || "",
-					},
-				],
-				(values) =>
-					frappe.call({
-						method: "pos_next.api.eod_report.send_eod_email",
-						args: { closing_shift: frm.docname, recipients: values.recipients },
-						freeze: true,
-						callback: () =>
-							frappe.show_alert({
-								message: __("The report was sent by e-mail."),
-								indicator: "green",
-							}),
-					}),
-				__("Send by e-mail"),
-				__("Send")
+//// Neoffice — the window of the Z: what is on the paper, then how it goes out.
+function print_the_z(frm) {
+	const state = { tickets: false, way: "pdf", recipients: "" };
+	const card = (tickets, title, text) =>
+		`<button type="button" role="radio" data-z-tickets="${tickets ? 1 : 0}">${z_drawing(
+			tickets
+		)}<b>${title}</b><small>${text}</small></button>`;
+	const dialog = new frappe.ui.Dialog({
+		title: __("Print the Z"),
+		eyebrow: [
+			__("Closing"),
+			frm.doc.pos_profile,
+			frappe.datetime.str_to_user(frm.doc.posting_date),
+		]
+			.filter(Boolean)
+			.join(" · "),
+		fields: [
+			{
+				fieldtype: "HTML",
+				fieldname: "paper",
+				options: `${Z_STYLE}<div class="z-choice" role="radiogroup" aria-label="${__(
+					"What to print"
+				)}">
+					${card(false, __("Without the tickets"), __("One page: totals, cash drawer, payments, VAT"))}
+					${card(true, __("With the tickets"), __("The same page, then the list of the tickets"))}
+				</div>`,
+			},
+			{
+				fieldtype: "HTML",
+				fieldname: "way",
+				options: `<div class="z-label">${__("How should it come out?")}</div>
+					<div class="z-choice z-ways" role="radiogroup" aria-label="${__("How should it come out?")}">
+					${Z_WAYS.map(
+						(way) =>
+							`<button type="button" role="radio" data-z-way="${
+								way.value
+							}">${way.label()}</button>`
+					).join("")}
+				</div>`,
+			},
+			{
+				fieldtype: "Data",
+				fieldname: "recipients",
+				label: __("E-mail address(es), separated by commas"),
+				hidden: 1,
+			},
+		],
+		primary_action_label: Z_WAYS[0].action(),
+		primary_action(values) {
+			state.recipients = ((values && values.recipients) || "").trim();
+			if (state.way === "email" && !state.recipients) {
+				frappe.show_alert({
+					message: __("Write an e-mail address first."),
+					indicator: "orange",
+				});
+				return;
+			}
+			dialog.disable_primary_action();
+			Z_ROADS[state.way](frm, state).then(
+				() => dialog.hide(),
+				() => dialog.enable_primary_action()
 			);
 		},
+		//// Neoffice — the way out has its name, as every window of the desk.
+		secondary_action_label: __("Cancel"),
+		secondary_action: () => dialog.hide(),
 	});
+	//// Neoffice — a click on a card is drawn at once, and the main button takes the name of the way chosen.
+	const body = dialog.$wrapper[0];
+	const show = () => {
+		body.querySelectorAll("[data-z-tickets]").forEach((button) =>
+			button.setAttribute(
+				"aria-checked",
+				String(Boolean(Number(button.dataset.zTickets)) === state.tickets)
+			)
+		);
+		body.querySelectorAll("[data-z-way]").forEach((button) =>
+			button.setAttribute("aria-checked", String(button.dataset.zWay === state.way))
+		);
+		dialog.set_df_property("recipients", "hidden", state.way === "email" ? 0 : 1);
+		dialog.set_primary_action_label(Z_WAYS.find((way) => way.value === state.way).action());
+	};
+	body.addEventListener("click", (event) => {
+		const button = event.target.closest("[data-z-tickets], [data-z-way]");
+		if (!button) return;
+		if (button.dataset.zTickets) state.tickets = button.dataset.zTickets === "1";
+		else state.way = button.dataset.zWay;
+		show();
+		//// The addresses the till is set to send to, read the first time the mail is chosen
+		if (state.way === "email" && !state.asked) {
+			state.asked = true;
+			frappe
+				.xcall("pos_next.api.eod_report.get_eod_email_defaults", {
+					closing_shift: frm.docname,
+				})
+				.then((defaults) => {
+					if (!dialog.get_value("recipients"))
+						dialog.set_value("recipients", (defaults || {}).recipients || "");
+				});
+		}
+	});
+	dialog.show();
+	show();
+	return dialog;
 }
 
-if (papers_are_in_the_head()) {
-	const FILE_ICON =
-		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>';
+if (has_a_head()) {
+	//// Neoffice — `keep` holds it in the row of the head, `prints` says to the theme that its own « Print » would be a second one.
 	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
 		frm.doc.docstatus === 1
 			? {
-					label: __("End-of-day report"),
+					//// Neoffice — the ink button of the head, for a printed paper.
+					label: __("Print the Z"),
 					icon: "print",
-					menu: true,
+					primary: true, //// Neoffice
 					keep: true,
-					run: (anchor) =>
-						frappe.ui.form.show_hero_menu(anchor, [
-							{ label: __("Ticket"), run: () => print_eod_on_the_till_printer(frm) },
-							{ label: __("PDF"), run: () => open_eod_pdf(frm) },
-						]),
-			  }
-			: null
-	);
-	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
-		frm.doc.docstatus === 1
-			? {
-					label: __("Cash report (PDF)"),
-					icon_svg: FILE_ICON,
-					keep: true,
-					run: () => open_cash_report(frm),
-			  }
-			: null
-	);
-	//// Neoffice — a third pill when this closing was made with the other sessions of the till (20.12.2026): their recap sheet.
-	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
-		frm.doc.docstatus === 1 && frm.doc.closing_batch
-			? {
-					label: __("Recap of all sessions (PDF)"),
-					icon_svg: FILE_ICON,
-					keep: true,
-					run: () => open_recap(frm),
+					prints: true, //// Neoffice
+					run: () => print_the_z(frm),
 			  }
 			: null
 	);

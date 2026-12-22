@@ -33,12 +33,16 @@ export function getSavedEodPrinter() {
  * @param {string} closingShiftName
  * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, or a QZ Tray printer name.
  *   Empty falls back to the QZ Tray printer saved in the POS settings.
+ * @param {boolean} [withTickets] - also the list of the tickets, on the till's receipt printer
  */
-export async function printEODReport(closingShiftName, printer = "") {
+//// Neoffice — `withTickets`: the Z with the list of its tickets, asked for in the window (22.12.2026).
+export async function printEODReport(closingShiftName, printer = "", withTickets = false) {
 	//// Neoffice — the till's own receipt printer (the Star CloudPRNT one): the server queues the report and nothing runs on this device; see EOD_TILL_PRINTER above.
 	if (printer === EOD_TILL_PRINTER) {
 		await call("pos_next.api.eod_report.print_on_till_printer", {
 			closing_shift: closingShiftName,
+			//// Neoffice — see `withTickets` above.
+			with_tickets: withTickets ? 1 : 0,
 		});
 		return;
 	}
@@ -48,26 +52,41 @@ export async function printEODReport(closingShiftName, printer = "") {
 
 //// Neoffice — the X ticket (14.12.2026): the shift so far, printed before the closing and closing nothing. It goes to the till's own
 //// receipt printer; there is no closing yet, so it is named by its open shift, not by a closing. A normal printer takes its PDF (20.12.2026).
+//// Neoffice — the amounts already typed in the closing window go with an X (22.12.2026): it says them as provisional. Nothing typed, nothing sent.
+const countSoFar = (counted) =>
+	counted && Object.keys(counted).length ? { counted: JSON.stringify(counted) } : {};
+
 /**
  * Print the X ticket of an open shift on the till's receipt printer.
  * @param {string} openingShift - the POS Opening Shift still open
+ * @param {Object<string, number>} [counted] - the amounts typed so far, by mode of payment
  */
-export async function printXReport(openingShift) {
+//// Neoffice — `counted`: see countSoFar above.
+export async function printXReport(openingShift, counted = null) {
 	//// Neoffice — the till's receipt printer only (20.12.2026): a normal printer takes the PDF, with no browser print dialog.
-	await call("pos_next.api.eod_report.print_x_on_till_printer", { opening_shift: openingShift });
+	await call("pos_next.api.eod_report.print_x_on_till_printer", {
+		opening_shift: openingShift,
+		...countSoFar(counted),
+	});
 }
 
 //// Neoffice — the recap of the whole till (14.12.2026): one sheet for every session, person by person. `recap` is { posProfile,
 //// closingShifts }: the closings of the sessions closed together, or none for the X recap of the sessions still open.
 /**
  * Print the recap of the whole till on the till's receipt printer.
- * @param {{posProfile: string, closingShifts?: string[]}} recap
+ * @param {{posProfile: string, closingShifts?: string[], counted?: Object}} recap - `counted`: the amounts typed so far, by opening shift then
+ *   by mode of payment, for an X
+ * @param {boolean} [withTickets] - also the list of the tickets of the closings
  */
-export async function printRecap(recap) {
+//// Neoffice — the tickets of a Z, and the amounts typed so far for an X (22.12.2026).
+export async function printRecap(recap, withTickets = false) {
 	//// Neoffice — the till's receipt printer only (20.12.2026): a normal printer takes the PDF, with no browser print dialog.
 	await call("pos_next.api.open_shifts.print_recap_on_till_printer", {
 		pos_profile: recap.posProfile,
 		closing_shifts: JSON.stringify(recap.closingShifts || []),
+		//// Neoffice — both go to the server as they are (22.12.2026).
+		with_tickets: withTickets ? 1 : 0,
+		...countSoFar(recap.counted),
 	});
 }
 
@@ -75,38 +94,72 @@ export async function printRecap(recap) {
 //// receipt printer, and the boss wants the figures by mail. The same three papers as above: the closing's report, the X ticket, the recap.
 /**
  * The address that gives the PDF (A4 sheet) of a paper, to open in a tab.
- * @param {{closingShift?: string, openingShift?: string, recap?: {posProfile: string, closingShifts?: string[]}}} paper
+ * @param {{closingShift?: string, openingShift?: string, recap?: {posProfile: string, closingShifts?: string[], counted?: Object},
+ *   withTickets?: boolean, counted?: Object}} paper
  */
-export function pdfUrlOf({ closingShift = "", openingShift = "", recap = null }) {
+//// Neoffice — the address carries the list of the tickets, and the amounts typed so far for an X (22.12.2026).
+export function pdfUrlOf({
+	closingShift = "",
+	openingShift = "",
+	recap = null,
+	withTickets = false,
+	counted = null,
+}) {
+	const tickets = withTickets ? "&with_tickets=1" : "";
+	const typed = countSoFar(recap ? recap.counted : counted).counted;
+	const count = typed ? `&counted=${encodeURIComponent(typed)}` : "";
 	if (recap) {
+		//// Neoffice — the recap of the till, a Z or an X, on the same sheet.
 		const shifts = encodeURIComponent(JSON.stringify(recap.closingShifts || []));
-		return `/api/method/pos_next.api.open_shifts.get_recap_pdf?pos_profile=${encodeURIComponent(recap.posProfile)}&closing_shifts=${shifts}`;
+		return `/api/method/pos_next.api.open_shifts.get_recap_pdf?pos_profile=${encodeURIComponent(
+			recap.posProfile
+		)}&closing_shifts=${shifts}${tickets}${count}`;
 	}
+	//// Neoffice — the PDF of a closing is its Z sheet (22.12.2026), and no longer the 80 mm ticket stretched on an A4 page.
 	if (closingShift) {
-		return `/api/method/frappe.utils.print_format.download_pdf?doctype=${encodeURIComponent(
-			"POS Closing Shift"
-		)}&name=${encodeURIComponent(closingShift)}&format=${encodeURIComponent(
-			EOD_PRINT_FORMAT
-		)}&no_letterhead=1&paper=a4`;
+		return `/api/method/pos_next.api.open_shifts.get_closing_recap_pdf?closing_shift=${encodeURIComponent(
+			closingShift
+		)}${tickets}`;
 	}
-	return `/api/method/pos_next.api.eod_report.get_x_report_pdf?opening_shift=${encodeURIComponent(openingShift)}`;
+	//// Neoffice — an X says the amounts typed so far.
+	return `/api/method/pos_next.api.eod_report.get_x_report_pdf?opening_shift=${encodeURIComponent(
+		openingShift
+	)}${count}`;
 }
 
 /**
  * Mail the PDF of a paper (same argument as pdfUrlOf, plus the addresses).
  * @returns {Promise<void>}
  */
-export async function emailPaper({ closingShift = "", openingShift = "", recap = null }, recipients) {
+//// Neoffice — the mail takes what the PDF takes: the tickets, and the amounts typed so far (22.12.2026).
+export async function emailPaper(
+	{ closingShift = "", openingShift = "", recap = null, withTickets = false, counted = null },
+	recipients
+) {
+	const with_tickets = withTickets ? 1 : 0;
 	if (recap) {
 		await call("pos_next.api.open_shifts.send_recap_email", {
 			pos_profile: recap.posProfile,
 			closing_shifts: JSON.stringify(recap.closingShifts || []),
 			recipients,
+			//// Neoffice — see above.
+			with_tickets,
+			...countSoFar(recap.counted),
 		});
 	} else if (closingShift) {
-		await call("pos_next.api.eod_report.send_eod_email", { closing_shift: closingShift, recipients });
+		await call("pos_next.api.eod_report.send_eod_email", {
+			closing_shift: closingShift,
+			recipients,
+			//// Neoffice — see above.
+			with_tickets,
+		});
 	} else {
-		await call("pos_next.api.eod_report.send_x_report_email", { opening_shift: openingShift, recipients });
+		await call("pos_next.api.eod_report.send_x_report_email", {
+			opening_shift: openingShift,
+			recipients,
+			//// Neoffice — see above.
+			...countSoFar(counted),
+		});
 	}
 }
 

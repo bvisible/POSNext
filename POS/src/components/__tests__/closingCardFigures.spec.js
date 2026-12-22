@@ -42,16 +42,18 @@ describe("the figures of the closing card", () => {
 		expect(variance(wrapper).text()).toBe("✓ CHF 0.00");
 	});
 
-	it("turn it red when short and blue, with a plus, when over", async () => {
+	it("turn it red when short and, with a plus, when over: a variance either way (22.12.2026)", async () => {
 		const wrapper = figures({ actual: 50, difference: -12.9, ready: true });
 		expect(variance(wrapper).classes()).toContain("text-red-600");
 		expect(variance(wrapper).text()).toBe("-CHF 12.90");
 		await wrapper.setProps({ actual: 70, difference: 7.1 });
-		expect(variance(wrapper).classes()).toContain("text-blue-600");
+		expect(variance(wrapper).classes()).toContain("text-red-600");
 		expect(variance(wrapper).text()).toBe("+CHF 7.10");
 	});
 
 	it("tell how many sessions and tickets they cover when asked to", () => {
-		expect(figures({ sub: "8 open sessions · 24 invoices" }).text()).toContain("8 open sessions · 24 invoices");
+		expect(figures({ sub: "8 open sessions · 24 invoices" }).text()).toContain(
+			"8 open sessions · 24 invoices"
+		);
 	});
 });

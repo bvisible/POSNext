@@ -376,13 +376,19 @@ def reservations_tab():
 	}
 
 
+# //// Neoffice — the tab says what is left to hand out, by person and by mode, and hands it out (asked on 22.12.2026): the list of the
+# //// tips, one line each, is behind « See every tip ».
 def tips_tab():
+	"""The tips of the restaurant: what waits, for whom, and the trace of what was handed out."""
+	from neoffice_theme.workspace_spaces.common import LINK
+
 	return {
 		"key": "tips",
-		"label": _("Tips"),
-		"archetype": "document",
-		"doctype": "Restaurant Tip",
-		"views": tip_views,
+		"label": _("Tips", context="Closing"),
+		"archetype": LINK,
+		"route": "/app/neoresto-tips",
+		"requires": ["Restaurant Tip"],
+		"page": "neoresto-tips",
 	}
 
 
@@ -457,14 +463,6 @@ def reservation_views(today):
 			"filters": [["reservation_date", ">", today], *TO_COME],
 		},
 		{"key": "no_show", "label": _("No-shows"), "filters": [["status", "=", "No Show"]]},
-	]
-
-
-def tip_views(today):
-	"""The tips kept for the staff, and those handed out."""
-	return [
-		{"key": "collected", "label": _("Collected"), "filters": [["status", "=", "Collected"]]},
-		{"key": "distributed", "label": _("Distributed"), "filters": [["status", "=", "Distributed"]]},
 	]
 
 

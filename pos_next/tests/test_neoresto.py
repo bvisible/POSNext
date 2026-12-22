@@ -81,7 +81,6 @@ OUR_LISTS = {
 	"options": "Product Option Group",
 	"stations": "Preparation Station",
 	"reservations": "Restaurant Reservation",
-	"tips": "Restaurant Tip",
 }
 
 # What a test makes under names of its own, so that a real menu entry, page or restaurant is never touched
@@ -333,7 +332,13 @@ class TestTheTabs(FrappeTestCase):
 		self.assertEqual(
 			[v["key"] for v in space["reservations"]["views"](today)], ["today", "upcoming", "no_show"]
 		)
-		self.assertEqual([v["key"] for v in space["tips"]["views"](today)], ["collected", "distributed"])
+
+	def test_the_tips_open_on_what_is_left_to_hand_out(self):
+		# 22.12.2026: a page of its own, by person and by mode; the list of the tips is behind « See every tip »
+		tab = self.space()["tips"]
+		self.assertEqual(
+			(tab["archetype"], tab["route"], tab["page"]), ("link", "/app/neoresto-tips", "neoresto-tips")
+		)
 
 	def test_the_floor_and_the_cards_are_managed_on_one_page_not_in_two_tabs(self):
 		# 21.12.2026: « Floor and tables » and « Cards and menus » were a second way in to what the management page does

@@ -3,7 +3,8 @@
 
 /**
  * The lines the closing dialog shows under its cards: the average ticket (the takings without the tips, over the sales of the
- * shift) and the tips the shift holds in its total. A line is left out when it has nothing to say.
+ * shift) and the tips the shift holds in its total, with the part of each mode of payment (22.12.2026): in the drawer, or gone to
+ * the bank. A line is left out when it has nothing to say.
  */
 export function closingFiguresLines(closing, formatAmount) {
 	const lines = [];
@@ -17,7 +18,11 @@ export function closingFiguresLines(closing, formatAmount) {
 	}
 	const tips = Number.parseFloat(closing?.tips_total) || 0;
 	if (tips > 0) {
-		lines.push(__("Tips in the total, to hand out: {0}", [formatAmount(tips)]));
+		const parts = Object.entries(closing?.tips_by_mode || {})
+			.filter(([mode, amount]) => mode && amount)
+			.map(([mode, amount]) => `${mode} ${formatAmount(amount)}`);
+		const line = __("Tips in the total, to hand out: {0}", [formatAmount(tips)]);
+		lines.push(parts.length ? `${line} (${parts.join(" · ")})` : line);
 	}
 	return lines;
 }

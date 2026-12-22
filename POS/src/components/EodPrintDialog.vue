@@ -10,12 +10,25 @@
 <!-- //// And every paper goes out three ways (20.12.2026): as a ticket, as a PDF to save, or by e-mail: a till worked from a computer has no receipt printer. -->
 <!-- //// The ticket goes to the receipt printer of the till, with no list of printers to pick from (the browser's A4 sheet and the list are gone): -->
 <!-- //// a normal printer takes the PDF. A till with no receipt printer has the ticket greyed and starts on the PDF. -->
+<!-- //// And the paper of a closing is the Z (22.12.2026): the same A4 sheet for one session as for all of them, with or without the list of its tickets. -->
 <template>
 	<Dialog v-model="open" :options="{ title: dialogTitle, size: 'md' }">
 		<template #body-content>
 			<div class="flex flex-col gap-3">
-				<p v-if="isRecap" class="text-sm text-gray-600">
-					{{ recapHint }}
+				<!-- //// Neoffice — an X printed during the count says what it takes from the window (22.12.2026): « nothing is counted » would be wrong. -->
+				<p v-if="saysTheCount" data-x-count class="text-sm text-gray-600">
+					{{
+						__(
+							"The amounts already entered are on it, marked as provisional. Nothing is closed."
+						)
+					}}
+				</p>
+				<p v-else-if="recapIsX" class="text-sm text-gray-600">
+					{{
+						__(
+							"The X recap shows every open session so far, person by person. The sessions stay open: nothing is closed and nothing is counted."
+						)
+					}}
 				</p>
 				<p v-else-if="isX" class="text-sm text-gray-600">
 					{{
@@ -24,13 +37,13 @@
 						)
 					}}
 				</p>
-				<p v-else class="text-sm text-gray-600">
-					{{
-						__(
-							"Choose where to print the report. You can also print it later from the shift history."
-						)
-					}}
-				</p>
+				<!-- //// Neoffice — a Z asks first whether the tickets are wanted (22.12.2026). -->
+				<template v-else>
+					<ZPaperChoice v-model="withTickets" :disabled="printing || sendingEmail" />
+					<p class="mt-1 text-sm font-semibold text-gray-900">
+						{{ __("How should it come out?") }}
+					</p>
+				</template>
 				<!-- //// Neoffice — ticket, PDF or e-mail: three ways out, the choice of the person (20.12.2026) -->
 				<div
 					class="grid grid-cols-3 gap-2"
@@ -46,11 +59,11 @@
 						:data-way="way.value"
 						:aria-checked="outputWay === way.value"
 						:disabled="printing || sendingEmail || way.disabled"
-						:title="way.disabled ? noTicketPrinterText : undefined"
+						:title="way.disabled ? noTicketText : undefined"
 						class="flex min-h-[48px] items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
 						:class="
 							outputWay === way.value
-								? 'border-blue-600 bg-blue-50 text-blue-700'
+								? 'border-gray-900 bg-white text-gray-900'
 								: 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'
 						"
 						@click="pickWay(way.value)"
@@ -59,11 +72,15 @@
 						{{ way.label }}
 					</button>
 				</div>
-				<p v-if="!ticketPrinter" class="text-sm text-gray-600">
-					{{ noTicketPrinterText }}
+				<p v-if="!canPrintTicket" class="text-sm text-gray-600">
+					{{ noTicketText }}
 				</p>
-				<p v-if="outputWay === 'print' && ticketPrinter" class="text-sm text-gray-600">
-					{{ __("The report goes to the till's receipt printer ({0}).", [ticketPrinter.label]) }}
+				<p v-if="outputWay === 'print' && canPrintTicket" class="text-sm text-gray-600">
+					{{
+						__("The report goes to the till's receipt printer ({0}).", [
+							ticketPrinter.label,
+						])
+					}}
 				</p>
 				<p v-else-if="outputWay === 'pdf'" class="text-sm text-gray-600">
 					{{ __("The report opens as a PDF file (A4 sheet), to save or to print.") }}
@@ -91,7 +108,7 @@
 				</Button>
 				<Button
 					variant="solid"
-					theme="blue"
+					theme="gray"
 					:loading="printing || sendingEmail"
 					:disabled="outputWay === 'email' && !emailRecipients.trim()"
 					@click="go"
@@ -116,6 +133,7 @@ import {
 	printXReport,
 	printRecap,
 } from "../utils/printEod";
+import ZPaperChoice from "./ZPaperChoice.vue";
 import { call } from "@/utils/apiWrapper";
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
 import { getSavedPrinterName } from "../utils/qzTray";
@@ -130,8 +148,10 @@ const props = defineProps({
 	closingShiftName: { type: String, default: "" },
 	//// Neoffice — the open shift whose X ticket is printed (14.12.2026): given with no closing shift, the dialog prints that.
 	openingShift: { type: String, default: "" },
-	//// Neoffice — the recap of the whole till (14.12.2026): { posProfile, closingShifts }, no closing shifts meaning the X recap of
-	//// the sessions still open.
+	//// Neoffice — the amounts already typed in the closing window, by mode of payment (22.12.2026): the X ticket says them as provisional.
+	counted: { type: Object, default: null },
+	//// Neoffice — the recap of the whole till (14.12.2026): { posProfile, closingShifts, counted }, no closing shifts meaning the X recap of
+	//// the sessions still open, with the amounts typed so far (`counted`, by opening shift).
 	recap: { type: Object, default: null },
 	//// Neoffice — the till the paper is for (20.12.2026): the sale page follows a till's printer only while a session is open, so the
 	//// window of a closed session reads it again from here.
@@ -152,13 +172,25 @@ const ticketPrinter = computed(() => {
 	const name = getSavedPrinterName() || (picked && !picked.startsWith("__") ? picked : "");
 	return name ? { value: name, label: name } : null;
 });
-const noTicketPrinterText = computed(() =>
-	__("This till has no receipt printer: take the PDF, or send it by e-mail.")
+//// Neoffice — the Z with the list of its tickets (22.12.2026): asked for each time, the sheet alone being what is printed every evening. The
+//// list is laid out by the server, for the till's own printer: a QZ Tray one prints a format of the browser's and has only the sheet.
+const withTickets = ref(false);
+const isZ = computed(() => !isX.value && !recapIsX.value);
+const canPrintTicket = computed(
+	() =>
+		Boolean(ticketPrinter.value) && (!withTickets.value || ticketPrinter.value.value === TILL)
+);
+const noTicketText = computed(() =>
+	ticketPrinter.value
+		? __(
+				"This receipt printer cannot print the list of the tickets: take the PDF, or send it by e-mail."
+		  )
+		: __("This till has no receipt printer: take the PDF, or send it by e-mail.")
 );
 //// Neoffice — the three ways out of a paper (20.12.2026): a ticket, a PDF file, or an e-mail.
 const outputWay = ref("print");
 const ways = computed(() => [
-	{ value: "print", label: __("Ticket"), icon: "printer", disabled: !ticketPrinter.value },
+	{ value: "print", label: __("Ticket"), icon: "printer", disabled: !canPrintTicket.value },
 	{ value: "pdf", label: __("PDF"), icon: "file-text" },
 	{ value: "email", label: __("E-mail"), icon: "mail" },
 ]);
@@ -174,22 +206,17 @@ const paper = computed(() => ({
 	closingShift: isRecap.value || isX.value ? "" : props.closingShiftName,
 	openingShift: isX.value ? props.openingShift : "",
 	recap: isRecap.value ? props.recap : null,
+	withTickets: isZ.value && withTickets.value,
+	counted: isX.value ? props.counted : null,
 }));
 const recapIsX = computed(() => isRecap.value && !props.recap.closingShifts?.length);
-const dialogTitle = computed(() => {
-	if (isRecap.value) {
-		return recapIsX.value ? __("X recap of all sessions") : __("Recap of all sessions");
-	}
-	return isX.value ? __("X ticket") : __("End-of-day report");
-});
-const recapHint = computed(() =>
-	recapIsX.value
-		? __(
-				"The X recap shows every open session so far, person by person. The sessions stay open: nothing is closed and nothing is counted."
-		  )
-		: __(
-				"The recap shows every session closed together, person by person, with the totals of the till."
-		  )
+const saysTheCount = computed(
+	() =>
+		!isZ.value &&
+		Object.keys((isRecap.value ? props.recap.counted : props.counted) || {}).length > 0
+);
+const dialogTitle = computed(() =>
+	isZ.value ? __("Print the Z") : isRecap.value ? __("X recap of all sessions") : __("X ticket")
 );
 // "done": the report was sent; "later": the cashier chose not to print now.
 const emit = defineEmits(["update:modelValue", "done", "later"]);
@@ -232,14 +259,15 @@ watch(
 		// A till with a receipt printer starts on the ticket; without one, on the PDF.
 		outputWay.value = ticketPrinter.value ? "print" : "pdf";
 		wayPicked = false;
+		withTickets.value = false;
 		loadEmailDefaults();
 		readTillPrinter();
 	},
 	{ immediate: true }
 );
 // The ticket goes grey when the printer goes away while it is picked: the PDF takes over
-watch(ticketPrinter, (printer) => {
-	if (!printer && outputWay.value === "print") outputWay.value = "pdf";
+watch(canPrintTicket, (can) => {
+	if (!can && outputWay.value === "print") outputWay.value = "pdf";
 });
 
 async function loadEmailDefaults() {
@@ -291,11 +319,11 @@ async function print() {
 	errorMessage.value = "";
 	try {
 		if (isRecap.value) {
-			await printRecap(props.recap);
+			await printRecap(props.recap, paper.value.withTickets);
 		} else if (isX.value) {
-			await printXReport(props.openingShift);
+			await printXReport(props.openingShift, props.counted);
 		} else {
-			await printEODReport(props.closingShiftName, target.value);
+			await printEODReport(props.closingShiftName, target.value, paper.value.withTickets);
 		}
 		open.value = false;
 		emit("done");

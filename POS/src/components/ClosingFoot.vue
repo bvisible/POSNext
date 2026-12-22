@@ -16,7 +16,9 @@
 				@click="$emit('way-out')"
 			>
 				{{ wayOutLabel }}
-				<kbd class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">Esc</kbd>
+				<kbd class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600"
+					>Esc</kbd
+				>
 			</button>
 			<button
 				v-if="showTickets"
@@ -52,22 +54,33 @@
 			>
 				{{ hint }}
 			</p>
-			<button
+			<!-- Grey because an amount is missing: pressing it goes to that amount (`missing`). A disabled button hears no click, so the press goes
+			     through it to the box around it (22.12.2026). -->
+			<div
 				v-if="showPrimary"
-				type="button"
-				data-primary
-				class="neo-foot-primary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-base font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1"
-				:class="TONES[tone] || TONES.idle"
-				:disabled="primaryDisabled"
-				:aria-busy="primaryLoading ? 'true' : undefined"
-				@click="$emit('primary')"
+				data-primary-box
+				class="neo-foot-primary flex"
+				@click="primaryDisabled && !primaryLoading && $emit('missing')"
 			>
-				<span
-					v-if="primaryLoading"
-					class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-				></span>
-				{{ primaryLabel }}
-			</button>
+				<button
+					type="button"
+					data-primary
+					class="w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-base font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1"
+					:class="[
+						TONES[tone] || TONES.idle,
+						primaryDisabled ? 'pointer-events-none' : '',
+					]"
+					:disabled="primaryDisabled"
+					:aria-busy="primaryLoading ? 'true' : undefined"
+					@click="$emit('primary')"
+				>
+					<span
+						v-if="primaryLoading"
+						class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+					></span>
+					{{ primaryLabel }}
+				</button>
+			</div>
 		</div>
 	</div>
 </template>
@@ -91,7 +104,7 @@ defineProps({
 	// A closing is under way: nothing else is pressed
 	busy: { type: Boolean, default: false },
 });
-defineEmits(["primary", "way-out", "tickets", "recap"]);
+defineEmits(["primary", "missing", "way-out", "tickets", "recap"]);
 
 const SECONDARY =
 	"inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:cursor-not-allowed disabled:opacity-50";

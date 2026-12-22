@@ -46,11 +46,43 @@ describe("the recap table of the closing", () => {
 		const wrapper = show();
 
 		expect(wrapper.findAll("th")[2].attributes("data-float")).toBe("true");
-		expect(wrapper.findAll("tbody tr")[0].findAll("td")[2].attributes("data-float")).toBe("true");
+		expect(wrapper.findAll("tbody tr")[0].findAll("td")[2].attributes("data-float")).toBe(
+			"true"
+		);
 		expect(wrapper.findAll("th")[1].attributes("data-float")).toBeUndefined();
 	});
 
+	it("shows the tips in two parts once there are some, and never their whole beside them", () => {
+		const tips = {
+			columns: [
+				{ label: "Person" },
+				{ label: "Tips", key: "tips" },
+				{ label: "Tips in cash", key: "tips_cash" },
+				{ label: "Tips by card, Twint…", key: "tips_other" },
+			],
+			rows: [["Ana", "34.50", "12.50", "22.00"]],
+			total: ["Total", "34.50", "12.50", "22.00"],
+		};
+		const heads = (table) =>
+			show({ table })
+				.findAll("th")
+				.map((cell) => cell.text());
+		expect(heads(tips)).toEqual(["Person", "Tips in cash", "Tips by card, Twint…"]);
+		expect(show({ table: tips }).find("tbody tr").text()).not.toContain("34.50");
+
+		const none = {
+			columns: tips.columns.slice(0, 2),
+			rows: [["Ana", "0.00"]],
+			total: ["Total", "0.00"],
+		};
+		expect(heads(none)).toEqual(["Person", "Tips"]);
+	});
+
 	it("draws nothing without a table", () => {
-		expect(mount(ClosingRecapTable, { props: { table: null } }).find("table").exists()).toBe(false);
+		expect(
+			mount(ClosingRecapTable, { props: { table: null } })
+				.find("table")
+				.exists()
+		).toBe(false);
 	});
 });

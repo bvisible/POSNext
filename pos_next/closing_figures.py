@@ -19,7 +19,7 @@ from frappe.utils import cint, flt, get_fullname
 CANCELLED = "Cancelled"
 
 
-def _tip_records(invoice_names, *, listed_for_the_reader=False):
+def _tip_records(invoice_names, *, listed_for_the_reader=False, more_fields=()):
 	"""The tip records of some sales, the cancelled ones left out.
 
 	`listed_for_the_reader` reads them the way the reader may see them (a till set to « each their own share » narrows the list down,
@@ -40,6 +40,7 @@ def _tip_records(invoice_names, *, listed_for_the_reader=False):
 			"sales_person",
 			"employee",
 			"common_pot",
+			*more_fields,
 		],
 		limit_page_length=0,
 	)
@@ -56,12 +57,26 @@ def _who(tip) -> str:
 	return get_fullname(tip.get("server")) if tip.get("server") else ""
 
 
-def figures_of(transactions) -> frappe._dict:
+def _cash_modes(modes) -> set[str]:
+	"""Those of the modes that are cash: a tip paid with one is in the drawer, any other reached the bank (22.12.2026)."""
+	named = [mode for mode in modes if mode]
+	cash = set(
+		frappe.get_all("Mode of Payment", filters={"name": ["in", named], "type": "Cash"}, pluck="name")
+		if named
+		else []
+	)
+	# What the till writes on the tip of a sale that has no payment line (api/invoices.py, _add_tip_to_invoice)
+	return cash | {"Cash"}
+
+
+def figures_of(transactions, paid_closing=None) -> frappe._dict:
 	"""The tickets, the average ticket and the tips of the transactions of a closing (child rows or dicts with `sales_invoice`,
 	`grand_total` and `is_return`).
 
-	`tips_by_mode` maps a mode of payment to the tips paid with it; `tips_by_person` lists who they are for, in the order of the
-	largest first.
+	`tips_by_mode` maps a mode of payment to the tips paid with it; `tips_in_cash` is the part of them the drawer holds;
+	`tips_by_person` lists who they are for (`amount`, and `in_cash` for the part in the drawer), in the order of the largest first.
+	`paid_closing` is the closing that handed tips out: each person's line then says how much of theirs it paid (`paid`), whatever was
+	paid since from elsewhere, so that a Z printed again says what it said the first time.
 	"""
 	rows = list(transactions or [])
 	sales = [row for row in rows if not cint(row.get("is_return"))]
@@ -74,10 +89,21 @@ def figures_of(transactions) -> frappe._dict:
 		mode = tip.payment_method or ""
 		tips_by_mode[mode] = flt(tips_by_mode.get(mode, 0) + flt(tip.amount), 2)
 
+	cash_modes = _cash_modes(tips_by_mode)
 	by_person: dict[str, float] = {}
-	for tip in _tip_records({row.get("sales_invoice") for row in rows}, listed_for_the_reader=True):
+	in_cash: dict[str, float] = {}
+	paid: dict[str, float] = {}
+	for tip in _tip_records(
+		{row.get("sales_invoice") for row in rows},
+		listed_for_the_reader=True,
+		more_fields=("paid_closing",) if paid_closing else (),
+	):
 		who = _who(tip)
 		by_person[who] = flt(by_person.get(who, 0) + flt(tip.amount), 2)
+		if tip.payment_method in cash_modes:
+			in_cash[who] = flt(in_cash.get(who, 0) + flt(tip.amount), 2)
+		if paid_closing and tip.paid_closing == paid_closing:
+			paid[who] = flt(paid.get(who, 0) + flt(tip.amount), 2)
 
 	tips_of_sales = sum(flt(tip.amount) for tip in every_tip if tip.sales_invoice in sale_names)
 	takings = sum(flt(row.get("grand_total")) for row in sales) - tips_of_sales
@@ -86,8 +112,9 @@ def figures_of(transactions) -> frappe._dict:
 		average_ticket=flt(takings / len(sales), 2) if sales else 0.0,
 		tips_total=flt(tips_total, 2),
 		tips_by_mode=tips_by_mode,
+		tips_in_cash=flt(sum(amount for mode, amount in tips_by_mode.items() if mode in cash_modes), 2),
 		tips_by_person=[
-			{"person": who, "amount": amount}
+			{"person": who, "amount": amount, "in_cash": in_cash.get(who, 0.0), "paid": paid.get(who, 0.0)}
 			for who, amount in sorted(by_person.items(), key=lambda item: (-item[1], item[0]))
 		],
 	)
@@ -97,4 +124,9 @@ def get_closing_figures(doc) -> frappe._dict:
 	"""The figures of a POS Closing Shift (a document or its name), for its printed report (a Jinja method)."""
 	if isinstance(doc, str):
 		doc = frappe.get_doc("POS Closing Shift", doc)
-	return figures_of(doc.get("pos_transactions") or [])
+	return figures_of(doc.get("pos_transactions") or [], doc.name if tips_paid(doc) else None)
+
+
+def tips_paid(doc) -> float:
+	"""The tips a closing handed out from its drawer, before its Z (22.12.2026)."""
+	return flt(flt(doc.get("tips_paid_cash")) + flt(doc.get("tips_paid_other")), 2)

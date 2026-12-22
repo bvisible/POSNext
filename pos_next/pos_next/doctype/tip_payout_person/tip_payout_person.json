@@ -1,0 +1,78 @@
+{
+ "actions": [],
+ "creation": "2026-12-22 23:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "person_name",
+  "employee",
+  "parts",
+  "cash",
+  "other",
+  "amount"
+ ],
+ "fields": [
+  {
+   "columns": 3,
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Person",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Employee",
+   "options": "Employee"
+  },
+  {
+   "columns": 1,
+   "default": "1",
+   "fieldname": "parts",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Parts",
+   "non_negative": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "cash",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "In Cash",
+   "options": "Company:parent.company:default_currency"
+  },
+  {
+   "columns": 1,
+   "fieldname": "other",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "By Card or Twint",
+   "options": "Company:parent.company:default_currency"
+  },
+  {
+   "columns": 2,
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount",
+   "options": "Company:parent.company:default_currency"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-22 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Next",
+ "name": "Tip Payout Person",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

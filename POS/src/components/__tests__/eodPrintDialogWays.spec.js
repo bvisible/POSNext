@@ -20,7 +20,8 @@ const store = vi.hoisted(() => ({ receiptPrinter: null, load: null, loaded: null
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
 store.load = vi.fn(async (profile) => {
 	// What the cloudprnt app answers for a till linked to a printer: the store then holds it
-	if (store.loaded && store.loaded.profile === profile) store.receiptPrinter = store.loaded.printer;
+	if (store.loaded && store.loaded.profile === profile)
+		store.receiptPrinter = store.loaded.printer;
 });
 vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => store }));
 vi.mock("../../utils/qzTray", () => ({ getSavedPrinterName: () => qz.saved }));
@@ -113,6 +114,34 @@ describe("the three ways out of a paper", () => {
 		open_.mockRestore();
 	});
 
+	it("takes the amounts typed so far along on an X, as a PDF and by e-mail, and never on a Z (22.12.2026)", async () => {
+		const open_ = vi.spyOn(window, "open").mockReturnValue(null);
+		const typed = { "OPEN-1": { Cash: 158.5 } };
+		for (const [props, sent] of [
+			[{ openingShift: "OPEN-1", counted: { Cash: 158.5 } }, '{"Cash":158.5}'],
+			[
+				{ recap: { posProfile: "Till 1", closingShifts: [], counted: typed } },
+				JSON.stringify(typed),
+			],
+			[{ closingShiftName: "CLO-9", counted: { Cash: 158.5 } }, null],
+		]) {
+			open_.mockClear();
+			const wrapper = await open(props);
+			await choose(wrapper, "pdf");
+			await mainButton(wrapper, "Download the PDF").trigger("click");
+			const url = new URL(open_.mock.calls[0][0], "https://till.example");
+			expect(url.searchParams.get("counted")).toBe(sent);
+
+			await choose(wrapper, "email");
+			callMock.mockClear();
+			callMock.mockResolvedValue({ message: { success: true } });
+			await mainButton(wrapper, "Send by e-mail").trigger("click");
+			await flushPromises();
+			expect(callMock.mock.calls[0][1].counted ?? null).toBe(sent);
+		}
+		open_.mockRestore();
+	});
+
 	it("mails the X ticket to the addresses written", async () => {
 		const wrapper = await open({ openingShift: "OPEN-1" });
 		await choose(wrapper, "email");
@@ -141,9 +170,11 @@ describe("the three ways out of a paper", () => {
 			pos_profile: "Till 1",
 			closing_shifts: "[]",
 			recipients: "boss@example.com",
+			with_tickets: 0,
 		});
 
 		const closing = await open({ closingShiftName: "CLO-9" });
+		await closing.get('[data-z-tickets][data-with="1"]').trigger("click");
 		await choose(closing, "email");
 		callMock.mockClear();
 		callMock.mockResolvedValue({ message: { success: true } });
@@ -152,6 +183,7 @@ describe("the three ways out of a paper", () => {
 		expect(callMock).toHaveBeenCalledWith("pos_next.api.eod_report.send_eod_email", {
 			closing_shift: "CLO-9",
 			recipients: "boss@example.com",
+			with_tickets: 1,
 		});
 	});
 

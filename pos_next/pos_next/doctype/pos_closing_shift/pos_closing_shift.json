@@ -33,6 +33,8 @@
   "payment_reconciliation",
   "section_break_withdrawal",
   "cash_withdrawal_amount",
+  "tips_paid_cash",
+  "tips_paid_other",
   "column_break_withdrawal",
   "cash_remaining_balance",
   "section_break_13",
@@ -153,6 +155,24 @@
    "fieldtype": "Currency",
    "label": "Cash Withdrawal Amount",
    "description": "Amount withdrawn from the cash register at closing"
+  },
+  {
+   "default": "0",
+   "description": "Tips paid in cash, taken out of the drawer at the closing",
+   "fieldname": "tips_paid_cash",
+   "fieldtype": "Currency",
+   "label": "Cash Tips Handed Out",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Tips paid by card or Twint, paid with the cash of the drawer at the closing",
+   "fieldname": "tips_paid_other",
+   "fieldtype": "Currency",
+   "label": "Card and Twint Tips Handed Out",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "column_break_withdrawal",
@@ -293,7 +313,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-20 21:00:00.000000",
+ "modified": "2026-12-22 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Closing Shift",

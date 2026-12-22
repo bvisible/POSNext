@@ -113,7 +113,7 @@ class TestTheMainTillClosesEveryUsersShift(FrappeTestCase):
 		row = table["rows"][0]
 		self.assertEqual(row[0], frappe.db.get_value("User", TILL, "full_name") or TILL)
 		self.assertEqual(row[labels.index(_("Opening float"))], "20.00")
-		self.assertEqual(row[labels.index(_("Expected drawer"))], "20.00")
+		self.assertEqual(row[labels.index(_("Drawer total"))], "20.00")
 		self.assertEqual(row[-1], _("Session open"))
 
 	def test_a_cashier_gets_the_table_of_their_own_shift_only_and_a_manager_of_any(self):
@@ -210,7 +210,7 @@ class TestTheMainTillClosesEveryUsersShift(FrappeTestCase):
 		again = self._close_all(counted={})
 
 		# The closing of every session also answers what it took out of the till in cash: nothing, when nothing was closed
-		self.assertEqual(again, {"closed": [], "failed": [], "cash_withdrawn": 0.0})
+		self.assertEqual(again, {"closed": [], "failed": [], "cash_withdrawn": 0.0, "tips_paid": 0.0})
 
 
 class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
@@ -320,7 +320,7 @@ class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
 
 		html = _as(MANAGER, open_shifts.get_recap_html, PROFILE, json.dumps(closings))["html"]
 
-		self.assertIn(_("RECAP OF ALL SESSIONS"), html)
+		self.assertIn(_("Till closing (Z)"), html)
 		self.assertIn("size: A4", html)
 		for name in self._names():
 			with self.subTest(name=name):
@@ -361,16 +361,18 @@ class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
 		table = _as(MANAGER, open_shifts.get_recap_report, PROFILE)["table"]
 
 		labels = [column["label"] for column in table["columns"]]
-		self.assertEqual(labels[:4], [_("Person"), _("Tickets"), _("Sales"), _("Average ticket")])
+		self.assertEqual(labels[:4], [_("Person"), _("Tickets"), _("Sales"), _("Average", context="Closing")])
 		# The opening float is a column of its own (20.12.2026): what each drawer was opened with, before what the day brought
-		self.assertEqual(labels[-4:], [_("Tips"), _("Opening float"), _("Expected drawer"), _("Status")])
+		self.assertEqual(
+			labels[-4:], [_("Tips", context="Closing"), _("Opening float"), _("Drawer total"), _("Status")]
+		)
 		self.assertNotIn(_("Difference"), labels)
 		self.assertEqual({row[0] for row in table["rows"]}, self._names())
 		for row in table["rows"]:
 			self.assertEqual(len(row), len(labels))
 			self.assertEqual(row[-1], _("Session open"))
 		# Each drawer holds the 20 it opened with; nothing was sold, so nothing came in by the mode
-		drawer = labels.index(_("Expected drawer"))
+		drawer = labels.index(_("Drawer total"))
 		self.assertEqual([row[drawer] for row in table["rows"]], ["20.00", "20.00"])
 		self.assertEqual(table["total"][0], _("Total"))
 		self.assertEqual(table["total"][drawer], "40.00")
@@ -381,6 +383,32 @@ class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
 		self.assertEqual(table["total"][opening_float], "40.00")
 		cash = labels.index(self.cash)
 		self.assertEqual(table["total"][cash], "0.00")
+
+	def test_the_recap_tells_the_tips_in_the_drawer_from_those_gone_to_the_bank(self):
+		"""Asked on 22.12.2026. A till with no tip keeps its one column (the test above)."""
+		tips = [
+			frappe._dict(sales_invoice="_PNXT tip a", amount=2, payment_method=self.cash, server=TILL),
+			frappe._dict(sales_invoice="_PNXT tip b", amount=5, payment_method="_PNXT a card", server=TILL),
+		]
+		# Each of the two sessions holds these two tips
+		with patch("pos_next.closing_figures._tip_records", return_value=tips):
+			recap = _as(MANAGER, open_shifts.get_open_shifts_recap, PROFILE)
+
+		table = recap["table"]
+		at = {column["key"]: index for index, column in enumerate(table["columns"]) if column.get("key")}
+		for row in table["rows"]:
+			self.assertEqual(len(row), len(table["columns"]))
+			self.assertEqual(
+				[row[at[key]] for key in ("tips", "tips_cash", "tips_other")], ["7.00", "2.00", "5.00"]
+			)
+		self.assertEqual(
+			[table["total"][at[key]] for key in ("tips", "tips_cash", "tips_other")],
+			["14.00", "4.00", "10.00"],
+		)
+		self.assertEqual((recap["totals"]["tips_total"], recap["totals"]["tips_in_cash"]), (14, 4))
+		for shift in recap["shifts"]:
+			by_mode = {row["mode_of_payment"]: row["tips_amount"] for row in shift["payments"]}
+			self.assertEqual(by_mode[self.cash], 2)
 
 	def test_the_recap_of_the_closings_says_each_persons_difference(self):
 		closings = self._closings(self._close_all(first=25, second=20))
@@ -400,9 +428,9 @@ class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
 	def test_the_a4_sheet_draws_the_table_before_the_detail(self):
 		html = _as(MANAGER, open_shifts.get_recap_html, PROFILE)["html"]
 
-		self.assertIn('<table class="recap-table">', html)
-		self.assertLess(html.index('<table class="recap-table">'), html.index(_("Detail by person")))
-		self.assertIn(_("Expected drawer"), html)
+		self.assertIn('<table class="people"', html)
+		self.assertLess(html.index('<table class="people"'), html.index(f"<h2>{_('Cash drawer')}</h2>"))
+		self.assertIn(_("Drawer total"), html)
 
 	def test_the_screen_gets_the_same_table_as_the_sheet(self):
 		on_screen = _as(MANAGER, open_shifts.get_open_shifts_recap, PROFILE)["table"]

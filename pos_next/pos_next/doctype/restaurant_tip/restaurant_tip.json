@@ -22,7 +22,10 @@
   "status",
   "column_break_2",
   "distributed_to",
-  "distribution_date"
+  "distribution_date",
+  "payout",
+  "paid_closing",
+  "payout_entry"
  ],
  "fields": [
   {
@@ -147,11 +150,40 @@
    "fieldtype": "Date",
    "label": "Distribution Date",
    "depends_on": "eval:doc.status=='Distributed'"
+  },
+  {
+   "depends_on": "payout",
+   "fieldname": "payout",
+   "fieldtype": "Link",
+   "label": "Tip Payout",
+   "no_copy": 1,
+   "options": "Tip Payout",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "paid_closing",
+   "fieldname": "paid_closing",
+   "fieldtype": "Link",
+   "label": "Paid at Closing",
+   "no_copy": 1,
+   "options": "POS Closing Shift",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "payout_entry",
+   "fieldname": "payout_entry",
+   "fieldtype": "Link",
+   "label": "Payout Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
   }
  ],
  "index_web_link_preview": 0,
  "links": [],
- "modified": "2026-11-10 10:40:00.000000",
+ "modified": "2026-12-22 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant Tip",

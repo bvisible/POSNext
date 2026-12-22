@@ -77,7 +77,9 @@ describe("the end-of-day report dialog", () => {
 		expect(way(wrapper, "print").attributes("aria-checked")).toBe("true");
 		expect(way(wrapper, "print").attributes("disabled")).toBeUndefined();
 		expect(wrapper.find("select").exists()).toBe(false);
-		expect(wrapper.text()).toContain("The report goes to the till's receipt printer (Star Bar).");
+		expect(wrapper.text()).toContain(
+			"The report goes to the till's receipt printer (Star Bar)."
+		);
 	});
 
 	it("greys Ticket when the till has no receipt printer, starts on the PDF and says why", async () => {
@@ -97,13 +99,15 @@ describe("the end-of-day report dialog", () => {
 		const wrapper = await openDialog();
 
 		expect(way(wrapper, "print").attributes("disabled")).toBeUndefined();
-		expect(wrapper.text()).toContain("The report goes to the till's receipt printer (Office QZ).");
+		expect(wrapper.text()).toContain(
+			"The report goes to the till's receipt printer (Office QZ)."
+		);
 		await wrapper
 			.findAll("button")
 			.find((b) => b.text() === "Print")
 			.trigger("click");
 		await flushPromises();
-		expect(printEODReport).toHaveBeenCalledWith("POS-CLO-1", "Office QZ");
+		expect(printEODReport).toHaveBeenCalledWith("POS-CLO-1", "Office QZ", false);
 	});
 
 	it("prefers the till's own Star printer to a QZ Tray one", async () => {
@@ -118,7 +122,7 @@ describe("the end-of-day report dialog", () => {
 			.trigger("click");
 		await flushPromises();
 
-		expect(printEODReport).toHaveBeenCalledWith("POS-CLO-1", "__till__");
+		expect(printEODReport).toHaveBeenCalledWith("POS-CLO-1", "__till__", false);
 	});
 
 	it("does not keep a line about QZ Tray not being found", async () => {
@@ -137,8 +141,54 @@ describe("the end-of-day report dialog", () => {
 			.find((b) => b.text() === "Download the PDF")
 			.trigger("click");
 
-		expect(open.mock.calls[0][0]).toContain("paper=a4");
-		expect(open.mock.calls[0][0]).toContain("POS-CLO-1");
+		// the Z sheet, the same paper as the desk's, and no longer the 80 mm ticket on an A4 page (22.12.2026)
+		expect(open.mock.calls[0][0]).toBe(
+			"/api/method/pos_next.api.open_shifts.get_closing_recap_pdf?closing_shift=POS-CLO-1"
+		);
 		open.mockRestore();
+	});
+
+	it("asks whether the tickets are wanted, the sheet alone by default, and forgets the answer at the next opening", async () => {
+		const open = vi.spyOn(window, "open").mockReturnValue(null);
+		const wrapper = await openDialog();
+		const cards = () =>
+			wrapper.findAll("[data-z-tickets]").map((card) => card.attributes("aria-checked"));
+
+		expect(cards()).toEqual(["true", "false"]);
+		await wrapper.get('[data-z-tickets][data-with="1"]').trigger("click");
+		expect(cards()).toEqual(["false", "true"]);
+		await wrapper.get('[data-way="pdf"]').trigger("click");
+		await wrapper
+			.findAll("button")
+			.find((b) => b.text() === "Download the PDF")
+			.trigger("click");
+		expect(open.mock.calls[0][0]).toContain("closing_shift=POS-CLO-1&with_tickets=1");
+
+		await wrapper.setProps({ modelValue: false });
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+		expect(cards()).toEqual(["true", "false"]);
+		open.mockRestore();
+	});
+
+	it("prints the tickets on the till's own printer, and says it when a QZ Tray one cannot", async () => {
+		store.receiptPrinter = { name: "p1", label: "Star Bar" };
+		printEODReport.mockResolvedValue();
+		const star = await openDialog();
+		await star.get('[data-z-tickets][data-with="1"]').trigger("click");
+		await star
+			.findAll("button")
+			.find((b) => b.text() === "Print")
+			.trigger("click");
+		await flushPromises();
+		expect(printEODReport).toHaveBeenCalledWith("POS-CLO-1", "__till__", true);
+
+		store.receiptPrinter = null;
+		qz.saved = "Office QZ";
+		const tray = await openDialog();
+		await tray.get('[data-z-tickets][data-with="1"]').trigger("click");
+		expect(way(tray, "print").attributes("disabled")).toBeDefined();
+		expect(way(tray, "pdf").attributes("aria-checked")).toBe("true");
+		expect(tray.text()).toContain("This receipt printer cannot print the list of the tickets");
 	});
 });

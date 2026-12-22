@@ -17,7 +17,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_to_date, flt, get_datetime, now_datetime
 
 from pos_next import currency_drawers
-from pos_next.api import open_shifts, shifts
+from pos_next.api import closing_sheet, open_shifts, shifts
 from pos_next.pos_next.doctype.pos_closing_shift import pos_closing_shift as closing_module
 from pos_next.tests.test_till_closing_needs_the_till import (
 	CASHIER_ROLE,
@@ -419,7 +419,7 @@ class TestEachDrawerOpensAndClosesInItsCurrency(FrappeTestCase):
 
 		row = dict(zip([column["label"] for column in table["columns"]], table["rows"][0], strict=True))
 		self.assertEqual(row[_("Opening float")], f"200.00\n50.00 {self.symbol}")
-		self.assertEqual(row[_("Expected drawers")], f"200.00\n50.00 {self.symbol}")
+		self.assertEqual(row[_("Drawer total")], f"200.00\n50.00 {self.symbol}")
 		self.assertEqual(row[self.cash], "0.00")
 		self.assertEqual(row[MODE], f"0.00 {self.symbol}")
 		self.assertEqual(table["total"][-2], f"200.00\n50.00 {self.symbol}")
@@ -448,11 +448,65 @@ class TestEachDrawerOpensAndClosesInItsCurrency(FrappeTestCase):
 		labels = [column["label"] for column in table["columns"]]
 		row = dict(zip(labels, table["rows"][0], strict=True))
 		self.assertEqual(row[MODE], f"20.00 {self.symbol}\n18.60 {self.home}")
-		self.assertEqual(row[_("Expected drawers")], f"233.90\n70.00 {self.symbol}")
+		self.assertEqual(row[_("Drawer total")], f"233.90\n70.00 {self.symbol}")
 		total = dict(zip(labels, table["total"], strict=True))
-		self.assertEqual(total[_("Expected drawers")], f"467.80\n140.00 {self.symbol}")
+		self.assertEqual(total[_("Drawer total")], f"467.80\n140.00 {self.symbol}")
 		# On paper each amount has its own line
-		self.assertIn(f"233.90<br>70.00 {self.symbol}", open_shifts._table_html(table))
+		self.assertIn(f"233.90<br>70.00 {self.symbol}", closing_sheet._people(table))
+
+	def the_sheet(self, shift, counted):
+		"""The X of a session with what is typed so far, each amount in the currency of its drawer (22.12.2026)."""
+		typed = json.dumps({shift.name: counted})
+		report = _as(MANAGER, open_shifts.get_recap_report, PROFILE, None, 0, typed)
+		return report["sheet"], closing_sheet.render(report)
+
+	def test_the_x_takes_the_count_of_a_drawer_in_its_currency(self):
+		sheet, html = self.the_sheet(self.open(), {self.cash: 200, MODE: 45})
+
+		line = next(mode for mode in sheet["people"][0]["modes"] if mode["mode"] == MODE)
+		self.assertEqual(line["in_currency"], {"expected": 50, "counted": 45, "difference": -5})
+		self.assertEqual((line["expected"], line["counted"], line["difference"]), (46.5, 41.85, -4.65))
+		self.assertIn(f"45.00 {self.symbol}<br><small>41.85</small>", html)
+
+	def test_the_sheet_tells_each_drawer_apart_and_never_adds_them(self):
+		sheet, html = self.the_sheet(self.open(), {self.cash: 200, MODE: 45})
+
+		def said(steps):
+			return {step["label"]: step["amount"] for step in steps}
+
+		counted = _("Counted (provisional)")
+		self.assertEqual(said(sheet["drawer"])[_("Expected in the drawer")], 200)
+		self.assertEqual(said(sheet["drawer"])[counted], 200)
+		(other,) = sheet["drawers_in_currency"]
+		self.assertEqual((other["currency"], other["symbol"]), (self.other, self.symbol))
+		self.assertEqual(
+			(said(other["steps"])[_("Expected in the drawer")], said(other["steps"])[counted]), (50, 45)
+		)
+		self.assertIn(f"{_('Cash drawer')} {self.other}", html)
+
+	def test_a_drawer_not_counted_yet_holds_only_its_own_total_back(self):
+		sheet, _html = self.the_sheet(self.open(), {self.cash: 200})
+
+		self.assertIn(_("Counted (provisional)"), [step["label"] for step in sheet["drawer"]])
+		(other,) = sheet["drawers_in_currency"]
+		self.assertNotIn(_("Counted (provisional)"), [step["label"] for step in other["steps"]])
+
+	def test_the_z_says_the_gap_of_each_currency(self):
+		shift = self.open()
+		_as(
+			MANAGER,
+			open_shifts.close_open_shifts,
+			PROFILE,
+			json.dumps({shift.name: {self.cash: 200, MODE: 45}}),
+		)
+		closing = frappe.get_last_doc("POS Closing Shift", {"pos_opening_shift": shift.name})
+
+		sheet = open_shifts.build_recap_report([closing], False, PROFILE)["sheet"]
+
+		tile = sheet["tiles"][-1]
+		self.assertTrue(tile["negative"])
+		self.assertTrue(tile["value"].startswith("0.00"), tile["value"])
+		self.assertIn(f"-5.00 {self.symbol}", tile["note"])
 
 	def test_closing_every_session_counts_each_drawer_in_its_currency(self):
 		first, second = self.open(), self.open(OTHER_TILL, home=100, other=20)
@@ -492,5 +546,5 @@ class TestEachDrawerOpensAndClosesInItsCurrency(FrappeTestCase):
 		figures = self.figures(shift)
 		self.assertEqual(figures.drawer_currencies, [])
 		table = _as(TILL, open_shifts.get_shift_recap_table, shift.name)
-		self.assertIn(_("Expected drawer"), [column["label"] for column in table["columns"]])
+		self.assertIn(_("Drawer total"), [column["label"] for column in table["columns"]])
 		self.assertNotIn("\n", "".join(table["rows"][0]))

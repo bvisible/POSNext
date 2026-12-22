@@ -59,10 +59,10 @@ afterEach(() => {
 	localStorage.clear?.();
 });
 
-async function openX() {
+async function openX(props = {}) {
 	callMock.mockResolvedValue({ message: { recipients: "" } });
 	const wrapper = mount(EodPrintDialog, {
-		props: { modelValue: true, openingShift: "POS-OPEN-1" },
+		props: { modelValue: true, openingShift: "POS-OPEN-1", ...props },
 		global: { mocks: { __: globalThis.__ } },
 	});
 	await flushPromises();
@@ -75,7 +75,9 @@ describe("the X ticket in the print dialog", () => {
 		const wrapper = await openX();
 
 		expect(wrapper.find("select").exists()).toBe(false);
-		expect(wrapper.text()).toContain("The report goes to the till's receipt printer (Star kitchen).");
+		expect(wrapper.text()).toContain(
+			"The report goes to the till's receipt printer (Star kitchen)."
+		);
 	});
 
 	it("does not take a QZ Tray printer for the X ticket: the server lays it out for the Star only", async () => {
@@ -111,9 +113,35 @@ describe("the X ticket in the print dialog", () => {
 			.trigger("click");
 		await flushPromises();
 
-		expect(printXReport).toHaveBeenCalledWith("POS-OPEN-1");
+		expect(printXReport).toHaveBeenCalledWith("POS-OPEN-1", null);
 		expect(printEODReport).not.toHaveBeenCalled();
 		expect(wrapper.emitted("done")).toHaveLength(1);
+	});
+
+	it("prints it with the amounts typed so far in the closing window (22.12.2026)", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
+		printXReport.mockResolvedValue();
+		const wrapper = await openX({ counted: { Cash: 158.5 } });
+
+		await wrapper
+			.findAll("button")
+			.find((button) => button.text() === "Print")
+			.trigger("click");
+		await flushPromises();
+
+		expect(printXReport).toHaveBeenCalledWith("POS-OPEN-1", { Cash: 158.5 });
+	});
+
+	it("says that the amounts entered are on it, and never that nothing is counted (22.12.2026)", async () => {
+		const typed = await openX({ counted: { Cash: 0 } });
+		expect(typed.get("[data-x-count]").text()).toContain("marked as provisional");
+		expect(typed.text()).not.toContain("nothing is counted");
+
+		for (const counted of [null, {}]) {
+			const wrapper = await openX({ counted });
+			expect(wrapper.find("[data-x-count]").exists()).toBe(false);
+			expect(wrapper.text()).toContain("nothing is counted");
+		}
 	});
 
 	it("says it when the ticket did not print, and does not say done", async () => {

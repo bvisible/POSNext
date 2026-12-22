@@ -91,6 +91,7 @@ const { default: AllShiftsClosingActions } = await import("../AllShiftsClosingAc
 const { default: ClosingRecapTable } = await import("../ClosingRecapTable.vue");
 const { useAllShiftsClosing } = await import("../../composables/useAllShiftsClosing");
 
+// The mode the drawer in francs holds is told by the server (`cash_mode_of_payment`), never guessed from its name
 const CASH = { mode_of_payment: "Espèces", opening_amount: 200, expected_amount: 440, closing_amount: 0 };
 const EUROS = {
 	mode_of_payment: "Espèces en euros",
@@ -106,6 +107,7 @@ const EUROS = {
 const closing = (extra = {}) => ({
 	pos_profile: "Caisse bar",
 	company_currency: "CHF",
+	cash_mode_of_payment: "Espèces",
 	pos_transactions: [],
 	taxes: [],
 	payment_reconciliation: [CASH, EUROS],
@@ -151,8 +153,8 @@ describe("the closing of one session", () => {
 
 	it("reads and counts the euros in euros, and says the rate of the session", async () => {
 		await open();
-		expect(said(wrapper)).toContain("Opening 50.00 € · Expected 70.00 €");
-		expect(said(wrapper)).toContain("Opening 200.00 · Expected 440.00");
+		expect(said(wrapper)).toContain("Opening float 50.00 € + cash received 20.00 € = cash expected 70.00 €");
+		expect(said(wrapper)).toContain("Opening float 200.00 + cash received 240.00 = cash expected 440.00");
 		expect(all("count-symbol")).toEqual(["", "€"]);
 		expect(all("closing-rate")).toEqual(["Rate of the session: 1 € = 0.93 CHF"]);
 	});
@@ -160,7 +162,8 @@ describe("the closing of one session", () => {
 	it("says a gap in euros with its worth in francs, and never adds the two", async () => {
 		await open();
 		await count("442", "65");
-		expect(all("closing-gap")).toEqual(["+2.00", "-5.00 €that is 4.65 CHF"]);
+		expect(wrapper.findAll("[data-mode-status]").map(said)).toEqual(["Over by 2.00", "Short by 5.00 €"]);
+		expect(all("closing-worth")).toEqual(["that is 4.65 CHF"]);
 		expect(all("total-expected")).toEqual(["440.00", "70.00 €"]);
 		expect(all("total-actual")).toEqual(["442.00", "65.00 €"]);
 		expect(all("total-variance")).toEqual(["+2.00", "-5.00 €"]);
@@ -255,6 +258,7 @@ describe("the closing of every session", () => {
 	async function open() {
 		server.recap = {
 			company_currency: "CHF",
+			cash_mode_of_payment: "Espèces",
 			shifts: [session("OS-1", "Anna"), session("OS-2", "Ben")],
 			totals: { sessions: 2, invoices: 6, grand_total: 480 },
 			table: null,
@@ -271,17 +275,20 @@ describe("the closing of every session", () => {
 		await open();
 		// the empty drawer in pounds is not asked
 		expect(wrapper.findAll("[data-mode-row]")).toHaveLength(4);
-		expect(said(wrapper.findAll("[data-mode-row]")[1])).toContain("Opening 50.00 € · Expected 70.00 €");
+		expect(said(wrapper.findAll("[data-mode-row]")[1])).toContain(
+			"Opening float 50.00 € + cash received 20.00 € = cash expected 70.00 €"
+		);
+		expect(wrapper.findAll("[data-test=count-symbol]").map(said)).toEqual(["", "€", "", "€"]);
 		expect(wrapper.findAll("[data-session-rate]").map(said)).toEqual([
 			"1 € = 0.93 CHF",
 			"1 € = 0.93 CHF",
 		]);
 		await count("440", "68", "441", "70");
 		expect(wrapper.findAll("[data-mode-status]").map(said)).toEqual([
-			"✓ Balanced",
-			"-2.00 €",
-			"+1.00",
-			"✓ Balanced",
+			"✓ Right",
+			"Short by 2.00 €",
+			"Over by 1.00",
+			"✓ Right",
 		]);
 		expect(wrapper.vm.model.totals.value).toMatchObject({
 			difference: 1,

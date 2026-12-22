@@ -3,6 +3,9 @@
   //// payment, the opening float, the drawer the till should hold, and a total row. The server builds it (open_shifts.recap_table, the one
   //// the A4 recap prints), so that the closing of every session and the closing of one session read the same figures in the same words.
   //// A single person is its own total: the total row is then left out (`showTotal` false).
+  //// The tips are two columns here, the part in the drawer and the part gone to the bank (22.12.2026); their whole is for the A4 sheet.
+  //// The heads are short, so that they hold on one line where the screen has the room; `hint` says on hover what they stand for.
+  //// The status is left out where every row says the same (« Session open », four times): it cost a second line to every row (22.12.2026).
 -->
 <template>
 	<div
@@ -14,9 +17,10 @@
 			<thead>
 				<tr class="bg-gray-50 text-gray-500">
 					<th
-						v-for="column in table.columns"
+						v-for="{ column } in shown"
 						:key="column.label"
-						class="px-2.5 py-2 align-bottom font-semibold uppercase leading-tight tracking-wide"
+						:title="column.hint || undefined"
+						class="px-2 py-2 align-bottom text-[11px] font-semibold uppercase leading-tight"
 						:class="[
 							column.numeric ? 'text-end' : 'text-start',
 							column.key === 'opening_float' ? 'bg-orange-50 text-orange-800' : '',
@@ -30,14 +34,14 @@
 			<tbody>
 				<tr v-for="row in table.rows" :key="row[0]" class="border-t border-gray-100">
 					<td
-						v-for="(value, index) in row"
+						v-for="{ column, index } in shown"
 						:key="index"
-						class="px-2.5 py-2.5"
+						class="px-2 py-2"
 						:class="cellClass(index)"
-						:data-float="table.columns[index].key === 'opening_float' ? 'true' : undefined"
+						:data-float="column.key === 'opening_float' ? 'true' : undefined"
 					>
 						<span
-							v-for="(line, at) in linesOf(value)"
+							v-for="(line, at) in linesOf(row[index])"
 							:key="at"
 							class="block"
 							:class="lineClass(index, at)"
@@ -47,13 +51,13 @@
 				</tr>
 				<tr v-if="showTotal" data-total class="border-t-2 border-gray-900 font-semibold">
 					<td
-						v-for="(value, index) in table.total"
+						v-for="{ index } in shown"
 						:key="index"
-						class="px-2.5 py-2.5"
+						class="px-2 py-2"
 						:class="cellClass(index)"
 					>
 						<span
-							v-for="(line, at) in linesOf(value)"
+							v-for="(line, at) in linesOf(table.total[index])"
 							:key="at"
 							class="block"
 							:class="lineClass(index, at)"
@@ -67,6 +71,8 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
+
 const props = defineProps({
 	// { columns: [{label, numeric, key?}], rows: [[…]], total: […] } as open_shifts.recap_table gives it
 	table: { type: Object, default: null },
@@ -84,13 +90,25 @@ function lineClass(index, at) {
 		worth ? "font-normal text-gray-500" : "",
 	];
 }
+const shown = computed(() => {
+	const tipsAreSplit = props.table.columns.some((column) => column.key === "tips_cash");
+	return props.table.columns
+		.map((column, index) => ({ column, index }))
+		.filter(({ column, index }) => {
+			if (column.key === "tips") return !tipsAreSplit;
+			return (
+				column.key !== "status" ||
+				new Set(props.table.rows.map((row) => row[index])).size > 1
+			);
+		});
+});
 
 function cellClass(index) {
 	const column = props.table.columns[index];
 	return [
 		column.numeric ? "text-end tabular-nums" : "",
 		column.key === "opening_float" ? "bg-orange-50 font-semibold" : "",
-		index === 0 ? "font-semibold text-gray-900" : "",
+		index === 0 ? "whitespace-nowrap font-semibold text-gray-900" : "",
 	];
 }
 </script>
