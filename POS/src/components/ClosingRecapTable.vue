@@ -86,7 +86,8 @@ function linesOf(value) {
 function lineClass(index, at) {
 	const worth = props.table.columns[index].key === "in_currency" && at > 0;
 	return [
-		props.table.columns[index].numeric ? "whitespace-nowrap" : "",
+		// A long name goes to a second line: the float and the drawer, at the end of the row, stay on the screen (22.12.2026)
+		props.table.columns[index].numeric ? "whitespace-nowrap" : "max-w-[11rem] break-words",
 		worth ? "font-normal text-gray-500" : "",
 	];
 }

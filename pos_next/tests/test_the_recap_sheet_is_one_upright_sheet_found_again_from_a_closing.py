@@ -11,6 +11,7 @@ whoever may read the others' closings; a cashier gets the sheet of their own ses
 """
 
 import json
+import re
 from unittest.mock import patch
 
 import frappe
@@ -544,11 +545,50 @@ class TestTheRecapSheetIsOneUprightSheetFoundAgainFromAClosing(FrappeTestCase):
 		# What a person typed is text, never markup
 		self.assertNotIn("P0 <b>", html)
 
+	def _evening_of(self, waiters, modes=3, tips=True):
+		"""Waiters who sold by so many methods and have tips, closed with the main till, whose own session is empty."""
+		report = self._report_of(waiters)
+		sheet = report["sheet"]
+		line = {"mode": "Card", "expected": 10, "counted": 10, "difference": 0}
+		sheet["payments"] = [dict(line) for _index in range(modes)]
+		for person in sheet["people"]:
+			person["modes"] = sheet["payments"]
+		sheet["people"].append(
+			{"name": "Main till", "closing": "C-MAIN", "opened": "20.12.2026", "modes": []}
+		)
+		# Float, received, expected, counted, gap, tips, after the tips, taken out, left
+		sheet["drawer"] = [{"label": f"Step {step}", "amount": 1} for step in range(9)]
+		if tips:
+			sheet["tips"] = [
+				{"person": person["name"], "cash": 12.5, "other": 22, "paid": 12.5}
+				for person in sheet["people"][:waiters]
+			]
+		report["table"]["rows"] = [[person["name"], "1.00"] for person in sheet["people"]]
+		return report
+
+	def _size(self, report):
+		return re.search(r'<body class="([^"]*)">', open_shifts.render_report_html(report)).group(1)
+
 	def test_a_long_evening_is_set_smaller_to_stay_one_page(self):
-		self.assertNotIn("class=many", open_shifts.render_report_html(self._report_of(2)))
-		many = open_shifts.render_report_html(self._report_of(6))
-		self.assertIn("class=many", many)
-		self.assertIn(_("Whole till"), many)
+		"""Each size was measured in Chrome over 192 sheets on 22.12.2026: four waiters with their tips ran onto a second page, the footer alone."""
+		self.assertEqual(self._size(self._report_of(1)), "")
+		self.assertEqual(self._size(self._evening_of(4, tips=False)), "many")
+		self.assertEqual(self._size(self._evening_of(4)), "many snug")
+		self.assertEqual(self._size(self._evening_of(6)), "many tight")
+		# Two pages whatever is done: the text goes back to a size that is easy to read
+		self.assertEqual(self._size(self._evening_of(12)), "many")
+		self.assertIn(_("Whole till"), open_shifts.render_report_html(self._evening_of(4)))
+
+	def test_a_session_with_nothing_in_it_is_in_the_table_and_takes_no_room_among_the_payments(self):
+		html = open_shifts.render_report_html(self._evening_of(2))
+
+		self.assertEqual(html.count("Main till"), 1)
+		self.assertNotIn("C-MAIN", html)
+		self.assertNotIn(_("No sale"), html)
+		# Closed alone, it is what the sheet is about
+		alone = self._report_of(1)
+		alone["sheet"]["people"][0]["modes"] = []
+		self.assertIn(_("No sale"), open_shifts.render_report_html(alone))
 
 	def test_what_was_paid_online_is_said_under_the_payments(self):
 		"""The guests of a QR order pay by themselves: in the sales of the till, never in its count."""

@@ -557,10 +557,22 @@ describe("the main till's closing of every session", () => {
 		const totals = () => wrapper.vm.model.totals.value;
 
 		// `others`: a till with its own currency only has no other total (22.12.2026)
-		expect(totals()).toEqual({ expected: 440, actual: 0, difference: -440, others: [], ready: false });
+		expect(totals()).toEqual({
+			expected: 440,
+			actual: 0,
+			difference: -440,
+			others: [],
+			ready: false,
+		});
 
 		await typeAll(wrapper, ["165", "60", "160", "60"]);
-		expect(totals()).toEqual({ expected: 440, actual: 445, difference: 5, others: [], ready: true });
+		expect(totals()).toEqual({
+			expected: 440,
+			actual: 445,
+			difference: 5,
+			others: [],
+			ready: true,
+		});
 	});
 
 	it("shows the closing button grey until everyone is counted, then green when it all balances and red when it does not", async () => {
@@ -751,6 +763,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 				],
 				failed: [],
 				cash_withdrawn: 300,
+				tips_paid: 5,
 			},
 		});
 
@@ -764,10 +777,23 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		expect(wrapper.find("[data-withdrawn]").text()).toContain("Cash Withdrawn");
 		expect(wrapper.find("[data-withdrawn]").text()).toContain("CHF 300.00");
 		expect(wrapper.find("[data-withdrawn]").text()).toContain(
-			"Remaining balance for next shift: CHF 10.00"
+			"Remaining balance for next shift: CHF 5.00"
 		);
+		// What stays in the drawers is said once, under the last amount that left them
+		expect(wrapper.find("[data-tips-paid]").text()).toContain("CHF 5.00");
+		expect(wrapper.text().match(/Remaining balance for next shift/g)).toHaveLength(1);
 		// The taxes stay in front of the person once everything is closed
 		expect(wrapper.find("[data-tax-summary]").exists()).toBe(true);
+	});
+
+	it("says one invoice in the singular", async () => {
+		const wrapper = await open(
+			withFacts(shift("OS-1", "Ana", { invoices: 1 }), shift("OS-2", "Bob"))
+		);
+
+		expect(wrapper.text()).toContain("1 invoice");
+		expect(wrapper.text()).not.toContain("1 invoices");
+		expect(wrapper.text()).toContain("3 invoices");
 	});
 
 	it("sends no withdrawal when none was typed", async () => {

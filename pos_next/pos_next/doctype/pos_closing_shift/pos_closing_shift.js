@@ -268,7 +268,8 @@ function print_the_z(frm) {
 			button.setAttribute("aria-checked", String(button.dataset.zWay === state.way))
 		);
 		dialog.set_df_property("recipients", "hidden", state.way === "email" ? 0 : 1);
-		dialog.set_primary_action_label(Z_WAYS.find((way) => way.value === state.way).action());
+		//// The button takes the name of the way and keeps what it does: no second argument.
+		dialog.set_primary_action(Z_WAYS.find((way) => way.value === state.way).action());
 	};
 	body.addEventListener("click", (event) => {
 		const button = event.target.closest("[data-z-tickets], [data-z-way]");

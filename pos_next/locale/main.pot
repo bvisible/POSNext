@@ -31674,3 +31674,8 @@ msgstr ""
 #: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js
 msgid "1 person"
 msgstr ""
+
+#: POS/src/components/AllShiftsClosingBody.vue
+#, python-brace-format
+msgid "{0} invoice"
+msgstr ""

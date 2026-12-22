@@ -10,6 +10,8 @@ only when many people closed together, so that the sheet stays one page.
 screen and the roll never say two different things. It replaces the sheet of 20.12.2026 (Arial at 9 px, two columns of small blocks).
 """
 
+from collections import Counter
+
 from frappe import _
 from frappe.utils import escape_html, flt
 
@@ -65,6 +67,7 @@ td:first-child { white-space: normal }
 .people td:first-child { min-width: 26mm }
 .two { display: flex; align-items: flex-start; gap: 9mm; margin-top: 24px }
 .two > div { flex: 1 1 0; min-width: 0 }
+.modes th:first-child { width: 36% }
 section { margin-bottom: 22px }
 h2 { padding-bottom: 4px; font-size: 20px; border-bottom: 1px solid #141414 }
 .sum td { font-weight: 700; border-top: 1.5px solid #141414 }
@@ -82,15 +85,53 @@ footer { margin-top: 6px; padding-top: 8px; font-size: 11px; text-align: center;
 .many h2 { font-size: 18px }
 .many .end td { font-size: 13.5px }
 .many .who small { display: inline; margin-left: 6px; font-size: 10.5px }
+.snug td { padding: 2px 4px }
+.snug th { padding: 4px }
+.snug header { margin-bottom: 10px; padding-bottom: 8px }
+.snug .people, .snug .two { margin-top: 12px }
+.snug section { margin-bottom: 11px }
+.snug h2 { padding-bottom: 3px; font-size: 17px }
+.tight { font-size: 11.5px; line-height: 1.3 }
+.tight .people { margin-top: 10px; font-size: 11.5px }
+.tight td { padding: 1.5px 4px }
+.tight th { padding: 3px 4px; font-size: 10.5px }
+.tight h1 { font-size: 26px }
+.tight header { margin-bottom: 10px; padding-bottom: 6px }
+.tight .tile { padding: 5px 10px }
+.tight .tile b { font-size: 19px }
+.tight .two { margin-top: 12px }
+.tight section { margin-bottom: 10px }
+.tight h2 { padding-bottom: 2px; font-size: 16px }
+.tight .end td { font-size: 12.5px }
 .tickets { break-before: page; font-size: 13px }
 .tickets td { padding: 5.5px 4px }
 .tickets h2 + table + h2 { margin-top: 22px }
 """
 
-# What the lines of the sheet take of its height, in the pixels of the CSS above: a row, a person's name, a title and its margins, the names
-# of the columns, and what is left of the page once the head, the tiles and the footer are drawn. The sheet is set smaller when it would not hold.
-# Measured on 22.12.2026 over 23 sheets near the limit: the page holds up to 697 and runs over from 709.
-ROW, WHO, TITLE, HEADS, LEFT_OF_THE_PAGE = 33, 48, 54, 28, 700
+# The sizes of the sheet, from the widest: what each block takes of the height, in the pixels of the CSS above, measured in Chrome on
+# 22.12.2026 (`above`: the head and the tiles; `people`: a row of the table of people; `title`: a title with its margins; `who`: the line of a
+# person's name; `heads`: the names of the columns). The sheet takes the first size that holds on the page.
+SIZES = (
+	("", {"above": 268, "people": 31, "title": 54, "heads": 28, "row": 34, "who": 50}),
+	("many", {"above": 278, "people": 24, "title": 44, "heads": 28, "row": 25, "who": 25}),
+	("many snug", {"above": 266, "people": 21.5, "title": 38, "heads": 24, "row": 22, "who": 22}),
+	("many tight", {"above": 208, "people": 19.5, "title": 34, "heads": 20.5, "row": 19.5, "who": 19.5}),
+)
+# The height of an A4 without its margins, less what the estimate was short of over 192 sheets (28) and a second line of the footer (15)
+ROOM = 1047 - 43
+
+
+def _height(column, takes):
+	return sum(takes[block] * count for block, count in column.items())
+
+
+def _size_of(people, *columns):
+	"""The first size whose table of people and longest column hold on the page. On two pages anyway, the text stays readable."""
+	for css, takes in SIZES:
+		longest = max(_height(column, takes) for column in columns)
+		if takes["above"] + takes["people"] * (people + 1) + longest <= ROOM:
+			return css
+	return SIZES[1][0]
 
 
 def _cell(value, css="", tag="td"):
@@ -249,7 +290,7 @@ def _table_of_modes(sheet, body):
 	counted = _("Counted (provisional)") if sheet["provisional"] else _("Counted")
 	heads = [_("Method"), _("Expected"), *([counted, _("Difference")] if sheet["counts"] else [])]
 	return (
-		f'<table><thead><tr>{"".join(_cell(escape_html(head), tag="th") for head in heads)}</tr></thead>'
+		f'<table class="modes"><thead><tr>{"".join(_cell(escape_html(head), tag="th") for head in heads)}</tr></thead>'
 		f"<tbody>{body}</tbody></table>"
 	)
 
@@ -273,12 +314,17 @@ def _total_of_the_till(sheet):
 	return html
 
 
+def _people_to_count(sheet):
+	"""The people whose payments are told. A session with nothing in it is in the table of people already: here it would only take room."""
+	return [person for person in sheet["people"] if person["modes"]] or sheet["people"]
+
+
 def _payments(sheet):
 	"""What was expected and counted per payment method, a person after the other; one person alone is the till, with its total."""
 	counts = sheet["counts"]
 	span = 4 if counts else 2
 	body = ""
-	for person in sheet["people"]:
+	for person in _people_to_count(sheet):
 		note = " · ".join(
 			part for part in (person["closing"], _("opened on {0}").format(person["opened"])) if part
 		)
@@ -342,55 +388,56 @@ def _tickets(tickets):
 
 
 def _columns(report):
-	"""The two columns under the table of people, and whether they need the smaller text to stay on the page.
+	"""The two columns under the table of people, and the size of the text that keeps the sheet on its page.
 
 	The taxes go under the shorter of the two."""
 	sheet = report["sheet"]
-	extra = {section["kind"]: section for section in report["sections"] if section.get("kind") == "taxes"}
+	taxes = next((section for section in report["sections"] if section.get("kind") == "taxes"), None)
 	tips = sheet.get("tips") or []
-
-	def drawn(kind):
-		return _section(extra[kind]["title"], _pairs(extra[kind]["rows"])) if kind in extra else ""
-
-	def height(kind):
-		return TITLE + ROW * len(extra[kind]["rows"]) if kind in extra else 0
-
-	people = sheet["people"]
-	# « Counted (provisional) » takes two lines at the head of its column
-	heads = HEADS + (15 if sheet.get("provisional") else 0)
-	till = ROW * (2 if sheet.get("paid_online") else 1)
+	people = _people_to_count(sheet)
 	others = sheet.get("drawers_in_currency") or []
-	left = TITLE + ROW * len(sheet["drawer"]) + sum(TITLE + ROW * len(other["steps"]) for other in others)
+	# « Counted (provisional) » takes two lines at the head of its column
+	heads = 1.5 if sheet.get("provisional") else 1
+	till = 2 if sheet.get("paid_online") else 1
+
+	def rows(modes):
+		"""An amount in another currency has its worth under it."""
+		return sum(1.6 if mode.get("in_currency") else 1 for mode in modes)
+
+	left, right = Counter(title=1, row=len(sheet["drawer"])), Counter(title=1, heads=heads)
+	for other in others:
+		left.update(title=1, row=len(other["steps"]))
 	if tips:
-		left += TITLE + HEADS + ROW * (len(tips) + (1 if len(tips) > 1 else 0))
-	right = TITLE + heads + sum(WHO + ROW * max(1, len(person["modes"])) for person in people)
-	if len(people) > 1:
-		left += TITLE + heads + ROW * len(sheet["payments"]) + till
+		left.update(title=1, heads=1, row=len(tips) + (1 if len(tips) > 1 else 0))
+	for person in people:
+		right.update(who=1, row=max(1, rows(person["modes"])))
+	if len(sheet["people"]) > 1:
+		left.update(title=1, heads=heads, row=rows(sheet["payments"]) + till)
 	else:
-		right += till
-	taxes_on_the_left = left < right
-	if taxes_on_the_left:
-		left += height("taxes")
-	else:
-		right += height("taxes")
+		right.update(row=till)
+	taxes_on_the_left = _height(left, SIZES[0][1]) < _height(right, SIZES[0][1])
+	if taxes:
+		(left if taxes_on_the_left else right).update(title=1, row=len(taxes["rows"]))
+	drawn = _section(taxes["title"], _pairs(taxes["rows"])) if taxes else ""
+	lines_of_people = sum(1.6 if "\n" in "".join(map(str, row)) else 1 for row in report["table"]["rows"])
 	return (
 		_drawer(sheet["drawer"])
 		+ "".join(_drawer(other["steps"], other["currency"], other["symbol"]) for other in others)
 		+ _whole_till(sheet)
 		+ (_tips_of_people(tips) if tips else "")
-		+ (drawn("taxes") if taxes_on_the_left else ""),
-		_payments(sheet) + ("" if taxes_on_the_left else drawn("taxes")),
-		max(left, right) > LEFT_OF_THE_PAGE - ROW * (len(people) + 1),
+		+ (drawn if taxes_on_the_left else ""),
+		_payments(sheet) + ("" if taxes_on_the_left else drawn),
+		_size_of(lines_of_people, left, right),
 	)
 
 
 def render(report):
 	"""The Z sheet (or the X one, of sessions still open) as a page Chrome turns into a PDF."""
 	sheet = report["sheet"]
-	left, right, many = _columns(report)
+	left, right, size = _columns(report)
 	return (
 		f'<!doctype html><html><head><meta charset="utf-8"><style>{FONTS}{CSS}</style></head>'
-		f'<body{" class=many" if many else ""}>'
+		f'<body class="{size}">'
 		+ _head(report)
 		+ _tiles(sheet["tiles"])
 		+ _people(report["table"])

@@ -52,6 +52,13 @@ describe("the recap table of the closing", () => {
 		expect(wrapper.findAll("th")[1].attributes("data-float")).toBeUndefined();
 	});
 
+	it("folds a long name rather than pushing the float and the drawer out of the screen", () => {
+		const cells = show().findAll("tbody tr")[0].findAll("td span");
+
+		expect(cells[0].classes()).toContain("break-words");
+		expect(cells[2].classes()).toContain("whitespace-nowrap");
+	});
+
 	it("shows the tips in two parts once there are some, and never their whole beside them", () => {
 		const tips = {
 			columns: [

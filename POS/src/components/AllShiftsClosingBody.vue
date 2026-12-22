@@ -114,7 +114,11 @@
 									>({{ __("this device") }})</template
 								>
 								· {{ __("Since {0}", [since(shift.started)]) }} ·
-								{{ __("{0} invoices", [shift.invoices]) }}
+								{{
+									shift.invoices === 1
+										? __("{0} invoice", [1])
+										: __("{0} invoices", [shift.invoices])
+								}}
 							</span>
 						</p>
 						<p class="flex-shrink-0 text-sm font-semibold tabular-nums text-gray-900">
@@ -329,7 +333,8 @@
 						<p class="text-sm font-medium text-gray-900">
 							{{ __("Tips handed out") }}
 						</p>
-						<p class="mt-1 text-xs text-gray-600">
+						<!-- What stays is said once, by the last of the two amounts that left -->
+						<p v-if="!(result.cash_withdrawn > 0)" class="mt-1 text-xs text-gray-600">
 							{{
 								__("Remaining balance for next shift: {0}", [
 									formatCurrency(leftAfterClosing),

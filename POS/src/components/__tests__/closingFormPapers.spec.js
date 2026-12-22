@@ -58,8 +58,10 @@ function desk(withHead, { refuse = false } = {}) {
 		set_df_property(field, _property, value) {
 			this.hidden[field] = value;
 		}
-		set_primary_action_label(label) {
+		// Only what frappe.ui.Dialog really has: a method made up here passed the specs and broke the window on a site (22.12.2026)
+		set_primary_action(label, click) {
 			this.label = label;
+			if (click) this.options.primary_action = click;
 		}
 		disable_primary_action() {
 			this.busy = true;
