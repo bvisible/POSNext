@@ -23,6 +23,10 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		Boolean(receiptPrinter.value && config.value?.auto_print)
 	);
 	const drawerAvailable = computed(() => Boolean(receiptPrinter.value));
+	// The mode of payment whose cash is in the second drawer wired to the printer; null: the till has one drawer
+	const secondDrawerMode = computed(() =>
+		receiptPrinter.value ? config.value?.second_drawer_mode || null : null
+	);
 	const canConfigure = computed(() => Boolean(config.value?.can_configure));
 	const printerStatus = computed(() => {
 		const printer = receiptPrinter.value;
@@ -101,12 +105,18 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		);
 	}
 
+	// Opens the second drawer of `printer` alone, to see whether it is wired; the journal of the openings writes it down
+	function trySecondDrawer(printer) {
+		return call("cloudprnt.api.open_cash_drawer", { printer, drawer_no: 2 });
+	}
+
 	return {
 		config,
 		profile,
 		receiptPrinter,
 		printsOnSubmit,
 		drawerAvailable,
+		secondDrawerMode,
 		canConfigure,
 		printerStatus,
 		load,
@@ -117,5 +127,6 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		printProvisionalTicket,
 		ticketStatus,
 		testPrint,
+		trySecondDrawer,
 	};
 });

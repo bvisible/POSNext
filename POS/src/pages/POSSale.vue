@@ -1661,6 +1661,7 @@
 				:pos-profile="shiftStore.profileName"
 				:pos-opening-shift="cartStore.posOpeningShift"
 				:printer-label="cloudPrntStore.receiptPrinter?.label || ''"
+				:drawers="cashDrawers"
 			/>
 
 			<!-- //// Neoffice — the keyboard shortcuts help, opened from the user menu. -->
@@ -3218,6 +3219,18 @@ const showCashInOut = ref(false);
 //// printer's state for the header, and whether a cash drawer can be opened (maintenance#1935).
 const cloudPrntStore = useCloudPrntStore();
 const showCashDrawer = ref(false);
+//// Neoffice — the drawers of the till's Star printer, by the money each one holds, when it has two (asked on 2026-12-22)
+const cashDrawers = computed(() =>
+	cloudPrntStore.secondDrawerMode
+		? [
+				{
+					value: 1,
+					label: shiftStore.currentProfile?.posa_cash_mode_of_payment || __("Cash"),
+				},
+				{ value: 2, label: cloudPrntStore.secondDrawerMode },
+		  ]
+		: []
+);
 watch(
 	() => (shiftStore.hasOpenShift ? shiftStore.profileName : null),
 	(profile) => cloudPrntStore.follow(profile),

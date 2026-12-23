@@ -606,6 +606,7 @@ describe("one Save for the whole screen", () => {
 			receipt_printer: "PRN-1",
 			auto_print: 0,
 			open_drawer: "Cash payments",
+			second_drawer_mode: "",
 		})
 		// Nothing of the till's documents changed: no save of them
 		expect(saves()).toEqual([])

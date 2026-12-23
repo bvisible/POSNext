@@ -174,6 +174,7 @@
 												v-model="printingDraft"
 												:part="block.part"
 												:definitions="settingsByKey"
+												:choices="screen.choices"
 											/>
 
 											<!-- The opening hours of the restaurant, with the card of each slot -->
@@ -612,7 +613,7 @@ const read = ref({})
 const draft = reactive({})
 // The cloudprnt printing as read, and as edited
 const printingRead = ref(null)
-const printingDraft = ref({ receipt_printer: null, auto_print: 0, open_drawer: "Cash payments", stations: {}, paper_only: {}, text_size: {}, ticket_per_family: {}, print_at_send: {} })
+const printingDraft = ref({ receipt_printer: null, auto_print: 0, open_drawer: "Cash payments", second_drawer_mode: "", stations: {}, paper_only: {}, text_size: {}, ticket_per_family: {}, print_at_send: {} })
 const roleHelpOpen = ref(false)
 const groupHelp = reactive({})
 
@@ -794,6 +795,7 @@ async function loadPrinting() {
 		receipt_printer: config.receipt_printer || null,
 		auto_print: Number(config.auto_print || 0),
 		open_drawer: config.open_drawer,
+		second_drawer_mode: config.second_drawer_mode || "",
 		stationPrinters: Object.fromEntries((config.stations || []).map((row) => [row.station, row.printer || null])),
 		stationPaperOnly: Object.fromEntries((config.stations || []).map((row) => [row.station, Number(row.paper_only || 0)])),
 		stationTextSize: Object.fromEntries((config.stations || []).map((row) => [row.station, row.text_size || "Medium"])),
@@ -804,6 +806,7 @@ async function loadPrinting() {
 		receipt_printer: printingRead.value.receipt_printer,
 		auto_print: printingRead.value.auto_print,
 		open_drawer: printingRead.value.open_drawer,
+		second_drawer_mode: printingRead.value.second_drawer_mode,
 		stations: {},
 		paper_only: {},
 		text_size: {},

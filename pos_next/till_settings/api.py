@@ -1406,6 +1406,13 @@ def _gift_card_notifications(till, current):
 	return _with_current(_named(rows), "Notification", current)
 
 
+# //// Neoffice — what a second cash drawer of the till can hold: the money of each other currency it takes, by its mode of payment (asked on 2026-12-22)
+def _second_drawer_modes(till, current):
+	from pos_next.currency_drawers import accepted
+
+	return [{"value": mode, "label": mode} for mode in accepted(till.pos_profile) if mode]
+
+
 # The providers of the choices the list names (`Setting.choices`)
 CHOICES = {
 	"warehouses": _warehouses,
@@ -1424,6 +1431,7 @@ CHOICES = {
 	"item_tax_templates": _item_tax_templates,
 	"tip_accounts": _tip_accounts,
 	"liability_accounts": _liability_accounts,
+	"second_drawer_modes": _second_drawer_modes,
 	# //// Neoffice — asked on 2026-12-22, see _chosen_at_the_till
 	"till_payment_methods": _till_payment_methods,
 }

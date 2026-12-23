@@ -3,8 +3,8 @@
 //// from what it read: the receipt printer, the automatic printing, the drawer rule, the printer of each station, the stations that work on paper alone, the size of the writing of each station's tickets, and the stations that print a ticket for each family.
 
 /**
- * @param {{ receipt_printer?: string|null, auto_print?: number, open_drawer?: string, stationPrinters?: Object<string, string|null>, stationPaperOnly?: Object<string, number>, stationTextSize?: Object<string, string>, stationTicketPerFamily?: Object<string, number> }|null} before - The printing as read
- * @param {{ receipt_printer?: string|null, auto_print?: number, open_drawer?: string, stations?: Object<string, string|null>, paper_only?: Object<string, number>, text_size?: Object<string, string>, ticket_per_family?: Object<string, number> }} after - The printing as edited: only the stations the screen touched
+ * @param {{ receipt_printer?: string|null, auto_print?: number, open_drawer?: string, second_drawer_mode?: string|null, stationPrinters?: Object<string, string|null>, stationPaperOnly?: Object<string, number>, stationTextSize?: Object<string, string>, stationTicketPerFamily?: Object<string, number> }|null} before - The printing as read
+ * @param {{ receipt_printer?: string|null, auto_print?: number, open_drawer?: string, second_drawer_mode?: string|null, stations?: Object<string, string|null>, paper_only?: Object<string, number>, text_size?: Object<string, string>, ticket_per_family?: Object<string, number> }} after - The printing as edited: only the stations the screen touched
  * @returns {Object|null} The values to save, or null when nothing differs
  */
 export function printingChangesOf(before, after) {
@@ -39,6 +39,7 @@ export function printingChangesOf(before, after) {
 		(before.receipt_printer || null) !== (after.receipt_printer || null) ||
 		Number(before.auto_print || 0) !== Number(after.auto_print || 0) ||
 		before.open_drawer !== after.open_drawer ||
+		(before.second_drawer_mode || "") !== (after.second_drawer_mode || "") ||
 		Object.keys(stations).length > 0 ||
 		Object.keys(paperOnly).length > 0 ||
 		Object.keys(textSize).length > 0 ||
@@ -49,6 +50,8 @@ export function printingChangesOf(before, after) {
 		receipt_printer: after.receipt_printer || null,
 		auto_print: Number(after.auto_print || 0),
 		open_drawer: after.open_drawer,
+		// //// Neoffice — the mode of payment whose cash is in a second drawer; "" says there is none (22.12.2026)
+		second_drawer_mode: after.second_drawer_mode || "",
 		...(Object.keys(stations).length ? { stations } : {}),
 		...(Object.keys(paperOnly).length ? { paper_only: paperOnly } : {}),
 		...(Object.keys(textSize).length ? { text_size: textSize } : {}),

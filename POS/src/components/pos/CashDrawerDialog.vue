@@ -9,22 +9,48 @@
 				<p class="text-sm text-gray-600">
 					{{ __("Without a sale: say why. The opening is recorded under your name.") }}
 				</p>
-				<div class="grid grid-cols-2 gap-3">
-					<button
-						v-for="reason in reasons"
-						:key="reason.value"
-						type="button"
-						class="min-h-[56px] rounded-xl border px-3 text-base font-medium transition-colors"
-						:class="
-							selected === reason.value
-								? 'border-2 border-orange-400 bg-orange-50 text-orange-900'
-								: 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
-						"
-						:disabled="busy"
-						@click="selected = reason.value"
-					>
-						{{ reason.label }}
-					</button>
+				<!-- Which drawer, by the money it holds: asked only where the printer has two -->
+				<div v-if="drawers.length > 1" class="flex flex-col gap-1" data-field="drawer">
+					<span class="text-sm font-medium text-gray-700">{{ __("Which drawer?") }}</span>
+					<div class="grid grid-cols-2 gap-3" role="radiogroup" :aria-label="__('Which drawer?')">
+						<button
+							v-for="drawer in drawers"
+							:key="drawer.value"
+							type="button"
+							role="radio"
+							class="min-h-[56px] rounded-xl border px-3 text-base font-medium transition-colors"
+							:class="
+								selectedDrawer === drawer.value
+									? 'border-2 border-orange-400 bg-orange-50 text-orange-900'
+									: 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+							"
+							:aria-checked="selectedDrawer === drawer.value ? 'true' : 'false'"
+							:disabled="busy"
+							@click="selectedDrawer = drawer.value"
+						>
+							{{ drawer.label }}
+						</button>
+					</div>
+				</div>
+				<div class="flex flex-col gap-1">
+					<span v-if="drawers.length > 1" class="text-sm font-medium text-gray-700">{{ __("Reason") }}</span>
+					<div class="grid grid-cols-2 gap-3">
+						<button
+							v-for="reason in reasons"
+							:key="reason.value"
+							type="button"
+							class="min-h-[56px] rounded-xl border px-3 text-base font-medium transition-colors"
+							:class="
+								selected === reason.value
+									? 'border-2 border-orange-400 bg-orange-50 text-orange-900'
+									: 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+							"
+							:disabled="busy"
+							@click="selected = reason.value"
+						>
+							{{ reason.label }}
+						</button>
+					</div>
 				</div>
 				<div class="flex flex-col gap-1">
 					<label for="cash-drawer-note" class="text-sm font-medium text-gray-700">
@@ -81,6 +107,8 @@ const props = defineProps({
 	posProfile: { type: String, default: "" },
 	posOpeningShift: { type: String, default: "" },
 	printerLabel: { type: String, default: "" },
+	// The drawers of the till's printer when it has two: [{ value: 1 or 2, label: the money it holds }]
+	drawers: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["update:modelValue"]);
 const { showSuccess, showError } = useToast();
@@ -103,6 +131,7 @@ const reasons = [
 ];
 
 const selected = ref("Give change");
+const selectedDrawer = ref(1);
 const note = ref("");
 const busy = ref(false);
 const state = ref(null);
@@ -128,6 +157,7 @@ const stateText = computed(() => {
 watch(open, (isOpen) => {
 	if (isOpen) {
 		selected.value = "Give change";
+		selectedDrawer.value = 1;
 		note.value = "";
 		state.value = null;
 	}
@@ -141,6 +171,7 @@ async function openDrawer() {
 			reason: selected.value,
 			note: note.value,
 			pos_opening_shift: props.posOpeningShift,
+			drawer_no: selectedDrawer.value,
 		});
 		state.value = { result: "Sent", printer: answer.printer };
 		await follow(answer.opening);

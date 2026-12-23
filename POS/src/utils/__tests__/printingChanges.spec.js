@@ -99,4 +99,21 @@ describe("what the printing settings save", () => {
 
 		expect(changes.print_at_send).toEqual({ Kitchen: 1 })
 	})
+
+	// //// Neoffice — the cash of another currency in a second drawer wired to the printer (asked on 2026-12-22)
+	it("saves the second drawer when it is given, and when it is taken away", () => {
+		expect(printingChangesOf(READ, { ...SAME, second_drawer_mode: "Cash in euros" }).second_drawer_mode).toBe("Cash in euros")
+		expect(printingChangesOf({ ...READ, second_drawer_mode: "Cash in euros" }, { ...SAME, second_drawer_mode: "" }).second_drawer_mode).toBe("")
+	})
+
+	it("saves nothing for a till that has one drawer and keeps one, however none is written", () => {
+		expect(printingChangesOf({ ...READ, second_drawer_mode: null }, { ...SAME, second_drawer_mode: "" })).toBeNull()
+		expect(printingChangesOf(READ, SAME)).toBeNull()
+	})
+
+	it("keeps the second drawer when something else is saved", () => {
+		const read = { ...READ, second_drawer_mode: "Cash in euros" }
+
+		expect(printingChangesOf(read, { ...SAME, second_drawer_mode: "Cash in euros", auto_print: 1 }).second_drawer_mode).toBe("Cash in euros")
+	})
 })
