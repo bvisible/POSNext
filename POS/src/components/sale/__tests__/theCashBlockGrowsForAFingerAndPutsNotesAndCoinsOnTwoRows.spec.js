@@ -52,6 +52,19 @@ describe("the cash block for a finger", () => {
 		expect(base).toMatch(/\.till-cash__piece--coin\s*{[^}]*grid-column:\s*span 6/);
 	});
 
+	// seen on 2026-12-23 on a phone (390 px): 41 gaps of 8 px are 328 px before the first note is drawn, and the last note left the window
+	it("keeps its 42 columns free of gaps, so the notes hold in the width of a phone", () => {
+		const whole = readFileSync(here("CashTender.vue"), "utf8");
+		const rules = [...whole.matchAll(/\.till-cash__pieces\s*{([^}]*)}/g)].map((one) => one[1]);
+		expect(rules.length).toBeGreaterThan(0);
+		for (const rule of rules) expect(rule).not.toMatch(/(^|[\s;])gap:/);
+		expect(rules[0]).toMatch(/column-gap:\s*0/);
+		// the space between two pieces is theirs, half on each side, and the row takes it back at its two ends
+		expect(rules[0]).toMatch(/margin-inline:\s*calc\(var\(--cash-piece-gap\) \/ -2\)/);
+		expect(whole).toMatch(/\.till-cash__piece\s*{[^}]*margin-inline:\s*calc\(var\(--cash-piece-gap\) \/ 2\)/);
+		expect(tender).toContain("--cash-piece-gap: 8px");
+	});
+
 	it("gives the « To collect » line the same row height as « Received »", () => {
 		expect(collect).toContain("--collect-row-h: 52px");
 	});

@@ -359,6 +359,7 @@ defineExpose({
 	--cash-note-w: 48px;
 	--cash-note-h: 40px;
 	--cash-coin: 48px;
+	--cash-piece-gap: 6px;
 	--cash-switch-h: 32px;
 	display: flex;
 	flex-direction: column;
@@ -575,11 +576,14 @@ defineExpose({
 	color: var(--pos-ink-muted);
 }
 /* 42 columns for every pointer (asked on 2026-12-21): six notes of seven columns fill the first row, so the seven coins of six start the
-   next one. The sizes (a note's height, a coin's diameter) are the variables of the block. */
+   next one. The sizes (a note's height, a coin's diameter) are the variables of the block. No gap between the columns: 41 gaps of 8 px are 328 px,
+   more than the width of a phone, and the last note left the window (23.12.2026). The space is the pieces' own, taken back at the two ends. */
 .till-cash__pieces {
 	display: grid;
 	grid-template-columns: repeat(42, 1fr);
-	gap: 6px;
+	column-gap: 0;
+	row-gap: var(--cash-piece-gap);
+	margin-inline: calc(var(--cash-piece-gap) / -2);
 }
 /* the keypad: four columns on three rows, as wide as the tray, its keys as tall as a note */
 .till-cash__pad {
@@ -602,6 +606,8 @@ defineExpose({
 	position: relative;
 	display: grid;
 	place-items: center;
+	min-width: 0;
+	margin-inline: calc(var(--cash-piece-gap) / 2);
 	padding: 0;
 	border: 1px solid var(--cash-piece-line);
 	color: var(--pos-ink);
@@ -625,7 +631,7 @@ button.till-cash__piece:focus-visible {
 .till-cash__piece--coin {
 	grid-column: span 6;
 	justify-self: center;
-	width: min(var(--cash-coin), 100%);
+	width: min(var(--cash-coin), calc(100% - var(--cash-piece-gap)));
 	aspect-ratio: 1;
 	border-radius: 50%;
 	background: var(--cash-coin-bg);
@@ -701,11 +707,11 @@ button.till-cash__piece:focus-visible {
 		--cash-figure-font: 28px;
 		--cash-note-h: 56px;
 		--cash-coin: 64px;
+		--cash-piece-gap: 8px;
 		--cash-switch-h: 44px;
 		gap: 12px;
 	}
 	/* the grid is the block's own (above); a finger only makes the pieces taller and the gaps wider */
-	.till-cash__pieces,
 	.till-cash__pad {
 		gap: 8px;
 	}

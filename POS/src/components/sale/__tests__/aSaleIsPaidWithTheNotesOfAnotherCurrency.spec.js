@@ -144,6 +144,10 @@ describe("a sale paid with euros", () => {
 		await collect();
 		expect(paid()).toBeUndefined();
 		expect(entered()[0]).toContain("25.00");
+		// The button of the mode says what it paid, like that line: not the worth of the notes, part of which went back (23.12.2026)
+		const mode = wrapper.findAll("button").find((one) => flat(one).startsWith("Cash in euros"));
+		expect(flat(mode)).toContain("25.00");
+		expect(flat(mode)).not.toContain("27.90");
 		// The rest cannot stay owed: what went back would be nowhere
 		await pick("Cash");
 		expect(at("cash-partial-payment").attributes("disabled")).toBeDefined();

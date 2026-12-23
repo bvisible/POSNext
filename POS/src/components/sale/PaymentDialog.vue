@@ -5930,7 +5930,9 @@ function formatCurrency(amount) {
 function getMethodTotal(methodName) {
 	return paymentEntries.value
 		.filter((entry) => entry.mode_of_payment === methodName)
-		.reduce((sum, entry) => sum + (entry.amount || 0), 0);
+		//// Neoffice — less what went back at once: the notes of another currency are worth more than what the mode paid, and the line of the
+		//// payment under the totals already says it so (entryRows, utils/paymentEntries.js; seen on 2026-12-23: 9.50 beside 6.25)
+		.reduce((sum, entry) => sum + (entry.amount || 0) - (entry.change || 0), 0);
 }
 
 // Additional discount handlers
