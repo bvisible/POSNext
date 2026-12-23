@@ -161,8 +161,8 @@
 					data-test="brief-visit"
 				>
 					<p class="flex justify-between gap-2">
-						<b>{{ visit.when }}</b
-						><span class="flex-none text-gray-500">{{ visit.who }}</span>
+						<b class="flex-none">{{ visit.when }}</b
+						><span dir="auto" class="min-w-0 break-words text-end text-gray-500">{{ visit.who }}</span>
 					</p>
 					<p dir="auto">{{ visit.services }}</p>
 					<p v-if="visit.products" class="flex gap-1.5">

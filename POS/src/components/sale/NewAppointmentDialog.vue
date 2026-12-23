@@ -52,7 +52,7 @@
 						<span v-if="family.label" dir="auto" class="w-28 flex-none text-sm text-gray-500 sm:pt-3 dark:text-gray-400">{{ family.label }}</span>
 						<div class="flex min-w-0 flex-1 flex-wrap gap-2" role="group" :aria-label="family.label || __('Services', null, 'appointment')">
 						<button v-for="service in family.services" :key="service.item_code" type="button" :data-test="`new-service-${service.item_code}`" class="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 text-[15px]" :class="chosen(service) ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'" @click="toggle(service)">
-							{{ service.label }} <span class="text-xs text-gray-500">{{ money(service.price) }}</span>
+							{{ service.label }} <span class="whitespace-nowrap text-xs text-gray-500">{{ money(service.price) }}</span>
 						</button>
 						</div>
 					</div>
