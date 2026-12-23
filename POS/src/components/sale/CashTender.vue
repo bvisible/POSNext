@@ -253,16 +253,15 @@ const plain = (cents) => (Number.isInteger(cents / 100) ? String(cents / 100) : 
 const fixed = (cents) => (cents / 100).toFixed(2);
 const said = (cents) => `${fixed(cents)}\u00a0${props.foreign.symbol}`;
 
-// What is collected changed (another share, another part): the block starts again on the exact amount.
-watch(
-	() => props.due,
-	() => {
-		received.value = opening();
-		taps.value = {};
-		typed.value = null;
-		backTyped.value = null;
-	}
-);
+// The block starts again on the exact amount (on nothing, with the notes of another currency): what is collected changed (another share, another
+// part), or the window took what it held. The second half of a ticket is as much as the first: the amount alone would not say it (seen on 2026-12-23).
+function restart() {
+	received.value = opening();
+	taps.value = {};
+	typed.value = null;
+	backTyped.value = null;
+}
+watch(() => props.due, restart);
 // Another amount received: the whole change goes back again
 watch(received, () => {
 	backTyped.value = null;
@@ -334,6 +333,7 @@ defineExpose({
 	said: () => (props.foreign && ready.value ? said(received.value) : ""),
 	add,
 	enter,
+	restart,
 	typeIn,
 	focus: () => nextTick(() => input.value?.select()),
 });

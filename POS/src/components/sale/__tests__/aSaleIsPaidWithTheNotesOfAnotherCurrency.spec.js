@@ -157,6 +157,20 @@ describe("a sale paid with euros", () => {
 		expect(paid().payments.map((one) => one.amount)).toEqual([27.9, 25]);
 	});
 
+	it("waits for new notes after a half: the other half is the same amount, and nobody handed it over yet", async () => {
+		await open();
+		await pick("Cash in euros");
+		await wrapper.findAll('[data-test="cash-part-share"]')[0].trigger("click");
+		await hand(10);
+		await collect();
+		expect(entered()).toHaveLength(1);
+		expect(at("cash-part-figure").text()).toBe("6.75");
+		expect(at("cash-received").element.value).toBe("");
+		expect(at("cash-collect").attributes("disabled")).toBeDefined();
+		await collect();
+		expect(entered()).toHaveLength(1);
+		expect(paid()).toBeUndefined();
+	});
 	it("never takes « the rest » in euros without counting the notes", async () => {
 		await open();
 		await pick("Cash in euros");
@@ -215,5 +229,26 @@ describe("a sale paid in francs", () => {
 		expect(paid()).toMatchObject({ change_amount: 0, paid_amount: 12.5 });
 		expect(paid().payments[0]).toMatchObject({ mode_of_payment: "Cash", amount: 12.5 });
 		expect(paid().payments[0].drawer_currency).toBeUndefined();
+	});
+
+	it("opens on the exact amount of the other half, not on the note of the first one", async () => {
+		await open();
+		await pick("Cash");
+		await wrapper.findAll('[data-test="cash-part-share"]')[0].trigger("click");
+		await hand(20);
+		await collect();
+		expect(entered()).toHaveLength(1);
+		expect(at("cash-received").element.value).toBe("6.25");
+		expect(wrapper.find(".till-cash__count").exists()).toBe(false);
+	});
+	it("starts again for each person of a bill split in equal shares", async () => {
+		await open({ grandTotal: 30, subtotal: 30 });
+		await pick("Cash");
+		wrapper.vm.activateSplit(3);
+		await flushPromises();
+		await hand(20);
+		await collect();
+		expect(entered()).toHaveLength(1);
+		expect(at("cash-received").element.value).toBe("10.00");
 	});
 });

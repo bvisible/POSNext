@@ -4476,7 +4476,8 @@ async function takeNotes(method, handed, tipCents) {
 	const paidBefore = totalPaid.value;
 	if (!apart) cashStatedTip.value = tipsAvailable.value ? tipCents / 100 : 0;
 	await addCustomPayment(method, payment.amount - payment.change, payment);
-	if (totalPaid.value <= paidBefore) cashStatedTip.value = null;
+	//// Neoffice — the block starts again for the next money, or keeps what a refused payment counted
+	settleCashBlock(paidBefore);
 }
 
 //// Neoffice — « To collect » starts again on the whole of what is left (the choice shown by CashPartChoice.vue goes with it).
@@ -4505,7 +4506,15 @@ async function cashTenderAdd(receivedCents, tipCents = 0) {
 	const paidBefore = totalPaid.value;
 	if (entry.received === null && !netOnly) cashStatedTip.value = tipsAvailable.value ? tipCents / 100 : 0;
 	await addCustomPayment(method, cents / 100);
-	if (totalPaid.value <= paidBefore) cashStatedTip.value = null;
+	//// Neoffice — the block starts again for the next money, or keeps what a refused payment counted
+	settleCashBlock(paidBefore);
+}
+
+//// Neoffice — once the payment is in, the block counts the next money from the start: the notes of one half never stand for the other half, nor the note of
+//// one person for the next one of a shared bill. A payment that did not go in leaves what was counted, and takes back what was said of the tip.
+function settleCashBlock(paidBefore) {
+	if (totalPaid.value > paidBefore) cashBlock.value?.restart();
+	else cashStatedTip.value = null;
 }
 
 //// Neoffice — « Collect » (the button, and Enter): what the block holds is added; when it covers all that is left, the sale is completed in the

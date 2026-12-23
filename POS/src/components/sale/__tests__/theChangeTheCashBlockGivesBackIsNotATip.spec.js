@@ -17,7 +17,9 @@ describe("the payment window and the change the cash block says to give back", (
 		const add = dialogSource.slice(dialogSource.indexOf("async function cashTenderAdd("), dialogSource.indexOf("async function cashTenderEnter("))
 		expect(add).toContain("if (entry.received === null && !netOnly) cashStatedTip.value = tipsAvailable.value ? tipCents / 100 : 0;")
 		expect(add.indexOf("cashStatedTip.value = tipsAvailable.value")).toBeLessThan(add.indexOf("await addCustomPayment(method, cents / 100);"))
-		expect(add).toContain("if (totalPaid.value <= paidBefore) cashStatedTip.value = null;")
+		expect(add).toContain("settleCashBlock(paidBefore);")
+		//// Neoffice — and the block counts the next money from the start once the payment is in (2026-12-23)
+		expect(add).toMatch(/if \(totalPaid\.value > paidBefore\) cashBlock\.value\?\.restart\(\);\s+else cashStatedTip\.value = null;/)
 	})
 
 	it("hands the block what it needs: the till takes tips, and the tip it kept comes back with « Add » and « Collect »", () => {
