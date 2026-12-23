@@ -204,6 +204,48 @@ describe("ticking the tickets off", () => {
 	});
 });
 
+//// Neoffice — a corrected ticket takes over the tick of the one it replaces (23.12.2026): the correction cancels a ticket and sells it
+//// again as « -1 », and a box ticked before must still be ticked after it, an empty one still empty.
+describe("the tick of a corrected ticket", () => {
+	// The list as it is read again after the correction of INV-2: the cancelled ticket is gone, « INV-2-1 » stands in its place
+	const afterCorrection = () => {
+		const data = { ...listing(), can_correct: true };
+		data.tickets = data.tickets.map((row) =>
+			row.name === "INV-2" ? { ...row, name: "INV-2-1" } : row
+		);
+		return data;
+	};
+	async function correctSecondTicket(wrapper) {
+		callMock.mockResolvedValue({ message: afterCorrection() });
+		wrapper
+			.findComponent(CorrectionStub)
+			.vm.$emit("corrected", { cancelled: "INV-2", corrected: "INV-2-1" });
+		await flushPromises();
+	}
+
+	it("is ticked on « -1 » when the ticket it replaces was ticked", async () => {
+		const wrapper = await open({ ...listing(), can_correct: true });
+		await boxes(wrapper)[1].setValue(true);
+		const at = stored()["INV-2"];
+
+		await correctSecondTicket(wrapper);
+
+		expect(boxes(wrapper).map((box) => box.element.checked)).toEqual([false, true, false]);
+		expect(stored()).toEqual({ "INV-2-1": at });
+		expect(wrapper.find("[data-card]").text()).toContain("Ticked 1 of 3");
+	});
+
+	it("stays empty on « -1 » when the ticket it replaces was not ticked", async () => {
+		const wrapper = await open({ ...listing(), can_correct: true });
+		await boxes(wrapper)[0].setValue(true);
+
+		await correctSecondTicket(wrapper);
+
+		expect(boxes(wrapper).map((box) => box.element.checked)).toEqual([true, false, false]);
+		expect(Object.keys(stored())).toEqual(["INV-3"]);
+	});
+});
+
 describe("printing the statement of the tickets", () => {
 	it("sends the tickets in front of the person, in their order, with the ticked ones and the filters in words", async () => {
 		const wrapper = await open(listing(), { openingShifts: ["OS-1", "OS-2"] });

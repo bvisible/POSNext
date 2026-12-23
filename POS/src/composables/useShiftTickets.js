@@ -130,6 +130,15 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		checked.value = next;
 		saveChecked();
 	}
+	// A correction cancels a ticket and sells it again under a new number: the new one is ticked if the old one was (23.12.2026)
+	function carryTick(from, to) {
+		const at = checked.value[from];
+		if (!at) return;
+		const next = { ...checked.value, [to]: at };
+		delete next[from];
+		checked.value = next;
+		saveChecked();
+	}
 	// The tickets in front of the person ticked or unticked together: the others, out of sight, keep what they had
 	function checkShown(on) {
 		const next = { ...checked.value };
@@ -241,6 +250,8 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 			result.cancelled,
 			result.corrected,
 		]);
+		// Before the list is read again: it reads the ticks back from the device
+		carryTick(result.cancelled, result.corrected);
 		// The expected amounts of the closing windows behind this one have moved with the modes
 		afterCorrection(result);
 		await load(true);
