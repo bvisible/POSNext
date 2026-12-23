@@ -1337,154 +1337,18 @@
 					>
 						{{ __("No cash withdrawal at this closing: {0}", [closingData.closing_withdrawal_problem]) }}
 					</div>
-					<!-- Cash Withdrawal Section -->
-					<div
+					<!-- //// Neoffice — one card for both closings, with a row per drawer, each in its currency (23.12.2026). -->
+					<CashWithdrawalCard
 						v-if="closingData.closing_withdrawal_template && !showSuccessReport"
-						class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm"
-					>
-						<div
-							class="px-3 py-2.5 md:px-5 md:py-3 bg-amber-50 border-b border-amber-200"
-						>
-							<h3 class="text-sm md:text-lg font-medium text-amber-900">
-								{{ __("Cash Withdrawal") }}
-							</h3>
-							<p class="text-xs text-amber-700 mt-1">
-								{{
-									__(
-										"Withdraw cash from the register. The remaining amount will be suggested as opening balance for the next shift."
-									)
-								}}
-							</p>
-						</div>
-						<div class="p-3 md:p-4">
-							<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-								<!-- Cash Counted -->
-								<div
-									class="text-start bg-gray-50 rounded-lg p-3 border border-gray-200"
-								>
-									<label
-										class="block text-xs font-medium text-gray-500 uppercase mb-1"
-										>{{ __("Cash Counted") }}</label
-									>
-									<!-- //// Neoffice — the same figure as the closing of every session: what was counted (a drawer not counted yet -->
-									<!-- //// is no drawer with nothing in it), less the tips ticked above, equals what can be withdrawn (22.12.2026). -->
-									<CashCountedFigure
-										:counted="cashIsCounted ? cashClosingAmount : null"
-										:tips="tipsPaid.total"
-									/>
-								</div>
-
-								<!-- Withdrawal Amount -->
-								<div
-									class="text-start bg-white rounded-lg p-3 border border-amber-300"
-								>
-									<label
-										class="block text-xs font-medium text-amber-700 uppercase mb-1"
-										>{{ __("Withdraw") }}</label
-									>
-									<!-- //// Neoffice — no grey 0.00 in the empty field (22.12.2026): it read as an amount already entered. -->
-									<Input
-										:modelValue="cashWithdrawalAmount"
-										@update:modelValue="updateWithdrawalAmount"
-										type="number"
-										step="0.01"
-										min="0"
-										:max="cashClosingAmount"
-										:disabled="submitResource.loading"
-										class="text-lg"
-									/>
-									<div class="text-xs text-amber-600 mt-1">
-										<!-- //// Neoffice — no grey 0.00 in the field: what an empty one means is said instead (22.12.2026). -->
-										{{ __("Leave it empty if you take nothing out") }}
-									</div>
-								</div>
-
-								<!-- Remaining -->
-								<div
-									class="text-start rounded-lg p-3 border"
-									:class="
-										cashRemainingBalance > 0
-											? 'bg-green-50 border-green-200'
-											: 'bg-gray-50 border-gray-200'
-									"
-								>
-									<label
-										class="block text-xs font-medium uppercase mb-1"
-										:class="
-											cashRemainingBalance > 0
-												? 'text-green-600'
-												: 'text-gray-500'
-										"
-										>{{ __("Remaining") }}</label
-									>
-									<div
-										class="text-lg md:text-xl font-bold"
-										:class="
-											cashRemainingBalance > 0
-												? 'text-green-700'
-												: 'text-gray-900'
-										"
-									>
-										<!-- //// Neoffice — a dash until the cash is counted (22.12.2026): 0.00 read as an empty drawer. -->
-										{{ cashIsCounted ? formatCurrency(cashRemainingBalance) : "–" }}
-									</div>
-									<div
-										class="text-xs mt-1"
-										:class="
-											cashRemainingBalance > 0
-												? 'text-green-600'
-												: 'text-gray-500'
-										"
-									>
-										{{ __("Next opening balance") }}
-									</div>
-								</div>
-							</div>
-
-							<!-- Warning if withdrawal exceeds cash -->
-							<div
-								v-if="withdrawalExceedsCash"
-								class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg"
-							>
-								<p class="text-xs md:text-sm text-red-700 font-medium">
-									<!-- //// Neoffice — said apart when the tips are what leaves too little (22.12.2026). -->
-									{{
-										tipsPaid.total
-											? __("The withdrawal is larger than the cash the tips leave in the drawer.")
-											: __("Withdrawal amount cannot exceed the counted cash amount.")
-									}}
-								</p>
-							</div>
-						</div>
-					</div>
-
-					<!-- Cash Withdrawal Summary (in success report) -->
-					<div
-						v-if="
-							closingData.closing_withdrawal_template &&
-							showSuccessReport &&
-							cashWithdrawalAmount > 0
-						"
-						class="bg-amber-50 border border-amber-200 rounded-lg p-3 md:p-4"
-					>
-						<div class="flex items-center justify-between">
-							<div>
-								<p class="text-sm font-medium text-amber-900">
-									{{ __("Cash Withdrawn") }}
-								</p>
-								<p class="text-xs text-amber-700 mt-1">
-									{{
-										__("Remaining balance for next shift: {0}", [
-											formatCurrency(cashRemainingBalance),
-										])
-									}}
-								</p>
-							</div>
-							<div class="text-lg md:text-xl font-bold text-amber-900">
-								{{ formatCurrency(cashWithdrawalAmount) }}
-							</div>
-						</div>
-					</div>
+						:rows="withdrawals"
+						:disabled="submitResource.loading"
+						@take="takeOut"
+					/>
+					<!-- //// Neoffice — and, once closed, what left the drawers and what stays in them. -->
+					<CashWithdrawnCard
+						v-if="showSuccessReport && withdrawals.some((row) => row.amount > 0)"
+						:drawers="withdrawnRows(withdrawals)"
+					/>
 
 					<!-- //// ▲▲▲ Neoffice — end of the cash-withdrawal block. -->
 					</div>
@@ -1660,8 +1524,9 @@
 </template>
 
 <script setup>
-//// Neoffice — `Dialog` is no longer imported: the closing is a NeoDrawer (20.12.2026).
-import { Button, FeatherIcon, Input } from "frappe-ui";
+//// Neoffice — `Dialog` is no longer imported: the closing is a NeoDrawer (20.12.2026). Nor `Input`: the amounts to take out have their own
+//// card (CashWithdrawalCard, 23.12.2026).
+import { Button, FeatherIcon } from "frappe-ui";
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useShift, shiftState } from "../composables/useShift";
@@ -1697,7 +1562,8 @@ import ClosingRecapTable from "./ClosingRecapTable.vue";
 //// Neoffice — one amount to count, the same row as the closing of every session, and the way to the next one (22.12.2026).
 import CountRow from "./CountRow.vue";
 //// Neoffice — the tips handed out before the Z (22.12.2026)
-import CashCountedFigure from "./CashCountedFigure.vue";
+import CashWithdrawalCard from "./CashWithdrawalCard.vue";
+import CashWithdrawnCard from "./CashWithdrawnCard.vue";
 import TipsPayoutCard from "./TipsPayoutCard.vue";
 import { focusNextToEnter } from "../utils/countFields";
 import { useShiftRecapTable } from "../composables/useShiftRecapTable";
@@ -1719,6 +1585,8 @@ import {
 	saySessionRates,
 	totalsByCurrency,
 } from "../utils/cashDrawers";
+//// Neoffice — what leaves each drawer at the closing, in its currency (23.12.2026).
+import { withdrawalRows, withdrawnRows } from "../utils/cashWithdrawal";
 import { useShiftTickets } from "../composables/useShiftTickets";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
@@ -1980,7 +1848,8 @@ const showIdleWarning = ref(false);
 //// set in POS Settings and records what stays in the till for the next opening (5783eb27,
 //// 2026-03-28 "cash withdrawal at shift closing with suggested opening balance").
 //// Neoffice — empty, not 0 (22.12.2026): the field shows no figure nobody typed.
-const cashWithdrawalAmount = ref("");
+//// Neoffice — one amount per drawer, by mode of payment, each in its currency (23.12.2026).
+const takenOut = ref({});
 //// Neoffice — the cashier's refused drawer movements and those kept for the manager, listed at the closing.
 const refusedCashMovements = ref([]);
 let _idleWarningTimer = null;
@@ -2018,7 +1887,7 @@ watch(open, async (isOpen) => {
 		showEodPrint.value = false;
 		//// Neoffice — left by Esc, the window forgot the count and kept the rest: the withdrawal, the tips ticked and the rows opened
 		//// at 0 came back beside an empty count (seen on 22.12.2026). They leave together.
-		cashWithdrawalAmount.value = "";
+		takenOut.value = {};
 		tipsAsked.value = [];
 		showQuietPayments.value = false;
 	}
@@ -2169,9 +2038,14 @@ async function submitClosing() {
 		//// Neoffice — the withdrawal rides on the closing payload; the server creates the
 		//// Journal Entry and stores the remaining balance for the next shift (5783eb27).
 		// Inject cash withdrawal data
-		const withdrawal = Number.parseFloat(cashWithdrawalAmount.value || 0);
-		closingData.value.cash_withdrawal_amount = withdrawal;
-		closingData.value.cash_remaining_balance = cashRemainingBalance.value;
+		//// Neoffice — each drawer kept in another currency says its own on its line (23.12.2026).
+		const [home, ...others] = withdrawals.value;
+		closingData.value.cash_withdrawal_amount = home.amount;
+		closingData.value.cash_remaining_balance = home.left;
+		for (const payment of closingData.value.payment_reconciliation) {
+			const row = others.find((other) => other.mode === payment.mode_of_payment);
+			if (row) payment.withdrawn_in_currency = row.amount;
+		}
 		//// Neoffice — the tips to hand out before the Z: the ways only, the server reads the tips and their amounts (22.12.2026).
 		closingData.value.tips_out = tipsPaid.value.ways.own || [];
 
@@ -2275,7 +2149,7 @@ function closeDialog() {
 	//// Neoffice — Biome quote pass (458d81a9); the reset below clears the withdrawal field
 	//// so a re-opened dialog never carries the previous amount (5783eb27, 2026-03-28).
 	errorMessage.value = ""; // Clear error messages
-	cashWithdrawalAmount.value = "";
+	takenOut.value = {};
 	tipsAsked.value = [];
 	showQuietPayments.value = false;
 	showEodPrint.value = false;
@@ -2386,7 +2260,7 @@ const sessionRates = computed(() =>
 	)
 );
 
-//// Neoffice ▼▼▼ — everything down to updateWithdrawalAmount serves the cash withdrawal:
+//// Neoffice ▼▼▼ — everything down to takeOut serves the cash withdrawal:
 //// what was actually counted (the reconciliation row of the profile's cash Mode of
 //// Payment), what is left after the withdrawal — the amount proposed as the next shift's
 //// opening balance — and the guard that refuses to take out more than was counted
@@ -2438,26 +2312,32 @@ function toggleTips(way) {
 		: [...tipsAsked.value, way];
 }
 
-const cashRemainingBalance = computed(() => {
-	//// Neoffice — the tips leave the drawer before the withdrawal (22.12.2026).
-	const remaining =
-		cashClosingAmount.value -
-		tipsPaid.value.total -
-		Number.parseFloat(cashWithdrawalAmount.value || 0);
-	return Math.max(0, Math.round(remaining * 100) / 100);
-});
-
-const withdrawalExceedsCash = computed(() => {
-	return (
-		//// Neoffice — what the tips leave is what can be withdrawn (22.12.2026).
-		Number.parseFloat(cashWithdrawalAmount.value || 0) >
-			Math.round((cashClosingAmount.value - tipsPaid.value.total) * 100) / 100 &&
-		cashClosingAmount.value > 0
-	);
-});
-
-function updateWithdrawalAmount(value) {
-	cashWithdrawalAmount.value = value;
+//// Neoffice — a row per drawer (23.12.2026): the company's money less the tips, which leave first (22.12.2026), then each drawer kept in
+//// another currency that holds or should hold something. What is typed never exceeds what was counted (utils/cashWithdrawal.js).
+const withdrawals = computed(() =>
+	withdrawalRows(
+		[
+			{
+				mode: closingData.value?.cash_mode_of_payment || "",
+				counted: cashIsCounted.value ? cashClosingAmount.value : null,
+				tips: tipsPaid.value.total,
+			},
+			...(closingData.value?.payment_reconciliation || [])
+				// A blind till is told of every drawer: one left out would say that nothing is expected in it
+				.filter((payment) => payment.currency && (isInEntryMode.value || !isQuiet(payment)))
+				.map((payment) => ({
+					mode: payment.mode_of_payment,
+					symbol: payment.symbol || payment.currency,
+					counted: isEntered(payment) ? Number(countOf(payment)) : null,
+				})),
+		],
+		takenOut.value
+	)
+);
+const cashRemainingBalance = computed(() => withdrawals.value[0].left);
+const withdrawalExceedsCash = computed(() => withdrawals.value.some((row) => row.exceeds));
+function takeOut(mode, value) {
+	takenOut.value = { ...takenOut.value, [mode]: value };
 }
 
 //// ▲▲▲ Neoffice — end of the cash-withdrawal helpers.

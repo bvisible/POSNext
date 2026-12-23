@@ -4,12 +4,13 @@
 # //// would close it. Upstream knows only a cashier closing their own shift.
 import json
 import re
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, format_datetime, formatdate, get_datetime, get_fullname, now_datetime
 
-from pos_next import currency_conversion, currency_drawers, tips_payout
+from pos_next import cash_withdrawal, currency_conversion, currency_drawers, tips_payout
 from pos_next.api import closing_sheet, eod_report
 from pos_next.api.eod_report import (
 	_figure,
@@ -147,21 +148,6 @@ def _company_of(pos_profile, names):
 	)
 
 
-def _withdrawal_offer(pos_profile, company):
-	"""The cash withdrawal a closing of this till offers: its template, and why the till cannot book it when it cannot
-	(a template it cannot book is not offered, as in the closing of one session)."""
-	from pos_next import cash_movement
-
-	template = (
-		frappe.db.get_value(
-			"POS Settings", {"pos_profile": pos_profile, "enabled": 1}, "closing_withdrawal_template"
-		)
-		or ""
-	)
-	problem = cash_movement.withdrawal_problem(template, pos_profile, company) if template else None
-	return ("" if problem else template), problem
-
-
 def _recap_line(row):
 	"""One shift, as the figures of _the_shift_in_figures, in the shape the recap table takes."""
 	return {
@@ -203,7 +189,7 @@ def get_open_shifts_recap(pos_profile: str):
 	tips = sum(row["tips_total"] for row in rows)
 	grand_total = sum(row["grand_total"] for row in rows)
 	company = _company_of(pos_profile, names)
-	template, problem = _withdrawal_offer(pos_profile, company)
+	template, problem = cash_withdrawal.offer(pos_profile, company)
 	return {
 		"pos_profile": pos_profile,
 		"company_currency": _home(company),
@@ -233,9 +219,9 @@ def _counted_by_shift(counted):
 	return counted if isinstance(counted, dict) else {}
 
 
-def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch="", tips_out=()):
-	"""What the cashier's own closing dialog would send for this shift, each mode counted as given, and `withdrawal` of the
-	cash taken out of the drawer (what the manager withdrew from the whole till falls on the sessions, see `_withdrawal_shares`)."""
+def _closing_payload(opening_shift, counted_modes, withdrawal=None, batch="", tips_out=()):
+	"""What the cashier's own closing dialog would send for this shift, each mode counted as given, and what is taken out of its drawers,
+	by mode of payment (what the manager withdrew from the whole till falls on the sessions, see `_withdrawal_shares`)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
 		_get_cash_mode_of_payment,
 		closing_figures_of_opening,
@@ -244,11 +230,16 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch="", tips_
 	stored = frappe.get_doc("POS Opening Shift", opening_shift)
 	payload = closing_figures_of_opening(json.loads(json.dumps(stored.as_dict(), default=str)))
 	payload["doctype"] = "POS Closing Shift"
+	withdrawal = withdrawal or {}
 	for row in payload["payment_reconciliation"]:
 		counted = flt(counted_modes.get(row["mode_of_payment"]))
 		# A drawer in another currency was counted in it: the closing says what that is worth (currency_drawers.reconcile)
 		row.update(
-			{"closing_in_currency": counted, "closing_amount": 0}
+			{
+				"closing_in_currency": counted,
+				"closing_amount": 0,
+				"withdrawn_in_currency": flt(withdrawal.get(row["mode_of_payment"])),
+			}
 			if row.get("currency")
 			else {"closing_amount": counted}
 		)
@@ -263,14 +254,13 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch="", tips_
 		None,
 	)
 	# What is withdrawn leaves the drawer and is booked by the closing; what stays in it is offered as the next opening's float.
-	payload["cash_withdrawal_amount"] = flt(withdrawal)
-	payload["cash_remaining_balance"] = max(0, flt(cash["closing_amount"]) - flt(withdrawal)) if cash else 0
+	taken = flt(withdrawal.get(cash_mode))
+	payload["cash_withdrawal_amount"] = taken
+	payload["cash_remaining_balance"] = max(0, flt(cash["closing_amount"]) - taken) if cash else 0
 	# Which tips this session hands out: the closing reads them, books them and takes them off what stays (pos_next.tips_payout)
 	payload["tips_out"] = list(tips_out)
 	# The closings of one « close every session » carry the same batch: from any of them the recap of the whole till is found again
 	payload["closing_batch"] = batch
-	# The notes of another currency of every session make one entry, once they are all closed (pos_next.currency_conversion)
-	payload["converted_together"] = True
 	return payload
 
 
@@ -298,40 +288,50 @@ def _tips_shares(pos_profile, figures, counted, tips_out):
 	return shares
 
 
-def _withdrawal_shares(pos_profile, names, counted, withdrawal, tips=None):
-	"""What each session takes out of its drawer so that together they take out `withdrawal`, the oldest session first and
-	never more than it counted in cash: the closing of a session books its own share, as the closing of one session books its own.
+def _withdrawal_shares(pos_profile, names, counted, asked, tips=None):
+	"""What each session takes out of its drawers, by mode of payment, so that together they take out what is `asked` of each drawer of
+	the till ({mode of payment: amount in the drawer's currency}): the oldest session first, and never more than it counted.
 
-	Refused, before anything is closed, when the till cannot book a withdrawal or when it is larger than the cash counted, less the
-	`tips` each session hands out first (_tips_shares)."""
+	Refused, before anything is closed, when the till cannot book a withdrawal or when it is larger than what was counted, less the
+	`tips` each session hands out first of its cash (_tips_shares)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
 
-	if withdrawal < 0:
-		frappe.throw(_("Cash Withdrawal"))
-	if not withdrawal:
-		return {}
-	template, problem = _withdrawal_offer(pos_profile, _company_of(pos_profile, names))
-	if not template:
-		frappe.throw(
-			_("No cash withdrawal at this closing: {0}").format(problem or _("Closing Withdrawal Template")),
-			title=_("Cash Withdrawal"),
-		)
+	asked = {mode: flt(amount, 2) for mode, amount in asked.items() if flt(amount, 2)}
+	shares = {name: {} for name in names}
+	if not asked:
+		return shares
 	cash_mode = _get_cash_mode_of_payment(pos_profile)
-	cash = {
-		name: flt(
-			flt((counted.get(name) or {}).get(cash_mode)) - flt((tips or {}).get(name, {}).get("amount")), 2
-		)
-		for name in names
-	}
-	if withdrawal > flt(sum(cash.values()), 2):
-		frappe.throw(
-			_("Withdrawal amount cannot exceed the counted cash amount."), title=_("Cash Withdrawal")
-		)
-	shares, left = {}, withdrawal
-	for name in names:
-		shares[name] = flt(min(left, cash[name]), 2)
-		left = flt(left - shares[name], 2)
+	if min(asked.values()) < 0 or not set(asked) <= {cash_mode, *currency_drawers.accepted(pos_profile)}:
+		frappe.throw(_("Cash Withdrawal"))
+	cash_withdrawal.require_an_offer(pos_profile, _company_of(pos_profile, names))
+	for mode, amount in asked.items():
+		held = {
+			name: flt(
+				flt((counted.get(name) or {}).get(mode))
+				- (flt((tips or {}).get(name, {}).get("amount")) if mode == cash_mode else 0),
+				2,
+			)
+			for name in names
+		}
+		if amount > flt(sum(held.values()), 2):
+			frappe.throw(
+				_("Withdrawal amount cannot exceed the counted cash amount."), title=_("Cash Withdrawal")
+			)
+		for name in names:
+			shares[name][mode] = flt(min(amount, held[name]), 2)
+			amount = flt(amount - shares[name][mode], 2)
 	return shares
+
+
+@contextmanager
+def _closed_together():
+	"""A session closed with the others books neither its notes nor what is taken out: one entry each says it for all of them
+	(pos_next.currency_conversion, pos_next.cash_withdrawal)."""
+	frappe.flags.sessions_closed_together = True
+	try:
+		yield
+	finally:
+		frappe.flags.sessions_closed_together = False
 
 
 def _missing_counts(shifts, counted):
@@ -347,18 +347,23 @@ def _missing_counts(shifts, counted):
 
 
 @frappe.whitelist()
-def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None):
+def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None, withdrawal_in_currency=None):
 	"""Close every open shift of a till, each as its own cashier's closing, from the amounts counted for each person.
 
 	`counted` is {opening shift: {payment mode: amount counted}}, each drawer in its own currency. Nothing is closed until every person
 	who holds money has been counted. A shift that cannot be closed is left open and said, the others are closed anyway.
 
 	`withdrawal` is the cash taken out of the till's drawers when it is closed (20.12.2026), one amount for the whole till as the
-	manager counts it: each session books its share of it (`_withdrawal_shares`) and keeps the rest as the float of its next opening.
+	manager counts it: each session has its share of it (`_withdrawal_shares`) and keeps the rest as the float of its next opening.
+	`withdrawal_in_currency` is the same for the drawers kept in another currency, {payment mode: amount} (23.12.2026). All of it is
+	one entry, with a line for each person and each drawer (pos_next.cash_withdrawal); refused, nothing is closed.
 
 	`tips_out` are the tips handed out before the Z (22.12.2026): `cash` for the ones the drawers hold, `other` for the ones paid by card
 	or Twint. Each session pays its own from its own drawer (`_tips_shares`)."""
-	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import submit_closing_shift
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
+		_get_cash_mode_of_payment,
+		submit_closing_shift,
+	)
 
 	_require_till_manager()
 	names = _open_shift_names(pos_profile)
@@ -371,27 +376,22 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None):
 			title=_("Amounts missing"),
 		)
 	tips = _tips_shares(pos_profile, figures, counted, tips_out)
-	shares = _withdrawal_shares(pos_profile, names, counted, flt(withdrawal, 2), tips)
+	cash_mode = _get_cash_mode_of_payment(pos_profile)
+	asked = {cash_mode: withdrawal, **_counted_by_shift(withdrawal_in_currency)}
+	shares = _withdrawal_shares(pos_profile, names, counted, asked, tips)
 
 	batch = frappe.generate_hash(length=12)
-	closed, failed = [], []
+	closed, failed, closings = [], [], []
 	for name in names:
 		who = frappe.db.get_value("POS Opening Shift", name, "user")
 		savepoint = "close_open_shift"
 		frappe.db.savepoint(savepoint)
 		try:
-			closing = submit_closing_shift(
-				json.dumps(
-					_closing_payload(
-						name,
-						counted.get(name) or {},
-						shares.get(name, 0),
-						batch,
-						tips.get(name, {}).get("ways", ()),
-					),
-					default=str,
-				)
+			payload = _closing_payload(
+				name, counted.get(name) or {}, shares[name], batch, tips.get(name, {}).get("ways", ())
 			)
+			with _closed_together():
+				closing = submit_closing_shift(json.dumps(payload, default=str))
 		except Exception as error:
 			frappe.db.rollback(save_point=savepoint)
 			frappe.log_error(f"Closing all sessions: {name} not closed"[:140], frappe.get_traceback())
@@ -400,6 +400,7 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None):
 			)
 			continue
 		doc = frappe.get_doc("POS Closing Shift", closing)
+		closings.append(doc)
 		closed.append(
 			{
 				"opening_shift": name,
@@ -410,20 +411,53 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None):
 				"difference": sum(flt(row.difference) for row in doc.payment_reconciliation),
 				# What the screen says: one difference per currency, never their sum
 				"differences": currency_drawers.differences(doc.payment_reconciliation, _home(doc.company)),
-				"cash_withdrawn": flt(shares.get(name, 0)),
+				"cash_withdrawn": flt(shares[name].get(cash_mode)),
 				"tips_paid": tips_paid(doc),
 			}
 		)
 	if closed:
+		# One entry for the notes of all of them, one for what was taken out
 		currency_conversion.convert(doc)
+		cash_withdrawal.book(closings)
 	# What really left the drawers: the share of a session that could not be closed is still in its drawer
 	cash_withdrawn = flt(sum(row["cash_withdrawn"] for row in closed), 2)
 	return {
 		"closed": closed,
 		"failed": failed,
 		"cash_withdrawn": cash_withdrawn,
+		"drawers": _drawers_after(closings, cash_mode),
 		"tips_paid": flt(sum(row["tips_paid"] for row in closed), 2),
 	}
+
+
+def _drawers_after(closings, cash_mode):
+	"""What left each drawer of the till with these closings and what stays in it, in its currency, the company's money first."""
+	drawers = {
+		cash_mode: {
+			"symbol": "",
+			"withdrawn": sum(flt(doc.cash_withdrawal_amount) for doc in closings),
+			"left": sum(flt(doc.cash_remaining_balance) for doc in closings),
+		}
+	}
+	for doc in closings:
+		for row in doc.payment_reconciliation:
+			if not row.currency:
+				continue
+			drawer = drawers.setdefault(
+				row.mode_of_payment,
+				{"symbol": currency_drawers.symbol_of(row.currency), "withdrawn": 0.0, "left": 0.0},
+			)
+			drawer["withdrawn"] += currency_drawers.taken_out(row)
+			drawer["left"] += currency_drawers.left_in(row)
+	return [
+		{
+			"mode_of_payment": mode,
+			**drawer,
+			"withdrawn": flt(drawer["withdrawn"], 2),
+			"left": flt(drawer["left"], 2),
+		}
+		for mode, drawer in drawers.items()
+	]
 
 
 # //// Neoffice — the recap of the whole till (14.12.2026): one sheet, person by person with the totals of the till. While the sessions
@@ -819,7 +853,10 @@ def build_recap_report(docs, is_x, pos_profile):
 				],
 			}
 		)
-	if (withdrawn or paid_at_the_closing) and not is_x:
+	taken_in_currency = any(
+		currency_drawers.taken_out(row) for doc in docs for row in doc.get("payment_reconciliation") or []
+	)
+	if (withdrawn or paid_at_the_closing or taken_in_currency) and not is_x:
 		sections.append(
 			{
 				"title": _("Cash Withdrawal"),
@@ -1028,11 +1065,12 @@ def _drawers_in_currency(docs, is_x):
 				continue
 			said = drawers.setdefault(
 				payment.currency,
-				{"opening": 0.0, "expected": 0.0, "counted": 0.0, "whole": True},
+				{"opening": 0.0, "expected": 0.0, "counted": 0.0, "taken_out": 0.0, "whole": True},
 			)
 			said["opening"] += flt(payment.get("opening_in_currency"))
 			said["expected"] += flt(payment.get("expected_in_currency"))
 			said["counted"] += flt(payment.get("closing_in_currency"))
+			said["taken_out"] += currency_drawers.taken_out(payment)
 			said["whole"] = said["whole"] and (is_counted(doc, payment) or not _shown(payment))
 	return [
 		{
@@ -1060,6 +1098,24 @@ def _drawers_in_currency(docs, is_x):
 						},
 					]
 					if said["whole"]
+					else []
+				),
+				# Taken out at the closing and what stays, as for the company's money (23.12.2026)
+				*(
+					[
+						{
+							"sign": "\u2212",
+							"label": _("Taken out of the drawer"),
+							"amount": said["taken_out"],
+						},
+						{
+							"sign": "=",
+							"label": _("Left in the drawer"),
+							"amount": flt(said["counted"] - said["taken_out"], 2),
+							"kind": "end",
+						},
+					]
+					if not is_x
 					else []
 				),
 			],
@@ -1186,11 +1242,17 @@ def _sheet_of(people, by_mode, is_x, currency, header, pos_profile, figures):
 			for step in other["steps"]
 			if step.get("kind") == "difference" and step["amount"]
 		]
+		# What left the drawers in another currency, and what stays in them, under the company's money (23.12.2026)
+		taken, left = (
+			[f"{money(other['steps'][step]['amount'])} {other['symbol']}" for other in others]
+			for step in (-2, -1)
+		)
+		stays = [money(drawer[-1]["amount"]), *left]
 		tiles += [
 			{
 				"label": _("Cash Withdrawal"),
-				"value": with_currency(figures["withdrawn"]),
-				"note": f"{_('Left in the drawer')} {money(drawer[-1]['amount'])}",
+				"value": "\n".join([with_currency(figures["withdrawn"]), *taken]),
+				"note": f"{_('Left in the drawer')}{chr(10) if left else ' '}{' \u00b7 '.join(stays)}",
 			},
 			{
 				"label": _("Cash difference"),

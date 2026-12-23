@@ -389,6 +389,34 @@ def _account_row(account, amount, debit, cost_center):
 	}
 
 
+def _rows_of(definition, cash_account, company, line, no_vat, cost_center, precision):
+	"""The rows of one amount of a movement: what its counterparty gets (the VAT apart where it carries one) and what the drawer gives."""
+	amount = flt(line.amount, precision)
+	counterparty_debited = definition.credit_or_debit == CREDIT
+	counterparty_lines = [frappe._dict(account=definition.counterparty, amount=amount)]
+	if not no_vat and not definition.disable_calculation and definition.counterparty != cash_account:
+		counterparty_lines = split_vat(company, definition.counterparty, amount, cost_center)
+	total = flt(sum(flt(part.amount) for part in counterparty_lines), precision)
+	rows = [
+		_account_row(part.account, part.amount, counterparty_debited, cost_center)
+		for part in counterparty_lines
+	]
+	rows.append(_account_row(definition.totalization, total, not counterparty_debited, cost_center))
+	for row in rows:
+		if line.get("said"):
+			row["user_remark"] = line.said
+		if line.get("drawer") and row["account"] == cash_account:
+			side = "debit" if row["debit_in_account_currency"] else "credit"
+			row.update(
+				{
+					"account": line.drawer,
+					f"{side}_in_account_currency": line.notes,
+					"exchange_rate": amount / line.notes,
+				}
+			)
+	return rows
+
+
 def book(
 	definition,
 	cash_account,
@@ -402,8 +430,12 @@ def book(
 	shift=None,
 	closing=None,
 	offline_id=None,
+	lines=None,
 ):
 	"""Post and submit the Journal Entry of one drawer movement, exactly as ``definition`` declares it.
+
+	``lines`` takes the amount apart (the withdrawal of a closing, pos_next.cash_withdrawal): a pair of rows for each, with what it
+	``said``; one that comes out of a drawer kept in another currency names its account (``drawer``) and the ``notes`` that left it.
 
 	``reference`` is the till's document the entry answers to (the opening shift of a movement, the
 	closing of a withdrawal): it is the entry's Reference No, as a Bank Entry requires one. The caller
@@ -418,11 +450,10 @@ def book(
 	if amount <= 0:
 		frappe.throw(_("Amount must be greater than zero"))
 
-	counterparty_debited = definition.credit_or_debit == CREDIT
-	counterparty_lines = [frappe._dict(account=definition.counterparty, amount=amount)]
-	if not no_vat and not definition.disable_calculation and definition.counterparty != cash_account:
-		counterparty_lines = split_vat(company, definition.counterparty, amount, cost_center)
-	total = flt(sum(flt(line.amount) for line in counterparty_lines), precision)
+	rows = []
+	for line in lines or [frappe._dict(amount=amount)]:
+		rows += _rows_of(definition, cash_account, company, line, no_vat, cost_center, precision)
+	in_another_currency = any(line.get("drawer") for line in lines or [])
 
 	note = cstr(note).strip()
 	voucher_type = definition.voucher_type if definition.voucher_type in VOUCHER_TYPES else "Journal Entry"
@@ -431,6 +462,7 @@ def book(
 			"doctype": "Journal Entry",
 			"voucher_type": voucher_type,
 			"company": company,
+			"multi_currency": 1 if in_another_currency else 0,
 			"posting_date": posting_date,
 			"cheque_no": reference,
 			"cheque_date": posting_date,
@@ -446,11 +478,10 @@ def book(
 			"posa_cash_movement_offline_id": offline_id or None,
 		}
 	)
-	for line in counterparty_lines:
-		entry.append("accounts", _account_row(line.account, line.amount, counterparty_debited, cost_center))
-	entry.append(
-		"accounts", _account_row(definition.totalization, total, not counterparty_debited, cost_center)
-	)
+	for row in rows:
+		entry.append("accounts", row)
+	# A currency worth exactly one of the company's: ERPNext takes a rate of 1 for « none given » and reads the one of the day
+	entry.flags.ignore_exchange_rate = in_another_currency
 	entry.flags.ignore_permissions = True
 	entry.insert()
 	entry.submit()

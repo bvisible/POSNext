@@ -444,10 +444,27 @@ def rows_of_the_cash_taken_out(docs):
 		{"label": _("Tips handed out"), "value": _figure(-handed_out)},
 		{"label": _("After the tips"), "value": _figure(left + withdrawn), "bold": True},
 	]
+	# A drawer kept in another currency is said apart, in it, by its code: the font of a receipt printer may have no sign for it (23.12.2026)
+	others = {}
+	for doc in docs:
+		for row in doc.get("payment_reconciliation") or []:
+			if row.get("currency"):
+				drawer = others.setdefault((row.mode_of_payment, row.currency), [0.0, 0.0])
+				drawer[0] += currency_drawers.taken_out(row)
+				drawer[1] += currency_drawers.left_in(row)
 	return [
 		*(tips if handed_out else []),
 		{"label": _("Cash Withdrawal"), "value": _figure(sign * withdrawn or 0), "bold": True},
 		{"label": _("Remaining Cash Balance"), "value": _figure(left)},
+		*(
+			line
+			for (mode, currency), (taken, stays) in others.items()
+			for line in (
+				{"text": mode, "bold": True},
+				{"label": _("Cash Withdrawal"), "value": f"{_figure(taken)} {currency}", "bold": True},
+				{"label": _("Remaining Cash Balance"), "value": f"{_figure(stays)} {currency}"},
+			)
+		),
 	]
 
 
@@ -603,7 +620,11 @@ def build_ticket_report(doc):
 		sections.append({"title": _("Cash Movements"), "rows": movement_rows})
 
 	# //// Neoffice — what left the drawer before this Z (22.12.2026)
-	if not is_x and (tips_paid(doc) or flt(doc.get("cash_withdrawal_amount"))):
+	if not is_x and (
+		tips_paid(doc)
+		or flt(doc.get("cash_withdrawal_amount"))
+		or any(map(currency_drawers.taken_out, doc.get("payment_reconciliation") or []))
+	):
 		sections.append({"title": _("Cash Withdrawal"), "rows": rows_of_the_cash_taken_out([doc])})
 
 	if not is_all_counted(doc):

@@ -53,6 +53,8 @@ header .sub { margin-top: 4px; font-size: 12.5px; color: #524b41 }
 .tile i { font-size: 11px; color: #524b41 }
 .tile b { margin-top: 3px; font-size: 22px }
 .tile u { min-height: 14px; margin-top: 2px; font-size: 10.5px; color: #524b41 }
+.tile small { display: block; font-size: 1em }
+.tile b small { font-size: 16px; line-height: 1.2 }
 table { width: 100%; border-collapse: collapse }
 tr { break-inside: avoid }
 th, td { text-align: right; vertical-align: bottom; font-variant-numeric: tabular-nums }
@@ -125,11 +127,13 @@ def _height(column, takes):
 	return sum(takes[block] * count for block, count in column.items())
 
 
-def _size_of(people, *columns):
-	"""The first size whose table of people and longest column hold on the page. On two pages anyway, the text stays readable."""
+def _size_of(people, *columns, more=0):
+	"""The first size whose table of people and longest column hold on the page. On two pages anyway, the text stays readable.
+
+	`more` is what the tiles take besides, where a drawer in another currency has its own lines in them."""
 	for css, takes in SIZES:
 		longest = max(_height(column, takes) for column in columns)
-		if takes["above"] + takes["people"] * (people + 1) + longest <= ROOM:
+		if takes["above"] + more + takes["people"] * (people + 1) + longest <= ROOM:
 			return css
 	return SIZES[1][0]
 
@@ -222,12 +226,17 @@ def _head(report):
 
 
 def _tiles(tiles):
+	def lines(text):
+		"""A drawer in another currency has its amount under the one of the company's money, a little smaller (23.12.2026)."""
+		first, *others = escape_html(text or "").split("\n")
+		return first + "".join(f"<small>{other}</small>" for other in others)
+
 	return (
 		'<div class="tiles">'
 		+ "".join(
 			f'<div class="tile"><i>{escape_html(tile["label"])}</i>'
-			f'<b{" class=bad" if tile.get("negative") else ""}>{escape_html(tile["value"])}</b>'
-			f'<u>{escape_html(tile.get("note") or "")}</u></div>'
+			f'<b{" class=bad" if tile.get("negative") else ""}>{lines(tile["value"])}</b>'
+			f'<u>{lines(tile.get("note"))}</u></div>'
 			for tile in tiles
 		)
 		+ "</div>"
@@ -427,7 +436,12 @@ def _columns(report):
 		+ (_tips_of_people(tips) if tips else "")
 		+ (drawn if taxes_on_the_left else ""),
 		_payments(sheet) + ("" if taxes_on_the_left else drawn),
-		_size_of(lines_of_people, left, right),
+		_size_of(
+			lines_of_people,
+			left,
+			right,
+			more=33 * max(str(tile["value"]).count("\n") for tile in sheet["tiles"]),
+		),
 	)
 
 

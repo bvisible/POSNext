@@ -26,6 +26,7 @@ IN_CURRENCY = (
 	"expected_in_currency",
 	"closing_in_currency",
 	"difference_in_currency",
+	"withdrawn_in_currency",
 )
 # What only such a drawer says, on an opening and on a closing
 OF_A_CURRENCY = (*IN_CURRENCY, "rate_since", "amount_in_currency")
@@ -258,6 +259,16 @@ def put_the_count_on(row, counted):
 	)
 
 
+def taken_out(row):
+	"""What leaves the drawer of this line at the closing, in its currency; 0 for the company's money, which the closing itself says."""
+	return flt(row.get("withdrawn_in_currency"), CENTS) if row.get("currency") else 0.0
+
+
+def left_in(row):
+	"""What stays in the drawer of this line once that is out, in its currency."""
+	return flt(flt(row.get("closing_in_currency")) - taken_out(row), CENTS)
+
+
 # ------------------------------------------------------------------------------------------------ what the screens and the sheets say
 def said_in_currency(row):
 	"""What a line of a closing says of a drawer in another currency, for a list that is not the document; {} for the company's."""
@@ -288,8 +299,8 @@ def differences(rows, home):
 
 
 def left_in_each_drawer(pos_profile, closing, home_mode, home_left):
-	"""What a closing left in each cash drawer the till still has, by mode of payment and in the drawer's currency: the next opening
-	proposes it. A drawer counted in another currency then than now is left out."""
+	"""What a closing left in each cash drawer the till still has, by mode of payment and in the drawer's currency: what was counted in it
+	less what was taken out. The next opening proposes it. A drawer counted in another currency then than now is left out."""
 	drawers = accepted(pos_profile)
 	modes = frappe.get_all(
 		"POS Payment Method",
@@ -301,7 +312,7 @@ def left_in_each_drawer(pos_profile, closing, home_mode, home_left):
 	) | {home_mode}
 	fields = ["mode_of_payment", "closing_amount"]
 	if drawers:
-		fields += ["currency", "closing_in_currency"]
+		fields += ["currency", "closing_in_currency", "withdrawn_in_currency"]
 	left = {}
 	for row in frappe.get_all(
 		"POS Closing Shift Detail",
@@ -313,7 +324,7 @@ def left_in_each_drawer(pos_profile, closing, home_mode, home_left):
 		drawer = drawers.get(mode)
 		if mode not in cash or (row.get("currency") or None) != (drawer.currency if drawer else None):
 			continue
-		amount = row.closing_in_currency if drawer else home_left if mode == home_mode else row.closing_amount
+		amount = left_in(row) if drawer else home_left if mode == home_mode else row.closing_amount
 		if flt(amount) > 0:
 			left[mode] = flt(amount, CENTS)
 	return left

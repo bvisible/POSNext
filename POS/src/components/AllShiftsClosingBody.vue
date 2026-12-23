@@ -217,111 +217,13 @@
 					@toggle="toggleTips"
 				/>
 
-				<!-- The cash taken out of the drawers: one amount for the whole till, from the cash counted over every session -->
-				<div
+				<!-- The cash taken out of the drawers: one amount for the whole till and per currency, from what was counted over every session -->
+				<CashWithdrawalCard
 					v-if="canWithdraw && !result"
-					data-withdrawal
-					class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
-				>
-					<div class="border-b border-amber-200 bg-amber-50 px-3 py-2.5 md:px-5 md:py-3">
-						<h3 class="text-sm font-medium text-amber-900 md:text-lg">
-							{{ __("Cash Withdrawal") }}
-						</h3>
-						<p class="mt-1 text-xs text-amber-700">
-							{{
-								__(
-									"Withdraw cash from the register. The remaining amount will be suggested as opening balance for the next shift."
-								)
-							}}
-						</p>
-					</div>
-					<div class="p-3 md:p-4">
-						<div class="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
-							<div
-								class="rounded-lg border border-gray-200 bg-gray-50 p-3 text-start"
-							>
-								<span
-									class="mb-1 block text-xs font-medium uppercase text-gray-500"
-									>{{ __("Cash Counted") }}</span
-								>
-								<CashCountedFigure
-									:counted="cashIsCounted ? cashCounted : null"
-									:tips="tips.total"
-								/>
-							</div>
-							<div
-								class="rounded-lg border border-amber-300 bg-white p-3 text-start"
-							>
-								<label
-									for="all-shifts-withdrawal"
-									class="mb-1 block text-xs font-medium uppercase text-amber-700"
-									>{{ __("Withdraw") }}</label
-								>
-								<input
-									id="all-shifts-withdrawal"
-									data-withdrawal-input
-									type="number"
-									step="0.01"
-									min="0"
-									inputmode="decimal"
-									:value="withdrawal"
-									:max="cashCounted"
-									:disabled="closing"
-									class="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-lg text-gray-900 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-blue-500"
-									@focus="selectAmount"
-									@input="(event) => setWithdrawal(event.target.value)"
-								/>
-								<div class="mt-1 text-xs text-amber-600">
-									{{ __("Leave it empty if you take nothing out") }}
-								</div>
-							</div>
-							<div
-								class="rounded-lg border p-3 text-start"
-								:class="
-									cashRemaining > 0
-										? 'border-green-200 bg-green-50'
-										: 'border-gray-200 bg-gray-50'
-								"
-							>
-								<span
-									class="mb-1 block text-xs font-medium uppercase"
-									:class="cashRemaining > 0 ? 'text-green-600' : 'text-gray-500'"
-									>{{ __("Remaining") }}</span
-								>
-								<div
-									class="text-lg font-bold md:text-xl"
-									:class="cashRemaining > 0 ? 'text-green-700' : 'text-gray-900'"
-									data-cash-remaining
-								>
-									{{ cashIsCounted ? formatCurrency(cashRemaining) : "–" }}
-								</div>
-								<div
-									class="mt-1 text-xs"
-									:class="cashRemaining > 0 ? 'text-green-600' : 'text-gray-500'"
-								>
-									{{ __("Next opening balance") }}
-								</div>
-							</div>
-						</div>
-						<div
-							v-if="withdrawalAmount > 0 && withdrawalExceedsCash"
-							class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3"
-							data-withdrawal-warning
-						>
-							<p class="text-xs font-medium text-red-700 md:text-sm">
-								{{
-									tips.total
-										? __(
-												"The withdrawal is larger than the cash the tips leave in the drawer."
-										  )
-										: __(
-												"Withdrawal amount cannot exceed the counted cash amount."
-										  )
-								}}
-							</p>
-						</div>
-					</div>
-				</div>
+					:rows="withdrawals"
+					:disabled="closing"
+					@take="takeOut"
+				/>
 
 				<!-- Once closed: the tips handed out, then what was withdrawn -->
 				<div
@@ -334,10 +236,10 @@
 							{{ __("Tips handed out") }}
 						</p>
 						<!-- What stays is said once, by the last of the two amounts that left -->
-						<p v-if="!(result.cash_withdrawn > 0)" class="mt-1 text-xs text-gray-600">
+						<p v-if="!somethingLeft" class="mt-1 text-xs text-gray-600">
 							{{
 								__("Remaining balance for next shift: {0}", [
-									formatCurrency(leftAfterClosing),
+									formatCurrency(result.drawers[0].left),
 								])
 							}}
 						</p>
@@ -348,29 +250,7 @@
 				</div>
 
 				<!-- Once closed: what really left the drawers (the share of a session that could not be closed is still in its drawer) -->
-				<div
-					v-if="result && result.cash_withdrawn > 0"
-					data-withdrawn
-					class="rounded-lg border border-amber-200 bg-amber-50 p-3 md:p-4"
-				>
-					<div class="flex items-center justify-between">
-						<div>
-							<p class="text-sm font-medium text-amber-900">
-								{{ __("Cash Withdrawn") }}
-							</p>
-							<p class="mt-1 text-xs text-amber-700">
-								{{
-									__("Remaining balance for next shift: {0}", [
-										formatCurrency(leftAfterClosing),
-									])
-								}}
-							</p>
-						</div>
-						<div class="text-lg font-bold text-amber-900 md:text-xl">
-							{{ formatCurrency(result.cash_withdrawn) }}
-						</div>
-					</div>
-				</div>
+				<CashWithdrawnCard v-if="somethingLeft" :drawers="result.drawers" />
 			</div>
 
 			<!-- What was collected in taxes, over every session: one line per account and rate, as the closing of one session lists them -->
@@ -431,9 +311,9 @@
 import { computed } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { sayExchange, sayMoney } from "../utils/cashDrawers";
-import { selectAmount } from "../utils/selectAmount";
 import ClosingRecapTable from "./ClosingRecapTable.vue";
-import CashCountedFigure from "./CashCountedFigure.vue";
+import CashWithdrawalCard from "./CashWithdrawalCard.vue";
+import CashWithdrawnCard from "./CashWithdrawnCard.vue";
 import CountRow from "./CountRow.vue";
 import TipsPayoutCard from "./TipsPayoutCard.vue";
 import { useToast } from "../composables/useToast";
@@ -483,16 +363,13 @@ const {
 	setCounted,
 	since,
 	closing,
-	withdrawal,
-	setWithdrawal,
 	taxes,
 	totalTax,
 	canWithdraw,
-	cashCounted,
 	cashIsCounted,
 	cashRemaining,
-	withdrawalAmount,
-	withdrawalExceedsCash,
+	withdrawals,
+	takeOut,
 	byCurrency,
 	tips,
 	tipsAsked,
@@ -510,19 +387,15 @@ const rateOf = (payment) =>
 		  })
 		: "";
 
+// What really left a drawer: the share of a session that could not be closed is still in its own
+const somethingLeft = computed(() =>
+	(result.value?.drawers || []).some((row) => row.withdrawn > 0)
+);
 const cashLeaves = computed(() =>
 	result.value
-		? result.value.tips_paid > 0 || result.value.cash_withdrawn > 0
+		? result.value.tips_paid > 0 || somethingLeft.value
 		: tipsOffered.value || canWithdraw.value
 );
-// What stays in the drawers of the sessions that did close
-const leftAfterClosing = computed(() =>
-	Math.max(
-		0,
-		cashCounted.value - (result.value?.cash_withdrawn || 0) - (result.value?.tips_paid || 0)
-	)
-);
-
 const shownShifts = computed(() =>
 	(recap.value?.shifts || []).filter(
 		(shift) => countable(shift).length || shift.waiting_bills || shift.open_drafts

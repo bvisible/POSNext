@@ -763,6 +763,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 				],
 				failed: [],
 				cash_withdrawn: 300,
+				drawers: [{ mode_of_payment: "Cash", symbol: "", withdrawn: 300, left: 5 }],
 				tips_paid: 5,
 			},
 		});
@@ -881,6 +882,7 @@ describe("the tips handed out before the Z, at the closing of every session (22.
 				],
 				failed: [],
 				cash_withdrawn: 0,
+				drawers: [{ mode_of_payment: "Cash", symbol: "", withdrawn: 0, left: 298 }],
 				tips_paid: 22,
 			},
 		});

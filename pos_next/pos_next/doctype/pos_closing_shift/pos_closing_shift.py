@@ -132,6 +132,10 @@ class POSClosingShift(Document):
 		from pos_next import tips_payout
 
 		tips_payout.prepare_closing(self)
+		# //// Neoffice — and what is taken out of each drawer kept in another currency is checked (23.12.2026, pos_next.cash_withdrawal).
+		from pos_next import cash_withdrawal
+
+		cash_withdrawal.prepare_closing(self)
 
 	def on_submit(self):
 		opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
@@ -151,10 +155,8 @@ class POSClosingShift(Document):
 		# //// drawer. The move is posted as a real Journal Entry from the template configured on
 		# //// POS Settings (erpnextswiss structure), so the ledger matches the drawer and the next
 		# //// shift opens on the remaining balance (5783eb27, 2026-03-28). on_cancel unwinds it,
-		# //// see below.
-		# //// cash withdrawal at shift closing with suggested opening balance — 5783eb2
-		# Create withdrawal journal entry if amount > 0
-		self._create_withdrawal_journal_entry()
+		# //// see below. Since 23.12.2026 it is booked at the end (pos_next.cash_withdrawal): the notes of
+		# //// another currency leave their drawer once the conversion has put them in it.
 		# //// Neoffice — the tips handed out are booked like the withdrawal, and marked on each tip (22.12.2026).
 		from pos_next import tips_payout
 
@@ -163,6 +165,10 @@ class POSClosingShift(Document):
 		from pos_next import currency_conversion
 
 		currency_conversion.at_the_closing(self)
+		# //// Neoffice — then what is taken out leaves each drawer, in its currency (23.12.2026, pos_next.cash_withdrawal).
+		from pos_next import cash_withdrawal
+
+		cash_withdrawal.at_the_closing(self)
 
 	def on_cancel(self):
 		if frappe.db.exists("POS Opening Shift", self.pos_opening_shift):
@@ -174,12 +180,12 @@ class POSClosingShift(Document):
 		# remove links from invoices so they can be cancelled
 		self._clear_closing_entry_invoices()
 		# //// Neoffice — mirror of the withdrawal Journal Entry posted on submit (see
-		# //// _create_withdrawal_journal_entry below). Cancelling a closing shift has to unwind the
+		# //// pos_next.cash_withdrawal). Cancelling a closing shift has to unwind the
 		# //// cash move too, otherwise the drawer stays short in the ledger while the shift itself
 		# //// is void (5783eb27, 2026-03-28 "cash withdrawal at shift closing with suggested opening
 		# //// balance").
 		# Cancel withdrawal journal entry if one was created
-		self._cancel_withdrawal_journal_entry()
+		cancelled = self._cancel_withdrawal_journal_entry()
 		# //// Neoffice — the tips this closing handed out wait again: their entry is cancelled with the one of the withdrawal (22.12.2026).
 		from pos_next import tips_payout
 
@@ -188,6 +194,10 @@ class POSClosingShift(Document):
 		from pos_next import currency_conversion
 
 		currency_conversion.take_back(self)
+		# //// Neoffice — and the entry of the sessions closed together is made again for the others (23.12.2026).
+		from pos_next import cash_withdrawal
+
+		cash_withdrawal.take_back(self, cancelled)
 
 	def _set_closing_entry_invoices(self):
 		"""Set `pos_closing_entry` on linked invoices."""
@@ -261,46 +271,12 @@ class POSClosingShift(Document):
 	# //// Swiss till is emptied at closing: the cashier declares what is withdrawn and what float
 	# //// stays, and the cash must leave the cash account for a transit account the same night. We
 	# //// post it as a Journal Entry built from the Journal Entry Template configured in POS
-	# //// Settings (erpnextswiss structure), and _cancel_withdrawal_journal_entry unwinds it when
-	# //// the shift is cancelled (5783eb27, 2026-03-28 "cash withdrawal at shift closing with
-	# //// suggested opening balance").
-	def _create_withdrawal_journal_entry(self):
-		"""Create a Journal Entry for cash withdrawal at shift closing."""
-		withdrawal = flt(self.cash_withdrawal_amount)
-		if withdrawal <= 0:
-			return
-
-		# Get withdrawal template from POS Settings
-		template_name = frappe.db.get_value(
-			"POS Settings",
-			{"pos_profile": self.pos_profile, "enabled": 1},
-			"closing_withdrawal_template",
-		)
-		if not template_name:
-			return
-
-		# //// Neoffice — the withdrawal goes through the one writer of the drawer's movements
-		# //// (pos_next.cash_movement, NeoResto lot 1 task 15): booked as its template declares, refused when
-		# //// the template does not take money out of the till's cash account, tagged with this closing.
-		from pos_next import cash_movement
-
-		problem = cash_movement.withdrawal_problem(template_name, self.pos_profile, self.company)
-		if problem:
-			frappe.throw(problem, title=_("Cash Withdrawal"))
-		cash_movement.book(
-			cash_movement.template_definition(template_name),
-			cash_movement.till_cash_account(self.pos_profile, self.company),
-			self.company,
-			withdrawal,
-			posting_date=self.posting_date,
-			cost_center=frappe.db.get_value("POS Profile", self.pos_profile, "cost_center")
-			or frappe.get_cached_value("Company", self.company, "cost_center"),
-			reference=self.name,
-			closing=self.name,
-		)
-
+	# //// Settings (erpnextswiss structure; written by pos_next.cash_withdrawal since 23.12.2026), and
+	# //// _cancel_withdrawal_journal_entry unwinds it when the shift is cancelled (5783eb27, 2026-03-28
+	# //// "cash withdrawal at shift closing with suggested opening balance").
 	def _cancel_withdrawal_journal_entry(self):
 		"""Cancel the withdrawal Journal Entry created at shift closing."""
+		# //// Neoffice — every entry that hangs on this closing (its tips too), and their names (23.12.2026).
 		# //// Neoffice — found by its link to this closing (posa_cash_movement_closing), and by the remark
 		# //// the writer of before NeoResto lot 1 used, for a withdrawal the tagging patch could not reach.
 		entries = frappe.get_all(
@@ -320,6 +296,8 @@ class POSClosingShift(Document):
 			jv = frappe.get_doc("Journal Entry", entry_name)
 			jv.flags.ignore_permissions = True
 			jv.cancel()
+		# //// Neoffice — the names tell on_cancel which closings shared the entry just cancelled (23.12.2026).
+		return list(dict.fromkeys(entries))
 
 	def delete_draft_invoices(self):
 		if frappe.get_value("POS Profile", self.pos_profile, "posa_allow_delete"):
@@ -1240,8 +1218,9 @@ def submit_closing_shift(closing_shift):
 		]
 	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
 	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
-	# //// Neoffice — the sessions closed together make one entry of their notes, once they are all closed (pos_next.currency_conversion, 23.12.2026).
-	closing_shift_doc.flags.converted_together = bool(closing_shift.get("converted_together"))
+	# //// Neoffice — the sessions closed together make one entry of their notes and one of what is taken out, once they are all closed
+	# //// (pos_next.currency_conversion, pos_next.cash_withdrawal, 23.12.2026). Said by the server alone, never by what the till sends.
+	closing_shift_doc.flags.closed_together = bool(frappe.flags.sessions_closed_together)
 	closing_shift_doc.flags.ignore_permissions = True
 	closing_shift_doc.save()
 	closing_shift_doc.submit()

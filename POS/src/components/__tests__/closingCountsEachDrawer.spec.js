@@ -231,6 +231,73 @@ describe("the closing of one session", () => {
 		expect(said(wrapper)).not.toContain("70.00");
 	});
 
+	describe("what is taken out of each drawer (23.12.2026)", () => {
+		const drawers = () => wrapper.findAll("[data-drawer]");
+		const take = (index, amount) => drawers()[index].find("[data-withdrawal-input]").setValue(amount);
+		const left = () => wrapper.findAll("[data-cash-remaining]").map(said);
+		beforeEach(() => {
+			server.closing = closing({ closing_withdrawal_template: "Takings to the bank" });
+		});
+
+		it("has a row per drawer, each in its currency, and « take it all out » for the euros only", async () => {
+			await open();
+			expect(drawers().map((row) => said(row.find("h4")))).toEqual(["Espèces", "Espèces en euros"]);
+			// Nothing to take out of a drawer not counted yet
+			expect(wrapper.find("[data-withdraw-all]").exists()).toBe(false);
+			expect(left()).toEqual(["–", "–"]);
+			await count("440", "70");
+			expect(wrapper.findAll("[data-cash-counted]").map(said)).toEqual(["440.00", "70.00 €"]);
+			expect(drawers().map((row) => row.find("[data-withdraw-all]").exists())).toEqual([false, true]);
+			await take(0, "150");
+			await wrapper.find("[data-withdraw-all]").trigger("click");
+			expect(drawers()[1].find("input").element.value).toBe("70");
+			expect(left()).toEqual(["290.00", "0.00 €"]);
+		});
+
+		it("sends each amount in its currency, then says what left and what stays", async () => {
+			// A till that counts blind is the one that keeps its window once closed
+			hidden.value = true;
+			await open();
+			await count("440", "70");
+			await take(0, "150");
+			await take(1, "50");
+			await wrapper.vm.$.setupState.submitClosing();
+			await flushPromises();
+			const sent = server.submitted[0].closing_shift;
+			expect(sent).toMatchObject({ cash_withdrawal_amount: 150, cash_remaining_balance: 290 });
+			expect(sent.payment_reconciliation.map((row) => row.withdrawn_in_currency)).toEqual([undefined, 50]);
+			wrapper.vm.$.setupState.onEodLater();
+			await nextTick();
+			expect(wrapper.findAll("[data-withdrawn-amount]").map(said)).toEqual(["150.00", "50.00 €"]);
+			expect(said(wrapper.find("[data-withdrawn]"))).toContain(
+				"Remaining balance for next shift: 290.00 · 20.00 €"
+			);
+			expect(wrapper.find("[data-withdrawal]").exists()).toBe(false);
+		});
+
+		it("refuses more euros than were counted, under their row", async () => {
+			await open();
+			await count("440", "70");
+			await take(1, "70.05");
+			expect(drawers().map((row) => row.find("[data-withdrawal-warning]").exists())).toEqual([false, true]);
+			expect(said(wrapper)).toContain("The withdrawal is larger than the cash counted");
+			expect(wrapper.vm.$.setupState.canSubmit).toBe(false);
+			await take(1, "70");
+			expect(wrapper.vm.$.setupState.canSubmit).toBe(true);
+		});
+
+		it("leaves the drawer in euros out when it holds nothing and should hold nothing", async () => {
+			server.closing.payment_reconciliation = [
+				CASH,
+				{ ...EUROS, opening_amount: 0, opening_in_currency: 0, expected_amount: 0, expected_in_currency: 0 },
+			];
+			await open();
+			await count("440");
+			expect(drawers()).toHaveLength(1);
+			expect(wrapper.find("[data-drawer] h4").exists()).toBe(false);
+		});
+	});
+
 	it("stays as it was for a till with its own currency only", async () => {
 		server.closing = closing({ payment_reconciliation: [CASH], drawer_currencies: [] });
 		await open();
@@ -267,13 +334,14 @@ describe("the closing of every session", () => {
 				]);
 		},
 	});
-	async function open() {
+	async function open(more = {}) {
 		server.recap = {
 			company_currency: "CHF",
 			cash_mode_of_payment: "Espèces",
 			shifts: [session("OS-1", "Anna"), session("OS-2", "Ben")],
 			totals: { sessions: 2, invoices: 6, grand_total: 480 },
 			table: null,
+			...more,
 		};
 		wrapper = mount(Host, options);
 		await flushPromises();
@@ -307,6 +375,41 @@ describe("the closing of every session", () => {
 			others: [{ currency: "EUR", expected: 140, actual: 138, difference: -2 }],
 		});
 		expect(said(wrapper)).toContain("Net variance +1.00 · -2.00 €");
+	});
+
+	it("takes one amount out of each drawer of the till, counted over every session (23.12.2026)", async () => {
+		await open({ closing_withdrawal_template: "Takings to the bank" });
+		await count("440", "60", "441", "20");
+		const drawers = wrapper.findAll("[data-drawer]");
+		expect(drawers.map((row) => said(row.find("[data-cash-counted]")))).toEqual(["881.00", "80.00 €"]);
+		await drawers[0].find("[data-withdrawal-input]").setValue("600");
+		await wrapper.find("[data-withdraw-all]").trigger("click");
+		expect(wrapper.findAll("[data-cash-remaining]").map(said)).toEqual(["281.00", "0.00 €"]);
+		server.result = {
+			closed: [],
+			failed: [],
+			cash_withdrawn: 600,
+			drawers: [
+				{ mode_of_payment: "Espèces", symbol: "", withdrawn: 600, left: 281 },
+				{ mode_of_payment: "Espèces en euros", symbol: "€", withdrawn: 80, left: 0 },
+			],
+		};
+		await wrapper.vm.model.closeAll();
+		await nextTick();
+		const [, params] = server.sent.at(-1);
+		expect(params.withdrawal).toBe(600);
+		expect(JSON.parse(params.withdrawal_in_currency)).toEqual({ "Espèces en euros": 80 });
+		expect(wrapper.findAll("[data-withdrawn-amount]").map(said)).toEqual(["600.00", "80.00 €"]);
+		expect(said(wrapper.find("[data-withdrawn]"))).toContain("281.00 · 0.00 €");
+	});
+
+	it("holds the closing back while more euros are asked than were counted", async () => {
+		await open({ closing_withdrawal_template: "Takings to the bank" });
+		await count("440", "60", "441", "20");
+		await wrapper.findAll("[data-withdrawal-input]")[1].setValue("80.05");
+		expect(said(wrapper)).toContain("The withdrawal is larger than the cash counted");
+		await wrapper.findAll("[data-withdrawal-input]")[1].setValue("");
+		expect(said(wrapper)).not.toContain("The withdrawal is larger than the cash counted");
 	});
 
 	it("sends each amount in its drawer's currency, and says what came back per currency", async () => {

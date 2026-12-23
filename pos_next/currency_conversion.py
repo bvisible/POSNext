@@ -33,7 +33,7 @@ CENTS = 2
 def at_the_closing(closing):
 	"""Once a closing is submitted: its notes, and those that waited, become one entry. The sessions closed together
 	(`open_shifts.close_open_shifts`) make theirs once they are all closed."""
-	if not closing.flags.converted_together:
+	if not closing.flags.closed_together:
 		convert(closing)
 
 
@@ -159,12 +159,12 @@ def _book(closing, payments, posting_date):
 		notes, worth = flt(line.notes, CENTS), flt(line.worth, CENTS)
 		said = {
 			"cost_center": cost_center,
-			"user_remark": f"{of_closing} — {_name_of(line.user)}: {notes:.2f} {currency} = {worth:.2f}",
+			"user_remark": f"{of_closing} — {name_of(line.user)}: {notes:.2f} {currency} = {worth:.2f}",
 		}
 		entry.append(
 			"accounts",
 			{
-				"account": _drawer_account(closing.pos_profile, currency),
+				"account": drawer_account(closing.pos_profile, currency),
 				"debit_in_account_currency": notes,
 				"exchange_rate": worth / notes,
 				**said,
@@ -181,12 +181,12 @@ def _book(closing, payments, posting_date):
 	return entry.name
 
 
-def _drawer_account(pos_profile, currency):
+def drawer_account(pos_profile, currency):
 	account = frappe.db.get_value(RECORD, {"pos_profile": pos_profile, "currency": currency}, "cash_account")
 	if not account:
 		frappe.throw(_("{0} has no account for its drawer in {1}.").format(pos_profile, currency))
 	return account
 
 
-def _name_of(user):
+def name_of(user):
 	return frappe.db.get_value("User", user, "full_name") or user

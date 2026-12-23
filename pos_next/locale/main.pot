@@ -32001,3 +32001,15 @@ msgstr ""
 #, python-brace-format
 msgid "Place here · {0} free"
 msgstr ""
+
+#: POS/src/components/CashWithdrawalCard.vue
+msgid "What stays is proposed at the next opening."
+msgstr ""
+
+#: POS/src/components/CashWithdrawalCard.vue
+msgid "Take it all out"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
+msgid "Withdrawn in this Currency"
+msgstr ""

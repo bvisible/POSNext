@@ -9155,7 +9155,7 @@ msgstr "Solde restant après achat"
 
 #: POS/src/components/ShiftClosingDialog.vue:599
 msgid "Remaining balance for next shift: {0}"
-msgstr "Solde restant pour la prochaine équipe : {0}"
+msgstr "Solde restant pour le prochain service : {0}"
 
 #: POS/src/components/sale/InvoiceCart.vue:1251
 msgid "Remaining to collect"
@@ -33413,3 +33413,15 @@ msgstr "Poser ici"
 #, python-brace-format
 msgid "Place here · {0} free"
 msgstr "Poser ici · {0} libres"
+
+#: POS/src/components/CashWithdrawalCard.vue
+msgid "What stays is proposed at the next opening."
+msgstr "Ce qui reste est proposé à la prochaine ouverture."
+
+#: POS/src/components/CashWithdrawalCard.vue
+msgid "Take it all out"
+msgstr "Tout retirer"
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
+msgid "Withdrawn in this Currency"
+msgstr "Retiré dans cette devise"

@@ -4,8 +4,8 @@
 The closing of one session offers a cash withdrawal (what is taken out of the drawer, booked from the till's template, the rest being offered
 as the float of the next opening) and lists the taxes collected. The closing of every session offered neither: the manager could not take the
 takings out of the drawers when closing the whole till. It now takes ONE amount for the whole till, counted over every session; each session
-books its share (the oldest session first, never more than the cash it counted) and keeps the rest as its next float. The recap of the till
-gives the taxes of every session added up.
+has its share (the oldest session first, never more than the cash it counted) and keeps the rest as its next float. It is one entry, with a
+line for each person (23.12.2026). The recap of the till gives the taxes of every session added up.
 """
 
 import json
@@ -151,9 +151,7 @@ class TestTheMainTillClosingTakesTheCashOutAndAddsTheTaxes(FrappeTestCase):
 		)
 
 	# ------------------------------------------------------------------------------------------------ the withdrawal
-	def test_the_withdrawal_of_the_till_is_shared_between_the_sessions_oldest_first_and_booked_by_each_closing(
-		self,
-	):
+	def test_the_withdrawal_of_the_till_is_shared_between_the_sessions_oldest_first_and_booked_once(self):
 		result = self._close_all(withdrawal=30)
 
 		self.assertEqual(result["failed"], [])
@@ -165,13 +163,12 @@ class TestTheMainTillClosingTakesTheCashOutAndAddsTheTaxes(FrappeTestCase):
 		first, second = self._closing_of(by_user[TILL]), self._closing_of(by_user[OTHER_TILL])
 		self.assertEqual((first.cash_withdrawal_amount, first.cash_remaining_balance), (20, 0))
 		self.assertEqual((second.cash_withdrawal_amount, second.cash_remaining_balance), (10, 10))
-		# Each closing books its own share, tagged with itself, so cancelling a closing cancels its share
-		booked = {
-			call.kwargs["closing"]: call.args[3] for call in self.book.call_args_list
-		}
+		# One entry, which hangs on the first closing; each of its lines says whose money it is
+		(booked,) = self.book.call_args_list
+		self.assertEqual((booked.args[3], booked.kwargs["closing"]), (30, by_user[TILL]["closing_shift"]))
 		self.assertEqual(
-			booked,
-			{by_user[TILL]["closing_shift"]: 20, by_user[OTHER_TILL]["closing_shift"]: 10},
+			[(line.said.split(" \u2014 ")[0], line.amount) for line in booked.kwargs["lines"]],
+			[(by_user[TILL]["closing_shift"], 20), (by_user[OTHER_TILL]["closing_shift"], 10)],
 		)
 
 	def test_the_float_that_stays_is_offered_at_the_next_opening_of_the_person_who_kept_it(self):

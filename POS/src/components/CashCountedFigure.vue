@@ -9,10 +9,12 @@
 			:class="tips ? 'text-sm' : 'text-lg md:text-xl'"
 			data-cash-counted
 		>
-			{{ counted === null ? "–" : formatCurrency(counted) }}
+			{{ counted === null ? "–" : sayMoney(counted, symbol, formatCurrency) }}
 		</div>
-		<div v-if="!tips" class="mt-1 text-xs text-gray-500">{{ __("From reconciliation") }}</div>
-		<template v-else>
+		<div v-if="!tips && hint" class="mt-1 text-xs text-gray-500">
+			{{ __("From reconciliation") }}
+		</div>
+		<template v-if="tips">
 			<div class="text-xs tabular-nums text-gray-600" data-cash-tips>
 				− {{ __("tips {0}", [formatCurrency(tips)]) }}
 			</div>
@@ -29,12 +31,17 @@
 
 <script setup>
 import { useFormatters } from "../composables/useFormatters";
+import { sayMoney } from "../utils/cashDrawers";
 
 defineProps({
 	// The cash counted; null until it is
 	counted: { type: Number, default: null },
 	// The tips handed out of it before the withdrawal
 	tips: { type: Number, default: 0 },
+	// The currency of a drawer kept in another one (23.12.2026)
+	symbol: { type: String, default: "" },
+	// Where the figure comes from; left out where a till has several drawers, one under the other
+	hint: { type: Boolean, default: true },
 });
 
 const { formatCurrency } = useFormatters();
