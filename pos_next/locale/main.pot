@@ -31865,6 +31865,10 @@ msgid "Open the second drawer to try it"
 msgstr ""
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
+msgid "Save this printer first: the second drawer is tried on the printer of the till."
+msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
 msgid "Sent to the printer"
 msgstr ""
 

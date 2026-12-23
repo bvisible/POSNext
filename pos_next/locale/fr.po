@@ -33268,6 +33268,10 @@ msgstr "Tiroir pour « {0} »"
 msgid "Open the second drawer to try it"
 msgstr "Ouvrir le deuxième tiroir pour essayer"
 
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+msgid "Save this printer first: the second drawer is tried on the printer of the till."
+msgstr "Enregistrez d'abord cette imprimante : le deuxième tiroir s'essaie sur l'imprimante de la caisse."
+
 #: pos_next/till_settings/registry.py:1
 msgid "Second cash drawer"
 msgstr "Deuxième tiroir-caisse"

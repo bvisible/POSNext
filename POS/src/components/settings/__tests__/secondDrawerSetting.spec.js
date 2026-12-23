@@ -199,6 +199,24 @@ describe("the second cash drawer of a till", () => {
 		)
 	})
 
+	it("asks to save a printer just chosen before its second drawer is tried", async () => {
+		const wrapper = await receiptPart({
+			draft: { ...DRAFT, receipt_printer: "P2", second_drawer_mode: EUROS },
+		})
+		await block(wrapper)
+			.find('[data-action="try-second-drawer"]')
+			.trigger("click")
+		await flushPromises()
+
+		expect(call).not.toHaveBeenCalledWith(
+			"cloudprnt.api.open_cash_drawer",
+			expect.anything(),
+		)
+		expect(toast.showError).toHaveBeenCalledWith(
+			"Save this printer first: the second drawer is tried on the printer of the till.",
+		)
+	})
+
 	it("says why the drawer could not be tried", async () => {
 		const wrapper = await receiptPart({
 			draft: { ...DRAFT, second_drawer_mode: EUROS },

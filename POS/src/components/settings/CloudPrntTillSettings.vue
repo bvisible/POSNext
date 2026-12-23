@@ -419,6 +419,11 @@ const printAtSendHelp = computed(() =>
 )
 
 async function trySecondDrawer() {
+	// The server opens the drawer of the till's own printer only: one just chosen is not the till's until Save, and « Not permitted » said nothing
+	if (draft.value.receipt_printer !== config.value?.receipt_printer) {
+		showError(__("Save this printer first: the second drawer is tried on the printer of the till."))
+		return
+	}
 	trying.value = true
 	try {
 		const answer = await store.trySecondDrawer(draft.value.receipt_printer)
