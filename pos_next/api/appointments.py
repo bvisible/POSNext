@@ -1768,6 +1768,9 @@ def _service(row) -> dict | None:
 				"item": _text(choice.get("item")),
 				"label": _text(choice.get("label")),
 				"price_delta": _number(choice.get("price_delta")),
+				# //// Neoffice — what the service lasts with this choice, 0 where the choice does not change it: the length of the hair makes a
+				# colour one hour or four, and the cashier says so before a time is taken (23.12.2026)
+				"duration_minutes": cint(choice.get("duration_minutes")),
 			}
 			for choice in (group.get("choices") or [])[:MOST_CHOICES]
 			if isinstance(choice, dict) and _text(choice.get("label"))

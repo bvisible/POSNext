@@ -677,7 +677,13 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 						"group": "Length",
 						"required": 1,
 						"choices": [
-							{"item": "OPT-MID", "label": "Mid", "price_delta": 15},
+							{
+								"item": "OPT-MID",
+								"label": "Mid",
+								"price_delta": 15,
+								"duration_minutes": 120,
+								"cost": 4,
+							},
 							{"label": "Long", "price_delta": 25},
 							{"no": "label"},
 							"x",
@@ -708,8 +714,14 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 							"group": "Length",
 							"required": True,
 							"choices": [
-								{"item": "OPT-MID", "label": "Mid", "price_delta": 15.0},
-								{"item": None, "label": "Long", "price_delta": 25.0},
+								# the length the service has with it, when the choice changes it
+								{
+									"item": "OPT-MID",
+									"label": "Mid",
+									"price_delta": 15.0,
+									"duration_minutes": 120,
+								},
+								{"item": None, "label": "Long", "price_delta": 25.0, "duration_minutes": 0},
 							],
 						}
 					],
