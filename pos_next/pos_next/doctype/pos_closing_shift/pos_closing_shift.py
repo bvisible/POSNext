@@ -15,6 +15,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt
 
 # //// Neoffice — the sales paid online, counted apart at the closing (maintenance#2485).
+from pos_next.currency_payments import taken_in_currency
 from pos_next.paid_online import guest_settled_references, is_paid_online
 from pos_next.paid_online import summary as paid_online_summary
 
@@ -801,7 +802,9 @@ def _process_invoice(
 
 		# //// Neoffice — a guest's payment is not counted by the cashier; see the marker above the function (maintenance#2485).
 		if not is_paid_online(p, online_references):
-			_aggregate_payment(payments, mode, amount)
+			# //// Neoffice — a drawer in another currency takes what was really handed over, not its worth turned back at the last rate
+			# //// (2026-12-22: 20 € taken at 0.93 counted as 19.58 € once the manager had set 0.95).
+			_aggregate_payment(payments, mode, amount, in_currency=taken_in_currency(p))
 		# //// Neoffice — sales_by_mode accumulation; see the marker above (f5bffe4f, 2026-03-25).
 		if sales_by_mode is not None:
 			sales_by_mode[mode] = sales_by_mode.get(mode, 0) + amount

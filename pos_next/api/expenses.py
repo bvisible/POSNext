@@ -837,6 +837,11 @@ def validate_mode_of_payment(mode_of_payment, pos_profile, company):
 			)
 		)
 
+	# //// Neoffice — an expense is paid in the company's money (asked on 2026-12-21, see get_cash_payment_methods)
+	from pos_next.currency_payments import refuse_another_currency
+
+	refuse_another_currency(mode_of_payment, pos_profile)
+
 	payment_account = _resolve_payment_account(mode_of_payment, company)
 	account_type = frappe.db.get_value("Account", payment_account, "account_type")
 	if account_type != "Cash":
@@ -906,7 +911,12 @@ def get_cash_payment_methods(pos_profile):
 	from pos_next.api.pos_profile import get_payment_methods
 
 	methods = get_payment_methods(pos_profile) or []
-	return [method for method in methods if (method.get("account_type") or "") == "Cash"]
+	# //// Neoffice — an expense is paid in the company's money: a drawer in another currency is left out (asked on 2026-12-21)
+	return [
+		method
+		for method in methods
+		if (method.get("account_type") or "") == "Cash" and not method.get("currency")
+	]
 
 
 def validate_employee(employee, company):

@@ -5,6 +5,9 @@
  * //// amount paid again with another method. The rules are written once here, and tested without the dialog.
  */
 
+//// Neoffice — a payment in the notes of another currency says them, and what it pays: its worth less the change given back at once (asked on 2026-12-21)
+import { sayNotes } from "@/utils/currencyTender"
+
 /** Whether an entry was captured by a terminal (a card or TWINT payment the customer has already made): it can never be edited away. */
 export function isLockedEntry(entry) {
 	return Boolean(entry?.is_locked)
@@ -19,8 +22,8 @@ export function isLockedEntry(entry) {
 export function entryRows(entries) {
 	return (entries || []).map((entry, index) => ({
 		index,
-		mode: entry?.mode_of_payment || "",
-		amount: Number(entry?.amount) || 0,
+		mode: sayNotes(entry),
+		amount: Math.round(((Number(entry?.amount) || 0) - (Number(entry?.change) || 0)) * 100) / 100,
 		locked: isLockedEntry(entry),
 	}))
 }

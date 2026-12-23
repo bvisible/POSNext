@@ -16,14 +16,16 @@
  * @param {boolean} p.entered an amount was already entered
  * @param {number} p.remaining what is left to pay
  * @param {boolean} p.writingOff a write-off settles the rest
+ * @param {(method: object) => boolean} [p.isCounted] a method whose money is counted (the notes of another currency): picked, there is no « exact » amount
  * @param {boolean} [p.mustPick] the till asks the method at each sale: with none picked, nothing is paid, not even in cash
  */
-export function exactPaymentMethod({ methods, picked, isCash, canPayExact, entered, remaining, writingOff, mustPick = false }) {
+export function exactPaymentMethod({ methods, picked, isCash, canPayExact, entered, remaining, writingOff, isCounted = () => false, mustPick = false }) {
 	if (entered || !(remaining > 0) || writingOff) return null
 	if (mustPick && !picked) return null
+	if (picked && isCounted(picked)) return null
 	const offered = picked && methods.find((m) => m.mode_of_payment === picked.mode_of_payment)
 	if (offered && (isCash(offered) || canPayExact(offered))) return offered
-	return methods.find((m) => isCash(m)) || null
+	return methods.find((m) => isCash(m) && !isCounted(m)) || null
 }
 
 /**

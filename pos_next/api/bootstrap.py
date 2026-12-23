@@ -329,7 +329,10 @@ def _get_payment_methods(pos_profile_name):
 		POSPaymentMethod = DocType("POS Payment Method")
 		ModeOfPayment = DocType("Mode of Payment")
 
-		return (
+		# //// Neoffice — a method kept in another currency says it, with the rate of the session (asked on 2026-12-21)
+		from pos_next.currency_payments import tell_the_methods
+
+		return tell_the_methods(
 			frappe.qb.from_(POSPaymentMethod)
 			.left_join(ModeOfPayment)
 			.on(POSPaymentMethod.mode_of_payment == ModeOfPayment.name)
@@ -341,7 +344,9 @@ def _get_payment_methods(pos_profile_name):
 			)
 			.where(POSPaymentMethod.parent == pos_profile_name)
 			.orderby(POSPaymentMethod.idx)
-			.run(as_dict=True)
+			.run(as_dict=True),
+			# //// Neoffice — the till they are of (see above)
+			pos_profile_name,
 		)
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), "Get Payment Methods Error")

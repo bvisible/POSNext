@@ -1360,19 +1360,20 @@ const searchInvoiceByNumberResource = createResource({
 });
 
 // Resource for loading payment methods from POS Profile
+//// Neoffice — the till's own list of its methods, which says the ones kept in another currency: a refund is given back in the company's money, whatever
+//// the sale was paid with (asked on 2026-12-21). Upstream reads the table of the POS Profile (frappe.client.get), which does not say it.
 const loadPaymentMethodsResource = createResource({
-	url: "frappe.client.get",
+	url: "pos_next.api.pos_profile.get_payment_methods",
 	makeParams() {
-		return {
-			doctype: "POS Profile",
-			name: props.posProfile,
-			fields: JSON.stringify(["name", "payments"]),
-		};
+		//// Neoffice — for the list above: it asks for the till, not for the whole payload of the refund (asked on 2026-12-21)
+		return { pos_profile: props.posProfile };
 	},
 	auto: false,
 	onSuccess(data) {
-		if (data && data.payments) {
-			paymentMethods.value = data.payments;
+		//// Neoffice — see above
+		const methods = data?.message || data;
+		if (Array.isArray(methods)) {
+			paymentMethods.value = methods.filter((method) => !method.currency);
 			// Re-initialize refund payments now that we know the current
 			// profile's modes. initializePaymentsFromInvoice() may have
 			// already run (from fetchInvoiceResource.onSuccess) before

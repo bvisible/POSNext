@@ -35,6 +35,8 @@ import { carriedPriceTerms, samePriceTerms } from "@/utils/linePriceTerms";
 import { isOfferedRow, offeredLineFields } from "@/utils/offeredRows";
 //// Neoffice — the offers engine never sees a line a package pays either (G11, the audit of 18.11).
 import { withoutFixedRows } from "@/utils/packageRows";
+//// Neoffice — a sale paid with the notes of another currency (asked on 2026-12-21)
+import { notesFields } from "@/utils/currencyTender";
 import { authorizationFieldsFor } from "@/utils/offerApproval";
 //// Neoffice — the covers of a table ride with the ticket to submit_invoice, only when a number is set (NeoResto lot 1, covers).
 import { coversPayload } from "@/utils/coverCounts";
@@ -1462,6 +1464,8 @@ export function useInvoice() {
 				mode_of_payment: payment.mode_of_payment,
 				amount: payment.amount,
 				type: payment.type,
+				//// Neoffice — how many notes of another currency this payment is made of, and their rate (asked on 2026-12-21)
+				...notesFields(payment),
 			}));
 	}
 

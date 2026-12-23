@@ -311,7 +311,11 @@ class CustomSalesInvoice(SalesInvoice):
 					)
 				)
 
-			if not skip_change_gl_entries:
+			# //// Neoffice — euros in, francs out (asked on 2026-12-21): the change leaves an account no payment of the sale entered, so there is
+			# //// no payment to take it off (above) and it is posted apart, whatever the setting.
+			from pos_next.currency_payments import change_has_no_row
+
+			if not skip_change_gl_entries or change_has_no_row(self):
 				if hasattr(self, "get_gle_for_change_amount"):
 					gl_entries.extend(self.get_gle_for_change_amount())
 				else:

@@ -72,8 +72,9 @@
 						@focus="takeKeypad"
 						@blur="releaseKeypad"
 					/>
-					<b v-else data-test="cash-part-figure">{{ figure }}</b>
-					<small>{{ currency }}</small>
+					<!-- //// Neoffice — paid with the notes of another currency: what is asked is said in it, its worth and the rate on the line under it (asked on 2026-12-21) -->
+					<b v-else data-test="cash-part-figure">{{ foreign?.rate ? asked : figure }}</b>
+					<small>{{ foreign?.rate && !other ? foreign.symbol : currency }}</small>
 				</span>
 			</template>
 			<!-- The split runs: « 1/3 − 22.50 + per person », the amount can be changed by 1 or typed (rounded to 5 centimes by the dialog) -->
@@ -109,6 +110,8 @@
 				</button>
 			</div>
 		</div>
+		<!-- //// Neoffice — see above -->
+		<p v-if="foreign?.rate && !(splitOpen && !splitting)" class="till-collect__worth" data-test="cash-part-worth">{{ worthSaid }}</p>
 		<div v-if="splitting" class="till-collect__bar" aria-hidden="true">
 			<i :style="{ width: (splitIndex / splitCount) * 100 + '%' }"></i>
 		</div>
@@ -118,7 +121,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { cashPad } from "@/utils/cashPad";
+import { sayExchange } from "@/utils/cashDrawers";
 import { applyPadKey } from "@/utils/cashTender";
+import { dueInCurrency } from "@/utils/currencyTender";
 
 const props = defineProps({
 	// What the cashier typed or picked, "" = the whole of what is left
@@ -139,6 +144,8 @@ const props = defineProps({
 	splitIndex: { type: Number, default: 0 },
 	splitCount: { type: Number, default: 0 },
 	splitAmount: { type: Number, default: 0 },
+	//// Neoffice — the notes of another currency are taken (as CashTender.vue): `{ currency, symbol, rate, home }`, or null
+	foreign: { type: Object, default: null },
 });
 const emit = defineEmits(["update:modelValue", "split", "split-open", "stop-split", "adjust-split", "set-split-amount"]);
 
@@ -160,6 +167,14 @@ const editing = ref(false);
 const editField = ref(null);
 const isPart = computed(() => props.due < props.remaining);
 const figure = computed(() => (props.due / 100).toFixed(2));
+// What is asked in the other currency; then what stands under it: the company's money and the rate, or the other currency when the line itself
+// is about the company's money (a part being typed, a share)
+const asked = computed(() => (dueInCurrency(props.due, props.foreign?.rate) / 100).toFixed(2));
+const worthSaid = computed(() => {
+	const home = `${figure.value}\u00a0${props.foreign.home}`;
+	const there = `${asked.value}\u00a0${props.foreign.symbol}`;
+	return `${other.value || props.splitting ? there : home} · ${sayExchange(props.foreign)}`;
+});
 
 // A split starts or stops: the amount being typed is dropped
 watch(
@@ -300,6 +315,13 @@ defineExpose({ reset: pickAll });
 .till-collect__unit {
 	font-size: 11px;
 	color: var(--pos-ink-muted);
+}
+.till-collect__worth {
+	margin: 2px 0 0;
+	font-size: 13px;
+	color: var(--pos-ink-muted);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
 }
 .till-collect__field {
 	align-self: center;

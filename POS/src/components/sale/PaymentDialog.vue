@@ -1440,7 +1440,8 @@
 									"
 									:class="isSmallMobile ? 'w-3 h-3' : 'w-4 h-4 lg:w-5 lg:h-5'"
 								/>
-								<span class="truncate max-w-[80px] lg:max-w-none">{{
+								<!-- //// Neoffice — the name of a method in another currency is written whole on a phone: cut, it no longer says which one (asked on 2026-12-21) -->
+								<span class="truncate" :class="method.currency ? '' : 'max-w-[80px] lg:max-w-none'">{{
 									__(method.mode_of_payment)
 								}}</span>
 								<!-- Wallet Balance Badge -->
@@ -1881,6 +1882,7 @@
 							:split-index="splitPaymentIndex"
 							:split-count="splitCount"
 							:split-amount="splitAmount"
+							:foreign="foreignCash"
 							@split-open="splitChoicesOpen = $event"
 							@split="activateSplit"
 							@stop-split="deactivateSplit"
@@ -1888,9 +1890,12 @@
 							@set-split-amount="onSplitAmountEdit"
 						/>
 						<!-- //// Neoffice — a till that takes tips lets the cashier keep part of the change as the tip, in the block (asked on 2026-12-21) -->
+						<!-- //// Neoffice — with « Cash in euros » the same block counts the euro notes (asked on 2026-12-21); its key starts it again when the cashier goes from one cash to the other -->
 						<CashTender
 							ref="cashBlock"
-							:tips="tipsAvailable"
+							:key="foreignCash?.currency || 'home'"
+							:foreign="foreignCash"
+							:tips="cashBlockTakesTips"
 							:due="cashDueCents"
 							:compact="isCompactMode"
 							:disabled="isSubmitting"
@@ -1952,9 +1957,31 @@
 						class="lg:hidden flex flex-col"
 						:class="isSmallMobile ? 'gap-1' : 'gap-1.5'"
 					>
+						<!-- //// Neoffice — the notes of another currency on a phone: what is asked in it, then the block of the desktop in the place of the quick amounts, which are francs (asked on 2026-12-21) -->
+						<div v-if="showNotesOnAPhone" class="mb-1.5 flex-shrink-0" data-test="cash-notes-on-a-phone">
+							<div class="mb-2 flex items-baseline justify-between gap-2">
+								<span class="text-sm font-medium text-gray-600">{{ __("To collect", null, "Cash") }}</span>
+								<span v-if="foreignCash.rate" class="text-end">
+									<b class="text-lg font-semibold tabular-nums text-gray-900">{{ foreignAsked }}</b>
+									<small class="block text-xs tabular-nums text-gray-600">{{ foreignWorth }}</small>
+								</span>
+							</div>
+							<CashTender
+								ref="cashBlock"
+								:key="foreignCash.currency"
+								:foreign="foreignCash"
+								:tips="cashBlockTakesTips"
+								:due="cashDueCents"
+								:compact="true"
+								:disabled="isSubmitting"
+								@add="cashTenderAdd"
+								@enter="cashTenderEnter"
+							/>
+						</div>
 						<!-- Mobile Quick Amounts + Custom Input (consistent layout for all payment methods) -->
+						<!-- //// Neoffice — v-else-if: not with the notes of another currency (above) -->
 						<div
-							v-if="lastSelectedMethod && remainingAmount > 0"
+							v-else-if="lastSelectedMethod && remainingAmount > 0"
 							:class="['space-y-1 flex-shrink-0', isSmallMobile ? 'mb-1' : 'mb-1.5']"
 						>
 							<!-- Quick Amounts Row (4 columns, responsive sizing) -->
@@ -2085,8 +2112,10 @@
 							>
 								<!-- Pay Full Amount Button -->
 								<!-- //// Neoffice — same Neoffice radius token swap, rounded-lg → rounded-neo-* (87f168fe). -->
+								<!-- //// Neoffice — the notes of another currency are collected by their block, never as « the rest in francs » (asked on 2026-12-21) -->
 								<button
-									@click="addCustomPayment(lastSelectedMethod, remainingAmount)"
+									@click="payTheRestOnAPhone"
+									:disabled="showNotesOnAPhone && !cashBlock?.enough()"
 									:class="[
 										/* //// Neoffice — white on green 700, was 500 at 2.6:1 (neoffice-maintenance#3222) */
 										'font-bold rounded-neo-md bg-green-700 text-white active:bg-green-800 flex items-center justify-center',
@@ -2108,8 +2137,9 @@
 											d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
 										/>
 									</svg>
+									<!-- //// Neoffice — « 20.00 € » with the notes of another currency (see above) -->
 									<span class="truncate">{{
-										formatCurrency(remainingAmount)
+										showNotesOnAPhone ? cashBlock?.said() || __("Collect", null, "Cash") : formatCurrency(remainingAmount)
 									}}</span>
 								</button>
 								<!-- Pay on Account Button -->
@@ -2176,13 +2206,14 @@
 
 							<!-- Single Pay button (when no credit sale option) -->
 							<!-- //// Neoffice — same Neoffice radius token swap, rounded-lg → rounded-neo-* (87f168fe). -->
+							<!-- //// Neoffice — the notes of another currency are collected by their block (asked on 2026-12-21) -->
 							<button
 								v-else-if="lastSelectedMethod && remainingAmount > 0"
-								@click="addCustomPayment(lastSelectedMethod, remainingAmount)"
-								:disabled="isSubmitting"
+								@click="payTheRestOnAPhone"
+								:disabled="isSubmitting || (showNotesOnAPhone && !cashBlock?.enough())"
 								:class="[
 									'w-full font-bold rounded-neo-md flex items-center justify-center',
-									isSubmitting
+									isSubmitting || (showNotesOnAPhone && !cashBlock?.enough())
 										? 'bg-green-300 text-white cursor-not-allowed'
 										: 'bg-green-700 text-white active:bg-green-800' /* //// Neoffice — white on green 700, was 500 at 2.6:1 (neoffice-maintenance#3222) */,
 									mobileButtonSize.height,
@@ -2203,7 +2234,9 @@
 										d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
 									/>
 								</svg>
-								<span>{{ __("Pay") }} {{ formatCurrency(remainingAmount) }}</span>
+								<!-- //// Neoffice — « Collect 20.00 € » with the notes of another currency (see above) -->
+								<span v-if="showNotesOnAPhone">{{ collectLabel }}</span>
+								<span v-else>{{ __("Pay") }} {{ formatCurrency(remainingAmount) }}</span>
 							</button>
 
 							<!-- Complete Payment Button -->
@@ -2464,7 +2497,8 @@
 						>
 							<!-- //// Neoffice — what the button says: the whole, or a part. -->
 							<FeatherIcon name="check" class="w-4 h-4" />
-							<span dir="auto" class="truncate">{{ cashPartIsAPart ? __("Collect this part", null, "Cash") : __("Collect", null, "Cash") }}</span>
+							<!-- //// Neoffice — and what it takes in the notes of another currency, « Collect 20.00 € » (asked on 2026-12-21). -->
+							<span dir="auto" class="truncate">{{ collectLabel }}</span>
 							<kbd class="text-[11px] font-mono bg-blue-600 rounded px-1.5 py-0.5">Enter</kbd>
 						</button>
 						<!-- //// Neoffice — upstream develop's "Exact cash" button (Enter) is taken and comes first -->
@@ -2550,6 +2584,7 @@
 							data-test="cash-partial-payment"
 							@click="completePayment"
 							:disabled="!canComplete || isSubmitting"
+							:title="partsMustBePaid ? __('Change was given on a part of this ticket: the rest must be paid now.') : null"
 							:class="[
 								'flex-none whitespace-nowrap inline-flex items-center justify-center transition-colors focus:outline-none',
 								dynamicButtonHeight,
@@ -2835,6 +2870,9 @@ import PaymentEntries from "@/components/sale/PaymentEntries.vue";
 import CashTender from "@/components/sale/CashTender.vue";
 import CashPartChoice from "@/components/sale/CashPartChoice.vue";
 import { cashEntryOf, parseCashAmount } from "@/utils/cashTender";
+//// Neoffice — a payment in the notes of another currency (asked on 2026-12-21)
+import { changeOfTheParts, dueInCurrency, notesPayment } from "@/utils/currencyTender";
+import { sayExchange } from "@/utils/cashDrawers";
 //// Neoffice — entryToAddTo added to this import: only cash is added to the line of its mode (see _upsertPaymentEntry)
 import { entryToAddTo, lockedEntries, withoutEntry } from "@/utils/paymentEntries";
 import { offlineWorker } from "@/utils/offline/workerClient";
@@ -3010,6 +3048,11 @@ const props = defineProps({
 		default: 0,
 	},
 	isOffline: {
+		type: Boolean,
+		default: false,
+	},
+	//// Neoffice — the window pays what is left of a sale already booked (see offered())
+	paysAnOlderSale: {
 		type: Boolean,
 		default: false,
 	},
@@ -3379,6 +3422,10 @@ function openOnAMethod() {
 	lastSelectedMethod.value = methodToOpenOn(paymentMethods.value);
 }
 
+//// Neoffice — the rest of an older sale is paid by a Payment Entry, which does not say how many notes were handed over: the server refuses them there,
+//// so the window does not offer them (asked on 2026-12-21)
+const offered = (methods) => (props.paysAnOlderSale ? methods.filter((method) => !method.currency) : methods);
+
 const paymentMethodsResource = createResource({
 	url: "pos_next.api.pos_profile.get_payment_methods",
 	makeParams() {
@@ -3388,7 +3435,8 @@ const paymentMethodsResource = createResource({
 	},
 	auto: false,
 	onSuccess(data) {
-		paymentMethods.value = data?.message || data || [];
+		//// Neoffice — see offered(): the rest of an older sale is not paid with the notes of another currency
+		paymentMethods.value = offered(data?.message || data || []);
 		// Set first method as last selected for quick amounts
 		if (paymentMethods.value.length > 0) {
 			//// Neoffice — none at a till that asks the method at each sale (see openOnAMethod)
@@ -3933,7 +3981,8 @@ async function loadPaymentMethods() {
 	const loadCachedPaymentMethods = async () => {
 		const cached = await offlineWorker.getCachedPaymentMethods(props.posProfile);
 		if (cached && cached.length > 0) {
-			paymentMethods.value = cached;
+			//// Neoffice — see offered()
+			paymentMethods.value = offered(cached);
 			//// Neoffice — none at a till that asks the method at each sale (see openOnAMethod)
 			openOnAMethod();
 		}
@@ -3956,11 +4005,29 @@ async function loadPaymentMethods() {
 	}
 }
 
+//// Neoffice — the rate of the notes of another currency is the session's, and a till manager may change it during the day: read again when the window
+//// opens and when a session opens (the list itself is read once, when the till starts), with the copy the till sells from offline (asked on 2026-12-21).
+async function refreshCurrencyRates() {
+	if (props.isOffline || !props.posProfile || !paymentMethods.value.some((method) => method.currency)) return;
+	const read = await cachePaymentMethodsFromServer(props.posProfile).catch(() => null);
+	for (const method of paymentMethods.value) {
+		const now = method.currency && read?.payment_methods?.find((one) => one.mode_of_payment === method.mode_of_payment);
+		if (now) method.rate = now.rate;
+	}
+}
+watch(() => cartStore.posOpeningShift, refreshCurrencyRates);
+
 // Currency symbol for display
 const currencySymbol = computed(() => getCurrencySymbol(props.currency));
 
+//// Neoffice — what already went back for the parts paid in the notes of another currency; the rest of such a ticket cannot stay owed: ERPNext counts
+//// the whole worth of the notes as paid as long as the ticket is not covered, and the change would be nowhere (asked on 2026-12-21).
+const changeGivenOnParts = computed(() => changeOfTheParts(paymentEntries.value));
+const partsMustBePaid = computed(() => changeGivenOnParts.value > 0 && remainingAmount.value > 0);
+
 const totalPaid = computed(() => {
-	const sum = paymentEntries.value.reduce((sum, entry) => sum + (entry.amount || 0), 0);
+	//// Neoffice — less what went back at once for a part paid in the notes of another currency: 30 € taken for 25.00 are worth 27.90, 2.90 went back (asked on 2026-12-21).
+	const sum = paymentEntries.value.reduce((sum, entry) => sum + (entry.amount || 0), 0) - changeGivenOnParts.value;
 	//// Neoffice — what the guests already paid from their phones counts as paid. Without
 	//// it the dialog would ask the table for the whole bill again (214125e5, 2026-03-30
 	//// "show remaining to collect in cart + payment dialog accounts for guest payments").
@@ -4250,6 +4317,9 @@ const canComplete = computed(() => {
 		return false;
 	}
 
+	//// Neoffice — see partsMustBePaid
+	if (partsMustBePaid.value) return false;
+
 	// Check exact amount validation
 	if (!isExactAmountValid.value) {
 		return false;
@@ -4360,6 +4430,55 @@ const cashDueCents = computed(() => {
 });
 const cashPartIsAPart = computed(() => cashDueCents.value < cashRemainingCents.value);
 
+//// Neoffice — a sale paid with the notes of another currency (asked on 2026-12-21; the server says the currency, its sign and the rate of the
+//// session with each method, pos_next/currency_payments.py). Null for the company's own money.
+const homeCurrency = computed(() => props.currency || "CHF");
+const foreignCash = computed(() => {
+	const method = lastSelectedMethod.value;
+	if (!method?.currency) return null;
+	return { currency: method.currency, symbol: method.symbol || method.currency, rate: Number(method.rate) || 0, home: homeCurrency.value };
+});
+const showNotesOnAPhone = computed(() => Boolean(foreignCash.value) && cashRemainingCents.value > 0 && isMobileView.value);
+const foreignAsked = computed(
+	() => `${(dueInCurrency(cashDueCents.value, foreignCash.value?.rate) / 100).toFixed(2)}\u00a0${foreignCash.value?.symbol}`
+);
+const foreignWorth = computed(
+	() => `${(cashDueCents.value / 100).toFixed(2)}\u00a0${homeCurrency.value} · ${sayExchange(foreignCash.value)}`
+);
+// With a card already in the sale, exact-amount mode books no surplus
+const booksNoSurplus = computed(() => isExactAmountModeActive.value && hasNonCashPayment.value);
+// The change of a part goes back at once and whole: a tip is kept from the change of the ticket only
+const cashBlockTakesTips = computed(
+	() => tipsAvailable.value && !(foreignCash.value && (cashPartIsAPart.value || booksNoSurplus.value))
+);
+const collectLabel = computed(() => {
+	const notes = foreignCash.value && cashBlock.value?.said();
+	if (notes) return __("Collect {0}", [notes]);
+	return cashPartIsAPart.value ? __("Collect this part", null, "Cash") : __("Collect", null, "Cash");
+});
+// The button of a phone that pays the rest
+function payTheRestOnAPhone() {
+	if (showNotesOnAPhone.value) cashBlock.value?.enter();
+	else addCustomPayment(lastSelectedMethod.value, remainingAmount.value);
+}
+// The notes received go in as one payment, worth all of them; for a part of the ticket the change is said on it
+async function takeNotes(method, handed, tipCents) {
+	const apart = cashPartIsAPart.value || booksNoSurplus.value;
+	const payment = notesPayment({
+		handed,
+		due: cashDueCents.value,
+		remaining: cashRemainingCents.value,
+		foreign: foreignCash.value,
+		keepsNoSurplus: booksNoSurplus.value,
+	});
+	if (!payment) return;
+	resetCashPart();
+	const paidBefore = totalPaid.value;
+	if (!apart) cashStatedTip.value = tipsAvailable.value ? tipCents / 100 : 0;
+	await addCustomPayment(method, payment.amount - payment.change, payment);
+	if (totalPaid.value <= paidBefore) cashStatedTip.value = null;
+}
+
 //// Neoffice — « To collect » starts again on the whole of what is left (the choice shown by CashPartChoice.vue goes with it).
 function resetCashPart() {
 	cashPartText.value = "";
@@ -4371,6 +4490,8 @@ function resetCashPart() {
 //// Neoffice — it also takes the tip the cashier kept in the block (tipCents), so the change that goes back is never a tip by itself (asked on 2026-12-21).
 async function cashTenderAdd(receivedCents, tipCents = 0) {
 	const method = lastSelectedMethod.value;
+	//// Neoffice — the notes of another currency, on every screen (asked on 2026-12-21)
+	if (method && foreignCash.value && (showCashBlock.value || showNotesOnAPhone.value)) return takeNotes(method, receivedCents, tipCents);
 	if (!method || !showCashBlock.value) return;
 	const entry = cashEntryOf(receivedCents, cashDueCents.value, cashRemainingCents.value);
 	if (!entry) return;
@@ -4402,7 +4523,8 @@ async function cashTenderEnter(receivedCents, tipCents = 0) {
 		return;
 	}
 	//// Neoffice — what the block holds is added; the sale completes at once only when it covers all that is left.
-	const coversTheRest = !cashPartIsAPart.value && receivedCents >= cashDueCents.value;
+	//// Neoffice — the notes of another currency are not in francs: what they covered is read once they are in (asked on 2026-12-21).
+	const coversTheRest = !cashPartIsAPart.value && (foreignCash.value || receivedCents >= cashDueCents.value);
 	const paidBefore = totalPaid.value;
 	await cashTenderAdd(receivedCents, tipCents);
 	if (!coversTheRest || totalPaid.value <= paidBefore) return;
@@ -4499,6 +4621,8 @@ watch(
 //// (bd9e2f30), but the awaited open stayed.
 watch(show, async (newVal) => {
 	if (newVal) {
+		//// Neoffice — see refreshCurrencyRates
+		refreshCurrencyRates();
 		// Reset state when dialog opens (but NOT customerBalance - it's pre-fetched)
 		paymentEntries.value = [];
 		customAmount.value = "";
@@ -5087,6 +5211,8 @@ function getDefaultNonWalletMethod() {
 	// Otherwise, find any non-wallet method (preferably Cash)
 	const cashMethod = paymentMethods.value.find(
 		(m) =>
+			//// Neoffice — the company's own cash, never the notes of another currency (asked on 2026-12-21)
+			!m.currency &&
 			!isWalletPaymentMethod(m.mode_of_payment) &&
 			(m.mode_of_payment.toLowerCase().includes("cash") || m.type?.toLowerCase() === "cash")
 	);
@@ -5131,7 +5257,13 @@ function switchToNextPaymentMethod(partialAmount) {
 
 // Consolidate payment entries: if a row with the same mode already exists,
 // add to it instead of creating a duplicate row (cash only here, see below).
-function _upsertPaymentEntry(method, amt) {
+//// Neoffice — `notes`: what was handed over in another currency (utils/currencyTender.js); each taking of notes is a line of its own, and a method
+//// of another currency takes nothing without them (asked on 2026-12-21).
+function _upsertPaymentEntry(method, amt, notes = null) {
+	if (method.currency) {
+		if (notes) paymentEntries.value.push({ ...notes, mode_of_payment: method.mode_of_payment, type: method.type || "Cash" });
+		return;
+	}
 	if (isReceivablePaymentMethod(method) && !hasCustomerForPayment.value) {
 		showWarning(
 			__("Please select a customer before paying with {0}", [method.mode_of_payment])
@@ -5299,7 +5431,8 @@ watch(overpayConfirmVisible, (visible) => {
 });
 
 // Add custom amount for a method
-async function addCustomPayment(method, amount) {
+//// Neoffice — `notes`: see _upsertPaymentEntry
+async function addCustomPayment(method, amount, notes = null) {
 	log.debug("[PaymentDialog] Add custom payment:", {
 		method: method.mode_of_payment,
 		amount: amount,
@@ -5378,7 +5511,8 @@ async function addCustomPayment(method, amount) {
 		}
 	}
 
-	_upsertPaymentEntry(method, amt);
+	//// Neoffice — `notes`: see _upsertPaymentEntry
+	_upsertPaymentEntry(method, amt, notes);
 
 	log.debug("[PaymentDialog] Payment added, new entries:", paymentEntries.value);
 	customAmount.value = "";
@@ -5448,6 +5582,8 @@ const exactCashMethod = computed(() =>
 		picked: lastSelectedMethod.value,
 		isCash: isCashPaymentMethod,
 		canPayExact: (m) => !isWalletPaymentMethod(m.mode_of_payment) && !isReceivablePaymentMethod(m),
+		//// Neoffice — the notes of another currency never make the exact amount (asked on 2026-12-21)
+		isCounted: (m) => Boolean(m.currency),
 		entered: paymentEntries.value.length > 0,
 		remaining: remainingAmount.value,
 		writingOff: Boolean(applyWriteOff.value && canWriteOff.value),
@@ -5719,9 +5855,11 @@ function finalizePayment(isPartial) {
 		//// Neoffice — what the customer left as a tip is not change owed back to them, so the
 		//// drawer amount is the change minus the tip (a750c5e3, 2026-03-23 "add tip/pourboire
 		//// management for restaurant module").
-		change_amount: Math.max(0, changeAmount.value - (tipAmount.value || 0)),
+		//// Neoffice — and what went back at once for the parts paid in the notes of another currency, which are paid for all their worth, as ERPNext
+		//// counts them (asked on 2026-12-21).
+		change_amount: roundCurrency(Math.max(0, changeAmount.value - (tipAmount.value || 0)) + changeGivenOnParts.value),
 		is_partial_payment: isPartial,
-		paid_amount: totalPaid.value,
+		paid_amount: roundCurrency(totalPaid.value + changeGivenOnParts.value),
 		outstanding_amount: outstanding,
 		//// Neoffice — the team the sale sends as its own: none where every line names its person (neoffice-maintenance#3184)
 		sales_team: salesTeamOfTheInvoice.value.length > 0 ? salesTeamOfTheInvoice.value : null,

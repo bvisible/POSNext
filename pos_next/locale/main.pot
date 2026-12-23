@@ -31749,3 +31749,88 @@ msgstr ""
 #: pos_next/till_settings/api.py
 msgid "Choose the default payment method."
 msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "To give back in francs"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "To give back in {0}"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "{0} are worth {1}"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "still to pay"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Tap the notes received."
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Only notes are taken: {0} cannot be made with notes."
+msgstr ""
+
+#: POS/src/components/sale/PaymentDialog.vue
+#, python-brace-format
+msgid "Collect {0}"
+msgstr ""
+
+#: POS/src/components/sale/PaymentDialog.vue
+msgid "Change was given on a part of this ticket: the rest must be paid now."
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Notes only, no coins: a bank takes back the notes of another currency, not its coins. The change is given in {0}."
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "This session was opened without a drawer in {0}. Close it and open a new one to take {0}."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "Say how much was received in {0}."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "The rate of the {0} changed. Close the payment window and open it again."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} {1} are worth {2} {3}, not {4}."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} is taken when a sale is paid, not here."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} is not used for a refund: give the money back in {1}."
+msgstr ""
+
+#: pos_next/api/ticket_correction.py
+msgid "This ticket was paid in another currency: refund it with a return, then sell it again."
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "The amount received is below what is owed."
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Enter the amount received."
+msgstr ""

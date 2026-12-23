@@ -183,7 +183,10 @@ def get_payment_methods(pos_profile: str | None):
 		)
 
 		payment_methods = query.run(as_dict=True)
-		return payment_methods
+		# //// Neoffice — a method kept in another currency says it, with the rate of the session (asked on 2026-12-21)
+		from pos_next.currency_payments import tell_the_methods
+
+		return tell_the_methods(payment_methods, pos_profile)
 	except Exception as e:
 		frappe.log_error(frappe.get_traceback(), "Get Payment Methods Error")
 		frappe.throw(_("Error fetching payment methods: {0}").format(str(e)))

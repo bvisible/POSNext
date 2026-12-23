@@ -202,6 +202,11 @@ _custom_field_names = [
 	# //// task 38b, rulings 122 and 124): the kitchen shows it instead of the draft's Sales Invoice number.
 	"Sales Invoice-posa_ticket_no",
 	"Sales Invoice-posa_ticket_day",
+	# //// Neoffice — what was handed over in another currency, beside its worth on a payment row (asked on 2026-12-21, pos_next.currency_payments). Shipped by
+	# //// the fixture file; listed so that an export does not drop them.
+	"Sales Invoice Payment-drawer_currency",
+	"Sales Invoice Payment-drawer_amount",
+	"Sales Invoice Payment-drawer_rate",
 	"Sales Invoice Item-posa_special_instructions",
 	"Sales Invoice Item-preparation_station",
 	"Sales Invoice Item-kds_status",
@@ -389,6 +394,8 @@ doc_events = {
 			# //// Neoffice — an offered row (« Offert », NeoResto lot 1, task 24) stays at 100 %, never a promotion's free
 			# //// row, and only on a till that lets its cashiers change a discount, whatever path saves it.
 			"pos_next.offered.validate_offered_rows",
+			# //// Neoffice — a payment in another currency is one the session can take, at a rate it had (asked on 2026-12-21).
+			"pos_next.currency_payments.write_the_payments",
 		],
 		"before_submit": "pos_next.authorization.gate.enforce_document",
 		"before_cancel": "pos_next.api.sales_invoice_hooks.before_cancel",

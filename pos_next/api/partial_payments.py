@@ -424,6 +424,12 @@ def create_payment_entry(
 	if not frappe.db.exists("Mode of Payment", mode_of_payment):
 		frappe.throw(_("Mode of Payment {0} does not exist").format(mode_of_payment))
 
+	# //// Neoffice — the rest of an old sale is paid in the company's money: this payment does not say how many notes of another
+	# //// currency came in (asked on 2026-12-21).
+	from pos_next.currency_payments import refuse_another_currency
+
+	refuse_another_currency(mode_of_payment, invoice.get("pos_profile"))
+
 	if pos_opening_shift and not frappe.db.exists(
 		"POS Opening Shift",
 		{

@@ -27,6 +27,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt
 
 from pos_next.authorization.gate import SOLD_AGAIN_FLAG
+from pos_next.currency_drawers import accepted
 from pos_next.paid_online import guest_settled_references, is_paid_online
 
 # What a cancel and a new submit do not give back as they were: the sale carries them.
@@ -59,6 +60,9 @@ def _refusal_texts() -> dict[str, str]:
 			"The batches or serial numbers of this ticket cannot be sold again as they were: refund it with a return, then sell it again."
 		),
 		"tips": _("A tip of this ticket was already handed out."),
+		"currency": _(
+			"This ticket was paid in another currency: refund it with a return, then sell it again."
+		),
 		"table": _("Another order is open at the table of this ticket."),
 	}
 
@@ -82,7 +86,8 @@ def _wallet_modes() -> set[str]:
 
 def ordinary_modes(pos_profile) -> list[str]:
 	"""The modes of the till that money can be moved to: enabled, neither a provider's nor a wallet, in the order the till shows them."""
-	kept = _provider_modes(pos_profile) | _wallet_modes()
+	# //// Neoffice — nor a drawer in another currency: a correction does not say how many notes went in or out (asked on 2026-12-21)
+	kept = _provider_modes(pos_profile) | _wallet_modes() | set(accepted(pos_profile))
 	rows = frappe.get_all(
 		"POS Payment Method",
 		filters={"parent": pos_profile, "parenttype": "POS Profile"},
@@ -214,6 +219,8 @@ def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
 	)
 	provider_modes = _provider_modes(pos_profile)
 	wallet_modes = _wallet_modes()
+	# //// Neoffice — see « currency » below
+	other_currencies = set(accepted(pos_profile))
 	intents = _invoices_with_an_intent(names)
 	settled = guest_settled_references(names)
 	# A gift card sold on the ticket: it would be sold a second time
@@ -266,6 +273,9 @@ def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
 			or any(is_paid_online(row, settled.get(invoice.name)) for row in rows)
 		):
 			reason = "provider"
+		# //// Neoffice — paid in another currency: its notes are in their drawer and its change left the other one (asked on 2026-12-21)
+		elif modes & other_currencies:
+			reason = "currency"
 		elif (
 			modes & wallet_modes
 			or invoice.name in issued

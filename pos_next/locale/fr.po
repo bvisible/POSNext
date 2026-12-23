@@ -33165,3 +33165,88 @@ msgstr "{0} est le mode de paiement en espèces de cette caisse : il se modifie
 #: pos_next/till_settings/api.py
 msgid "Choose the default payment method."
 msgstr "Choisissez le mode de paiement par défaut."
+
+#: POS/src/components/sale/CashTender.vue
+msgid "To give back in francs"
+msgstr "À rendre en francs"
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "To give back in {0}"
+msgstr "À rendre en {0}"
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "{0} are worth {1}"
+msgstr "{0} valent {1}"
+
+#: POS/src/components/sale/CashTender.vue
+msgctxt "Cash"
+msgid "still to pay"
+msgstr "reste à payer"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Tap the notes received."
+msgstr "Touchez les billets reçus."
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Only notes are taken: {0} cannot be made with notes."
+msgstr "Seuls les billets sont acceptés : {0} ne peut pas être remis en billets."
+
+#: POS/src/components/sale/PaymentDialog.vue
+#, python-brace-format
+msgid "Collect {0}"
+msgstr "Encaisser {0}"
+
+#: POS/src/components/sale/PaymentDialog.vue
+msgid "Change was given on a part of this ticket: the rest must be paid now."
+msgstr "La monnaie a été rendue sur une partie de ce ticket : le reste doit être payé maintenant."
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Notes only, no coins: a bank takes back the notes of another currency, not its coins. The change is given in {0}."
+msgstr "Billets seulement, pas de pièces : une banque reprend les billets d'une autre devise, pas ses pièces. La monnaie est rendue en {0}."
+
+#: POS/src/components/sale/CashTender.vue
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "This session was opened without a drawer in {0}. Close it and open a new one to take {0}."
+msgstr "Cette session a été ouverte sans tiroir en {0}. Fermez-la et ouvrez-en une nouvelle pour accepter {0}."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "Say how much was received in {0}."
+msgstr "Indiquez le montant reçu en {0}."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "The rate of the {0} changed. Close the payment window and open it again."
+msgstr "Le taux {0} a changé. Fermez la fenêtre de paiement et rouvrez-la."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} {1} are worth {2} {3}, not {4}."
+msgstr "{0} {1} valent {2} {3}, pas {4}."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} is taken when a sale is paid, not here."
+msgstr "{0} est accepté quand une vente est payée, pas ici."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} is not used for a refund: give the money back in {1}."
+msgstr "{0} n'est pas utilisé pour un remboursement : rendez l'argent en {1}."
+
+#: pos_next/api/ticket_correction.py
+msgid "This ticket was paid in another currency: refund it with a return, then sell it again."
+msgstr "Ce ticket a été payé dans une autre devise : remboursez-le par un retour, puis revendez-le."
+
+#: POS/src/components/sale/CashTender.vue
+msgid "The amount received is below what is owed."
+msgstr "Le montant reçu est inférieur à ce qui est dû."
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Enter the amount received."
+msgstr "Saisissez le montant reçu."

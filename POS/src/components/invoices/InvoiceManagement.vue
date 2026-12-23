@@ -1060,8 +1060,10 @@
 	</Transition>
 
 	<!-- Payment Dialog -->
+	<!-- //// Neoffice — pays-an-older-sale: no notes of another currency here, the server refuses them (asked on 2026-12-21) -->
 	<PaymentDialog
 		v-model="showPaymentDialog"
+		pays-an-older-sale
 		:grand-total="selectedInvoice?.outstanding_amount || 0"
 		:subtotal="selectedInvoice?.grand_total || 0"
 		:items="selectedInvoice?.items || []"

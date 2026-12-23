@@ -15,6 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_time
 
+from pos_next.currency_drawers import accepted
 from pos_next.paid_online import guest_settled_references, is_paid_online
 
 # More than a busy till sells in a session: the dialog filters what it is given, so the list is cut rather than paged.
@@ -180,6 +181,8 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 	online = guest_settled_references(names)
 	tips = _tips_of(names)
 	cash_mode = _get_cash_mode_of_payment(pos_profile)
+	# //// Neoffice — see the change below
+	other_currencies = accepted(pos_profile)
 
 	for invoice in invoices:
 		session = by_shift[invoice.posa_pos_opening_shift]
@@ -198,6 +201,9 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 			cash = next((payment for payment in payments if payment["mode_of_payment"] == cash_mode), None)
 			if cash:
 				cash["amount"] = flt(cash["amount"] - change, 2)
+			# //// Neoffice — paid with the notes of another currency only: the change left the cash all the same (asked on 2026-12-21)
+			elif any(row.mode_of_payment in other_currencies for row in rows):
+				payments.append({"mode_of_payment": cash_mode, "amount": -change, "online": False})
 		result["tickets"].append(
 			{
 				"name": invoice.name,

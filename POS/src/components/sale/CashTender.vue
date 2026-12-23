@@ -4,13 +4,18 @@
 	     with the pills on ONE row (exact, then the next round amounts), the well « To give back » rounded to 5
 	     centimes (the change is a figure, no longer said in round pieces that looked like buttons: asked on 2026-12-21), and the notes and the coins to tap on ONE row. The currency is written once, on the « To collect » line (asked on 2026-12-21,
 	     board explorations/cash-window-one-line, idea B). `due` and every amount below are in CENTIMES. -->
-	<div class="till-cash" :class="{ 'till-cash--compact': compact }" data-test="cash-tender">
+	<!-- With `foreign` (a payment in the notes of another currency, asked on 2026-12-21), what is received is counted in that currency, in notes only and
+	     never filled in ahead; what they are worth, what is still to pay and what goes back are in the company's money. -->
+	<div class="till-cash" :class="{ 'till-cash--compact': compact, 'till-cash--foreign': foreign }" data-test="cash-tender">
 		<div class="till-cash__row">
 			<label class="till-cash__label" :for="inputId">{{ __("Received", null, "Cash") }}</label>
+			<span class="till-cash__money">
 			<input
 				:id="inputId"
 				ref="input"
 				class="till-cash__field"
+				:disabled="Boolean(foreign && !foreign.rate)"
+				:placeholder="foreign ? '0.00' : null"
 				data-test="cash-received"
 				:inputmode="entry === 'pad' ? 'none' : 'decimal'"
 				autocomplete="off"
@@ -18,6 +23,8 @@
 				@input="onInput"
 				@keydown.enter.prevent.stop="enter"
 			/>
+			<small v-if="foreign" class="till-cash__unit" data-test="cash-unit">{{ foreign.symbol }}</small>
+			</span>
 			<div class="till-cash__quick">
 				<button
 					v-for="(cents, i) in quick"
@@ -26,19 +33,38 @@
 					:aria-pressed="String(cents === received)"
 					@click="pick(cents)"
 				>
-					{{ i === 0 ? __("Exact", null, "Cash") : plain(cents) }}
+					{{ i === 0 && !foreign ? __("Exact", null, "Cash") : plain(cents) }}
 				</button>
 			</div>
+			<HelpBulb v-if="foreign" v-model:open="whyNotes" :text="notesReason" data-test="cash-why-notes" />
 			<button type="button" class="till-cash__clear" data-test="cash-clear" @click="clear">
 				{{ __("Clear", null, "Cash") }}
 			</button>
 		</div>
+		<p v-if="foreign && whyNotes" class="till-cash__why" data-test="cash-notes-reason">{{ notesReason }}</p>
 		<div v-if="made" class="till-cash__made" data-test="cash-made">{{ made }}</div>
 
 		<div class="till-cash__well" data-test="cash-well">
-			<div class="till-cash__sum">
+			<!-- The notes of another currency that do not cover what is owed: what they are worth, and what is left to pay another way -->
+			<div v-if="foreign && !enough" class="till-cash__sum">
+				<div v-if="!foreign.rate" class="till-cash__said" data-test="cash-no-drawer">
+					{{ __("This session was opened without a drawer in {0}. Close it and open a new one to take {0}.", [foreign.currency]) }}
+				</div>
+				<div v-else-if="received && !ready" class="till-cash__said" data-test="cash-not-in-notes">
+					{{ __("Only notes are taken: {0} cannot be made with notes.", [said(received)]) }}
+				</div>
+				<div v-else-if="received" class="till-cash__figure" data-test="cash-worth">
+					<b>{{ __("{0} are worth {1}", [said(received), `${fixed(worth)}\u00a0${foreign.home}`]) }}</b>
+					<small>{{ __("still to pay", null, "Cash") }}</small>
+					<span data-test="cash-still-to-pay">{{ fixed(due - worth) }}</span>
+					<small>{{ foreign.home }}</small>
+				</div>
+				<div v-else class="till-cash__said">{{ entry === "pad" ? __("Enter the amount received.") : __("Tap the notes received.") }}</div>
+			</div>
+			<div v-else class="till-cash__sum">
 				<div class="till-cash__figure">
-					<b>{{ __("To give back", null, "Cash") }}</b>
+					<b v-if="foreign">{{ foreign.home === "CHF" ? __("To give back in francs") : __("To give back in {0}", [foreign.home]) }}</b>
+					<b v-else>{{ __("To give back", null, "Cash") }}</b>
 					<!-- //// Neoffice — a till that takes tips (asked on 2026-12-21): what goes back is a field. The whole change by default, and the
 					     cashier lowers it when the customer keeps some: the rest is the tip. The change said here is never a tip by itself. -->
 					<input
@@ -54,25 +80,26 @@
 						@keydown.enter.prevent.stop="enter"
 					/>
 					<span v-else data-test="cash-change">{{ enough ? fixed(change) : "–" }}</span>
+					<small v-if="foreign">{{ foreign.home }}</small>
 				</div>
 				<div v-if="canKeepATip" class="till-cash__tip">
 					<span v-if="tipCents > 0" data-test="cash-tip"><b>{{ __("Tip") }}</b> {{ fixed(tipCents) }}</span>
 					<button v-else type="button" data-test="cash-keep-as-tip" @click="keepAsTip">{{ __("Keep as tip", null, "Cash") }}</button>
 				</div>
 			</div>
-			<p v-if="!enough" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
+			<p v-if="!enough && !foreign" class="till-cash__below">{{ __("The amount received is below what is owed.") }}</p>
 		</div>
 
 		<!-- //// Neoffice — the notes on a row of their own and the coins on the next one (asked on 2026-12-21), without a title of their own (the words stay for a screen reader). -->
 		<div v-if="entry === 'notes'" class="till-cash__tray">
 			<div class="till-cash__pieces">
 				<span class="till-cash__eyebrow">{{ __("Notes", null, "Cash") }}</span>
-				<button v-for="kind in CASH_NOTES" :key="kind" type="button" class="till-cash__piece till-cash__piece--note" :data-piece="kind" @click="tap(kind)">
+				<button v-for="kind in notes" :key="kind" type="button" class="till-cash__piece till-cash__piece--note" :data-piece="kind" @click="tap(kind)">
 					{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
 				</button>
 				<span class="till-cash__gap" aria-hidden="true"></span>
-				<span class="till-cash__eyebrow">{{ __("Coins", null, "Cash") }}</span>
-				<button v-for="kind in CASH_COINS" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :data-piece="kind" @click="tap(kind)">
+				<span v-if="!foreign" class="till-cash__eyebrow">{{ __("Coins", null, "Cash") }}</span>
+				<button v-for="kind in foreign ? [] : CASH_COINS" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :data-piece="kind" @click="tap(kind)">
 					{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
 				</button>
 			</div>
@@ -97,7 +124,7 @@
 		</div>
 		<div class="till-cash__entry">
 			<button type="button" class="till-cash__switch" data-test="cash-entry-switch" @click="toggleEntry">
-				{{ entry === "notes" ? __("Keypad", null, "Cash") : __("Notes and coins", null, "Cash") }}
+				{{ entry === "notes" ? __("Keypad", null, "Cash") : foreign ? __("Notes", null, "Cash") : __("Notes and coins", null, "Cash") }}
 			</button>
 		</div>
 	</div>
@@ -105,7 +132,9 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import HelpBulb from "@/components/settings/HelpBulb.vue";
 import { cashPad } from "@/utils/cashPad";
+import { isInNotes, notesOf, dueInCurrency, roundsInNotes, worthOf } from "@/utils/currencyTender";
 import {
 	CASH_COINS,
 	CASH_NOTES,
@@ -126,6 +155,11 @@ const props = defineProps({
 	disabled: { type: Boolean, default: false },
 	/** The till takes tips: what goes back can be lowered, and what stays is the tip (asked on 2026-12-21). */
 	tips: { type: Boolean, default: false },
+	/**
+	 * The notes of another currency are taken (asked on 2026-12-21): `{ currency, symbol, rate, home }`, `rate` what one unit is worth in the
+	 * company's money (0: the session has no drawer for it), `home` how the company's money is written. Null for the company's own money.
+	 */
+	foreign: { type: Object, default: null },
 });
 // « Add » is the payment window's own button, on one line with its main button (it calls `add()` below)
 const emit = defineEmits(["add", "enter"]);
@@ -134,7 +168,9 @@ const inputId = `till-cash-received-${Math.random().toString(36).slice(2, 8)}`;
 const input = ref(null);
 
 // It opens on what is due: one press takes exactly that. The first piece tapped replaces it, the next ones add up.
-const received = ref(props.due);
+// The notes of another currency never make exactly what is due: it opens on nothing.
+const opening = () => (props.foreign ? 0 : props.due);
+const received = ref(opening());
 const taps = ref({});
 const typed = ref(null);
 
@@ -176,15 +212,30 @@ function press(key) {
 	received.value = parseCashAmount(typed.value);
 }
 
-const quick = computed(() => cashQuickAmounts(props.due, { withNotes: entry.value === "pad" }));
-const enough = computed(() => received.value >= props.due);
-const change = computed(() => cashChange(received.value, props.due));
+const quick = computed(() =>
+	props.foreign
+		? roundsInNotes(dueInCurrency(props.due, props.foreign.rate), props.foreign.currency, { withNotes: entry.value === "pad" })
+		: cashQuickAmounts(props.due, { withNotes: entry.value === "pad" })
+);
+// What was handed over, in the company's money
+const worth = computed(() => (props.foreign ? worthOf(received.value, props.foreign.rate, props.due) : received.value));
+// Whether « Collect » has something to take: the whole of what is due, or any notes of another currency (the rest is paid another way)
+const ready = computed(() =>
+	props.foreign ? props.foreign.rate > 0 && isInNotes(received.value, props.foreign.currency) : received.value >= props.due
+);
+const enough = computed(() => ready.value && worth.value >= props.due);
+const change = computed(() => cashChange(worth.value, props.due));
+const notes = computed(() => (props.foreign ? notesOf(props.foreign.currency) : CASH_NOTES));
+const whyNotes = ref(false);
+const notesReason = computed(() =>
+	__("Notes only, no coins: a bank takes back the notes of another currency, not its coins. The change is given in {0}.", [props.foreign?.home])
+);
 //// Neoffice — what goes back: the whole change, or the figure the cashier typed (never more than the change). What stays is the tip.
 const backTyped = ref(null);
 const givenBack = computed(() =>
 	backTyped.value === null ? change.value : Math.min(change.value, parseCashAmount(backTyped.value))
 );
-const tipCents = computed(() => (props.tips && enough.value ? cashTip(received.value, props.due, givenBack.value) : 0));
+const tipCents = computed(() => (props.tips && enough.value ? cashTip(worth.value, props.due, givenBack.value) : 0));
 // The field and the tip are offered when there is change to give back (or to keep) on a till that takes tips
 const canKeepATip = computed(() => props.tips && enough.value && change.value > 0);
 const backShown = computed(() => (backTyped.value !== null ? backTyped.value : (change.value / 100).toFixed(2)));
@@ -192,17 +243,21 @@ const backShown = computed(() => (backTyped.value !== null ? backTyped.value : (
 const made = computed(() =>
 	Object.values(taps.value).reduce((sum, n) => sum + n, 0) > 1 ? cashMadeOf(taps.value) : ""
 );
-const shown = computed(() => (typed.value !== null ? typed.value : (received.value / 100).toFixed(2)));
+const shown = computed(() => {
+	if (typed.value !== null) return typed.value;
+	return props.foreign && !received.value ? "" : (received.value / 100).toFixed(2);
+});
 const label = cashPieceLabel;
 //// Neoffice — an amount without its currency (the currency is written once, on the « To collect » line): « 70 » for a round pill, « 30.50 » for a figure
 const plain = (cents) => (Number.isInteger(cents / 100) ? String(cents / 100) : (cents / 100).toFixed(2));
 const fixed = (cents) => (cents / 100).toFixed(2);
+const said = (cents) => `${fixed(cents)}\u00a0${props.foreign.symbol}`;
 
 // What is collected changed (another share, another part): the block starts again on the exact amount.
 watch(
 	() => props.due,
-	(due) => {
-		received.value = due;
+	() => {
+		received.value = opening();
 		taps.value = {};
 		typed.value = null;
 		backTyped.value = null;
@@ -237,12 +292,12 @@ function onInput(event) {
 	received.value = parseCashAmount(event.target.value);
 }
 function add() {
-	if (!enough.value || props.disabled || props.due <= 0) return;
+	if (!ready.value || props.disabled || props.due <= 0) return;
 	emit("add", received.value, tipCents.value);
 }
 // The Enter key does what the window's « Collect » button does: the dialog decides (what covers the rest pays and completes, a part is added)
 function enter() {
-	if (!enough.value || props.disabled || props.due <= 0) return;
+	if (!ready.value || props.disabled || props.due <= 0) return;
 	emit("enter", received.value, tipCents.value);
 }
 function onBack(event) {
@@ -271,9 +326,12 @@ function typeIn(char) {
 }
 
 defineExpose({
-	/** What was handed over, in centimes. */
+	/** What was handed over, in centimes (of the other currency, with its notes). */
 	received: () => received.value,
-	enough: () => enough.value,
+	/** « Collect » has something to take. */
+	enough: () => ready.value,
+	/** What « Collect » takes, said in the other currency: « 20.00 € »; "" in the company's own money, and while nothing is there to take. */
+	said: () => (props.foreign && ready.value ? said(received.value) : ""),
 	add,
 	enter,
 	typeIn,
@@ -358,6 +416,47 @@ defineExpose({
 	outline: none;
 	border-color: var(--cash-signal);
 	box-shadow: 0 0 0 3px var(--cash-ring);
+}
+/* //// Neoffice — the notes of another currency: its sign stands in the field, after the amount */
+.till-cash__money {
+	position: relative;
+	display: inline-flex;
+}
+.till-cash--foreign .till-cash__field {
+	width: 132px;
+	padding-inline-end: 32px;
+}
+.till-cash__field:disabled {
+	opacity: 0.5;
+}
+.till-cash__unit {
+	position: absolute;
+	inset-inline-end: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 13px;
+	color: var(--pos-ink-muted);
+	pointer-events: none;
+}
+.till-cash__why {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--pos-ink-muted);
+}
+.till-cash__said {
+	min-height: 30px;
+	display: flex;
+	align-items: center;
+	font-size: 14px;
+}
+.till-cash__figure small {
+	font-size: 13px;
+	color: var(--pos-ink-muted);
+}
+.till-cash--foreign .till-cash__figure {
+	flex-wrap: wrap;
+	gap: 4px 10px;
 }
 .till-cash__clear {
 	margin-inline-start: auto;

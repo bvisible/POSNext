@@ -39,7 +39,9 @@ SECOND_HOME_MODE = "_Test Second Drawer At Home"
 RATE = 0.93
 
 
-class TestEachDrawerOpensAndClosesInItsCurrency(FrappeTestCase):
+class TillWithTwoDrawers(FrappeTestCase):
+	"""The till of these tests: a drawer in the company's money and one in another currency, its two cashiers and its manager."""
+
 	def setUp(self):
 		frappe.set_user("Administrator")
 		no_commit = patch.object(frappe.local.db, "commit")
@@ -121,6 +123,8 @@ class TestEachDrawerOpensAndClosesInItsCurrency(FrappeTestCase):
 		name = _as(user, shifts.submit_closing_shift, json.dumps(figures))["name"]
 		return frappe.get_doc("POS Closing Shift", name)
 
+
+class TestEachDrawerOpensAndClosesInItsCurrency(TillWithTwoDrawers):
 	# ------------------------------------------------------------------------------------------------ the opening
 	def test_the_opening_asks_each_drawer_in_its_currency_in_the_order_of_the_till(self):
 		data = _as(TILL, shifts.get_opening_dialog_data)

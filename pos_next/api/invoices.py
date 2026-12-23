@@ -18,6 +18,9 @@ from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
 # //// Neoffice — the till's door to the shop's discounts (see the file)
 from pos_next import shop_discounts
+
+# //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
+from pos_next.currency_payments import carried, in_the_company_s_money
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
 from pos_next.diagnostics import log_lock_failure
 from pos_next.perf import StepTimer
@@ -1503,6 +1506,8 @@ def _guest_payments_to_keep(invoice_doc, incoming_payments):
 					"amount": row.amount,
 					"account": row.account,
 					**({"reference_no": row.reference_no} if row.reference_no else {}),
+					# //// Neoffice — and the notes of another currency it was paid with (asked on 2026-12-21)
+					**carried(row),
 				}
 			)
 	return kept
@@ -3913,6 +3918,8 @@ def _create_invoice_from_sales_order(so, payments, pos_profile, invoice_payload,
 				"mode_of_payment": p.get("mode_of_payment"),
 				"amount": flt(p.get("amount")),
 				"account": p.get("account") or None,
+				# //// Neoffice — the notes of another currency it was paid with (asked on 2026-12-21)
+				**carried(p),
 			},
 		)
 
@@ -4912,6 +4919,13 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 			payments_data = _remap_foreign_payment_modes(
 				payments_data, current_profile, invoice_info.pos_profile
 			)
+
+	# //// Neoffice — what was paid in another currency is refunded in the company's money, from the till's cash (asked on 2026-12-21)
+	payments_data = in_the_company_s_money(
+		payments_data,
+		(pos_opening_shift and frappe.db.get_value("POS Opening Shift", pos_opening_shift, "pos_profile"))
+		or invoice_info.pos_profile,
+	)
 
 	# Include original invoice data for reference (payments, amounts, etc.)
 	return_dict["_original_invoice"] = {
