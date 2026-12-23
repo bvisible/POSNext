@@ -69,7 +69,12 @@
 							{{ __("Leave POS?") }}
 						</h3>
 						<p class="text-sm text-gray-600 mb-5">
-							{{ __("You will be redirected to the Neoffice back-office.") }}
+							<!-- //// Neoffice — a till that takes appointments goes back to its agenda, and says so (23.12.2026) -->
+							{{
+								agendaUrl
+									? __("You go back to the agenda.")
+									: __("You will be redirected to the Neoffice back-office.")
+							}}
 						</p>
 						<div class="flex gap-3">
 							<!-- //// Neoffice — « Cancel » is off while the way back to the back office loads. -->
@@ -599,6 +604,8 @@ import { version } from "../../../package.json";
 //// in POSSale and left them behind): removed with the restaurant switch (NeoResto lot 1, task 4).
 //// The header stays presentational: POSSale hands it the restaurant mode as a prop.
 import { usePOSShiftStore } from "@/stores/posShift";
+//// Neoffice — the shop's page of the desk, the way out of a till that takes no appointment
+import { SHOP_PAGE } from "@/utils/wayBack";
 
 //// Neoffice — needed by openCustomerDisplay(): given no opening entry, the display resolves
 //// "the most recent open shift for this profile, whoever the user", which mirrors another
@@ -631,7 +638,8 @@ async function navigateToBackOffice() {
 	isLeaving.value = true;
 	// Let the spinner reach the screen before the browser starts to leave the page.
 	await nextTick();
-	window.location.href = "/app/retail";
+	//// Neoffice — a till that takes appointments is left for its agenda, not for the shop's page (23.12.2026)
+	window.location.href = props.agendaUrl || SHOP_PAGE;
 }
 
 //// Neoffice — the Back button of the browser can bring this very page back untouched: the question must not stay stuck on « Leaving… ».
@@ -696,6 +704,8 @@ function handleBlur(event) {
 }
 
 const props = defineProps({
+	//// Neoffice — the desk's agenda, where a till that takes appointments goes back to ("": the shop's page)
+	agendaUrl: { type: String, default: "" },
 	//// Neoffice — false on the phone of a waiter, which has no way out to the back office: the logo is a picture there (the product owner, 08.11.2026). POSSale tells it, the header stays presentational.
 	mayLeave: {
 		type: Boolean,

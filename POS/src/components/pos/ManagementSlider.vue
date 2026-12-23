@@ -16,6 +16,34 @@
 		:class="manageOnly ? 'neo-labelled w-52' : 'w-16'"
 		class="hidden lg:flex flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
 	>
+		<!-- //// Neoffice — the agenda of a till that takes appointments (NeoSalon, step 2, lot G4, canvas « Rendez-vous 1 »): the middle column shows it in place of the items, -->
+		<!-- //// and the badge says how many wait to be collected. First of the rail and named under its icon since 23.12.2026: the cashier of a salon lives in it, and an icon -->
+		<!-- //// without a word in the middle of ten others was not found. -->
+		<button
+			v-if="appointmentsEnabled"
+			@click="handleMenuClick('appointments')"
+			:class="[
+				'min-h-[56px] rounded-lg flex justify-center transition-all relative group',
+				manageOnly ? 'w-full flex-row items-center' : 'w-14 flex-col items-center gap-1',
+				appointmentsOpen
+					? 'bg-blue-100 text-blue-700'
+					: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+			]"
+			:aria-pressed="appointmentsOpen ? 'true' : 'false'"
+			data-test="rail-appointments"
+		>
+			<FeatherIcon name="calendar" class="w-5 h-5" />
+			<span class="text-[11px] font-semibold leading-none">{{ __("Agenda", null, "Schedule") }}</span>
+			<span
+				v-if="appointmentsToCollect > 0"
+				class="absolute -top-1 -end-1 min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-gray-900 text-[11px] font-bold flex items-center justify-center"
+				data-test="rail-appointments-count"
+				:aria-label="__('{0} to collect', [appointmentsToCollect])"
+			>
+				{{ appointmentsToCollect }}
+			</span>
+		</button>
+
 		<!-- Promotions -->
 		<!-- //// Neoffice — a company that said in the welcome of its spaces that it runs no promotions (neoffice_theme, -->
 		<!-- //// « Do you run promotions? », lot 10 of neoffice-maintenance#2961) loses the « Promotions » entry; the same -->
@@ -100,36 +128,6 @@
 				class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
 			>
 				{{ __("Invoice Management") }}
-			</div>
-		</button>
-
-		<!-- //// Neoffice — the day's appointments of a salon, where the till collects them (NeoSalon, step 2, lot G4, canvas « Rendez-vous 1 »): the middle column shows them in place of the items, -->
-		<!-- //// and the badge says how many wait to be collected. -->
-		<button
-			v-if="appointmentsEnabled"
-			@click="handleMenuClick('appointments')"
-			:class="[
-				'w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group',
-				appointmentsOpen
-					? 'bg-blue-100 text-blue-700'
-					: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-			]"
-			:title="__('Appointments')"
-			:aria-pressed="appointmentsOpen ? 'true' : 'false'"
-			data-test="rail-appointments"
-		>
-			<FeatherIcon name="calendar" class="w-5 h-5" />
-			<span
-				v-if="appointmentsToCollect > 0"
-				class="absolute -top-1 -end-1 min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-gray-900 text-[11px] font-bold flex items-center justify-center"
-				data-test="rail-appointments-count"
-			>
-				{{ appointmentsToCollect }}
-			</span>
-			<div
-				class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
-			>
-				{{ __("Appointments") }}
 			</div>
 		</button>
 

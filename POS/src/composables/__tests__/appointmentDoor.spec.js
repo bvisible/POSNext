@@ -10,7 +10,7 @@ vi.hoisted(() => {
 const toast = vi.hoisted(() => ({ showWarning: vi.fn() }))
 vi.mock("@/composables/useToast", () => ({ useToast: () => toast }))
 
-const { addressWithoutTheDoor, readTheDoor, useAppointmentDoor } = await import("../useAppointmentDoor")
+const { addressWithoutTheDoor, readTheDoor, rowOfTheBooking, useAppointmentDoor } = await import("../useAppointmentDoor")
 
 const fakeStore = (extra = {}) => {
 	const store = {
@@ -29,9 +29,14 @@ const fakeStore = (extra = {}) => {
 
 describe("what the address asks for", () => {
 	it("is a booking and, when given, a day", () => {
-		expect(readTheDoor("?appointment=BKG-7&date=2026-11-20")).toEqual({ booking: "BKG-7", date: "2026-11-20" })
-		expect(readTheDoor("?appointment=BKG-7")).toEqual({ booking: "BKG-7", date: "" })
-		expect(readTheDoor("?other=1&appointment=BKG-2026-00042&date=nonsense")).toEqual({ booking: "BKG-2026-00042", date: "" })
+		expect(readTheDoor("?appointment=BKG-7&date=2026-11-20")).toEqual({ booking: "BKG-7", date: "2026-11-20", fromTheDesk: false })
+		expect(readTheDoor("?appointment=BKG-7")).toEqual({ booking: "BKG-7", date: "", fromTheDesk: false })
+		expect(readTheDoor("?other=1&appointment=BKG-2026-00042&date=nonsense")).toEqual({ booking: "BKG-2026-00042", date: "", fromTheDesk: false })
+	})
+
+	it("says when it is the desk that asks", () => {
+		expect(readTheDoor("?appointment=BKG-7&from=desk").fromTheDesk).toBe(true)
+		expect(readTheDoor("?appointment=BKG-7&from=elsewhere").fromTheDesk).toBe(false)
 	})
 
 	it("is nothing for an address that names no booking, or a name that is not one", () => {
@@ -42,7 +47,7 @@ describe("what the address asks for", () => {
 
 	it("is left out of the address once used, with the rest of it kept", () => {
 		expect(addressWithoutTheDoor("?appointment=BKG-7&date=2026-11-20")).toBe("")
-		expect(addressWithoutTheDoor("?a=1&appointment=BKG-7&date=2026-11-20&b=2")).toBe("?a=1&b=2")
+		expect(addressWithoutTheDoor("?a=1&appointment=BKG-7&date=2026-11-20&from=desk&b=2")).toBe("?a=1&b=2")
 	})
 })
 
@@ -145,6 +150,46 @@ describe("the door of an appointment", () => {
 
 		expect(toast.showWarning).toHaveBeenCalledWith("The appointment BKG-404 is not on the agenda of 2026-11-20.")
 		expect(live.select).not.toHaveBeenCalled()
+	})
+
+	it("opens the appointment a booking is a step of: the desk names the step, the agenda holds the chain", async () => {
+		const chain = { key: "BKG-7", booking: "BKG-7", steps: [{ booking: "BKG-7" }, { booking: "BKG-8" }] }
+		expect(rowOfTheBooking([{ key: "BKG-1", booking: "BKG-1" }, chain], "BKG-8")).toBe(chain)
+		expect(rowOfTheBooking([chain], "BKG-9")).toBeNull()
+
+		const live = reactive(fakeStore({ loaded: true, available: true, appointments: [chain] }))
+		useAppointmentDoor({ store: live, offered, show, search: "?appointment=BKG-8" })
+		await vi.waitFor(() => expect(live.select).toHaveBeenCalledWith("BKG-7"))
+	})
+
+	it("tells the till which appointment the desk asked for, and only then", async () => {
+		const fromTheDesk = vi.fn()
+		const live = reactive(fakeStore({ loaded: true, available: true }))
+		useAppointmentDoor({ store: live, offered, show, fromTheDesk, search: "?appointment=BKG-7&from=desk" })
+		await vi.waitFor(() => expect(fromTheDesk).toHaveBeenCalledWith(expect.objectContaining({ booking: "BKG-7" })))
+
+		fromTheDesk.mockClear()
+		const other = reactive(fakeStore({ loaded: true, available: true }))
+		useAppointmentDoor({ store: other, offered, show, fromTheDesk, search: "?appointment=BKG-7" })
+		await vi.waitFor(() => expect(other.select).toHaveBeenCalled())
+		expect(fromTheDesk).not.toHaveBeenCalled()
+	})
+
+	it("says so when the till that was opened takes no appointment, once", async () => {
+		const live = reactive(fakeStore())
+		const refused = ref(false)
+		offered.value = false
+		useAppointmentDoor({ store: live, offered, show, refused, search: "?appointment=BKG-7&from=desk" })
+		await nextTick()
+		expect(toast.showWarning).not.toHaveBeenCalled()
+
+		refused.value = true
+		await vi.waitFor(() => expect(toast.showWarning).toHaveBeenCalledTimes(1))
+		refused.value = false
+		refused.value = true
+		await nextTick()
+		expect(toast.showWarning).toHaveBeenCalledTimes(1)
+		expect(show.value).toBe(false)
 	})
 
 	it("does not open the agenda where the till does not offer it", async () => {

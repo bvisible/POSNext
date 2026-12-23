@@ -92,6 +92,19 @@
 			<p class="text-sm text-gray-400 mt-1">{{ __("Please wait") }}</p>
 		</div>
 
+		<!-- //// Neoffice — an appointment opened from the desk is paid: the desk's agenda takes a few seconds to open, and the till says where it goes (23.12.2026) -->
+		<div
+			v-else-if="leavingForTheAgenda"
+			data-test="leaving-for-the-agenda"
+			role="status"
+			class="fixed inset-0 z-[400] flex flex-col items-center justify-center"
+		>
+			<div class="animate-spin rounded-full h-12 w-12 border-b-3 border-blue-500 mb-4"></div>
+			<p class="text-lg font-medium text-gray-700 dark:text-gray-200">
+				{{ __("Back to the agenda…") }}
+			</p>
+		</div>
+
 		<!-- Main App -->
 		<template v-else>
 			<!-- Header -->
@@ -102,8 +115,10 @@
 			<!-- //// The header only labels a restaurant till, from that mode (NeoResto lot 1, task 4). -->
 			<!-- //// Neoffice — the till's CloudPRNT printer (its state on the printer button) and its cash -->
 			<!-- //// drawer button reach the header through cloudPrntStore (maintenance#1935). The chip that asks for a touch to enable the floor alerts' sound is drawn by the header while the till has such a sound (Daniel, 01.11). -->
+			<!-- //// Neoffice — agenda-url: a till that takes appointments is left for its agenda (23.12.2026) -->
 			<POSHeader
 				:may-leave="waiterLock.mayLeave.value"
+				:agenda-url="agendaUrl"
 				:current-time="shiftStore.currentTime"
 				:shift-duration="shiftStore.shiftDuration"
 				:has-open-shift="shiftStore.hasOpenShift"
@@ -527,7 +542,7 @@
 									? 'text-blue-600 border-b-3 border-blue-600 bg-blue-50'
 									: 'text-gray-600 hover:text-gray-800 hover:bg-gray-50 active:bg-gray-100',
 							]"
-							:aria-label="__('View appointments')"
+							:aria-label="__('View the agenda')"
 							:aria-selected="uiStore.mobileActiveTab === 'items' && appointmentsShown"
 							role="tab"
 						>
@@ -536,8 +551,8 @@
 								<svg class="w-5 h-5 hidden min-[400px]:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
 								</svg>
-								<!-- //// Neoffice — see the block marker above: label stays on one line -->
-								<span class="whitespace-nowrap">{{ __("Appointments") }}</span>
+								<!-- //// Neoffice — see the block marker above: label stays on one line. The rail's word: « Agenda » (23.12.2026) -->
+								<span class="whitespace-nowrap">{{ __("Agenda", null, "Schedule") }}</span>
 								<span
 									v-if="appointmentsStore.toCollectCount > 0"
 									class="bg-blue-600 text-white text-[10px] font-bold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center shadow-sm"
@@ -2067,8 +2082,13 @@
 					<!-- //// Neoffice — the action row is centred and full-width because it now holds -->
 					<!-- //// three buttons instead of two (548757f7, 2026-03-24). -->
 					<div class="flex justify-center gap-3 w-full">
-						<Button variant="subtle" @click="uiStore.showSuccessDialog = false">
-							{{ __("Close") }}
+						<!-- //// Neoffice — the sale of an appointment closes on the agenda: the button says where it leads (23.12.2026) -->
+						<Button
+							variant="subtle"
+							data-test="success-done"
+							@click="uiStore.showSuccessDialog = false"
+						>
+							{{ backFromAnAppointment ? __("Back to the agenda") : __("Close") }}
 						</Button>
 						<!-- //// Neoffice — Email button: the receipt can be sent as a PDF straight from -->
 						<!-- //// the success dialog. Upstream only prints, which strands a customer who -->
@@ -2523,6 +2543,9 @@ import RepeatAppointmentDialog from "@/components/sale/RepeatAppointmentDialog.v
 import { useAppointment } from "@/composables/useAppointment";
 //// Neoffice — the door of an appointment (`/pos?appointment=`, voie 4, 19.11.2026; added file).
 import { useAppointmentDoor } from "@/composables/useAppointmentDoor";
+//// Neoffice — the way back to the agenda once an appointment is paid, and the agenda the till is left for (23.12.2026)
+import { useBackToTheAgenda } from "@/composables/useBackToTheAgenda";
+import { agendaOfTheTill } from "@/utils/wayBack";
 import { useAppointmentsStore } from "@/stores/appointments";
 //// Neoffice — the till's screen while its agenda is open: the whole width, no cart beside it, the sheet over the agenda (NeoSalon B', 16.11.2026)
 import { tillLayout } from "@/utils/appointments";
@@ -3287,7 +3310,25 @@ watch(
 );
 onUnmounted(() => appointmentsStore.reset());
 //// Neoffice — the door of an appointment: `/pos?appointment=<booking>&date=<day>` opens the agenda on that day with the appointment's sheet open (voie 4, 19.11.2026)
-useAppointmentDoor({ store: appointmentsStore, offered: appointmentsOffered, show: showAppointments });
+//// Neoffice — and what the desk asked is remembered: once paid, the till goes back to the desk's agenda (23.12.2026)
+let rememberTheDesk = null;
+useAppointmentDoor({
+	store: appointmentsStore,
+	offered: appointmentsOffered,
+	show: showAppointments,
+	refused: computed(
+		() => shiftStore.hasOpenShift && settingsStore.isLoaded && !settingsStore.appointmentsEnabled,
+	),
+	fromTheDesk: (row) => rememberTheDesk?.(row),
+});
+//// Neoffice — the desk's agenda this till is left for: the header's way out, and the way back of an appointment the desk asked to collect (23.12.2026)
+const agendaUrl = computed(() =>
+	agendaOfTheTill({
+		url: bootstrapStore.data?.agenda_url,
+		hasOpenShift: shiftStore.hasOpenShift,
+		takesAppointments: Boolean(settingsStore.appointmentsEnabled),
+	}),
+);
 
 // The sheet of the appointment open in the agenda, and the dialogs of the gestures that need one
 const sheetShown = computed(() => appointmentsShown.value && Boolean(appointmentsStore.selected));
@@ -3362,6 +3403,32 @@ const showEmailInvoiceDialog = ref(false);
 // Gift Card Created dialog
 const showGiftCardCreatedDialog = ref(false);
 const createdGiftCards = ref([]);
+
+//// Neoffice — an appointment is paid: back to the agenda once the windows of the sale are closed (composables/useBackToTheAgenda, 23.12.2026)
+const {
+	waiting: backFromAnAppointment,
+	leaving: leavingForTheAgenda,
+	openedFromTheDesk,
+	paid: appointmentPaid,
+} = useBackToTheAgenda({
+	busy: computed(
+		() =>
+			uiStore.showSuccessDialog ||
+			showEmailInvoiceDialog.value ||
+			showGiftCardCreatedDialog.value,
+	),
+	agendaUrl,
+	cartIsEmpty: () => cartStore.isEmpty,
+	offline: () => offlineStore.isOffline,
+	showTheTillsAgenda: (day) => {
+		if (!appointmentsOffered.value) return;
+		showAppointments.value = true;
+		handleTabSwitch("items");
+		if (day && day !== appointmentsStore.date) appointmentsStore.setDay(day);
+		else appointmentsStore.refresh();
+	},
+});
+rememberTheDesk = openedFromTheDesk;
 
 // Gift Card composable
 const { getGiftCardsFromInvoice } = useGiftCard();
@@ -5282,6 +5349,8 @@ async function processPayment(paymentData) {
 		const restaurantTableName = cartStore.restaurantTable?.name || null;
 		//// Neoffice — the table itself too: a table of direct service (a bar, a counter) is opened again once the ticket is paid (the product owner, 08.11.2026)
 		const paidTable = cartStore.restaurantTable || null;
+		//// Neoffice — and the appointment this sale collects: the till goes back to the agenda once it is paid (23.12.2026)
+		const paidAppointment = cartStore.appointment ? { ...cartStore.appointment } : null;
 		//// Neoffice — was console.log, which prints in production too and dumped the whole
 		//// restaurant table object into the console of a shop-floor till on every payment.
 		//// log.* is the app's own namespaced logger and is silent outside dev.
@@ -5716,6 +5785,8 @@ async function processPayment(paymentData) {
 			isProcessingPayment.value = false;
 			if (!(await backToTheDirectTable(paidTable))) backToTheTablesOnAPhone();
 		}
+		//// Neoffice — the appointment is paid (its cart was emptied): back to the agenda (23.12.2026)
+		if (paidAppointment && !cartStore.appointment) appointmentPaid(paidAppointment);
 	} catch (error) {
 		//// Neoffice — and on the failure path too: without this the till stays frozen behind the
 		//// spinner after a failed submit (2584aa58, 2026-03-24).

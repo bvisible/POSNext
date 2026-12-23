@@ -31890,3 +31890,33 @@ msgstr ""
 #, python-brace-format
 msgid "{0} has no account for its drawer in {1}."
 msgstr ""
+
+#: POS/src/components/pos/POSHeader.vue:75
+msgid "You go back to the agenda."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue:104
+msgid "Back to the agenda…"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue:2091
+msgid "Back to the agenda"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue:545
+msgid "View the agenda"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue:1
+msgid "This till does not take appointments: open the one that does to collect it."
+msgstr ""
+
+#: POS/src/components/pos/ManagementSlider.vue:36
+msgctxt "Schedule"
+msgid "Agenda"
+msgstr ""
+
+#: POS/src/components/pos/ManagementSlider.vue:41
+#, python-brace-format
+msgid "{0} to collect"
+msgstr ""

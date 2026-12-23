@@ -33,6 +33,9 @@ from frappe.utils import get_system_timezone
 # //// Neoffice — no DEFAULT_POS_SETTINGS here any more: the fallback comes from the restaurant's mode (default_settings).
 from pos_next.api.constants import POS_SETTINGS_FIELDS, merge_pos_settings
 
+# //// Neoffice — where the desk's agenda is, for a till that takes appointments (the way back from the till)
+from pos_next.integrations.registry import agenda_url
+
 
 @frappe.whitelist()
 def get_initial_data():
@@ -49,6 +52,7 @@ def get_initial_data():
 			locale: str,
 			precision: dict,
 			can_switch_to_desk: bool,
+			agenda_url: str | None,
 			shift: dict | None,
 			pos_profile: dict | None,
 			pos_settings: dict | None,
@@ -69,6 +73,8 @@ def get_initial_data():
 		"system_timezone": get_system_timezone(),
 		# //// Neoffice — the till manager role is POSNext Manager here, named otherwise upstream (NEOFFICE_FORK_MARKERS.md, « Role names »)
 		"can_switch_to_desk": "POSNext Manager" in frappe.get_roles(),
+		# //// Neoffice — the desk's agenda, when the site keeps one for this account: told before a till is open too, whoever leaves the opening window goes back there
+		"agenda_url": agenda_url(),
 		"shift": None,
 		"pos_profile": None,
 		"pos_settings": None,

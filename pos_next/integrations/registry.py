@@ -48,6 +48,22 @@ def extend_bootstrap_settings(settings, pos_profile=None):
 			frappe.log_error(frappe.get_traceback(), f"Bootstrap settings hook failed: {method_path}")
 
 
+# //// Neoffice — added (no upstream equivalent). A till that takes appointments has its own agenda on the desk, and leaving it led to the shop's page (/app/retail) all the same.
+# //// The app that keeps the appointments says where its agenda is, for the account that asks; POS Next names no such app. A hook that fails is logged and the till opens
+# //// without the address: the way out is then the one it always was.
+def agenda_url():
+	"""The address of the desk's agenda for the session's account, or None."""
+	for method_path in frappe.get_hooks("pos_next_agenda_url") or []:
+		try:
+			url = frappe.get_attr(method_path)()
+		except Exception:
+			frappe.log_error(f"Agenda address hook failed: {method_path}", frappe.get_traceback())
+			continue
+		if url:
+			return url
+	return None
+
+
 def validate_customer_create(**kwargs):
 	for method_path in frappe.get_hooks("pos_next_customer_validators") or []:
 		frappe.get_attr(method_path)(**kwargs)

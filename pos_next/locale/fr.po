@@ -33306,3 +33306,33 @@ msgstr "Billets d'une autre devise encaissés sur {0}, transférés dans leur ca
 #, python-brace-format
 msgid "{0} has no account for its drawer in {1}."
 msgstr "{0} n'a pas de compte de caisse en {1}."
+
+#: POS/src/components/pos/POSHeader.vue:75
+msgid "You go back to the agenda."
+msgstr "Vous revenez à l'agenda."
+
+#: POS/src/pages/POSSale.vue:104
+msgid "Back to the agenda…"
+msgstr "Retour à l'agenda…"
+
+#: POS/src/pages/POSSale.vue:2091
+msgid "Back to the agenda"
+msgstr "Retour à l'agenda"
+
+#: POS/src/pages/POSSale.vue:545
+msgid "View the agenda"
+msgstr "Voir l'agenda"
+
+#: POS/src/pages/POSSale.vue:1
+msgid "This till does not take appointments: open the one that does to collect it."
+msgstr "Cette caisse ne prend pas les rendez-vous : ouvrez celle qui les prend pour l'encaisser."
+
+#: POS/src/components/pos/ManagementSlider.vue:36
+msgctxt "Schedule"
+msgid "Agenda"
+msgstr "Agenda"
+
+#: POS/src/components/pos/ManagementSlider.vue:41
+#, python-brace-format
+msgid "{0} to collect"
+msgstr ""

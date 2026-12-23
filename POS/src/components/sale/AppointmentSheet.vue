@@ -6,7 +6,7 @@
 		<div class="flex items-center gap-3 px-4 py-3">
 			<button type="button" data-test="sheet-close" class="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-sm text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800" @click="emit('close')">
 				<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
-				{{ __("Agenda") }}
+				{{ __("Agenda", null, "Schedule") }}
 			</button>
 			<span class="flex-1" />
 			<span class="rounded-full px-3 py-1 text-xs font-medium" :class="PILLS[stands]" data-test="sheet-state">{{ stateText }}</span>

@@ -697,6 +697,9 @@ pos_next_loyalty_provider = []
 # //// give too; POS Next computes none of them (pos_next/shop_discounts.py). A dotted path to a function that gives a dict of functions; empty when no app runs the shop.
 pos_next_shop_discounts = []
 pos_next_bootstrap_settings = []
+# //// Neoffice — the address of the desk's agenda, for the account that runs the till: where a till that takes appointments goes back to (pos_next.integrations.registry.agenda_url).
+# //// Contract `() -> str | None`, the first answer that is not None counts.
+pos_next_agenda_url = []
 # //// Neoffice — the salon mode of the till (NeoSalon, step 2, lot G4; pos_next.api.appointments). Extension points, each a list of dotted paths whose first answer
 # //// that is not None counts, so that POS Next names neither a reservation app nor a client. The planning lane fills the day, the check of a move and the move; the
 # //// money lane the list, the draft of an appointment, the sale that replaces it, cancel, the services, the free slots and booking; the time lane the gestures of the time

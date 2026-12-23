@@ -35,10 +35,10 @@ describe("leaving the till for the back office", () => {
 		Object.defineProperty(window, "location", { value: realLocation, writable: true, configurable: true })
 	})
 
-	async function openTheQuestion() {
+	async function openTheQuestion(props = {}) {
 		wrapper = mount(POSHeader, {
 			attachTo: document.body,
-			props: { currentTime: "10:00", userName: "Cashier" },
+			props: { currentTime: "10:00", userName: "Cashier", ...props },
 			global: { mocks: { __: globalThis.__ } },
 		})
 		await wrapper.get('[data-test="header-logo"]').trigger("click")
@@ -60,6 +60,17 @@ describe("leaving the till for the back office", () => {
 		expect(leave().getAttribute("aria-busy")).toBe("true")
 		await nextTick()
 		expect(window.location.href).toBe("/app/retail")
+	})
+
+	it("goes back to the agenda of a till that takes appointments, and the question says so", async () => {
+		await openTheQuestion({ agendaUrl: "/app/dispatch/agenda" })
+		expect(document.body.textContent).toContain("You go back to the agenda.")
+		expect(document.body.textContent).not.toContain("back-office")
+
+		leave().click()
+		await nextTick()
+		await nextTick()
+		expect(window.location.href).toBe("/app/dispatch/agenda")
 	})
 
 	it("cannot be closed while it loads: not by « Cancel », not by a tap outside", async () => {

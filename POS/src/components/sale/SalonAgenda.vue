@@ -2,7 +2,7 @@
 	<!-- //// Neoffice — added file (no upstream equivalent). The agenda of a salon, in the till's middle column where the items are (NeoSalon, step 2, lot G4, plan « Le mode salon de la caisse », boards 2 and 7): -->
 	<!-- //// one column per person with how she stands, the appointments as blocks, the free hours as buttons that book; on a phone, one person's day as a list. The site decides what a cashier sees: a colleague's -->
 	<!-- //// appointment comes busy, without a name, and nothing here is a permission (the sheet only offers what `can` says). -->
-	<section class="flex flex-col flex-1 min-h-0 bg-white dark:bg-gray-900" data-test="salon-agenda" :aria-label="__('Agenda')">
+	<section class="flex flex-col flex-1 min-h-0 bg-white dark:bg-gray-900" data-test="salon-agenda" :aria-label="__('Agenda', null, 'Schedule')">
 		<header class="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
 			<div class="flex items-center gap-1.5">
 				<button type="button" data-test="agenda-previous" class="h-11 w-11 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Previous day')" @click="store.moveDay(-1)">
