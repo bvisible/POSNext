@@ -1078,6 +1078,8 @@ def _write(doctype, till, changes):
 			doc.set(key, value)
 	if doctype == POS_PROFILE and "applicable_for_users" in changes:
 		_default_the_first_till_of_each_user(doc)
+	if doctype == POS_PROFILE:
+		_let_go_of_a_printer_that_is_gone(doc)
 	if doctype in (POS_PROFILE, POS_SETTINGS):
 		# Who saves was checked (`_open`, `_editable`): the till manager sets up his till, the restaurant's manager its
 		# keys of the restaurant's tabs, whatever their rights on the two documents
@@ -1101,6 +1103,16 @@ def _default_the_first_till_of_each_user(profile):
 		)
 		if not elsewhere and not any(other.default and other.user == row.user for other in rows):
 			row.default = 1
+
+
+# //// Neoffice — a printer entered again in CloudPRNT Settings gets another name, and the till's profile keeps the old one: every setting kept on the
+# //// profile was then refused, « Could not find CloudPRNT Printer Name », for a printer nobody chose at that moment (seen on 23.12.2026 on the
+# //// payment methods). The till prints through the printer's own row, which names the till: a name that leads nowhere is let go.
+def _let_go_of_a_printer_that_is_gone(profile):
+	"""Empty the printer named on the profile when it no longer exists; one that exists is left as it is."""
+	printer = profile.get("cloudprnt_printer_name")
+	if printer and not frappe.db.exists("CloudPRNT Printers", printer):
+		profile.cloudprnt_printer_name = None
 
 
 # ---------------------------------------------------------------------------------------------- choices

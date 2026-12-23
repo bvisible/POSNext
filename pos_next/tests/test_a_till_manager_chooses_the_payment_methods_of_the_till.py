@@ -10,7 +10,10 @@ the office prepared. The suite pins:
 - that his choice is what the payment window offers, and that what the office set on a method that stays is kept;
 - what is refused, whole: a method not offered to him, none at all, one listed twice, no default or two, and the till's cash;
 - who: not a cashier, not a restaurant's manager, not a portal account; and the office's page still asks for the ERP's right.
+- a printer that is gone from the site, still named on the till, does not keep his choice from being saved (seen on 2026-12-23).
 """
+
+from unittest.mock import patch
 
 import frappe
 
@@ -24,7 +27,7 @@ from pos_next.tests.test_till_settings import (
 	TillSettingsCase,
 	by_key,
 )
-from pos_next.till_settings import currencies
+from pos_next.till_settings import api, currencies
 from pos_next.till_settings.api import get_desk_settings, get_till_settings, save_till_settings
 
 KEY = "payments"
@@ -134,6 +137,25 @@ class TestATillManagerChoosesThePaymentMethodsOfTheTill(TillSettingsCase):
 		)
 		self.save((self.cash, 1))
 		self.assertEqual(self.stored(), [(self.cash, 1)])
+
+	def test_a_printer_that_is_gone_does_not_keep_his_choice_from_being_saved(self):
+		# A site without the printing app has no such field: there the two cases below say it
+		named = frappe.get_meta("POS Profile").has_field("cloudprnt_printer_name")
+		if named:
+			frappe.db.set_value(
+				"POS Profile", self.shop_till, "cloudprnt_printer_name", "_test printer that is gone"
+			)
+		self.as_user(TILL_MANAGER)
+		self.save((self.cash, 1), (CARD, 0))
+		self.assertEqual(self.stored(), [(self.cash, 1), (CARD, 0)])
+		if named:
+			self.assertFalse(frappe.db.get_value("POS Profile", self.shop_till, "cloudprnt_printer_name"))
+
+		for exists, kept in ((None, None), ("printer", "printer")):
+			profile = frappe._dict(cloudprnt_printer_name="printer")
+			with patch.object(frappe.db, "exists", return_value=exists):
+				api._let_go_of_a_printer_that_is_gone(profile)
+			self.assertEqual(profile.cloudprnt_printer_name, kept)
 
 	def test_a_choice_that_cannot_work_is_refused_and_nothing_changes(self):
 		self.as_user(TILL_MANAGER)
