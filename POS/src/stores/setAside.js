@@ -81,12 +81,15 @@ export const useSetAsideStore = defineStore("setAside", () => {
 		}
 	}
 
-	/** Before a card is dropped, its own day is read again: whether it still stands where it was. */
+	/** Before a card is dropped, its own day is read again: whether it still stands where it was; null when the site gives no answer (it waits on, and that is said). */
 	async function stillThere(booking) {
 		const entry = entryOf(booking)
 		if (!entry) return false
 		const answer = await useAppointment().loadDay(entry.day)
-		if (!answer?.available) return false
+		if (!answer?.available) {
+			useToast().showWarning(__("Network error. Please try again."))
+			return null
+		}
 		settle(entry.day, answer.appointments)
 		return has(booking)
 	}

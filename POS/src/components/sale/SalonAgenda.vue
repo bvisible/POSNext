@@ -587,7 +587,8 @@ function endDrag() {
 	const d = stopDrag()
 	if (!d?.moved) return
 	draggedAt = Date.now()
-	if (d.aside) return aside.put(d.row, store.date)
+	// The day of the columns it was taken from, which is not the day asked while that one is being read
+	if (d.aside) return aside.put(d.row, store.heldDate || store.date)
 	if (!d.mark) return
 	if (d.held) return place(d.held.booking, d.mark.person, d.mark.time)
 	emit("move-to", { appointment: d.row, person: d.mark.person.sales_person, day: store.date, time: d.mark.time })
@@ -613,8 +614,15 @@ function pressFree(event, person, free) {
 async function place(booking, person, time) {
 	const entry = aside.entryOf(booking)
 	const day = store.date
+	// The day asked is still being read and the columns are another day's: the card stays held until the hours pressed are the right ones
+	if (store.heldDate && store.heldDate !== day) return
+	const pressed = aside.armed === booking
 	aside.armed = null
-	if (!entry || !(await aside.stillThere(booking))) return
+	if (!entry) return
+	const there = await aside.stillThere(booking)
+	// The site did not answer: the card pressed stays held, the next free hour pressed asks again
+	if (there === null && pressed && !aside.armed) aside.armed = booking
+	if (!there) return
 	const appointment = aside.known[booking]
 	if (entry.day === day && entry.start === time && personOf(appointment) === person.sales_person) return aside.takeOut(booking)
 	emit("move-to", { appointment, person: person.sales_person, day, time })

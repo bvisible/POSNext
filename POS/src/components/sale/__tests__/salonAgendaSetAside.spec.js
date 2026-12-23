@@ -149,6 +149,45 @@ describe("the zone « To place again »", () => {
 		expect(wrapper.emitted("new-appointment")).toHaveLength(1)
 	})
 
+	it("says so when the site does not answer, moves nothing, and holds the card for the next press", async () => {
+		aside.put(site.days[TUESDAY][0], TUESDAY)
+		show(THURSDAY)
+		open()
+		await wrapper.get("[data-test='aside-card-BKG-1']").trigger("click")
+		loadDay.mockResolvedValueOnce(null)
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		await flushPromises()
+
+		expect(said).toEqual(["Network error. Please try again."])
+		expect(wrapper.emitted("move-to")).toBeUndefined()
+		expect(kept()).toHaveLength(1)
+		expect(aside.armed).toBe("BKG-1")
+
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		await flushPromises()
+		expect(wrapper.emitted("move-to")).toHaveLength(1)
+	})
+
+	it("waits for the day asked: an hour pressed on the columns of the day before is no new hour", async () => {
+		aside.put(site.days[TUESDAY][0], TUESDAY)
+		show(TUESDAY)
+		open()
+		await wrapper.get("[data-test='aside-card-BKG-1']").trigger("click")
+		store.day = THURSDAY
+		await flushPromises()
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		await flushPromises()
+
+		expect(wrapper.emitted("move-to")).toBeUndefined()
+		expect(aside.armed).toBe("BKG-1")
+
+		show(THURSDAY)
+		await flushPromises()
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		await flushPromises()
+		expect(wrapper.emitted("move-to")).toHaveLength(1)
+	})
+
 	it("works on a phone: nothing there while nothing waits, then the card and a free hour of the list", async () => {
 		ui.isDesktop = false
 		open()
