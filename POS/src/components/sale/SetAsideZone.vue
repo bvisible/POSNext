@@ -40,16 +40,19 @@ import { computed } from "vue"
 import { useSetAsideStore } from "@/stores/setAside"
 import { titleOf } from "@/utils/appointments"
 
-defineProps({
+const props = defineProps({
 	// an appointment is being dragged that could be put here, and it is over the zone
 	target: { type: Boolean, default: false },
 	over: { type: Boolean, default: false },
 	touching: { type: Boolean, default: false },
+	// the hour is chosen, the site is asked whether the appointment is still there
+	checking: { type: Boolean, default: false },
 })
 const emit = defineEmits(["lift", "hold", "press"])
 const aside = useSetAsideStore()
 
 const says = computed(() => {
+	if (props.checking) return __("Checking...")
 	if (aside.armed) return __("Choose the day, then press the new hour.")
 	return aside.cards.length ? "" : __("Drag an appointment here, change the day, then drop it at its new hour. It keeps its hour until then.")
 })

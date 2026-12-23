@@ -40,7 +40,7 @@
 		</nav>
 
 		<!-- //// Neoffice — the zone « To place again » (23.12.2026): above the grid, out of its scroll; on a phone, where nothing is dragged, only when an appointment waits (put aside from its sheet) -->
-		<SetAsideZone v-if="setsAside && (uiStore.isDesktop || aside.cards.length)" :target="Boolean(drag?.moved && !drag.held)" :over="Boolean(drag?.aside)" :touching="Boolean(drag?.touch)" @lift="liftCard" @hold="holdStill" @press="(card) => !justDragged() && aside.arm(card.booking)" />
+		<SetAsideZone v-if="setsAside && (uiStore.isDesktop || aside.cards.length)" :target="Boolean(drag?.moved && !drag.held)" :over="Boolean(drag?.aside)" :touching="Boolean(drag?.touch)" :checking="placing" @lift="liftCard" @hold="holdStill" @press="(card) => !justDragged() && aside.arm(card.booking)" />
 
 		<!-- The salon is closed that day, or has other hours: said once, above the columns. What was booked before the closing is never cancelled by itself. -->
 		<div v-if="salonNotice" class="mx-4 mb-2 rounded-lg px-4 py-2 text-sm" :class="salonNotice.closed ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100' : 'bg-blue-50 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100'" data-test="agenda-salon">
@@ -56,7 +56,8 @@
 		<p v-if="store.fromCache" data-test="agenda-offline" class="mx-4 mb-2 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100">
 			<b class="font-semibold">{{ __("No network.") }}</b> {{ __("The agenda is the one kept at {0}. Collecting an appointment works as usual.", [keptAt]) }}
 		</p>
-		<p v-else-if="offline" data-test="agenda-no-network" class="mx-4 mb-2 rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+		<!-- //// Neoffice — the day read just before the network went is still on screen: « no agenda kept » is only said of a day that is not (23.12.2026) -->
+		<p v-else-if="offline && !(store.heldDate === store.date && store.appointments.length)" data-test="agenda-no-network" class="mx-4 mb-2 rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
 			{{ __("No network and no agenda kept: the till sells as usual, without appointments.") }}
 		</p>
 		<p v-else-if="store.failed && !store.loaded" data-test="agenda-failed" class="mx-4 mb-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
@@ -601,6 +602,7 @@ function liftCard(event, card) {
 
 /** A free hour pressed: the new hour of the appointment held, at the quarter under the pointer, else a new appointment as before. */
 function pressFree(event, person, free) {
+	if (placing.value) return
 	if (!aside.armed) return emit("new-appointment", { person, from: free.from })
 	let from = free.from
 	if (event?.detail > 0) {
@@ -610,18 +612,24 @@ function pressFree(event, person, free) {
 	return place(aside.armed, person, clockOf(from))
 }
 
+// The day of the appointment dropped is being read again: on a slow line that takes seconds, and an hour pressed again meanwhile opened a new appointment
+const placing = ref(false)
+
 /** Drop an appointment set aside: its own day is read again first (somebody may have moved it since), then « Move » opens on what is proposed, as for any drop. */
 async function place(booking, person, time) {
+	if (placing.value) return
 	const entry = aside.entryOf(booking)
 	const day = store.date
 	// The day asked is still being read and the columns are another day's: the card stays held until the hours pressed are the right ones
 	if (store.heldDate && store.heldDate !== day) return
 	const pressed = aside.armed === booking
-	aside.armed = null
+	if (!pressed || !entry) aside.armed = null
 	if (!entry) return
-	const there = await aside.stillThere(booking)
-	// The site did not answer: the card pressed stays held, the next free hour pressed asks again
-	if (there === null && pressed && !aside.armed) aside.armed = booking
+	placing.value = true
+	const there = await aside.stillThere(booking).finally(() => (placing.value = false))
+	// The card pressed stays held while the site is asked, and when it did not answer: the next free hour pressed asks again. Let go of meanwhile, it is not placed.
+	if (there === null || (pressed && aside.armed !== booking)) return
+	if (pressed) aside.armed = null
 	if (!there) return
 	const appointment = aside.known[booking]
 	if (entry.day === day && entry.start === time && personOf(appointment) === person.sales_person) return aside.takeOut(booking)

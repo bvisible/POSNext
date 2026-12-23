@@ -393,6 +393,16 @@ describe("the agenda of the salon", () => {
 		network.isOffline = false
 	})
 
+	it("does not say « no agenda kept » over the appointments of the day it has just read", () => {
+		store.loaded = true
+		store.available = true
+		store.heldDate = store.date
+		network.isOffline = true
+		expect(store.appointments.length).toBeGreaterThan(0)
+		expect(mountIt().find("[data-test='agenda-no-network']").exists()).toBe(false)
+		network.isOffline = false
+	})
+
 	it("says that nothing can be shown when the till has no network and kept nothing, and when the agenda cannot be read", () => {
 		store.loaded = false
 		network.isOffline = true

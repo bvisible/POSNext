@@ -168,6 +168,42 @@ describe("the zone « To place again »", () => {
 		expect(wrapper.emitted("move-to")).toHaveLength(1)
 	})
 
+	it("says it is checking while the site is slow, and an hour pressed again meanwhile opens no new appointment", async () => {
+		aside.put(site.days[TUESDAY][0], TUESDAY)
+		show(THURSDAY)
+		open()
+		await wrapper.get("[data-test='aside-card-BKG-1']").trigger("click")
+		let answer
+		loadDay.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		await flushPromises()
+		expect(wrapper.get("[data-test='aside-says']").text()).toBe("Checking...")
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		await flushPromises()
+		expect(wrapper.emitted("new-appointment")).toBeUndefined()
+
+		answer({ available: true, date: TUESDAY, people: [], capabilities: {}, appointments: site.days[TUESDAY] })
+		await flushPromises()
+		expect(wrapper.emitted("move-to")).toHaveLength(1)
+		expect(wrapper.emitted("new-appointment")).toBeUndefined()
+		expect(aside.armed).toBe(null)
+	})
+
+	it("does not place a card let go of while the site is asked", async () => {
+		aside.put(site.days[TUESDAY][0], TUESDAY)
+		show(THURSDAY)
+		open()
+		await wrapper.get("[data-test='aside-card-BKG-1']").trigger("click")
+		let answer
+		loadDay.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+		await wrapper.get("[data-test='free-Maya-540']").trigger("click")
+		window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+		answer({ available: true, date: TUESDAY, people: [], capabilities: {}, appointments: site.days[TUESDAY] })
+		await flushPromises()
+		expect(wrapper.emitted("move-to")).toBeUndefined()
+		expect(kept()).toHaveLength(1)
+	})
+
 	it("waits for the day asked: an hour pressed on the columns of the day before is no new hour", async () => {
 		aside.put(site.days[TUESDAY][0], TUESDAY)
 		show(TUESDAY)
