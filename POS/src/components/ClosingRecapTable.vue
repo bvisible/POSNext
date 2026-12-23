@@ -87,7 +87,9 @@ function lineClass(index, at) {
 	const worth = props.table.columns[index].key === "in_currency" && at > 0;
 	return [
 		// A long name goes to a second line: the float and the drawer, at the end of the row, stay on the screen (22.12.2026)
-		props.table.columns[index].numeric ? "whitespace-nowrap" : "max-w-[11rem] break-words",
+		props.table.columns[index].numeric
+			? "whitespace-nowrap"
+			: "min-w-[7rem] max-w-[11rem] break-words",
 		worth ? "font-normal text-gray-500" : "",
 	];
 }
@@ -109,7 +111,8 @@ function cellClass(index) {
 	return [
 		column.numeric ? "text-end tabular-nums" : "",
 		column.key === "opening_float" ? "bg-orange-50 font-semibold" : "",
-		index === 0 ? "whitespace-nowrap font-semibold text-gray-900" : "",
+		// Never on one line by force: a name longer than its column was written over the figures beside it (23.12.2026)
+		index === 0 ? "font-semibold text-gray-900" : "",
 	];
 }
 </script>
