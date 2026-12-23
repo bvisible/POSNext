@@ -284,10 +284,11 @@ export function useAppointment() {
 	}
 
 	/** Whether an appointment could go to this hour (and to this person): `{ ok, why }`, or null when it could not be asked. */
-	function checkMove(booking, startsAt, salesPerson = null) {
+	//// Neoffice — `day`: the day the appointment is on, when it is not the one the agenda shows (set aside, 23.12.2026): the site reads there whether the cashier may work it
+	function checkMove(booking, startsAt, salesPerson = null, day = null) {
 		return ask(
 			"check_appointment_move",
-			{ booking, starts_at: startsAt, sales_person: salesPerson },
+			{ booking, starts_at: startsAt, sales_person: salesPerson, ...(day ? { date: day } : {}) },
 			{ quiet: true },
 		)
 	}
@@ -342,13 +343,15 @@ export function useAppointment() {
 	async function move(
 		booking,
 		startsAt,
-		{ salesPerson = null, notify = true } = {},
+		//// Neoffice — `day`: as for `checkMove`, above
+		{ salesPerson = null, notify = true, day = null } = {},
 	) {
 		const done = await ask("move_appointment", {
 			booking,
 			starts_at: startsAt,
 			sales_person: salesPerson,
 			notify: notify ? 1 : 0,
+			...(day ? { date: day } : {}),
 		})
 		if (done) showSuccess(__("The appointment has been moved."))
 		return done

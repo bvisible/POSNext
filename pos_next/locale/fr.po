@@ -33364,3 +33364,52 @@ msgstr "avec {0}"
 #: POS/src/utils/arrangedList.js:37
 msgid "Others"
 msgstr "Autres"
+
+#: POS/src/components/sale/SetAsideZone.vue
+msgid "To place again"
+msgstr "À replacer"
+
+#: POS/src/components/sale/SetAsideZone.vue
+msgid "Take it out: it keeps its hour"
+msgstr "Retirer : il garde son heure"
+
+#: POS/src/components/sale/SetAsideZone.vue
+#, python-brace-format
+msgid "Take {0} out of the zone: the hour does not change"
+msgstr "Retirer {0} de la zone : l'heure ne change pas"
+
+#: POS/src/components/sale/SetAsideZone.vue
+msgid "Choose the day, then press the new hour."
+msgstr "Choisissez le jour, puis touchez la nouvelle heure."
+
+#: POS/src/components/sale/SetAsideZone.vue
+msgid "Drag an appointment here, change the day, then drop it at its new hour. It keeps its hour until then."
+msgstr "Glissez un rendez-vous ici, changez de jour, puis posez-le à sa nouvelle heure. D'ici là, il garde son heure."
+
+#: POS/src/stores/setAside.js
+#, python-brace-format
+msgid "{0}: moved or cancelled in the meantime, it no longer waits here."
+msgstr "{0} : déplacé ou annulé entre-temps, il n'attend plus ici."
+
+#: POS/src/stores/setAside.js
+msgid "An appointment set aside"
+msgstr "Un rendez-vous mis de côté"
+
+#: POS/src/components/sale/AppointmentSheet.vue
+msgid "No longer set aside"
+msgstr "Ne plus mettre de côté"
+
+#: POS/src/components/sale/AppointmentSheet.vue
+msgctxt "Appointment"
+msgid "Set aside"
+msgstr "Mettre de côté"
+
+#: POS/src/components/sale/SalonAgenda.vue
+msgctxt "Appointment"
+msgid "Place here"
+msgstr "Poser ici"
+
+#: POS/src/components/sale/SalonAgenda.vue
+#, python-brace-format
+msgid "Place here · {0} free"
+msgstr "Poser ici · {0} libres"

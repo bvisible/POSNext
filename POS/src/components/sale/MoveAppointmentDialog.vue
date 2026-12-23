@@ -7,7 +7,8 @@
 				<div class="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
 					<div class="min-w-0 flex-1 leading-snug">
 						<b dir="auto" class="block truncate text-[15px] text-gray-900 dark:text-gray-100">{{ appointment.customer_name || __("Walk-in") }} · {{ titleOf(appointment) }}</b>
-						<span class="text-sm text-gray-600 dark:text-gray-300">{{ hourOf(appointment.starts_at) }} → {{ hourOf(appointment.ends_at) }} · {{ lengthOf(minutesLongOf(appointment)) }}</span>
+						<!-- //// Neoffice — the day it is on, when it is not the one the agenda shows (set aside, then dropped on another day, 23.12.2026) -->
+					<span class="text-sm text-gray-600 dark:text-gray-300"><template v-if="ownDay">{{ dayText(ownDay) }} · </template>{{ hourOf(appointment.starts_at) }} → {{ hourOf(appointment.ends_at) }} · {{ lengthOf(minutesLongOf(appointment)) }}</span>
 					</div>
 				</div>
 
@@ -45,7 +46,9 @@
 
 				<p v-if="shownVerdict" class="rounded-xl px-4 py-3 text-sm leading-snug" :class="shownVerdict.ok ? 'bg-green-50 text-green-800 dark:bg-green-400/15 dark:text-green-100' : 'bg-yellow-50 text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100'" data-test="move-verdict">
 					<b>{{ verdictText }}</b>
-					<!-- //// Neoffice — what the move does to the cabin (NeoSalon, cabins level 2, 16.11.2026): said before the button, never a surprise after it -->
+					<!-- //// Neoffice — how long it lasts there (23.12.2026): a person may take her own time for the service, and that is said before the button -->
+				<span v-if="lengthNote" class="mt-1 block" data-test="move-length">{{ lengthNote }}</span>
+				<!-- //// Neoffice — what the move does to the cabin (NeoSalon, cabins level 2, 16.11.2026): said before the button, never a surprise after it -->
 					<span v-if="cabinNote" class="mt-1 block" data-test="move-cabin">{{ cabinNote }}</span>
 				</p>
 
@@ -71,7 +74,8 @@ import { Dialog } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useAppointmentsStore } from "@/stores/appointments"
-import { dayMoved, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, titleOf, todayOf } from "@/utils/appointments"
+import { useSetAsideStore } from "@/stores/setAside"
+import { dayMoved, dayText, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, titleOf, todayOf } from "@/utils/appointments"
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -126,6 +130,21 @@ const verdictText = computed(() => {
 	if (!shownVerdict.value) return ""
 	if (shownVerdict.value.ok) return __("This hour is free.")
 	return shownVerdict.value.why || __("This hour is not possible.")
+})
+
+//// Neoffice — the length of the person it goes to (23.12.2026): the hours it would take, and what they were when they change
+const lengthNote = computed(() => {
+	const answer = shownVerdict.value?.ok ? shownVerdict.value : null
+	if (!answer?.minutes) return ""
+	const now = minutesLongOf(props.appointment)
+	const hours = `${time.value} → ${hourOf(answer.ends_at)}`
+	if (!now || now === answer.minutes) return `${hours} · ${lengthOf(answer.minutes)}`
+	return `${hours} · ${__("{0} instead of {1}", [lengthOf(answer.minutes), lengthOf(now)])}`
+})
+// The day it is on when the agenda shows another: the site reads there whether the cashier may work it
+const ownDay = computed(() => {
+	const own = String(props.appointment.starts_at || "").slice(0, 10)
+	return own && own !== store.date ? own : null
 })
 
 // What the move does to the cabin, when the reservation says it changes (the cabin is kept whenever it is free at the new hour)
@@ -229,8 +248,8 @@ function askFit() {
 	verdict.value = null
 	if (!props.modelValue || !whenText.value || !store.capabilities.check_move) return
 	asking = setTimeout(async () => {
-		const answer = await checkMove(props.appointment.booking, whenText.value, person.value)
-		verdict.value = answer ? { ok: Boolean(answer.ok), why: answer.why || "", cabin: answer.cabin || null } : null
+		const answer = await checkMove(props.appointment.booking, whenText.value, person.value, ...(ownDay.value ? [ownDay.value] : []))
+		verdict.value = answer ? { ok: Boolean(answer.ok), why: answer.why || "", cabin: answer.cabin || null, ends_at: answer.ends_at || null, minutes: Number(answer.minutes) || 0 } : null
 	}, 300)
 }
 watch([person, day, time], askFit)
@@ -239,9 +258,11 @@ async function submit() {
 	if (working.value || !canMove.value) return
 	working.value = true
 	const sameOne = person.value === (firstStepOf(props.appointment).sales_person || null)
-	const done = await move(props.appointment.booking, whenText.value, { salesPerson: sameOne ? null : person.value, notify: notify.value })
+	const done = await move(props.appointment.booking, whenText.value, { salesPerson: sameOne ? null : person.value, notify: notify.value, ...(ownDay.value ? { day: ownDay.value } : {}) })
 	working.value = false
 	if (!done) return
+	//// Neoffice — at its new place: it no longer waits in « To place again » (23.12.2026)
+	useSetAsideStore().takeOut(props.appointment.booking)
 	await store.refresh()
 	emit("moved", done)
 	show.value = false

@@ -320,6 +320,37 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 			SITE["calls"], [("check_move", self.fx.profile, "BKG-1", "2026-11-10 16:00:00", self.luc)]
 		)
 
+	def test_an_hour_that_can_be_had_says_how_long_the_appointment_would_last_there(self):
+		"""//// Neoffice — a person may take her own time for a service (23.12.2026): the till shows it before the move. A refusal has no length."""
+		self.site_has(check_move=["check_move"])
+		length = {"ends_at": "2026-11-10 17:30:00", "minutes": 90}
+		expected = (
+			({"ok": 1, "why": None, **length, "secret": 1}, {"ok": True, "why": None, **length}),
+			({"ok": 1, "why": None, "ends_at": None, "minutes": "x"}, {"ok": True, "why": None}),
+			({"ok": 0, "why": "No.", **length}, {"ok": False, "why": "No."}),
+		)
+		for says, answers in expected:
+			with self.subTest(says=says):
+				SITE["answer"] = says
+				self.assertEqual(
+					self.as_the_cashier(
+						appointments.check_appointment_move, "BKG-1", self.fx.profile, "2026-11-10 16:00"
+					),
+					answers,
+				)
+
+	def test_the_lengths_with_each_person_reach_the_agenda_with_two_keys_and_nothing_unreadable(self):
+		"""//// Neoffice — 23.12.2026: what the planning lane says of an appointment dragged over another person."""
+		rows = [
+			{"provider": "someone@example.com", "sales_person": "Bea", "minutes": 90},
+			{"provider": "nobody@example.com", "sales_person": None, "minutes": 45},
+			{"sales_person": "Carol", "minutes": 0},
+			"not a dict",
+		]
+		self.assertEqual(appointments._lengths(rows), [{"sales_person": "Bea", "minutes": 90}])
+		for unreadable in (None, "x", {"sales_person": "Bea", "minutes": 90}):
+			self.assertEqual(appointments._lengths(unreadable), [])
+
 	def test_a_booking_that_is_blank_is_refused_on_every_gesture_that_names_one(self):
 		self.site_has(
 			move=["move"],

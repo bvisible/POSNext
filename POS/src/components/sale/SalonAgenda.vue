@@ -39,6 +39,9 @@
 			</button>
 		</nav>
 
+		<!-- //// Neoffice — the zone « To place again » (23.12.2026): above the grid, out of its scroll; on a phone, where nothing is dragged, only when an appointment waits (put aside from its sheet) -->
+		<SetAsideZone v-if="setsAside && (uiStore.isDesktop || aside.cards.length)" :target="Boolean(drag?.moved && !drag.held)" :over="Boolean(drag?.aside)" :touching="Boolean(drag?.touch)" @lift="liftCard" @hold="holdStill" @press="(card) => !justDragged() && aside.arm(card.booking)" />
+
 		<!-- The salon is closed that day, or has other hours: said once, above the columns. What was booked before the closing is never cancelled by itself. -->
 		<div v-if="salonNotice" class="mx-4 mb-2 rounded-lg px-4 py-2 text-sm" :class="salonNotice.closed ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100' : 'bg-blue-50 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100'" data-test="agenda-salon">
 			<b class="font-semibold" data-test="agenda-salon-title">{{ salonNotice.title }}</b>
@@ -90,8 +93,8 @@
 					<!-- //// Neoffice — where a dragged appointment would go: the person and the quarter under the pointer (NeoSalon B', 16.11.2026) -->
 					<!-- //// and, a moment after the pointer stops, whether the hour holds there (the window's own check), before the drop -->
 					<!-- //// Opaque in both themes (what lies under it no longer shows through the words), the words in a label just below it, read whatever the length of the appointment -->
-					<div v-if="drag && drag.mark && drag.mark.key === String(column.key)" class="pointer-events-none absolute inset-x-1.5 z-20 rounded-lg border-2 border-dashed bg-pos-surface p-1" :class="markClass(drag.mark.fit)" :style="{ top: `${drag.mark.top}px`, height: `${drag.mark.height}px` }" data-test="agenda-drop">
-						<span class="inline-block rounded px-1.5 text-[11px] font-semibold text-white" :class="drag.mark.fit && !drag.mark.fit.ok ? 'bg-yellow-700' : 'bg-blue-600'">{{ drag.mark.time }}</span>
+					<div v-if="drag && drag.mark && drag.mark.key === String(column.key)" class="pointer-events-none absolute inset-x-1.5 z-20 rounded-lg border-2 border-dashed bg-pos-surface p-1" :class="markClass(drag.mark.fit)" :style="{ top: `${drag.mark.top}px`, height: `${heightOfMinutes(markMinutes(drag.mark))}px` }" data-test="agenda-drop">
+						<span class="inline-block rounded px-1.5 text-[11px] font-semibold text-white" :class="drag.mark.fit && !drag.mark.fit.ok ? 'bg-yellow-700' : 'bg-blue-600'">{{ drag.mark.time }} – {{ clockOf(minutesOf(drag.mark.time) + markMinutes(drag.mark)) }}</span>
 						<span v-if="drag.mark.fit" class="absolute inset-x-0 top-full mt-1 rounded-md border border-s-4 bg-pos-surface px-2 py-1 text-[11px] font-semibold leading-snug text-pos-ink shadow-sm" :class="markClass(drag.mark.fit)" data-test="agenda-drop-fit">{{ fitText(drag.mark.fit) }}</span>
 					</div>
 					<!-- Not working that day: hatched, and said. Her appointments stay drawn: they were booked before, and are « to handle » (never cancelled by themselves). -->
@@ -109,11 +112,13 @@
 							type="button"
 							class="absolute inset-x-1.5 flex items-center justify-center rounded-lg border-[1.5px] border-dashed border-gray-300 text-xs text-gray-500 hover:border-blue-400 hover:text-blue-700 dark:border-gray-600 dark:text-gray-400"
 							:style="{ top: `${offsetOf(free.from, store.range, PX_PER_HOUR) + 1}px`, height: `${Math.max(((free.to - free.from) / 60) * PX_PER_HOUR - 3, 30)}px` }"
-							:disabled="!store.capabilities.book"
+							:disabled="!store.capabilities.book && !aside.armed"
 							:data-test="`free-${column.key}-${free.from}`"
-							@click="emit('new-appointment', { person: column.person, from: free.from })"
+							@click="pressFree($event, column.person, free)"
 						>
-							<template v-if="store.capabilities.book">+ {{ __("{0} free · {1}", [clockOf(free.from), lengthOf(free.to - free.from)]) }}</template>
+							<!-- //// Neoffice — an appointment set aside is held: the free hour pressed is its new hour (23.12.2026) -->
+							<template v-if="aside.armed">{{ __("Place here · {0} free", [lengthOf(free.to - free.from)]) }}</template>
+							<template v-else-if="store.capabilities.book">+ {{ __("{0} free · {1}", [clockOf(free.from), lengthOf(free.to - free.from)]) }}</template>
 						</button>
 						<button
 							v-for="row in column.appointments"
@@ -123,7 +128,7 @@
 							:class="[blockClass(row), row.busy ? BUSY_HATCH : '']"
 							:style="blockStyle(row, column.person)"
 							:disabled="row.busy"
-							:aria-label="row.busy ? busyWordsOf(row).title : `${row.customer_name || ''} ${hourOf(row.starts_at)}`"
+							:aria-label="row.busy ? busyWordsOf(row).title : `${row.customer_name || ''} ${hourOf(row.starts_at)}${aside.has(row.booking) ? ` · ${__('To place again')}` : ''}`"
 							:data-test="`block-${row.key}`"
 							@pointerdown="startDrag($event, row)"
 							@touchmove="holdStill"
@@ -169,7 +174,7 @@
 				<ul class="flex flex-col">
 					<li v-for="item in phoneRows" :key="item.key" class="flex gap-3 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
 						<div class="w-12 flex-none text-[15px] font-bold tabular-nums text-gray-900 dark:text-gray-100">{{ item.free ? clockOf(item.free.from) : hourOf(item.row.starts_at) }}<span class="block text-xs font-normal text-gray-500">{{ item.free ? lengthOf(item.free.to - item.free.from) : lengthOf(minutesLongOf(item.row)) }}</span></div>
-						<button v-if="item.free" type="button" class="flex-1 rounded-lg border-[1.5px] border-dashed border-gray-300 px-3 py-2.5 text-start text-sm text-gray-500 dark:border-gray-600" :disabled="!store.capabilities.book" :data-test="`free-${item.free.from}`" @click="emit('new-appointment', { person: phonePerson, from: item.free.from })"><!-- //// Neoffice — a site that cannot book shows the hour as free, not as a button that does nothing -->{{ store.capabilities.book ? `+ ${__("Book an appointment")}` : __("Free hour") }}</button>
+						<button v-if="item.free" type="button" class="flex-1 rounded-lg border-[1.5px] border-dashed border-gray-300 px-3 py-2.5 text-start text-sm text-gray-500 dark:border-gray-600" :disabled="!store.capabilities.book && !aside.armed" :data-test="`free-${item.free.from}`" @click="pressFree(null, phonePerson, item.free)"><!-- //// Neoffice — a site that cannot book shows the hour as free, not as a button that does nothing -->{{ aside.armed ? __("Place here", null, "Appointment") : store.capabilities.book ? `+ ${__("Book an appointment")}` : __("Free hour") }}</button>
 						<button v-else type="button" class="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg border px-3 py-2 text-start" :class="blockClass(item.row)" :disabled="item.row.busy" :data-test="`row-${item.row.key}`" @click="!item.row.busy && select(item.row)">
 							<b class="truncate text-[15px] text-gray-900 dark:text-gray-100">{{ item.row.busy ? busyWordsOf(item.row).title : item.row.customer_name || __("Walk-in") }}</b>
 							<span class="truncate text-sm text-gray-700 dark:text-gray-200">{{ item.row.busy ? busyWordsOf(item.row).note : titleOf(item.row) }}</span>
@@ -193,9 +198,10 @@
  *
  * emits `new-appointment` `{ person, from }` (a free hour, or the « New » button) and `selected` (an appointment's sheet should open).
  */
-import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useAppointmentsStore } from "@/stores/appointments"
+import { useSetAsideStore } from "@/stores/setAside"
 import { usePOSUIStore } from "@/stores/posUI"
 import {
 	cabinOf,
@@ -213,13 +219,16 @@ import {
 	lengthOf,
 	minutesLongOf,
 	minutesOf,
+	minutesWith,
 	dropTime,
 	offsetOf,
+	personOf,
 	standingOf,
 	standsAs,
 	titleOf,
 } from "@/utils/appointments"
 import { offlineState } from "@/utils/offline/offlineState"
+import SetAsideZone from "./SetAsideZone.vue"
 
 const emit = defineEmits(["new-appointment", "selected", "move-to"])
 
@@ -228,6 +237,30 @@ const uiStore = usePOSUIStore()
 const { checkMove } = useAppointment()
 
 const PX_PER_HOUR = 56
+
+//// Neoffice — « To place again » (23.12.2026, stores/setAside.js): only where the till moves appointments. Each day read from the site says what waits from it; an agenda kept in the browser says nothing of it.
+const aside = useSetAsideStore()
+const setsAside = computed(() => Boolean(store.capabilities.move))
+watch(
+	() => [store.appointments, store.heldDate],
+	() => {
+		if (!setsAside.value || !store.heldDate || store.fromCache) return
+		aside.settle(store.heldDate, store.appointments)
+		aside.learn(store.heldDate)
+	},
+	{ immediate: true },
+)
+let stopListening = null
+const letGo = (event) => event.key === "Escape" && aside.armed && aside.arm(aside.armed)
+onMounted(() => {
+	stopListening = aside.listen()
+	window.addEventListener("keydown", letGo)
+})
+onBeforeUnmount(() => {
+	stopListening?.()
+	window.removeEventListener("keydown", letGo)
+	aside.armed = null
+})
 //// Neoffice — the two hatches follow the theme (neoffice-maintenance#3216). They were an inline style, the sand pair of the design system (`--sand-50` / `--sand-100`) in BOTH themes: in the dark
 //// theme a colleague's « Busy » block drew its light text (`dark:text-gray-100`) on that light hatch, and the word could not be read. They are classes now (Tailwind reads whole class names, so each one is
 //// written out): the sand pair on paper, the dark pair of the system (`--surface-card` / `--surface-raised`, tokens/colors.css, dark scope) in the dark theme. A busy block hatches 6px + 1px, a day off 8px + 1px.
@@ -407,6 +440,8 @@ function blockClass(row) {
 	return [
 		row.busy ? "cursor-default border-gray-200 text-gray-500 dark:border-gray-600" : "border-gray-300 hover:brightness-95",
 		store.selectedKey === row.key ? "ring-2 ring-blue-500" : "",
+		//// Neoffice — set aside (23.12.2026): it still stands at its hour, faded, until it is dropped elsewhere
+		aside.has(row.booking) ? "border-dashed opacity-50" : "",
 	]
 }
 
@@ -418,6 +453,7 @@ function cabinChip(row) {
 }
 
 function pillText(row) {
+	if (aside.has(row.booking)) return __("To place again")
 	switch (standsAs(row)) {
 		case "started":
 			return row.clock?.state === "paused" ? __("In pause") : __("In progress")
@@ -449,11 +485,12 @@ let pressTimer = null
 let fitTimer = null
 const justDragged = () => Date.now() - draggedAt < 400
 
-function startDrag(event, row) {
+//// Neoffice — `held`: the card of the zone « To place again » being dragged, `{ booking, day, start, row }` (23.12.2026); null for a block of the day
+function startDrag(event, row, held = null) {
 	if (row.busy || !store.capabilities.move || row.can?.move === false || event.button !== 0) return
 	const rect = event.currentTarget.getBoundingClientRect()
 	const touch = event.pointerType === "touch"
-	drag.value = { row, x: event.clientX, y: event.clientY, grab: event.clientY - rect.top, height: rect.height, moved: false, mark: null, touch, armed: !touch, fits: {} }
+	drag.value = { row, held, x: event.clientX, y: event.clientY, grab: held ? 12 : event.clientY - rect.top, moved: false, mark: null, aside: false, touch, armed: !touch, fits: {} }
 	window.addEventListener("pointermove", onDrag)
 	window.addEventListener("pointerup", endDrag)
 	window.addEventListener("pointercancel", stopDrag)
@@ -482,7 +519,10 @@ function onDrag(event) {
 	}
 	if (!d.moved && far < 6) return
 	d.moved = true
-	const body = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-test^='column-']")
+	const under = document.elementFromPoint(event.clientX, event.clientY)
+	//// Neoffice — over the zone: dropped there it waits, and keeps its hour (23.12.2026)
+	d.aside = Boolean(setsAside.value && !d.held && d.row.booking && under?.closest?.("[data-aside-zone]"))
+	const body = under?.closest?.("[data-test^='column-']")
 	const key = body ? body.getAttribute("data-test").slice("column-".length) : null
 	const column = key === null ? null : store.columns.find((c) => String(c.key) === key)
 	if (!column?.person) {
@@ -493,7 +533,7 @@ function onDrag(event) {
 	const time = dropTime(event.clientY - body.getBoundingClientRect().top - d.grab, store.range, PX_PER_HOUR)
 	if (d.mark && d.mark.key === key && d.mark.time === time) return
 	const [hours, minutes] = time.split(":").map(Number)
-	d.mark = { key, person: column.person, time, top: offsetOf(hours * 60 + minutes, store.range, PX_PER_HOUR), height: d.height, fit: null }
+	d.mark = { key, person: column.person, time, top: offsetOf(hours * 60 + minutes, store.range, PX_PER_HOUR), minutes: minutesWith(d.row, column.person.sales_person), fit: null }
 	askFit(d)
 }
 
@@ -508,12 +548,17 @@ function askFit(d) {
 	}
 	const { person, time } = d.mark
 	fitTimer = setTimeout(async () => {
-		const answer = await checkMove(d.row.booking, `${store.date} ${time}:00`, person.sales_person)
-		const fit = answer ? { ok: Boolean(answer.ok), why: answer.why || "" } : null
+		//// Neoffice — an appointment of another day is asked with ITS day: the site reads there whether the cashier may work it
+		const answer = await checkMove(d.row.booking, `${store.date} ${time}:00`, person.sales_person, ...(d.held ? [d.held.day] : []))
+		const fit = answer ? { ok: Boolean(answer.ok), why: answer.why || "", minutes: Number(answer.minutes) || 0 } : null
 		d.fits[at] = fit
 		if (drag.value === d && d.mark && `${d.mark.person.sales_person}|${d.mark.time}` === at) d.mark.fit = fit
 	}, FIT_AFTER_MS)
 }
+
+//// Neoffice — how long the appointment lasts where the mark is (23.12.2026): the length of the person under the pointer for the service, then the site's own word once it answered
+const markMinutes = (mark) => mark.fit?.minutes || mark.minutes
+const heightOfMinutes = (minutes) => Math.max(Math.round((minutes / 60) * PX_PER_HOUR) - 3, 30)
 
 // The window's words: « This hour is free. », or the lane's own reason, or the general one when it gives none
 function fitText(fit) {
@@ -542,8 +587,37 @@ function endDrag() {
 	const d = stopDrag()
 	if (!d?.moved) return
 	draggedAt = Date.now()
+	if (d.aside) return aside.put(d.row, store.date)
 	if (!d.mark) return
+	if (d.held) return place(d.held.booking, d.mark.person, d.mark.time)
 	emit("move-to", { appointment: d.row, person: d.mark.person.sales_person, day: store.date, time: d.mark.time })
+}
+
+//// Neoffice — the cards of the zone « To place again » (23.12.2026): dragged like a block, or pressed, then a free hour pressed (a phone, a keyboard)
+function liftCard(event, card) {
+	startDrag(event, card.row, card)
+}
+
+/** A free hour pressed: the new hour of the appointment held, at the quarter under the pointer, else a new appointment as before. */
+function pressFree(event, person, free) {
+	if (!aside.armed) return emit("new-appointment", { person, from: free.from })
+	let from = free.from
+	if (event?.detail > 0) {
+		const pressed = free.from + ((event.clientY - event.currentTarget.getBoundingClientRect().top) / PX_PER_HOUR) * 60
+		from = Math.min(Math.max(Math.floor(pressed / 15) * 15, free.from), Math.max(free.to - 15, free.from))
+	}
+	return place(aside.armed, person, clockOf(from))
+}
+
+/** Drop an appointment set aside: its own day is read again first (somebody may have moved it since), then « Move » opens on what is proposed, as for any drop. */
+async function place(booking, person, time) {
+	const entry = aside.entryOf(booking)
+	const day = store.date
+	aside.armed = null
+	if (!entry || !(await aside.stillThere(booking))) return
+	const appointment = aside.known[booking]
+	if (entry.day === day && entry.start === time && personOf(appointment) === person.sales_person) return aside.takeOut(booking)
+	emit("move-to", { appointment, person: person.sales_person, day, time })
 }
 
 onBeforeUnmount(stopDrag)

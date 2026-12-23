@@ -132,6 +132,7 @@ import { computed, ref, watch } from "vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useTheNetwork } from "@/composables/useTheNetwork"
 import { useAppointmentsStore } from "@/stores/appointments"
+import { useSetAsideStore } from "@/stores/setAside"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { activeTimeOf, cabinOf, colorOfStep, dayText, hourOf, initialsOf, lengthOf, minutesLongOf, minutesOf, standsAs, stepsOfTheAppointment, whyNotCabin } from "@/utils/appointments"
@@ -149,7 +150,7 @@ const announcedPrice = computed(() => usePOSSettingsStore().appointmentsAtTheAnn
 const { clock, claim, cabinsOf, changeCabin, fileOf } = useAppointment()
 //// Neoffice — the gestures that ask the site (the time, move, cancel, repeat) wait for the network; collecting does not (voie 4, 19.11.2026)
 const offline = useTheNetwork()
-const NEEDS_THE_NETWORK = ["start", "pause", "finish", "move", "cancel", "repeat", "claim"]
+const NEEDS_THE_NETWORK = ["start", "pause", "finish", "move", "aside", "cancel", "repeat", "claim"]
 const waitsForTheNetwork = (key) => offline.value && NEEDS_THE_NETWORK.includes(key)
 const busy = ref(false)
 
@@ -365,6 +366,19 @@ const primary = computed(() => {
 const repeating = computed(() => ({ key: "repeat", label: __("Repeat"), run: () => emit("repeat", props.appointment) }))
 //// Neoffice — never for a walk-in: the reservation books the next visits for a customer and refuses an appointment of nobody (the audit of 18.11, voie 4).
 const canRepeat = computed(() => Boolean(store.capabilities.repeat) && Boolean(props.appointment.booking) && Boolean(props.appointment.customer) && props.appointment.state !== "absent")
+//// Neoffice — « Set aside » (23.12.2026): where a finger does not drag (a phone) and for the keyboard, the appointment is put in « To place again » from here, then its card pressed and its new hour pressed.
+//// Nothing is written: it keeps its hour. Set aside already, the same button takes it out.
+const aside = useSetAsideStore()
+const waits = computed(() => aside.has(props.appointment.booking))
+const settingAside = computed(() => ({
+	key: "aside",
+	label: waits.value ? __("No longer set aside") : __("Set aside", null, "Appointment"),
+	run: () => {
+		if (waits.value) aside.takeOut(props.appointment.booking)
+		else aside.put(props.appointment, store.date)
+		emit("close")
+	},
+}))
 const secondary = computed(() => {
 	const row = props.appointment
 	if (claimable.value) return []
@@ -381,6 +395,7 @@ const secondary = computed(() => {
 	if (primary.value && primary.value.key !== "collect" && can.value.collect) list.push(collect.value)
 	if (store.capabilities.clock && can.value.clock && !manySteps.value && state.value === "running") list.push({ key: "pause", label: __("Pause"), run: () => timeGesture("pause") })
 	if (store.capabilities.move && primary.value?.key !== "move") list.push({ key: "move", label: __("Move"), off: !can.value.move, run: () => emit("move", row) })
+	if (store.capabilities.move && can.value.move) list.push(settingAside.value)
 	if (store.capabilities.cancel) list.push({ key: "cancel", label: __("Cancel"), danger: true, off: !can.value.cancel, run: () => emit("cancel", row) })
 	if (canRepeat.value) list.push(repeating.value)
 	return list

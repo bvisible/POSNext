@@ -373,6 +373,13 @@ export function minutesLongOf(appointment) {
 	return from !== null && to !== null && to > from ? to - from : 0
 }
 
+//// Neoffice — a person may take her own time for a service (23.12.2026): the site says with whom the appointment would last something else than now (`minutes_with`)
+/** How long an appointment would last with a person, in minutes: hers when the site gives one, else what it lasts now (30 when it has no hours). */
+export function minutesWith(appointment, salesPerson) {
+	const own = (appointment?.minutes_with || []).find((entry) => entry?.sales_person === salesPerson)
+	return Number(own?.minutes) || minutesLongOf(appointment) || 30
+}
+
 /** What a customer owes after what she paid, to the cent: what the till asks of her (negative: what it gives back). */
 export function remainingOf(total, paid) {
 	return Math.round(((Number(total) || 0) - (Number(paid) || 0)) * 100) / 100

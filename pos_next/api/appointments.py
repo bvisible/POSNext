@@ -675,12 +675,24 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 		"clock": clock,
 		"can": can,
 		"claimable": claimable,
+		# //// Neoffice — the persons with whom it would last something else than now (23.12.2026): the block takes her length while it is dragged over her
+		"minutes_with": _lengths(row.get("minutes_with")),
 		# //// Neoffice — whether the cashier may work this appointment (neoffice-maintenance#3176): her own, or any when she sees the whole salon. The door of every gesture, the customer's file included, refuses the others (`_gate`),
 		# //// and a state of the appointment (paid, absent) takes gestures away without taking the file: `can` cannot say it, this does.
 		"may": bool(may),
 		# The steps of the whole appointment, when this card is the card of one step after the first (copies: each card says what its cashier may time)
 		"chain": [dict(step) for step in listed.get("steps") or []] if follows else None,
 	}
+
+
+def _lengths(rows) -> list:
+	"""//// Neoffice — `[{"sales_person", "minutes"}]` of what the planning lane says of the length of an appointment with each person (23.12.2026): only these
+	two keys, only a person the agenda has a column for, only a length."""
+	return [
+		{"sales_person": _text(row.get("sales_person")), "minutes": cint(row.get("minutes"))}
+		for row in (rows if isinstance(rows, list) else [])[:MOST_PEOPLE]
+		if isinstance(row, dict) and _text(row.get("sales_person")) and cint(row.get("minutes")) > 0
+	]
 
 
 def _hints(answer) -> dict:
@@ -1305,7 +1317,8 @@ def claim_appointment(booking: str, pos_profile: str, date: str | None = None) -
 def check_appointment_move(
 	booking: str, pos_profile: str, starts_at: str, sales_person: str | None = None, date: str | None = None
 ) -> dict:
-	"""Whether an appointment could go to this hour (and to this person): `{"ok", "why"}`. Not a promise: the move asks the engine again, under its lock."""
+	"""Whether an appointment could go to this hour (and to this person): `{"ok", "why"}`, and when it could, where the planning lane says it, how long it
+	would last there (`ends_at`, `minutes`: a person may take her own time for a service). Not a promise: the move asks the engine again, under its lock."""
 	booking = _gate(pos_profile, booking, date)
 	answer = _first_answer(
 		CHECK_MOVE_HOOK,
@@ -1322,6 +1335,12 @@ def check_appointment_move(
 	return {
 		"ok": bool(cint(answer.get("ok"))),
 		"why": _text(answer.get("why"), 300),
+		# //// Neoffice — the length with the person it goes to (23.12.2026)
+		**(
+			{"ends_at": _moment(answer.get("ends_at")), "minutes": cint(answer.get("minutes"))}
+			if cint(answer.get("ok")) and cint(answer.get("minutes")) > 0
+			else {}
+		),
 		**({"cabin": cabin} if cabin else {}),
 	}
 

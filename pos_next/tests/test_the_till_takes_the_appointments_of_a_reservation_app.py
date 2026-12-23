@@ -293,6 +293,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"paid_at_the_till",
 				# the steps of the whole appointment, for the card of a step after the first (voie 4, 19.11.2026)
 				"chain",
+				# the persons with whom it would last something else (23.12.2026)
+				"minutes_with",
 			},
 		)
 		self.assertEqual((first["state"], first["invoice"]), ("paid", "ACC-SINV-1"))

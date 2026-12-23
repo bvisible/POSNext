@@ -57,6 +57,7 @@ vi.mock("@/utils/offline/offlineState", () => ({ offlineState: network }))
 vi.mock("@/utils/currency", () => ({ formatCurrency: (amount) => `CHF ${Number(amount).toFixed(2)}` }))
 
 const { useAppointmentsStore } = await import("@/stores/appointments")
+const { useSetAsideStore } = await import("@/stores/setAside")
 const { default: MoveAppointmentDialog } = await import("../MoveAppointmentDialog.vue")
 const { default: CancelAppointmentDialog } = await import("../CancelAppointmentDialog.vue")
 const { default: NewAppointmentDialog } = await import("../NewAppointmentDialog.vue")
@@ -118,6 +119,48 @@ describe("the move dialog", () => {
 		expect(wrapper.get("[data-test='move-person']").element.value).toBe("Camille")
 		expect(wrapper.get("[data-test='move-time']").element.value).toBe("16:30")
 		expect(lane.checkMove).toHaveBeenCalledWith("BKG-1", "2026-11-10 16:30:00", "Camille")
+	})
+
+	//// Neoffice — a person may take her own time for a service (23.12.2026): the window says how long it lasts with her, before the button
+	it("says how long it lasts with the person it goes to, and what it lasted when that changes", async () => {
+		vi.useFakeTimers()
+		lane.checkMove.mockResolvedValue({ ok: true, why: "", ends_at: "2026-11-10 18:30:00", minutes: 120 })
+		const wrapper = mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment(), proposal: { person: "Camille", day: "2026-11-10", time: "16:30" } })
+		await vi.advanceTimersByTimeAsync(350)
+		await flushPromises()
+		expect(wrapper.get("[data-test='move-length']").text()).toBe("16:30 → 18:30 · 2 h instead of 1 h 30")
+
+		lane.checkMove.mockResolvedValue({ ok: true, why: "", ends_at: "2026-11-10 18:00:00", minutes: 90 })
+		await wrapper.get("[data-test='move-person']").setValue("Luc")
+		await vi.advanceTimersByTimeAsync(350)
+		await flushPromises()
+		expect(wrapper.get("[data-test='move-length']").text()).toBe("16:30 → 18:00 · 1 h 30")
+
+		lane.checkMove.mockResolvedValue({ ok: false, why: "No." })
+		await wrapper.get("[data-test='move-time']").setValue("16:45")
+		await vi.advanceTimersByTimeAsync(350)
+		await flushPromises()
+		expect(wrapper.find("[data-test='move-length']").exists()).toBe(false)
+	})
+
+	//// Neoffice — an appointment set aside and dropped on another day (23.12.2026): the site reads the cashier's right on the day it is ON, not on the one the agenda shows
+	it("asks and moves an appointment of another day with its own day, and it then waits no more in the zone", async () => {
+		vi.useFakeTimers()
+		store.day = "2026-11-12"
+		document.cookie = "user_id=luc%40salon.example"
+		const aside = useSetAsideStore()
+		aside.put(appointment(), "2026-11-10")
+		const wrapper = mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment(), proposal: { person: "Maya", day: "2026-11-12", time: "10:00" } })
+		await vi.advanceTimersByTimeAsync(350)
+		await flushPromises()
+		expect(lane.checkMove).toHaveBeenCalledWith("BKG-1", "2026-11-12 10:00:00", "Maya", "2026-11-10")
+		expect(wrapper.get("[data-test='move-dialog']").text()).toMatch(/2026 · 14:00 → 15:30/)
+		expect(aside.has("BKG-1")).toBe(true)
+
+		await wrapper.get("[data-test='move-confirm']").trigger("click")
+		await flushPromises()
+		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-12 10:00:00", { salesPerson: null, notify: true, day: "2026-11-10" })
+		expect(aside.has("BKG-1")).toBe(false)
 	})
 
 	it("offers the people who work that day, and not the one who is on leave", () => {

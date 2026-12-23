@@ -281,6 +281,8 @@ export const useAppointmentsStore = defineStore("appointments", () => {
 		loaded,
 		failed,
 		available,
+		//// Neoffice — the day the appointments held belong to: the zone « To place again » reads its entries of that day in them (stores/setAside.js, 23.12.2026)
+		heldDate,
 		fromCache,
 		cachedAt,
 		selectedKey,

@@ -50,6 +50,7 @@ vi.mock("@/utils/offline/offlineState", () => ({ offlineState: network }))
 vi.mock("@/utils/currency", () => ({ formatCurrency: (amount) => `CHF ${Number(amount).toFixed(2)}` }))
 
 const { useAppointmentsStore } = await import("@/stores/appointments")
+const { useSetAsideStore } = await import("@/stores/setAside")
 const { default: AppointmentSheet } = await import("../AppointmentSheet.vue")
 
 const appointment = (extra = {}) => ({
@@ -281,6 +282,24 @@ describe("the sheet of an appointment", () => {
 
 		expect(wrapper.get("[data-test='sheet-move']").attributes("disabled")).toBeDefined()
 		expect(wrapper.find("[data-test='sheet-cancel']").exists()).toBe(false)
+	})
+
+	//// Neoffice — « To place again » (23.12.2026): a phone does not drag, the sheet puts the appointment aside; nothing is asked of the site
+	it("sets the appointment aside and closes, takes it out by the same button, and only where it can be moved", async () => {
+		store.day = "2026-11-10"
+		document.cookie = "user_id=luc%40salon.example"
+		const aside = useSetAsideStore()
+		const wrapper = mountIt()
+		await wrapper.get("[data-test='sheet-aside']").trigger("click")
+		expect(aside.entries).toMatchObject([{ booking: "BKG-1", day: "2026-11-10", start: "13:30" }])
+		expect(wrapper.emitted("close")).toHaveLength(1)
+		expect(wrapper.emitted("move")).toBeUndefined()
+
+		expect(wrapper.get("[data-test='sheet-aside']").text()).toBe("No longer set aside")
+		await wrapper.get("[data-test='sheet-aside']").trigger("click")
+		expect(aside.entries).toEqual([])
+
+		expect(mountIt({ can: { collect: true, move: false, cancel: true, clock: true } }).find("[data-test='sheet-aside']").exists()).toBe(false)
 	})
 
 	it("emits move and cancel for the page to open its dialogs", async () => {
