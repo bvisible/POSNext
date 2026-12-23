@@ -4,10 +4,13 @@ import { describe, expect, it } from "vitest";
 import { keepTheTillPage } from "../keepTheTillPage";
 
 /** A page as `fetch` gives it: `redirected` and `url` are read-only on a real Response. */
-function answer(text, { url = "https://shop.test/pos", redirected = false, status = 200 } = {}) {
+function answer(
+	text,
+	{ url = "https://shop.test/pos", redirected = false, status = 200, headers = {} } = {}
+) {
 	const page = new Response(text, {
 		status,
-		headers: { "Content-Type": "text/html; charset=utf-8" },
+		headers: { "Content-Type": "text/html; charset=utf-8", ...headers },
 	});
 	Object.defineProperty(page, "url", { value: url });
 	Object.defineProperty(page, "redirected", { value: redirected });
@@ -75,6 +78,10 @@ describe("the till's page kept for a cut or slow network", () => {
 		[
 			"the session ended and the login page answers",
 			answer("Login", { url: "https://shop.test/login?redirect-to=/pos", redirected: true }),
+		],
+		[
+			"the shop is in a training: offline, its frame would outlive it",
+			answer("the till, framed", { headers: { "X-Neoffice-Training": "TRN-00001" } }),
 		],
 	])("keeps nothing when %s", async (_why, page) => {
 		const { caches, keep } = setup(undefined, page);

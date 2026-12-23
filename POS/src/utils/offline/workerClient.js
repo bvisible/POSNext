@@ -20,6 +20,8 @@
 //// `biome check --write`.
 import { logger } from "../logger";
 import { offlineState } from "./offlineState";
+//// Neoffice — the worker lives in the world of its page (utils/trainingBorder.js).
+import { crossedTo, ownWorld } from "../trainingBorder";
 
 const log = logger.create("OfflineWorker");
 
@@ -64,7 +66,8 @@ class OfflineWorkerClient {
 			// Create worker using Vite's worker import syntax
 			this.worker = new Worker(
 				new URL("../../workers/offline.worker.js?worker", import.meta.url),
-				{ type: "module" }
+				//// Neoffice — the worker's name says which world it is in: a worker has no page to read it from (utils/trainingBorder.js).
+				{ type: "module", name: ownWorld() }
 			);
 
 			// Handle messages from worker
@@ -87,6 +90,12 @@ class OfflineWorkerClient {
 						serverOnline: payload.serverOnline,
 						//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
 					});
+					return;
+				}
+
+				//// Neoffice — the worker heard the server first, on the other side of a training.
+				if (type === "TRAINING_CROSSED") {
+					crossedTo(payload.world);
 					return;
 				}
 

@@ -21,8 +21,10 @@ const tokenEndpoint = (answer) =>
 		sent.log.push("token")
 		return answer
 	})
-const okToken = (token) => ({ ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ message: { csrf_token: token } }) })
-const refused = { ok: false, status: 403, headers: { get: () => "application/json" }, json: async () => ({}) }
+//// Neoffice — the fake answers one header, as a server does: every name answered « application/json » read as the name of a training (utils/trainingBorder.js)
+const jsonHeaders = { get: (name) => (name.toLowerCase() === "content-type" ? "application/json" : null) }
+const okToken = (token) => ({ ok: true, status: 200, headers: jsonHeaders, json: async () => ({ message: { csrf_token: token } }) })
+const refused = { ok: false, status: 403, headers: jsonHeaders, json: async () => ({}) }
 
 async function load() {
 	vi.resetModules()

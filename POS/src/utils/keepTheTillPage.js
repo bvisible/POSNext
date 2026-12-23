@@ -21,6 +21,8 @@ export async function keepTheTillPage({
 
 	const page = await fetch(PAGE);
 	if (!page.ok || !new URL(page.url).pathname.startsWith(PAGE)) return;
+	//// Neoffice — never the page of a training: offline, its frame would outlive it (utils/trainingBorder.js; vite.config.js refuses it too)
+	if (page.headers.get("X-Neoffice-Training")) return;
 	const { status, statusText, headers } = page;
 	await shell.put(
 		KEY,

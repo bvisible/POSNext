@@ -15,6 +15,8 @@
  */
 
 import { logger } from "../logger";
+//// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
+import { crossed } from "../trainingBorder";
 
 const log = logger.create("OfflineState");
 
@@ -257,6 +259,9 @@ class NetworkMonitor {
 
 				clearTimeout(timeoutId);
 				latency = Math.round(performance.now() - startTime);
+
+				//// Neoffice — on the other side of a training the page is leaving: this ping is no success, so nothing is sent.
+				if (response.ok && crossed(response)) break;
 
 				if (response.ok) {
 					// Verify it's not a captive portal (check response content)

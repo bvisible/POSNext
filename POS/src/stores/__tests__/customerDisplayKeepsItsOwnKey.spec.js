@@ -17,6 +17,8 @@ vi.mock("frappe-ui", () => ({
 	createResource: () => ({ fetch: vi.fn(async () => []) }),
 }))
 vi.mock("@/utils/csrf", () => ({ ensureCSRFToken: vi.fn(async () => true) }))
+const border = vi.hoisted(() => ({ ownWorld: vi.fn(() => "") }))
+vi.mock("@/utils/trainingBorder", () => border)
 
 const { useCustomerDisplayStore, STORAGE_KEY_API_KEY } = await import("../customerDisplay")
 
@@ -67,6 +69,17 @@ describe("the customer display's key", () => {
 		const store = useCustomerDisplayStore()
 		expect(await store.tryRestoreSession()).toBe(false)
 		expect(localStorage.getItem(STORAGE_KEY_API_KEY)).toBeNull()
+	})
+
+	it("is kept during a training, when the server has put every key away: it is right again at the end", async () => {
+		border.ownWorld.mockReturnValue("TRN-1")
+		localStorage.setItem(STORAGE_KEY_API_KEY, "k1:s1")
+		globalThis.fetch = vi.fn(async () =>
+			answer({ exc_type: "AuthenticationError", _server_messages: JSON.stringify(["Invalid API key"]) }),
+		)
+		expect(await useCustomerDisplayStore().tryRestoreSession()).toBe(false)
+		expect(localStorage.getItem(STORAGE_KEY_API_KEY)).toBe("k1:s1")
+		border.ownWorld.mockReturnValue("")
 	})
 
 	it("is kept when the server does not answer", async () => {

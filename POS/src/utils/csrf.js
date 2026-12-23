@@ -1,5 +1,7 @@
 //// Neoffice — the first calls of a page wait for its token (below); a visitor with no session has none to wait for (maintenance#1975, utils/visitorPage.js).
 import { isAVisitorWithoutSession } from "./visitorPage";
+//// Neoffice — the first call of a page opened before a training is refused with its old token and asks for a new one here: the page is loaded again instead of sending a real sale into the training (utils/trainingBorder.js).
+import { crossed } from "./trainingBorder";
 
 const CSRF_COOKIE = "csrf_token";
 const CSRF_PLACEHOLDER = "{{ csrf_token }}";
@@ -101,6 +103,9 @@ async function fetchCSRFToken() {
 		},
 	});
 
+	//// Neoffice — no token for a page that is on the wrong side of a training: what it was about to send stays unsent.
+	if (crossed(response)) return { response: { ok: false, status: 0 }, data: null };
+
 	let data = null;
 	const contentType = response.headers.get("content-type") || "";
 	if (contentType.includes("application/json")) {
@@ -125,7 +130,8 @@ function extractTokenFromResponse(data) {
 //// kept, so a page that has no session (the customer display) is not asked again at every call.
 let tokenBeforeFirstCall = null;
 export function awaitFirstToken() {
-	if (typeof window !== "undefined" && normalizeToken(window.csrf_token)) return Promise.resolve(true);
+	if (typeof window !== "undefined" && normalizeToken(window.csrf_token))
+		return Promise.resolve(true);
 	if (isAVisitorWithoutSession()) return Promise.resolve(false);
 	tokenBeforeFirstCall ||= ensureCSRFToken({ silent: true }).catch(() => false);
 	return tokenBeforeFirstCall;
