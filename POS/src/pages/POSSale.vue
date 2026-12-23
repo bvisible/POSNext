@@ -2080,8 +2080,8 @@
 				</template>
 				<template #actions>
 					<!-- //// Neoffice — the action row is centred and full-width because it now holds -->
-					<!-- //// three buttons instead of two (548757f7, 2026-03-24). -->
-					<div class="flex justify-center gap-3 w-full">
+					<!-- //// three buttons instead of two (548757f7, 2026-03-24). It wraps: « Back to the agenda » made the three wider than a phone of 375 px. -->
+					<div class="flex flex-wrap justify-center gap-3 w-full">
 						<!-- //// Neoffice — the sale of an appointment closes on the agenda: the button says where it leads (23.12.2026) -->
 						<Button
 							variant="subtle"
