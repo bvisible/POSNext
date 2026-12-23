@@ -42,10 +42,39 @@ class TestTheTipsAreHandedOutAfterTheClosing(FrappeTestCase):
 		return _as(MANAGER, tips.overview, nowdate(), nowdate(), self.company)
 
 	def _safe(self):
+		# In the company's money: a new site has bank accounts in euros and in dollars beside it (ERPNext's own test accounts)
+		of_the_house = {
+			"company": self.company,
+			"is_group": 0,
+			"disabled": 0,
+			"root_type": "Asset",
+			"account_currency": frappe.get_cached_value("Company", self.company, "default_currency"),
+		}
 		return frappe.db.get_value(
-			"Account",
-			{"company": self.company, "is_group": 0, "root_type": "Asset", "account_type": "Bank"},
-		) or frappe.db.get_value("Account", {"company": self.company, "is_group": 0, "root_type": "Asset"})
+			"Account", {**of_the_house, "account_type": "Bank"}
+		) or frappe.db.get_value("Account", of_the_house)
+
+	def _bank_in_another_currency(self):
+		"""The first bank account of the company by its number, kept in dollars or in euros."""
+		home = frappe.get_cached_value("Company", self.company, "default_currency")
+		parent = frappe.db.get_value(
+			"Account", {"company": self.company, "is_group": 1, "root_type": "Asset"}, order_by="lft desc"
+		)
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"account_name": "_Test Tips Bank In Another Currency",
+					"account_number": "0001",
+					"company": self.company,
+					"parent_account": parent,
+					"account_type": "Bank",
+					"account_currency": "USD" if home == "EUR" else "EUR",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 
 	def _hand_out(
 		self, who=None, total=21, share="Each their own", money_from="Other account", user=MANAGER, **more
@@ -91,12 +120,16 @@ class TestTheTipsAreHandedOutAfterTheClosing(FrappeTestCase):
 		self.assertEqual([mode["way"] for mode in waits["modes"]], ["cash", "other"])
 
 	def test_the_tips_waiting_since_before_the_period_are_not_forgotten(self):
-		frappe.db.set_value("Restaurant Tip", self.other_tip, "tip_date", add_days(nowdate(), -40))
+		# A copy of a real site has old tips of its own: what counts is what this one adds to them
+		others = self._overview()["older"] or {}
+		long_ago = str(add_days(nowdate(), -40))
+		frappe.db.set_value("Restaurant Tip", self.other_tip, "tip_date", long_ago)
 
 		held = self._overview()
 
 		self.assertEqual(held["waiting"]["total"], 9)
-		self.assertEqual(held["older"], {"total": 12, "since": str(add_days(nowdate(), -40))})
+		self.assertEqual(held["older"]["total"], flt(flt(others.get("total")) + 12, 2))
+		self.assertEqual(held["older"]["since"], min(long_ago, str(others.get("since") or long_ago)))
 
 	# ------------------------------------------------------------------------------------------------ each their own
 	def test_each_person_receives_their_own_and_the_books_say_where_the_money_came_from(self):
@@ -229,6 +262,15 @@ class TestTheTipsAreHandedOutAfterTheClosing(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			_as(MANAGER, tip.save)
 
+	def test_the_money_never_comes_from_an_account_in_another_currency(self):
+		"""The sum is in the company's money: ERPNext refused the entry with « Please check Multi Currency option » (seen in CI on 2026-12-23)."""
+		abroad = self._bank_in_another_currency()
+		self.assertNotEqual(self._safe(), abroad)
+		self.assertNotEqual(_as(MANAGER, tips.ways, self.company)["account"], abroad)
+		with self.assertRaisesRegex(frappe.ValidationError, "is not kept in|n'est pas tenu en"):
+			self._hand_out(account=abroad)
+		self.assertFalse(frappe.db.exists("Tip Payout", {"account": abroad}))
+
 	def test_the_sheet_has_a_place_to_sign_for_each_person(self):
 		payout = self._hand_out()
 
@@ -274,12 +316,14 @@ class TestTheTipsAreHandedOutAfterTheClosing(FrappeTestCase):
 
 	def test_the_drawer_proposed_is_the_readers_own_never_a_colleagues(self):
 		"""Seen on screen on 22.12.2026: the oldest session was chosen beforehand, whoever it belonged to."""
-		self.assertEqual([row["mine"] for row in _as(MANAGER, tips.ways, self.company)["sessions"]], [False])
+		self.assertFalse(any(row["mine"] for row in _as(MANAGER, tips.ways, self.company)["sessions"]))
 		own = _open(MANAGER, self.till)
 
 		sessions = _as(MANAGER, tips.ways, self.company)["sessions"]
 
-		self.assertEqual([(row["name"], row["mine"]) for row in sessions], [(own, True), (self.shift, False)])
+		self.assertEqual((sessions[0]["name"], sessions[0]["mine"]), (own, True))
+		self.assertIn((self.shift, False), [(row["name"], row["mine"]) for row in sessions])
+		self.assertFalse(any(row["mine"] for row in sessions[1:]))
 
 	def test_the_form_alone_pays_nobody(self):
 		with self.assertRaises(frappe.ValidationError):

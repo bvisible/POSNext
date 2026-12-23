@@ -504,7 +504,13 @@
 						label: __("Account the money comes from"),
 						default: this.account,
 						get_query: () => ({
-							filters: { company: this.tab.held.company, is_group: 0, disabled: 0 },
+							filters: {
+								company: this.tab.held.company,
+								is_group: 0,
+								disabled: 0,
+								// the sum is in the company's money: an account in another one cannot pay it
+								account_currency: this.tab.held.currency,
+							},
 						}),
 						onchange: () => {
 							this.account = this.dialog.get_value("account");

@@ -326,7 +326,13 @@ def _safe_of(company):
 			return cash_movement.other_account(cash_movement.template_definition(template), cash_account)
 	return frappe.db.get_value(
 		"Account",
-		{"company": company, "account_type": "Bank", "is_group": 0, "disabled": 0},
+		{
+			"company": company,
+			"account_type": "Bank",
+			"is_group": 0,
+			"disabled": 0,
+			"account_currency": frappe.get_cached_value("Company", company, "default_currency"),
+		},
 		order_by="account_number asc",
 	)
 
@@ -409,10 +415,14 @@ def _name_the_money(payout, tips, opening_shift, account):
 		payout.account = cash_movement.till_cash_account(shift.pos_profile, payout.company)
 	else:
 		named = account and frappe.db.get_value(
-			"Account", account, ["name", "company", "is_group"], as_dict=True
+			"Account", account, ["name", "company", "is_group", "account_currency"], as_dict=True
 		)
 		if not named or named.company != payout.company or cint(named.is_group):
 			frappe.throw(_("Choose the account the money comes from."))
+		# The sum is in the company's money; the entry of an account in another one is refused by ERPNext in words of its own (2026-12-23)
+		currency = frappe.get_cached_value("Company", payout.company, "default_currency")
+		if named.account_currency != currency:
+			frappe.throw(_("The account {0} is not kept in {1}.").format(named.name, currency))
 		if named.name in {tip.tip_account for tip in tips}:
 			frappe.throw(
 				_("{0} is the account the tips wait on: the money comes from another one.").format(named.name)
