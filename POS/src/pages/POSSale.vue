@@ -2526,6 +2526,7 @@ import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 //// Neoffice — modifiers, the zero-price numpad and course selection: what a dish needs
 //// and an article does not (4df0caf1 + 9f4e85df 2026-03-21, 1ff2fba2 2026-03-27).
 import ItemModifiersDialog from "@/components/sale/ItemModifiersDialog.vue";
+import { groupsAskedWhenOrdering } from "@/utils/optionGroups";
 import PriceEntryDialog from "@/components/sale/PriceEntryDialog.vue";
 import MenuSelectionDialog from "@/components/sale/MenuSelectionDialog.vue";
 //// Neoffice — the dishes a menu's guest may have instead (layer 3b)
@@ -3115,19 +3116,10 @@ function handleCardItemClick(cardItem) {
 	const itemRate = item.rate || 0;
 	if (itemRate === 0) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
-		const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-		if (modGroups.length > 0) {
+		if (asksItsOptions(item)) {
 			//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
 			cartStore.addItem(item, 1, false, null, { asksOptions: true });
-			nextTick(() => {
-				// Use findLast to get the NEWEST item (just added), not the first match
-				const cartItem = cartStore.invoiceItems.findLast(
-					(i) => i.item_code === item.item_code
-				);
-				if (cartItem && itemModifiersRef.value) {
-					itemModifiersRef.value.open(cartItem);
-				}
-			});
+			openTheOptionsOf(item);
 			return;
 		}
 		// No modifiers: show price entry dialog
@@ -3138,22 +3130,9 @@ function handleCardItemClick(cardItem) {
 	}
 
 	//// Neoffice — a dish that gets its options dialog is a line of its own (asked on 18.12.2026)
-	const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-	cartStore.addItem(item, 1, false, null, { asksOptions: modGroups.length > 0 });
-
-	//// Neoffice — modGroups is read above, before the line is added: it decides whether that line is its own (asked on 18.12.2026)
-	// Auto-open modifiers dialog if item has required modifier groups
-	if (modGroups.length > 0) {
-		nextTick(() => {
-			// Use findLast to get the NEWEST item (just added), not the first match
-			const cartItem = cartStore.invoiceItems.findLast(
-				(i) => i.item_code === item.item_code
-			);
-			if (cartItem && itemModifiersRef.value) {
-				itemModifiersRef.value.open(cartItem);
-			}
-		});
-	}
+	const asks = asksItsOptions(item);
+	cartStore.addItem(item, 1, false, null, { asksOptions: asks });
+	if (asks) openTheOptionsOf(item);
 }
 
 //// Neoffice — the days, the hours and the fewest guests a menu says about itself, in one line under its price (gastro menus, layer 2, 13.12.2026)
@@ -4909,36 +4888,21 @@ function handleItemSelected(item, autoAdd = false) {
 	const itemRate = item.price_list_rate || item.rate || 0;
 	if (itemRate === 0) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
-		if (restaurantStore.isEnabled) {
-			const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-			if (modGroups.length > 0) {
-				// Add item at price 0, then open modifiers dialog
-				try {
-					//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
-					cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: true });
-				} catch (error) {
-					uiStore.showError(
-						__("Insufficient Stock"),
-						error.message,
-						__("Item: {0}", [item.item_code])
-					);
-					return;
-				}
-				nextTick(() => {
-					//// Neoffice — findLast, not find: the line to configure is the one addItem() just
-					//// appended. With find() the modifiers dialog opened on the FIRST line carrying
-					//// that item_code, so a second identical dish got its options written onto the
-					//// first one. Same rule as 7e1376a3, which only reached two of the eight call
-					//// sites that resolve a cart line by item code.
-					const cartItem = cartStore.invoiceItems.findLast(
-						(i) => i.item_code === item.item_code
-					);
-					if (cartItem && itemModifiersRef.value) {
-						itemModifiersRef.value.open(cartItem);
-					}
-				});
+		if (asksItsOptions(item)) {
+			// Add item at price 0, then open modifiers dialog
+			try {
+				//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
+				cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: true });
+			} catch (error) {
+				uiStore.showError(
+					__("Insufficient Stock"),
+					error.message,
+					__("Item: {0}", [item.item_code])
+				);
 				return;
 			}
+			openTheOptionsOf(item);
+			return;
 		}
 		// No modifiers or not restaurant: show price entry dialog directly
 		if (priceEntryRef.value) {
@@ -4963,24 +4927,8 @@ function handleItemSelected(item, autoAdd = false) {
 	//// a kitchen ticket, so the dialog opens by itself. It opens for ANY group, not only a
 	//// required one: an optional cooking temperature was being skipped silently (4df0caf1
 	//// 2026-03-21; eabe35e7 + 5982e48e, 2026-03-25 "auto-open modifiers dialog for any
-	//// modifier group, not just required").
-	// Auto-open modifiers dialog if item has required modifier groups
-	if (restaurantStore.isEnabled) {
-		const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-		if (modGroups.length > 0) {
-			nextTick(() => {
-				// Find the item in cart and open modifiers
-				//// Neoffice — findLast, not find: the line to configure is the one addItem() just
-				//// appended, not the first line that happens to share the item_code (7e1376a3).
-				const cartItem = cartStore.invoiceItems.findLast(
-					(i) => i.item_code === item.item_code
-				);
-				if (cartItem && itemModifiersRef.value) {
-					itemModifiersRef.value.open(cartItem);
-				}
-			});
-		}
-	}
+	//// modifier group, not just required"). Any group but one its manager leaves to the pencil of the line (23.12.2026, groupsToAsk).
+	if (asksItsOptions(item)) openTheOptionsOf(item);
 }
 
 //// Neoffice — the cart hands over the row it edited: the update is applied to THAT line (NeoResto lot 1, task 22, fix round 1).
@@ -5033,11 +4981,27 @@ function handlePriceConfirmed({ item, price }) {
 	}
 }
 
+//// Neoffice — the option groups the till asks as soon as the dish is ordered: all of them, but those their manager leaves to the pencil of the line (a grenadine in a beer, asked on 23.12.2026)
+function groupsToAsk(item) {
+	return restaurantStore.isEnabled
+		? groupsAskedWhenOrdering(restaurantStore.getModifiersForItem(item.item_code, item.item_group))
+		: [];
+}
+
 //// Neoffice — whether the till opens the options dialog on a dish it adds: the line is then its own (asked on 18.12.2026)
 function asksItsOptions(item) {
-	return Boolean(
-		restaurantStore.isEnabled && restaurantStore.getModifiersForItem(item.item_code, item.item_group).length > 0
-	);
+	return groupsToAsk(item).length > 0;
+}
+
+//// Neoffice — the options dialog on the line addItem() has just appended. findLast, not find: with find() it opened on the FIRST line of that dish, so a second identical dish got its
+//// options written onto the first one (7e1376a3). One function for the six paths that add a dish, each of which carried its own copy (23.12.2026).
+function openTheOptionsOf(item) {
+	nextTick(() => {
+		const cartItem = cartStore.invoiceItems.findLast((i) => i.item_code === item.item_code);
+		if (cartItem && itemModifiersRef.value) {
+			itemModifiersRef.value.open(cartItem, { atOrder: true });
+		}
+	});
 }
 
 //// Neoffice — `how` says the phone's options sheet added this dish by a long press (NeoResto lot 1, task 27, fix
@@ -5941,25 +5905,7 @@ async function handleOptionSelected(option) {
 					//// Neoffice — same auto-open of the modifiers dialog on the VARIANT path: a variant is
 					//// still a dish and still needs its options (4df0caf1 2026-03-21; eabe35e7 + 5982e48e,
 					//// 2026-03-25).
-					// Auto-open modifiers dialog if item has required modifier groups
-					if (restaurantStore.isEnabled) {
-						const modGroups = restaurantStore.getModifiersForItem(
-							variant.item_code,
-							variant.item_group
-						);
-						if (modGroups.length > 0) {
-							nextTick(() => {
-								//// Neoffice — findLast, not find: the line to configure is the variant addItem()
-								//// just appended, not the first line sharing its item_code (7e1376a3).
-								const cartItem = cartStore.invoiceItems.findLast(
-									(i) => i.item_code === variant.item_code
-								);
-								if (cartItem && itemModifiersRef.value) {
-									itemModifiersRef.value.open(cartItem);
-								}
-							});
-						}
-					}
+					if (asksItsOptions(variant)) openTheOptionsOf(variant);
 				} catch (error) {
 					showError(error.message);
 				}
@@ -5995,26 +5941,7 @@ async function handleOptionSelected(option) {
 					cartStore.clearPendingItem();
 					//// Neoffice — and on the UOM path, for the same reason (4df0caf1 2026-03-21; eabe35e7 +
 					//// 5982e48e, 2026-03-25).
-					// Auto-open modifiers dialog if item has required modifier groups
-					if (restaurantStore.isEnabled) {
-						const modGroups = restaurantStore.getModifiersForItem(
-							itemToAdd.item_code,
-							itemToAdd.item_group
-						);
-						if (modGroups.length > 0) {
-							nextTick(() => {
-								//// Neoffice — findLast, not find. This path matters twice over: the lookup drops
-								//// the UOM, so find() could return a line of the same item in another unit
-								//// entirely. The line to configure is the one addItem() just appended (7e1376a3).
-								const cartItem = cartStore.invoiceItems.findLast(
-									(i) => i.item_code === itemToAdd.item_code
-								);
-								if (cartItem && itemModifiersRef.value) {
-									itemModifiersRef.value.open(cartItem);
-								}
-							});
-						}
-					}
+					if (asksItsOptions(itemToAdd)) openTheOptionsOf(itemToAdd);
 				} catch (error) {
 					showError(error.message);
 				}

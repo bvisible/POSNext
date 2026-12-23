@@ -2002,7 +2002,7 @@
 									<!-- //// Neoffice — compact cart line, the note button has its own column (NeoResto lot 1, product owner, 05.11.2026) -->
 									<button
 										@click="$emit('open-modifiers', cartRowOf(item))"
-										v-if="cartStore.restaurantTable"
+										v-if="showsThePencil(item)"
 										data-cart-notes
 										type="button"
 										:class="[
@@ -2028,7 +2028,7 @@
 										@click="$emit('remove-item', cartRowOf(item))"
 										:class="[
 											'w-10 h-10 max-[1100px]:w-11 max-[1100px]:h-11 flex items-center justify-center rounded-md text-gray-500 hover:text-red-700 hover:bg-red-50 touch-manipulation',
-											cartStore.restaurantTable ? '' : 'ms-auto',
+											showsThePencil(item) ? '' : 'ms-auto',
 										]"
 										:aria-label="__('Remove {0}', [item.item_name])"
 										:title="__('Remove item')"
@@ -2847,6 +2847,11 @@ const cartPictures = computed(() => cartShowsPictures(settingsStore.settings));
 const cartLineClassesOf = (item) => cartLineClasses(item, { compact: cartCompact.value, pictures: cartPictures.value, picking: lineCanBeTicked(item) });
 const lineShowsThumbOf = (item) => lineShowsThumb(item, { compact: cartCompact.value, pictures: cartPictures.value });
 //// Neoffice — whether the table shows the kitchen's state on a line: not for a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
+//// Neoffice — the pencil of a line opens its note and its options: at a table on every line, and at the counter or on a takeaway order on a dish that has options, or an
+//// option that waits to be asked for could never be added there (asked on 23.12.2026).
+const showsThePencil = (item) =>
+	Boolean(cartStore.restaurantTable) ||
+	(restaurantStore.isEnabled && restaurantStore.getModifiersForItem(item.item_code, item.item_group).length > 0);
 const lineShowsKitchenState = (item) => showsKitchenState(item, restaurantStore.isPaperOnly);
 const { formatQuantity, formatDate } = useFormatters(); // Quantity and date formatting utilities
 

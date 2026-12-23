@@ -45,6 +45,7 @@ import {
 import { offlineState } from "@/utils/offline/offlineState";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered row is never a paid line the cart addresses by item code.
 import { isOfferedRow } from "@/utils/offeredRows";
+import { canTakeOptionsForSome } from "@/utils/optionGroups";
 //// Neoffice — a dish of a menu keeps its quantity (gastro menus, tester, 14.12.2026)
 import { isMenuLine } from "@/utils/menuGroups";
 //// Neoffice — a line a package pays is left alone by the offers engine like an offered row (NeoSalon lots G11, voie 1; the audit of 18.11).
@@ -577,6 +578,33 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		);
 		hasUnsentChanges.value = true;
 		return true;
+	}
+
+	//// Neoffice — an option added afterwards goes to the units it is for (asked on 23.12.2026: two beers, one with grenadine; the option was written on the whole
+	//// line, so on both). The units leave their line for one of their own, right under it, which the options are then written on. Nothing else changes: same price,
+	//// same remark, same state at the kitchen (a drink already sent is not sent a second time).
+	/**
+	 * @param {Object} row - The cart row of the line
+	 * @param {number} units - The units the options are for
+	 * @returns {Object|null} The row to write the options on: the new one, or the line itself when they are for all of it (or it cannot be split); null when it is gone
+	 */
+	function takeUnitsForOptions(row, units) {
+		const at = invoiceItems.value.findIndex((l) => l === row || toRaw(l) === toRaw(row));
+		if (at < 0) return null;
+		const line = invoiceItems.value[at];
+		const taken = Math.floor(Number(units)) || 0;
+		if (taken < 1 || taken >= line.quantity || !canTakeOptionsForSome(line)) return line;
+		const own = { ...toRaw(line), quantity: taken, posa_item_modifiers: "" };
+		// A row of its own: nothing of the line's identity nor of a discount it derived (as an offered part, utils/offeredRows.js)
+		for (const key of ["name", "idx", "_derived_discount_percentage", "posa_row_id"]) delete own[key];
+		line.quantity -= taken;
+		recalculateItem(line);
+		invoiceItems.value.splice(at + 1, 0, own);
+		const added = invoiceItems.value[at + 1];
+		recalculateItem(added);
+		rebuildIncrementalCache();
+		hasUnsentChanges.value = true;
+		return added;
 	}
 
 	/**
@@ -4137,6 +4165,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		appointment,
 		updateItemInstructions,
 		updateItemModifiers,
+		//// Neoffice — the units an option is for, on a line of their own (asked on 23.12.2026)
+		takeUnitsForOptions,
 		//// Neoffice — the waiter's own course for one line (service families, NeoResto lot 1).
 		setServiceFamily,
 		setRestaurantTable,

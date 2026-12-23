@@ -2678,6 +2678,7 @@ def save_product_option_group(
 	options=None,
 	applicable_items=None,
 	applicable_item_groups=None,
+	ask_when_ordering=None,
 ):
 	"""Save a product option group."""
 	# //// Neoffice — its caller is the till (ProductOptionsEditor), so only the till's users pass
@@ -2704,6 +2705,9 @@ def save_product_option_group(
 		doc.selection_type = selection_type
 	if required is not None:
 		doc.required = int(required)
+	# //// Neoffice — whether the till offers the group as soon as the dish is ordered, or leaves it to the pencil of the line (asked on 23.12.2026)
+	if ask_when_ordering is not None:
+		doc.ask_when_ordering = cint(ask_when_ordering)
 	if options is not None:
 		doc.options = []
 		for o in options:
@@ -2803,6 +2807,9 @@ def get_product_options(item_code: str | None):
 	fields = ["name", "group_name", "selection_type", "required", "max_selections"]
 	if frappe.db.has_column(doctype, "apply_to_all_items"):
 		fields.append("apply_to_all_items")
+	# //// Neoffice — the code may be updated before the site is migrated: a group that does not say is offered when ordering (asked on 23.12.2026)
+	if frappe.db.has_column(doctype, "ask_when_ordering"):
+		fields.append("ask_when_ordering")
 
 	all_groups = frappe.get_all(doctype, fields=fields)
 
@@ -2843,6 +2850,9 @@ def get_all_product_option_groups():
 	fields = ["name", "group_name", "selection_type", "required", "max_selections"]
 	if frappe.db.has_column(doctype, "apply_to_all_items"):
 		fields.append("apply_to_all_items")
+	# //// Neoffice — the code may be updated before the site is migrated: a group that does not say is offered when ordering (asked on 23.12.2026)
+	if frappe.db.has_column(doctype, "ask_when_ordering"):
+		fields.append("ask_when_ordering")
 
 	groups = frappe.get_all(doctype, fields=fields)
 

@@ -178,3 +178,60 @@ describe("a new option group", () => {
 		expect(toast.showError).toHaveBeenCalledWith("Not allowed.")
 	})
 })
+
+//// Neoffice — asked on 23.12.2026: a group such as « Grenadine » on a beer is not offered at every beer, it is added from the pencil of the line
+describe("whether a group is offered when the dish is ordered", () => {
+	const edit = async (title) => {
+		await cardOf(title).findAll("button").find((b) => b.text() === "Edit").trigger("click")
+		return cardOf(title).find("[data-ask-when-ordering]")
+	}
+	const saved = () => call.mock.calls.find(([method]) => method.endsWith("save_product_option_group"))?.[1]
+	const save = async (title) => {
+		await cardOf(title).findAll("button").find((b) => b.text() === "Save").trigger("click")
+		await flushPromises()
+	}
+
+	it("is ticked for a group that does not say, and is sent as ticked", async () => {
+		await open()
+		const box = await edit("Sauce")
+
+		expect(box.element.checked).toBe(true)
+		await save("Sauce")
+		expect(saved().ask_when_ordering).toBe(1)
+	})
+
+	it("is sent unticked once unticked", async () => {
+		await open()
+		const box = await edit("Sauce")
+		await box.setValue(false)
+		await save("Sauce")
+
+		expect(saved()).toMatchObject({ name: "Sauce", ask_when_ordering: 0 })
+	})
+
+	it("is ticked and locked for a required group, whatever the group held", async () => {
+		groups[0].ask_when_ordering = 0
+		await open()
+		const box = await edit("Meat cooking")
+
+		expect(box.element.checked).toBe(true)
+		expect(box.element.disabled).toBe(true)
+	})
+
+	it("says on the card of a group that it waits to be asked for, and nothing on the others", async () => {
+		groups[1].ask_when_ordering = 0
+		await open()
+
+		expect(cardOf("Sauce").find("[data-added-afterwards]").text()).toBe("Added afterwards")
+		expect(cardOf("Meat cooking").find("[data-added-afterwards]").exists()).toBe(false)
+	})
+
+	it("explains itself behind the lightbulb, never with a sentence on the form", async () => {
+		await open()
+		await edit("Sauce")
+
+		const bulb = cardOf("Sauce").find(".help-bulb")
+		expect(bulb.attributes("title")).toContain("pencil")
+		expect(cardOf("Sauce").text()).not.toContain("pencil")
+	})
+})

@@ -55,6 +55,9 @@
 					</div>
 				</div>
 
+				<!-- //// An option added to a line of several: the units it is for (asked on 23.12.2026) -->
+				<OptionUnitsStepper v-if="asksForHowMany" v-model="units" :of="item.quantity" />
+
 				<!-- No modifier groups -->
 				<div v-if="applicableGroups.length === 0" class="text-center py-4 text-gray-500">
 					<p class="text-sm">{{ __("No modifiers available for this item") }}</p>
@@ -107,6 +110,8 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { formatCurrency as formatCurrencyUtil } from "@/utils/currency"
 import { canChangeFamily, hasServiceFamilies, serviceLabel } from "@/utils/serviceFamilies"
+import { asksWhenOrdering, canTakeOptionsForSome, groupsAskedWhenOrdering } from "@/utils/optionGroups"
+import OptionUnitsStepper from "./OptionUnitsStepper.vue"
 import ServiceFamilyChoice from "./ServiceFamilyChoice.vue"
 
 const emit = defineEmits(["saved"])
@@ -116,6 +121,10 @@ const item = ref(null)
 const instructions = ref("")
 const selections = ref({}) // { groupName: [optionName, ...] }
 const serviceFamily = ref("") // the course of the line while the dialog is open
+//// Neoffice — opened by the till on a dish just ordered, or from the pencil of its line: the first shows only the groups asked at the order (23.12.2026)
+const atOrder = ref(false)
+//// Neoffice — the units of the line the options chosen are for (23.12.2026)
+const units = ref(1)
 
 const cartStore = usePOSCartStore()
 const restaurantStore = useRestaurantStore()
@@ -139,11 +148,21 @@ const canChangeServiceFamily = computed(() => canChangeFamily(item.value))
 
 const applicableGroups = computed(() => {
 	if (!item.value) return []
-	return restaurantStore.getModifiersForItem(
+	const groups = restaurantStore.getModifiersForItem(
 		item.value.item_code,
 		item.value.item_group,
 	)
+	//// Neoffice — a group that waits to be asked for is not shown when the dish is ordered (23.12.2026)
+	return atOrder.value ? groupsAskedWhenOrdering(groups) : groups
 })
+
+//// Neoffice — an option chosen for a plain line of several: for how many of them? A remark alone is the whole line's, as before (23.12.2026)
+const asksForHowMany = computed(
+	() =>
+		!atOrder.value &&
+		canTakeOptionsForSome(item.value) &&
+		Object.values(selections.value).some((chosen) => chosen.length > 0),
+)
 
 const totalPriceAdjustment = computed(() => {
 	let total = 0
@@ -217,7 +236,10 @@ function formatPrice(amount) {
 	return formatCurrencyUtil(amount, shiftStore.profileCurrency)
 }
 
-function open(cartItem) {
+//// Neoffice — `atOrder`: the till opens the dialog on the dish it has just added (23.12.2026)
+function open(cartItem, { atOrder: justOrdered = false } = {}) {
+	atOrder.value = justOrdered
+	units.value = 1
 	item.value = cartItem
 	serviceFamily.value = cartItem.service_family || ""
 
@@ -269,6 +291,8 @@ function open(cartItem) {
 
 	// Pre-select defaults
 	for (const group of applicableGroups.value) {
+		//// Neoffice — an option that waits to be asked for is never chosen by itself (23.12.2026)
+		if (!asksWhenOrdering(group)) continue
 		if (!selections.value[group.group_name]) {
 			const defaults = group.options
 				.filter((o) => o.is_default)
@@ -313,7 +337,10 @@ function saveModifiers() {
 	const freeTextOnly = instructions.value.trim()
 
 	// Find the exact index of this item in the cart (avoids matching wrong duplicate)
-	const itemIdx = cartStore.invoiceItems.indexOf(item.value)
+	//// Neoffice — the units the options are for leave the line first, when they are not for all of it (23.12.2026)
+	const forSome = asksForHowMany.value
+	const target = forSome ? cartStore.takeUnitsForOptions(item.value, units.value) || item.value : item.value
+	const itemIdx = cartStore.invoiceItems.indexOf(target)
 
 	// Update cart item
 	cartStore.updateItemModifiers(
@@ -322,12 +349,13 @@ function saveModifiers() {
 		JSON.stringify(modifiers),
 		freeTextOnly,
 		totalPriceAdjustment.value,
-		selectedQuantityValue.value,
+		//// Neoffice — an option that sets a quantity (a glass of 3 dl) sets it once per unit (23.12.2026)
+		selectedQuantityValue.value * (forSome ? units.value : 1),
 		itemIdx,
 	)
 
 	// Use direct reference (already the cart item)
-	const cartItem = itemIdx >= 0 ? cartStore.invoiceItems[itemIdx] : item.value
+	const cartItem = itemIdx >= 0 ? cartStore.invoiceItems[itemIdx] : target
 	// The course chosen, when the line can still change it (service families, NeoResto lot 1)
 	if (cartItem && showServiceChoice.value && serviceFamily.value !== (cartItem.service_family || "")) {
 		cartStore.setServiceFamily(cartItem, serviceFamily.value)
