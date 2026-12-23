@@ -11,7 +11,8 @@
  */
 export function useDraggable(options = {}) {
 	//// Neoffice — `onHold`: told what the hand holds when it takes it (moved or resized), then null when it lets go: the plan leaves that one alone when the floor is read again meanwhile
-	const { onDragEnd, onResizeEnd, onHold, canvasRef, zoomLevel, snapStep } = options
+	//// Neoffice — `slidePlan(x, y)`: moves the plan on the screen by so many pixels, asked while the hand stays at the edge of the plan
+	const { onDragEnd, onResizeEnd, onHold, slidePlan, canvasRef, zoomLevel, snapStep } = options
 
 	//// Neoffice — magnetic grid (asked 18.12.2026: a plan edited by hand could not be aligned). A position or an edge lands on a multiple of the step (a number or a ref; 0 or nothing = free, as before); Alt held gives the free move back.
 	function snap(value, event) {
@@ -44,6 +45,44 @@ export function useDraggable(options = {}) {
 		return { deltaX: (hand.x - start.startX) / scale, deltaY: (hand.y - start.startY) / scale }
 	}
 
+	//// Neoffice — the hand kept at the edge of the plan makes it slide, what it holds staying under it (24.12.2026): at 100 % a table could go no further than the edge of the screen, half out of sight,
+	//// and nothing said to zoom out first. Only for a hand that went towards that edge: a table taken near it is not carried away.
+	const EDGE_PX = 24
+	const SLOP_PX = 4
+	const SLIDE_PX = 6
+	const SLIDE_EVERY_MS = 16
+	let sliding = null
+
+	function towardsAnEdge(at, from, low, high) {
+		if (from - at > SLOP_PX && at - low < EDGE_PX) return SLIDE_PX
+		if (at - from > SLOP_PX && high - at < EDGE_PX) return -SLIDE_PX
+		return 0
+	}
+
+	/** Slides the plan as long as the hand stays at its edge; `follow` puts what is held under the hand again. */
+	function slideAtTheEdge(event, start, follow) {
+		const rect = slidePlan && canvasRef?.value?.getBoundingClientRect()
+		if (!rect) return
+		const hand = handOnThePlan(event)
+		const left = rect.left ?? 0
+		const top = rect.top ?? 0
+		const x = towardsAnEdge(hand.x, start.fromX, left, left + rect.width)
+		const y = towardsAnEdge(hand.y, start.fromY, top, top + rect.height)
+		stopSliding()
+		if (!x && !y) return
+		sliding = setInterval(() => {
+			slidePlan(x, y)
+			start.startX += x
+			start.startY += y
+			follow(event)
+		}, SLIDE_EVERY_MS)
+	}
+
+	function stopSliding() {
+		clearInterval(sliding)
+		sliding = null
+	}
+
 	// === DRAG ===
 
 	function handleDragStart(event, table) {
@@ -60,6 +99,8 @@ export function useDraggable(options = {}) {
 			table,
 			startX: event.clientX,
 			startY: event.clientY,
+			fromX: event.clientX,
+			fromY: event.clientY,
 			startPosX: table.pos_x || 0,
 			startPosY: table.pos_y || 0,
 		}
@@ -79,7 +120,11 @@ export function useDraggable(options = {}) {
 
 	function handleDragMove(event) {
 		if (!dragState || event.pointerId !== dragState.pointerId) return
+		dragTo(event)
+		slideAtTheEdge(event, dragState, dragTo)
+	}
 
+	function dragTo(event) {
 		const { deltaX, deltaY } = travelled(event, dragState)
 
 		dragState.table.pos_x = Math.round(snap(dragState.startPosX + deltaX, event))
@@ -88,6 +133,7 @@ export function useDraggable(options = {}) {
 
 	function handleDragEnd(event) {
 		if (!dragState) return
+		stopSliding()
 
 		const table = dragState.table
 
@@ -120,6 +166,8 @@ export function useDraggable(options = {}) {
 			handle, // 'se', 'sw', 'ne', 'nw'
 			startX: event.clientX,
 			startY: event.clientY,
+			fromX: event.clientX,
+			fromY: event.clientY,
 			startW: table.width || 100,
 			startH: table.height || 100,
 			startPosX: table.pos_x || 0,
@@ -141,7 +189,11 @@ export function useDraggable(options = {}) {
 
 	function handleResizeMove(event) {
 		if (!resizeState || event.pointerId !== resizeState.pointerId) return
+		resizeTo(event)
+		slideAtTheEdge(event, resizeState, resizeTo)
+	}
 
+	function resizeTo(event) {
 		const { deltaX, deltaY } = travelled(event, resizeState)
 		const MIN_SIZE = 60
 
@@ -182,6 +234,7 @@ export function useDraggable(options = {}) {
 
 	function handleResizeEnd(event) {
 		if (!resizeState) return
+		stopSliding()
 
 		const table = resizeState.table
 
@@ -199,6 +252,7 @@ export function useDraggable(options = {}) {
 
 	// Cleanup
 	function destroy() {
+		stopSliding()
 		document.removeEventListener("pointermove", handleDragMove)
 		document.removeEventListener("pointerup", handleDragEnd)
 		document.removeEventListener("pointercancel", handleDragEnd)

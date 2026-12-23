@@ -452,7 +452,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		}
 	}
 
-	//// Neoffice — the walls of a room, kept with the rest of the unsaved layout: the plan calls it when the person goes to another room before saving, which used to lose them
+	//// Neoffice — the walls of a room, kept with the rest of the unsaved layout: the plan calls it at each stroke, so that they are found again in another room or after another page of the till
 	function updateFloorPlanWalls(areaName, wallsData) {
 		const area = areas.value.find((a) => a.name === areaName)
 		if (!area) return
@@ -465,24 +465,29 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		for (const kept of Object.values(unsavedLayout)) kept.clear()
 	}
 
+	/** Whether something was laid out and is not saved: the plan opens in its editor again on it. */
+	function hasUnsavedLayout() {
+		return Object.values(unsavedLayout).some((kept) => kept.size > 0)
+	}
+
+	//// Neoffice — only what was touched is sent (24.12.2026): every table and station of the restaurant used to be, so a till that saved wrote back the old place of what another till had moved
+	//// and saved meanwhile. What is moved again while the save is on its way stays to be saved.
+	async function saveThePlaces(method, rows, kept) {
+		const sent = new Map(kept)
+		const positions = [...sent].filter(([name]) => rows.value.some((row) => row.name === name)).map(([name, place]) => ({ name, ...place }))
+		if (positions.length) {
+			await call(`pos_next.api.restaurant.${method}`, { positions: JSON.stringify(positions) })
+			layoutsSaved += 1
+		}
+		for (const [name, place] of sent) if (kept.get(name) === place) kept.delete(name)
+	}
+
 	async function saveAllPositions() {
 		try {
 			for (const [areaName, kept] of [...unsavedLayout.walls]) {
 				await saveFloorPlanWalls(areaName, JSON.parse(kept.floor_plan_walls))
 			}
-			const positions = tables.value.map((t) => ({
-				name: t.name,
-				pos_x: t.pos_x,
-				pos_y: t.pos_y,
-				width: t.width,
-				height: t.height,
-			}))
-
-			await call("pos_next.api.restaurant.save_table_positions", {
-				positions: JSON.stringify(positions),
-			})
-			unsavedLayout.tables.clear()
-			layoutsSaved += 1
+			await saveThePlaces("save_table_positions", tables, unsavedLayout.tables)
 		} catch (error) {
 			log.error("Failed to save table positions:", error)
 			throw error
@@ -587,18 +592,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 
 	async function saveStationPositions() {
 		try {
-			const positions = floorStations.value.map((s) => ({
-				name: s.name,
-				pos_x: s.pos_x,
-				pos_y: s.pos_y,
-				width: s.width,
-				height: s.height,
-			}))
-			await call("pos_next.api.restaurant.save_station_positions", {
-				positions: JSON.stringify(positions),
-			})
-			unsavedLayout.stations.clear()
-			layoutsSaved += 1
+			await saveThePlaces("save_station_positions", floorStations, unsavedLayout.stations)
 		} catch (error) {
 			log.error("Failed to save station positions:", error)
 			throw error
@@ -1062,6 +1056,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		updateTablePosition,
 		updateFloorPlanWalls,
 		discardUnsavedLayout,
+		hasUnsavedLayout,
 		saveAllPositions,
 		addTable,
 		updateStationPosition,

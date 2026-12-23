@@ -46,24 +46,40 @@ def is_on_the_plan(doctype: str, name) -> bool:
 
 def remove_table(name: str) -> str:
 	"""Take a table off the plan: `deleted` when nothing names it, `removed` when the history does. Refused while it is in use."""
-	table = frappe.get_doc(TABLE, name, for_update=True)
+	table = _held(TABLE, name)
+	if not table:
+		return DELETED
 	_refuse_a_table_in_use(table)
 	return _take_away_table(table)
 
 
 def remove_room(name: str) -> tuple[str, int]:
 	"""Take a room off the plan with its tables: how it left, and how many tables left with it. One table in use keeps it all."""
-	room = frappe.get_doc(ROOM, name, for_update=True)
+	room = _held(ROOM, name)
+	if not room:
+		return DELETED, 0
 	_refuse_a_room_in_use(room)
 	names = frappe.get_all(
 		TABLE, filters={"area": room.name, **on_the_plan()}, pluck="name", order_by="table_name asc"
 	)
-	tables = [frappe.get_doc(TABLE, table, for_update=True) for table in names]
+	tables = [table for table in (_held(TABLE, name) for name in names) if table]
 	for table in tables:
 		_refuse_a_table_in_use(table)
 	for table in tables:
 		_take_away_table(table)
 	return _take_away(room, room.area_name), len(tables)
+
+
+def _held(doctype: str, name):
+	"""The record, its row held until the request ends, or None when it is gone: another till has just deleted it, or the same
+	button was pressed twice and this press waited for the first one. Gone is what was asked, so it is no error."""
+	if (
+		not name
+		or not isinstance(name, str)
+		or not frappe.db.get_value(doctype, name, "name", for_update=True)
+	):
+		return None
+	return frappe.get_doc(doctype, name, for_update=True)
 
 
 def is_named_elsewhere(doc) -> bool:

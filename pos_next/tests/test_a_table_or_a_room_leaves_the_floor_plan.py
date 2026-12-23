@@ -250,7 +250,21 @@ class TestARoomLeavesThePlan(OnAFloor):
 		"""Two people tidy the same plan: the second one's window still shows what the first one deleted."""
 		with as_user(self.manager), patch("pos_next.api.cash_entry.require_till_user"):
 			self.assertEqual(self.remove("no-such-room")["tables"], 0)
+			self.assertEqual(restaurant_api.delete_table("no-such-table")["outcome"], "deleted")
 			self.assertEqual(restaurant_api.delete_station("no-such-station")["status"], "success")
+
+	def test_a_second_press_that_waited_for_the_first_is_no_error(self):
+		"""Both presses saw the room; the second one waited for its row, and finds it gone once the first has ended."""
+		seen = frappe.get_all("Restaurant Table", {"area": self.terrace}, pluck="name")
+		self.remove()
+		read = frappe.get_all
+
+		def as_the_second_press_saw_it(doctype, *args, **kwargs):
+			return seen if doctype == "Restaurant Table" else read(doctype, *args, **kwargs)
+
+		with patch.object(removal.frappe, "get_all", as_the_second_press_saw_it):
+			self.assertEqual(removal.remove_room(self.terrace)[0], "removed")
+		self.assertFalse(frappe.db.exists("Restaurant Table", self.unused))
 
 	def test_no_till_is_offered_a_room_that_left(self):
 		self.remove()

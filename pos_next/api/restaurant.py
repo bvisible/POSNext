@@ -2946,9 +2946,6 @@ def delete_area(name: str | None, with_tables=0):
 		if tables_count > 0:
 			frappe.throw(_("Cannot delete area with {0} tables assigned").format(tables_count))
 
-	# A room that another till has just deleted is gone, which is what was asked
-	if not frappe.db.exists("Restaurant Area", name):
-		return {"status": "success", "outcome": removal.DELETED, "tables": 0}
 	outcome, tables = removal.remove_room(name)
 	frappe.publish_realtime("table_update", after_commit=True)
 	return {"status": "success", "outcome": outcome, "tables": tables}

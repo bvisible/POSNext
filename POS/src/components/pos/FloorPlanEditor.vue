@@ -291,7 +291,8 @@
 		</div>
 
 		<!-- Wall Drawing Toolbar (edit mode only) -->
-		<div v-if="isEditMode" class="flex items-center gap-1 px-4 py-1.5 border-b bg-blue-50/50 flex-shrink-0" data-gesture-ignore>
+		<!-- //// Neoffice — dark mode: `bg-blue-50/50` has no dark value, so the bar was light grey under light words (24.12.2026) -->
+		<div v-if="isEditMode" class="flex items-center gap-1 px-4 py-1.5 border-b bg-blue-50/50 dark:bg-white/5 flex-shrink-0" data-gesture-ignore>
 			<span class="text-[10px] text-gray-500 font-medium mr-1">{{ __("Draw") }}:</span>
 			<button v-for="tool in [
 				{ id: 'select', icon: 'M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z', label: __('Select') },
@@ -407,9 +408,9 @@
 				:pan-x="panX"
 				:pan-y="panY"
 				:wall-opacity="wallOpacity"
-				@update:walls="localWalls = $event; isDirty = true"
-				@update:doors="localDoors = $event; isDirty = true"
-				@update:windows="localWindows = $event; isDirty = true"
+				@update:walls="localWalls = $event; keepTheWalls()"
+				@update:doors="localDoors = $event; keepTheWalls()"
+				@update:windows="localWindows = $event; keepTheWalls()"
 				@add-wall="onAddWall"
 				@add-door="onAddDoor"
 				@add-window="onAddWindow"
@@ -495,7 +496,9 @@
 				/>
 
 				<!-- Status dot -->
+				<!-- //// Neoffice — not while the plan is edited: on a small table it stood under the bin (24.12.2026) -->
 				<div
+					v-if="!isEditMode"
 					class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full z-[5]"
 					:class="{
 						'bg-green-500': table.status === 'Empty',
@@ -506,13 +509,19 @@
 					}"
 				/>
 
+				<!-- //// Neoffice — the pencil and the bin grow when the plan is seen from further away, as far as the table has room: at 40 % they were 8 px on the screen (24.12.2026) -->
+				<div
+					v-if="isEditMode"
+					data-test="table-tools"
+					class="absolute top-1 left-1 flex gap-1 origin-top-left z-[5]"
+					:style="{ transform: `scale(${toolsScale(table, 2)})` }"
+				>
 				<!-- Edit button (edit mode only) -->
 				<button
-					v-if="isEditMode"
 					type="button"
 					@pointerdown.stop
 					@click.stop="openEditTableDialog(table)"
-					class="absolute top-1 left-1 w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-blue-100 border border-gray-300 z-[5] cursor-pointer"
+					class="w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-blue-100 border border-gray-300 cursor-pointer"
 					:title="__('Edit table')"
 					:aria-label="__('Edit table')"
 				>
@@ -523,12 +532,11 @@
 
 				<!-- //// Neoffice — the bin of the table, beside its pencil (asked on 23.12.2026: « je vois pas comment je peux supprimer une table »): it was a line at the bottom of the pencil's window -->
 				<button
-					v-if="isEditMode"
 					type="button"
 					data-test="delete-table"
 					@pointerdown.stop
 					@click.stop="openDeleteTableDialog(table)"
-					class="absolute top-1 left-7 w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-red-100 border border-gray-300 text-red-500 hover:text-red-600 z-[5] cursor-pointer"
+					class="w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-red-100 border border-gray-300 text-red-500 hover:text-red-600 cursor-pointer"
 					:title="__('Delete this table')"
 					:aria-label="__('Delete this table')"
 				>
@@ -536,6 +544,7 @@
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
 					</svg>
 				</button>
+				</div>
 
 				<!-- Table info -->
 				<!-- //// Neoffice — dark mode (smoke-test fix): the words on a tile were written for a light tile. On the dark tile, in the system's dark ramp: the free, in-service and reserved words in the dark ramp's success, danger and warning colours (the light ones read 3.5:1 or less), the order's count in the pale red on its red wash, the waiting count in ink on its orange (white on it was 3.2:1), and the time in the system's secondary text colour (the till's remap of `text-gray-500` is `!important`, so `[&&]` doubles the selector for this variant to outrank it). The Paid words and the opened-by initials keep the clay the till's remap gives `text-blue-600`, which reads on the dark tile; the Cleaning words (no emerald in this build) are the neutral's secondary colour. Light mode keeps every class it had. -->
@@ -585,12 +594,13 @@
 					<div
 						v-for="handle in ['nw', 'ne', 'sw', 'se']"
 						:key="handle"
-						class="absolute w-3 h-3 bg-blue-500 border border-white rounded-sm z-10"
+						class="absolute bg-blue-500 border border-white rounded-sm z-10"
+						:style="handleStyle(handle)"
 						:class="{
-							'top-0 left-0 cursor-nw-resize -translate-x-1/2 -translate-y-1/2': handle === 'nw',
-							'top-0 right-0 cursor-ne-resize translate-x-1/2 -translate-y-1/2': handle === 'ne',
-							'bottom-0 left-0 cursor-sw-resize -translate-x-1/2 translate-y-1/2': handle === 'sw',
-							'bottom-0 right-0 cursor-se-resize translate-x-1/2 translate-y-1/2': handle === 'se',
+							'cursor-nw-resize': handle === 'nw',
+							'cursor-ne-resize': handle === 'ne',
+							'cursor-sw-resize': handle === 'sw',
+							'cursor-se-resize': handle === 'se',
 						}"
 						@pointerdown.stop="onResizePointerDown($event, table, handle)"
 					/>
@@ -633,7 +643,8 @@
 					type="button"
 					@pointerdown.stop
 					@click.stop="openEditStationDialog(station)"
-					class="edit-btn absolute top-1 left-1 w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-orange-100 border border-gray-300 z-[5] cursor-pointer"
+					:style="{ transform: `scale(${toolsScale(station, 1)})` }"
+					class="edit-btn origin-top-left absolute top-1 left-1 w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-orange-100 border border-gray-300 z-[5] cursor-pointer"
 					:title="__('Edit station')"
 				>
 					<svg class="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -659,13 +670,13 @@
 					<div
 						v-for="handle in ['nw', 'ne', 'sw', 'se']"
 						:key="handle"
-						class="absolute w-3 h-3 border border-white rounded-sm z-10"
-						:style="{backgroundColor: station.color || '#6B7280'}"
+						class="absolute border border-white rounded-sm z-10"
+						:style="{ ...handleStyle(handle), backgroundColor: station.color || '#6B7280' }"
 						:class="{
-							'top-0 left-0 cursor-nw-resize -translate-x-1/2 -translate-y-1/2': handle === 'nw',
-							'top-0 right-0 cursor-ne-resize translate-x-1/2 -translate-y-1/2': handle === 'ne',
-							'bottom-0 left-0 cursor-sw-resize -translate-x-1/2 translate-y-1/2': handle === 'sw',
-							'bottom-0 right-0 cursor-se-resize translate-x-1/2 translate-y-1/2': handle === 'se',
+							'cursor-nw-resize': handle === 'nw',
+							'cursor-ne-resize': handle === 'ne',
+							'cursor-sw-resize': handle === 'sw',
+							'cursor-se-resize': handle === 'se',
 						}"
 						@pointerdown.stop="onResizePointerDown($event, station, handle)"
 					/>
@@ -1563,6 +1574,8 @@ watch(
 		if (!shown) closeMenu()
 	},
 )
+//// Neoffice — « Fit to screen » shows the whole room on a tablet too: held at 40 %, a wide room was cut on both sides (24.12.2026)
+const ZOOM_MIN = 0.25
 const ZOOM_STORAGE_KEY = "pos_next_floor_zoom"
 const savedZoom = Number.parseFloat(localStorage.getItem(ZOOM_STORAGE_KEY)) || 1
 
@@ -1584,18 +1597,13 @@ const {
 } = useCanvasGestures({
 	containerRef: canvasRef,
 	initialZoom: savedZoom,
-	zoomMin: 0.4,
+	zoomMin: ZOOM_MIN,
 	zoomMax: 2,
 	isEditMode: blockPan,
 	onZoomChange(newZoom) {
 		localStorage.setItem(ZOOM_STORAGE_KEY, newZoom.toString())
 	},
-	onViewChange(px, py, zoom) {
-		if (selectedArea.value) {
-			localStorage.setItem("pos_floor_pan_" + selectedArea.value, JSON.stringify({ x: px, y: py }))
-			localStorage.setItem("pos_floor_zoom_" + selectedArea.value, zoom.toString())
-		}
-	},
+	onViewChange: () => keepTheView(),
 })
 
 //// Neoffice — dark mode (smoke-test fix): the canvas colour and its dots are classes, whole literals for Tailwind's scan, with the light values the inline style had (`#f8fafc` and `#cbd5e1` in service, `#f9fafb` and `#d1d5db` while the plan is edited) and, in dark, the ground the till's dark remap gives `bg-gray-50` and faint white dots. Only the size of the grid stays in the style.
@@ -1680,6 +1688,8 @@ const editAreaCode = ref("")
 const derivedAreaCode = computed(() => roomCode(editAreaName.value))
 const areaToRename = ref(null)
 const areaToDelete = ref(null)
+//// Neoffice — « Delete » pressed twice asks the server once: the second press found nothing left and showed an error (24.12.2026)
+let deleting = false
 const showDeleteTableDialog = ref(false)
 const tableToDelete = ref(null)
 const draggedArea = ref(null)
@@ -1716,7 +1726,16 @@ function syncLocalStations() {
 }
 
 // Keep local copies in sync when store data changes
-watch(() => restaurantStore.tables, syncLocalTables, { deep: true })
+watch(
+	() => restaurantStore.tables,
+	() => {
+		syncLocalTables()
+		//// Neoffice — a room never laid out is laid out again after each reading of the floor: its tables fell back on top of each other in the corner (24.12.2026)
+		autoLayoutTables()
+		if (!isEditMode.value) showWhatStandsBeforeTheOrigin()
+	},
+	{ deep: true },
+)
 watch(() => restaurantStore.floorStations, syncLocalStations, { deep: true })
 //// Neoffice — the walls follow the tables when the floor is read again (23.12.2026): a room moved from another device showed its tables at their new place inside the old walls, until the page was loaded again.
 //// Not while the plan is edited: what is being drawn is the person's.
@@ -2062,9 +2081,15 @@ const { handleDragStart, handleResizeStart, destroy } = useDraggable({
 	snapStep: computed(() => (isEditMode.value ? EDIT_GRID_STEP : 0)),
 	onHold: (obj) => {
 		inTheHand = obj
+		if (obj) keepTheAutomaticLayout()
+	},
+	slidePlan: (x, y) => {
+		panX.value += x
+		panY.value += y
 	},
 	onDragEnd: (obj) => {
 		isDirty.value = true
+		bringIntoSight(obj)
 		// Check if this is a station or table
 		if (obj.station_name) {
 			const storeStation = restaurantStore.floorStations.find(
@@ -2093,6 +2118,7 @@ const { handleDragStart, handleResizeStart, destroy } = useDraggable({
 		}
 	},
 	onResizeEnd: (obj) => {
+		bringIntoSight(obj)
 		//// Neoffice — a size is a change like a place: leaving the editor asks before it is lost (23.12.2026)
 		isDirty.value = true
 		// Check if this is a station or table
@@ -2172,6 +2198,25 @@ function getSeatPositions(table) {
 	})
 }
 
+//// Neoffice — what the hand takes hold of while the plan is edited, in plan units: it keeps its size on the screen when the plan is seen from further away, within the room there is (24.12.2026)
+function toolsScale(row, buttons) {
+	const across = ((row.width || 100) - 16) / (20 * buttons + 4 * (buttons - 1))
+	const down = ((row.height || 60) * 0.4) / 20
+	return Math.round(Math.max(1, Math.min(1 / zoomLevel.value, across, down)) * 100) / 100
+}
+
+/** A resize handle grows outwards from its corner, so that it never covers the pencil. */
+function handleStyle(handle) {
+	const size = Math.round(12 * Math.max(1, Math.min(1 / zoomLevel.value, 2)))
+	const out = `${6 - size}px`
+	return {
+		width: `${size}px`,
+		height: `${size}px`,
+		[handle[0] === "n" ? "top" : "bottom"]: out,
+		[handle[1] === "w" ? "left" : "right"]: out,
+	}
+}
+
 function getTableStyle(table) {
 	const style = {
 		left: `${table.pos_x || 0}px`,
@@ -2184,6 +2229,8 @@ function getTableStyle(table) {
 	} else {
 		style.borderRadius = "0.75rem"
 	}
+	// The name of a small table stands under its pencil and its bin, not behind them
+	if (isEditMode.value && (table.height || 100) < 90) style.paddingTop = `${Math.round(20 * toolsScale(table, 2))}px`
 	return style
 }
 
@@ -2239,18 +2286,30 @@ function onResizePointerDown(event, table, handle) {
 	handleResizeStart(event, table, handle)
 }
 
+//// Neoffice — each stroke is told to the store, with the rest of what is not saved (24.12.2026): the walls are found again when the person looked at another room or another page of the till before
+//// saving, and a save sends the walls of a room only when they were touched. They were sent every time, so a till put back the walls that another one had just changed.
+function keepTheWalls() {
+	isDirty.value = true
+	if (!selectedArea.value) return
+	restaurantStore.updateFloorPlanWalls(selectedArea.value, {
+		walls: localWalls.value,
+		doors: localDoors.value,
+		windows: localWindows.value,
+	})
+}
+
 // Wall drawing event handlers
 function onAddWall(wall) {
 	localWalls.value = [...localWalls.value, wall]
-	isDirty.value = true
+	keepTheWalls()
 }
 function onAddDoor(door) {
 	localDoors.value = [...localDoors.value, door]
-	isDirty.value = true
+	keepTheWalls()
 }
 function onAddWindow(win) {
 	localWindows.value = [...localWindows.value, win]
-	isDirty.value = true
+	keepTheWalls()
 }
 async function onBgImageUpload(event) {
 	const file = event.target.files?.[0]
@@ -2404,19 +2463,8 @@ async function toggleEditMode() {
 			if (restaurantStore.floorStations.length > 0) {
 				await restaurantStore.saveStationPositions()
 			}
-			// Save walls/doors/windows
-			if (selectedArea.value) {
-				await restaurantStore.saveFloorPlanWalls(selectedArea.value, {
-					walls: localWalls.value,
-					doors: localDoors.value,
-					windows: localWindows.value,
-				})
-			}
 			// Save current zoom and pan as default for this area
-			if (selectedArea.value) {
-				localStorage.setItem(`pos_floor_zoom_${selectedArea.value}`, zoomLevel.value.toString())
-				localStorage.setItem(`pos_floor_pan_${selectedArea.value}`, JSON.stringify({ x: panX.value, y: panY.value }))
-			}
+			keepTheView()
 			showSuccess(__("Floor plan saved"))
 		} catch (e) {
 			//// Neoffice — the editor stays open with what was done, and the server's reason is shown: it used to close as if the plan had been saved, and the next reading put everything back (23.12.2026)
@@ -2426,6 +2474,8 @@ async function toggleEditMode() {
 		isEditMode.value = false
 		isDirty.value = false
 		wallTool.value = "select"
+		// What another till changed in the walls while this one was editing
+		syncLocalWalls()
 	} else {
 		// Entering the editor takes the right to lay out the floor, whatever calls this
 		if (!canManageFloor.value) return
@@ -2757,7 +2807,8 @@ function openDeleteTableDialog(table) {
 //// Neoffice — a table is deleted by the server, which takes it off the plan and keeps its record when an invoice names it (pos_next.restaurant.removal). The floor is not read again, so that the tables just
 //// moved stay where they are, and a refusal is told with its reason: « Failed to delete table » alone said nothing of the ticket still open (asked on 23.12.2026)
 async function handleDeleteTable() {
-	if (!tableToDelete.value) return
+	if (!tableToDelete.value || deleting) return
+	deleting = true
 	try {
 		await restaurantStore.deleteTable(tableToDelete.value.name)
 		showDeleteTableDialog.value = false
@@ -2765,6 +2816,8 @@ async function handleDeleteTable() {
 		showSuccess(__("Table deleted"))
 	} catch (error) {
 		handleError(error, __("Failed to delete table"))
+	} finally {
+		deleting = false
 	}
 }
 
@@ -2833,8 +2886,9 @@ const deleteAreaQuestion = computed(() => {
 })
 
 async function handleDeleteArea() {
-	if (!areaToDelete.value) return
+	if (!areaToDelete.value || deleting) return
 
+	deleting = true
 	try {
 		await restaurantStore.deleteArea(areaToDelete.value.name)
 		syncLocalTables()
@@ -2851,6 +2905,8 @@ async function handleDeleteArea() {
 	} catch (e) {
 		// The server says what holds the room: a table in use, a station that stands in it, a till that opens there
 		handleError(e, __("Failed to delete area"))
+	} finally {
+		deleting = false
 	}
 }
 
@@ -2888,6 +2944,15 @@ function autoLayoutTables() {
 	localTables.value = [...localTables.value]
 }
 
+//// Neoffice — the first table moved in a room never laid out keeps the place of all the others: they were saved in the corner, on top of each other (24.12.2026)
+function keepTheAutomaticLayout() {
+	for (const table of filteredTables.value) {
+		const saved = restaurantStore.tables.find((t) => t.name === table.name)
+		if (!saved || (saved.pos_x === table.pos_x && saved.pos_y === table.pos_y)) continue
+		restaurantStore.updateTablePosition(table.name, table.pos_x, table.pos_y, table.width, table.height)
+	}
+}
+
 //// Neoffice — the room the plan shows: the last one shown, else the restaurant's default, else the first. A room already chosen
 //// that still exists is kept. It was chosen once, after the network had answered (neoffice-maintenance#2163, see onMounted).
 function chooseTheRoom() {
@@ -2914,6 +2979,7 @@ onMounted(async () => {
 	syncLocalStations()
 	chooseTheRoom()
 	syncLocalWalls()
+	reopenWhatWasNotSaved()
 
 	// Always fetch from network to get latest position fields
 	await restaurantStore.fetchFromNetwork()
@@ -2928,14 +2994,7 @@ onMounted(async () => {
 	// Load walls for initial area
 	syncLocalWalls()
 
-	// Restore per-area pan
-	if (selectedArea.value) {
-		try {
-			const savedPan = JSON.parse(localStorage.getItem(`pos_floor_pan_${selectedArea.value}`))
-			if (savedPan) { panX.value = savedPan.x || 0; panY.value = savedPan.y || 0 }
-			else showWhatStandsBeforeTheOrigin()
-		} catch { /* ignore */ }
-	}
+	showTheRoom()
 
 	// Auto-layout tables that have no positions yet
 	await nextTick()
@@ -2978,6 +3037,7 @@ watch(shownView, async (shown) => {
 	if (shown !== "plan") return
 	await nextTick()
 	autoLayoutTables()
+	showWhatStandsBeforeTheOrigin()
 })
 
 // Re-layout when switching areas
@@ -2987,45 +3047,92 @@ watch(wallOpacity, (val) => {
 	}
 })
 
-//// Neoffice — the walls drawn in a room are kept when the person goes to another room before saving: they were read again from the server, so lost (23.12.2026)
-function keepTheWallsOf(area) {
-	if (!area || !isEditMode.value) return
-	const drawn = { walls: localWalls.value, doors: localDoors.value, windows: localWindows.value }
-	if (JSON.stringify(drawn) !== JSON.stringify(restaurantStore.getFloorPlanWalls(area))) {
-		restaurantStore.updateFloorPlanWalls(area, drawn)
+//// Neoffice — the view of a room, kept on this device: how it was moved and zoomed, and how far the plan went at the left and above when it was looked at
+const viewOf = (area) => {
+	try {
+		return JSON.parse(localStorage.getItem(`pos_floor_pan_${area}`))
+	} catch {
+		return null
 	}
 }
 
-//// Neoffice — a plan that goes to the left of its origin, or above it, is shown whole on a device that never moved it: from the origin, what stands before it would be out of sight (23.12.2026)
+function keepTheView() {
+	const area = selectedArea.value
+	if (!area) return
+	localStorage.setItem(`pos_floor_pan_${area}`, JSON.stringify({ x: panX.value, y: panY.value, ...startOfThePlan(area) }))
+	localStorage.setItem(`pos_floor_zoom_${area}`, zoomLevel.value.toString())
+}
+
+/** Where the plan of a room starts, in plan units: its origin, or what stands at its left and above it. */
+function startOfThePlan(area) {
+	const rows = [...localTables.value, ...localStations.value].filter((row) => row.area === area)
+	const { walls } = restaurantStore.getFloorPlanWalls(area)
+	return {
+		left: Math.min(0, ...rows.map((row) => row.pos_x || 0), ...walls.flatMap((w) => [w.x1, w.x2])),
+		top: Math.min(0, ...rows.map((row) => row.pos_y || 0), ...walls.flatMap((w) => [w.y1, w.y2])),
+	}
+}
+
+/** The room as this device last saw it. */
+function showTheRoom() {
+	const area = selectedArea.value
+	if (!area) return
+	const areaZoom = parseFloat(localStorage.getItem(`pos_floor_zoom_${area}`))
+	if (areaZoom && areaZoom >= ZOOM_MIN && areaZoom <= 2) zoomLevel.value = areaZoom
+	const view = viewOf(area)
+	panX.value = view?.x || 0
+	panY.value = view?.y || 0
+	showWhatStandsBeforeTheOrigin()
+}
+
+//// Neoffice — a plan that goes further to the left of its origin, or above it, than this device ever saw is shown whole: what stands there would be out of sight (23.12.2026). In a room reached
+//// by its tab too, and on a device that kept its view from before a table was put there (24.12.2026).
 function showWhatStandsBeforeTheOrigin() {
-	const box = planBox()
-	if (box && (box.x < 0 || box.y < 0)) fitToScreen()
+	const area = selectedArea.value
+	if (!area) return
+	const start = startOfThePlan(area)
+	// Asked at each reading of the floor: a plan that starts at its origin costs nothing more
+	if (!start.left && !start.top) return
+	const seen = viewOf(area)
+	// Put away behind the list, the plan has no size to fit it in: it is asked again when it is shown
+	if (!canvasRef.value?.getBoundingClientRect().width) return
+	if (start.left < (seen?.left || 0) || start.top < (seen?.top || 0)) fitToScreen()
+}
+
+/** What was just let go half out of the screen comes whole into sight: the plan slides by what is missing. */
+function bringIntoSight(row) {
+	const screen = canvasRef.value?.getBoundingClientRect()
+	if (!screen?.width) return
+	const margin = 12
+	const missing = (start, size, room) => {
+		if (start < margin) return margin - start
+		// Never so far that its other side goes out
+		return -Math.max(0, Math.min(start + size + margin - room, start - margin))
+	}
+	const zoom = zoomLevel.value
+	panX.value += missing(panX.value + row.pos_x * zoom, (row.width || 100) * zoom, screen.width)
+	panY.value += missing(panY.value + row.pos_y * zoom, (row.height || 100) * zoom, screen.height)
+	keepTheView()
+}
+
+//// Neoffice — the plan left before saving (another page of the till, on a tablet the cart) opens again in its editor, on what was done (24.12.2026): it was drawn at places nobody had saved, as if
+//// they were, and the next save of the plan wrote them.
+function reopenWhatWasNotSaved() {
+	if (!restaurantStore.hasUnsavedLayout?.()) return
+	if (!canManageFloor.value) return restaurantStore.discardUnsavedLayout()
+	isEditMode.value = true
+	isDirty.value = true
 }
 
 watch(selectedArea, async (newArea, oldArea) => {
-	keepTheWallsOf(oldArea)
-	// Save pan/zoom of previous area
+	// Save pan/zoom of previous area; how far its plan was seen does not change by leaving it
 	if (oldArea) {
-		localStorage.setItem(`pos_floor_pan_${oldArea}`, JSON.stringify({ x: panX.value, y: panY.value }))
+		localStorage.setItem(`pos_floor_pan_${oldArea}`, JSON.stringify({ ...viewOf(oldArea), x: panX.value, y: panY.value }))
 	}
 	// Save selected area for "back" navigation
 	localStorage.setItem("pos_selected_area", newArea)
-	// Restore per-area zoom
-	const areaZoom = parseFloat(localStorage.getItem(`pos_floor_zoom_${newArea}`))
-	if (areaZoom && areaZoom >= 0.4 && areaZoom <= 2) {
-		zoomLevel.value = areaZoom
-	}
-	// Restore per-area pan
-	try {
-		const savedPan = JSON.parse(localStorage.getItem(`pos_floor_pan_${newArea}`))
-		if (savedPan) {
-			panX.value = savedPan.x || 0
-			panY.value = savedPan.y || 0
-		} else {
-			resetPan()
-		}
-	} catch { resetPan() }
 	syncLocalWalls()
+	showTheRoom()
 	await nextTick()
 	autoLayoutTables()
 })

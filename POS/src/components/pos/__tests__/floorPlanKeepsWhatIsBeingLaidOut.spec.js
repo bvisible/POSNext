@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ref } from "vue"
 
 const toast = vi.hoisted(() => ({ showSuccess: null, showError: null, showInfo: null, handleError: null }))
-const gestures = vi.hoisted(() => ({ zoomToFit: null }))
+const gestures = vi.hoisted(() => ({ zoomToFit: null, panX: null, panY: null, zoom: null }))
 vi.hoisted(() => {
 	globalThis.__ = (text, args = []) => args.reduce((out, arg, at) => out.replaceAll(`{${at}}`, arg), text)
 })
@@ -29,9 +29,9 @@ vi.mock("@/socket", () => ({ initSocket: () => null }))
 vi.mock("@/composables/useToast", () => ({ useToast: () => toast }))
 vi.mock("@/composables/useCanvasGestures", () => ({
 	useCanvasGestures: () => ({
-		zoomLevel: ref(1),
-		panX: ref(0),
-		panY: ref(0),
+		zoomLevel: (gestures.zoom = ref(1)),
+		panX: (gestures.panX = ref(0)),
+		panY: (gestures.panY = ref(0)),
 		transformStyle: ref({}),
 		zoomIn: vi.fn(),
 		zoomOut: vi.fn(),
@@ -86,18 +86,20 @@ function refuse(method, sentence) {
 	})
 }
 
+const SCREEN = { left: 0, top: 0, width: 1000, height: 800 }
+
 async function editor({ edit = true } = {}) {
 	wrapper = mount(FloorPlanEditor, {
 		attachTo: document.body,
 		global: { stubs: { FloorPlanWalls: true }, mocks: { __: globalThis.__ } },
 	})
 	await flushPromises()
-	wrapper.vm.canvasRef.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 800 })
 	if (edit) await wrapper.vm.toggleEditMode()
 	await flushPromises()
 }
 
 beforeEach(() => {
+	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => SCREEN)
 	localStorage.clear()
 	localStorage.setItem("pos_selected_area", HALL)
 	for (const name of Object.keys(toast)) toast[name] = vi.fn()
@@ -126,7 +128,19 @@ beforeEach(() => {
 	setActivePinia(createPinia())
 	store = useRestaurantStore()
 })
-afterEach(() => wrapper?.unmount())
+afterEach(() => {
+	wrapper?.unmount()
+	vi.restoreAllMocks()
+})
+
+/** Moves a table by its label, `by` pixels to the right (to the left when negative). */
+async function pull(label, by) {
+	const from = Number.parseInt(tile(label).element.style.left) + gestures.panX.value + 20
+	tile(label).element.dispatchEvent(point("pointerdown", from, 60))
+	document.dispatchEvent(point("pointermove", from + by, 60))
+	document.dispatchEvent(point("pointerup", from + by, 60))
+	await flushPromises()
+}
 
 describe("a table being moved", () => {
 	it("stays under the hand when the floor is read again before it is let go", async () => {
@@ -192,7 +206,7 @@ describe("what is not saved is said", () => {
 
 	it("stays in the editor, with what was done, when the save fails, and says why", async () => {
 		await editor()
-		wrapper.vm.isDirty = true
+		await pull("T-1", 300)
 		refuse("save_table_positions", "The server does not answer")
 
 		await wrapper.vm.toggleEditMode()
@@ -243,22 +257,135 @@ describe("the walls follow the tables", () => {
 	})
 })
 
-describe("a plan that goes to the left of its origin", () => {
-	it("is shown whole on a device that never saw it", async () => {
+describe("the plan is left before saving", () => {
+	it("is found again in the editor, with what was done, and never drawn as if it were saved", async () => {
+		await editor()
+		await pull("T-1", 300)
+		wrapper.vm.onAddWall({ id: "w1", x1: 0, y1: 0, x2: 200, y2: 0 })
+		wrapper.unmount() // another tab of the till: the cart
+
+		await editor({ edit: false })
+
+		expect(wrapper.vm.isEditMode).toBe(true)
+		expect(wrapper.vm.isDirty).toBe(true)
+		expect(place("T-1")).toEqual(["340px", "100px"])
+		expect(wrapper.vm.localWalls.map((w) => w.id)).toEqual(["w1"])
+	})
+
+	it("opens in service when nothing was changed, or once it is saved", async () => {
+		await editor()
+		wrapper.unmount()
+		await editor({ edit: false })
+		expect(wrapper.vm.isEditMode).toBe(false)
+
+		await wrapper.vm.toggleEditMode()
+		await pull("T-1", 300)
+		await wrapper.vm.toggleEditMode()
+		wrapper.unmount()
+		await editor({ edit: false })
+		expect(wrapper.vm.isEditMode).toBe(false)
+	})
+})
+
+describe("two tills lay out the same floor", () => {
+	it("a save sends neither the walls nor the tables that were not touched", async () => {
+		await editor()
+		await pull("T-1", 300)
+		floor.areas[0].floor_plan_walls = JSON.stringify({ walls: [{ id: "theirs", x1: 0, y1: 0, x2: 9, y2: 0 }], doors: [], windows: [] })
+		await store.fetchTables()
+		await flushPromises()
+
+		await wrapper.vm.toggleEditMode()
+
+		expect(sent("save_floor_plan_walls")).toEqual([])
+		expect(JSON.parse(sent("save_table_positions")[0].positions).map((row) => row.name)).toEqual(["t1"])
+		expect(wrapper.vm.localWalls.map((w) => w.id)).toEqual(["theirs"])
+	})
+})
+
+describe("a room that was never laid out", () => {
+	beforeEach(() => {
+		for (const table of floor.tables) Object.assign(table, { area: HALL, pos_x: 0, pos_y: 0 })
+	})
+	const places = () => new Set(["T-1", "T-2", "T-41"].map((label) => place(label).join()))
+
+	it("does not fall back in the corner when the floor is read again", async () => {
+		await editor({ edit: false })
+		expect(places().size).toBe(3)
+		await store.fetchTables()
+		await flushPromises()
+		expect(places().size).toBe(3)
+	})
+
+	it("keeps the place of the others when one table is moved, and saves them", async () => {
+		await editor()
+		await pull("T-1", 300)
+		expect(places().size).toBe(3)
+		await wrapper.vm.toggleEditMode()
+		const saved = JSON.parse(sent("save_table_positions")[0].positions)
+		expect(new Set(saved.map((row) => `${row.pos_x},${row.pos_y}`)).size).toBe(floor.tables.length)
+	})
+})
+
+describe("a table at the left of the plan's origin is seen", () => {
+	const kept = (area) => JSON.parse(localStorage.getItem(`pos_floor_pan_${area}`))
+
+	it("on a device that never saw it there, even one that keeps the view of before", async () => {
 		floor.tables[0].pos_x = -160
+		await editor({ edit: false })
+		expect(gestures.zoomToFit).toHaveBeenCalled()
+		wrapper.unmount()
+
+		localStorage.setItem(`pos_floor_pan_${HALL}`, JSON.stringify({ x: 30, y: 0 }))
 		await editor({ edit: false })
 		expect(gestures.zoomToFit).toHaveBeenCalled()
 	})
 
-	it("is left where the person put it, and so is a plan that starts at its origin", async () => {
+	it("when another till has just put it there, but not under the hand of whoever is laying the room out", async () => {
+		await editor({ edit: false })
+		floor.tables[0].pos_x = -160
+		await store.fetchTables()
+		await flushPromises()
+		expect(gestures.zoomToFit).toHaveBeenCalledTimes(1)
+
+		await wrapper.vm.toggleEditMode()
+		floor.tables[0].pos_x = -400
+		await store.fetchTables()
+		await flushPromises()
+		expect(gestures.zoomToFit).toHaveBeenCalledTimes(1)
+	})
+
+	it("in a room reached by its tab", async () => {
+		floor.tables[2].pos_x = -160
+		await editor({ edit: false })
+		expect(gestures.zoomToFit).not.toHaveBeenCalled()
+		wrapper.vm.selectedArea = TERRACE
+		await flushPromises()
+		expect(gestures.zoomToFit).toHaveBeenCalled()
+	})
+
+	it("and the view the person chose with it there is left alone, as is a plan that starts at its origin", async () => {
 		await editor({ edit: false })
 		expect(gestures.zoomToFit).not.toHaveBeenCalled()
 		wrapper.unmount()
 
 		floor.tables[0].pos_x = -160
-		localStorage.setItem(`pos_floor_pan_${HALL}`, JSON.stringify({ x: 30, y: 0 }))
+		localStorage.setItem(`pos_floor_pan_${HALL}`, JSON.stringify({ x: 200, y: 0, left: -160, top: 0 }))
 		await editor({ edit: false })
 		expect(gestures.zoomToFit).not.toHaveBeenCalled()
+		expect(gestures.panX.value).toBe(200)
+	})
+
+	it("whole once it is let go: the plan slides by what stood out of sight, and the device keeps that view", async () => {
+		await editor()
+		tile("T-1").element.dispatchEvent(point("pointerdown", 130, 60)) // taken by its right side
+		document.dispatchEvent(point("pointermove", 40, 60))
+		document.dispatchEvent(point("pointerup", 40, 60))
+		await flushPromises()
+
+		expect(place("T-1")[0]).toBe("-40px") // on the grid
+		expect(gestures.panX.value).toBeGreaterThan(40)
+		expect(kept(HALL)).toMatchObject({ x: gestures.panX.value, left: -40 })
 	})
 })
 
@@ -282,6 +409,29 @@ describe("a table leaves the plan", () => {
 		expect(place("T-1")).toEqual(["340px", "100px"])
 		expect(wrapper.find('[data-window="Delete Table"]').exists()).toBe(false)
 		expect(toast.showSuccess).toHaveBeenCalledWith("Table deleted")
+	})
+
+	it("is asked once to the server when the button is pressed twice", async () => {
+		await editor()
+		await tile("T-2").find('[data-test="delete-table"]').trigger("click")
+		wrapper.vm.handleDeleteTable()
+		wrapper.vm.handleDeleteTable()
+		await flushPromises()
+		wrapper.vm.openDeleteAreaDialog(store.areas[1])
+		wrapper.vm.handleDeleteArea()
+		wrapper.vm.handleDeleteArea()
+		await flushPromises()
+		expect(sent("delete_table")).toHaveLength(1)
+		expect(sent("delete_area")).toHaveLength(1)
+	})
+
+	it("keeps its pencil and its bin at the size of a finger when the plan is seen from further away, within the table", async () => {
+		await editor()
+		const size = () => Number(tile("T-1").find('[data-test="table-tools"]').element.style.transform.match(/scale\((.*)\)/)?.[1])
+		expect(size()).toBe(1)
+		gestures.zoom.value = 0.5
+		await flushPromises()
+		expect(size()).toBeCloseTo(84 / 44, 2)
 	})
 
 	it("has no bin outside the editor", async () => {

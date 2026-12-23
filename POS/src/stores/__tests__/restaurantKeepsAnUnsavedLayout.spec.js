@@ -86,6 +86,46 @@ describe("a layout that is not saved yet", () => {
 		expect(place(floor.tables[0])).toEqual([-120, 60, 160, 80])
 	})
 
+	it("sends only what was touched: another till's change of another table stays", async () => {
+		await store.updateTablePosition("t1", -120, 60, 160, 80)
+		floor.tables[1].pos_x = 420 // the other till saved meanwhile
+
+		await store.saveAllPositions()
+
+		expect(JSON.parse(sent("save_table_positions")[0].positions)).toEqual([
+			{ name: "t1", pos_x: -120, pos_y: 60, width: 160, height: 80 },
+		])
+	})
+
+	it("sends no table nor station when none was touched", async () => {
+		await store.saveAllPositions()
+		await store.saveStationPositions()
+		expect(sent("save_table_positions")).toEqual([])
+		expect(sent("save_station_positions")).toEqual([])
+	})
+
+	it("keeps a move made while the save was on its way", async () => {
+		await store.updateTablePosition("t1", -120, 60, 160, 80)
+		const answer = call.getMockImplementation()
+		call.mockImplementation(async (method, args) => {
+			if (method.endsWith("save_table_positions")) await store.updateTablePosition("t1", 500, 60, 160, 80)
+			return answer(method, args)
+		})
+
+		await store.saveAllPositions()
+		await store.fetchTables()
+
+		expect(table("t1").pos_x).toBe(500)
+	})
+
+	it("says whether something is left to save", async () => {
+		expect(store.hasUnsavedLayout()).toBe(false)
+		await store.updateStationPosition("s1", 500, 20, 140, 60)
+		expect(store.hasUnsavedLayout()).toBe(true)
+		await store.saveStationPositions()
+		expect(store.hasUnsavedLayout()).toBe(false)
+	})
+
 	it("follows the server again once the layout is saved", async () => {
 		await store.updateTablePosition("t1", -120, 60, 160, 80)
 		await store.saveAllPositions()

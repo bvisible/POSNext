@@ -198,4 +198,43 @@ describe("a table goes anywhere on the plan that is seen", () => {
 		release()
 		expect(onHold).toHaveBeenLastCalledWith(null)
 	})
+
+	it("makes the plan slide while the hand stays at its edge, the table under it", () => {
+		vi.useFakeTimers()
+		const table = { pos_x: 40, pos_y: 40, width: 100, height: 100 }
+		const slid = { x: 0, y: 0 }
+		drag = useDraggable({ canvasRef: plan, zoomLevel: { value: 0.5 }, slidePlan: (x, y) => { slid.x += x; slid.y += y } })
+
+		drag.handleDragStart(press(300, 400), table)
+		move(205, 400)
+		const reached = table.pos_x
+		vi.advanceTimersByTime(500)
+
+		// The plan came from the left by so much, and the table went as far to the left of what it shows
+		expect(slid.x).toBeGreaterThan(100)
+		expect(slid.y).toBe(0)
+		expect(table.pos_x).toBe(reached - slid.x / 0.5)
+
+		// Back in the middle, nothing slides any more; nor once it is let go
+		move(600, 400)
+		const stopped = slid.x
+		vi.advanceTimersByTime(500)
+		move(205, 400)
+		release()
+		vi.advanceTimersByTime(500)
+		expect(slid.x).toBe(stopped)
+		vi.useRealTimers()
+	})
+
+	it("does not slide the plan for a table taken near an edge and pulled away from it", () => {
+		vi.useFakeTimers()
+		const slidePlan = vi.fn()
+		drag = useDraggable({ canvasRef: plan, slidePlan })
+		drag.handleDragStart(press(210, 400), { pos_x: 0, pos_y: 40, width: 100, height: 100 })
+		vi.advanceTimersByTime(300)
+		move(216, 420)
+		vi.advanceTimersByTime(300)
+		expect(slidePlan).not.toHaveBeenCalled()
+		vi.useRealTimers()
+	})
 })
