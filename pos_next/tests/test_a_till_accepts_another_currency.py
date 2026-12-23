@@ -209,8 +209,11 @@ class TestATillAcceptsAnotherCurrency(TillSettingsCase):
 
 	def test_a_rate_is_a_number_above_zero(self):
 		for rate in (0, -1, "", None, "abc", "nan"):
+			# a refused request leaves nothing behind: the accounts made before the rate was read go with it, as over HTTP
+			frappe.db.savepoint("a_refused_rate")
 			with self.subTest(rate=rate), self.assertRaises(frappe.ValidationError):
 				self.accept(rate=rate)
+			frappe.db.rollback(save_point="a_refused_rate")
 		self.assertFalse(frappe.db.exists(currencies.RECORD, {"pos_profile": self.shop_till}))
 
 	def test_every_rate_is_kept_with_who_set_it_and_the_last_one_is_the_till_s(self):
