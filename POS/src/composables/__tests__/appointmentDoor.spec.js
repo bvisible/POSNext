@@ -86,6 +86,31 @@ describe("the door of an appointment", () => {
 		expect(show.value).toBe(true)
 	})
 
+	it("shows the agenda while it is being read, and when it could not be: it says so itself, and the appointment opens once it answers", async () => {
+		const live = reactive(fakeStore({ loading: false, failed: false }))
+		useAppointmentDoor({ store: live, offered, show, search: "?appointment=BKG-7" })
+		await nextTick()
+		expect(show.value).toBe(false)
+
+		live.loading = true
+		await nextTick()
+		expect(show.value).toBe(true)
+		expect(live.select).not.toHaveBeenCalled()
+
+		// The cashier goes to the items while it fails: she is left there
+		show.value = false
+		live.loading = false
+		live.failed = true
+		await nextTick()
+		expect(show.value).toBe(false)
+
+		live.failed = false
+		live.available = true
+		live.loaded = true
+		await vi.waitFor(() => expect(live.select).toHaveBeenCalledWith("BKG-7"))
+		expect(show.value).toBe(true)
+	})
+
 	it("opens the agenda on the day asked and presses the appointment, once, and takes the door out of the address", async () => {
 		const store = fakeStore({ loaded: true, available: true })
 		const live = reactive(store)

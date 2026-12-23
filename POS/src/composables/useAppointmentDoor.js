@@ -2,6 +2,8 @@
 //// the agenda of that day with the sheet of that appointment open, so that a link from a message or from the desk of the bookings lands where the cashier works. The till is
 //// never a different place from the one a cashier opens by hand: the door waits for the shift to be open and the agenda to answer, then does what she would do (open the
 //// agenda, go to the day, press the appointment). A link to something that is not there says so; it never opens another appointment.
+//// Neoffice — the agenda is on screen from the moment it is being read: it says itself that it loads, or that it could not be read, with its button to try again. Before, a slow or a
+//// failed reading left the cashier in front of the items without a word (seen on a slow server, 23.12.2026).
 //// Neoffice — the desk's agenda and the form of a booking call it (23.12.2026) with `from=desk`: once the appointment is paid the till goes back there (useBackToTheAgenda).
 import { watch } from "vue"
 import { useToast } from "@/composables/useToast"
@@ -58,6 +60,7 @@ export function useAppointmentDoor({ store, offered, show, refused = null, fromT
 	if (!door) return () => {}
 	const { showWarning } = useToast()
 	let used = false
+	let shown = false
 
 	const forget = () => {
 		try {
@@ -71,8 +74,8 @@ export function useAppointmentDoor({ store, offered, show, refused = null, fromT
 	// The watcher may run once before it is handed back (`immediate`): it is stopped then, after the call
 	let stop = null
 	stop = watch(
-		() => [store.loaded, store.available, offered.value, Boolean(refused?.value)],
-		async ([loaded, available, isOffered, isRefused]) => {
+		() => [store.loaded, store.available, offered.value, Boolean(refused?.value), Boolean(store.loading || store.failed)],
+		async ([loaded, available, isOffered, isRefused, isRead]) => {
 			if (used) return
 			// Somebody with two tills opened the one that takes no appointment: said, instead of a till that opens on its items without a word
 			if (isRefused) {
@@ -81,6 +84,11 @@ export function useAppointmentDoor({ store, offered, show, refused = null, fromT
 				forget()
 				stop?.()
 				return
+			}
+			// Once: a cashier who leaves it for the items meanwhile is not brought back at each reading
+			if (isOffered && !loaded && isRead && !shown) {
+				shown = true
+				show.value = true
 			}
 			if (!loaded || !available || !isOffered) return
 			used = true
