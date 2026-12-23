@@ -21,6 +21,8 @@ the restaurant of its table, else of the restaurant till that took it, else to t
 import frappe
 from frappe import _
 
+# //// Neoffice — `removal`: what left the floor plan holds no label (23.12.2026)
+from pos_next.restaurant import removal
 from pos_next.restaurant import settings as restaurant_settings
 from pos_next.restaurant.settings import default_restaurant, restaurant_for_profile
 
@@ -91,9 +93,10 @@ def validate_label_unique_in_restaurant(doc, label_field: str) -> None:
 	the database's, so it ignores case, as the unique index it replaces did.
 	"""
 	label = (doc.get(label_field) or "").strip()
-	if not label:
+	# //// Neoffice — a table or a room taken off the floor plan holds no label: another may take it (asked on 23.12.2026, removal.py)
+	if not label or doc.get(removal.FIELD):
 		return
-	filters = {label_field: label}
+	filters = {label_field: label, **removal.on_the_plan(doc.doctype)}
 	if doc.get("name"):
 		filters["name"] = ["!=", doc.name]
 	others = frappe.get_all(

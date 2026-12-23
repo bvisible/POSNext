@@ -38,12 +38,16 @@ def current() -> str | None:
 
 
 def _has_tables(restaurant=None) -> bool:
-	from pos_next.restaurant import scope
+	from pos_next.restaurant import removal, scope
 
 	restaurant = restaurant or current()
 	return bool(
 		frappe.get_all(
-			"Restaurant Table", or_filters=scope.restaurant_or_filters(restaurant), limit=1, pluck="name"
+			"Restaurant Table",
+			filters=removal.on_the_plan(),
+			or_filters=scope.restaurant_or_filters(restaurant),
+			limit=1,
+			pluck="name",
 		)
 	)
 

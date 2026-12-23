@@ -18,7 +18,7 @@ from pos_next.restaurant import permissions, scope
 from pos_next.restaurant.settings import default_restaurant
 
 # What lays a table out on the floor plan: everything but its status, which the service sets
-LAYOUT_FIELDS = ("table_name", "area", "capacity", "pos_x", "pos_y", "width", "height", "shape")
+LAYOUT_FIELDS = ("table_name", "area", "capacity", "pos_x", "pos_y", "width", "height", "shape", "disabled")
 
 
 class RestaurantTable(Document):
@@ -38,7 +38,7 @@ class RestaurantTable(Document):
 		before = self.get_doc_before_save()
 		if not before or permissions.can("manage_floor"):
 			return
-		numbers = {"capacity", "pos_x", "pos_y", "width", "height"}
+		numbers = {"capacity", "pos_x", "pos_y", "width", "height", "disabled"}
 
 		def changed(field):
 			cast = flt if field in numbers else cstr

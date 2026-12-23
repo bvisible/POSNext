@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime, time_diff_in_seconds
 
-from pos_next.restaurant import permissions, scope, setup_steps
+from pos_next.restaurant import permissions, removal, scope, setup_steps
 from pos_next.restaurant.mode import require_neoresto
 from pos_next.restaurant.setup_steps import TRIAL_DONE, TRIAL_KEY, stored, trial_key
 
@@ -61,9 +61,14 @@ def _till(restaurant) -> str | None:
 	return None
 
 
-def _records(doctype, restaurant, fields, **kwargs):
+def _records(doctype, restaurant, fields, filters=None, **kwargs):
+	# What was taken off the floor plan is not there: a new room of the same name is a new room (removal.py, 23.12.2026)
 	return frappe.get_all(
-		doctype, or_filters=scope.restaurant_or_filters(restaurant), fields=fields, **kwargs
+		doctype,
+		filters={**(filters or {}), **removal.on_the_plan(doctype)},
+		or_filters=scope.restaurant_or_filters(restaurant),
+		fields=fields,
+		**kwargs,
 	)
 
 

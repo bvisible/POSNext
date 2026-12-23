@@ -92,6 +92,13 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	const areas = ref([])
 	const activeCards = ref([])
 	const floorStations = ref([])
+	//// Neoffice — what a person laid out and has not saved yet: the place and the size of tables and stations, the walls of rooms, by the record's name (asked on 23.12.2026: « quand on bouge ou on modifie la
+	//// taille d'une table des fois ça revient en arrière »). The floor is read again every 30 seconds and at every signal of the server: each reading put back what the server still had, and the save that
+	//// followed saved it. A reading takes everything else from the server and leaves these alone, until they are saved or given up.
+	const unsavedLayout = { tables: new Map(), stations: new Map(), walls: new Map() }
+	// How many times a layout was saved: a reading that left before a save may carry the places of before
+	let layoutsSaved = 0
+	const layoutOver = (rows, kept) => (rows || []).map((row) => (kept.has(row.name) ? { ...row, ...kept.get(row.name) } : row))
 	const stationItemsMap = ref({})
 	const stationGroupsMap = ref({})
 	//// Neoffice — every station that prepares an item or a group, with its areas (restaurant flow, layer 1)
@@ -220,7 +227,10 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 
 		try {
 			log.info("Fetching tables from network")
+			const savedBefore = layoutsSaved
 			const res = await call("pos_next.api.restaurant.get_tables", ofTheRestaurant())
+			// A layout was saved while this reading was on its way: the floor is read again rather than shown as it was
+			if (savedBefore !== layoutsSaved) return fetchTables()
 
 			if (res) {
 				const {
@@ -229,9 +239,9 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 					stations: fetchedStations,
 				} = res
 
-				areas.value = fetchedAreas || []
-				tables.value = fetchedTables || []
-				floorStations.value = fetchedStations || []
+				areas.value = layoutOver(fetchedAreas, unsavedLayout.walls)
+				tables.value = layoutOver(fetchedTables, unsavedLayout.tables)
+				floorStations.value = layoutOver(fetchedStations, unsavedLayout.stations)
 				//// Neoffice — a guest's order the waiter had to validate is handled once its table has no line left to accept (`qr_waiting_count`): its notice goes with it (Daniel, 01.11).
 				useFloorNoticesStore().settle(tables.value)
 
@@ -427,6 +437,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	}
 
 	async function updateTablePosition(tableName, pos_x, pos_y, width, height) {
+		unsavedLayout.tables.set(tableName, { pos_x, pos_y, width, height })
 		try {
 			const table = tables.value.find((t) => t.name === tableName)
 			if (table) {
@@ -441,8 +452,24 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		}
 	}
 
+	//// Neoffice — the walls of a room, kept with the rest of the unsaved layout: the plan calls it when the person goes to another room before saving, which used to lose them
+	function updateFloorPlanWalls(areaName, wallsData) {
+		const area = areas.value.find((a) => a.name === areaName)
+		if (!area) return
+		area.floor_plan_walls = JSON.stringify(wallsData)
+		unsavedLayout.walls.set(areaName, { floor_plan_walls: area.floor_plan_walls })
+	}
+
+	/** Gives up what was laid out and not saved: the next reading shows the server's plan again. */
+	function discardUnsavedLayout() {
+		for (const kept of Object.values(unsavedLayout)) kept.clear()
+	}
+
 	async function saveAllPositions() {
 		try {
+			for (const [areaName, kept] of [...unsavedLayout.walls]) {
+				await saveFloorPlanWalls(areaName, JSON.parse(kept.floor_plan_walls))
+			}
 			const positions = tables.value.map((t) => ({
 				name: t.name,
 				pos_x: t.pos_x,
@@ -454,6 +481,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			await call("pos_next.api.restaurant.save_table_positions", {
 				positions: JSON.stringify(positions),
 			})
+			unsavedLayout.tables.clear()
+			layoutsSaved += 1
 		} catch (error) {
 			log.error("Failed to save table positions:", error)
 			throw error
@@ -542,6 +571,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		width,
 		height,
 	) {
+		unsavedLayout.stations.set(stationName, { pos_x, pos_y, width, height })
 		try {
 			const station = floorStations.value.find((s) => s.name === stationName)
 			if (station) {
@@ -567,6 +597,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			await call("pos_next.api.restaurant.save_station_positions", {
 				positions: JSON.stringify(positions),
 			})
+			unsavedLayout.stations.clear()
+			layoutsSaved += 1
 		} catch (error) {
 			log.error("Failed to save station positions:", error)
 			throw error
@@ -597,6 +629,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 				area: areaName,
 				walls_data: JSON.stringify(wallsData),
 			})
+			unsavedLayout.walls.delete(areaName)
+			layoutsSaved += 1
 			// Update local state
 			const area = areas.value.find((a) => a.name === areaName)
 			if (area) area.floor_plan_walls = JSON.stringify(wallsData)
@@ -650,9 +684,36 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		await fetchFromNetwork()
 	}
 
+	//// Neoffice — a room leaves with its tables, and a table alone, without reading the floor again: what was moved and not saved yet stays where it is (asked on 23.12.2026). The offline copy follows, so that a
+	//// till that opens without a network does not show them again
 	async function deleteArea(name) {
-		await call("pos_next.api.restaurant.delete_area", { name })
-		await fetchFromNetwork()
+		await call("pos_next.api.restaurant.delete_area", { name, with_tables: 1 })
+		unsavedLayout.walls.delete(name)
+		const leaving = tables.value.filter((t) => t.area === name).map((t) => t.name)
+		areas.value = areas.value.filter((a) => a.name !== name)
+		takeOffThePlan(leaving)
+		await forget("restaurant_areas", [name])
+		await forget("restaurant_tables", leaving)
+	}
+
+	async function deleteTable(name) {
+		await call("pos_next.api.restaurant.delete_table", { name })
+		takeOffThePlan([name])
+		await forget("restaurant_tables", [name])
+	}
+
+	function takeOffThePlan(names) {
+		for (const name of names) unsavedLayout.tables.delete(name)
+		tables.value = tables.value.filter((t) => !names.includes(t.name))
+	}
+
+	/** Takes records out of the offline copy. A copy that cannot be written is logged and stops nothing. */
+	async function forget(copy, names) {
+		try {
+			await db[copy].bulkDelete(names)
+		} catch (error) {
+			log.error(`Failed to take ${names} out of the offline copy:`, error)
+		}
 	}
 
 	// A page opened for a restaurant of its own (a kitchen or pass tablet has no till) names it; a till reads its own
@@ -999,6 +1060,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		updateTableStatus,
 		freeCleaningTables,
 		updateTablePosition,
+		updateFloorPlanWalls,
+		discardUnsavedLayout,
 		saveAllPositions,
 		addTable,
 		updateStationPosition,
@@ -1011,6 +1074,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		createArea,
 		renameArea,
 		deleteArea,
+		deleteTable,
 		fetchStationItemsMap,
 		fetchGroupFamilies,
 		getStationForItem,

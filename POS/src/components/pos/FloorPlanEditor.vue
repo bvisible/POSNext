@@ -407,9 +407,9 @@
 				:pan-x="panX"
 				:pan-y="panY"
 				:wall-opacity="wallOpacity"
-				@update:walls="localWalls = $event"
-				@update:doors="localDoors = $event"
-				@update:windows="localWindows = $event"
+				@update:walls="localWalls = $event; isDirty = true"
+				@update:doors="localDoors = $event; isDirty = true"
+				@update:windows="localWindows = $event; isDirty = true"
 				@add-wall="onAddWall"
 				@add-door="onAddDoor"
 				@add-window="onAddWindow"
@@ -514,9 +514,26 @@
 					@click.stop="openEditTableDialog(table)"
 					class="absolute top-1 left-1 w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-blue-100 border border-gray-300 z-[5] cursor-pointer"
 					:title="__('Edit table')"
+					:aria-label="__('Edit table')"
 				>
 					<svg class="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+					</svg>
+				</button>
+
+				<!-- //// Neoffice — the bin of the table, beside its pencil (asked on 23.12.2026: « je vois pas comment je peux supprimer une table »): it was a line at the bottom of the pencil's window -->
+				<button
+					v-if="isEditMode"
+					type="button"
+					data-test="delete-table"
+					@pointerdown.stop
+					@click.stop="openDeleteTableDialog(table)"
+					class="absolute top-1 left-7 w-5 h-5 flex items-center justify-center rounded bg-white/80 hover:bg-red-100 border border-gray-300 text-red-500 hover:text-red-600 z-[5] cursor-pointer"
+					:title="__('Delete this table')"
+					:aria-label="__('Delete this table')"
+				>
+					<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
 					</svg>
 				</button>
 
@@ -841,7 +858,7 @@
 				</div>
 				<!-- Delete -->
 				<div class="pt-3 border-t">
-					<button @click="handleDeleteTable" class="text-sm text-red-600 hover:text-red-800 font-medium">
+					<button @click="openDeleteTableDialog(editTable)" class="text-sm text-red-600 hover:text-red-800 font-medium">
 						{{ __("Delete this table") }}
 					</button>
 				</div>
@@ -900,13 +917,31 @@
 		<Dialog v-model="showDeleteAreaDialog" :options="{ title: __('Delete Area'), size: 'sm' }">
 			<template #body-content>
 				<div class="space-y-4 p-4">
-					<p class="text-gray-700">{{ __("Are you sure you want to delete this area?") }}</p>
+					<!-- //// Neoffice — the window names what leaves with the room (asked on 23.12.2026): the bin of a room that had tables only answered « failed » -->
+					<p class="text-gray-700">{{ deleteAreaQuestion }}</p>
+					<p v-if="tablesToDelete.length" class="text-sm text-gray-500">{{ __("Tickets and invoices already made do not change.") }}</p>
 				</div>
 			</template>
 			<template #actions>
 				<div class="flex gap-2 w-full">
 					<Button class="flex-1" variant="subtle" @click="showDeleteAreaDialog = false">{{ __("Cancel") }}</Button>
 					<Button class="flex-1" variant="solid" theme="red" @click="handleDeleteArea">{{ __("Delete") }}</Button>
+				</div>
+			</template>
+		</Dialog>
+
+		<!-- //// Neoffice — the window that asks before a table leaves the plan, in place of the browser's own question (asked on 23.12.2026) -->
+		<Dialog v-model="showDeleteTableDialog" :options="{ title: __('Delete Table'), size: 'sm' }">
+			<template #body-content>
+				<div class="space-y-4 p-4">
+					<p class="text-gray-700">{{ __("Delete table {0}?", [tableToDelete?.table_name]) }}</p>
+					<p class="text-sm text-gray-500">{{ __("Tickets and invoices already made do not change.") }}</p>
+				</div>
+			</template>
+			<template #actions>
+				<div class="flex gap-2 w-full">
+					<Button class="flex-1" variant="subtle" @click="showDeleteTableDialog = false">{{ __("Cancel") }}</Button>
+					<Button class="flex-1" variant="solid" theme="red" @click="handleDeleteTable">{{ __("Delete") }}</Button>
 				</div>
 			</template>
 		</Dialog>
@@ -1645,6 +1680,8 @@ const editAreaCode = ref("")
 const derivedAreaCode = computed(() => roomCode(editAreaName.value))
 const areaToRename = ref(null)
 const areaToDelete = ref(null)
+const showDeleteTableDialog = ref(false)
+const tableToDelete = ref(null)
 const draggedArea = ref(null)
 
 const areas = computed(() => restaurantStore.areas)
@@ -1652,8 +1689,13 @@ const areas = computed(() => restaurantStore.areas)
 // Local reactive copy of tables for rendering — mutations here trigger re-render
 const localTables = ref([])
 
+//// Neoffice — what the hand is moving or resizing at this instant (a table or a station, null otherwise). The floor is read again every 30 seconds, under the hand too: the copy drawn was replaced,
+//// so the table jumped back to its old place and the rest of the move was drawn nowhere (asked on 23.12.2026). What is held keeps its own copy until it is let go.
+let inTheHand = null
+const copyOrHeld = (row) => (inTheHand?.name === row.name ? inTheHand : { ...row })
+
 function syncLocalTables() {
-	localTables.value = restaurantStore.tables.map((t) => ({ ...t }))
+	localTables.value = restaurantStore.tables.map(copyOrHeld)
 }
 
 function syncLocalWalls() {
@@ -1670,14 +1712,20 @@ function syncLocalWalls() {
 const localStations = ref([])
 
 function syncLocalStations() {
-	localStations.value = (restaurantStore.floorStations || []).map((s) => ({
-		...s,
-	}))
+	localStations.value = (restaurantStore.floorStations || []).map(copyOrHeld)
 }
 
 // Keep local copies in sync when store data changes
 watch(() => restaurantStore.tables, syncLocalTables, { deep: true })
 watch(() => restaurantStore.floorStations, syncLocalStations, { deep: true })
+//// Neoffice — the walls follow the tables when the floor is read again (23.12.2026): a room moved from another device showed its tables at their new place inside the old walls, until the page was loaded again.
+//// Not while the plan is edited: what is being drawn is the person's.
+watch(
+	() => restaurantStore.areas,
+	() => {
+		if (!isEditMode.value) syncLocalWalls()
+	},
+)
 
 //// Neoffice — there is no « all rooms » plan: while no room is chosen yet, a restaurant that has rooms draws no table and no
 //// station, never those of every room on top of each other (neoffice-maintenance#2163: on each return to the tables, every
@@ -2012,6 +2060,9 @@ const { handleDragStart, handleResizeStart, destroy } = useDraggable({
 	canvasRef,
 	zoomLevel,
 	snapStep: computed(() => (isEditMode.value ? EDIT_GRID_STEP : 0)),
+	onHold: (obj) => {
+		inTheHand = obj
+	},
 	onDragEnd: (obj) => {
 		isDirty.value = true
 		// Check if this is a station or table
@@ -2042,6 +2093,8 @@ const { handleDragStart, handleResizeStart, destroy } = useDraggable({
 		}
 	},
 	onResizeEnd: (obj) => {
+		//// Neoffice — a size is a change like a place: leaving the editor asks before it is lost (23.12.2026)
+		isDirty.value = true
 		// Check if this is a station or table
 		if (obj.station_name) {
 			const storeStation = restaurantStore.floorStations.find(
@@ -2189,12 +2242,15 @@ function onResizePointerDown(event, table, handle) {
 // Wall drawing event handlers
 function onAddWall(wall) {
 	localWalls.value = [...localWalls.value, wall]
+	isDirty.value = true
 }
 function onAddDoor(door) {
 	localDoors.value = [...localDoors.value, door]
+	isDirty.value = true
 }
 function onAddWindow(win) {
 	localWindows.value = [...localWindows.value, win]
+	isDirty.value = true
 }
 async function onBgImageUpload(event) {
 	const file = event.target.files?.[0]
@@ -2330,6 +2386,7 @@ async function cancelEditMode() {
 		}
 	}
 	// Reload from server without saving
+	restaurantStore.discardUnsavedLayout()
 	await restaurantStore.fetchFromNetwork()
 	syncLocalTables()
 	syncLocalStations()
@@ -2362,7 +2419,9 @@ async function toggleEditMode() {
 			}
 			showSuccess(__("Floor plan saved"))
 		} catch (e) {
-			showError(__("Failed to save floor plan"))
+			//// Neoffice — the editor stays open with what was done, and the server's reason is shown: it used to close as if the plan had been saved, and the next reading put everything back (23.12.2026)
+			handleError(e, __("Failed to save floor plan"))
+			return
 		}
 		isEditMode.value = false
 		isDirty.value = false
@@ -2607,7 +2666,7 @@ async function handleDeleteStation() {
 		syncLocalStations()
 		showSuccess(__("Station deleted"))
 	} catch (error) {
-		showError(__("Failed to delete station"))
+		handleError(error, __("Failed to delete station"))
 	}
 }
 
@@ -2689,19 +2748,23 @@ async function handleEditTable() {
 	}
 }
 
+function openDeleteTableDialog(table) {
+	showEditTableDialog.value = false
+	tableToDelete.value = { name: table.name, table_name: table.table_name }
+	showDeleteTableDialog.value = true
+}
+
+//// Neoffice — a table is deleted by the server, which takes it off the plan and keeps its record when an invoice names it (pos_next.restaurant.removal). The floor is not read again, so that the tables just
+//// moved stay where they are, and a refusal is told with its reason: « Failed to delete table » alone said nothing of the ticket still open (asked on 23.12.2026)
 async function handleDeleteTable() {
-	if (!editTable.value.name) return
-	if (!confirm(__("Are you sure you want to delete this table?"))) return
+	if (!tableToDelete.value) return
 	try {
-		await call("pos_next.api.restaurant.delete_table", {
-			name: editTable.value.name,
-		})
-		showEditTableDialog.value = false
-		await restaurantStore.fetchFromNetwork()
-		syncLocalTables()
+		await restaurantStore.deleteTable(tableToDelete.value.name)
+		showDeleteTableDialog.value = false
+		tableToDelete.value = null
 		showSuccess(__("Table deleted"))
 	} catch (error) {
-		showError(__("Failed to delete table"))
+		handleError(error, __("Failed to delete table"))
 	}
 }
 
@@ -2757,6 +2820,18 @@ function openDeleteAreaDialog(area) {
 	showDeleteAreaDialog.value = true
 }
 
+//// Neoffice — the tables that leave with the room, and the question that names them (asked on 23.12.2026)
+const tablesToDelete = computed(() =>
+	areaToDelete.value ? restaurantStore.tables.filter((t) => t.area === areaToDelete.value.name) : [],
+)
+const deleteAreaQuestion = computed(() => {
+	const room = areaToDelete.value?.area_name
+	const labels = tablesToDelete.value.map((t) => t.table_name)
+	if (!labels.length) return __("Delete the area {0}?", [room])
+	if (labels.length === 1) return __("Delete the area {0} and its table {1}?", [room, labels[0]])
+	return __("Delete the area {0} and its {1} tables ({2})?", [room, labels.length, labels.join(", ")])
+})
+
 async function handleDeleteArea() {
 	if (!areaToDelete.value) return
 
@@ -2774,7 +2849,8 @@ async function handleDeleteArea() {
 		showDeleteAreaDialog.value = false
 		areaToDelete.value = null
 	} catch (e) {
-		showError(__("Failed to delete area"))
+		// The server says what holds the room: a table in use, a station that stands in it, a till that opens there
+		handleError(e, __("Failed to delete area"))
 	}
 }
 
@@ -2857,6 +2933,7 @@ onMounted(async () => {
 		try {
 			const savedPan = JSON.parse(localStorage.getItem(`pos_floor_pan_${selectedArea.value}`))
 			if (savedPan) { panX.value = savedPan.x || 0; panY.value = savedPan.y || 0 }
+			else showWhatStandsBeforeTheOrigin()
 		} catch { /* ignore */ }
 	}
 
@@ -2910,7 +2987,23 @@ watch(wallOpacity, (val) => {
 	}
 })
 
+//// Neoffice — the walls drawn in a room are kept when the person goes to another room before saving: they were read again from the server, so lost (23.12.2026)
+function keepTheWallsOf(area) {
+	if (!area || !isEditMode.value) return
+	const drawn = { walls: localWalls.value, doors: localDoors.value, windows: localWindows.value }
+	if (JSON.stringify(drawn) !== JSON.stringify(restaurantStore.getFloorPlanWalls(area))) {
+		restaurantStore.updateFloorPlanWalls(area, drawn)
+	}
+}
+
+//// Neoffice — a plan that goes to the left of its origin, or above it, is shown whole on a device that never moved it: from the origin, what stands before it would be out of sight (23.12.2026)
+function showWhatStandsBeforeTheOrigin() {
+	const box = planBox()
+	if (box && (box.x < 0 || box.y < 0)) fitToScreen()
+}
+
 watch(selectedArea, async (newArea, oldArea) => {
+	keepTheWallsOf(oldArea)
 	// Save pan/zoom of previous area
 	if (oldArea) {
 		localStorage.setItem(`pos_floor_pan_${oldArea}`, JSON.stringify({ x: panX.value, y: panY.value }))

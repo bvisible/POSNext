@@ -25,6 +25,7 @@ from pos_next.restaurant import (
 	guest_account,
 	permissions,
 	portions,
+	removal,
 	scope,
 	service_families,
 	takeaway_hours,
@@ -2029,7 +2030,8 @@ def create_table_token(table: str, pos_profile: str):
 	restaurant = scope.current_restaurant(pos_profile)
 	permissions.require_floor_access(restaurant)
 
-	if not frappe.db.exists("Restaurant Table", table):
+	# //// Neoffice — a table that left the floor plan takes no guest's order (23.12.2026)
+	if not removal.is_on_the_plan("Restaurant Table", table):
 		frappe.throw(_("Table {0} not found.").format(table))
 
 	# The table is on the floor of the restaurant the till belongs to, never another's

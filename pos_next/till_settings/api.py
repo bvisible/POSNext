@@ -1188,12 +1188,13 @@ def _letter_heads(till, current):
 
 
 def _restaurant_areas(till, current):
-	from pos_next.restaurant import scope
+	from pos_next.restaurant import removal, scope
 
 	if not till.restaurant:
 		return []
 	rows = frappe.get_all(
 		"Restaurant Area",
+		filters=removal.on_the_plan("Restaurant Area"),
 		or_filters=scope.restaurant_or_filters(till.restaurant),
 		fields=["name", "area_name"],
 		order_by="area_name asc",
@@ -1203,13 +1204,13 @@ def _restaurant_areas(till, current):
 
 def _direct_service_tables(till, current):
 	"""The tables of direct service of the till's restaurant (a bar, a counter): what a till can be set to open on."""
-	from pos_next.restaurant import scope
+	from pos_next.restaurant import removal, scope
 
 	if not till.restaurant:
 		return []
 	rows = frappe.get_all(
 		"Restaurant Table",
-		filters={"direct_service": 1},
+		filters={"direct_service": 1, **removal.on_the_plan()},
 		or_filters=scope.restaurant_or_filters(till.restaurant),
 		fields=["name", "table_name"],
 		order_by="table_name asc",

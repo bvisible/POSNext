@@ -16,7 +16,8 @@
   "height",
   "shape",
   "seat_layout",
-  "direct_service"
+  "direct_service",
+  "disabled"
  ],
  "fields": [
   {
@@ -101,11 +102,18 @@
    "fieldname": "direct_service",
    "fieldtype": "Check",
    "label": "Direct Service"
+  },
+  {
+   "default": "0",
+   "description": "It left the floor plan and nothing offers it any more. It is kept because tickets, invoices or tips name it.",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Removed from the floor plan"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-20 12:00:00.000000",
+ "modified": "2026-12-23 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant Table",

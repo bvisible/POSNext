@@ -32013,3 +32013,65 @@ msgstr ""
 #: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json:1
 msgid "Withdrawn in this Currency"
 msgstr ""
+
+#: pos_next/restaurant/removal.py
+msgid "{0} was already used: it can be removed once this site has been updated"
+msgstr ""
+
+#: pos_next/restaurant/removal.py
+msgid "Table {0} has guests: free it first"
+msgstr ""
+
+#: pos_next/restaurant/removal.py
+msgid "Table {0} has an open ticket: pay it or move it to another table first"
+msgstr ""
+
+#: pos_next/restaurant/removal.py
+msgid "Table {0} is booked for the {1}: give this booking another table first"
+msgstr ""
+
+#: pos_next/restaurant/removal.py
+msgid "{0}: this station stands in the room {1}. Delete it, or untick « Active » in its window, first"
+msgstr ""
+
+#: pos_next/restaurant/removal.py
+msgid "The till {0} opens on {1}: choose another one in the settings of this till first"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+msgid "The station {0} has already prepared dishes: untick « Active » in its window, it leaves the plan and its history stays"
+msgstr ""
+
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json
+#: pos_next/pos_next/doctype/restaurant_area/restaurant_area.json
+msgid "Removed from the floor plan"
+msgstr ""
+
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json
+#: pos_next/pos_next/doctype/restaurant_area/restaurant_area.json
+msgid "It left the floor plan and nothing offers it any more. It is kept because tickets, invoices or tips name it."
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Delete Table"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Delete table {0}?"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Tickets and invoices already made do not change."
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Delete the area {0}?"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Delete the area {0} and its table {1}?"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Delete the area {0} and its {1} tables ({2})?"
+msgstr ""

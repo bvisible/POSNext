@@ -38,7 +38,7 @@ from pos_next.pos_next.doctype.restaurant_reservation.restaurant_reservation imp
 	awaits_its_guest,
 	hold_has_expired,
 )
-from pos_next.restaurant import direct_service, permissions, scope
+from pos_next.restaurant import direct_service, permissions, removal, scope
 from pos_next.restaurant.mode import require_neoresto
 from pos_next.restaurant.settings import get_restaurant_settings, restaurant_of
 
@@ -421,7 +421,8 @@ def get_available_tables(
 		frappe.get_all(
 			"Restaurant Table",
 			# //// Neoffice — a table of direct service (a bar, a counter) is not a table to book (the product owner, 08.11.2026)
-			filters=direct_service.not_direct(),
+			# //// Neoffice — nor is one that left the floor plan (23.12.2026)
+			filters={**direct_service.not_direct(), **removal.on_the_plan()},
 			or_filters=scope.restaurant_or_filters(restaurant),
 			fields=["name", "table_name", "area", "capacity", "status"],
 			order_by="area asc, table_name asc",
@@ -711,7 +712,7 @@ def _the_tables(tables, restaurant) -> list:
 	if names:
 		of_this_restaurant = frappe.get_all(
 			"Restaurant Table",
-			filters={"name": ["in", names]},
+			filters={"name": ["in", names], **removal.on_the_plan()},
 			or_filters=scope.restaurant_or_filters(restaurant),
 			pluck="name",
 		)

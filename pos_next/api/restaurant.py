@@ -26,6 +26,7 @@ from pos_next.restaurant import beepers as beepers_module
 # //// Neoffice — and `notes`: the several open orders (.0, .1, .2) a table may hold, one per party (NeoResto lot 1, notes)
 # //// Neoffice — and `menu_edit`: the menus edited at the till, and the weekday of the dishes of a menu (13.12.2026)
 # //// Neoffice — and `kitchen_receipt`: whether a kitchen screen has displayed what the till sent (15.12.2026)
+# //// Neoffice — and `removal`: how a table and a room leave the floor plan (asked on 23.12.2026)
 from pos_next.restaurant import (
 	call_seen,
 	devices,
@@ -42,6 +43,7 @@ from pos_next.restaurant import (
 	open_orders,
 	paid_orders,
 	permissions,
+	removal,
 	room_code,
 	scope,
 	service_families,
@@ -177,6 +179,8 @@ def get_tables(restaurant=None):
 	areas = scope.stamp(
 		frappe.get_all(
 			"Restaurant Area",
+			# //// Neoffice — what was taken off the floor plan is not offered any more (asked on 23.12.2026, restaurant/removal.py)
+			filters=removal.on_the_plan("Restaurant Area"),
 			or_filters=of_the_restaurant,
 			fields=[*room_code.area_fields(), "description", "sort_order", "floor_plan_walls", "floor_plan_bg"],
 			order_by="sort_order asc, area_name asc",
@@ -189,6 +193,7 @@ def get_tables(restaurant=None):
 	tables = scope.stamp(
 		frappe.get_all(
 			"Restaurant Table",
+			filters=removal.on_the_plan(),
 			or_filters=of_the_restaurant,
 			# //// Neoffice — and whether the table is one of direct service (a bar, a counter): the till comes back to it after every ticket (the product owner, 08.11.2026)
 			# //// Neoffice — and its last write, which says since when a table waits to be cleaned (« Guests left? », pos_next.restaurant.guests_left)
@@ -916,7 +921,8 @@ def move_order_to_table(invoice: str | None, table: str | None):
 		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
 	if order.docstatus != 0 or not order.restaurant_table:
 		frappe.throw(_("Only the open order of a table can move to another table"))
-	if not frappe.db.exists("Restaurant Table", table):
+	# //// Neoffice — nor to a table that left the floor plan, which another till may still show (23.12.2026)
+	if not removal.is_on_the_plan("Restaurant Table", table):
 		frappe.throw(_("Table {0} not found").format(table), frappe.DoesNotExistError)
 	if table == order.restaurant_table:
 		frappe.throw(_("The order is already at this table"))
@@ -2350,8 +2356,9 @@ def update_table(name: str | None, table_name=None, capacity=None, shape=None, d
 
 
 @frappe.whitelist()
+# //// Neoffice — what a table served keeps it from being deleted: it leaves the plan instead (asked on 23.12.2026, restaurant/removal.py). Its name is checked by permissions.require
 def delete_table(name):
-	"""Delete a restaurant table if it has no active orders."""
+	"""Take a table off the floor plan: `outcome` is `deleted`, or `removed` when tickets name it and its record stays (removal.py)."""
 	# //// Neoffice — its caller is the till (FloorPlanEditor), so only the till's users pass
 	# //// (cash_entry.require_till_user).
 	from pos_next.api.cash_entry import require_till_user
@@ -2359,11 +2366,9 @@ def delete_table(name):
 	require_till_user()
 	# And whoever may delete a table (the floor plan's managers, not a cashier), deleted as that user
 	permissions.require("Restaurant Table", "delete", name)
-	table = frappe.get_doc("Restaurant Table", name)
-	if table.status == "Occupied":
-		frappe.throw(_("Cannot delete an occupied table. Clear the order first."))
-	frappe.delete_doc("Restaurant Table", name)
-	return {"status": "success"}
+	outcome = removal.remove_table(name)
+	frappe.publish_realtime("table_update", after_commit=True)
+	return {"status": "success", "outcome": outcome}
 
 
 @frappe.whitelist()
@@ -2498,6 +2503,17 @@ def delete_station(name: str | None):
 	require_till_user()
 	# And whoever may delete a station (not a cashier), deleted as that user
 	permissions.require("Preparation Station", "delete", name)
+	# //// Neoffice — a station whose dishes the tickets name cannot be deleted: whoever asks is told what to do instead, not the name of an invoice (23.12.2026)
+	# //// One that another till has just deleted is gone, which is what was asked
+	if not frappe.db.exists("Preparation Station", name):
+		return {"status": "success"}
+	station = frappe.get_doc("Preparation Station", name)
+	if removal.is_named_elsewhere(station):
+		frappe.throw(
+			_("The station {0} has already prepared dishes: untick « Active » in its window, it leaves the plan and its history stays").format(
+				frappe.bold(station.station_name)
+			)
+		)
 	frappe.delete_doc("Preparation Station", name)
 	return {"status": "success"}
 
@@ -2519,7 +2535,8 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 	if not frappe.has_permission("Sales Invoice", "create"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
-	if not frappe.db.exists("Restaurant Table", table_name):
+	# //// Neoffice — a table that left the floor plan opens no order, which nobody would see: another till may show it until its next reading (23.12.2026)
+	if not removal.is_on_the_plan("Restaurant Table", table_name):
 		frappe.throw(_("Table {0} not found").format(table_name))
 
 	# Check for existing draft first
@@ -2914,16 +2931,27 @@ def rename_area(name: str | None, new_name, short_code=None):
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def delete_area(name: str | None):
-	"""Delete a restaurant area (only if no tables/stations assigned)."""
+def delete_area(name: str | None, with_tables=0):
+	"""Take a room off the floor plan. Its tables leave with it when `with_tables` says so; a room that has some stays otherwise.
+
+	`outcome` is `deleted`, or `removed` when the history names the room or one of its tables, whose records stay (removal.py);
+	`tables` is how many tables left with it.
+	"""
 	permissions.require("Restaurant Area", "delete", name)
 
-	tables_count = frappe.db.count("Restaurant Table", {"area": name})
-	if tables_count > 0:
-		frappe.throw(_("Cannot delete area with {0} tables assigned").format(tables_count))
+	if cint(with_tables):
+		permissions.require("Restaurant Table", "delete")
+	else:
+		tables_count = frappe.db.count("Restaurant Table", {"area": name, **removal.on_the_plan()})
+		if tables_count > 0:
+			frappe.throw(_("Cannot delete area with {0} tables assigned").format(tables_count))
 
-	frappe.delete_doc("Restaurant Area", name)
-	return {"status": "success"}
+	# A room that another till has just deleted is gone, which is what was asked
+	if not frappe.db.exists("Restaurant Area", name):
+		return {"status": "success", "outcome": removal.DELETED, "tables": 0}
+	outcome, tables = removal.remove_room(name)
+	frappe.publish_realtime("table_update", after_commit=True)
+	return {"status": "success", "outcome": outcome, "tables": tables}
 
 
 @frappe.whitelist()

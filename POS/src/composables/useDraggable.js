@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). Upstream POSNext sells to retail and
 //// has no table service, hence no floor plan and nothing to drag. Restaurants lay their
 //// tables out visually, so this gives the floor-plan editor pointer-based drag and
-//// resize — one Pointer Events path for mouse and touch — clamped to the canvas
+//// resize — one Pointer Events path for mouse and touch
 //// (0ebfda03, 2026-03-20 "Phase 2 - visual floor plan editor with drag-and-drop table
 //// positioning"). Deltas are divided by the zoom level so a drag still tracks the
 //// finger once the plan is zoomed (9ccfe0d8, 2026-03-31).
@@ -10,7 +10,8 @@
  * Uses native Pointer Events API for unified mouse/touch support.
  */
 export function useDraggable(options = {}) {
-	const { onDragEnd, onResizeEnd, canvasRef, zoomLevel, snapStep } = options
+	//// Neoffice — `onHold`: told what the hand holds when it takes it (moved or resized), then null when it lets go: the plan leaves that one alone when the floor is read again meanwhile
+	const { onDragEnd, onResizeEnd, onHold, canvasRef, zoomLevel, snapStep } = options
 
 	//// Neoffice — magnetic grid (asked 18.12.2026: a plan edited by hand could not be aligned). A position or an edge lands on a multiple of the step (a number or a ref; 0 or nothing = free, as before); Alt held gives the free move back.
 	function snap(value, event) {
@@ -22,19 +23,25 @@ export function useDraggable(options = {}) {
 	let dragState = null
 	let resizeState = null
 
-	function getCanvasBounds() {
-		if (!canvasRef?.value) return { width: 800, height: 600 }
-		const rect = canvasRef.value.getBoundingClientRect()
-		return { width: rect.width, height: rect.height }
+	//// Neoffice — what is moved or resized follows the hand anywhere on the plan that is seen, at the left of its origin and above it too (asked on 23.12.2026: a table could not be put at the left
+	//// of the room). It used to be held between zero and the size of the screen's plan, read without the zoom: on a plan seen from further away a table standing past that limit jumped back as
+	//// soon as it was touched, and shrank as soon as it was resized. The hand itself stops at the edge of the plan, so that nothing is dropped where nobody sees it.
+	function handOnThePlan(event) {
+		const rect = canvasRef?.value?.getBoundingClientRect()
+		if (!rect) return { x: event.clientX, y: event.clientY }
+		const left = rect.left ?? 0
+		const top = rect.top ?? 0
+		return {
+			x: Math.max(left, Math.min(event.clientX, left + rect.width)),
+			y: Math.max(top, Math.min(event.clientY, top + rect.height)),
+		}
 	}
 
-	// Constrain position within canvas bounds
-	function constrain(x, y, w, h) {
-		const bounds = getCanvasBounds()
-		return {
-			x: Math.max(0, Math.min(x, bounds.width - w)),
-			y: Math.max(0, Math.min(y, bounds.height - h)),
-		}
+	/** How far the hand went since it took hold, in the plan's own pixels. */
+	function travelled(event, start) {
+		const scale = zoomLevel?.value || 1
+		const hand = handOnThePlan(event)
+		return { deltaX: (hand.x - start.startX) / scale, deltaY: (hand.y - start.startY) / scale }
 	}
 
 	// === DRAG ===
@@ -56,6 +63,7 @@ export function useDraggable(options = {}) {
 			startPosX: table.pos_x || 0,
 			startPosY: table.pos_y || 0,
 		}
+		onHold?.(table)
 
 		document.addEventListener("pointermove", handleDragMove)
 		document.addEventListener("pointerup", handleDragEnd)
@@ -72,22 +80,10 @@ export function useDraggable(options = {}) {
 	function handleDragMove(event) {
 		if (!dragState || event.pointerId !== dragState.pointerId) return
 
-		const scale = zoomLevel?.value || 1
-		const deltaX = (event.clientX - dragState.startX) / scale
-		const deltaY = (event.clientY - dragState.startY) / scale
+		const { deltaX, deltaY } = travelled(event, dragState)
 
-		const w = dragState.table.width || 100
-		const h = dragState.table.height || 100
-
-		const { x, y } = constrain(
-			snap(dragState.startPosX + deltaX, event),
-			snap(dragState.startPosY + deltaY, event),
-			w,
-			h,
-		)
-
-		dragState.table.pos_x = Math.round(x)
-		dragState.table.pos_y = Math.round(y)
+		dragState.table.pos_x = Math.round(snap(dragState.startPosX + deltaX, event))
+		dragState.table.pos_y = Math.round(snap(dragState.startPosY + deltaY, event))
 	}
 
 	function handleDragEnd(event) {
@@ -104,6 +100,7 @@ export function useDraggable(options = {}) {
 
 		if (onDragEnd) onDragEnd(table)
 		dragState = null
+		onHold?.(null)
 	}
 
 	// === RESIZE ===
@@ -128,6 +125,7 @@ export function useDraggable(options = {}) {
 			startPosX: table.pos_x || 0,
 			startPosY: table.pos_y || 0,
 		}
+		onHold?.(table)
 
 		document.addEventListener("pointermove", handleResizeMove)
 		document.addEventListener("pointerup", handleResizeEnd)
@@ -144,9 +142,7 @@ export function useDraggable(options = {}) {
 	function handleResizeMove(event) {
 		if (!resizeState || event.pointerId !== resizeState.pointerId) return
 
-		const scale = zoomLevel?.value || 1
-		const deltaX = (event.clientX - resizeState.startX) / scale
-		const deltaY = (event.clientY - resizeState.startY) / scale
+		const { deltaX, deltaY } = travelled(event, resizeState)
 		const MIN_SIZE = 60
 
 		let newW = resizeState.startW
@@ -178,13 +174,6 @@ export function useDraggable(options = {}) {
 			newH = bottom - newY
 		}
 
-		// Constrain to canvas
-		const bounds = getCanvasBounds()
-		newW = Math.min(newW, bounds.width - newX)
-		newH = Math.min(newH, bounds.height - newY)
-		newX = Math.max(0, newX)
-		newY = Math.max(0, newY)
-
 		resizeState.table.width = Math.round(newW)
 		resizeState.table.height = Math.round(newH)
 		resizeState.table.pos_x = Math.round(newX)
@@ -205,6 +194,7 @@ export function useDraggable(options = {}) {
 
 		if (onResizeEnd) onResizeEnd(table)
 		resizeState = null
+		onHold?.(null)
 	}
 
 	// Cleanup
