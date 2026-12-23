@@ -254,7 +254,8 @@ const offerHelp = __("Ticked, the till opens the options as soon as the dish is 
 const offerHelpOpen = ref(false)
 
 const props = defineProps({ modelValue: Boolean })
-const emit = defineEmits(["update:modelValue"])
+//// Neoffice — `options-updated`: the till reads its options again at once, it read them when it opened and never after (asked on 23.12.2026)
+const emit = defineEmits(["update:modelValue", "options-updated"])
 
 const show = computed({
 	get: () => props.modelValue,
@@ -384,6 +385,7 @@ async function saveGroup(group) {
 			),
 		})
 		showSuccess(__("Options saved"))
+		emit("options-updated")
 		editingGroup.value = null
 		loadGroups()
 	} catch (error) {
@@ -401,6 +403,7 @@ async function createGroup() {
 			group_name: newGroupName.value,
 		})
 		showSuccess(__("Option group created"))
+		emit("options-updated")
 		await loadGroups()
 		showNewForm.value = false
 		newGroupName.value = ""
@@ -421,6 +424,7 @@ async function deleteGroup(group) {
 			name: group.name,
 		})
 		showSuccess(__("Option group deleted"))
+		emit("options-updated")
 		loadGroups()
 	} catch (error) {
 		showError(toldBy(error, __("Failed to delete option group")))

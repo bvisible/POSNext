@@ -91,7 +91,7 @@ async function editor(answers = {}) {
 	call.mockImplementation(async (method, args) => {
 		if (answers[method]) return answers[method](args)
 		if (method === "pos_next.api.restaurant.get_restaurant_cards") return [{ name: "Lunch", card_name: "Lunch", is_active: 1, is_permanent: 0 }]
-		if (method === "frappe.client.get" && args.doctype === "Restaurant Card") return { name: "Lunch", card_name: "Lunch", is_active: 1, items: ROWS }
+		if (method === "frappe.client.get" && args.doctype === "Restaurant Card") return { name: "Lunch", card_name: "Lunch", is_active: 1, items: ROWS.map((row, at) => ({ name: `row-${at}`, ...row })) }
 		if (method === "pos_next.api.restaurant.get_card_items_extra") return EXTRA
 		if (method === "pos_next.api.restaurant.get_card_items_stock") return {}
 		if (method === "frappe.client.save") saved = args.doc
@@ -558,6 +558,7 @@ describe("the drawer of a heading", () => {
 
 		await open(wrapper, "Hot starters")
 		await wrapper.get("[data-heading-done]").trigger("click")
+		await flushPromises()
 		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
 	})
 })
@@ -608,5 +609,147 @@ describe("the name of a new heading", () => {
 		expect(wrapper.get("[data-heading-name]").attributes("maxlength")).toBe("140")
 		await wrapper.get("[data-heading-name]").setValue("y".repeat(200))
 		expect(wrapper.vm.cardDetail.items.some((row) => row.label === "y".repeat(140))).toBe(true)
+	})
+})
+
+//// Neoffice — what is saved from the sheet of a dish was in the database and not on the till, which showed the old colour until the editor was closed (asked on 23.12.2026)
+describe("a dish changed from the card editor", () => {
+	it("is told to the till as soon as its sheet has saved it", async () => {
+		const wrapper = await editor()
+		wrapper.vm.selectItemForBadges(wrapper.vm.cardDetail.items[2], 2)
+		await flushPromises()
+		expect(wrapper.emitted("cards-updated")).toBeUndefined()
+
+		wrapper.getComponent({ name: "ItemEditPanel" }).vm.$emit("saved", { cardPrice: 6.5, disabled: false })
+		await flushPromises()
+
+		expect(wrapper.emitted("cards-updated")).toHaveLength(1)
+	})
+
+	it("is told to the till as soon as its own page has saved it", async () => {
+		const wrapper = await editor()
+
+		wrapper.vm.onArticleSaved({ name: "RED-1", item_name: "Gamay", price: 7, created: false })
+
+		expect(wrapper.emitted("cards-updated")).toHaveLength(1)
+	})
+})
+
+//// Neoffice — the save wrote each row anew from the few fields the editor knows: the text a card prints in place of a price (« Market price », typed at the desk) was lost at the first save (23.12.2026)
+describe("a card saved by the editor", () => {
+	it("keeps what a row holds and the editor does not show", async () => {
+		const rows = ROWS.map((row, at) => ({ ...row, name: `row-${at}`, idx: at + 1 }))
+		rows[3].custom_price_text = "Market price"
+		const wrapper = await editor({ "frappe.client.get": () => ({ name: "Lunch", card_name: "Lunch", is_active: 1, items: rows.map((row) => ({ ...row })) }) })
+		wrapper.vm.cardDetail.items.splice(2, 1)
+
+		await wrapper.vm.saveCard()
+
+		const white = saved.items.find((row) => row.item === "WHITE-1")
+		expect(white).toMatchObject({ name: "row-3", custom_price_text: "Market price", price: 7.5, idx: 3, sort_order: 2 })
+		expect(saved.items).toHaveLength(ROWS.length - 1)
+	})
+})
+
+//// Neoffice — the colour given to a category, and the category given to a dish, waited for the save of the whole card: « Done » closed the category's sheet and nothing said so (23.12.2026)
+describe("what waits for the save of the card", () => {
+	const openHeading = async (wrapper, label) => {
+		await rowOf(wrapper, label).get("[data-heading-edit]").trigger("click")
+		await flushPromises()
+	}
+	const done = (wrapper) => wrapper.get("[data-heading-done]")
+
+	it("is said beside the button that saves it, and only while it waits", async () => {
+		const wrapper = await editor()
+		expect(wrapper.find("[data-card-unsaved]").exists()).toBe(false)
+
+		wrapper.vm.cardDetail.items[1].color = "#EF4444"
+		await flushPromises()
+		expect(wrapper.get("[data-card-unsaved]").text()).toBe("Unsaved changes")
+
+		await wrapper.vm.saveCard()
+		await flushPromises()
+		expect(wrapper.find("[data-card-unsaved]").exists()).toBe(false)
+	})
+
+	it("is saved from the sheet of the category, whose button says so once something changed", async () => {
+		const wrapper = await editor()
+		await openHeading(wrapper, "Wines")
+		expect(done(wrapper).text()).toContain("Done")
+
+		await wrapper.get("[data-heading-color] [data-swatch]").trigger("click")
+		expect(done(wrapper).text()).toContain("Save")
+		const colour = wrapper.vm.cardDetail.items[1].color
+		await done(wrapper).trigger("click")
+		await flushPromises()
+
+		expect(saved.items[1]).toMatchObject({ label: "Wines", color: colour })
+		expect(colour).toMatch(/^#/)
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
+	})
+
+	it("keeps the sheet of the category open when the server refuses the card", async () => {
+		const wrapper = await editor({ "frappe.client.save": () => { throw new Error("no") } })
+		await openHeading(wrapper, "Wines")
+		await wrapper.get("[data-heading-color] [data-swatch]").trigger("click")
+		await done(wrapper).trigger("click")
+		await flushPromises()
+
+		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(true)
+		expect(wrapper.find("[data-card-unsaved]").exists()).toBe(true)
+	})
+
+	it("is saved with the sheet of a dish that was given another category", async () => {
+		const wrapper = await editor()
+		wrapper.vm.selectItemForBadges(wrapper.vm.cardDetail.items[2], 2)
+		await flushPromises()
+		const panel = () => wrapper.getComponent({ name: "ItemEditPanel" })
+		expect(panel().props("placeChanged")).toBe(false)
+
+		panel().vm.$emit("move-to", 4)
+		await flushPromises()
+		expect(panel().props("placeChanged")).toBe(true)
+		panel().vm.$emit("saved", { cardPrice: 6.5, disabled: false })
+		await flushPromises()
+
+		const at = (name) => saved.items.findIndex((row) => row.item === name || row.label === name)
+		expect(at("RED-1")).toBeGreaterThan(at("Starters"))
+		expect(saved.items[at("RED-1")].price).toBe(6.5)
+	})
+
+	it("is saved with the sheet of a dish just put on it, then left alone by the next save of that sheet", async () => {
+		const cards = []
+		const wrapper = await editor({ "frappe.client.save": ({ doc }) => (cards.push(doc), { ...doc, items: doc.items.map((row, at) => ({ ...row, name: row.name || `made-${at}` })) }) })
+		const panel = () => wrapper.getComponent({ name: "ItemEditPanel" })
+		const store = async () => {
+			panel().vm.$emit("saved", { cardPrice: 9, disabled: false })
+			await flushPromises()
+		}
+		wrapper.vm.onArticleSaved({ name: "TART-1", item_name: "Nut tart", price: 9, created: true })
+		await flushPromises()
+		expect(panel().props("placeChanged")).toBe(true)
+		await store()
+		expect(cards).toHaveLength(1)
+		expect(cards[0].items.some((row) => row.item === "TART-1" && row.price === 9)).toBe(true)
+
+		const at = wrapper.vm.cardDetail.items.findIndex((row) => row.item === "TART-1")
+		wrapper.vm.selectItemForBadges(wrapper.vm.cardDetail.items[at], at)
+		await flushPromises()
+		expect(panel().props("placeChanged")).toBe(false)
+		await store()
+		expect(cards).toHaveLength(1)
+	})
+
+	it("is left alone by the sheet of a dish that stayed where it was", async () => {
+		const wrapper = await editor()
+		wrapper.vm.cardDetail.items[1].color = "#EF4444"
+		wrapper.vm.selectItemForBadges(wrapper.vm.cardDetail.items[2], 2)
+		await flushPromises()
+
+		wrapper.getComponent({ name: "ItemEditPanel" }).vm.$emit("saved", { cardPrice: 6.5, disabled: false })
+		await flushPromises()
+
+		expect(saved).toBe(null)
+		expect(wrapper.vm.cardDetail.items[1].color).toBe("#EF4444")
 	})
 })

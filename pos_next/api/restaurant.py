@@ -16,6 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from pos_next.realtime_events import emit_dish_updated_event  # //// Neoffice — see `update_item_badges`
 from pos_next.restaurant import beepers as beepers_module
 
 # //// Neoffice — `kitchen_alerts` joined the import: the popup and the sound a till sets for the kitchen and the runner (NeoResto lot 1, Daniel, 01.11)
@@ -4930,6 +4931,13 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 		"badges": badges,
 		"spice_level": spice_level,
 		"linked_option_groups": linked_groups,
+		# //// Neoffice — the options the dish has through its item group: the till asks for them, and the sheet showed them as not chosen (asked on 23.12.2026)
+		"group_option_groups": frappe.get_all(
+			"Product Option Group Item Group",
+			filters={"item_group": item.item_group, "parenttype": "Product Option Group"},
+			pluck="parent",
+			distinct=True,
+		),
 		"all_option_groups": [{"name": g.name, "group_name": g.group_name, "selection_type": g.selection_type, "required": g.required} for g in all_groups],
 		"has_image_search": has_image_search,
 	}
@@ -5279,7 +5287,10 @@ def update_item_badges(item_code: str | None, badges=None, spice_level=0):
 	# And whoever manages the cards (the till's `manage_cards`): the badges and the spice level of a dish are what its
 	# card prints, the card's data, not the item sheet (_save_badges)
 	permissions.require_right("manage_cards")
-	_save_badges(frappe.get_doc("Item", item_code), badges, spice_level or 0)
+	# //// Neoffice — the tills are told, as a save of the item tells them: the badges are written without one (asked on 23.12.2026)
+	item = frappe.get_doc("Item", item_code)
+	_save_badges(item, badges, spice_level or 0)
+	emit_dish_updated_event(item)
 	frappe.db.commit()
 	return {"status": "ok"}
 

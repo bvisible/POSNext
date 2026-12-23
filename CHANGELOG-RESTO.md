@@ -820,7 +820,7 @@ Structured modifier system for products (sizes, extras, sauces, cooking preferen
 
 **Component:** `POS/src/components/sale/ProductManagement.vue`, the page of « Product Management », opened from the card editor on one new article.
 
-An article is created and changed in this one place (23.12.2026). The page starts with the name searched and the item group the category suggests (`utils/dishGroup.js`); its description follows its name until somebody writes one. Once created, the article goes on the card and its sheet opens (7.5).
+An article is created and changed in this one place (23.12.2026). The page starts with the name searched and the item group the category suggests (`utils/dishGroup.js`); its description follows its name until somebody writes one. Once created, the article goes on the card and its sheet opens (7.5). Its reference is its name on a restaurant till, a number of the `POS-ITEM-` series in a shop or when the name is taken.
 
 Opened from the card editor, the page is a drawer: same place and same width as the sheet of a dish. It holds on one screen: the picture beside the name, the item group and the unit on one line, the two prices on the next (read to the centime, `utils/priceText.js`), the explanations behind a bulb. Esc closes the open list first, then the page, which asks before it drops what was typed (`components/common/UnsavedQuestion.vue`).
 
@@ -840,6 +840,10 @@ Sheet of a dish on a card: how it is sold there. The article (name, description,
 - Active/inactive status (global or per card)
 - Product option groups
 - Badges and spice level
+
+**What « Save » saves (23.12.2026):** everything chosen on the sheet. A category changed on it, or a dish just put on the card, saves the card with it. The sheet of a category does the same: « Done » becomes « Save » once something of the card waits (its colour, its name, its place), and « Unsaved changes » stands beside the card's own « Save » as long as something waits. A swatch touched twice keeps the colour; it is given up by « Same as… » or « None ». Options given to the whole item group are shown as such and are changed in the options.
+
+**What the tills show:** the till reads its cards and its options again as soon as a sheet, an article page or the options' screen has saved (`fetchWhatTheCardsOffer`), and the other tills when the server says so (`pos_card_updated`, sent for a card, for an article that is on a card, and for a group of options).
 
 **API:**
 - `get_item_edit_data(item_code, pos_profile)` — full data

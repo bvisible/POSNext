@@ -116,8 +116,9 @@
 					{{ __("Remove this heading and its {0} items", [held]) }}
 				</button>
 			</div>
-			<button type="button" data-test="drawer-save" data-heading-done class="px-5 py-2 text-sm font-semibold text-white rounded-lg" style="background-color: #141414;" @click="emit('close')">
-				{{ __("Done") }} <kbd class="ml-1 px-1.5 py-0.5 text-[11px] rounded border border-gray-500 text-gray-300">Esc</kbd>
+			<button type="button" data-test="drawer-save" data-heading-done class="px-5 py-2 text-sm font-semibold text-white rounded-lg" style="background-color: #141414;" :disabled="saving" @click="emit(unsaved ? 'save' : 'close')">
+				<template v-if="unsaved">{{ saving ? "..." : __("Save") }}</template>
+				<template v-else>{{ __("Done") }} <kbd class="ml-1 px-1.5 py-0.5 text-[11px] rounded border border-gray-500 text-gray-300">Esc</kbd></template>
 			</button>
 		</div>
 	</div>
@@ -142,8 +143,11 @@ const props = defineProps({
 	dishName: { type: Function, default: (row) => row.label || row.item || "" },
 	dishColor: { type: Function, default: () => null },
 	dishPrice: { type: Function, default: () => "" },
+	// The card holds changes that are not saved: the way out of this sheet saves them (« Done » left them to the card's own button, unsaid, 23.12.2026)
+	unsaved: { type: Boolean, default: false },
+	saving: { type: Boolean, default: false },
 })
-const emit = defineEmits(["close", "select", "rename", "place", "color", "remove", "open-dish", "move-dish"])
+const emit = defineEmits(["close", "save", "select", "rename", "place", "color", "remove", "open-dish", "move-dish"])
 
 const heading = computed(() => props.rows[props.at])
 const isSub = computed(() => Boolean(heading.value?.is_subcategory))

@@ -12,7 +12,7 @@ const call = vi.hoisted(() => vi.fn())
 const restaurantStore = vi.hoisted(() => ({}))
 
 vi.hoisted(() => {
-	globalThis.__ = (s) => s
+	globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_, at) => args[at]) : text)
 })
 
 vi.mock("frappe-ui", () => ({
@@ -20,7 +20,8 @@ vi.mock("frappe-ui", () => ({
 	Dialog: { template: "<div />" },
 }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
-vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }))
+const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn(), handleError: vi.fn() }))
+vi.mock("@/composables/useToast", () => ({ useToast: () => toast }))
 vi.mock("@/composables/useBadges", () => ({
 	useBadges: () => ({
 		loadMenuBadges: vi.fn(async () => {}),
@@ -56,11 +57,11 @@ const RESTAURANT_MANAGER = {
 	edit_prices: false,
 }
 
-async function panel(can) {
+async function panel(can, data = ITEM_DATA) {
 	Object.assign(restaurantStore, { can })
 	call.mockReset()
 	call.mockImplementation(async (method) =>
-		method === "pos_next.api.restaurant.get_item_edit_data" ? ITEM_DATA : { status: "ok" },
+		method === "pos_next.api.restaurant.get_item_edit_data" ? data : { status: "ok" },
 	)
 	const wrapper = mount(ItemEditPanel, {
 		props: { itemCode: "Pasta", itemName: "Pasta", localPrice: 10, cardName: "Lunch" },
@@ -131,5 +132,47 @@ describe("the item panel saves what the user may change", () => {
 
 		expect(saved()).toEqual(["update_item_details"])
 		expect(call.mock.calls.find(([method]) => method.endsWith("update_item_details"))[1]).toEqual({ item_code: "Pasta", color: "#EF4444" })
+	})
+})
+
+//// Neoffice — « qu'il soit bien enregistré » (asked on 23.12.2026)
+describe("a save the server refuses", () => {
+	it("says the server's reason, and leaves the sheet as it was", async () => {
+		const wrapper = await panel({ ...RESTAURANT_MANAGER, edit_items: true })
+		const refusal = new Error("The item is locked")
+		call.mockImplementation(async (method) => {
+			if (method.endsWith("update_item_details")) throw refusal
+			return { status: "ok" }
+		})
+		await wrapper.get("[data-dish-color] [data-swatch]").trigger("click")
+
+		expect(await wrapper.vm.save()).toBe(false)
+
+		expect(toast.handleError).toHaveBeenCalledWith(refusal, "Failed to save item")
+		expect(wrapper.vm.hasChanges).toBe(true)
+		expect(wrapper.emitted("saved")).toBeUndefined()
+	})
+})
+
+describe("the options of a dish", () => {
+	const options = (wrapper) => wrapper.findAll("[data-option-group]")
+
+	it("chosen on its sheet are sent", async () => {
+		const wrapper = await panel(RESTAURANT_MANAGER)
+		await options(wrapper)[0].trigger("click")
+
+		expect(await wrapper.vm.save()).toBe(true)
+
+		expect(call.mock.calls.find(([method]) => method.endsWith("update_item_details"))[1]).toEqual({ item_code: "Pasta", option_groups: '["Sauces"]' })
+	})
+
+	it("given to its whole item group are shown as given, by whom, and are not to touch here", async () => {
+		const own = { ...ITEM_DATA, item_group: "Mains", all_option_groups: [{ name: "Sauces", group_name: "Sauces" }, { name: "Cooking", group_name: "Cooking" }], group_option_groups: ["Cooking"] }
+		const wrapper = await panel(RESTAURANT_MANAGER, own)
+
+		expect(options(wrapper).map((chip) => chip.attributes("aria-pressed"))).toEqual(["false", "true"])
+		expect(options(wrapper)[1].text()).toContain("Mains")
+		expect(options(wrapper)[1].attributes("disabled")).toBeDefined()
+		expect(options(wrapper)[0].attributes("disabled")).toBeUndefined()
 	})
 })

@@ -277,6 +277,12 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		await fetchRestaurantSettings()
 	}
 
+	//// Neoffice — the cards and the options of their dishes, read again together once either was changed: the options were read when the till opened and never again, so that an option just given to a
+	//// dish was saved and not asked for (asked on 23.12.2026)
+	async function fetchWhatTheCardsOffer() {
+		await Promise.all([fetchActiveCards(), fetchModifierGroups()])
+	}
+
 	async function fetchActiveCards() {
 		if (!isEnabled.value) return
 		try {
@@ -816,7 +822,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			clearTimeout(debounce)
 			debounce = setTimeout(() => {
 				log.info("Realtime card update → refreshing active cards")
-				fetchActiveCards()
+				fetchWhatTheCardsOffer()
 			}, 500)
 		}
 		rt.on("pos_card_updated", refresh)
@@ -1073,6 +1079,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		getStationForItem,
 		routeItem,
 		fetchModifierGroups,
+		fetchWhatTheCardsOffer,
+		startRealtimeCardListeners,
 		getModifiersForItem,
 		fetchActiveMenus,
 		fetchActiveCards,

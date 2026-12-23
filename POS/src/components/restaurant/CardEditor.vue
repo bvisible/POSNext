@@ -132,6 +132,8 @@
 									</template>
 									</div>
 									<div class="flex items-center gap-2">
+										<!-- //// Neoffice — a colour of a category, a move: said while it waits for this button (23.12.2026) -->
+										<span v-if="cardIsUnsaved" data-card-unsaved class="text-xs font-medium text-amber-700">{{ __("Unsaved changes") }}</span>
 										<Button variant="solid" size="sm" @click="saveCard" :loading="saving">{{ __("Save") }}</Button>
 										<!-- //// Neoffice — ordering what the card sells and what its dishes are made of (22.12.2026) -->
 										<button v-if="restaurantStore.can?.manage_shopping" @click="showOrder = true" data-order-from-card :title="__('Order from the card')"
@@ -402,7 +404,10 @@
 								:dish-name="nameOf"
 								:dish-color="colorOf"
 								:dish-price="dishPriceText"
+								:unsaved="cardIsUnsaved"
+								:saving="saving"
 								@close="closeHeadingDrawer"
+								@save="saveOpenHeading"
 								@select="selectHeading"
 								@rename="renameOpenHeading"
 								@place="placeOpenHeading"
@@ -433,6 +438,7 @@
 							:heading-color="colourGivenToOpenDish.color"
 							:heading-name="colourGivenToOpenDish.name"
 							:pos-profile="till.profile"
+							:place-changed="openDishWaits"
 							@move-to="moveOpenDishTo"
 							@edit-article="openArticle"
 							@saved="onItemEditSaved"
@@ -782,11 +788,17 @@ const categoryOfOpenDish = computed(() =>
 	selectedBadgeItemIdx.value === null || !cardDetail.value ? -1 : headingOf(cardDetail.value.items, selectedBadgeItemIdx.value),
 )
 
-// The dish open is moved to the end of another category, in the list as it stands: saved by the card's « Save », like any move
+// The dish open is moved to the end of another category, in the list as it stands
+//// Neoffice — saved with the sheet the category was chosen on (`onItemEditSaved`): its « Save » left the move to the card's own, and nothing said so (23.12.2026).
+//// So is a dish just put on the card, which has no row of the server's yet: its colour was saved and the dish was not on the card
+const openDishMoved = ref(false)
+const openDishWaits = computed(() => openDishMoved.value || (!!selectedBadgeItem.value && !selectedBadgeItem.value.name))
+watch(selectedBadgeItem, () => (openDishMoved.value = false))
 function moveOpenDishTo(heading) {
 	const from = selectedBadgeItemIdx.value
 	if (from === null || !cardDetail.value) return
 	moveToHeading(cardDetail.value.items, from, Number(heading))
+	openDishMoved.value = true
 	keepOpenDishSelected()
 }
 
@@ -925,6 +937,8 @@ async function loadCardDetail(name) {
 				// //// Neoffice — the group the till opens on (asked on 18.12.2026), kept only when it is a category the card has
 				default_category: openingCategory({ default_category: doc.default_category, items: doc.items }) || "",
 				items: (doc.items || []).map((i) => ({
+					//// Neoffice — which row of the card it is: the save finds it again (see saveCard)
+					name: i.name,
 					item_type: i.item_type,
 					label: i.label,
 					item: i.item,
@@ -937,7 +951,7 @@ async function loadCardDetail(name) {
 					color: cardColor(i.color) || "",
 				})),
 			}
-			loadedStructure = structureOf(cardDetail.value.items)
+			loadedStructure.value = structureOf(cardDetail.value.items)
 			// Load stock data and extra data (description, badges)
 			loadStockData(name)
 			loadItemExtraData(name)
@@ -949,10 +963,12 @@ async function loadCardDetail(name) {
 
 //// Neoffice — what the card's rows are and in which order, as the server last gave them (or the editor saved them): what the manager has moved or added since is not saved yet, and a dish saved in
 //// its panel must not read the card again over it (asked on 18.12.2026: the card view makes moving easy, and the reading dropped the moves without a word)
-let loadedStructure = ""
+const loadedStructure = ref("")
 const structureOf = (items) =>
 	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.menu, row.is_subcategory ? 1 : 0, cardColor(row.color) || ""]))
-const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure
+const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure.value
+//// Neoffice — the same, for the screen: what waits for the save of the card is said beside its button (23.12.2026)
+const cardIsUnsaved = computed(() => !!cardDetail.value && rowsAreUnsaved())
 
 async function loadStockData(cardName) {
 	try {
@@ -997,6 +1013,7 @@ function onItemEditSaved(changes) {
 			if (selectedBadgeItem.value && changes?.disabled !== undefined)
 				for (const row of cardDetail.value.items)
 					if (row.item_type === "Item" && row.item === selectedBadgeItem.value.item) row.disabled = !!changes.disabled
+			if (openDishWaits.value) saveCard()
 		} else {
 			// Reload card detail to get fresh data
 			cardReading = loadCardDetail(cardDetail.value.name)
@@ -1004,6 +1021,8 @@ function onItemEditSaved(changes) {
 	}
 	selectedBadgeItemIdx.value = null
 	selectedBadgeItem.value = null
+	//// Neoffice — the till behind shows it at once: it kept the old colour and the old options until the editor was closed (asked on 23.12.2026)
+	emit("cards-updated")
 }
 
 async function saveCard() {
@@ -1013,7 +1032,11 @@ async function saveCard() {
 			doctype: "Restaurant Card",
 			name: cardDetail.value.name,
 		})
+		//// Neoffice — a row the card already has keeps what the editor does not show (the text printed in place of a price, typed at the desk): the save wrote it anew without it (23.12.2026)
+		const held = new Map((doc.items || []).filter((row) => row.name).map((row) => [row.name, row]))
 		doc.items = cardDetail.value.items.map((item, idx) => ({
+			...held.get(item.name),
+			idx: idx + 1,
 			item_type: item.item_type,
 			label: item.label,
 			item: item.item,
@@ -1027,8 +1050,10 @@ async function saveCard() {
 		}))
 		// //// Neoffice — the group the till opens on: a group taken off the card is forgotten (asked on 18.12.2026)
 		doc.default_category = openingCategory(cardDetail.value) || ""
-		await call("frappe.client.save", { doc })
-		loadedStructure = structureOf(cardDetail.value.items)
+		const kept = await call("frappe.client.save", { doc })
+		//// Neoffice — a row just made has its name now: the next save finds it again
+		cardDetail.value.items.forEach((row, at) => (row.name = kept?.items?.[at]?.name || row.name))
+		loadedStructure.value = structureOf(cardDetail.value.items)
 		showSuccess(__("Card saved"))
 		loadCards()
 		emit("cards-updated")
@@ -1414,6 +1439,11 @@ function openHeadingDrawer(idx) {
 	headingProblem.value = ""
 }
 
+//// Neoffice — the sheet of a category saves the card it is on, as the sheet of a dish saves the dish (23.12.2026): refused, the sheet stays, the toast says why
+async function saveOpenHeading() {
+	if (await saveCard()) closeHeadingDrawer()
+}
+
 function closeHeadingDrawer() {
 	headingRow.value = null
 	headingProblem.value = ""
@@ -1626,6 +1656,7 @@ function onArticleSaved(article) {
 	}
 	loadItemExtraData(cardDetail.value.name)
 	itemPanel.value?.readArticle?.()
+	emit("cards-updated")
 }
 
 let searchTimeout = null

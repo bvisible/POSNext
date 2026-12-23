@@ -16,7 +16,7 @@ vi.hoisted(() => {
 
 vi.mock("frappe-ui", () => ({ Button: { template: "<button><slot /></button>" }, Dialog: { template: "<div />" } }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
-vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }))
+vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), handleError: vi.fn() }) }))
 vi.mock("@/composables/useBadges", () => ({
 	useBadges: () => ({ loadMenuBadges: vi.fn(async () => {}), getBadgesByType: () => [], getBadgeIconUrl: () => "" }),
 }))
@@ -100,6 +100,17 @@ describe("the colour of a dish on its sheet", () => {
 		expect(sent()).toEqual([["pos_next.api.restaurant.update_item_details", { item_code: "Soup", color: "#EF4444" }]])
 	})
 
+	//// Neoffice — a second touch gave the colour up without a word: a double touch saved nothing (asked on 23.12.2026: « ça n'enregistrait pas toujours »)
+	it("stays the one touched when the same swatch is touched again", async () => {
+		const wrapper = await sheet()
+		await swatch(wrapper, "#EF4444").trigger("click")
+		await swatch(wrapper, "#EF4444").trigger("click")
+
+		await save(wrapper)
+
+		expect(sent()).toEqual([["pos_next.api.restaurant.update_item_details", { item_code: "Soup", color: "#EF4444" }]])
+	})
+
 	it("is given up by a touch on « Same as »", async () => {
 		const wrapper = await sheet({ custom_color: "#EF4444" })
 		await same(wrapper).trigger("click")
@@ -134,6 +145,20 @@ describe("the category of a dish on its sheet", () => {
 		await select.setValue(3)
 
 		expect(wrapper.emitted("move-to")).toEqual([[3]])
+	})
+
+	//// Neoffice — « Save » stayed grey when the category was the only thing changed (23.12.2026)
+	it("can be saved when it is the only thing changed: the card editor is told, and nothing of the dish is sent", async () => {
+		const wrapper = await sheet()
+		const button = () => wrapper.get("[data-test='drawer-save']")
+		expect(button().attributes("disabled")).toBeDefined()
+
+		await wrapper.setProps({ placeChanged: true })
+		expect(button().attributes("disabled")).toBeUndefined()
+		await save(wrapper)
+
+		expect(sent()).toEqual([])
+		expect(wrapper.emitted("saved")).toHaveLength(1)
 	})
 
 	it("is not offered on a card that has no category", async () => {

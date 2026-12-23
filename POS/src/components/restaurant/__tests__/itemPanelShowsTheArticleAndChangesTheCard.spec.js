@@ -16,7 +16,7 @@ vi.hoisted(() => {
 
 vi.mock("frappe-ui", () => ({ Button: { template: "<button><slot /></button>" }, Dialog: { template: "<div />" } }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
-vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }))
+vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), handleError: vi.fn() }) }))
 vi.mock("@/composables/useBadges", () => ({
 	useBadges: () => ({ loadMenuBadges: vi.fn(async () => {}), getBadgesByType: () => [], getBadgeIconUrl: () => "" }),
 }))

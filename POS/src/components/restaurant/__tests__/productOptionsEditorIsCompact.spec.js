@@ -113,6 +113,33 @@ describe("an option group's card", () => {
 	})
 })
 
+//// Neoffice — the till read its options when it opened and never again: a group changed here was saved and not asked for (asked on 23.12.2026)
+describe("an option group changed, made or deleted", () => {
+	const told = () => wrapper.emitted("options-updated")?.length || 0
+
+	it("is told to the till once it is saved, and not when the server refuses it", async () => {
+		await open()
+		await cardOf("Sauce").findAll("button").find((b) => b.text() === "Edit").trigger("click")
+		const refuse = call.getMockImplementation()
+		call.mockImplementation(async (method) => {
+			if (method.endsWith("save_product_option_group")) throw new Error("no")
+			return refuse(method)
+		})
+		await wrapper.vm.saveGroup(groups[1])
+		expect(told()).toBe(0)
+
+		call.mockImplementation(refuse)
+		await wrapper.vm.saveGroup(groups[1])
+		expect(told()).toBe(1)
+
+		await wrapper.vm.createGroup()
+		expect(told()).toBe(2)
+
+		await wrapper.vm.deleteGroup(groups[1])
+		expect(told()).toBe(3)
+	})
+})
+
 describe("deleting an option group", () => {
 	it("asks to be confirmed first: nothing is sent by the first press, « Cancel » takes it back", async () => {
 		await open()

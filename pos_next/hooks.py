@@ -351,7 +351,16 @@ doc_events = {
 	# //// Neoffice — added entry (no upstream equivalent): a dish renamed is renamed in the menus and option groups that copy its name, and its
 	# //// description follows when it only repeated the old name (asked on 19.12.2026: a text changed in one place did not reach the others).
 	"Item": {
-		"on_update": "pos_next.restaurant.item_texts.follow_the_name",
+		"on_update": [
+			"pos_next.restaurant.item_texts.follow_the_name",
+			# //// Neoffice — the colour, the picture or the name of a dish reaches the open tills at once (asked on 23.12.2026)
+			"pos_next.realtime_events.emit_dish_updated_event",
+		],
+	},
+	# //// Neoffice — so do its options: a till read them when it opened, and never after (asked on 23.12.2026)
+	"Product Option Group": {
+		"on_update": "pos_next.realtime_events.emit_card_updated_event",
+		"on_trash": "pos_next.realtime_events.emit_card_updated_event",
 	},
 	# //// Neoffice — added entry (no upstream equivalent): a supplier's order made from the shopping list gives its lines back when it is
 	# //// deleted or cancelled, before Frappe refuses to delete an order the list still names (22.12.2026)

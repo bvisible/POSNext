@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.roles import as_role
-from frappe.utils import flt
+from frappe.utils import add_days, flt, today
 
 from pos_next.api import guest_ordering, product_management
 from pos_next.api import restaurant as till
@@ -44,7 +44,13 @@ class ArticleCase(MenuEditCase):
 	def a_price_list(self, name, **kind):
 		if not frappe.db.exists("Price List", name):
 			frappe.get_doc(
-				{"doctype": "Price List", "price_list_name": name, "currency": self.fx.currency, "enabled": 1, **kind}
+				{
+					"doctype": "Price List",
+					"price_list_name": name,
+					"currency": self.fx.currency,
+					"enabled": 1,
+					**kind,
+				}
 			).insert(ignore_permissions=True)
 		return name
 
@@ -58,12 +64,20 @@ class ArticleCase(MenuEditCase):
 
 	def a_new_article(self, **more):
 		return self.save_article(
-			**{"item_name": "_Test ME Beer 3 dl", "item_group": self.mains, "stock_uom": "Nos", "price": 5, **more}
+			**{
+				"item_name": "_Test ME Beer 3 dl",
+				"item_group": self.mains,
+				"stock_uom": "Nos",
+				"price": 5,
+				**more,
+			}
 		)
 
 	def buying_price_of(self, item):
 		return flt(
-			frappe.db.get_value("Item Price", {"item_code": item, "price_list": self.buying_list}, "price_list_rate")
+			frappe.db.get_value(
+				"Item Price", {"item_code": item, "price_list": self.buying_list}, "price_list_rate"
+			)
 		)
 
 
@@ -73,7 +87,11 @@ class TestTheArticlePageOnOneArticle(ArticleCase):
 
 		with as_role("client_admin"):
 			article = product_management.get_product(self.fx.profile, item)
-			listed = next(row for row in product_management.get_products(self.fx.profile, "_Test ME Beer") if row["name"] == item)
+			listed = next(
+				row
+				for row in product_management.get_products(self.fx.profile, "_Test ME Beer")
+				if row["name"] == item
+			)
 
 		self.assertEqual(
 			(article["name"], article["item_name"], article["item_group"], article["stock_uom"]),
@@ -86,7 +104,9 @@ class TestTheArticlePageOnOneArticle(ArticleCase):
 		with as_role("client_admin"):
 			with self.assertRaises(frappe.DoesNotExistError):
 				product_management.get_product(self.fx.profile, "_Test ME No such article")
-			with patch.object(product_management, "_get_pos_profile_allowed_item_groups", return_value=[self.root]):
+			with patch.object(
+				product_management, "_get_pos_profile_allowed_item_groups", return_value=[self.root]
+			):
 				with self.assertRaises(frappe.ValidationError):
 					product_management.get_product(self.fx.profile, self.soup)
 
@@ -124,15 +144,25 @@ class TestThePurchasePrice(ArticleCase):
 		item = self.a_new_article(buying_price=1.8)
 		self.assertEqual(self.buying_price_of(item), 1.8)
 
-		self.save_article(item_code=item, item_name="_Test ME Beer 3 dl", item_group=self.mains, stock_uom="Nos", buying_price=2)
+		self.save_article(
+			item_code=item,
+			item_name="_Test ME Beer 3 dl",
+			item_group=self.mains,
+			stock_uom="Nos",
+			buying_price=2,
+		)
 
 		self.assertEqual(self.buying_price_of(item), 2)
-		self.assertEqual(frappe.db.count("Item Price", {"item_code": item, "price_list": self.buying_list}), 1)
+		self.assertEqual(
+			frappe.db.count("Item Price", {"item_code": item, "price_list": self.buying_list}), 1
+		)
 
 	def test_a_save_that_does_not_send_it_leaves_it(self):
 		item = self.a_new_article(buying_price=1.8)
 
-		self.save_article(item_code=item, item_name="_Test ME Beer 3 dl", item_group=self.mains, stock_uom="Nos")
+		self.save_article(
+			item_code=item, item_name="_Test ME Beer 3 dl", item_group=self.mains, stock_uom="Nos"
+		)
 
 		self.assertEqual(self.buying_price_of(item), 1.8)
 
@@ -142,11 +172,110 @@ class TestThePurchasePrice(ArticleCase):
 		self.assertFalse(frappe.db.exists("Item Price", {"item_code": item, "price_list": self.buying_list}))
 
 
+class TestAPriceOfTheListThatIsNotTheArticles(ArticleCase):
+	"""A list may hold, for the same article, the price of a carton, of one supplier or of one customer. The page shows and changes the price of one unit, for anybody."""
+
+	CARTON = "_Test ME Carton"
+
+	def setUp(self):
+		super().setUp()
+		self.selling_list = frappe.db.get_value("POS Profile", self.fx.profile, "selling_price_list")
+		if not frappe.db.exists("UOM", self.CARTON):
+			frappe.get_doc({"doctype": "UOM", "uom_name": self.CARTON}).insert(ignore_permissions=True)
+		self.item = self.a_new_article(buying_price=1.8)
+		doc = frappe.get_doc("Item", self.item)
+		doc.append("uoms", {"uom": self.CARTON, "conversion_factor": 24})
+		doc.save(ignore_permissions=True)
+
+	def a_line(self, price_list, rate, **more):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Item Price",
+				"item_code": self.item,
+				"price_list": price_list,
+				"price_list_rate": rate,
+				**more,
+			}
+		)
+		return doc.insert(ignore_permissions=True).name
+
+	def the_article(self):
+		with as_role("client_admin"):
+			return product_management.get_product(self.fx.profile, self.item)
+
+	def change(self, **data):
+		self.save_article(
+			item_code=self.item,
+			item_name="_Test ME Beer 3 dl",
+			item_group=self.mains,
+			stock_uom="Nos",
+			uom_conversions=[{"uom": self.CARTON, "conversion_factor": 24}],
+			**data,
+		)
+
+	def rate(self, line):
+		return flt(frappe.db.get_value("Item Price", line, "price_list_rate"))
+
+	def test_the_price_of_a_carton_is_neither_shown_nor_changed(self):
+		bought = self.a_line(self.buying_list, 40, uom=self.CARTON)
+		sold = self.a_line(self.selling_list, 110, uom=self.CARTON)
+
+		article = self.the_article()
+		self.assertEqual((flt(article["price"]), flt(article["buying_price"])), (5, 1.8))
+
+		self.change(price=6, buying_price=2)
+
+		self.assertEqual((self.rate(sold), self.rate(bought)), (110, 40))
+		article = self.the_article()
+		self.assertEqual((flt(article["price"]), flt(article["buying_price"])), (6, 2))
+
+	def test_the_price_agreed_with_one_supplier_is_neither_shown_nor_changed(self):
+		supplier = frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": "_Test ME Brewery",
+				"supplier_group": frappe.db.get_value("Supplier Group", {"is_group": 0}),
+			}
+		).insert(ignore_permissions=True)
+		agreed = self.a_line(self.buying_list, 1.2, supplier=supplier.name)
+
+		self.assertEqual(flt(self.the_article()["buying_price"]), 1.8)
+
+		self.change(price=5, buying_price=2)
+
+		self.assertEqual(self.rate(agreed), 1.2)
+		self.assertEqual(flt(self.the_article()["buying_price"]), 2)
+
+	def test_the_price_in_force_today_goes_before_the_one_to_come(self):
+		to_come = self.a_line(self.selling_list, 9, valid_from=add_days(today(), 30))
+
+		self.assertEqual(flt(self.the_article()["price"]), 5)
+
+		self.change(price=6)
+
+		self.assertEqual(self.rate(to_come), 9)
+		self.assertEqual(flt(self.the_article()["price"]), 6)
+
+	def test_the_list_of_the_products_shows_the_same_price_as_the_page(self):
+		self.a_line(self.selling_list, 110, uom=self.CARTON)
+
+		with as_role("client_admin"):
+			row = next(
+				row
+				for row in product_management.get_products(self.fx.profile, self.item)
+				if row["name"] == self.item
+			)
+
+		self.assertEqual(flt(row["price"]), 5)
+
+
 class TestTheNameOfADishIsItsArticles(ArticleCase):
 	def setUp(self):
 		super().setUp()
 		self.card = self.a_card()
-		self.row = frappe.db.get_value("Restaurant Card Item", {"parent": self.card, "item": self.roast}, "name")
+		self.row = frappe.db.get_value(
+			"Restaurant Card Item", {"parent": self.card, "item": self.roast}, "name"
+		)
 		self.name = frappe.db.get_value("Item", self.roast, "item_name")
 
 	def names_on(self, menu):
@@ -167,7 +296,10 @@ class TestTheNameOfADishIsItsArticles(ArticleCase):
 
 		self.assertFalse(frappe.db.get_value("Restaurant Card Item", self.row, "label"))
 		self.assertEqual(
-			frappe.db.get_value("Restaurant Card Item", {"parent": self.card, "item_type": "Category"}, "label"), "Mains"
+			frappe.db.get_value(
+				"Restaurant Card Item", {"parent": self.card, "item_type": "Category"}, "label"
+			),
+			"Mains",
 		)
 
 
@@ -210,3 +342,33 @@ class TestTheCardEditorBeforeTheCardIsSaved(ArticleCase):
 			extra = till.get_card_items_extra(card, items=["_Test ME No such article", ["like", "%"], None])
 
 		self.assertEqual(set(extra), {self.roast})
+
+
+class TestTheReferenceOfANewArticle(ArticleCase):
+	"""Made from the card, a dish had its name for a reference; the one page gave it the shop's numbers (23.12.2026)."""
+
+	def on_a_restaurant_till(self):
+		conf = patch.dict(frappe.conf, {"neoresto_active": 1})
+		conf.start()
+		self.addCleanup(conf.stop)
+		settings = frappe.db.get_value("POS Settings", {"pos_profile": self.fx.profile})
+		frappe.db.set_value(
+			"POS Settings",
+			settings,
+			{"enabled": 1, "enable_restaurant_mode": 1, "restaurant": self.restaurant},
+		)
+
+	def test_it_is_its_name_on_a_restaurant_till(self):
+		self.on_a_restaurant_till()
+
+		self.assertEqual(self.a_new_article(), "_Test ME Beer 3 dl")
+
+	def test_it_is_a_number_when_the_name_is_taken_or_cannot_be_one(self):
+		self.on_a_restaurant_till()
+		self.a_new_article()
+
+		self.assertTrue(self.a_new_article().startswith("POS-ITEM-"))
+		self.assertTrue(self.a_new_article(item_name="_Test ME Wine <1 dl>").startswith("POS-ITEM-"))
+
+	def test_it_stays_a_number_in_a_shop(self):
+		self.assertTrue(self.a_new_article().startswith("POS-ITEM-"))

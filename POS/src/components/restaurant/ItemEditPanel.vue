@@ -167,10 +167,14 @@
 					<button
 						v-for="g in originalData.all_option_groups"
 						:key="g.name"
+						data-option-group
+						:aria-pressed="hasOptionGroup(g.name)"
+						:disabled="givenByItsGroup(g.name)"
 						@click="toggleOptionGroup(g.name)"
 						:class="[
 							'px-2 py-1 rounded-md text-[10px] font-medium border transition-all',
-							editData.option_groups.includes(g.name)
+							givenByItsGroup(g.name) ? 'cursor-default opacity-70' : '',
+							hasOptionGroup(g.name)
 								? 'bg-blue-50 border-blue-400 text-blue-700'
 								: 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
 						]"
@@ -178,6 +182,8 @@
 					>
 						{{ g.group_name }}
 						<span v-if="g.required" class="text-red-400 ml-0.5">*</span>
+						<!-- //// Neoffice — options given to the whole item group: the till asks for them, and this sheet showed them as not chosen (23.12.2026) -->
+						<span v-if="givenByItsGroup(g.name)" class="ml-1 font-normal">{{ __('Same as {0}', [originalData.item_group]) }}</span>
 					</button>
 				</div>
 			</div>
@@ -238,10 +244,10 @@
 			</button>
 			<button
 				@click="handleSave"
-				:disabled="saving || !hasChanges"
+				:disabled="saving || !(hasChanges || placeChanged)"
 				data-test="drawer-save"
 				class="px-5 py-2 text-sm font-semibold text-white rounded-lg transition-colors"
-				:style="{ backgroundColor: saving || !hasChanges ? '#9ca3af' : '#141414' }"
+				:style="{ backgroundColor: saving || !(hasChanges || placeChanged) ? '#9ca3af' : '#141414' }"
 			>
 				{{ saving ? '...' : __('Save') }}
 			</button>
@@ -280,6 +286,8 @@ const props = defineProps({
 	// //// Neoffice — the categories of the card the dish can sit under (cardPlacement.headingsOf), and the one it sits under now (-1: none): the drawer moves it between them
 	categories: { type: Array, default: () => [] },
 	categoryAt: { type: Number, default: -1 },
+	// //// Neoffice — its category was changed on this sheet, or it was just put on the card: the card editor holds that and saves it with the sheet (23.12.2026)
+	placeChanged: { type: Boolean, default: false },
 	// //// Neoffice — the colour the category gives its dishes, and its name (asked on 23.12.2026)
 	headingColor: { type: String, default: "" },
 	headingName: { type: String, default: "" },
@@ -290,7 +298,7 @@ const props = defineProps({
 const emit = defineEmits(["saved", "close", "move-to", "edit-article"])
 
 const { loadMenuBadges, getBadgesByType, getBadgeIconUrl } = useBadges()
-const { showSuccess, showError } = useToast()
+const { showSuccess, showError, handleError } = useToast()
 const shiftStore = usePOSShiftStore()
 // What the server lets the user change (NeoResto lot 1, task 3): the card's price, availability, badges and spice
 // level with the cards; the dish's colour with the ERP's right on items; the article page with the rights it asks for
@@ -403,6 +411,10 @@ function toggleBadge(badgeName) {
 	else s.add(badgeName)
 	editData.value.badges = s
 }
+
+//// Neoffice — the options the dish has through its item group: changed for the group, in the options, not here
+const givenByItsGroup = (name) => (originalData.value.group_option_groups || []).includes(name)
+const hasOptionGroup = (name) => givenByItsGroup(name) || editData.value.option_groups.includes(name)
 
 function toggleOptionGroup(name) {
 	const idx = editData.value.option_groups.indexOf(name)
@@ -591,7 +603,7 @@ async function doSave(confirmations) {
 		finishSave(true)
 	} catch (e) {
 		console.error("[ItemEditPanel] Save error:", e)
-		showError(__("Failed to save item"))
+		handleError(e, __("Failed to save item"))
 		finishSave(false)
 	}
 	saving.value = false

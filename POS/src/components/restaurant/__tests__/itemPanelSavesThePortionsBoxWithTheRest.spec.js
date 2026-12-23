@@ -22,7 +22,7 @@ vi.mock("frappe-ui", () => ({
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call }));
 vi.mock("@/composables/useToast", () => ({
-	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
+	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), handleError: vi.fn() }),
 }));
 vi.mock("@/composables/useBadges", () => ({
 	useBadges: () => ({

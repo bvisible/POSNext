@@ -31,7 +31,7 @@
 			<ProductManagement v-model="showProductManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<POSSettings v-model="showPOSSettings" :pos-profile="profile.pos_profile" :current-warehouse="profile.warehouse" :initial-tab="settingsInitialTab" @open-card="openCardEditor" />
 			<WorkflowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
-			<ProductOptionsEditor v-if="showProductOptionsEditor" v-model="showProductOptionsEditor" />
+			<ProductOptionsEditor v-if="showProductOptionsEditor" v-model="showProductOptionsEditor" @options-updated="restaurantStore.fetchModifierGroups()" />
 			<CardEditor
 				v-if="showCardEditor"
 				v-model="showCardEditor"
@@ -39,7 +39,7 @@
 				:pos-profile="profile.pos_profile"
 				:company="profile.company"
 				:currency="profile.currency"
-				@cards-updated="restaurantStore.fetchActiveCards()"
+				@cards-updated="restaurantStore.fetchWhatTheCardsOffer()"
 				@open-settings="openSettingsTab"
 			/>
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />

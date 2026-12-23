@@ -1,15 +1,22 @@
 import json
+import re  # //// Neoffice — see `_name_for_a_dish`
 
 import frappe
 from frappe import _
 from frappe.core.api.file import get_max_file_size
 from frappe.model.naming import make_autoname
-from frappe.utils import cint, cstr, flt
+from frappe.utils import (  # //// Neoffice — getdate: the price in force today (see `_unit_prices`)
+	cint,
+	cstr,
+	flt,
+	getdate,
+)
 
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
 
 # //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
 from pos_next.restaurant import item_prices, item_texts, permissions
+from pos_next.restaurant.door import restaurants_of_the_restaurant_tills
 from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions
@@ -209,22 +216,59 @@ def _complete_products(items: list, pos_profile_doc) -> list:
 
 	# Fetch prices
 	if items and pos_profile_doc.selling_price_list:
-		prices = frappe.get_all(
-			"Item Price",
-			filters={
-				"item_code": ["in", item_codes],
-				"price_list": pos_profile_doc.selling_price_list,
-			},
-			fields=["item_code", "price_list_rate"],
+		# //// Neoffice — the price of the article itself (see `_unit_prices`): upstream took any line of the list, a carton's as well (23.12.2026)
+		prices = _unit_prices(
+			{item.name: item.stock_uom for item in items}, pos_profile_doc.selling_price_list
 		)
-		price_map = {p.item_code: p.price_list_rate for p in prices}
 		for item in items:
-			item.price = price_map.get(item.name, 0.0)
+			item.price = prices[item.name].price_list_rate if item.name in prices else 0.0  # //// Neoffice — see above
 	else:
 		for item in items:
 			item.price = 0.0
 
 	return items
+
+
+# //// Neoffice — the one line of a price list that is the article's: the page shows and changes that one (23.12.2026)
+def _unit_prices(stock_uoms: dict, price_list: str | None) -> dict:
+	"""The line of `price_list` that prices one stock unit of each item, for anybody (`stock_uoms`: item code -> its stock unit).
+
+	The same list may hold the price of a carton, of a batch, or the one agreed with a supplier or a customer: those are left alone. Of several lines, the one in force today that started last;
+	with none in force, the last to have started.
+	"""
+	if not (stock_uoms and price_list):
+		return {}
+	rows = frappe.get_all(
+		"Item Price",
+		filters={"item_code": ["in", list(stock_uoms)], "price_list": price_list},
+		fields=[
+			"name",
+			"item_code",
+			"price_list_rate",
+			"uom",
+			"customer",
+			"supplier",
+			"batch_no",
+			"valid_from",
+			"valid_upto",
+		],
+		order_by="valid_from asc, creation asc",
+	)
+	day = getdate()
+	found = {}
+	for in_force in (False, True):
+		for row in rows:
+			if (
+				row.customer
+				or row.supplier
+				or row.batch_no
+				or (row.uom and row.uom != stock_uoms[row.item_code])
+			):
+				continue
+			started = not row.valid_from or getdate(row.valid_from) <= day
+			if (started and (not row.valid_upto or getdate(row.valid_upto) >= day)) == in_force:
+				found[row.item_code] = row
+	return found
 
 
 # //// Neoffice — one product, for the screen that opens the page on it (the card editor): an article is created and changed in this one place (asked on 23.12.2026)
@@ -246,11 +290,8 @@ def get_product(pos_profile: str, item_code: str) -> dict:
 	product = _complete_products(found, pos_profile_doc)[0]
 	product.buying_price = 0.0
 	if frappe.has_permission("Item Price", "read"):
-		product.buying_price = flt(
-			frappe.db.get_value(
-				"Item Price", {"item_code": item_code, "price_list": _buying_price_list()}, "price_list_rate"
-			)
-		)
+		bought = _unit_prices({item_code: product.stock_uom}, _buying_price_list()).get(item_code)
+		product.buying_price = flt(bought and bought.price_list_rate)
 	return product
 
 
@@ -319,7 +360,8 @@ def save_product(pos_profile: str, data: str) -> dict:
 
 	if is_new:
 		item = frappe.new_doc("Item")
-		item.item_code = _make_item_code()
+		# //// Neoffice — a dish takes its name for its reference (asked on 23.12.2026)
+		item.item_code = _name_for_a_dish(item_name, pos_profile) or _make_item_code()
 		item.item_group = item_group
 		item.stock_uom = stock_uom
 		item.is_sales_item = 1
@@ -372,11 +414,8 @@ def save_product(pos_profile: str, data: str) -> dict:
 		new_price = flt(data.get("price"))
 
 		# Find existing price
-		existing_price = frappe.db.get_value(
-			"Item Price",
-			{"item_code": item.name, "price_list": price_list},
-			"name",
-		)
+		# //// Neoffice — the line the page shows (see `_unit_prices`): upstream changed the first of the list, a carton's as well (23.12.2026)
+		existing_price = _unit_prices({item.name: item.stock_uom}, price_list).get(item.name, {}).get("name")
 
 		if existing_price:
 			if not frappe.has_permission("Item Price", "write"):
@@ -401,7 +440,7 @@ def save_product(pos_profile: str, data: str) -> dict:
 
 	# //// Neoffice — the purchase price, only when the page sends it (it sends it when it changed)
 	if "buying_price" in data:
-		_save_buying_price(item.name, flt(data.get("buying_price")))
+		_save_buying_price(item, flt(data.get("buying_price")))
 
 	# No explicit frappe.db.commit() — the framework commits at the end of a
 	# successful request and rolls back on exception. Committing here would
@@ -435,19 +474,19 @@ def update_product_image(pos_profile: str, item_code: str, file_url: str) -> dic
 
 
 # //// Neoffice — what an article is bought for (asked on 23.12.2026: the window that made a dish had it, this page did not)
-def _save_buying_price(item_code: str, price: float) -> None:
+def _save_buying_price(item, price: float) -> None:
 	"""Write the price of an item in the site's purchase price list; a new item with none gets no line."""
 	price_list = _buying_price_list()
 	if not price_list:
 		return
-	existing = frappe.db.get_value("Item Price", {"item_code": item_code, "price_list": price_list}, "name")
+	existing = _unit_prices({item.name: item.stock_uom}, price_list).get(item.name, {}).get("name")
 	if not existing and price <= 0:
 		return
 	if not frappe.has_permission("Item Price", "write" if existing else "create"):
 		frappe.throw(_("Not permitted to write Item Price"), frappe.PermissionError)
 	doc = frappe.get_doc("Item Price", existing) if existing else frappe.new_doc("Item Price")
 	if not existing:
-		doc.update({"item_code": item_code, "price_list": price_list, "buying": 1})
+		doc.update({"item_code": item.name, "price_list": price_list, "uom": item.stock_uom, "buying": 1})
 	doc.price_list_rate = price
 	doc.save()
 
@@ -469,6 +508,16 @@ def _save_uom_conversions(item, rows: list) -> None:
 				"conversion_factor": conversion_factor,
 			},
 		)
+
+
+# //// Neoffice — added (no upstream equivalent): on a restaurant till the reference of a new article is its name, as in the window of the card editor this page replaces, and it follows the name
+# //// afterwards (`item_references`). Taken, or with a sign Frappe refuses in a name, it is a number of the series, as in a shop.
+def _name_for_a_dish(item_name: str, pos_profile: str) -> str:
+	if not restaurants_of_the_restaurant_tills([pos_profile]):
+		return ""
+	if re.search(r"[<>]", item_name) or len(item_name) > 140 or frappe.db.exists("Item", item_name):
+		return ""
+	return item_name
 
 
 def _make_item_code() -> str:

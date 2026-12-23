@@ -68,10 +68,9 @@ const current = computed(() => normalizeColor(props.modelValue))
 const custom = computed(() => Boolean(current.value) && !isInPalette(current.value))
 const same = (hex) => current.value === hex.toUpperCase()
 
-// A swatch touched again is let go; a colour of one's own is written as the colour picker gives it
+// The swatch touched is the colour, touched twice as well: a second touch used to give it up without a word, and a double touch saved nothing (asked on 23.12.2026). It is given up by its own button.
 function pick(hex) {
 	const value = normalizeColor(hex)
-	if (!value) return
-	emit("update:modelValue", current.value === value && isInPalette(value) ? "" : value)
+	if (value && value !== current.value) emit("update:modelValue", value)
 }
 </script>

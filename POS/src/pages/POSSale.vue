@@ -1642,6 +1642,7 @@
 			<ProductOptionsEditor
 				v-if="showProductOptionsEditor"
 				v-model="showProductOptionsEditor"
+				@options-updated="restaurantStore.fetchModifierGroups()"
 			/>
 			<!-- //// Neoffice — initial-card: the card the till's settings asked for (NeoResto lot 1, task 13). -->
 			<CardEditor
@@ -1649,7 +1650,7 @@
 				v-model="showCardEditor"
 				:may-leave="waiterLock.mayLeave.value"
 				:initial-card="cardEditorCard"
-				@cards-updated="restaurantStore.fetchActiveCards()"
+				@cards-updated="restaurantStore.fetchWhatTheCardsOffer()"
 				@open-settings="openSettingsTab"
 			/>
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
