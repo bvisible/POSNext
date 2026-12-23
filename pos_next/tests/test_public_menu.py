@@ -337,6 +337,7 @@ class TestWhatThePublicMenuSays(PublicMenuFixtures, FrappeTestCase):
 			[
 				{"item_type": "Item", "item": soup},
 				{"item_type": "Category", "label": "Mains"},
+				# //// Neoffice — a name a card still holds is not the dish's: the guest reads the article's (asked on 23.12.2026)
 				{"item_type": "Item", "item": chili, "label": "Chili con carne", "price": 21},
 				{"item_type": "Item", "item": market, "custom_price_text": "Market price"},
 				{"item_type": "Category", "label": "Desserts"},
@@ -379,7 +380,7 @@ class TestWhatThePublicMenuSays(PublicMenuFixtures, FrappeTestCase):
 						"label": "Mains",
 						"items": [
 							{
-								"name": "Chili con carne",
+								"name": "Chili sin carne",
 								"description": "",
 								"price": 21,
 								"price_text": "",
