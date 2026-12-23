@@ -295,14 +295,17 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 			self.assertEqual(frappe.db.get_value("POS Opening Shift", shift.name, "status"), "Open")
 
 	def test_only_a_drawer_of_the_till_gives_money(self):
-		_first, _second, counts = self.two_sessions()
+		first, _second, counts = self.two_sessions()
+		# Counted, so that the refusal is about the mode of payment and not about the amount
+		counts = dict(counts)
+		counts[first.name] = {**counts[first.name], "Card": 20}
 
 		with self.assertRaises(frappe.ValidationError):
 			_as(
 				MANAGER,
 				open_shifts.close_open_shifts,
 				PROFILE,
-				json.dumps(dict(counts)),
+				json.dumps(counts),
 				0,
 				None,
 				json.dumps({"Card": 20}),
