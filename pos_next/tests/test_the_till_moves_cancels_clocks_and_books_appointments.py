@@ -670,6 +670,8 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				"price": 78,
 				"duration_minutes": 90,
 				"cost": 12,
+				"category": "Coloration",
+				"category_rank": 2,
 				"options": [
 					{
 						"group": "Length",
@@ -699,6 +701,8 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					"label": "Couleur",
 					"price": 78.0,
 					"duration_minutes": 90,
+					"category": "Coloration",
+					"category_rank": 2,
 					"options": [
 						{
 							"group": "Length",
