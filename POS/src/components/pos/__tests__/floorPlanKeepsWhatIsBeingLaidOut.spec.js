@@ -434,6 +434,25 @@ describe("a table leaves the plan", () => {
 		expect(size()).toBeCloseTo(84 / 44, 2)
 	})
 
+	it("reads its number under the pencil and the bin, however big they are", async () => {
+		await editor()
+		// The words are two lines of 36 px, centred in what the padding leaves inside the borders
+		const wordsStart = (label, height) => {
+			const padding = Number.parseInt(tile(label).element.style.paddingTop) || 0
+			return 2 + (height - 4 - 36 + padding) / 2
+		}
+		const toolsEnd = (label) => 4 + 20 * Number(tile(label).find('[data-test="table-tools"]').element.style.transform.match(/scale\((.*)\)/)[1])
+		for (const zoom of [1, 0.5, 0.25]) {
+			gestures.zoom.value = zoom
+			await flushPromises()
+			expect(wordsStart("T-1", 100)).toBeGreaterThanOrEqual(toolsEnd("T-1") - 1)
+		}
+		expect(tile("T-1").element.style.paddingTop).not.toBe("")
+		gestures.zoom.value = 1
+		await flushPromises()
+		expect(tile("T-1").element.style.paddingTop).toBe("")
+	})
+
 	it("has no bin outside the editor", async () => {
 		await editor({ edit: false })
 		expect(wrapper.find('[data-test="delete-table"]').exists()).toBe(false)

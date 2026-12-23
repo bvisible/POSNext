@@ -2205,6 +2205,13 @@ function toolsScale(row, buttons) {
 	return Math.round(Math.max(1, Math.min(1 / zoomLevel.value, across, down)) * 100) / 100
 }
 
+/** The padding that puts the number of a table and its state (two lines, 36 px) under its pencil and its bin, never behind them; none where they do not reach it. */
+function wordsUnderTheTools(table) {
+	const inside = (table.height || 100) - 4
+	const toolsEnd = 4 + 20 * toolsScale(table, 2)
+	return Math.ceil(Math.max(0, Math.min(2 * toolsEnd - 4 - inside + 36, inside - 36)))
+}
+
 /** A resize handle grows outwards from its corner, so that it never covers the pencil. */
 function handleStyle(handle) {
 	const size = Math.round(12 * Math.max(1, Math.min(1 / zoomLevel.value, 2)))
@@ -2229,8 +2236,8 @@ function getTableStyle(table) {
 	} else {
 		style.borderRadius = "0.75rem"
 	}
-	// The name of a small table stands under its pencil and its bin, not behind them
-	if (isEditMode.value && (table.height || 100) < 90) style.paddingTop = `${Math.round(20 * toolsScale(table, 2))}px`
+	const pushed = isEditMode.value ? wordsUnderTheTools(table) : 0
+	if (pushed) style.paddingTop = `${pushed}px`
 	return style
 }
 
