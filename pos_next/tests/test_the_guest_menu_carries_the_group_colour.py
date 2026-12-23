@@ -47,6 +47,30 @@ class TestTheGuestMenuCarriesTheGroupColour(ServiceCase):
 
 		self.assertEqual(dishes[self.soup]["service_color"], "")
 
+	def under(self, *headings):
+		"""The card again, its dishes under these headings: (name, colour, sub-category)."""
+		self.card.set("items", [])
+		for name, color, sub in headings:
+			self.card.append("items", {"item_type": "Category", "label": name, "color": color, "is_subcategory": sub})
+		self.card.append("items", {"item_type": "Item", "item": self.soup})
+		self.card.save(ignore_permissions=True)
+
+	def test_the_colour_of_the_heading_comes_before_the_groups_and_the_dishs_own_before_both(self):
+		self.under(("Starters", "#3B82F6", 0))
+		self.assertEqual(self.dishes(colors={self.group: GREEN})[self.soup]["service_color"], "#3B82F6")
+
+		frappe.db.set_value("Item", self.soup, "custom_color", "#EF4444")
+		frappe.clear_document_cache("Item", self.soup)
+		self.assertEqual(self.dishes(colors={self.group: GREEN})[self.soup]["service_color"], "#EF4444")
+		self.assertEqual(self.dishes()[self.soup]["service_color"], "")
+
+	def test_a_heading_under_a_category_has_the_colour_of_the_category_until_it_has_its_own(self):
+		self.under(("Food", "#3B82F6", 0), ("Starters", None, 1))
+		self.assertEqual(self.dishes(colors={})[self.soup]["service_color"], "#3B82F6")
+
+		self.under(("Food", "#3B82F6", 0), ("Starters", "#EF4444", 1))
+		self.assertEqual(self.dishes(colors={})[self.soup]["service_color"], "#EF4444")
+
 	def test_the_page_reads_the_colours_of_the_groups(self):
 		token = self.token()
 		with patch.object(guest_ordering.service_families, "group_colors", return_value={self.group: GREEN}):

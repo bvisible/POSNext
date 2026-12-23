@@ -32,6 +32,13 @@ describe("the heading panel is a drawer", () => {
 		expect(source).toContain("#141414")
 	})
 
+	it("sets a sub-category in without letting its row out of the column: one width a row, the step on the line that holds it", () => {
+		const source = read("HeadingPanel.vue")
+		const row = source.slice(source.indexOf('v-for="entry in tree"') - 10, source.indexOf("@click=\"emit('select', entry.at)\""))
+		expect(row).toContain(":class=\"entry.isSub ? 'ps-5' : ''\"")
+		expect(row.match(/\bw-/g)).toHaveLength(1)
+	})
+
 	it("is the only window of a heading: the old small window is gone", () => {
 		const source = read("CardEditor.vue")
 		expect(source).not.toContain("data-heading-save")

@@ -32541,4 +32541,68 @@ msgstr ""
 
 #: pos_next/cash_gap.py
 msgid "Cash differences"
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Also create its {0} sub-groups inside it"
+msgstr ""
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Directly on the card, it has its own button in the first row at the till. In another category, its button shows once that one is chosen. It takes the last place there: drag it to move it."
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "In {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Where does it go?"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Directly on the card"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Categories inside"
+msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "On the card"
+msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Edit the article"
+msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Same as {0}"
+msgstr ""
+
+#: POS/src/components/sale/ProductManagement.vue
+msgid "Was {0}"
+msgstr ""
+
+#: pos_next/api/product_management.py
+msgid "Item {0} not found"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Added afterwards"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Offer when ordering"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Ticked, the till opens the options as soon as the dish is touched. Unticked, the dish goes to the order as it is, and the option is added afterwards with the pencil of its line."
+msgstr ""
+
+#: POS/src/components/sale/OptionUnitsStepper.vue
+msgid "For how many?"
+msgstr ""
+
+#: POS/src/components/sale/OptionUnitsStepper.vue
+msgctxt "Units of a line"
+msgid "of {0}"
 msgstr ""

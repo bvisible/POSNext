@@ -457,6 +457,23 @@ describe("the chips and buttons of a card whose headings have a colour", () => {
 		expect(colourOf("Tiramisu")).toBeNull()
 	})
 
+	it("paint a dish in its heading's colour before its item group's, which only a heading with no colour leaves to it", () => {
+		const { chips, buttons } = cardSections([
+			{ item_type: "Category", label: "Drinks", color: "#2F7D6D" },
+			dish("Water", { service_color: "#5B9BD5" }),
+			{ item_type: "Category", label: "Wines", is_subcategory: 1 },
+			dish("Chasselas", { service_color: "#C1372C" }),
+			category("Desserts"),
+			dish("Tiramisu", { service_color: "#E0980F" }),
+		])
+		const colourOf = (name) => buttons.find((button) => button.entry.item_name === name).color
+
+		expect(colourOf("Water")).toBe("#2F7D6D")
+		expect(colourOf("Chasselas")).toBe("#2F7D6D")
+		expect(chips.find((chip) => chip.label === "Wines").color).toBe("#2F7D6D")
+		expect(colourOf("Tiramisu")).toBe("#E0980F")
+	})
+
 	it("leave the colour of the headings out when the till shows no family colours", () => {
 		const { chips, buttons } = cardSections(rows, { familyColours: false })
 		const painted = [...chips, ...buttons].map((entry) => entry.color)

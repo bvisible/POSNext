@@ -6,14 +6,14 @@
 	<!-- //// whose subject "add print-media-type to prevent double margins in PDF" describes -->
 	<!-- //// another part of the same commit; redesigned by ed3361f5, 2026-03-27 "redesign item -->
 	<!-- //// edit panel with card/global price, active toggle, header cleanup"; e4769383 the clay -->
-	<!-- //// retheme.) -->
+	<!-- //// retheme.) Since 23.12.2026 it is the sheet of a dish ON A CARD: the article's own fields are shown and changed on the article page only. -->
 	<div class="bg-white" style="display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden;">
 		<!-- //// Neoffice — the drawer's head (design system §6.18): the eyebrow, the dish's name as the title, the cross at the right; the ink action is at the foot -->
 		<div class="px-5 pt-4 pb-3 border-b border-gray-200" style="flex-shrink: 0;" data-test="drawer-head">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<p class="text-xs uppercase tracking-widest text-gray-500">{{ __('Dish') }}</p>
-					<h3 class="text-2xl text-gray-900 truncate" style="font-family: Forum, Georgia, serif; font-weight: 400;">{{ itemName }}</h3>
+					<p class="text-xs uppercase tracking-widest text-gray-500">{{ __('On the card') }}</p>
+					<h3 class="text-2xl text-gray-900 truncate" style="font-family: Forum, Georgia, serif; font-weight: 400;">{{ originalData.item_name || itemName }}</h3>
 				</div>
 				<button @click="$emit('close')" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" :aria-label="__('Close')">
 					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -31,6 +31,30 @@
 		<!-- Content -->
 		<!-- //// Neoffice — the drawer is wide now (asked on 20.12.2026: « le tiroir n'est pas assez grand »): the sections flow in two columns once the drawer measures 640 px or more, and in one below -->
 		<div v-else class="item-panel-body p-4" style="flex: 1; overflow-y: auto; min-height: 0;">
+		<!-- //// Neoffice — the article, shown and not changed here (asked on 23.12.2026: « on n'a qu'un seul endroit où on modifie […] on fait que réafficher les champs qui sont dans l'article »): « Edit the article » opens its page -->
+		<section data-test="article" class="mb-5 flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3" :aria-label="__('Article')">
+			<img v-if="originalData.image" :src="originalData.image" alt="" class="h-16 w-16 flex-shrink-0 rounded-lg border border-gray-200 object-cover" />
+			<div class="min-w-0 flex-1">
+				<p class="text-base font-semibold text-gray-900">{{ originalData.item_name }}</p>
+				<p v-if="articleDescription" class="mt-0.5 text-sm text-gray-600">{{ articleDescription }}</p>
+				<dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+					<div v-for="field in articleFields" :key="field.label">
+						<dt class="text-xs text-gray-500">{{ field.label }}</dt>
+						<dd class="text-sm text-gray-900 tabular-nums">{{ field.value }}</dd>
+					</div>
+				</dl>
+			</div>
+			<button
+				v-if="canEditArticle"
+				type="button"
+				data-test="edit-article"
+				class="flex-shrink-0 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:border-gray-500"
+				@click="emit('edit-article', itemCode)"
+			>
+				{{ __('Edit the article') }}
+			</button>
+		</section>
+
 		<div class="item-panel-sections">
 
 			<!-- //// Neoffice — the category of the card the dish sits under (asked on 20.12.2026): changing it moves the dish at the end of the other category, saved with the card -->
@@ -67,23 +91,6 @@
 				</button>
 			</div>
 
-			<!-- Item price: the ERP's price list, for whoever may change it there (the server checks it again).
-			     Written « Item price in Management » (product owner, 13.12.2026: « affiche prix de l'article dans gestion »): it is the
-			     price the Product Management screen shows; the explanation is a tooltip, not a permanent line -->
-			<div v-if="canEditGlobalPrice">
-				<label
-					class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-					:title="__('The ERP price list, the same as in Product Management: it applies to every card that serves this item')"
-				>{{ __('Item price in Management') }}</label>
-				<input
-					v-model.number="editData.globalPrice"
-					data-test="item-global-price"
-					type="number"
-					step="0.01"
-					class="w-full px-2.5 py-1.5 border rounded-lg text-sm text-right mt-1 focus:ring-2 focus:ring-blue-400 focus:outline-none"
-				/>
-			</div>
-
 			<!-- Card Price -->
 			<div>
 				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Card Price') }}</label>
@@ -93,123 +100,42 @@
 						type="number"
 						step="0.01"
 						class="flex-1 px-2.5 py-1.5 border rounded-lg text-sm text-right focus:ring-2 focus:ring-amber-400 focus:outline-none"
-						:class="editData.cardPrice !== editData.globalPrice ? 'border-amber-300 bg-amber-50' : ''"
+						:class="editData.cardPrice !== articlePrice ? 'border-amber-300 bg-amber-50' : ''"
 					/>
 				</div>
 				<!-- Quick actions -->
 				<div class="flex flex-wrap gap-1 mt-1.5">
-					<button v-for="adj in priceAdjustments" :key="adj.label"
-						@click="applyPriceAdjustment(adj.factor)"
-						class="px-1.5 py-0.5 text-[9px] font-medium rounded border border-gray-200 hover:bg-gray-50 text-gray-600 transition-colors"
-						type="button"
-					>
-						{{ adj.label }}
-					</button>
 					<button
-						@click="editData.cardPrice = editData.globalPrice"
+						@click="editData.cardPrice = articlePrice"
 						class="px-1.5 py-0.5 text-[9px] font-medium rounded border border-blue-200 hover:bg-blue-50 text-blue-600 transition-colors ml-auto whitespace-nowrap"
 						type="button"
 					>
 						{{ __("= Item price") }}
 					</button>
 				</div>
-				<p v-if="editData.cardPrice !== editData.globalPrice" class="text-[9px] text-amber-600 mt-0.5">
+				<p v-if="editData.cardPrice !== articlePrice" class="text-[9px] text-amber-600 mt-0.5">
 					{{ __("Differs from the item price") }}
 				</p>
 			</div>
 
-			<!-- //// Neoffice — the dish's name, the short text the ticket and the button show: it is the ERP's item name, so every screen that shows it follows (asked on 19.12.2026) -->
-			<div v-if="can.edit_items">
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Name') }}</label>
-				<input
-					data-test="item-name"
-					type="text"
-					v-model="editData.item_name"
-					maxlength="140"
-					class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 focus:ring-2 focus:ring-blue-400 focus:outline-none"
-				/>
-			</div>
-
-			<!-- Description, image and colour: the ERP's item sheet, for whoever may edit items there -->
-			<div v-if="can.edit_items">
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Description') }}</label>
-				<textarea
-					data-test="item-description"
-					v-model="editData.description"
-					rows="2"
-					maxlength="500"
-					class="w-full px-2.5 py-1.5 border rounded-lg text-xs mt-1 resize-none focus:ring-2 focus:ring-blue-400 focus:outline-none"
-					:placeholder="__('Short description...')"
-				></textarea>
-				<div class="text-[9px] text-gray-400 text-right">{{ (editData.description || '').length }}/500</div>
-			</div>
-
-			<!-- Image -->
-			<div v-if="can.edit_items">
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Image') }}</label>
-				<div class="mt-1">
-					<div v-if="editData.image" class="relative inline-block">
-						<img :src="editData.image" class="w-16 h-16 rounded-lg object-cover border border-gray-200" />
-						<button @click="editData.image = ''"
-							class="absolute -top-1.5 -right-1.5 p-0.5 bg-white rounded-full shadow border border-gray-200 hover:bg-red-50"
-							type="button">
-							<svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-							</svg>
-						</button>
-					</div>
-					<div v-else class="flex gap-1.5">
-						<label class="flex items-center gap-1 px-2 py-1 text-[10px] text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
-							<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-							</svg>
-							{{ __("Upload") }}
-							<input type="file" accept="image/*" class="hidden" @change="handleImageUpload" />
-						</label>
-						<button
-							v-if="originalData.has_image_search"
-							@click="showImageSearch = true"
-							class="flex items-center gap-1 px-2 py-1 text-[10px] text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
-							type="button"
-						>
-							<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-							</svg>
-							{{ __("Search") }}
-						</button>
-					</div>
-				</div>
-			</div>
-
-			<!-- //// Neoffice — two colours, told apart (asked on 20.12.2026: « il y a un endroit où il y a 2 couleurs »): the colour of THIS dish, which the family's replaces while the dish has none, and the
-			     //// colour of the FAMILY (the item group), which every dish of it takes and a new dish put in it takes. The explanations are behind the label, not a line of their own -->
+			<!-- //// Neoffice — ONE colour (asked on 23.12.2026: « pourquoi on a deux couleurs à choisir ? »): the dish has the colour of the category it stands in on the card, else its item group's, until it is given one of its own -->
 			<div v-if="can.edit_items" data-dish-color>
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider" :title="__('The colour of this dish only. Without one, the dish takes the colour of its family.')">{{ __('Colour of this dish') }}</label>
-				<!-- The family's colour is what the dish shows while it has none of its own: a touch on it gives the family's colour back -->
-				<div v-if="familyColor" class="mt-1 mb-1.5">
+				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{{ __('Colour') }}</label>
+				<div v-if="inherited.color" class="mt-1 mb-1.5">
 					<button
 						type="button"
-						data-family-color
+						data-same-color
 						:aria-pressed="!editData.color"
-						:title="__('Colour of the family {0}', [familyName])"
 						@click="editData.color = ''"
 						class="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
 						:class="!editData.color ? 'border-gray-900 text-gray-900 ring-2 ring-offset-1 ring-gray-400' : 'border-dashed border-gray-300 text-gray-600 hover:border-gray-500'"
 					>
-						<span class="inline-block h-4 w-4 rounded border border-gray-300" :style="{ backgroundColor: familyColor }"></span>
-						{{ __('Same as the family {0}', [familyName]) }}
+						<span class="inline-block h-4 w-4 rounded border border-gray-300" :style="{ backgroundColor: inherited.color }"></span>
+						{{ __('Same as {0}', [inherited.name]) }}
 					</button>
 				</div>
 				<div class="mt-1">
-					<ColorSwatches v-model="editData.color" :label="__('Colour of this dish')" :clear-label="familyColor ? __('Back to the family') : __('None')" :clear-title="familyColor ? __('Back to the colour of the family {0}', [familyName]) : __('Clear color')" />
-				</div>
-			</div>
-
-			<!-- The colour of the family: the item group's, for whoever may write an item group in the ERP -->
-			<div v-if="can.edit_families && familyName" data-family-color-editor>
-				<label class="text-[10px] font-bold text-gray-500 uppercase tracking-wider" :title="__('Every dish of this family that has no colour of its own takes this colour, and so does a dish added to it.')">{{ __('Colour of the family {0}', [familyName]) }}</label>
-				<div class="mt-1">
-					<ColorSwatches v-model="editData.familyColor" :label="__('Colour of the family {0}', [familyName])" :clear-label="__('None')" :clear-title="__('Give up the colour of the family')" />
+					<ColorSwatches v-model="editData.color" :label="__('Colour')" :clearable="!inherited.color" />
 				</div>
 			</div>
 
@@ -321,13 +247,6 @@
 			</button>
 		</div>
 
-		<!-- Image Search Dialog -->
-		<ImageSearchDialog
-			v-model="showImageSearch"
-			:initial-query="itemName"
-			@image-selected="onImageSelected"
-		/>
-
 		<!-- Save Confirm Dialog -->
 		<ItemSaveConfirmDialog
 			v-model="showSaveConfirm"
@@ -348,19 +267,8 @@ import { badgeLabel } from "@/utils/badgeLabel"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { useRestaurantStore } from "@/stores/restaurant"
 import ColorSwatches from "./ColorSwatches.vue" //// Neoffice — the colour choice, wider (asked on 20.12.2026)
-import ImageSearchDialog from "./ImageSearchDialog.vue"
 import ItemSaveConfirmDialog from "./ItemSaveConfirmDialog.vue"
 import ItemPortionsSection from "./ItemPortionsSection.vue" //// Neoffice — the portions the kitchen makes (NeoResto lot 1, Daniel, 02.11.2026)
-
-
-const priceAdjustments = [
-	{ label: "-20%", factor: 0.8 },
-	{ label: "-10%", factor: 0.9 },
-	{ label: "-5%", factor: 0.95 },
-	{ label: "+5%", factor: 1.05 },
-	{ label: "+10%", factor: 1.1 },
-	{ label: "+20%", factor: 1.2 },
-]
 
 const props = defineProps({
 	itemCode: { type: String, required: true },
@@ -372,43 +280,57 @@ const props = defineProps({
 	// //// Neoffice — the categories of the card the dish can sit under (cardPlacement.headingsOf), and the one it sits under now (-1: none): the drawer moves it between them
 	categories: { type: Array, default: () => [] },
 	categoryAt: { type: Number, default: -1 },
+	// //// Neoffice — the colour the category gives its dishes, and its name (asked on 23.12.2026)
+	headingColor: { type: String, default: "" },
+	headingName: { type: String, default: "" },
+	// //// Neoffice — the till whose price list is read, named by the editor: the management screen has no open shift
+	posProfile: { type: String, default: "" },
 })
 
-const emit = defineEmits(["saved", "close", "move-to"])
+const emit = defineEmits(["saved", "close", "move-to", "edit-article"])
 
 const { loadMenuBadges, getBadgesByType, getBadgeIconUrl } = useBadges()
 const { showSuccess, showError } = useToast()
 const shiftStore = usePOSShiftStore()
 // What the server lets the user change (NeoResto lot 1, task 3): the card's price, availability, badges and spice
-// level with the cards; the item sheet and the price list with the ERP's own rights on them
+// level with the cards; the dish's colour with the ERP's right on items; the article page with the rights it asks for
 const restaurantStore = useRestaurantStore()
 const can = computed(() => restaurantStore.can || {})
-const canEditGlobalPrice = computed(() => Boolean(can.value.edit_items && can.value.edit_prices))
+const canEditArticle = computed(() => Boolean(can.value.edit_items && can.value.edit_prices))
 
 const loading = ref(true)
 const saving = ref(false)
-const showImageSearch = ref(false)
 const showSaveConfirm = ref(false)
 const confirmMode = ref("active") // the question asked: "active"
 const pendingConfirmQueue = ref([]) // queue of confirmations needed
 
 const originalData = ref({})
-const familyColor = ref("")
-const familyName = ref("")
 const editData = ref({
-	globalPrice: 0,
 	cardPrice: 0,
-	item_name: "",
-	description: "",
-	image: "",
 	color: "",
-	// //// Neoffice — the colour written on the dish's family (its item group), set from here by whoever may write an item group
-	familyColor: "",
 	spice_level: 0,
 	badges: new Set(),
 	option_groups: [],
 	disabled: false,
 })
+
+//// Neoffice — the article as the sheet shows it: read from the server, never written from here
+const articlePrice = computed(() => originalData.value.price_list_rate || originalData.value.standard_rate || 0)
+const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase()
+// The ERP fills an empty description with the name: said once is enough
+const articleDescription = computed(() => (same(originalData.value.description, originalData.value.item_name) ? "" : originalData.value.description))
+const articleFields = computed(() =>
+	[
+		{ label: __("Item Group"), value: originalData.value.item_group },
+		{ label: __("Price"), value: Number(articlePrice.value).toFixed(2) },
+		{ label: __("UOM"), value: __(originalData.value.stock_uom || "") },
+		{ label: __("Reference"), value: originalData.value.item_code },
+	].filter((field) => field.value),
+)
+// The colour the dish has while it has none of its own, and whose it is
+const inherited = computed(() =>
+	props.headingColor ? { color: props.headingColor, name: props.headingName } : { color: originalData.value.service_color || "", name: originalData.value.item_group || "" },
+)
 
 const originalEditSnapshot = ref(null)
 
@@ -433,13 +355,8 @@ const hasChanges = computed(() => {
 	const snap = originalEditSnapshot.value
 	return (
 		portionsChanged.value ||
-		editData.value.globalPrice !== snap.globalPrice ||
 		editData.value.cardPrice !== snap.cardPrice ||
-		editData.value.item_name !== snap.item_name ||
-		editData.value.description !== snap.description ||
-		editData.value.image !== snap.image ||
 		editData.value.color !== snap.color ||
-		editData.value.familyColor !== snap.familyColor ||
 		editData.value.spice_level !== snap.spice_level ||
 		editData.value.disabled !== snap.disabled ||
 		!setsEqual(editData.value.badges, snap.badges) ||
@@ -448,25 +365,7 @@ const hasChanges = computed(() => {
 	)
 })
 
-// //// Neoffice — the colour of the family, written on the item group and not on the item
-const familyColorChanged = computed(() => Boolean(originalEditSnapshot.value) && editData.value.familyColor !== originalEditSnapshot.value.familyColor)
-
-const globalPriceChanged = computed(() => {
-	if (!originalEditSnapshot.value) return false
-	return editData.value.globalPrice !== originalEditSnapshot.value.globalPrice
-})
-
-// The item sheet (the ERP's Item): description, image, colour
-const itemSheetChanged = computed(() => {
-	const snap = originalEditSnapshot.value
-	if (!snap) return false
-	return (
-		editData.value.item_name !== snap.item_name ||
-		editData.value.description !== snap.description ||
-		editData.value.image !== snap.image ||
-		editData.value.color !== snap.color
-	)
-})
+const colorChanged = computed(() => Boolean(originalEditSnapshot.value) && editData.value.color !== originalEditSnapshot.value.color)
 
 // What the card prints of the dish: its badges and spice level
 const badgesChanged = computed(() => {
@@ -511,57 +410,50 @@ function toggleOptionGroup(name) {
 	else editData.value.option_groups.push(name)
 }
 
-function applyPriceAdjustment(factor) {
-	const base = editData.value.globalPrice || 0
-	editData.value.cardPrice = Math.round(base * factor * 100) / 100
-}
+const readServer = () =>
+	call("pos_next.api.restaurant.get_item_edit_data", {
+		item_code: props.itemCode,
+		pos_profile: props.posProfile || shiftStore.profileName,
+	})
 
 async function loadData() {
 	loading.value = true
 	try {
 		await loadMenuBadges()
-		const data = await call("pos_next.api.restaurant.get_item_edit_data", {
-			item_code: props.itemCode,
-			pos_profile: shiftStore.profileName,
-		})
+		const data = await readServer()
 		originalData.value = data
-		// //// Neoffice — the colour the dish takes from its item group while it has none, and the group's name (see get_item_edit_data)
-		familyColor.value = data.service_color || ""
-		familyName.value = data.item_group || ""
-
-		const globalPrice = data.price_list_rate || data.standard_rate || 0
 		editData.value = {
-			globalPrice,
-			cardPrice: props.localPrice || globalPrice,
-			item_name: data.item_name || "",
-			description: data.description || "",
-			image: data.image || "",
+			cardPrice: props.localPrice || articlePrice.value,
 			color: data.custom_color || "",
-			familyColor: data.service_color || "",
 			spice_level: data.spice_level || 0,
 			badges: new Set(data.badges.map((b) => b.menu_badge)),
 			option_groups: [...(data.linked_option_groups || [])],
 			disabled: props.isDisabled,
 		}
-
 		originalEditSnapshot.value = {
-			globalPrice: editData.value.globalPrice,
-			cardPrice: editData.value.cardPrice,
-			item_name: editData.value.item_name,
-			description: editData.value.description,
-			image: editData.value.image,
-			color: editData.value.color,
-			familyColor: editData.value.familyColor,
-			spice_level: editData.value.spice_level,
+			...editData.value,
 			badges: new Set(editData.value.badges),
 			option_groups: [...editData.value.option_groups],
-			disabled: editData.value.disabled,
 		}
 	} catch (e) {
 		console.error("[ItemEditPanel] Load failed:", e)
 		showError(__("Failed to load item data"))
 	}
 	loading.value = false
+}
+
+//// Neoffice — the article was changed on its page: it is read again, and what was changed here and not saved stays. A card price that was the article's follows it, as it does on the server
+//// (item_prices.follow): there is nothing to save for that.
+async function readArticle() {
+	const before = articlePrice.value
+	try {
+		originalData.value = await readServer()
+	} catch (e) {
+		console.error("[ItemEditPanel] The article could not be read again:", e)
+		showError(__("Failed to load item data"))
+		return
+	}
+	for (const side of [editData.value, originalEditSnapshot.value]) if (side?.cardPrice === before) side.cardPrice = articlePrice.value
 }
 
 // Save flow: check what needs confirmation
@@ -614,7 +506,7 @@ watch(showSaveConfirm, (open) => {
 	confirmResults.value = {}
 	finishSave(false)
 })
-defineExpose({ hasChanges, saving, save })
+defineExpose({ hasChanges, saving, save, readArticle })
 
 function onSaveConfirm(result) {
 	confirmAnswered = true
@@ -639,25 +531,10 @@ function onSaveConfirm(result) {
 async function doSave(confirmations) {
 	saving.value = true
 	try {
-		// 0. //// Neoffice — the colour of the family, on its item group (asked on 20.12.2026)
-		if (can.value.edit_families && familyName.value && familyColorChanged.value) {
-			await call("pos_next.api.restaurant.set_family_color", { item_group: familyName.value, color: editData.value.familyColor || "" })
-		}
-
-		// 1. The item sheet (the ERP's Item) and the option groups, only what changed and what the user may change:
+		// 1. The dish's colour (the ERP's Item) and the option groups, only what changed and what the user may change:
 		// a manager without the ERP's item rights still saves the rest of the panel
 		const details = {}
-		if (can.value.edit_items && itemSheetChanged.value) {
-			Object.assign(details, {
-				description: editData.value.description,
-				image: editData.value.image,
-				color: editData.value.color,
-			})
-			// //// Neoffice — the name goes only when it changed: a save of something else never renames the dish
-			if (editData.value.item_name !== originalEditSnapshot.value.item_name) {
-				details.item_name = editData.value.item_name
-			}
-		}
+		if (can.value.edit_items && colorChanged.value) details.color = editData.value.color
 		if (can.value.manage_options && optionGroupsChanged.value) {
 			details.option_groups = JSON.stringify(editData.value.option_groups)
 		}
@@ -677,29 +554,18 @@ async function doSave(confirmations) {
 			})
 		}
 
-		// 3. Handle global price change
-		if (canEditGlobalPrice.value && globalPriceChanged.value) {
-			await call("pos_next.api.restaurant.update_item_price", {
-				item_code: props.itemCode,
-				price: editData.value.globalPrice,
-				scope: "global",
-				card_name: props.cardName,
-				pos_profile: shiftStore.profileName,
-			})
-		}
-
-		// 4. Handle card price (local override) — always local, no confirmation needed
+		// 3. Handle card price (local override) — always local, no confirmation needed
 		if (editData.value.cardPrice !== originalEditSnapshot.value.cardPrice) {
 			await call("pos_next.api.restaurant.update_item_price", {
 				item_code: props.itemCode,
 				price: editData.value.cardPrice,
 				scope: "local",
 				card_name: props.cardName,
-				pos_profile: shiftStore.profileName,
+				pos_profile: props.posProfile || shiftStore.profileName,
 			})
 		}
 
-		// 5. Handle active/inactive change
+		// 4. Handle active/inactive change
 		if (activeChanged.value) {
 			const activeScope = confirmations.active || "local"
 			await call("pos_next.api.restaurant.update_item_active", {
@@ -710,7 +576,7 @@ async function doSave(confirmations) {
 			})
 		}
 
-		// 6. The portions: whether the kitchen counts the dish (the quantity made today is set by its own button)
+		// 5. The portions: whether the kitchen counts the dish (the quantity made today is set by its own button)
 		if (portionsChanged.value) {
 			const saved = await portionsRef.value?.saveCounted?.()
 			if (saved === false) throw new Error("The portions could not be saved")
@@ -720,13 +586,7 @@ async function doSave(confirmations) {
 		confirmResults.value = {}
 		emit("saved", {
 			cardPrice: editData.value.cardPrice,
-			globalPrice: editData.value.globalPrice,
 			disabled: editData.value.disabled,
-			item_name: editData.value.item_name,
-			description: editData.value.description,
-			image: editData.value.image,
-			color: editData.value.color,
-			familyColor: editData.value.familyColor,
 		})
 		finishSave(true)
 	} catch (e) {
@@ -735,34 +595,6 @@ async function doSave(confirmations) {
 		finishSave(false)
 	}
 	saving.value = false
-}
-
-function onImageSelected(imageUrl) {
-	editData.value.image = imageUrl
-}
-
-async function handleImageUpload(event) {
-	const file = event.target.files?.[0]
-	if (!file) return
-	try {
-		const formData = new FormData()
-		formData.append("file", file)
-		formData.append("is_private", "0")
-		formData.append("doctype", "Item")
-		formData.append("docname", props.itemCode)
-		const res = await fetch("/api/method/upload_file", {
-			method: "POST",
-			body: formData,
-			headers: { "X-Frappe-CSRF-Token": window.csrf_token },
-		})
-		const data = await res.json()
-		if (data.message?.file_url) {
-			editData.value.image = data.message.file_url
-		}
-	} catch (err) {
-		showError(__("Failed to upload image"))
-	}
-	event.target.value = ""
 }
 
 watch(

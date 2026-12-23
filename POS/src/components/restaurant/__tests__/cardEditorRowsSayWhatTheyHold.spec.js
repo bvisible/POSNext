@@ -16,7 +16,7 @@ vi.hoisted(() => {
 
 vi.mock("frappe-ui", () => ({
 	Button: { template: "<button><slot /></button>" },
-	Dialog: { template: "<div />" },
+	Dialog: { props: ["modelValue"], template: '<div v-if="modelValue"><slot name="body-content" /></div>' },
 	Input: { template: "<input />" },
 }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
@@ -99,7 +99,7 @@ async function editor(answers = {}) {
 	})
 	const wrapper = mount(CardEditor, {
 		props: { modelValue: true },
-		global: { stubs: { CreateItemDialog: true, ItemEditPanel: true, MenuDesignerDialog: true }, mocks: { __: globalThis.__ } },
+		global: { stubs: { ProductManagement: true, ItemEditPanel: true, MenuDesignerDialog: true }, mocks: { __: globalThis.__ } },
 	})
 	await flushPromises()
 	await wrapper.vm.loadCardDetail("Lunch")
@@ -169,36 +169,28 @@ describe("a sub-category in the card editor", () => {
 	it("is a heading one level under the category above it, with its items one level deeper", async () => {
 		const wrapper = await editor()
 
-		expect(rowOf(wrapper, "Wines").text()).toContain("Sub-category")
+		expect(rowOf(wrapper, "Wines").get("[data-row-in]").text()).toBe("In Drinks")
 		expect(rowOf(wrapper, "Wines").classes()).toContain("ml-4")
 		expect(rowOf(wrapper, "Gamay").classes()).toContain("ml-8")
 		expect(rowOf(wrapper, "Soup of the day").classes()).toContain("ml-4")
-		expect(rowOf(wrapper, "Drinks").text()).not.toContain("Sub-category")
+		expect(rowOf(wrapper, "Drinks").find("[data-row-in]").exists()).toBe(false)
+		expect(wrapper.text()).not.toMatch(/sub-categor/i)
 	})
 
-	it("is added by its own button", async () => {
+	//// Neoffice — one button, and the window asks first where the category goes (asked on 23.12.2026: « on n'a pas besoin de deux manières de créer au sommet »)
+	it("is made by the one « Category » button, which asks first where it goes", async () => {
 		const wrapper = await editor()
-
-		await wrapper.get("[data-add-subcategory]").trigger("click")
-		wrapper.vm.newCategoryName = "Beers"
-		wrapper.vm.addCategory()
-
-		const added = wrapper.vm.cardDetail.items.at(-1)
-		expect(added).toMatchObject({ item_type: "Category", label: "Beers", is_subcategory: true })
-	})
-
-	it("is chosen in the window of any new heading, which says where the heading will stand", async () => {
-		const wrapper = await editor()
+		expect(wrapper.find("[data-add-subcategory]").exists()).toBe(false)
 
 		await wrapper.get("[data-add-category]").trigger("click")
-		expect(wrapper.vm.newCategoryIsSub).toBe(false)
-		expect(wrapper.vm.whereTheNewCategoryGoes).toContain("end of the card")
+		expect(wrapper.vm.newCategoryParent).toBe(-1)
+		expect(wrapper.vm.placesOfNewCategory).toEqual([
+			{ at: -1, text: "Directly on the card" },
+			{ at: 0, text: "In Drinks" },
+			{ at: 4, text: "In Starters" },
+		])
 
-		// the level is flipped inside the window: the category it goes under is named, and the heading stands at the end of it
-		wrapper.vm.newCategoryIsSub = true
-		expect(wrapper.vm.whereTheNewCategoryGoes).toContain("end of « Starters »")
-		wrapper.vm.newCategoryParent = wrapper.vm.topCategories[0].at
-		expect(wrapper.vm.whereTheNewCategoryGoes).toContain("end of « Drinks »")
+		wrapper.vm.choosePlace(0)
 		wrapper.vm.newCategoryName = "Beers"
 		wrapper.vm.addCategory()
 
@@ -242,7 +234,7 @@ describe("a heading made in the card editor", () => {
 	it("keeps the colour it was given, as #RRGGBB", async () => {
 		const wrapper = await editor()
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		wrapper.vm.newCategoryName = "Cheese"
 		wrapper.vm.newCategoryColor = "#2F7D6D"
 		wrapper.vm.addCategory()
@@ -253,11 +245,13 @@ describe("a heading made in the card editor", () => {
 	it("opens plain each time: no colour, no group chosen, the name empty", async () => {
 		const wrapper = await editor(answers)
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		wrapper.vm.newCategoryColor = "#2F7D6D"
 		wrapper.vm.newCategoryName = "Cheese"
-		wrapper.vm.openCategoryDialog(true)
+		wrapper.vm.choosePlace(0)
+		wrapper.vm.openCategoryDialog()
 
+		expect(wrapper.vm.newCategoryParent).toBe(-1)
 		expect(wrapper.vm.newCategoryColor).toBe("")
 		expect(wrapper.vm.newCategoryName).toBe("")
 		expect(wrapper.vm.newCategoryFamily).toBe("")
@@ -266,7 +260,7 @@ describe("a heading made in the card editor", () => {
 	it("offers the item groups of the ERP that hold articles for sale, each under its parent with its count", async () => {
 		const wrapper = await editor(answers)
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		await flushPromises()
 
 		expect(wrapper.vm.familyOptions.map((family) => [family.name, family.total, family.indent.length])).toEqual([
@@ -279,7 +273,7 @@ describe("a heading made in the card editor", () => {
 	it("takes the name and the colour of the group chosen, and its articles are listed before anything is made", async () => {
 		const wrapper = await editor(answers)
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		await flushPromises()
 		wrapper.vm.newCategoryFamily = "Plats"
 		await flushPromises()
@@ -294,7 +288,7 @@ describe("a heading made in the card editor", () => {
 	it("brings its articles and makes its sub-groups sub-categories, under the new category, without the articles already on the card", async () => {
 		const wrapper = await editor(answers)
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		await flushPromises()
 		wrapper.vm.newCategoryFamily = "Plats"
 		await flushPromises()
@@ -314,7 +308,7 @@ describe("a heading made in the card editor", () => {
 	it("folds the sub-groups in when asked not to make sub-categories, and brings nothing when asked not to bring the articles", async () => {
 		const wrapper = await editor(answers)
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		await flushPromises()
 		wrapper.vm.newCategoryFamily = "Plats"
 		await flushPromises()
@@ -323,7 +317,7 @@ describe("a heading made in the card editor", () => {
 		expect(wrapper.vm.cardDetail.items.slice(7).map((row) => row.item || row.label)).toEqual(["Plats", "BREAD-1", "STEAK-1", "PIZZA-1"])
 
 		const again = await editor(answers)
-		again.vm.openCategoryDialog(false)
+		again.vm.openCategoryDialog()
 		await flushPromises()
 		again.vm.newCategoryFamily = "Plats"
 		await flushPromises()
@@ -335,8 +329,9 @@ describe("a heading made in the card editor", () => {
 	it("makes a sub-category without sub-categories of its own: a card has two levels", async () => {
 		const wrapper = await editor(answers)
 
-		wrapper.vm.openCategoryDialog(true)
+		wrapper.vm.openCategoryDialog()
 		await flushPromises()
+		wrapper.vm.choosePlace(0)
 		wrapper.vm.newCategoryFamily = "Plats"
 		await flushPromises()
 
@@ -344,10 +339,36 @@ describe("a heading made in the card editor", () => {
 		expect(wrapper.vm.familyPlan.subs).toEqual([])
 	})
 
+	//// Neoffice — « Digestifs », a group under « Boissons », went to the end of the card because the level was left on « Category » (23.12.2026)
+	it("goes into the category of the group's own parent when the card has it, until another place is chosen", async () => {
+		const groups = [{ name: "drinks", parent: "", total: 3, color: "" }, { name: "Spirits", parent: "drinks", total: 2, color: "" }, { name: "Digestives", parent: "Spirits", total: 2, color: "" }, ...FAMILIES]
+		const wrapper = await editor({ ...answers, "pos_next.api.restaurant.get_card_families": () => groups })
+		const pick = async (name) => {
+			wrapper.vm.newCategoryFamily = name
+			await flushPromises()
+			return wrapper.vm.newCategoryParent
+		}
+
+		wrapper.vm.openCategoryDialog()
+		await flushPromises()
+		expect(await pick("Digestives")).toBe(0)
+		expect(await pick("Viandes")).toBe(-1)
+		wrapper.vm.choosePlace(4)
+		expect(await pick("Digestives")).toBe(4)
+	})
+
+	it("offers a group by its name alone, without a number in brackets", async () => {
+		const wrapper = await editor(answers)
+		await wrapper.get("[data-add-category]").trigger("click")
+		await flushPromises()
+
+		expect(wrapper.findAll("[data-new-heading-family] option").map((option) => option.text().trim())).toEqual(["None, I type the name", "Plats", "Pizzas", "Viandes"])
+	})
+
 	it("is made as before when the groups cannot be read", async () => {
 		const wrapper = await editor({ "pos_next.api.restaurant.get_card_families": () => { throw new Error("no") } })
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		await flushPromises()
 		wrapper.vm.newCategoryName = "Cheese"
 		wrapper.vm.addCategory()
@@ -376,14 +397,14 @@ describe("the drawer of a heading", () => {
 		expect(wrapper.get("[data-heading-drawer-shell]").attributes("style")).toContain("clamp(860px, 67vw, 960px)")
 	})
 
-	it("says where a sub-category stands: its category before its name, a way back to it, and the level in the eyebrow", async () => {
+	it("says where a category that is in another one stands: that one before its name, and a way back to it", async () => {
 		const wrapper = await editor()
 
 		await open(wrapper, "Wines")
 
 		expect(wrapper.get("[data-heading-parent]").text()).toBe("Drinks")
 		expect(wrapper.get("[data-heading-title]").text()).toBe("Wines")
-		expect(wrapper.get("[data-heading-eyebrow]").text()).toContain("Sub-category")
+		expect(wrapper.get("[data-heading-eyebrow]").text()).toContain("Category")
 
 		await wrapper.get("[data-heading-parent]").trigger("click")
 		expect(wrapper.get("[data-heading-title]").text()).toBe("Drinks")
@@ -399,7 +420,7 @@ describe("the drawer of a heading", () => {
 
 		expect(rows.map((row) => [row.get(".truncate").text(), row.findAll("span").at(-1).text()])).toEqual([["Drinks", "2"], ["Wines", "2"], ["Starters", "2"]])
 		expect(rows.map((row) => row.attributes("data-tree-current") !== undefined)).toEqual([false, true, false])
-		expect(rows[1].classes()).toContain("ms-5")
+		expect(rows[1].element.parentElement.classList.contains("ps-5")).toBe(true)
 
 		await rows[2].trigger("click")
 		expect(wrapper.get("[data-heading-title]").text()).toBe("Starters")
@@ -434,31 +455,38 @@ describe("the drawer of a heading", () => {
 		expect(wrapper.vm.cardDetail.items.find((row) => row.label === "Hot starters")).toBeTruthy()
 	})
 
-	it("changes the level, and refuses a sub-category with no category above it", async () => {
-		const wrapper = await editor()
-
-		await open(wrapper, "Wines")
-		await wrapper.get("[data-level-category]").trigger("click")
-		expect(labels(wrapper)).toContain("[Wines]")
-		expect(wrapper.find("[data-heading-parent]").exists()).toBe(false)
-
-		await open(wrapper, "Drinks")
-		await wrapper.get("[data-level-subcategory]").trigger("click")
-		expect(wrapper.get("[data-heading-problem]").text()).toContain("category above")
-		expect(labels(wrapper)).toContain("[Drinks]")
-	})
-
-	it("moves a sub-category, with its items, under another category from a choice of the categories", async () => {
+	it("goes, with its items, where the one choice says: on the card, or in a category", async () => {
 		const wrapper = await editor()
 		await open(wrapper, "Wines")
+		const place = () => wrapper.get("[data-heading-place]")
+		const at = (label) => String(wrapper.vm.cardDetail.items.findIndex((row) => row.label === label))
 
-		const choices = wrapper.get("[data-heading-under-select]").findAll("option").map((option) => option.text())
-		expect(choices).toEqual(["Drinks", "Starters"])
-		await wrapper.get("[data-heading-under-select]").setValue(String(wrapper.vm.cardDetail.items.findIndex((row) => row.label === "Starters")))
+		expect(place().findAll("option").map((option) => option.text())).toEqual(["Directly on the card", "In Drinks", "In Starters"])
+		expect(place().element.value).toBe(at("Drinks"))
 
+		await place().setValue(at("Starters"))
 		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 Daily menu [-Wines] RED-1 WHITE-1")
 		expect(wrapper.get("[data-heading-parent]").text()).toBe("Starters")
 		expect(wrapper.get("[data-heading-title]").text()).toBe("Wines")
+
+		await place().setValue("-1")
+		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 Daily menu [Wines] RED-1 WHITE-1")
+		expect(wrapper.find("[data-heading-parent]").exists()).toBe(false)
+
+		// A category goes into another one too, never into itself
+		expect(place().findAll("option").map((option) => option.text())).toEqual(["Directly on the card", "In Drinks", "In Starters"])
+	})
+
+	it("stays where it is when a category of the same name is already there, and says so", async () => {
+		const wrapper = await editor()
+		wrapper.vm.cardDetail.items.push({ item_type: "Category", label: "wines", is_subcategory: true })
+		await open(wrapper, "Wines")
+		const before = labels(wrapper)
+
+		await wrapper.get("[data-heading-place]").setValue(String(wrapper.vm.cardDetail.items.findIndex((row) => row.label === "Starters")))
+
+		expect(wrapper.get("[data-heading-problem]").text()).toContain("already has")
+		expect(labels(wrapper)).toBe(before)
 	})
 
 	it("gives the heading a colour, shown in the structure and kept by the save; none is the default", async () => {
@@ -539,7 +567,7 @@ describe("the name of a new heading", () => {
 	it("is cut to 140 characters, the length the card stores", async () => {
 		const wrapper = await editor()
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		wrapper.vm.newCategoryName = "x".repeat(300)
 		wrapper.vm.addCategory()
 
@@ -549,7 +577,7 @@ describe("the name of a new heading", () => {
 	it("is refused when the card already has it, capitals aside, and says so before « Add »", async () => {
 		const wrapper = await editor()
 
-		wrapper.vm.openCategoryDialog(false)
+		wrapper.vm.openCategoryDialog()
 		wrapper.vm.newCategoryName = "drinks"
 		expect(wrapper.vm.newCategoryProblem).toContain("already has")
 		const before = wrapper.vm.cardDetail.items.length
@@ -563,7 +591,7 @@ describe("the name of a new heading", () => {
 	it("may repeat the name of a sub-category that stands under another category", async () => {
 		const wrapper = await editor()
 
-		wrapper.vm.openCategoryDialog(true)
+		wrapper.vm.openCategoryDialog()
 		wrapper.vm.newCategoryParent = wrapper.vm.topCategories.find((heading) => heading.label === "Starters").at
 		wrapper.vm.newCategoryName = "Wines"
 		expect(wrapper.vm.newCategoryProblem).toBe("")

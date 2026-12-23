@@ -329,6 +329,8 @@ doc_events = {
 		"on_submit": [
 			"pos_next.api.eod_report.enqueue_after_close",
 			"pos_next.restaurant.figures.figures_changed",
+			# //// Neoffice — the dishes renamed during the service take their new name for a reference once no till is open (asked on 23.12.2026)
+			"pos_next.restaurant.item_references.after_a_session",
 		],
 	},
 	# //// Neoffice — added entry (no upstream equivalent): the restaurant's overview counts the sessions open and the bookings of the day, and is told
@@ -565,6 +567,8 @@ scheduler_events = {
 		"pos_next.shop_scan.purge.purge_abandoned_carts",
 		# //// Neoffice — a till's draft left after its shift was closed, or by a disabled cashier, is deleted after the days its till sets (maintenance#1980)
 		"pos_next.tasks.purge_abandoned_drafts.purge_abandoned_drafts",
+		# //// Neoffice — the safety net of the references that follow a dish's name (see POS Closing Shift above)
+		"pos_next.restaurant.item_references.rename_waiting",
 	],
 	# //// Neoffice — an online booking whose guest has not confirmed it from the e-mail by its deadline expires
 	# //// (NeoResto lot 1, task 18). It frees its tables at the deadline itself; this job writes it down soon after,
@@ -762,6 +766,8 @@ pos_next_bootstrap_settings += [
 	"pos_next.till_welcome.extend_bootstrap_settings",
 	"pos_next.restaurant.scope.extend_bootstrap_settings",
 	"pos_next.restaurant.bootstrap.extend_bootstrap_settings",
+	# //// Neoffice — when a reference last moved: the till empties the articles it keeps under the old ones (asked on 23.12.2026)
+	"pos_next.restaurant.item_references.extend_bootstrap_settings",
 	"pos_next.restaurant.mode.extend_bootstrap_settings",
 ]
 pos_next_customer_validators = []

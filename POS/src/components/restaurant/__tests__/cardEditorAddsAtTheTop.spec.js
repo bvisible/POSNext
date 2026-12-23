@@ -17,11 +17,11 @@ const at = (needle) => {
 }
 
 describe("the card editor's add buttons", () => {
-	it("are three, one per kind of row", () => {
-		for (const mark of ["data-add-category", "data-add-subcategory", "data-add-item"]) {
+	it("are one per kind of row: a category in another one is made by the same button (asked on 23.12.2026)", () => {
+		for (const mark of ["data-add-category", "data-add-item"]) {
 			expect(editor.split(mark).length - 1, mark).toBe(1)
 		}
-		expect(editor).toMatch(/data-add-category[^>]*>|@click="openCategoryDialog\(false\)"/)
+		expect(editor).not.toContain("data-add-subcategory")
 	})
 
 	it("come before the rows, in the header with « Save »", () => {
@@ -37,7 +37,6 @@ describe("the card editor's add buttons", () => {
 	it("are not repeated under the rows", () => {
 		const afterRows = editor.slice(at("data-card-row"))
 		expect(afterRows).not.toContain("data-add-category")
-		expect(afterRows).not.toContain("data-add-subcategory")
 		expect(afterRows).not.toContain("showItemSearchDialog = true")
 	})
 

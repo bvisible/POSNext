@@ -1,5 +1,6 @@
 import { call } from "@/utils/apiWrapper";
 import { isOffline } from "@/utils/offline";
+import { forgetRenamedItems } from "@/utils/renamedItems"; //// Neoffice — see setPosProfile
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { updateItemBatchSerialData } from "@/utils/offline/items";
 import { performanceConfig } from "@/utils/performanceConfig";
@@ -2449,6 +2450,9 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 				pos_profile: profile,
 			});
+
+			//// Neoffice — an article whose reference moved leaves the browser's copy before the articles are read (asked on 23.12.2026)
+			await forgetRenamedItems(data?.pos_settings?.items_renamed_at);
 
 			// Set profile item groups (raw from child table)
 			profileItemGroups.value = data?.pos_profile?.item_groups || [];

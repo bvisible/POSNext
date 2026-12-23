@@ -36,6 +36,9 @@
 				v-if="showCardEditor"
 				v-model="showCardEditor"
 				:initial-card="cardEditorCard"
+				:pos-profile="profile.pos_profile"
+				:company="profile.company"
+				:currency="profile.currency"
 				@cards-updated="restaurantStore.fetchActiveCards()"
 				@open-settings="openSettingsTab"
 			/>

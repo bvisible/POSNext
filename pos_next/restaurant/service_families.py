@@ -78,7 +78,7 @@ def _color(value) -> str:
 
 
 def valid_color(value) -> str:
-	"""A color the screens may put in a style (`#RRGGBB`), `""` for anything else: the rule `set_family_color` writes by."""
+	"""A color the screens may put in a style (`#RRGGBB`), `""` for anything else: the rule the colours of a card are written by."""
 	return _color(value)
 
 

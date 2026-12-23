@@ -1,8 +1,7 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). The item panel of the card editor saves what the user may
  * //// change, and only what changed (NeoResto lot 1, task 3). The card's price and availability, the badges and the
- * //// spice level the card prints, are the restaurant's; the item sheet (description, image, colour) and the price
- * //// list are the ERP's, with its own rights. A restaurant manager without the ERP's item rights still saves the rest
+ * //// spice level the card prints, are the restaurant's; the dish's colour is the ERP's item, with its own rights. A restaurant manager without the ERP's item rights still saves the rest
  * //// of the panel: until then every save began with the item sheet, which the server now refuses him.
  * @vitest-environment jsdom
  */
@@ -65,7 +64,7 @@ async function panel(can) {
 	)
 	const wrapper = mount(ItemEditPanel, {
 		props: { itemCode: "Pasta", itemName: "Pasta", localPrice: 10, cardName: "Lunch" },
-		global: { stubs: { ImageSearchDialog: true, ItemSaveConfirmDialog: true, ItemPortionsSection: true }, mocks: { __: globalThis.__ } },
+		global: { stubs: { ItemSaveConfirmDialog: true, ItemPortionsSection: true }, mocks: { __: globalThis.__ } },
 	})
 	await flushPromises()
 	return wrapper
@@ -86,25 +85,13 @@ describe("the item panel saves what the user may change", () => {
 		call.mockReset()
 	})
 
-	it("shows a restaurant manager without the ERP's item rights no item sheet and no price list", async () => {
+	it("shows a restaurant manager without the ERP's item rights the card's fields, and no way to change the article", async () => {
 		const wrapper = await panel(RESTAURANT_MANAGER)
 
-		expect(wrapper.find("textarea").exists()).toBe(false)
-		expect(wrapper.text()).not.toContain("Item price in Management")
-		expect(wrapper.text()).not.toContain("Display Color")
+		expect(wrapper.find("[data-test=edit-article]").exists()).toBe(false)
+		expect(wrapper.find("[data-dish-color]").exists()).toBe(false)
 		expect(wrapper.text()).toContain("Card Price")
 		expect(wrapper.text()).toContain("Product Options")
-	})
-
-	it("names the ERP price « Item price in Management » for whoever may change it, with its explanation as a tooltip", async () => {
-		const wrapper = await panel({ ...RESTAURANT_MANAGER, edit_items: true, edit_prices: true })
-
-		const label = wrapper.findAll("label").find((l) => l.text() === "Item price in Management")
-		expect(label).toBeTruthy()
-		expect(label.attributes("title")).toContain("Product Management")
-		expect(wrapper.text()).not.toContain("Global")
-		expect(wrapper.text()).not.toContain("Changes the price list in ERPNext")
-		expect(wrapper.text()).toContain("= Item price")
 	})
 
 	it("saves his card price and badges without touching the item sheet", async () => {
@@ -134,18 +121,15 @@ describe("the item panel saves what the user may change", () => {
 		})
 	})
 
-	it("saves the item sheet for whoever may edit items in the ERP, and only what changed", async () => {
+	//// Neoffice — the article's own fields are changed on its page since 23.12.2026: the sheet writes the colour of the dish and nothing else of the article
+	it("saves the colour of the dish for whoever may edit items in the ERP, and nothing else of the article", async () => {
 		const wrapper = await panel({ ...RESTAURANT_MANAGER, edit_items: true })
-		await wrapper.find("textarea").setValue("Fresh pasta, basil")
+		wrapper.vm.editData.color = "#EF4444"
+		await flushPromises()
 
 		await save(wrapper)
 
 		expect(saved()).toEqual(["update_item_details"])
-		expect(call.mock.calls.find(([method]) => method.endsWith("update_item_details"))[1]).toEqual({
-			item_code: "Pasta",
-			description: "Fresh pasta, basil",
-			image: "",
-			color: "",
-		})
+		expect(call.mock.calls.find(([method]) => method.endsWith("update_item_details"))[1]).toEqual({ item_code: "Pasta", color: "#EF4444" })
 	})
 })

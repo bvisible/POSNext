@@ -1,7 +1,7 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). The product management form (NeoResto lot 1; product owner, 05.11.2026: « l'image du
- * //// produit, on peut faire ça beaucoup plus petit […] on n'arrive pas à avoir la totalité de l'information »): the picture is a thumbnail in the
- * //// second column, after the fields, and an item keeps the group it already sits in, even a group node.
+ * //// produit, on peut faire ça beaucoup plus petit […] on n'arrive pas à avoir la totalité de l'information »): the picture is a thumbnail
+ * //// beside the name, and an item keeps the group it already sits in, even a group node.
  * @vitest-environment node
  */
 import { readFileSync } from "node:fs"
@@ -10,21 +10,15 @@ import { describe, expect, it } from "vitest"
 
 const form = readFileSync(path.resolve(__dirname, "../ProductManagement.vue"), "utf8")
 
+//// Neoffice — since 23.12.2026 the picture stands beside the name, at 226 px, and the rest of the form takes the width under them (« optimiser la place […] qu'on n'ait pas à scroller »)
 describe("the picture of a product", () => {
-	it("is a narrow second column and the fields take the width", () => {
-		const grid = form.match(/class="grid items-start gap-8 ([^"]+)"/)?.[1] || ""
-		expect(grid).toContain("xl:grid-cols-[minmax(0,1fr)_minmax(200px,240px)]")
-		expect(grid).toContain("min-[1536px]:grid-cols-[minmax(0,1fr)_minmax(220px,260px)]")
+	it("is a narrow column beside the name, and small above it on a phone", () => {
+		const style = form.slice(form.indexOf("<style"))
+		expect(style).toMatch(/\.product-form-picture \{\s*display: block;\s*max-width: 226px;/)
+		expect(style).toContain("grid-template-columns: 150px minmax(0, 1fr)")
+		expect(style).toContain("grid-template-columns: 226px minmax(0, 1fr)")
 		// Upstream gave 1fr to the first column, where the picture stood
-		expect(grid).not.toContain("minmax(300px,380px)")
-	})
-
-	it("stands after the fields from xl, and is 180 px wide above the picture's own column", () => {
-		const aside = form.match(/<aside\s+class="([^"]+)"/)?.[1] || ""
-		expect(aside).toContain("xl:order-last")
-		expect(aside).toContain("max-w-[180px]")
-		expect(aside).not.toContain("xl:order-none")
-		expect(aside).not.toContain("max-w-[320px]")
+		expect(form).not.toContain("minmax(300px,380px)")
 	})
 })
 

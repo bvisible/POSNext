@@ -103,6 +103,7 @@ const hasMore = ref(false)
 const currentPage = ref(1)
 const loadingMore = ref(false)
 
+// //// Neoffice — made by the page when it is asked for: a window born open looks for the name at once (23.12.2026)
 watch(show, (val) => {
 	if (val) {
 		query.value = props.initialQuery || ""
@@ -113,7 +114,7 @@ watch(show, (val) => {
 		currentPage.value = 1
 		if (query.value) search()
 	}
-})
+}, { immediate: true })
 
 async function search() {
 	if (!query.value.trim()) return
@@ -173,3 +174,10 @@ async function confirmSelection() {
 	}
 }
 </script>
+
+<style>
+/* Above the page that opens it (z-300), as the card editor's own windows */
+.dialog-overlay {
+	z-index: 400 !important;
+}
+</style>

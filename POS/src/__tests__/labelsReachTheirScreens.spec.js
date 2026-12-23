@@ -385,7 +385,7 @@ describe("the permanent card", () => {
 			props: { modelValue: true },
 			global: {
 				stubs: {
-					CreateItemDialog: true,
+					ProductManagement: true,
 					ItemEditPanel: true,
 					MenuDesignerDialog: true,
 				},

@@ -361,6 +361,13 @@ function handleClickOutside(event) {
 	}
 }
 
+//// Neoffice — Esc closes the open list, and only it: the key went past it to the window behind, which closed in its place (found on 23.12.2026, with the drawer of the article page)
+function handleEscape(event) {
+	if (event.key !== "Escape" || !isOpen.value) return;
+	event.stopPropagation();
+	close();
+}
+
 // Close dropdown on scroll to prevent it from appearing detached
 // But ignore scroll events from within the dropdown itself
 function handleScroll(event) {
@@ -406,10 +413,12 @@ watch(isOpen, (newVal) => {
 
 onMounted(() => {
 	document.addEventListener("click", handleClickOutside);
+	document.addEventListener("keydown", handleEscape, true); //// Neoffice — see handleEscape
 });
 
 onBeforeUnmount(() => {
 	document.removeEventListener("click", handleClickOutside);
+	document.removeEventListener("keydown", handleEscape, true); //// Neoffice — see handleEscape
 	removeScrollListeners();
 });
 </script>

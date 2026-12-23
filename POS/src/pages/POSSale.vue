@@ -1647,6 +1647,7 @@
 			<CardEditor
 				v-if="showCardEditor"
 				v-model="showCardEditor"
+				:may-leave="waiterLock.mayLeave.value"
 				:initial-card="cardEditorCard"
 				@cards-updated="restaurantStore.fetchActiveCards()"
 				@open-settings="openSettingsTab"
@@ -3116,6 +3117,7 @@ function handleCardItemClick(cardItem) {
 	const itemRate = item.rate || 0;
 	if (itemRate === 0) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
+		//// Neoffice — only a group that is asked for opens the options here; one kept for later waits on the line (asked on 23.12.2026)
 		if (asksItsOptions(item)) {
 			//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
 			cartStore.addItem(item, 1, false, null, { asksOptions: true });
@@ -4888,6 +4890,7 @@ function handleItemSelected(item, autoAdd = false) {
 	const itemRate = item.price_list_rate || item.rate || 0;
 	if (itemRate === 0) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
+		//// Neoffice — only a group that is asked for opens the options here; one kept for later waits on the line (asked on 23.12.2026)
 		if (asksItsOptions(item)) {
 			// Add item at price 0, then open modifiers dialog
 			try {
@@ -4901,6 +4904,7 @@ function handleItemSelected(item, autoAdd = false) {
 				);
 				return;
 			}
+			//// Neoffice — the options asked for, through the one function that opens them (asked on 23.12.2026)
 			openTheOptionsOf(item);
 			return;
 		}

@@ -4511,206 +4511,6 @@ def update_takeaway_status(invoice_name: str | None, status):
 
 
 @frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def create_item(
-	item_name,
-	item_group: str | None,
-	stock_uom,
-	item_code=None,
-	is_stock_item=0,
-	standard_selling_rate=0,
-	standard_buying_rate=0,
-	opening_stock=0,
-	warehouse=None,
-	pos_profile: str | None = None,
-	image=None,
-	color=None,
-	option_groups: str | list | None = None,
-	description=None,
-):
-	"""Create a new Item from the POS Card Editor with prices and optional stock."""
-	import json
-
-	from frappe.utils import cint, flt
-
-	if not frappe.has_permission("Item", "create"):
-		frappe.throw(_("You don't have permission to create items"), frappe.PermissionError)
-	# Linking the new item to option groups writes them: the restaurant's right, checked before anything is made
-	if option_groups:
-		permissions.require("Product Option Group", "write")
-
-	if not item_name or not item_group or not stock_uom:
-		frappe.throw(_("Item Name, Item Group, and Unit of Measure are required"))
-
-	# Prevent item creation in root group (no company defaults possible)
-	parent = frappe.db.get_value("Item Group", item_group, "parent_item_group")
-	if not parent or parent == "":
-		frappe.throw(_("Cannot create items in the root group '{0}'. Please select a child group.").format(item_group))
-
-	if not item_code:
-		item_code = item_name
-
-	# Get POS Profile data for defaults
-	profile = None
-	if pos_profile:
-		profile = frappe.get_cached_doc("POS Profile", pos_profile)
-
-	# Create Item doc
-	item_doc = frappe.get_doc({
-		"doctype": "Item",
-		"item_code": item_code,
-		"item_name": item_name,
-		"item_group": item_group,
-		"stock_uom": stock_uom,
-		"is_stock_item": cint(is_stock_item),
-		"image": image or None,
-		"custom_color": color or None,
-		"description": description or None,
-	})
-
-	# Add item defaults from POS Profile
-	if profile:
-		item_doc.append("item_defaults", {
-			"company": profile.company,
-			"default_warehouse": warehouse or profile.warehouse,
-		})
-
-	try:
-		item_doc.insert()
-	except frappe.DuplicateEntryError:
-		frappe.throw(_("An item with code '{0}' already exists").format(item_code))
-
-	# Create selling Item Price
-	if flt(standard_selling_rate) and profile and profile.selling_price_list:
-		try:
-			frappe.get_doc({
-				"doctype": "Item Price",
-				"item_code": item_doc.name,
-				"price_list": profile.selling_price_list,
-				"price_list_rate": flt(standard_selling_rate),
-			}).insert(ignore_permissions=True)
-		except Exception:
-			frappe.log_error("Item Price creation failed", frappe.get_traceback())
-
-	# Create buying Item Price
-	if flt(standard_buying_rate):
-		buying_price_list = frappe.db.get_single_value("Buying Settings", "buying_price_list")
-		if buying_price_list and frappe.db.exists("Price List", buying_price_list):
-			try:
-				frappe.get_doc({
-					"doctype": "Item Price",
-					"item_code": item_doc.name,
-					"price_list": buying_price_list,
-					"price_list_rate": flt(standard_buying_rate),
-					"buying": 1,
-				}).insert(ignore_permissions=True, ignore_if_duplicate=True)
-			except Exception:
-				frappe.log_error("Buying Price creation failed", frappe.get_traceback())
-
-	# Create opening stock entry
-	if cint(is_stock_item) and flt(opening_stock) > 0:
-		target_warehouse = warehouse
-		if not target_warehouse and profile:
-			target_warehouse = profile.warehouse
-		if target_warehouse:
-			company = profile.company if profile else frappe.defaults.get_global_default("company")
-			try:
-				stock_entry = frappe.get_doc({
-					"doctype": "Stock Entry",
-					"stock_entry_type": "Material Receipt",
-					"company": company,
-					"items": [{
-						"item_code": item_doc.name,
-						"qty": flt(opening_stock),
-						"t_warehouse": target_warehouse,
-						"basic_rate": flt(standard_buying_rate) or flt(standard_selling_rate),
-					}],
-				})
-				stock_entry.insert()
-				stock_entry.submit()
-			except Exception:
-				frappe.log_error("Opening stock entry failed", frappe.get_traceback())
-
-	# Link item to selected Product Option Groups
-	if option_groups:
-		groups = json.loads(option_groups) if isinstance(option_groups, str) else option_groups
-		for group_name in groups:
-			# //// Neoffice — a name is a text: a list would be a filter of `exists` (maintenance#2296)
-			if isinstance(group_name, str) and frappe.db.exists("Product Option Group", group_name):
-				group_doc = frappe.get_doc("Product Option Group", group_name)
-				group_doc.append("applicable_items", {
-					"item": item_doc.name,
-					"item_name": item_doc.item_name,
-				})
-				group_doc.save()
-
-	return {
-		"name": item_doc.name,
-		"item_name": item_doc.item_name,
-		"item_code": item_doc.item_code,
-		"standard_rate": flt(standard_selling_rate),
-		"item_group": item_doc.item_group,
-		"stock_uom": item_doc.stock_uom,
-		"image": item_doc.image,
-		"custom_color": item_doc.custom_color,
-	}
-
-
-@frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def get_item_creation_defaults(pos_profile: str | None = None):
-	"""Get default values for the Create Item dialog."""
-	# The dialog creates an item: whoever may create one in the ERP (the till's `create_items`)
-	permissions.require_right("create_items")
-	# Item Groups (all, including parent groups)
-	item_groups = frappe.get_all(
-		"Item Group",
-		fields=["name"],
-		order_by="name asc",
-		limit_page_length=0,
-	)
-
-	# UOMs
-	uoms = frappe.get_all(
-		"UOM",
-		fields=["name"],
-		order_by="name asc",
-		limit_page_length=0,
-	)
-
-	# Defaults from Stock Settings
-	default_uom = frappe.db.get_single_value("Stock Settings", "stock_uom") or "Nos"
-	default_item_group = frappe.db.get_single_value("Stock Settings", "item_group") or ""
-
-	# Default warehouse from POS Profile
-	default_warehouse = ""
-	warehouses = []
-	if pos_profile:
-		profile = frappe.get_cached_doc("POS Profile", pos_profile)
-		default_warehouse = profile.warehouse or ""
-		company = profile.company
-		warehouses = frappe.get_all(
-			"Warehouse",
-			filters={"company": company, "is_group": 0},
-			fields=["name"],
-			order_by="name asc",
-			limit_page_length=0,
-		)
-
-	return {
-		"item_groups": [g.name for g in item_groups],
-		"uoms": [u.name for u in uoms],
-		"default_uom": default_uom,
-		"default_item_group": default_item_group,
-		"default_warehouse": default_warehouse,
-		"warehouses": [w.name for w in warehouses],
-		"has_image_search": bool(frappe.conf.get("pexels_api_key")),
-		# //// Neoffice — the colour a new dish takes from each family (its own, else the nearest up the tree), shown beside the family chosen (asked on 20.12.2026)
-		"item_group_colors": service_families.group_colors(),
-	}
-
-
-@frappe.whitelist()
 def search_food_images(query, per_page=15, page=1):
 	"""Search for food images via Pexels API. API key stored in site_config."""
 	import requests
@@ -5037,35 +4837,6 @@ def get_family_items(item_group: str | None = None, pos_profile: str | None = No
 	}
 
 
-# //// Neoffice — the colour of a family, set from the card editor (asked on 20.12.2026: « on ne peut pas choisir la couleur de la catégorie depuis là »). A family is an Item Group:
-# //// the colour is the one its dishes take on the card and on the tickets while they have none of their own, so a new dish put in it takes it. Written as the user, so that
-# //// whoever may not write an Item Group in the ERP does not write one from the till either.
-@frappe.whitelist(methods=["POST"])
-def set_family_color(item_group: str | None, color: str | None = None):
-	"""Set the color of an Item Group (`#RRGGBB`), or give it up (an empty color): its dishes then take the color of the nearest group up the tree.
-
-	Answers the group's name and the color its dishes take now, its own or the one it inherits."""
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user()
-	permissions.require_right("manage_cards")
-	permissions.require("Item Group", "write", item_group)
-	if not item_group or not isinstance(item_group, str) or not frappe.db.exists("Item Group", item_group):
-		frappe.throw(_("Item Group {0} not found").format(item_group), frappe.DoesNotExistError)
-	if not frappe.db.has_column("Item Group", service_families.COLOR_FIELD):
-		frappe.throw(_("The colours of the families are not set up on this site yet"))
-	if color is not None and not isinstance(color, str):
-		frappe.throw(_("A colour is written as #RRGGBB"), frappe.ValidationError)
-	# Strict, with no clean-up first: a colour with a trailing newline or a space is refused, not mended
-	color = color or ""
-	if color and service_families.valid_color(color) != color:
-		frappe.throw(_("A colour is written as #RRGGBB"), frappe.ValidationError)
-	group = frappe.get_doc("Item Group", item_group)
-	group.set(service_families.COLOR_FIELD, color or None)
-	group.save()
-	return {"item_group": item_group, "service_color": service_families.color_of_group(item_group)}
-
-
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
@@ -5149,6 +4920,8 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 		# //// Neoffice — the colour the dish takes when it has none of its own: its item group's (its own, else the nearest up the tree), with the group's name, so that the
 		# //// panel can say it and give it back (product owner, 03.11.2026: « reprendre celle de la catégorie, mais pouvoir la modifier par article »)
 		"item_group": item.item_group,
+		# //// Neoffice — shown on the sheet with the rest of the article (asked on 23.12.2026)
+		"stock_uom": item.stock_uom,
 		"service_color": service_families.color_of_group(item.item_group),
 		"is_stock_item": item.is_stock_item,
 		"standard_rate": flt(item.standard_rate),
@@ -5374,17 +5147,25 @@ def update_item_active(item_code: str | None, disabled=0, scope="local", card_na
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def get_card_items_extra(card_name: str | None):
+def get_card_items_extra(card_name: str | None, items: str | list | None = None):
 	"""Return what the editor's list shows of each item of a card: description, badges, spice, and (NeoResto lot 1, product owner, 03.11.2026: « sans aucun clic, on ne voit pas
-	grand-chose ») its name, picture, colour (its own, else its item group's), item group and global price."""
+	grand-chose ») its name, picture, colour (its own, else its item group's), item group and global price.
+
+	`items` names the articles the editor shows that the card does not hold yet: added, and not saved (asked on 23.12.2026)."""
 	permissions.require("Restaurant Card", "read", card_name)
 	card = frappe.get_doc("Restaurant Card", card_name)
 	result = {}
+	asked = frappe.parse_json(items) or []
+	added = {code for code in asked if isinstance(code, str)} - {row.item for row in card.items} if isinstance(asked, list) else set()
+	if added and frappe.has_permission("Item", "read"):
+		rows = [frappe._dict(item_type="Item", item=code) for code in frappe.get_all("Item", filters={"name": ["in", sorted(added)]}, pluck="name")]
+	else:
+		rows = []
 	colors = service_families.group_colors()
 	# //// Neoffice — the price of a dish is the one of the till's price list, else its standard rate (asked on 20.12.2026: « il marque un prix à 0, mais il y a quand même le prix »)
-	rates = item_prices.selling_rates([ci.item for ci in card.items if ci.get("item")])
+	rates = item_prices.selling_rates([ci.item for ci in [*card.items, *rows] if ci.get("item")])
 
-	for ci in card.items:
+	for ci in [*card.items, *rows]:
 		# //// Neoffice — a menu row of the card (« Menu du jour ») says its name, its picture and its price too, under the name of the menu
 		if ci.item_type == "Menu" and ci.menu:
 			# //// Neoffice — and when it is served and by how many guests at least (read where the site has them), so that its button says what the till's says
@@ -5607,14 +5388,10 @@ def get_card_items_with_badges(card_name: str | None):
 		price = card_item.price or item_prices.selling_rates([card_item.item]).get(card_item.item) or 0
 		price_text = card_item.get("custom_price_text") or ""
 
-		# Strip HTML tags from description
-		raw_desc = item_doc.get("description") or ""
-		clean_desc = plain_text(raw_desc)
-
 		item_data = {
 			"item_code": card_item.item,
-			"item_name": card_item.label or item_doc.item_name,
-			"description": clean_desc,
+			# //// Neoffice — the article's name and description, never a copy the card kept (asked on 23.12.2026)
+			**item_texts.for_guests(item_doc),
 			"price": float(price),
 			"price_text": price_text,
 			"image": item_doc.get("image") or "",

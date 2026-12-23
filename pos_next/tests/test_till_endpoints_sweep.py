@@ -613,8 +613,6 @@ class TestTillEndpointsSweep(FrappeTestCase):
 			("get_daily_trend", lambda: shifts_report.get_daily_trend(today)),
 			("apply_referral_code", self._apply_made_up_referral_code),
 			("get_referral_codes", promotions.get_referral_codes),
-			# The item creation dialog: whoever may create an item
-			("get_item_creation_defaults", restaurant.get_item_creation_defaults),
 		]
 
 	def _apply_made_up_referral_code(self):

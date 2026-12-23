@@ -283,12 +283,25 @@ describe("the colour of a heading", () => {
 		])
 	})
 
-	it("is on the chip of a sub-category, the one most of its dishes carry only when it has none", () => {
+	it("is on the chip of a sub-category, the one its dishes take from the category above when it has none", () => {
 		const groups = groupsOfCard(COLOURED)
 
 		expect(subcategoriesOf(groups, "Drinks")).toEqual([
-			{ label: "Wines", color: "#C1372C" },
+			{ label: "Wines", color: "#2F7D6D" },
 			{ label: "Beers", color: "#E0980F" },
 		])
+	})
+})
+
+//// Neoffice — one order of colours everywhere (asked on 23.12.2026): the dish's own, its heading's, its item group's
+describe("the chip of a sub-category with no colour of its own", () => {
+	it("takes the colour its dishes show: the one of the category above, before their item group's", () => {
+		const groups = groupsOfCard([
+			{ item_type: "Category", label: "Drinks", color: "#2F7D6D" },
+			{ item_type: "Category", label: "Wines", is_subcategory: 1 },
+			{ item_type: "Item", item: "CHASSELAS", service_color: "#C1372C" },
+		])
+
+		expect(subcategoriesOf(groups, "Drinks")).toEqual([{ label: "Wines", color: "#2F7D6D" }])
 	})
 })

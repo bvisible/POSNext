@@ -9,7 +9,7 @@ from frappe.utils import cint, cstr, flt
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
 
 # //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
-from pos_next.restaurant import item_prices, item_texts
+from pos_next.restaurant import item_prices, item_texts, permissions
 from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions
@@ -23,6 +23,9 @@ SUPPORTED_IMAGE_TYPES = {
 	"GIF": "image/gif",
 	"WEBP": "image/webp",
 }
+
+# //// Neoffice — what the page reads of a product (upstream wrote the list inside `get_products`)
+PRODUCT_FIELDS = ["name", "item_name", "item_group", "stock_uom", "is_stock_item", "image", "disabled"]
 
 DEFAULT_PAGE_LENGTH = 20
 MAX_PAGE_LENGTH = 100
@@ -176,19 +179,17 @@ def get_products(
 		"Item",
 		filters=filters,
 		or_filters=or_filters,
-		fields=[
-			"name",
-			"item_name",
-			"item_group",
-			"stock_uom",
-			"is_stock_item",
-			"image",
-			"disabled",
-		],
+		# //// Neoffice — the fields and what completes them are named apart: one product is read by them too (`get_product`)
+		fields=PRODUCT_FIELDS,
 		order_by="creation desc",
 		limit_start=limit_start,
 		limit_page_length=page_length + 1,
 	)
+	return _complete_products(items, pos_profile_doc)
+
+
+# //// Neoffice — the second half of `get_products`, unchanged, on its own: the unit conversions and the price of the products read (asked on 23.12.2026)
+def _complete_products(items: list, pos_profile_doc) -> list:
 	item_codes = [d.name for d in items]
 
 	if item_codes:
@@ -224,6 +225,53 @@ def get_products(
 			item.price = 0.0
 
 	return items
+
+
+# //// Neoffice — one product, for the screen that opens the page on it (the card editor): an article is created and changed in this one place (asked on 23.12.2026)
+@frappe.whitelist()
+def get_product(pos_profile: str, item_code: str) -> dict:
+	"""A product as `get_products` lists it, with what it is bought for. The same limits: the user's right on items, the item groups of the POS Profile."""
+	if not isinstance(item_code, str) or not frappe.has_permission("Item", "read"):
+		frappe.throw(_("Not permitted to read Item"), frappe.PermissionError)
+	_validate_pos_profile_access(pos_profile)
+	pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
+	found = frappe.get_all("Item", filters={"name": item_code}, fields=PRODUCT_FIELDS)
+	if not found:
+		frappe.throw(_("Item {0} not found").format(item_code), frappe.DoesNotExistError)
+	if not frappe.has_permission("Item", "read", item_code):
+		frappe.throw(_("Not permitted to read Item"), frappe.PermissionError)
+	allowed_item_groups = _get_pos_profile_allowed_item_groups(pos_profile_doc)
+	if allowed_item_groups and found[0].item_group not in allowed_item_groups:
+		frappe.throw(_("This product belongs to an Item Group not allowed for this POS Profile"))
+	product = _complete_products(found, pos_profile_doc)[0]
+	product.buying_price = 0.0
+	if frappe.has_permission("Item Price", "read"):
+		product.buying_price = flt(
+			frappe.db.get_value(
+				"Item Price", {"item_code": item_code, "price_list": _buying_price_list()}, "price_list_rate"
+			)
+		)
+	return product
+
+
+# //// Neoffice — what the page needs of the site to start a product (asked on 23.12.2026)
+@frappe.whitelist()
+def get_product_defaults() -> dict:
+	"""The unit and the item group the site gives a new item, whether it keeps purchase prices, and whether pictures can be searched for."""
+	if not frappe.has_permission("Item", "read"):
+		frappe.throw(_("Not permitted to read Item"), frappe.PermissionError)
+	return {
+		"stock_uom": frappe.db.get_single_value("Stock Settings", "stock_uom") or "Nos",
+		"item_group": frappe.db.get_single_value("Stock Settings", "item_group") or "",
+		"buying_prices": bool(_buying_price_list()) and bool(frappe.has_permission("Item Price", "read")),
+		"image_search": bool(frappe.conf.get("pexels_api_key")) and permissions.can("manage_cards"),
+	}
+
+
+def _buying_price_list():
+	"""The site's purchase price list, None when it has none."""
+	name = frappe.db.get_single_value("Buying Settings", "buying_price_list")
+	return name if name and frappe.db.exists("Price List", name) else None
 
 
 # //// Neoffice — POST only: a write that commits, and a GET is not checked against CSRF, so a link followed
@@ -351,6 +399,10 @@ def save_product(pos_profile: str, data: str) -> dict:
 			price_doc.selling = 1
 			price_doc.save()
 
+	# //// Neoffice — the purchase price, only when the page sends it (it sends it when it changed)
+	if "buying_price" in data:
+		_save_buying_price(item.name, flt(data.get("buying_price")))
+
 	# No explicit frappe.db.commit() — the framework commits at the end of a
 	# successful request and rolls back on exception. Committing here would
 	# defeat that rollback and also commit unrelated pending work.
@@ -380,6 +432,24 @@ def update_product_image(pos_profile: str, item_code: str, file_url: str) -> dic
 	item.image = file_url
 	item.save()
 	return {"item_code": item.name}
+
+
+# //// Neoffice — what an article is bought for (asked on 23.12.2026: the window that made a dish had it, this page did not)
+def _save_buying_price(item_code: str, price: float) -> None:
+	"""Write the price of an item in the site's purchase price list; a new item with none gets no line."""
+	price_list = _buying_price_list()
+	if not price_list:
+		return
+	existing = frappe.db.get_value("Item Price", {"item_code": item_code, "price_list": price_list}, "name")
+	if not existing and price <= 0:
+		return
+	if not frappe.has_permission("Item Price", "write" if existing else "create"):
+		frappe.throw(_("Not permitted to write Item Price"), frappe.PermissionError)
+	doc = frappe.get_doc("Item Price", existing) if existing else frappe.new_doc("Item Price")
+	if not existing:
+		doc.update({"item_code": item_code, "price_list": price_list, "buying": 1})
+	doc.price_list_rate = price
+	doc.save()
 
 
 def _save_uom_conversions(item, rows: list) -> None:
