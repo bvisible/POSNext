@@ -33,6 +33,11 @@ class TestShiftTaggedPartialPayments(unittest.TestCase):
 		)
 		self.get_payment_entry = self.payment_patch.start()
 		self.addCleanup(self.payment_patch.stop)
+		# //// Neoffice — the invoice is a stand-in: the rule on the money of another currency reads the till's record, and has its own suite
+		# //// (test_a_sale_is_paid_in_another_currency, 23.12.2026).
+		currency_rule = patch("pos_next.currency_payments.refuse_another_currency")
+		currency_rule.start()
+		self.addCleanup(currency_rule.stop)
 
 	def pay(self, shift, shift_record):
 		def exists(doctype, filters):

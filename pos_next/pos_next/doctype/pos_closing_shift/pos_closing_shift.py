@@ -159,6 +159,10 @@ class POSClosingShift(Document):
 		from pos_next import tips_payout
 
 		tips_payout.pay_at_closing(self)
+		# //// Neoffice — the notes of another currency leave the transit account for their drawer (23.12.2026, pos_next.currency_conversion).
+		from pos_next import currency_conversion
+
+		currency_conversion.at_the_closing(self)
 
 	def on_cancel(self):
 		if frappe.db.exists("POS Opening Shift", self.pos_opening_shift):
@@ -180,6 +184,10 @@ class POSClosingShift(Document):
 		from pos_next import tips_payout
 
 		tips_payout.give_back(self)
+		# //// Neoffice — the notes this closing converted wait for the next one: the entry is made again without them (23.12.2026).
+		from pos_next import currency_conversion
+
+		currency_conversion.take_back(self)
 
 	def _set_closing_entry_invoices(self):
 		"""Set `pos_closing_entry` on linked invoices."""
@@ -1232,6 +1240,8 @@ def submit_closing_shift(closing_shift):
 		]
 	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
 	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
+	# //// Neoffice — the sessions closed together make one entry of their notes, once they are all closed (pos_next.currency_conversion, 23.12.2026).
+	closing_shift_doc.flags.converted_together = bool(closing_shift.get("converted_together"))
 	closing_shift_doc.flags.ignore_permissions = True
 	closing_shift_doc.save()
 	closing_shift_doc.submit()

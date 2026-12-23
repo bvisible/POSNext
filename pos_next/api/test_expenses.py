@@ -38,6 +38,9 @@ def _forget_a_request_left_behind(test):
 		test.addCleanup(setattr, frappe.local, "request", request)
 
 
+# //// Neoffice — these tests stand in for the database: the rule on the money of another currency reads the till's record, and has its own suite
+# //// (test_a_sale_is_paid_in_another_currency, 23.12.2026).
+@patch("pos_next.currency_payments.refuse_another_currency", new=lambda *_args: None)
 class TestPOSExpenses(unittest.TestCase):
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
 	@patch("pos_next.api.expenses.frappe.db.get_value", return_value=0)

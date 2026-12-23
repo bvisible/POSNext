@@ -31875,3 +31875,18 @@ msgstr ""
 #: POS/src/components/pos/CashDrawerDialog.vue:1
 msgid "Which drawer?"
 msgstr ""
+
+#: pos_next/currency_conversion.py
+#, python-brace-format
+msgid "This entry converts the notes of the closing {0}: cancel that closing instead."
+msgstr ""
+
+#: pos_next/currency_conversion.py
+#, python-brace-format
+msgid "Notes in another currency taken at {0}, moved to their drawer"
+msgstr ""
+
+#: pos_next/currency_conversion.py
+#, python-brace-format
+msgid "{0} has no account for its drawer in {1}."
+msgstr ""

@@ -802,12 +802,35 @@
 				self.render_group($column, group);
 			});
 		});
+		// //// Neoffice — the currencies the till accepts stand beside its payment methods (asked on 2026-12-21): money is the till manager's
+		if (this.active_tab === "payments" && screen.can.till) this.render_currencies($panel);
 		this.render_foot();
 		this.refresh_greying();
 		this.show_state();
 	};
 
 	// The tills the user may open, side by side: the open one inked, a switched-off one pale. Nothing when there is only one.
+	// The card « Accepted currencies » and its windows (public/js/till_currencies.js). Accepting one adds a payment method to the till, stopping one takes
+	// it off: the page is read again, so nothing may wait to be saved.
+	TillSettingsPage.prototype.render_currencies = function ($panel) {
+		var self = this;
+		var profile = this.profile;
+		frappe.require("/assets/pos_next/js/till_currencies.js", function () {
+			pos_next.till_currencies.mount({
+				parent: $panel[0],
+				pos_profile: profile,
+				changed: function () {
+					self.load(profile);
+				},
+				free: function () {
+					if (!self.is_dirty()) return true;
+					frappe.show_alert({ message: __("Save or cancel your changes first"), indicator: "orange" });
+					return false;
+				},
+			});
+		});
+	};
+
 	TillSettingsPage.prototype.tills_html = function (screen) {
 		var tills = screen.tills || [];
 		if (tills.length < 2) return "";

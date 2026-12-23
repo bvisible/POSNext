@@ -207,6 +207,8 @@ _custom_field_names = [
 	"Sales Invoice Payment-drawer_currency",
 	"Sales Invoice Payment-drawer_amount",
 	"Sales Invoice Payment-drawer_rate",
+	# //// Neoffice — the entry that moved those notes to their drawer at the closing (23.12.2026, pos_next.currency_conversion).
+	"Sales Invoice Payment-drawer_entry",
 	"Sales Invoice Item-posa_special_instructions",
 	"Sales Invoice Item-preparation_station",
 	"Sales Invoice Item-kds_status",
@@ -462,6 +464,9 @@ doc_events = {
 		],
 		"on_cancel": "pos_next.api.gift_cards.process_gift_card_on_cancel",
 	},
+	# //// Neoffice — added entry (no upstream equivalent): the entry that converts the notes of a closing is cancelled with that closing, never
+	# //// apart from it (23.12.2026, pos_next.currency_conversion).
+	"Journal Entry": {"before_cancel": "pos_next.currency_conversion.refuse_apart_from_its_closing"},
 	"POS Profile": {
 		# //// Neoffice — a new profile has its POSNext settings (POS Settings) from the moment it exists, not from the first time
 		# //// the till opens with it (NeoResto lot 1, task 13b, 05.11.2026).

@@ -33291,3 +33291,18 @@ msgstr "Ce que contient le deuxième tiroir-caisse"
 #: POS/src/components/pos/CashDrawerDialog.vue:1
 msgid "Which drawer?"
 msgstr "Quel tiroir ?"
+
+#: pos_next/currency_conversion.py
+#, python-brace-format
+msgid "This entry converts the notes of the closing {0}: cancel that closing instead."
+msgstr "Cette écriture convertit les billets de la clôture {0} : annulez plutôt cette clôture."
+
+#: pos_next/currency_conversion.py
+#, python-brace-format
+msgid "Notes in another currency taken at {0}, moved to their drawer"
+msgstr "Billets d'une autre devise encaissés sur {0}, transférés dans leur caisse"
+
+#: pos_next/currency_conversion.py
+#, python-brace-format
+msgid "{0} has no account for its drawer in {1}."
+msgstr "{0} n'a pas de compte de caisse en {1}."

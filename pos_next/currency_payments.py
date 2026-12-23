@@ -22,6 +22,8 @@ from pos_next.pos_next.doctype.pos_till_currency.pos_till_currency import RATE_D
 # The fields of a payment row (Custom Field). Never named « currency »: Frappe fills such a field with the site's default one
 CURRENCY, AMOUNT, RATE = "drawer_currency", "drawer_amount", "drawer_rate"
 FIELDS = (CURRENCY, AMOUNT, RATE)
+# The entry that moved these notes to their drawer once the session was closed (pos_next.currency_conversion): never what the till says
+ENTRY = "drawer_entry"
 # The change is given to the 5 centimes: what the notes are worth and the amount of the row differ by less than that
 GRID = 0.05
 
@@ -133,7 +135,7 @@ def _check_a_payment(invoice, row, opening, detail, drawer):
 				f"{handed:.2f}", currency, f"{handed * rate:.2f}", _home(invoice), f"{flt(row.amount):.2f}"
 			)
 		)
-	row.update({CURRENCY: currency, AMOUNT: handed, RATE: rate})
+	row.update({CURRENCY: currency, AMOUNT: handed, RATE: rate, ENTRY: None})
 
 
 def _home(invoice):

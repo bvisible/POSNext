@@ -30,9 +30,13 @@ from pos_next.till_settings import currencies
 PRICE = 12.5
 
 
-class TestASaleIsPaidInAnotherCurrency(TillWithTwoDrawers):
+class TillPaidInAnotherCurrency(TillWithTwoDrawers):
+	"""That till, and what a sale paid at it is."""
+
 	def setUp(self):
 		super().setUp()
+		# The change is given to the 5 centimes: a new site knows no small coin of its currency, and rounds 12.50 to 12
+		frappe.db.set_value("Currency", self.home, "smallest_currency_fraction_value", 0.05)
 		self.account_flag = frappe.flags.ignore_account_permission
 		self.customer = _customer()
 		self.item = _item(self.till.company)
@@ -98,6 +102,8 @@ class TestASaleIsPaidInAnotherCurrency(TillWithTwoDrawers):
 			totals[row.account] = flt(totals.get(row.account, 0) + row.debit - row.credit, 2)
 		return totals
 
+
+class TestASaleIsPaidInAnotherCurrency(TillPaidInAnotherCurrency):
 	# ------------------------------------------------------------------------------------------------ the sale
 	def test_the_payment_is_worth_the_notes_and_says_how_many_at_which_rate(self):
 		invoice = self.pay(self.open(), self.notes())

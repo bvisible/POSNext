@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, format_datetime, formatdate, get_datetime, get_fullname, now_datetime
 
-from pos_next import currency_drawers, tips_payout
+from pos_next import currency_conversion, currency_drawers, tips_payout
 from pos_next.api import closing_sheet, eod_report
 from pos_next.api.eod_report import (
 	_figure,
@@ -269,6 +269,8 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=0, batch="", tips_
 	payload["tips_out"] = list(tips_out)
 	# The closings of one « close every session » carry the same batch: from any of them the recap of the whole till is found again
 	payload["closing_batch"] = batch
+	# The notes of another currency of every session make one entry, once they are all closed (pos_next.currency_conversion)
+	payload["converted_together"] = True
 	return payload
 
 
@@ -412,6 +414,8 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None):
 				"tips_paid": tips_paid(doc),
 			}
 		)
+	if closed:
+		currency_conversion.convert(doc)
 	# What really left the drawers: the share of a session that could not be closed is still in its drawer
 	cash_withdrawn = flt(sum(row["cash_withdrawn"] for row in closed), 2)
 	return {
