@@ -2019,7 +2019,7 @@ SETTINGS = (
 		_lt(
 			"A Star printer opens two cash drawers from its one socket, with a cable for two drawers. The second one"
 			" opens at the sales that move this money: a payment in it, or its change. « By hand »: this money is in a"
-			" purse or in a drawer with a key, and nothing opens for it."
+			" purse or in a drawer with a key. The printer has one drawer, and it opens at these sales too."
 		),
 		"special",
 		store=CLOUDPRNT,

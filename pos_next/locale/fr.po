@@ -33252,8 +33252,8 @@ msgid "Enter the amount received."
 msgstr "Saisissez le montant reçu."
 
 #: pos_next/till_settings/registry.py:1
-msgid "A Star printer opens two cash drawers from its one socket, with a cable for two drawers. The second one opens at the sales that move this money: a payment in it, or its change. « By hand »: this money is in a purse or in a drawer with a key, and nothing opens for it."
-msgstr "Une imprimante Star ouvre deux tiroirs-caisses par la même prise, avec un câble pour deux tiroirs. Le deuxième s'ouvre aux ventes où cet argent bouge : un paiement avec cet argent, ou de la monnaie rendue avec cet argent. « À la main » : cet argent est dans une bourse ou un tiroir à clé, et aucun tiroir ne s'ouvre."
+msgid "A Star printer opens two cash drawers from its one socket, with a cable for two drawers. The second one opens at the sales that move this money: a payment in it, or its change. « By hand »: this money is in a purse or in a drawer with a key. The printer has one drawer, and it opens at these sales too."
+msgstr "Une imprimante Star ouvre deux tiroirs-caisses par la même prise, avec un câble pour deux tiroirs. Le deuxième s'ouvre aux ventes où cet argent bouge : un paiement avec cet argent, ou de la monnaie rendue avec cet argent. « À la main » : cet argent est dans une bourse ou un tiroir à clé. L'imprimante n'a qu'un tiroir, et il s'ouvre aussi à ces ventes."
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
 msgid "By hand"
