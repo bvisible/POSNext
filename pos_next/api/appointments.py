@@ -106,6 +106,10 @@ USE_PACKAGE_HOOK = "pos_next_use_package"
 TILL_CAPABILITIES_HOOK = "pos_next_till_capabilities"
 # //// Neoffice — the customer's file, read only, from the appointment's sheet (NeoSalon, voie 4, 19.11.2026): the last colour formula, the allergy test and the agreement for health data
 FILE_HOOK = "pos_next_appointment_customer_file"
+# //// Neoffice — what the customer has already done and bought, for the window that books an appointment (23.12.2026): the facts, worded by the site, `(pos_profile, customer) -> dict | None`,
+# //// and what the site's assistant says of them, `(pos_profile, customer) -> str | None`, asked once the facts are on the screen
+BRIEF_HOOK = "pos_next_customer_brief"
+SENTENCE_HOOK = "pos_next_customer_sentence"
 
 # More than a salon books in a day, and than one appointment holds lines: a hook that answers more is cut, never trusted
 MOST_APPOINTMENTS = 300
@@ -123,6 +127,10 @@ MOST_CALENDAR_DAYS = 62
 MOST_ABSENCES = 300
 MOST_REPEATS = 12
 MOST_WEEKS = 52
+MOST_FIGURES = 12
+MOST_BEFORE = 30
+MOST_LINES_OF_A_VISIT = 20
+SENTENCE_LENGTH = 400
 OPTIONS_LENGTH = 5000
 
 STATES = ("booked", "started", "finished", "paid", "absent")
@@ -1273,7 +1281,11 @@ def claim_appointment(booking: str, pos_profile: str, date: str | None = None) -
 	if not appointments_enabled(pos_profile) or not frappe.get_hooks(CLAIM_HOOK):
 		frappe.throw(_("This till does not take appointments."))
 	if not _my_sales_people():
-		frappe.throw(_("You are not one of the people of the salon: only a person who gives services takes an appointment."))
+		frappe.throw(
+			_(
+				"You are not one of the people of the salon: only a person who gives services takes an appointment."
+			)
+		)
 	if not _nobody_has(pos_profile, booking, date):
 		# Somebody has it since (a colleague who took it between the agenda and the click), or it is not an appointment of this day: the same words, which tell nothing about a booking she may not see
 		frappe.throw(_("This appointment is not free to take any more: somebody else has it."))
@@ -1435,6 +1447,105 @@ def get_appointment_file(booking: str, pos_profile: str, date: str | None = None
 	None where the site keeps no customer record. Never the health remarks, the photos or what a test found: the site does not give them, and this would not pass them on."""
 	booking = _gate(pos_profile, booking, date)
 	return _file(_first_answer(FILE_HOOK, pos_profile, booking))
+
+
+# //// Neoffice — what a customer has already done and bought, beside the appointment being booked (23.12.2026). The site words every line and decides who reads what (an amount the
+# //// cashier may not read comes empty); the till cuts it to this shape and shows it. Nothing here names a trade.
+def _texts(value, most=MOST_LINES_OF_A_VISIT) -> list[str]:
+	"""A list of texts, cut; a list only."""
+	return [text for text in (_text(v) for v in value[:most]) if text] if isinstance(value, list) else []
+
+
+def _codes(value) -> list[str]:
+	return _texts(value, MOST_IN_A_CHAIN)
+
+
+def _brief(value) -> dict | None:
+	"""The card of a customer as the till draws it, or None for anything but a mapping that says who she is."""
+	if not isinstance(value, dict) or not _text(value.get("name")):
+		return None
+
+	def part(key):
+		return value.get(key) if isinstance(value.get(key), dict) else None
+
+	def rows(rows, most):
+		return [row for row in rows[:most] if isinstance(row, dict)] if isinstance(rows, list) else []
+
+	last, since, again, allergy = part("last"), part("since"), part("again"), part("allergy")
+	return {
+		"customer": _text(value.get("customer")),
+		"name": _text(value.get("name")),
+		"initials": _text(value.get("initials"), 3) or "",
+		"kind": _text(value.get("kind")) or "",
+		"short": _text(value.get("short"), SENTENCE_LENGTH) or "",
+		"last": (
+			{
+				**{key: _text(last.get(key)) or "" for key in ("title", "ago", "when", "amount")},
+				"services": _texts(last.get("services")),
+				"products": _texts(last.get("products")),
+			}
+			if last
+			else None
+		),
+		"since": (
+			{
+				"title": _text(since.get("title")) or "",
+				"items": [
+					{"name": _text(row.get("name")), "when": _text(row.get("when")) or ""}
+					for row in rows(since.get("items"), MOST_LINES_OF_A_VISIT)
+					if _text(row.get("name"))
+				],
+			}
+			if since
+			else None
+		),
+		"figures": [
+			{
+				**{key: _text(row.get(key)) or "" for key in ("key", "label", "value")},
+				"tone": "warning" if row.get("tone") == "warning" else "",
+			}
+			for row in rows(value.get("figures"), MOST_FIGURES)
+		],
+		"before": [
+			{key: _text(row.get(key), 300) or "" for key in ("when", "who", "services", "products")}
+			for row in rows(value.get("before"), MOST_BEFORE)
+		],
+		"before_shown": cint(value.get("before_shown")),
+		"all_label": _text(value.get("all_label")) or "",
+		"again": (
+			{"items": _codes(again.get("items")), "label": _text(again.get("label"), 300) or ""}
+			if again and _codes(again.get("items"))
+			else None
+		),
+		"allergy": (
+			{
+				"title": _text(allergy.get("title")) or "",
+				"note": _text(allergy.get("note"), 300) or "",
+				# The services the test is asked for; None: whatever is booked
+				"for": _texts(allergy.get("for"), MOST_SERVICES)
+				if isinstance(allergy.get("for"), list)
+				else None,
+			}
+			if allergy and _text(allergy.get("title"))
+			else None
+		),
+		"sentence": bool(value.get("nora")),
+	}
+
+
+@frappe.whitelist()
+def get_customer_brief(pos_profile: str, customer: str) -> dict | None:
+	"""What this customer has already done and bought, for the cashier who books her an appointment; None where the site says nothing of it."""
+	_gate(pos_profile)
+	return _brief(_first_answer(BRIEF_HOOK, pos_profile, _text(customer)))
+
+
+@frappe.whitelist()
+def get_customer_sentence(pos_profile: str, customer: str) -> str:
+	"""What the site's assistant says of those facts, in a sentence or two; empty when it has nothing to say."""
+	_gate(pos_profile)
+	answer = _first_answer(SENTENCE_HOOK, pos_profile, _text(customer))
+	return (_text(answer, SENTENCE_LENGTH) or "") if isinstance(answer, str) else ""
 
 
 @frappe.whitelist()
@@ -1659,6 +1770,9 @@ def _service(row) -> dict | None:
 		"label": _text(row.get("label")) or _text(row.get("item_code")),
 		"price": _number(row.get("price")),
 		"duration_minutes": cint(row.get("duration_minutes")),
+		# //// Neoffice — the family the site sells it under, in the site's order: the window lists the services by family (23.12.2026)
+		"category": _text(row.get("category")) or "",
+		"category_rank": cint(row.get("category_rank")),
 		"options": groups,
 		"people": people,
 	}

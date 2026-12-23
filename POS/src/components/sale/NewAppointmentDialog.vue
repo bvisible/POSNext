@@ -1,9 +1,11 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). Book an appointment at the till (NeoSalon, step 2, lot G4, plan « Le mode salon de la caisse », board 5): the customer, the services (with their -->
 	<!-- //// options, as a plate has its supplements), the person or « whoever », and a free slot the reservation offers. The reservation lane knows what can be booked and when: the till does not guess. -->
-	<Dialog v-model="show" :options="{ title: __('New appointment'), size: '2xl' }">
-		<template #body-content>
-			<div class="space-y-4" data-test="new-dialog">
+	<!-- //// Neoffice — the till's drawer instead of a small window in the middle (23.12.2026): at the right, beside the appointment as it takes shape, what the customer has already done and bought (her card, CustomerBrief.vue), so that whoever books her knows it -->
+	<NeoDrawer v-model="show" :eyebrow="__('Creation')" :title="__('New appointment')" card-stays narrow>
+			<div class="space-y-4 pt-4" data-test="new-dialog">
+				<!-- //// Neoffice — her history in a sentence or two, at a height kept from the start: nothing moves when it arrives (23.12.2026) -->
+				<CustomerSentence v-if="brief?.sentence" :text="sentence" :fallback="brief.short" class="max-md:hidden" />
 				<!-- //// Neoffice — a new appointment is the site's: offline the window says so instead of « No service can be booked at this till » and a confirmation that fails (the tester, 19.11.2026) -->
 				<p v-if="offline" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="new-offline">{{ __("No network: a new appointment, and a new customer, wait for it.") }}</p>
 				<div class="space-y-1.5">
@@ -29,15 +31,30 @@
 					</template>
 				</div>
 
+				<!-- //// Neoffice — on a phone the card at the right has no room: the same, folded, under her name -->
+				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" compact class="md:hidden" data-test="new-brief-phone">
+					<template #sentence><p v-if="sentence" dir="auto" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 dark:bg-gray-800">{{ sentence }}</p></template>
+				</CustomerBrief>
+
 				<div class="space-y-1.5">
-					<div class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __("Services") }}</div>
+					<div class="flex flex-wrap items-center justify-between gap-2" :class="brief?.again ? 'min-h-[44px]' : ''">
+						<div class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __("Services", null, "appointment") }}</div>
+						<button v-if="lastTime.length" type="button" data-test="new-as-last-time" class="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-gray-900 px-4 text-sm font-semibold text-gray-900 dark:border-gray-300 dark:text-gray-100" @click="asLastTime">
+							<svg class="h-4 w-4 flex-none" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+							<span class="flex-none">{{ __("As last time") }}</span><span dir="auto" class="min-w-0 max-w-[16rem] truncate font-normal text-gray-500 dark:text-gray-400">{{ lastTime.map((service) => service.label).join(", ") }}</span>
+						</button>
+					</div>
 					<p v-if="loadingServices" class="text-sm text-gray-500">{{ __("Loading...") }}</p>
 					<!-- //// Neoffice — offline the services cannot be read, which is not « nothing can be booked »: the note above already says why (the tester, 19.11.2026) -->
 					<p v-else-if="!services.length && !offline" class="text-sm text-gray-500" data-test="new-no-services">{{ __("No service can be booked at this till.") }}</p>
-					<div v-else-if="services.length" class="flex flex-wrap gap-2" role="group">
-						<button v-for="service in services" :key="service.item_code" type="button" :data-test="`new-service-${service.item_code}`" class="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 text-[15px]" :class="chosen(service) ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'" @click="toggle(service)">
+					<!-- //// Neoffice — by the family the site sells them under, in its order (23.12.2026); one family alone is not named -->
+					<div v-for="family in families" :key="family.label" class="flex flex-col gap-1.5 pb-1.5 sm:flex-row sm:gap-3" :data-test="`new-family-${family.label}`">
+						<span v-if="family.label" dir="auto" class="w-28 flex-none text-sm text-gray-500 sm:pt-3 dark:text-gray-400">{{ family.label }}</span>
+						<div class="flex min-w-0 flex-1 flex-wrap gap-2" role="group" :aria-label="family.label || __('Services', null, 'appointment')">
+						<button v-for="service in family.services" :key="service.item_code" type="button" :data-test="`new-service-${service.item_code}`" class="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 text-[15px]" :class="chosen(service) ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'" @click="toggle(service)">
 							{{ service.label }} <span class="text-xs text-gray-500">{{ money(service.price) }}</span>
 						</button>
+						</div>
 					</div>
 					<div v-for="pick in picks" :key="pick.service.item_code" class="space-y-1">
 						<div v-for="group in pick.service.options" :key="group.group" class="flex flex-wrap items-center gap-2">
@@ -79,14 +96,28 @@
 					<input v-model="notify" type="checkbox" data-test="new-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
 					<span><b>{{ __("Send the confirmation to the customer") }}</b></span>
 				</label>
-
-				<div class="flex items-center justify-end gap-3 pt-1">
-					<button type="button" class="min-h-[48px] rounded-xl px-4 text-[15px] font-semibold text-red-700 dark:text-red-300" @click="show = false">{{ __("Cancel") }}</button>
-					<button type="button" data-test="new-confirm" class="min-h-[48px] rounded-xl bg-gray-900 px-5 text-[15px] font-semibold text-white disabled:opacity-50 dark:bg-gray-100 dark:text-gray-900" :disabled="working || !ready || offline" @click="submit">{{ working ? __("Loading...") : confirmText }}</button>
-				</div>
 			</div>
-		</template>
-	</Dialog>
+
+			<template #card-head>
+				<!-- on a phone her card is in the work: this card only says what will be created -->
+				<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><span v-if="brief" class="max-md:hidden">{{ __("Customer") }}</span><span :class="brief ? 'md:hidden' : ''">{{ __("What will be created") }}</span></p>
+			</template>
+			<template #card>
+				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" class="max-md:hidden" />
+			</template>
+			<template #foot>
+				<!-- //// Neoffice — the appointment as it takes shape, in three lines above the button: it stays in view while her card scrolls -->
+				<div class="flex flex-col gap-0.5 pt-1 text-sm text-gray-900 dark:text-gray-100" data-test="new-recap">
+					<p v-if="brief" class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 max-md:hidden dark:text-gray-400">{{ __("What will be created") }}</p>
+					<p class="flex justify-between gap-2"><b>{{ whenText }}</b><span class="text-end text-gray-500 dark:text-gray-400">{{ whoText }}</span></p>
+					<p v-if="picks.length" class="flex justify-between gap-2"><span dir="auto" class="min-w-0">{{ picks.map((pick) => pick.service.label).join(", ") }}</span><b class="flex-none tabular-nums">{{ money(total) }}</b></p>
+				</div>
+				<div class="neo-foot pt-1">
+					<div class="neo-foot-secondary"><button type="button" class="neo-foot-btn min-h-[44px] rounded-xl px-4 text-[15px] font-semibold text-gray-700 dark:text-gray-200" @click="show = false">{{ __("Cancel") }}</button></div>
+					<div class="neo-foot-main"><button type="button" data-test="new-confirm" class="neo-foot-primary min-h-[48px] rounded-xl bg-gray-900 px-5 text-[15px] font-semibold text-white disabled:opacity-50 dark:bg-gray-100 dark:text-gray-900" :disabled="working || !ready || offline" @click="submit">{{ working ? __("Loading...") : confirmText }}</button></div>
+				</div>
+			</template>
+	</NeoDrawer>
 	<!-- //// Neoffice — the till's customer form (CustomerFormDialog.vue): the same one as the sale's, so a customer made here is made as there. -->
 	<CustomerFormDialog v-model="creating" :pos-profile="shiftStore.profileName" :initial-name="creatingName" @customer-created="onCustomerCreated" />
 </template>
@@ -95,7 +126,6 @@
 /**
  * Book an appointment. `start` is where the cashier pressed (`{ person, from }`: a free hour of a column, or none). emits `update:modelValue` and `booked`.
  */
-import { Dialog } from "frappe-ui"
 import { computed, reactive, ref, watch } from "vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useTheNetwork } from "@/composables/useTheNetwork"
@@ -104,9 +134,13 @@ import { useAppointmentsStore } from "@/stores/appointments"
 import { useCustomerSearchStore } from "@/stores/customerSearch"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { call } from "@/utils/apiWrapper"
-import { clockOf, hourOf, isOff } from "@/utils/appointments"
+import { clockOf, dayText, hourOf, isOff } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
+import { servicesByFamily, servicesOfLastTime } from "@/utils/customerBrief"
+import NeoDrawer from "../NeoDrawer.vue"
+import CustomerBrief from "./CustomerBrief.vue"
 import CustomerFormDialog from "./CustomerFormDialog.vue"
+import CustomerSentence from "./CustomerSentence.vue"
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -145,6 +179,14 @@ const creatingName = ref("")
 let searching = null
 let asking = 0
 
+//// Neoffice — what the customer has already done and bought (23.12.2026): `brief` her card, or null (nothing to say, or nothing this cashier may read); `sentence` what the site's assistant says of it, null while it is asked
+const brief = ref(null)
+const sentence = ref(null)
+let reading = 0
+const families = computed(() => servicesByFamily(services.value))
+const codes = computed(() => picks.value.map((pick) => pick.service.item_code))
+const lastTime = computed(() => (codes.value.length ? [] : servicesOfLastTime(brief.value, services.value)))
+
 const chosen = (service) => picks.value.some((pick) => pick.service.item_code === service.item_code)
 const offered = computed(() => {
 	// The people who do every service chosen (a service that names nobody is done by anybody)
@@ -162,6 +204,18 @@ const items = computed(() =>
 	}),
 )
 const ready = computed(() => Boolean(customer.value && items.value.length && slotChosen.value))
+/** The price of what is chosen, options included, as the services announce it. */
+const total = computed(() =>
+	picks.value.reduce((sum, pick) => {
+		const options = pick.service.options.map((group) => group.choices.find((choice) => choice.label === pick.options[group.group]))
+		return sum + (Number(pick.service.price) || 0) + options.reduce((more, choice) => more + (Number(choice?.price_delta) || 0), 0)
+	}, 0),
+)
+const whenText = computed(() => [day.value ? dayText(day.value) : "", slotChosen.value ? hourOf(slotChosen.value.starts_at) : ""].filter(Boolean).join(", "))
+const whoText = computed(() => {
+	const named = slotChosen.value?.sales_person_name || store.people.find((option) => option.sales_person === person.value)?.sales_person_name
+	return named ? __("with {0}", [named], "Customer brief") : __("Whoever")
+})
 const confirmText = computed(() => (slotChosen.value ? __("Book {0}", [hourOf(slotChosen.value.starts_at)]) : __("Book")))
 
 watch(
@@ -171,6 +225,7 @@ watch(
 		query.value = ""
 		choices.value = []
 		customer.value = null
+		brief.value = null
 		creating.value = false
 		picks.value = []
 		slots.value = []
@@ -201,6 +256,25 @@ watch(query, (text) => {
 		}
 	}, 250)
 })
+
+//// Neoffice — her card is read as soon as she is chosen, the sentence once the card is there: neither holds the window, and an answer that comes for another customer is dropped (23.12.2026)
+watch(customer, async (chosenOne) => {
+	const ticket = ++reading
+	brief.value = null
+	sentence.value = null
+	if (!chosenOne?.name) return
+	const read = await appointment.briefOf(chosenOne.name)
+	if (ticket !== reading) return
+	brief.value = read
+	if (!read?.sentence) return
+	const said = await appointment.sentenceOf(chosenOne.name)
+	if (ticket === reading) sentence.value = said
+})
+
+/** The services of her last visit, chosen in one press, in the order they were done. */
+function asLastTime() {
+	for (const service of lastTime.value) toggle(service)
+}
 
 function pickCustomer(row) {
 	customer.value = row

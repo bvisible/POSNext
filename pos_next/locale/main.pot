@@ -31920,3 +31920,31 @@ msgstr ""
 #, python-brace-format
 msgid "{0} to collect"
 msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:5
+msgid "Creation"
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:41
+msgctxt "appointment"
+msgid "Services"
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:44
+msgid "As last time"
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:217
+#, python-brace-format
+msgctxt "Customer brief"
+msgid "with {0}"
+msgstr ""
+
+#: POS/src/components/sale/CustomerBrief.vue:45
+msgctxt "Customer brief"
+msgid "Before"
+msgstr ""
+
+#: POS/src/components/sale/CustomerBrief.vue:54
+msgid "See everything"
+msgstr ""

@@ -728,6 +728,10 @@ pos_next_appointment_cancel = []
 pos_next_appointment_services = []
 pos_next_appointment_slots = []
 pos_next_appointment_book = []
+# //// Neoffice — what a customer has already done and bought, for the window that books an appointment, and what the site's assistant says of it (23.12.2026). Contracts
+# //// `(pos_profile, customer) -> dict | None` and `(pos_profile, customer) -> str | None`; the shape is `_brief` in pos_next.api.appointments
+pos_next_customer_brief = []
+pos_next_customer_sentence = []
 # //// Neoffice — the time lane: the gestures of the time of an appointment, and its state
 pos_next_appointment_time_action = []
 pos_next_appointment_time_state = []

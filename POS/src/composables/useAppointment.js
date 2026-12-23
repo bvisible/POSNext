@@ -313,6 +313,19 @@ export function useAppointment() {
 		return ask("get_appointment_file", { booking }, { quiet: true })
 	}
 
+	//// Neoffice — what a customer has already done and bought, beside the appointment being booked (23.12.2026): the site words it and decides who reads what.
+	/** The card of a customer (the shape of `_brief`, pos_next.api.appointments), or null: nothing to say, nothing the cashier may read, no network. */
+	async function briefOf(customer) {
+		if (offlineState.isOffline || !customer) return null
+		return ask("get_customer_brief", { customer }, { quiet: true, timeout: 8000 })
+	}
+
+	/** What the site's assistant says of it, asked once the card is on the screen; "" when it says nothing or takes too long. */
+	async function sentenceOf(customer) {
+		if (offlineState.isOffline || !customer) return ""
+		return (await ask("get_customer_sentence", { customer }, { quiet: true, timeout: 12000 })) || ""
+	}
+
 	/** Put an appointment in another cabin (the reservation asks again, under its locks). @returns {Promise<object|null>} `{ booking, from, to }` */
 	async function changeCabin(booking, equipment) {
 		const done = await ask("change_appointment_cabin", { booking, equipment })
@@ -386,7 +399,7 @@ export function useAppointment() {
 		})
 	}
 
-	/** What can be booked at this till: `[{ item_code, label, price, duration_minutes, options, people }]`. */
+	/** What can be booked at this till: `[{ item_code, label, price, duration_minutes, category, category_rank, options, people }]`. */
 	async function services() {
 		return (await ask("get_services", {}, { quiet: true })) || []
 	}
@@ -461,6 +474,8 @@ export function useAppointment() {
 		claim,
 		cabinsOf,
 		fileOf,
+		briefOf,
+		sentenceOf,
 		calendarOf,
 		changeCabin,
 		cancel,

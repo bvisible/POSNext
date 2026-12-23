@@ -17,6 +17,8 @@ const lane = vi.hoisted(() => ({
 	slots: vi.fn(async () => []),
 	calendarOf: vi.fn(async () => null),
 	book: vi.fn(async () => ({ booking: "BKG-9" })),
+	briefOf: vi.fn(async () => null),
+	sentenceOf: vi.fn(async () => ""),
 	loadDay: vi.fn(async () => null),
 	call: vi.fn(async () => []),
 	addToCache: vi.fn(async () => undefined),
@@ -25,6 +27,13 @@ const lane = vi.hoisted(() => ({
 
 vi.mock("frappe-ui", () => ({
 	Dialog: { props: ["modelValue", "options"], template: '<div v-if="modelValue"><h2>{{ options.title }}</h2><slot name="body-content" /></div>' },
+}))
+// The window of a new appointment is the till's drawer (23.12.2026), tested by its own spec: here its three places
+vi.mock("../../NeoDrawer.vue", () => ({
+	default: {
+		props: ["modelValue", "title", "eyebrow", "cardStays", "narrow"],
+		template: '<div v-if="modelValue"><h2>{{ title }}</h2><slot /><aside data-test="drawer-card"><slot name="card-head" /><slot name="card" /></aside><footer><slot name="foot" /></footer></div>',
+	},
 }))
 vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ profileName: "Till A", profileCurrency: "CHF" }) }))
 vi.mock("@/composables/useAppointment", () => ({ useAppointment: () => lane }))
@@ -747,6 +756,8 @@ describe("the new appointment dialog", () => {
 			{ starts_at: "2026-11-10 17:00:00", sales_person: "Maya", sales_person_name: "Maya" },
 		])
 		lane.call.mockResolvedValue({ message: [{ name: "CUST-2", customer_name: "Mme Perret", mobile_no: "079 000 33 44" }] })
+		lane.briefOf.mockResolvedValue(null)
+		lane.sentenceOf.mockResolvedValue("")
 	})
 
 	it("lists what can be booked and starts on the person of the free hour pressed", async () => {
@@ -756,6 +767,108 @@ describe("the new appointment dialog", () => {
 		expect(wrapper.findAll("[data-test^='new-service-']").map((node) => node.attributes("data-test"))).toEqual(["new-service-COUPE", "new-service-BRUSHING"])
 		expect(lane.services).toHaveBeenCalledTimes(1)
 		expect(wrapper.get("[data-test='new-day']").element.value).toBe("2026-11-10")
+	})
+
+	//// Neoffice — what the customer has already done and bought, beside her appointment (23.12.2026)
+	describe("shows what the customer has already done and bought", () => {
+		const BRIEF = {
+			customer: "CUST-2",
+			name: "Mme Perret",
+			initials: "MP",
+			kind: "14 visits since May 2025",
+			short: "14 visits, every 6 weeks",
+			last: { title: "Last time", ago: "5 weeks ago", when: "14 Nov. with Maya", amount: "CHF 247.00", services: ["Colour"], products: ["Shampoo 250 ml"] },
+			since: { title: "Bought since", items: [] },
+			figures: [{ key: "due", label: "To pay", value: "CHF 40.00", tone: "warning" }],
+			before: ["October", "August", "July"].map((when) => ({ when, who: "Maya", services: "Cut", products: "" })),
+			before_shown: 2,
+			all_label: "See the 14 visits",
+			again: { items: ["BRUSHING", "COUPE"], label: "Brushing, Coupe femme" },
+			allergy: { title: "Allergy test to do again", note: "", for: ["COUPE"] },
+			sentence: true,
+		}
+		const choose = async (wrapper) => {
+			vi.useFakeTimers()
+			await flushPromises()
+			await wrapper.get("[data-test='new-customer-search']").setValue("Perr")
+			await vi.advanceTimersByTimeAsync(300)
+			await flushPromises()
+			await wrapper.get("[data-test='new-customer-CUST-2']").trigger("click")
+			await flushPromises()
+		}
+		const card = (wrapper) => wrapper.get("[data-test='drawer-card']")
+
+		it("draws her card at the right as soon as she is chosen, and the sentence fills its place when it comes", async () => {
+			lane.briefOf.mockResolvedValue(BRIEF)
+			let say
+			lane.sentenceOf.mockReturnValue(new Promise((resolve) => (say = resolve)))
+			const wrapper = open()
+			expect(card(wrapper).text()).toBe("What will be created")
+			await choose(wrapper)
+
+			expect(lane.briefOf).toHaveBeenCalledWith("CUST-2")
+			for (const said of ["14 visits since May 2025", "14 Nov. with Maya", "CHF 247.00", "Shampoo 250 ml", "October", "August"]) expect(card(wrapper).text()).toContain(said)
+			expect(card(wrapper).text()).not.toContain("July")
+			await card(wrapper).get("[data-test='brief-all']").trigger("click")
+			expect(card(wrapper).text()).toContain("July")
+
+			expect(wrapper.find("[data-test='customer-sentence-waiting']").exists()).toBe(true)
+			say("She comes every six weeks.")
+			await flushPromises()
+			expect(wrapper.find("[data-test='customer-sentence-waiting']").exists()).toBe(false)
+			expect(wrapper.get("[data-test='customer-sentence']").text()).toBe("She comes every six weeks.")
+		})
+
+		it("chooses the services of the last time in one press, and says the allergy test once a service asks for it", async () => {
+			lane.briefOf.mockResolvedValue(BRIEF)
+			const wrapper = open()
+			await choose(wrapper)
+			expect(card(wrapper).find("[data-test='brief-allergy']").exists()).toBe(false)
+
+			await wrapper.get("[data-test='new-as-last-time']").trigger("click")
+			await flushPromises()
+
+			expect(lane.slots.mock.lastCall[1].map((item) => item.item_code)).toEqual(["BRUSHING", "COUPE"])
+			expect(wrapper.find("[data-test='new-as-last-time']").exists()).toBe(false)
+			expect(card(wrapper).get("[data-test='brief-allergy']").text()).toContain("Allergy test to do again")
+			expect(wrapper.get("[data-test='new-recap']").text()).toContain("CHF 110.00")
+		})
+
+		it("offers no « As last time » when the till no longer books one of them", async () => {
+			lane.briefOf.mockResolvedValue({ ...BRIEF, again: { items: ["COUPE", "GONE"], label: "" } })
+			const wrapper = open()
+			await choose(wrapper)
+
+			expect(wrapper.find("[data-test='new-as-last-time']").exists()).toBe(false)
+		})
+
+		it("says nothing where the site says nothing, and nothing of a customer changed meanwhile", async () => {
+			const wrapper = open()
+			await choose(wrapper)
+			expect(wrapper.find("[data-test='customer-brief']").exists()).toBe(false)
+			expect(lane.sentenceOf).not.toHaveBeenCalled()
+
+			let answer
+			lane.briefOf.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+			const other = open()
+			await choose(other)
+			await other.findAll("button").find((node) => node.text() === "Change").trigger("click")
+			answer(BRIEF)
+			await flushPromises()
+			expect(other.find("[data-test='customer-brief']").exists()).toBe(false)
+		})
+
+		it("lists the services by family once the site sells them under several", async () => {
+			lane.services.mockResolvedValue([
+				{ ...services[1], category: "Styling", category_rank: 8 },
+				{ ...services[0], category: "Cuts", category_rank: 3 },
+			])
+			const wrapper = open()
+			await flushPromises()
+
+			expect(wrapper.findAll("[data-test^='new-family-']").map((node) => node.attributes("data-test"))).toEqual(["new-family-Cuts", "new-family-Styling"])
+			expect(wrapper.get("[data-test='new-family-Cuts']").text()).toContain("Coupe femme")
+		})
 	})
 
 	it("says that nothing can be booked when the reservation offers nothing", async () => {

@@ -18,7 +18,8 @@
 				data-neo-drawer
 				:aria-describedby="undefined"
 				@escape-key-down="onEscape"
-				class="neo-drawer fixed inset-y-0 right-0 z-[300] flex w-[95vw] overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
+				class="neo-drawer fixed inset-y-0 right-0 z-[300] flex overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
+				:class="narrow ? 'w-[min(1000px,95vw)]' : 'w-[95vw]'"
 			>
 				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 					<header class="shrink-0 px-5 pt-5 md:px-7">
@@ -127,6 +128,7 @@
 						</svg>
 					</button>
 					<button
+						v-if="!cardStays"
 						type="button"
 						data-drawer-fold
 						:aria-label="__('Fold the side panel')"
@@ -146,7 +148,18 @@
 							<path d="m9 18 6-6-6-6" />
 						</svg>
 					</button>
-					<div class="min-h-0 flex-1 overflow-y-auto pe-6">
+					<!-- A card with a head of its own (23.12.2026): the cross sits on the head's line, and what follows has the whole width -->
+					<div
+						v-if="$slots['card-head']"
+						data-drawer-card-head
+						class="mb-3 shrink-0 pe-8 max-md:mb-1"
+					>
+						<slot name="card-head" />
+					</div>
+					<div
+						class="min-h-0 flex-1 overflow-y-auto"
+						:class="$slots['card-head'] ? '-me-2 pe-2' : 'pe-6'"
+					>
 						<slot name="card" />
 					</div>
 					<div data-drawer-foot class="mt-3 flex shrink-0 flex-col gap-2">
@@ -207,7 +220,7 @@
 
 <script setup>
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -219,6 +232,10 @@ const props = defineProps({
 	step: { type: String, default: "" },
 	// A step after the first has a way back to the one before
 	canGoBack: { type: Boolean, default: false },
+	// What the card says is what the window is opened for (a customer's history beside her appointment): it never folds (23.12.2026)
+	cardStays: { type: Boolean, default: false },
+	// The drawer of the window model, for a work that does not need the screen: the page stays in view at its left (23.12.2026)
+	narrow: { type: Boolean, default: false },
 });
 const emit = defineEmits(["update:modelValue", "back"]);
 
@@ -234,17 +251,18 @@ function initialFold() {
 	}
 	return typeof window !== "undefined" && window.innerWidth < FOLD_UNDER;
 }
-const folded = ref(initialFold());
+const chosenFold = ref(initialFold());
+const folded = computed(() => !props.cardStays && chosenFold.value);
 // The drawer stays mounted between uses, so the screen is read again each time it opens (a tablet turned since, a window resized);
 // a choice made with the arrow still wins over the screen
 watch(
 	() => props.modelValue,
 	(open) => {
-		if (open) folded.value = initialFold();
+		if (open) chosenFold.value = initialFold();
 	}
 );
 function setFolded(value) {
-	folded.value = value;
+	chosenFold.value = value;
 	try {
 		localStorage.setItem(KEY, value ? "1" : "0");
 	} catch {

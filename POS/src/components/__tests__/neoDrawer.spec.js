@@ -190,6 +190,23 @@ describe("the card folds to a strip on a narrow screen", () => {
 		expect(document.body.querySelector("[data-card-text]")).toBeNull();
 	});
 
+	it("gives a card with a head the whole width under the cross", async () => {
+		open({}, { "card-head": "<p data-card-head>Customer</p>" });
+		await nextTick();
+		expect($("[data-drawer-card-head] [data-card-head]")).toBeTruthy();
+		expect($("[data-card-text]").parentElement.className).not.toContain("pe-6");
+	});
+
+	it("never folds where the card is what the window is opened for, and leaves the page in view when it is narrow", async () => {
+		setScreen(1024);
+		open({ cardStays: true, narrow: true });
+		await nextTick();
+		expect($("[data-drawer-card]")).toBeTruthy();
+		expect($("[data-drawer-strip]")).toBeNull();
+		expect($("[data-drawer-fold]")).toBeNull();
+		expect($("[data-neo-drawer]").className).toContain("1000px");
+	});
+
 	it("unfolds on the arrow, at any size, and keeps the choice for the next drawer", async () => {
 		setScreen(1280);
 		open();
