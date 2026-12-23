@@ -106,4 +106,15 @@ describe("which drawer is opened without a sale", () => {
 		await wrapper.setProps({ modelValue: true })
 		expect(choices(wrapper)[0].attributes("aria-checked")).toBe("true")
 	})
+
+	it("opens the only drawer left when the till loses its second one while the window is open", async () => {
+		const wrapper = await dialog(DRAWERS)
+		await choices(wrapper)[1].trigger("click")
+		// The manager puts the setting back to « By hand »: the till reads it a moment later
+		await wrapper.setProps({ drawers: [] })
+
+		expect(choices(wrapper)).toHaveLength(0)
+		await openIt(wrapper)
+		expect(call.mock.calls[0][1].drawer_no).toBe(1)
+	})
 })

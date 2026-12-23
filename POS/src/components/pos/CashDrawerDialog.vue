@@ -136,6 +136,11 @@ const note = ref("");
 const busy = ref(false);
 const state = ref(null);
 
+// The drawer the button opens: the one chosen, as long as the till has it. The manager may take the second drawer away
+// while this window is open: the question goes, and what is left is the only drawer.
+const drawerToOpen = computed(() =>
+	props.drawers.some((drawer) => drawer.value === selectedDrawer.value) ? selectedDrawer.value : 1
+);
 const canOpen = computed(
 	() =>
 		!busy.value &&
@@ -171,7 +176,7 @@ async function openDrawer() {
 			reason: selected.value,
 			note: note.value,
 			pos_opening_shift: props.posOpeningShift,
-			drawer_no: selectedDrawer.value,
+			drawer_no: drawerToOpen.value,
 		});
 		state.value = { result: "Sent", printer: answer.printer };
 		await follow(answer.opening);
