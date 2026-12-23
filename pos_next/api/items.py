@@ -18,12 +18,15 @@ from frappe.query_builder import functions as fn
 from frappe.query_builder.functions import IfNull
 from frappe.utils import flt, getdate, nowdate
 
+# //// Neoffice — the price list the business arranged: its categories and its order (added file pos_next/arranged_list.py).
+from pos_next import arranged_list
+
 # //// Neoffice — the rules of a Frappe list for the till's raw item searches (added file pos_next/permitted_search.py).
 from pos_next.permitted_search import restrict_to_permitted
-from pos_next.spellings import spellings
 
 # //// Neoffice — every item the till loads carries its VAT maps, on site and to take away (NeoResto lot 1, task 11).
 from pos_next.restaurant.takeaway_tax import attach_item_tax_rates
+from pos_next.spellings import spellings
 
 ITEM_RESULT_FIELDS = [
 	"name as item_code",
@@ -854,6 +857,12 @@ def _get_item_group_with_descendants(item_group):
 	if not item_group:
 		return []
 
+	# //// Neoffice — « =Group » is this group alone: the articles a price list has not put in a category yet stand on the root itself, and the
+	# //// root with everything under it would show the whole list (pos_next/arranged_list.py).
+	alone = arranged_list.group_alone(item_group)
+	if alone:
+		return [alone]
+
 	cache_key = f"item_group_descendants:{item_group}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
@@ -1496,8 +1505,10 @@ def get_items(
 			order_by = f"{relevance} DESC, i.item_name ASC"
 		else:
 			# No search term - simple ordering
-			score_params = []
-			order_by = "i.item_name ASC"
+			# //// Neoffice — upstream: by name alone. Where the business keeps a price list, its order first (pos_next/arranged_list.py): page after
+			# //// page, the till shows a category whole before the next one.
+			listed, score_params = arranged_list.order_by(pos_profile)
+			order_by = f"{listed}, i.item_name ASC" if listed else "i.item_name ASC"
 
 		where_clause = " AND ".join(conditions)
 
@@ -1820,6 +1831,9 @@ def get_items_bulk(
 		group_by_columns = ", ".join([f"i.{col.split(' as ')[0]}" for col in ITEM_RESULT_FIELDS])
 
 		where_clause = " AND ".join(conditions)
+		# //// Neoffice — the order of the price list first, where the business keeps one (pos_next/arranged_list.py); upstream orders by name alone.
+		listed, order_params = arranged_list.order_by(pos_profile)
+		order_by = f"{listed}, i.item_name ASC" if listed else "i.item_name ASC"
 		query = f"""
 			SELECT {item_columns},
 				GROUP_CONCAT(DISTINCT ib.barcode) as barcode,
@@ -1829,10 +1843,11 @@ def get_items_bulk(
 			{extra_joins}
 			WHERE {where_clause}
 			GROUP BY {group_by_columns}
-			ORDER BY i.item_name ASC
+			ORDER BY {order_by} /* //// Neoffice — the order of the price list, above */
 			LIMIT %s OFFSET %s
 		"""
-		all_params = [*params, int(limit), int(start)]
+		# //// Neoffice — the values of that order come after the ones of the filters.
+		all_params = [*params, *order_params, int(limit), int(start)]
 		items = frappe.db.sql(query, tuple(all_params), as_dict=1)
 
 		if not items:
@@ -2093,6 +2108,9 @@ def get_item_groups(pos_profile):
 				.limit(50)
 				.run(as_dict=True)
 			)
+			# //// Neoffice — the categories of the price list instead, where the business keeps one (pos_next/arranged_list.py). A till that names no
+			# //// group sells everything: the fifty first groups of the site are no categories of its own to keep beside them.
+			result = arranged_list.categories(pos_profile, []) or result
 			frappe.cache().set_value(cache_key, result, expires_in_sec=300)
 			return result
 
@@ -2107,6 +2125,8 @@ def get_item_groups(pos_profile):
 				}
 			)
 
+		# //// Neoffice — the categories of the price list first, where the business keeps one, then the till's groups it knows nothing of.
+		result = arranged_list.categories(pos_profile, result) or result
 		frappe.cache().set_value(cache_key, result, expires_in_sec=300)
 		return result
 

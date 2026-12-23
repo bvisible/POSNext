@@ -31948,3 +31948,7 @@ msgstr ""
 #: POS/src/components/sale/CustomerBrief.vue:54
 msgid "See everything"
 msgstr ""
+
+#: POS/src/utils/arrangedList.js:37
+msgid "Others"
+msgstr ""

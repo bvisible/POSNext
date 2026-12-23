@@ -33360,3 +33360,7 @@ msgstr "Prestations"
 msgctxt "Customer brief"
 msgid "with {0}"
 msgstr "avec {0}"
+
+#: POS/src/utils/arrangedList.js:37
+msgid "Others"
+msgstr "Autres"

@@ -735,6 +735,10 @@ pos_next_customer_sentence = []
 # //// Neoffice — the time lane: the gestures of the time of an appointment, and its state
 pos_next_appointment_time_action = []
 pos_next_appointment_time_state = []
+# //// Neoffice — the price list of the business (23.12.2026): the categories the till sells from, in their order. Contract in pos_next/arranged_list.py; empty when no app keeps one.
+pos_next_price_list = []
+# //// Neoffice — what the app that keeps the price list calls when it changes: the till forgets the categories it kept.
+price_list_changed = ["pos_next.arranged_list.forget"]
 # //// Neoffice — the restaurant rides the seam upstream gave satellite apps: the bootstrap, the settings dialog, the
 # //// profile data and the answer of a save all call it after they read the till's POS Settings. One function tells every
 # //// screen which restaurant (`restaurant`, `restaurant_name`) the till works for (NeoResto lot 1, task 2), the next what

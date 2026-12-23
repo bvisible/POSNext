@@ -4,6 +4,8 @@ import { offlineWorker } from "@/utils/offline/workerClient";
 import { updateItemBatchSerialData } from "@/utils/offline/items";
 import { performanceConfig } from "@/utils/performanceConfig";
 import { logger } from "@/utils/logger";
+//// Neoffice — the price list the business arranged: its categories, its order (added file utils/arrangedList.js).
+import { arrange, readList } from "@/utils/arrangedList";
 import { createResource } from "frappe-ui";
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
@@ -287,6 +289,22 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 			changeType: updateData.change_type,
 			timestamp: updateData.timestamp,
 		});
+
+		//// Neoffice — the business changed its price list (pos_next/arranged_list.py): the categories, their order and their colours are read again;
+		//// the articles the till holds keep their place on the screen. A till that sells one more category gets the profile's own event besides.
+		if (updateData.change_type === "price_list_updated") {
+			try {
+				const groups = await call("pos_next.api.items.get_item_groups", { pos_profile: profile });
+				itemGroups.value = groups?.message || groups || itemGroups.value;
+			} catch (error) {
+				// The network went away: the till keeps the categories it shows
+				log.warn("Could not read the price list again:", error.message);
+				return;
+			}
+			const chosen = selectedItemGroup.value;
+			if (chosen && !itemGroups.value.some((g) => g.item_group === chosen)) await setSelectedItemGroup(null);
+			return;
+		}
 
 		// Calculate delta
 		const delta = calculateItemGroupDelta(
@@ -630,6 +648,20 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 		return new Set([groupName]);
 	};
 
+	//// Neoffice — the browser's copy is kept by name. Where the business keeps a price list, a page of it is a page of the list, as on the server:
+	//// the copy is read whole, put in order, then cut. Without a list, the worker's own query, untouched.
+	const priceList = computed(() => readList(itemGroups.value));
+	const WHOLE_COPY = 100000;
+	async function cachedPage(groups, limit, start = 0) {
+		const read = (size, from) =>
+			groups
+				? offlineWorker.searchCachedItemsByGroup(groups, size, from)
+				: offlineWorker.searchCachedItems("", size, from);
+		if (!priceList.value) return read(limit, start);
+		const all = (await read(WHOLE_COPY, 0)) || [];
+		return arrange(all, priceList.value).slice(start, start + limit);
+	}
+
 	const filteredItems = computed(() => {
 		// Step 1: Determine source items (search results or all items)
 		const sourceItems = searchTerm.value?.trim() ? searchResults.value : allItems.value;
@@ -780,6 +812,9 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 			});
 		}
 
+		//// Neoffice — no sort asked and no search: the order of the price list, where the business keeps one (its own order over a page the
+		//// server or the browser's copy already sent that way; the cart's stock changes never move a tile).
+		if (!sortBy.value && !searchTerm.value?.trim()) return arrange(itemsWithStock, priceList.value);
 		return itemsWithStock;
 	});
 
@@ -956,7 +991,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 					try {
 						// Load first page from cache for display
 						const limit = itemsPerPage.value;
-						const cached = await offlineWorker.searchCachedItems("", limit);
+						const cached = await cachedPage(null, limit);
 
 						if (cached && cached.length > 0) {
 							replaceAllItems(cached);
@@ -999,7 +1034,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 				try {
 					// Load first page from cache for display
 					const limit = itemsPerPage.value;
-					const cached = await offlineWorker.searchCachedItems("", limit);
+					const cached = await cachedPage(null, limit);
 
 					if (cached && cached.length > 0) {
 						replaceAllItems(cached);
@@ -1182,7 +1217,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 			// Fallback to cache
 			try {
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-				const cached = await offlineWorker.searchCachedItems("", itemsPerPage.value);
+				const cached = await cachedPage(null, itemsPerPage.value);
 				replaceAllItems(cached || []);
 				totalItemsLoaded.value = cached?.length || 0;
 				currentOffset.value = cached?.length || 0;
@@ -1248,9 +1283,12 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 		// Get expanded groups (parent + children) for filtering
 		//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 		const groupInfo = itemGroups.value?.find((g) => g.item_group === itemGroup);
-		const groupsToFetch = groupInfo?.child_groups?.length
-			? [itemGroup, ...groupInfo.child_groups]
-			: [itemGroup];
+		//// Neoffice — a category of the price list goes by its own name: the server opens it, within what this till sells
+		//// (get_items does, get_items_bulk takes each group as it comes).
+		const groupsToFetch =
+			groupInfo?.child_groups?.length && !groupInfo.sections
+				? [itemGroup, ...groupInfo.child_groups]
+				: [itemGroup];
 
 		//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 		log.debug(
@@ -1340,13 +1378,9 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 						const groupsToFilter = Array.from(
 							getGroupsToFilter(selectedItemGroup.value)
 						);
-						items = await offlineWorker.searchCachedItemsByGroup(
-							groupsToFilter,
-							pageSize,
-							start
-						);
+						items = await cachedPage(groupsToFilter, pageSize, start);
 					} else {
-						items = await offlineWorker.searchCachedItems("", pageSize, start);
+						items = await cachedPage(null, pageSize, start);
 					}
 				} catch (cacheErr) {
 					log.warn(`Cache fetch failed for page ${page}:`, cacheErr.message);
@@ -1414,13 +1448,9 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 				if (selectedItemGroup.value) {
 					//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 					const groupsToFilter = Array.from(getGroupsToFilter(selectedItemGroup.value));
-					cached = await offlineWorker.searchCachedItemsByGroup(
-						groupsToFilter,
-						pageSize,
-						start
-					);
+					cached = await cachedPage(groupsToFilter, pageSize, start);
 				} else {
-					cached = await offlineWorker.searchCachedItems("", pageSize, start);
+					cached = await cachedPage(null, pageSize, start);
 				}
 				if (cached && cached.length > 0) {
 					replaceAllItems(cached);
@@ -2117,11 +2147,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 							const groupsToFilter = Array.from(getGroupsToFilter(group));
 							const [cached, count] = await Promise.all([
 								//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-								offlineWorker.searchCachedItemsByGroup(
-									groupsToFilter,
-									pageSize,
-									0
-								),
+								cachedPage(groupsToFilter, pageSize),
 								offlineWorker.countCachedItemsByGroup(groupsToFilter),
 							]);
 							items = cached || [];
@@ -2129,7 +2155,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 						} else {
 							// "All Items" tab — load first page alphabetically
 							const [cached, stats] = await Promise.all([
-								offlineWorker.searchCachedItems("", pageSize, 0),
+								cachedPage(null, pageSize),
 								offlineWorker.getCacheStats(),
 							]);
 							items = cached || [];
@@ -2221,11 +2247,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 					try {
 						const groupsToFilter = Array.from(getGroupsToFilter(group));
 						//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-						const cached = await offlineWorker.searchCachedItemsByGroup(
-							groupsToFilter,
-							500,
-							0
-						);
+						const cached = await cachedPage(groupsToFilter, 500);
 						if (cached && cached.length > 0) {
 							replaceAllItems(cached);
 							totalItemsLoaded.value = cached.length;
@@ -2253,14 +2275,14 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 						const groupsToFilter = Array.from(getGroupsToFilter(group));
 						const [cached, count] = await Promise.all([
 							//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-							offlineWorker.searchCachedItemsByGroup(groupsToFilter, pageSize, 0),
+							cachedPage(groupsToFilter, pageSize),
 							offlineWorker.countCachedItemsByGroup(groupsToFilter),
 						]);
 						items = cached || [];
 						totalCount = count || items.length;
 					} else {
 						//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-						items = (await offlineWorker.searchCachedItems("", pageSize, 0)) || [];
+						items = (await cachedPage(null, pageSize)) || [];
 						totalCount = items.length;
 					}
 					if (items.length > 0) {
@@ -2560,6 +2582,8 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 		hasMore,
 		totalItemsLoaded,
 		totalServerItems,
+		//// Neoffice — the price list as the grid draws it (utils/arrangedList.js), null where the till has none
+		priceList,
 		currentOffset,
 		cacheReady,
 		cacheSyncing,

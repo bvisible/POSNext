@@ -94,7 +94,9 @@
 							: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100',
 					]"
 				>
-					<span>{{ __(option.label) }}</span>
+					<!-- //// Neoffice — the label is already in the reader's words (utils/arrangedList.js labelOf): a category of the price list -->
+					<!-- //// carries the name the person gave it, which no dictionary may change. -->
+					<span>{{ option.label }}</span>
 				</button>
 			</div>
 			<!-- Scroll forward: the fade edge is the cue that more categories exist -->
@@ -550,9 +552,31 @@
 				>
 					<!-- //// Neoffice — [D] Neoffice theme tokens on the class below, not stock Tailwind (87f168fe). -->
 					<!-- //// Neoffice — `tile--text`: in a fixed grid, an item without a picture, its name its face (task 13). -->
+					<!-- //// Neoffice — the loop is on a template (upstream: on the tile): where the business keeps a price list, the titles of -->
+					<!-- //// its categories and sub-categories stand before their first article, across the grid; elsewhere `titles` is empty. -->
+					<template v-for="item in displayedItems" :key="item.item_code">
+					<component
+						:is="title.kind === 'category' ? 'h2' : 'h3'"
+						v-for="title in titles[item.item_code] || []"
+						:key="title.key"
+						:class="[
+							'list-title',
+							`list-title--${title.kind}`,
+							title.kind === 'category' ? 'bg-gray-100 text-gray-600' : 'text-pos-ink',
+						]"
+						:data-test="`list-title-${title.kind}`"
+						dir="auto"
+					>
+						<span
+							v-if="title.kind === 'sub' && title.color"
+							class="list-title-dot"
+							:style="{ backgroundColor: title.color }"
+							aria-hidden="true"
+						></span>
+						{{ title.label }}
+					</component>
+					<!-- //// Neoffice — the tile: its loop is on the template above. -->
 					<div
-						v-for="item in displayedItems"
-						:key="item.item_code"
 						role="button"
 						tabindex="0"
 						:data-item-code="item.item_code"
@@ -567,9 +591,13 @@
 							'group relative flex flex-col bg-white border rounded-neo-md p-2 sm:p-2.5 touch-manipulation transition-[border-color,box-shadow] duration-100 cursor-pointer hover:border-pos-action hover:shadow-neo-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-action focus-visible:ring-offset-1',
 							activeHighlightCode === item.item_code
 								? 'border-pos-action ring-2 ring-pos-action ring-offset-1'
+								: isListed(item) && listedStyle(item)['--tile-color']
+								? '' /* //// Neoffice — the edge is the title's colour (.tile--listed) */
 								: 'border-gray-200',
-							fixedGrid && !item.image ? 'tile--text' : '',
+							fixedGrid && !item.image && !isListed(item) ? 'tile--text' : '',
+							isListed(item) ? 'tile--listed' : '' /* //// Neoffice — and its colours, in the style */,
 						]"
+						:style="listedStyle(item)"
 					>
 						<!-- Stock Badge -->
 						<div
@@ -591,7 +619,9 @@
 						<!-- //// staff actually recognise at the till (26f5a3f1, 2026-03-25). -->
 						<!-- Item Image / Color / Name -->
 						<!-- //// Neoffice — in a fixed grid, the well of an item without a picture is shorter (task 13). -->
+						<!-- //// Neoffice — an article of the price list without a picture has no well: its name is written once, on the colour of its title. -->
 						<div
+							v-if="!isListed(item)"
 							class="relative aspect-square rounded-neo-sm mb-2 overflow-hidden"
 							:class="fixedGrid && !item.image ? 'tile-well--text' : ''"
 							:style="getCardBackgroundStyle(item)"
@@ -664,7 +694,7 @@
 							<h3
 								dir="auto"
 								class="text-pos-sm font-medium text-pos-ink line-clamp-2 leading-snug min-h-[2.75em]"
-								:class="fixedGrid ? 'tile-name-repeat' : ''"
+								:class="fixedGrid && !isListed(item) ? 'tile-name-repeat' : ''"
 								:title="item.item_name"
 							>
 								{{ item.item_name }}
@@ -675,6 +705,13 @@
 								class="text-xs text-gray-600 truncate leading-tight mt-0.5"
 							>
 								{{ Object.values(item.attributes).join(" / ") }}
+							</p>
+							<!-- //// Neoffice — without a well, « out of stock » is said here. -->
+							<p
+								v-if="isListed(item) && isOutOfStock(item)"
+								class="text-xs font-semibold leading-tight mt-0.5 text-red-700"
+							>
+								{{ getItemStockStatus(item).label }}
 							</p>
 							<!-- //// Neoffice — in a fixed grid the price always shows whole: a narrow tile drops the info button (task 13). -->
 							<div
@@ -698,6 +735,13 @@
 										/ {{ item.uom }}</span
 									>
 								</p>
+								<!-- //// Neoffice — how long a service takes, beside its price (the price list of the business). -->
+								<span
+									v-if="durationOf(item)"
+									class="flex-shrink-0 text-xs text-gray-600 tabular-nums"
+									data-test="tile-duration"
+									>{{ durationOf(item) }}</span
+								>
 								<!-- Other warehouses: visible affordance (was a hidden long-press) -->
 								<!-- //// Neoffice — `tile-info`: the button a narrow tile of a fixed grid drops (task 13). -->
 								<button
@@ -761,6 +805,8 @@
 							</button>
 						</div>
 					</div>
+					<!-- //// Neoffice — the end of the loop over the articles, on a template here. -->
+					</template>
 				</div>
 
 				<!-- Loading More Indicator for Grid View -->
@@ -857,9 +903,34 @@
 						</tr>
 					</thead>
 					<tbody class="bg-white divide-y divide-gray-200">
+						<!-- //// Neoffice — the loop is on a template here too: the titles of the price list, a row each. -->
+						<template v-for="item in displayedItems" :key="item.item_code">
 						<tr
-							v-for="item in displayedItems"
-							:key="item.item_code"
+							v-for="title in titles[item.item_code] || []"
+							:key="title.key"
+							class="bg-gray-50"
+							:data-test="`list-title-${title.kind}`"
+						>
+							<th scope="colgroup" colspan="5" class="px-2 sm:px-3 py-2 text-start" dir="auto">
+								<span
+									:class="[
+										'list-title',
+										`list-title--${title.kind}`,
+										title.kind === 'category' ? 'text-gray-600' : 'text-pos-ink',
+									]"
+								>
+									<span
+										v-if="title.kind === 'sub' && title.color"
+										class="list-title-dot"
+										:style="{ backgroundColor: title.color }"
+										aria-hidden="true"
+									></span>
+									{{ title.label }}
+								</span>
+							</th>
+						</tr>
+						<!-- //// Neoffice — the article's row: its loop is on the template above. -->
+						<tr
 							@touchstart.passive="getOptimizedClickHandler(item).touchstart"
 							@touchmove.passive="getOptimizedClickHandler(item).touchmove"
 							@touchend.passive="getOptimizedClickHandler(item).touchend"
@@ -938,6 +1009,10 @@
 									class="text-xs text-gray-600 truncate leading-tight"
 								>
 									{{ Object.values(item.attributes).join(" / ") }}
+								</div>
+								<!-- //// Neoffice — how long a service takes (the price list of the business). -->
+								<div v-if="durationOf(item)" class="text-xs text-gray-600 leading-tight tabular-nums">
+									{{ durationOf(item) }}
 								</div>
 							</td>
 							<td
@@ -1019,6 +1094,8 @@
 								</span>
 							</td>
 						</tr>
+						<!-- //// Neoffice — the end of the loop over the articles, on a template here too. -->
+						</template>
 						<!-- Loading More Indicator Row -->
 						<tr v-if="loadingMore">
 							<td colspan="5" class="px-2 sm:px-3 py-4 text-center bg-white">
@@ -1114,6 +1191,9 @@ import { performanceConfig } from "@/utils/performanceConfig";
 import { shouldValidateItemStock } from "@/utils/stockValidator";
 //// Neoffice — the till's « Tiles per row » (NeoResto lot 1, task 13).
 import { tileGridClass, tileGridStyle, tilesPerRow } from "@/utils/tileGrid";
+//// Neoffice — the price list the business arranged: titles, colours, durations.
+import { labelOf, minutesFor, sectionFor, tileColors, titlesBefore } from "@/utils/arrangedList";
+import { lengthOf } from "@/utils/appointments";
 
 const props = defineProps({
 	posProfile: String,
@@ -1182,6 +1262,8 @@ const {
 	sortBy,
 	sortOrder,
 	totalServerItems,
+	//// Neoffice — the price list the business arranged; a test's store may not have one.
+	priceList = ref(null),
 } = storeToRefs(itemStore);
 
 // Search input composable — owns search/scanner state, timers, concurrency
@@ -1360,14 +1442,38 @@ const activeFilterValue = computed(() =>
 );
 const activeFilterOptions = computed(() =>
 	isBrandSortActive.value
-		? (brands.value || []).map((b) => ({ value: b.brand, label: b.brand }))
+		? //// Neoffice — translated here, as every filter was in the button before a category could bear its own name.
+		  (brands.value || []).map((b) => ({ value: b.brand, label: __(b.brand) }))
 		: //// Neoffice — [F] Biome reformat only, no behaviour change (87f168fe); see file map.
 		  (itemGroups.value || []).map((g) => ({
 				value: g.item_group,
-				label: g.item_group,
+				//// Neoffice — the category's name where the group is one of the price list; upstream: the group's own.
+				label: labelOf(g),
 		  }))
 );
-const selectedFilterLabel = computed(() => selectedBrand.value || selectedItemGroup.value || null);
+//// Neoffice — upstream: the group's own name; a category of the price list says the name the person gave it.
+const selectedFilterLabel = computed(
+	() =>
+		selectedBrand.value ||
+		labelOf((itemGroups.value || []).find((g) => g.item_group === selectedItemGroup.value)) ||
+		selectedItemGroup.value ||
+		null
+);
+
+//// Neoffice — the price list of the business (utils/arrangedList.js): the titles of its categories and sub-categories stand before their first
+//// article, unless the cashier asked for a sort or searches; a tile without a picture takes the colour of its title and says its duration.
+const titles = computed(() =>
+	sortBy.value || searchTerm.value?.trim()
+		? {}
+		: titlesBefore(filteredItems.value, priceList.value, !selectedItemGroup.value)
+);
+const isListed = (item) => Boolean(!item.image && sectionFor(item, priceList.value));
+const listedStyle = (item) =>
+	isListed(item) ? tileColors(item.custom_color || sectionFor(item, priceList.value).color) : {};
+const durationOf = (item) => {
+	const minutes = minutesFor(item, priceList.value);
+	return minutes ? lengthOf(minutes) : "";
+};
 
 // Watch for cart items and pos profile changes (optimized - uses length + hash instead of deep watch)
 // Tracks: length, item_code, quantity, and amount to detect all cart changes including array replacements
@@ -1836,6 +1942,60 @@ function handleClickOutside(event) {
 	.tile-price > span:first-child {
 		font-size: 13px;
 	}
+}
+
+/* //// Neoffice — the price list of the business in the grid (utils/arrangedList.js): a title crosses it, a category on a band of the page's
+   //// surface, a sub-category with the dot of its colour; a tile without a picture is tinted with that colour, its top edge in full. The tint is
+   //// laid over the tile's own surface, so that the dark till keeps its own. */
+.pos-item-grid > .list-title {
+	grid-column: 1 / -1;
+}
+
+.list-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.list-title--category {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.pos-item-grid > .list-title--category {
+	padding: 0.5rem 0.75rem;
+	margin-top: 0.5rem;
+	border-radius: 0.5rem;
+}
+
+.pos-item-grid > .list-title:first-child {
+	margin-top: 0;
+}
+
+.list-title--sub {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.pos-item-grid > .list-title--sub {
+	padding: 0.25rem 0.25rem 0;
+}
+
+.list-title-dot {
+	flex: none;
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 9999px;
+}
+
+.tile--listed[style] {
+	background-image: linear-gradient(var(--tile-tint), var(--tile-tint));
+	border-color: var(--tile-edge);
+	border-top: 0.25rem solid var(--tile-color);
 }
 
 /* Performance optimizations for low-end devices */
