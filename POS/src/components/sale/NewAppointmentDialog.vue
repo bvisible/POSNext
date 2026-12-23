@@ -13,7 +13,7 @@
 					<div v-if="customer" class="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800" data-test="new-customer-chosen">
 						<b dir="auto" class="min-w-0 flex-1 truncate text-[15px] text-gray-900 dark:text-gray-100">{{ customer.customer_name || customer.name }}</b>
 						<span v-if="customer.mobile_no" class="text-sm text-gray-500">{{ customer.mobile_no }}</span>
-						<button type="button" class="text-sm font-semibold text-blue-700 dark:text-blue-300" @click="customer = null">{{ __("Change") }}</button>
+						<button type="button" data-test="new-customer-change" class="text-sm font-semibold text-blue-700 dark:text-blue-300" @click="customer = null">{{ __("Change") }}</button>
 					</div>
 					<template v-else>
 						<input id="new-customer" v-model="query" type="search" autocomplete="off" data-test="new-customer-search" :placeholder="__('Name or mobile')" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-[15px] dark:border-gray-600 dark:bg-gray-800" />
@@ -187,6 +187,9 @@ const families = computed(() => servicesByFamily(services.value))
 const codes = computed(() => picks.value.map((pick) => pick.service.item_code))
 const lastTime = computed(() => (codes.value.length ? [] : servicesOfLastTime(brief.value, services.value)))
 
+//// Neoffice — whether the services picked are those of the customer's last visit, taken in one press and left as they are: another customer does not inherit them (23.12.2026)
+let hers = false
+
 const chosen = (service) => picks.value.some((pick) => pick.service.item_code === service.item_code)
 const offered = computed(() => {
 	// The people who do every service chosen (a service that names nobody is done by anybody)
@@ -226,6 +229,7 @@ watch(
 		choices.value = []
 		customer.value = null
 		brief.value = null
+		hers = false
 		creating.value = false
 		picks.value = []
 		slots.value = []
@@ -262,6 +266,10 @@ watch(customer, async (chosenOne) => {
 	const ticket = ++reading
 	brief.value = null
 	sentence.value = null
+	if (hers) {
+		hers = false
+		picks.value = []
+	}
 	if (!chosenOne?.name) return
 	const read = await appointment.briefOf(chosenOne.name)
 	if (ticket !== reading) return
@@ -274,6 +282,7 @@ watch(customer, async (chosenOne) => {
 /** The services of her last visit, chosen in one press, in the order they were done. */
 function asLastTime() {
 	for (const service of lastTime.value) toggle(service)
+	hers = true
 }
 
 function pickCustomer(row) {
@@ -300,6 +309,7 @@ async function onCustomerCreated(made) {
 }
 
 function toggle(service) {
+	hers = false
 	const at = picks.value.findIndex((pick) => pick.service.item_code === service.item_code)
 	if (at >= 0) picks.value.splice(at, 1)
 	else picks.value.push(reactive({ service, options: {} }))

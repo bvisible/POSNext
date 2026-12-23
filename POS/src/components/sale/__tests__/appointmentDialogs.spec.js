@@ -877,6 +877,25 @@ describe("the new appointment dialog", () => {
 			expect(wrapper.get("[data-test='new-recap']").text()).toContain("CHF 110.00")
 		})
 
+		it("does not leave to another customer the services « As last time » chose, and keeps the ones chosen by hand", async () => {
+			lane.briefOf.mockResolvedValue(BRIEF)
+			const wrapper = open()
+			await choose(wrapper)
+			await wrapper.get("[data-test='new-as-last-time']").trigger("click")
+			await wrapper.get("[data-test='new-customer-change']").trigger("click")
+			await flushPromises()
+			expect(wrapper.get("[data-test='new-recap']").text()).not.toContain("CHF")
+
+			await wrapper.get("[data-test='new-customer-search']").setValue("")
+			await choose(wrapper)
+			await wrapper.get("[data-test='new-as-last-time']").trigger("click")
+			await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+			await wrapper.get("[data-test='new-customer-change']").trigger("click")
+			await flushPromises()
+			expect(lane.slots.mock.lastCall[1].map((item) => item.item_code)).toEqual(["COUPE"])
+			expect(wrapper.get("[data-test='new-recap']").text()).toContain("CHF")
+		})
+
 		it("offers no « As last time » when the till no longer books one of them", async () => {
 			lane.briefOf.mockResolvedValue({ ...BRIEF, again: { items: ["COUPE", "GONE"], label: "" } })
 			const wrapper = open()
