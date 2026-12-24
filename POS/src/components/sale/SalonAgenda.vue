@@ -36,19 +36,22 @@
 		</header>
 
 		<!-- //// Neoffice — the band of the week (NeoSalon B', 16.11.2026, Jérémy: « vous avez de la place jeudi ? »): each day's free time, a touch goes there -->
-		<nav v-if="weekDays.length" class="grid grid-cols-7 gap-1 px-4 pb-2 sm:gap-1.5" data-test="agenda-week" :aria-label="__('The week')">
-			<button v-for="d in weekDays" :key="d.date" type="button" class="min-h-[52px] min-w-0 rounded-lg border px-0.5 py-1 text-center leading-tight sm:px-2 sm:text-start" :aria-label="`${d.label} · ${d.free}`" :class="d.selected ? 'border-blue-500 bg-blue-50 dark:bg-blue-400/20' : 'border-gray-200 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800'" :aria-pressed="d.selected ? 'true' : 'false'" @click="store.setDay(d.date)">
-				<!-- //// Neoffice — on a phone a day is 46 px wide: « jeu. 24 » and « 6 h 30 libres » were cut to « je… » and « 6 … » (24.12.2026) -->
-				<span class="block text-[11px] text-gray-600 dark:text-gray-300 sm:hidden" data-test="week-name">{{ d.name }}</span>
-				<span class="block text-base font-semibold leading-tight text-gray-900 dark:text-gray-100 sm:hidden">{{ d.number }}</span>
-				<span class="block truncate text-[11px] tracking-tight sm:hidden" :class="d.tone" data-test="week-brief">{{ d.brief }}</span>
-				<span class="hidden truncate text-[13px] font-semibold text-gray-900 dark:text-gray-100 sm:block">{{ d.label }}</span>
-				<span class="hidden truncate text-xs sm:block" :class="d.tone">{{ d.free }}</span>
-			</button>
-		</nav>
+		<div class="relative flex-none">
+			<nav v-if="weekDays.length" class="grid grid-cols-7 gap-1 px-4 pb-2 sm:gap-1.5" data-test="agenda-week" :aria-label="__('The week')">
+				<button v-for="d in weekDays" :key="d.date" type="button" class="min-h-[52px] min-w-0 rounded-lg border px-0.5 py-1 text-center leading-tight sm:px-2 sm:text-start" :aria-label="`${d.label} · ${d.free}`" :class="d.selected ? 'border-blue-500 bg-blue-50 dark:bg-blue-400/20' : 'border-gray-200 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800'" :aria-pressed="d.selected ? 'true' : 'false'" @click="store.setDay(d.date)">
+					<!-- //// Neoffice — on a phone a day is 46 px wide: « jeu. 24 » and « 6 h 30 libres » were cut to « je… » and « 6 … » (24.12.2026) -->
+					<span class="block text-[11px] text-gray-600 dark:text-gray-300 sm:hidden" data-test="week-name">{{ d.name }}</span>
+					<span class="block text-base font-semibold leading-tight text-gray-900 dark:text-gray-100 sm:hidden">{{ d.number }}</span>
+					<span class="block truncate text-[11px] tracking-tight sm:hidden" :class="d.tone" data-test="week-brief">{{ d.brief }}</span>
+					<span class="hidden truncate text-[13px] font-semibold text-gray-900 dark:text-gray-100 sm:block">{{ d.label }}</span>
+					<span class="hidden truncate text-xs sm:block" :class="d.tone">{{ d.free }}</span>
+				</button>
+			</nav>
 
-		<!-- //// Neoffice — the zone « To place again » (23.12.2026): above the grid, out of its scroll; on a phone, where nothing is dragged, only when an appointment waits (put aside from its sheet) -->
-		<SetAsideZone v-if="setsAside && (uiStore.isDesktop || aside.cards.length)" :target="Boolean(drag?.moved && !drag.held)" :over="Boolean(drag?.aside)" :touching="Boolean(drag?.touch)" :checking="placing" @lift="liftCard" @hold="holdStill" @press="(card) => !justDragged() && aside.arm(card.booking)" />
+			<!-- //// Neoffice — the zone « To place again » (23.12.2026): above the grid, out of its scroll. An empty zone took a row of every day for a gesture made now and then (24.12.2026, the rule of the desk's agenda, -->
+			<!-- //// « Oui, la version A »): it lies over the band of the week while an appointment is dragged, so nothing moves under the pointer, and has a row of its own while a card waits; on a phone, where nothing is dragged, only then -->
+			<SetAsideZone v-if="setsAside && (aside.cards.length || (uiStore.isDesktop && drag?.moved && !drag.held))" :over-the-week="!aside.cards.length" :target="Boolean(drag?.moved && !drag.held)" :over="Boolean(drag?.aside)" :touching="Boolean(drag?.touch)" :checking="placing" @lift="liftCard" @hold="holdStill" @press="(card) => !justDragged() && aside.arm(card.booking)" />
+		</div>
 
 		<!-- The salon is closed that day, or has other hours: said once, above the columns. What was booked before the closing is never cancelled by itself. -->
 		<div v-if="salonNotice && !anotherDay" class="mx-4 mb-2 rounded-lg px-4 py-2 text-sm" :class="salonNotice.closed ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100' : 'bg-blue-50 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100'" data-test="agenda-salon">

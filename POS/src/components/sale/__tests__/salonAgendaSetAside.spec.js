@@ -69,8 +69,13 @@ describe("the zone « To place again »", () => {
 		target.dispatchEvent(event)
 	}
 	const dragTo = async (from, to, y = 60) => {
-		document.elementFromPoint = () => wrapper.get(to).element
+		const over = () => (wrapper.find(to).exists() ? wrapper.get(to).element : wrapper.element)
+		document.elementFromPoint = over
 		pointer("pointerdown", wrapper.get(from).element)
+		pointer("pointermove", window, { y })
+		await flushPromises()
+		// the zone comes with the first movement: the next one is over it
+		pointer("pointermove", window, { y: y + 1 })
 		pointer("pointermove", window, { y })
 		await flushPromises()
 	}
@@ -97,6 +102,19 @@ describe("the zone « To place again »", () => {
 	afterEach(() => {
 		wrapper?.unmount()
 		document.elementFromPoint = elementFromPoint
+	})
+
+	it("takes no row while nothing is dragged nor waits, lies over the band of the week for the gesture, then has its row", async () => {
+		open()
+		expect(wrapper.find("[data-test='aside-zone']").exists()).toBe(false)
+
+		await dragTo("[data-test='block-BKG-1']", "[data-test='aside-zone']")
+		expect(wrapper.get("[data-test='aside-zone']").classes()).toContain("absolute")
+		await drop()
+		expect(wrapper.get("[data-test='aside-zone']").classes()).not.toContain("absolute")
+
+		await wrapper.get("[data-test='aside-out-BKG-1']").trigger("click")
+		expect(wrapper.find("[data-test='aside-zone']").exists()).toBe(false)
 	})
 
 	it("takes an appointment dropped on it, which keeps its hour: nothing is moved, nothing is asked", async () => {

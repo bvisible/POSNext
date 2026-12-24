@@ -2,8 +2,13 @@
 	<!-- //// Neoffice — added file (no upstream equivalent). The zone « To place again » over the agenda of a salon (23.12.2026): an appointment waits there while the cashier looks for its new place. Dragged there, -->
 	<!-- //// or put aside from its sheet; dragged out to its new hour, or its card pressed, then a free hour. It keeps its hour until it is moved, and the customer is told nothing before (stores/setAside.js). -->
 	<section
-		class="mx-4 mb-2 flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border-[1.5px] border-dashed px-3 py-1.5"
-		:class="over ? 'border-blue-500 bg-blue-50 dark:bg-blue-400/20' : target ? 'border-blue-500' : 'border-gray-300 dark:border-gray-600'"
+		class="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border-[1.5px] border-dashed px-3 py-1.5"
+		:class="[
+			// over the band of the week nothing of the days may show through
+			overTheWeek ? 'absolute inset-x-4 bottom-2 top-0 z-30 bg-white dark:bg-gray-900' : 'mx-4 mb-2',
+			over ? 'border-blue-500 ring-2 ring-blue-500' : target ? 'border-blue-500' : 'border-gray-300 dark:border-gray-600',
+			over && !overTheWeek ? 'bg-blue-50 dark:bg-blue-400/20' : '',
+		]"
 		data-aside-zone
 		data-test="aside-zone"
 		:aria-label="__('To place again')"
@@ -45,6 +50,8 @@ const props = defineProps({
 	target: { type: Boolean, default: false },
 	over: { type: Boolean, default: false },
 	touching: { type: Boolean, default: false },
+	// nothing waits: the zone lies over the band of the week for the time of the gesture, and takes no row
+	overTheWeek: { type: Boolean, default: false },
 	// the hour is chosen, the site is asked whether the appointment is still there
 	checking: { type: Boolean, default: false },
 })
