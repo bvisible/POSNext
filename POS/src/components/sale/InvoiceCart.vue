@@ -1734,7 +1734,7 @@
 									<!-- //// Neoffice — a line paid by a session of a package (NeoSalon lots G11, voie 1): the words the site gave it; the line is worth 0.00, its price struck through. -->
 									<span
 										v-if="item.customer_package"
-										class="font-semibold text-emerald-700 dark:text-emerald-300 truncate max-w-[14rem]"
+										class="min-w-0 break-words font-semibold text-emerald-700 dark:text-emerald-300"
 										:title="item.package_label || __('Settled by the package')"
 										data-test="line-package"
 									>
@@ -2675,6 +2675,7 @@
 			:can-offer="canOfferSelected"
 			:can-use-package="canUsePackageSelected"
 			:paid-by-package="paidByPackageSelected"
+			:free-with-the-programme="freeSelected"
 			@update-item="handleUpdateItem"
 			@offer-item="handleOfferItem"
 			@use-package="handleUsePackage"
@@ -3937,6 +3938,8 @@ function getLineSourceTitle(item) {
 function getLineBreakdownView(item) {
 	if (!item || item.is_free_item || item._isStandaloneFreeRow) return null;
 	if (isGwpItem(item) || hasBundledSameItemFree(item)) return null;
+	//// Neoffice — a line a package pays says so in its own words, never « Manual discount » (24.12.2026)
+	if (item.customer_package) return null;
 	const view = lineBreakdown(item);
 	if (
 		view.discount <= 0 ||
@@ -4318,6 +4321,10 @@ const canUsePackageSelected = computed(
 		packagesStore.anyCovers(selectedCartRow.value),
 );
 const paidByPackageSelected = computed(() => Boolean(selectedCartRow.value?.customer_package));
+//// Neoffice — what the loyalty programme gives is kept for later, a session bought is given back: two words for the same way out
+const freeSelected = computed(() =>
+	packagesStore.packages.some((pack) => pack.free && pack.package === selectedCartRow.value?.customer_package),
+);
 
 function handleUsePackage() {
 	showEditDialog.value = false;
@@ -4352,11 +4359,21 @@ watch(
 		bannerRefusals.value = {};
 	},
 );
-async function useFromBanner({ pack, row }) {
+//// Neoffice — `units`: only so many units of the line are given (one free cut on a line of two): the site is asked about those, which then leave the line (24.12.2026).
+async function useFromBanner({ pack, row, units = null }) {
 	if (!row || bannerBusy.value) return;
 	bannerBusy.value = pack.package;
+	//// Neoffice — what the question is about: an answer for another customer or another quantity is dropped below
+	const [who, quantity] = [packagesStore.customer, row.quantity];
 	try {
-		const answer = await packagesStore.check(props.posProfile, pack, row, takenByOtherLines(pack, props.items, row));
+		const answer = await packagesStore.check(
+			props.posProfile,
+			pack,
+			units ? { ...row, quantity: units, qty: units } : row,
+			takenByOtherLines(pack, props.items, row),
+		);
+		// The ticket moved while the site answered (another customer, another quantity): that answer is about something else, and the cart is read again
+		if (packagesStore.customer !== who || row.quantity !== quantity) return;
 		if (!answer.ok) {
 			bannerRefusals.value = {
 				...bannerRefusals.value,
@@ -4365,16 +4382,19 @@ async function useFromBanner({ pack, row }) {
 			return;
 		}
 		bannerRefusals.value = { ...bannerRefusals.value, [pack.package]: "" };
+		//// Neoffice — the line the package goes on: the units given, on a line of their own, or the line itself
+		const line = units ? cartStore.setUnitsApart(cartRowOf(row), units) : row;
 		await cartStore.updateItemDetails(
-			row.item_code,
+			line.item_code,
 			{
 				customer_package: pack.package,
 				package_label: answer.label,
 				package_remaining: answer.remaining_after,
 				discount_percentage: 100,
 			},
-			row.uom || row.stock_uom,
-			row,
+			//// Neoffice — see `line` above
+			line.uom || line.stock_uom,
+			line,
 		);
 	} finally {
 		bannerBusy.value = "";

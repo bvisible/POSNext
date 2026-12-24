@@ -75,7 +75,18 @@ describe("the banner of a package", () => {
 
 		await wrapper.get('[data-test="package-banner-use"]').trigger("click");
 
-		expect(wrapper.emitted("use")[0][0]).toEqual({ pack: brushing, row: line });
+		expect(wrapper.emitted("use")[0][0]).toEqual({ pack: brushing, row: line, units: null });
+	});
+
+	//// Neoffice — one free cut on a line of two (24.12.2026)
+	it("says how many units of the line are given when the loyalty programme gives less than the line holds", async () => {
+		const free = { ...brushing, free: 1, remaining: 1 };
+		const two = { ...line, quantity: 2 };
+		const wrapper = mountIt({ packages: [free], rows: [two], chosen: null });
+
+		await wrapper.get('[data-test="package-banner-use"]').trigger("click");
+
+		expect(wrapper.emitted("use")[0][0]).toEqual({ pack: free, row: two, units: 1 });
 	});
 
 	it("greys « Use » when no line of the cart is covered, and says why on hover", () => {

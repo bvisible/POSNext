@@ -35,14 +35,36 @@ export function targetLine(pack, rows, chosen = null, isOffered = () => false) {
 }
 
 /**
- * What the loyalty programme gives on this cart and that nobody gave yet (« the 10th cut is free », 23.12.2026): the first free package that can pay a line, with that line; null when there is none.
+ * The line to put on what the loyalty programme gives, and how many of its units when it holds more than what is given: two cuts on one line are one free and one paid (24.12.2026).
+ * @returns {{row: object, units: number|null}|null} `units` is null for the whole line
+ */
+export function freePlace(pack, rows, chosen = null, isOffered = () => false) {
+	const whole = targetLine(pack, rows, chosen, isOffered);
+	if (whole) return { row: whole, units: null };
+	const units = Math.trunc((pack?.remaining || 0) - takenByOtherLines(pack, rows));
+	if (units < 1) return null;
+	const row = (rows || []).find((line) => {
+		const quantity = Number(line?.quantity ?? line?.qty);
+		return (
+			Number.isInteger(quantity) &&
+			quantity > units &&
+			!line.serial_no &&
+			canPay(pack, { ...line, quantity: units, qty: units }, rows, () => isOffered(line))
+		);
+	});
+	return row ? { row, units } : null;
+}
+
+/**
+ * What the loyalty programme gives on this cart and that nobody gave yet (« the 10th cut is free », 23.12.2026): the first free package that can pay a line, with that line and the units of it
+ * that are given (freePlace); null when there is none.
  * @param leftFor the packages the cashier keeps for another day, or that the site refused on this cart
  */
 export function freeToGive(packages, rows, leftFor = () => false, isOffered = () => false) {
 	for (const pack of packages || []) {
 		if (!pack.free || leftFor(pack.package)) continue;
-		const row = targetLine(pack, rows, null, isOffered);
-		if (row) return { pack, row };
+		const place = freePlace(pack, rows, null, isOffered);
+		if (place) return { pack, ...place };
 	}
 	return null;
 }

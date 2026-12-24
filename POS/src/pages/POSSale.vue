@@ -5358,9 +5358,8 @@ async function processPayment(paymentData) {
 		}
 
 		// Set loyalty redemption data if provided
-		if (paymentData.loyalty) {
-			cartStore.setLoyaltyData(paymentData.loyalty);
-		}
+		//// Neoffice — or taken off again: the points of a payment that had failed, or of a sale kept offline, stayed on the cart and went with the next one (24.12.2026)
+		cartStore.setLoyaltyData(paymentData.loyalty || null);
 
 		// Capture restaurant table before clearCart resets it
 		const restaurantTableName = cartStore.restaurantTable?.name || null;
@@ -5427,6 +5426,9 @@ async function processPayment(paymentData) {
 				receivable_account: paymentData.receivable_account || null,
 				//// Neoffice — the cashier keeps what was paid online beyond the sale as the customer's credit when she asks; it goes back on her card otherwise (voie 4, 19.11.2026)
 				keep_online_surplus_as_credit: paymentData.keep_online_surplus_as_credit ? 1 : 0,
+				//// Neoffice — the points the payment window took off: without them the queue booked the whole price, the points stayed and the invoice was « Partly Paid » by
+				//// what the customer had been told she did not owe (24.12.2026). The site checks the balance when it books; submit_invoice reads them on the invoice.
+				loyalty: paymentData.loyalty || null,
 				edited_from: editingOfflineContext?.originalOfflineId || null,
 				//// Neoffice — the appointment of a salon this sale collects: when the queue replays it, the server tells the reservation, which replaces the appointment's draft (NeoSalon, lot G4)
 				appointment: cartStore.appointment?.booking || null,
@@ -5456,6 +5458,8 @@ async function processPayment(paymentData) {
 
 			const paidAmount = paymentData.paid_amount ?? cartStore.grandTotal ?? 0;
 			const grandTotal = cartStore.grandTotal || 0;
+			//// Neoffice — what the payment leaves to pay, the points taken off counted: the paper of a sale paid with points said « Unpaid »
+			const stillDue = Math.max(0, grandTotal - paidAmount - (paymentData.loyalty?.loyalty_amount || 0));
 			const customerLabel =
 				cartStore.customer?.customer_name ||
 				cartStore.customer?.name ||
@@ -5479,8 +5483,9 @@ async function processPayment(paymentData) {
 				payments: invoiceData.payments,
 				paid_amount: paidAmount,
 				change_amount: paymentData.change_amount || 0,
-				outstanding_amount: Math.max(0, grandTotal - paidAmount),
-				status: Math.max(0, grandTotal - paidAmount) < 0.01 ? "Paid" : "Unpaid",
+				//// Neoffice — see stillDue above: the points count as paid
+				outstanding_amount: stillDue,
+				status: stillDue < 0.01 ? "Paid" : "Unpaid",
 				docstatus: 0,
 			};
 			uiStore.setLastOfflinePrintDoc(offlinePrintDoc);

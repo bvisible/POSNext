@@ -558,6 +558,8 @@ export function useInvoice() {
 					customer_package: item.customer_package,
 					package_label: item.package_label || null,
 					package_remaining: item.package_remaining ?? null,
+					//// Neoffice — whose package it is: the line gives it back when the ticket goes to somebody else (posCart.setCustomer)
+					package_customer: item.package_customer || null,
 					discount_percentage: 100,
 				});
 			}

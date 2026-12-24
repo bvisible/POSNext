@@ -6,7 +6,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { reactive } from "vue";
+import { reactive, toRaw } from "vue";
 
 vi.hoisted(() => {
 	globalThis.__ = (s, args) =>
@@ -16,7 +16,7 @@ vi.hoisted(() => {
 setActivePinia(createPinia());
 // jsdom has no CSS.escape; the cart flashes the line it just received
 globalThis.CSS ??= { escape: String };
-const site = vi.hoisted(() => ({ store: null, update: null }));
+const site = vi.hoisted(() => ({ store: null, update: null, apart: null }));
 
 vi.mock("@/stores/customerPackages", () => ({
 	covers: (pack, row) => pack.items.includes(row.item_code),
@@ -46,6 +46,7 @@ vi.mock("@/stores/posCart", () => ({
 		guestTipAmount: 0,
 		taxInclusive: true,
 		updateItemDetails: (...args) => site.update(...args),
+		setUnitsApart: (...args) => site.apart(...args),
 	}),
 }));
 vi.mock("@/stores/posSettings", () => ({
@@ -119,10 +120,16 @@ function openCart(items, answer) {
 	});
 	site.update = vi.fn(async (code, changes, uom, row) =>
 		Object.assign(
-			rows.find((one) => one.item_code === row.item_code),
+			rows.find((one) => toRaw(one) === toRaw(row)),
 			changes
 		)
 	);
+	site.apart = vi.fn((row, units) => {
+		const at = rows.findIndex((one) => toRaw(one) === toRaw(row));
+		rows[at].quantity -= units;
+		rows.splice(at + 1, 0, { ...toRaw(row), quantity: units });
+		return rows[at + 1];
+	});
 	const wrapper = mount(InvoiceCart, {
 		props: {
 			items: rows,
@@ -165,6 +172,34 @@ describe("what the loyalty programme gives", () => {
 		expect(wrapper.get('[data-test="package-banner-left"]').text()).toContain(
 			"Free on this sale"
 		);
+	});
+
+	it("goes on one of the two cuts of a line, the other one paid, and the site is asked about one (24.12.2026)", async () => {
+		const { wrapper, rows } = openCart([], YES);
+		rows.push({ ...cut(), quantity: 2, amount: 170 });
+		await flushPromises();
+		expect(site.store.check).toHaveBeenCalledTimes(1);
+		expect(site.store.check.mock.calls[0][2]).toMatchObject({ item_code: "CUT", quantity: 1, qty: 1 });
+		expect(rows.map((row) => [row.quantity, row.customer_package || null])).toEqual([
+			[1, null],
+			[1, "CPK-F"],
+		]);
+		// A package's line says so in its own words, never « Manual discount »
+		expect(wrapper.text()).not.toContain("Manual discount");
+	});
+
+	it("is not put on the ticket of the next customer when the site answers late", async () => {
+		const { rows } = openCart([], YES);
+		let answer;
+		site.store.check = vi.fn(() => new Promise((done) => (answer = done)));
+		rows.push(cut());
+		await flushPromises();
+		expect(site.store.check).toHaveBeenCalledTimes(1);
+		Object.assign(site.store, { customer: "NOA", packages: [], usable: false });
+		answer(YES);
+		await flushPromises();
+		expect(rows[0].customer_package).toBeUndefined();
+		expect(site.update).not.toHaveBeenCalled();
 	});
 
 	it("is kept for later when the cashier says so, and not put back on this sale", async () => {
