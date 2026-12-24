@@ -12,6 +12,7 @@ import json
 from unittest.mock import patch
 
 import frappe
+from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import cint, flt
 
@@ -19,7 +20,7 @@ from pos_next.api import invoices
 from pos_next.api import restaurant as restaurant_api
 from pos_next.restaurant import shared_orders
 from pos_next.tests.test_the_notes_of_a_table import TENDERED, NotesCase
-from pos_next.tests.test_till_writes_need_the_till import _sale
+from pos_next.tests.test_till_writes_need_the_till import TILL, _sale
 
 A_SEND = "7e1f0c9a-0b1d-4c7e-9f55-3f2d8a6b1c01:s1"
 
@@ -225,13 +226,19 @@ class SeveralHandsCase(NotesCase):
 		payload.pop("payments", None)
 		if not payload.get("name"):
 			payload.pop("name", None)
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			return invoices.update_invoice(json.dumps(payload))
+
+	def payment_of(self, cart, **changes):
+		"""What the till posts of a table it pays: the whole cart, what it had read, and the order it settles, which is never named as the document of the cart itself."""
+		order = cart.get("name")
+		cart = {key: value for key, value in cart.items() if key != "name"}
+		return _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}], **{**cart, "pays_order": order, **changes})
 
 	def pay_the_cart(self, cart, **changes):
 		"""The payment of a table as the till makes it: its draft step, with what the till read, then the submit that names the draft."""
-		payload = _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}], **{**cart, **changes})
-		with self.waiter():
+		payload = self.payment_of(cart, **changes)
+		with as_role("cashier", email=TILL):
 			draft = invoices.update_invoice(json.dumps(payload))
 			paid = {"doctype": "Sales Invoice", "name": draft["name"], "restaurant_table": payload["restaurant_table"]}
 			invoices.submit_invoice(invoice=json.dumps(paid), data="{}")
@@ -318,7 +325,7 @@ class TestTwoWaitersOnOneTable(SeveralHandsCase):
 	def test_what_the_kitchen_did_since_the_till_read_the_order_is_not_undone(self):
 		order = self.save([self.line(self.soup, "Pending"), self.line(self.penne, "Waiting"), self.line(self.tart, "Waiting")])
 		cart = self.cart()
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			restaurant_api.update_item_kds_status(order, self.soup, "Ready")
 			restaurant_api.update_item_kds_status(order, self.penne, "Preparing")
 
@@ -498,7 +505,7 @@ class TestTheOrderMovedOrClosedMeanwhile(SeveralHandsCase):
 	def test_an_order_moved_to_another_table_is_not_brought_back(self):
 		order = self.save([self.line(self.soup)])
 		mine = self.cart()
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			restaurant_api.move_order_to_table(order, self.table_a2)
 
 		mine["items"].append(self.new_line(self.cola))
@@ -525,7 +532,7 @@ class TestTheOrderMovedOrClosedMeanwhile(SeveralHandsCase):
 		seated["items"].append(self.new_line(self.soup))
 		order = self.validate(seated)["name"]
 		mine = self.cart()
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			restaurant_api.cancel_table_order(order)
 
 		mine["items"].append(self.new_line(self.cola))
@@ -540,21 +547,49 @@ class TestTheOrderMovedOrClosedMeanwhile(SeveralHandsCase):
 		theirs["items"].append(self.new_line(self.penne))
 		self.validate(theirs)
 
-		payload = _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": 10}], **mine)
-		with self.waiter(), self.assertRaises(shared_orders.OrderChangedError) as refused:
-			invoices.update_invoice(json.dumps(payload))
+		with as_role("cashier", email=TILL), self.assertRaises(shared_orders.OrderChangedError) as refused:
+			invoices.update_invoice(json.dumps(self.payment_of(mine)))
 
 		self.assertIn(self.penne, str(refused.exception))
 		self.assertEqual(self.dishes(order), [("Soup", 1), ("Penne", 1)])
 
 	def test_a_payment_of_an_order_nobody_changed_goes_on(self):
 		order = self.save([self.line(self.soup)])
-		payload = _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": 10}], **self.cart())
+		payload = self.payment_of(self.cart())
 
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			answer = invoices.update_invoice(json.dumps(payload))
 
 		self.assertEqual(answer["name"], order)
+
+	def test_a_payment_of_an_order_paid_meanwhile_is_refused_and_books_nothing(self):
+		"""Two waiters have the same bill in front of them and both take the money. A page opened before the update names no order: the rows it had read are on none that is open."""
+		order = self.save([self.line(self.soup, "Delivered")])
+		mine = self.cart()
+		self.pay_the_cart(self.cart())
+
+		for named in (order, None):
+			with self.subTest(named=bool(named)), as_role("cashier", email=TILL):
+				with self.assertRaises(shared_orders.OrderNoLongerOpenError) as refused:
+					invoices.update_invoice(json.dumps(self.payment_of(mine, pays_order=named)))
+				self.assertIn("already paid", str(refused.exception))
+
+		self.assertEqual(self.open_drafts(), [])
+		self.assertEqual(self.dishes(order), [("Soup", 1)])
+
+	def test_a_payment_finds_its_order_at_the_table_it_was_moved_to(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		mine = self.cart()
+		with as_role("cashier", email=TILL):
+			restaurant_api.move_order_to_table(order, self.table_a2)
+		before = self.status_of_table(self.table_a)
+
+		paid = self.pay_the_cart(mine)
+
+		self.assertEqual((paid, frappe.db.get_value("Sales Invoice", order, "docstatus")), (order, 1))
+		self.assertEqual(frappe.db.get_value("Sales Invoice", order, "restaurant_table"), self.table_a2)
+		self.assertEqual((self.status_of_table(self.table_a), self.status_of_table(self.table_a2)), (before, "Cleaning"))
+		self.assertEqual(self.open_drafts(), [])
 
 	def test_the_tip_a_guest_left_is_neither_doubled_nor_told(self):
 		order = self.save([self.line(self.soup)])
@@ -602,8 +637,8 @@ class TestTheBillWasAlreadyCharged(SeveralHandsCase):
 		theirs["items"].append(self.new_line(self.penne, "theirpenne01"))
 		self.validate(theirs)
 
-		payload = _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}], **self.charged(mine))
-		with self.waiter():
+		payload = self.payment_of(self.charged(mine))
+		with as_role("cashier", email=TILL):
 			answer = invoices.update_invoice(json.dumps(payload))
 			invoices.submit_invoice(
 				invoice=json.dumps({"doctype": "Sales Invoice", "name": order, "restaurant_table": self.table_a}),
@@ -658,8 +693,8 @@ class TestTheBillWasAlreadyCharged(SeveralHandsCase):
 		"""The discount of the bill and the payment of a first try stay with the bill; the group made for the others' dishes owes its own price."""
 		order, mine = self.seated(self.soup)
 		mine["discount_amount"] = 2
-		first_try = _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}], **self.charged(mine))
-		with self.waiter():
+		first_try = self.payment_of(self.charged(mine))
+		with as_role("cashier", email=TILL):
 			invoices.update_invoice(json.dumps(first_try))
 		theirs = self.cart()
 		theirs["discount_amount"] = 2
@@ -687,13 +722,13 @@ class TestTheBillChangesBetweenTheTwoStepsOfAPayment(SeveralHandsCase):
 	def test_a_draft_whose_total_moved_is_not_submitted(self):
 		order = self.save([self.line(self.soup)])
 		mine, theirs = self.cart(), self.cart()
-		payload = _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}], **mine)
-		with self.waiter():
+		payload = self.payment_of(mine)
+		with as_role("cashier", email=TILL):
 			total = invoices.update_invoice(json.dumps(payload))["grand_total"]
 		theirs["items"].append(self.new_line(self.penne))
 		self.validate(theirs)
 
-		with self.waiter(), self.assertRaises(shared_orders.OrderChangedError):
+		with as_role("cashier", email=TILL), self.assertRaises(shared_orders.OrderChangedError):
 			invoices.submit_invoice(
 				invoice=json.dumps({"doctype": "Sales Invoice", "name": order}), data=json.dumps({"draft_total": total})
 			)
@@ -704,7 +739,7 @@ class TestTheBillChangesBetweenTheTwoStepsOfAPayment(SeveralHandsCase):
 		order = self.save([self.line(self.soup)])
 
 		for total in ("much", [], {"a": 1}):
-			with self.subTest(total=total), self.waiter(), self.assertRaises(frappe.ValidationError):
+			with self.subTest(total=total), as_role("cashier", email=TILL), self.assertRaises(frappe.ValidationError):
 				invoices.submit_invoice(
 					invoice=json.dumps({"doctype": "Sales Invoice", "name": order}), data=json.dumps({"draft_total": total})
 				)

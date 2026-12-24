@@ -3753,8 +3753,8 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		timer.finish(status="error")
 		if is_lock_error(exc):
 			log_lock_failure(exc, "submit_invoice", doc=locals().get("invoice_doc"), timer=timer)
-		# //// Neoffice — an order changed at another device is an answer to the waiter, not an error of ours (24.12.2026)
-		if not isinstance(exc, shared_orders.OrderChangedError):
+		# //// Neoffice — an order closed or changed at another device is an answer to the waiter, not an error of ours (24.12.2026)
+		if not isinstance(exc, shared_orders.OrderNoLongerOpenError | shared_orders.OrderChangedError):
 			frappe.log_error(frappe.get_traceback(), "Submit Invoice Error")
 		raise
 

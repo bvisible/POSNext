@@ -20,7 +20,7 @@ from pos_next.api import restaurant as restaurant_api
 from pos_next.restaurant import shared_orders
 from pos_next.tests.test_a_tables_order_has_several_hands import SeveralHandsCase
 from pos_next.tests.test_the_notes_of_a_table import TENDERED
-from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, _sale, _user
+from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, TILL, _sale, _user
 
 COLLEAGUE = "essais+osiris-till-colleague@neoemail.ch"
 
@@ -39,9 +39,9 @@ class SoldInACut(SeveralHandsCase):
 		sale.pop("name", None)
 		return {**sale, "pays_order": order} if order else sale
 
-	def sync(self, sale, by=None):
+	def sync(self, sale, by=TILL):
 		"""What the queue of the device posts once the network is back (POS/src/utils/offline/sync.js)."""
-		with by or self.waiter():
+		with as_role("cashier", email=by):
 			return invoices.submit_invoice(data=json.dumps({"invoice": sale, "data": {"sales_team": []}}))
 
 	def a_new_party(self, *items):
@@ -84,7 +84,7 @@ class TestTheOrderOfTheTableIsSettled(SoldInACut):
 	def test_an_order_moved_meanwhile_is_paid_where_it_is_and_the_new_party_keeps_its_own(self):
 		order = self.save([self.line(self.soup, "Delivered")])
 		sale = self.sale_of(self.cart(), order)
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			restaurant_api.move_order_to_table(order, self.table_a2)
 		frappe.db.set_value("Restaurant Table", self.table_a, "status", "Empty")
 		new_party = self.save([self.line(self.penne, "Pending")])
@@ -121,7 +121,7 @@ class TestTheOrderOfTheTableIsSettled(SoldInACut):
 	def test_an_order_cancelled_meanwhile_is_not_made_again(self):
 		order = self.validate(self.a_new_party(self.soup))["name"]
 		sale = self.sale_of(self.cart(), order)
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			restaurant_api.cancel_table_order(order)
 
 		with self.assertRaises(shared_orders.OrderNoLongerOpenError):
@@ -197,7 +197,7 @@ class TestAnOrderTheSiteNeverHad(SoldInACut):
 	def test_a_try_that_had_arrived_long_ago_stays_as_the_kitchen_has_it(self):
 		cart = self.a_new_party(self.soup)
 		order = self.validate(cart, send_id="4b6a2f0e-31d6-4a35-8f6b-2f0a7be1c002:s1")["name"]
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			restaurant_api.update_item_kds_status(order, self.soup, "Delivered")
 		cart["items"][0]["kds_status"] = "Waiting"
 
@@ -218,7 +218,7 @@ class TestAPaymentTheNetworkLeftInTheMiddle(SoldInACut):
 		"""The first of the two requests of a payment: the draft, with its money."""
 		money = [{"mode_of_payment": self.fx.mode, "amount": TENDERED}]
 		payload = _sale(self.fx, payments=money, draft_key=f"{self.key}:d0", **cart)
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			return invoices.update_invoice(json.dumps(payload))["name"]
 
 	def kept(self, cart, order=None):
@@ -250,7 +250,7 @@ class TestAPaymentTheNetworkLeftInTheMiddle(SoldInACut):
 		order = self.save([self.line(self.soup, "Delivered")])
 		cart = self.cart()
 		paid = {"doctype": "Sales Invoice", "name": self.begin(cart), "restaurant_table": self.table_a}
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			invoices.submit_invoice(invoice=json.dumps(paid), data=json.dumps({"client_request_id": self.key}))
 			self.assertTrue(invoices.check_offline_invoice_synced(self.key)["synced"], "the device asks before it sends")
 
@@ -271,7 +271,7 @@ class TestAPaymentTheNetworkLeftInTheMiddle(SoldInACut):
 		online = {key: value for key, value in self.kept(cart).items() if key != "offline_id"}
 		with self.assertRaises(frappe.ValidationError), as_role("cashier", email=COLLEAGUE):
 			invoices.update_invoice(json.dumps(online))
-		sold = self.sync(self.kept(cart), by=as_role("cashier", email=COLLEAGUE))
+		sold = self.sync(self.kept(cart), by=COLLEAGUE)
 
 		self.assertEqual((sold["name"], self.status_of(draft)), (draft, 1))
 		self.assertEqual(self.sales_of_the_till(), [draft])

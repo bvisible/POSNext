@@ -182,6 +182,10 @@ def join(data, reading):
 		if reading.charged and "payments" in data:
 			order, set_aside = _keep_the_bill_that_was_charged(order, reading, data.get("items") or [])
 		stored = [row.as_dict() for row in _rows_the_till_shows(order)]
+	elif any(name in reading.rows for line in data.get("items") or [] for name in line.get(ROWS) or []):
+		# A line stands for a row the till read, and no order is open where it looks: its order was closed, and the line would go below as a dish somebody took off.
+		# Rows no line stands for are no sign of it: a device names the dishes of an earlier try that way, and that try may never have arrived
+		_say_it_is_closed(paying="payments" in data)
 	lines = _not_saved_elsewhere(data.get("items") or [], reading, stored)
 	if data.get("items") and not lines and not stored:
 		# Every line was written by an earlier send, in an order that is closed since
@@ -236,10 +240,7 @@ def still_open(name) -> str:
 	"""The order a payment settles, held for the save that follows. The till that takes the money had it open and names it: its table may hold another party since, or it may have moved.
 	One that was paid or cancelled in the meantime is refused, not made again."""
 	if frappe.db.get_value("Sales Invoice", name, "docstatus", for_update=True) != 0:
-		frappe.throw(
-			_("The order this sale pays was already paid or cancelled: the sale is not booked."),
-			exc=OrderNoLongerOpenError,
-		)
+		_say_it_is_closed(paying=True)
 	return name
 
 
@@ -252,9 +253,11 @@ def is_of_other_guests(order_name, data, reading) -> bool:
 	return mine.isdisjoint(frappe.get_all("Sales Invoice Item", filters={"parent": order_name}, pluck="name", order_by="idx asc"))
 
 
-def _say_it_is_closed():
+def _say_it_is_closed(paying=False):
 	frappe.throw(
-		_("The order of this table was paid or cancelled in the meantime: nothing was sent."),
+		_("The order this sale pays was already paid or cancelled: the sale is not booked.")
+		if paying
+		else _("The order of this table was paid or cancelled in the meantime: nothing was sent."),
 		exc=OrderNoLongerOpenError,
 	)
 
