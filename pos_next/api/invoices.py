@@ -2270,20 +2270,24 @@ def _save_draft(data: dict):
 							# //// lost with the rest of the payload; one that left before the field existed stays without (the ticket then falls back to
 							# //// the order's last change); a line held back has none.
 							if has_sent_at and item_kds not in ("", "Waiting"):
-								left_before = before and (before.get("kds_status") or "") not in ("", "Waiting")
-								sent_at = before.get("kds_sent_at") if left_before else sent_stamp
+								# //// Neoffice — units split off a line the kitchen has (offered, or given an option afterwards, 24.12.2026) are that dish and no new
+								# //// send: they keep its time, else the kitchen screen told a next course
+								own = before or _line_it_was_split_from(stored_lines, item_data)
+								left_before = own and (own.get("kds_status") or "") not in ("", "Waiting")
+								sent_at = own.get("kds_sent_at") if left_before else sent_stamp
 								if sent_at:
 									frappe.db.set_value(
 										"Sales Invoice Item", doc_item.name, "kds_sent_at", sent_at, update_modified=False
 									)
 								# //// Neoffice — and the time a kitchen screen first displayed it, which the rebuilt row lost too: without it a table the kitchen has
 								# //// shown reads « not received » again at every save, until a screen names its lines anew (the kitchen's receipt, 15.12.2026)
-								if left_before and before.get("kds_seen_at"):
+								if left_before and own.get("kds_seen_at"):
 									frappe.db.set_value(
 										"Sales Invoice Item",
 										doc_item.name,
 										"kds_seen_at",
-										before.get("kds_seen_at"),
+										# //// Neoffice — `own`, see above (24.12.2026)
+										own.get("kds_seen_at"),
 										update_modified=False,
 									)
 							# Assign batch when item is sent to kitchen (Waiting→Pending)
@@ -2291,9 +2295,8 @@ def _save_draft(data: dict):
 								already_sent = before and (before.get("kds_status") or "") not in ("", "Waiting")
 								if already_sent:
 									batch = cint(before.get("kds_batch"))
-								elif cint(item_data.get("posa_is_offered")) and (
-									sibling := _sent_row_of_the_dish(stored_lines, item_data)
-								):
+								# //// Neoffice — idem for units given an option afterwards (24.12.2026)
+								elif sibling := _line_it_was_split_from(stored_lines, item_data):
 									# //// Neoffice — an offered row split off a line the kitchen already has (« Offert », task 24) is that dish,
 									# //// not a new send: it keeps the send of the line it comes from, so that no ticket of its own is drawn.
 									batch = cint(sibling.get("kds_batch"))
@@ -2366,6 +2369,13 @@ def _save_draft(data: dict):
 
 # //// Neoffice — added function (no upstream equivalent). The stored row of the same dish and unit that has already left for the
 # //// kitchen, the first one: where an offered row split off a sent line finds the send it belongs to (task 24).
+def _line_it_was_split_from(stored_lines, line):
+	"""The stored line the kitchen has that units were taken out of, by an offer or for an option given afterwards; None for any other line."""
+	if cint(line.get("posa_is_offered")) or cint(line.get("split_from_sent")):
+		return _sent_row_of_the_dish(stored_lines, line)
+	return None
+
+
 def _sent_row_of_the_dish(stored_lines, line):
 	for row in stored_lines:
 		if (

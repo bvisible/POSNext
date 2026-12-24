@@ -93,7 +93,7 @@
 		<!-- //// Neoffice — what an ADDITION added, told on the ticket that flashes for it (Daniel, 05.11: « il faut faire un pop-up, parce qu'autrement, en cuisine, ils ne savent pas qu'on a rajouté cette information sur leur ticket »): one line under the header, SOLID RED like the banner that takes a « Ready » back (Daniel, 05.11: « on a dit qu'on mettait en rouge »: an addition is a change to a ticket the cook already has, and it may be in preparation), never scrolling with the dishes -->
 		<div v-if="flashingForAddition" class="flex flex-shrink-0 items-center gap-2 border-b-2 border-[#8F241B] bg-[#C1372C] px-2 py-2 text-[length:calc(var(--kds-fs-body,14px)+3px)] font-extrabold leading-tight text-white" data-test="ticket-added" role="status">
 			<span class="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-white text-lg font-extrabold leading-none text-[#C1372C]" aria-hidden="true">+</span>
-			<span class="min-w-0 [overflow-wrap:anywhere]">{{ __("Added: {0}", [addedText]) }}</span>
+			<span class="min-w-0 [overflow-wrap:anywhere]">{{ addedLines.every((dish) => dish.changed) ? __("Changed: {0}", [addedText]) : __("Added: {0}", [addedText]) }}</span>
 		</div>
 
 		<!-- Actions -->
@@ -581,7 +581,7 @@ const ringed = computed(() => props.highlighted && !props.fullscreen)
 //// Neoffice — the ticket flashes for an ADDITION (it was added to): it is told in red, with what was added (Daniel, 05.11)
 const flashingForAddition = computed(() => ringed.value && props.addedLines.length > 0)
 //// Neoffice — « 1× Tartare de saumon, 2× Soupe du jour » (the units and the dish, as the ticket writes them)
-const addedText = computed(() => props.addedLines.map((dish) => `${dish.qty}× ${dish.name}`).join(", "))
+const addedText = computed(() => props.addedLines.map((dish) => `${dish.qty}× ${dish.name}${dish.changed ? ` (${(dish.extras || []).join(", ") || __("no option")})` : ""}`).join(", "))
 //// Neoffice — a copy on its way is not asked for again (task 44)
 const printBusy = computed(() => BUSY_PHASES.includes(props.printState.phase))
 const { showError } = useToast()

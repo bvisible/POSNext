@@ -68,6 +68,11 @@ export function useTableNotes() {
 			showWarning(__("Send the cancellation or put the dish back before changing group"))
 			return false
 		}
+		// A dish of the saved order, changed since (an option given afterwards, 24.12.2026): it belongs to this group and is saved with it
+		if ((cartStore.changedSentLines || []).length > 0) {
+			showWarning(__("Validate the changes of this group before changing group"))
+			return false
+		}
 		const unsent = linesNotSentYet(cartStore.invoiceItems).length
 		if (unsent > 0) {
 			cartStore.noteAsk = { kind: "move", to, count: unsent }

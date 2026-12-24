@@ -2509,7 +2509,11 @@ def delete_station(name: str | None):
 	if not frappe.db.exists("Preparation Station", name):
 		return {"status": "success"}
 	station = frappe.get_doc("Preparation Station", name)
+	# //// Every station is in a service flow, which lets it go: only what is left after that says it was used (24.12.2026). A refusal puts the flows back
+	frappe.db.savepoint("station_leaves_its_flows")
+	flows.let_go(name)
 	if removal.is_named_elsewhere(station):
+		frappe.db.rollback(save_point="station_leaves_its_flows")
 		frappe.throw(
 			_("The station {0} has already prepared dishes: untick « Active » in its window, it leaves the plan and its history stays").format(
 				frappe.bold(station.station_name)

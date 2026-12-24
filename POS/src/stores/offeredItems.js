@@ -12,6 +12,8 @@ import { usePOSCartStore } from "@/stores/posCart"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { cartRowOf } from "@/utils/cartRow"
+//// Neoffice — see offer(): a line the kitchen has, changed since (24.12.2026)
+import { holdWhatWasSent } from "@/utils/changedSentLines"
 import { roundCurrency } from "@/utils/currency"
 import { isOffline } from "@/utils/offline"
 import {
@@ -116,6 +118,8 @@ export const useOfferedItemsStore = defineStore("offeredItems", () => {
 		// The line may have left the cart, or changed, while the manager approved
 		if (!cart.invoiceItems.includes(row) || !canOfferRow(row)) return false
 
+		//// Neoffice — offered after it was sent: a change to validate (utils/changedSentLines, 24.12.2026)
+		holdWhatWasSent(row)
 		if (quantity >= row.quantity) {
 			Object.assign(row, offeredFieldsOf(toRaw(row)))
 			cart.recalculateItem(row)
@@ -139,6 +143,7 @@ export const useOfferedItemsStore = defineStore("offeredItems", () => {
 		const row = cartRowOf(line)
 		if (!isOfferedRow(row) || !cart.invoiceItems.includes(row)) return false
 		const into = mergeTarget(cart.invoiceItems, row)
+		holdWhatWasSent(into || row)
 		if (into) {
 			into.quantity = roundQuantity(into.quantity + row.quantity)
 			cart.recalculateItem(into)

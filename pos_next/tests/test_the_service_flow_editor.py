@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import frappe
 
+from pos_next.api import restaurant as restaurant_api
 from pos_next.api import service_flow as api
 from pos_next.restaurant import service_flow
 from pos_next.tests.test_table_and_station_edits import as_user
@@ -85,6 +86,24 @@ class TestTheServiceFlowEditor(FlowsOnTheSite):
 		self.assertEqual(next(row for row in out["stations"] if row["name"] == made)["active"], 0)
 		service_flow.delete_station(made)
 		self.assertFalse(frappe.db.exists("Preparation Station", made))
+
+	def test_the_floor_plan_removes_a_station_that_a_flow_has_and_no_sale_names(self):
+		"""24.12.2026: every new station is in the restaurant's flow, and the plan took that for a dish it had prepared."""
+		made = service_flow.create_station("_Test Flow Grill", "Kitchen", self.restaurant)["created"]
+		with patch("pos_next.api.cash_entry.require_till_user"):
+			restaurant_api.delete_station(made)
+		self.assertFalse(frappe.db.exists("Preparation Station", made))
+		self.assertNotIn(made, [row["station"] for flow in self.read()["flows"] for row in flow["stations"]])
+
+	def test_a_station_the_plan_refuses_to_remove_stays_in_its_flow(self):
+		made = service_flow.create_station("_Test Flow Grill", "Kitchen", self.restaurant)["created"]
+		with (
+			patch("pos_next.api.cash_entry.require_till_user"),
+			patch("pos_next.restaurant.removal.is_named_elsewhere", return_value=True),
+			self.assertRaises(frappe.ValidationError),
+		):
+			restaurant_api.delete_station(made)
+		self.assertIn(made, [row["station"] for row in self.read()["flows"][0]["stations"]])
 
 	def test_a_station_the_sales_name_is_kept_out_of_service(self):
 		real = frappe.db.exists

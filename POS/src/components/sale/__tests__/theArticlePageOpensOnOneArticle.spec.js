@@ -139,6 +139,11 @@ describe("the article page opened on a new article", () => {
 		const create = wrapper.findAll("button").find((button) => button.text() === "Create")
 		await create.trigger("click")
 		await flushPromises()
+		// Its price is asked for: an article is not made at 0.00 because nobody typed one (24.12.2026)
+		expect(saved()).toBeNull()
+		await field(wrapper, "product-price").setValue("4.5")
+		await create.trigger("click")
+		await flushPromises()
 
 		expect(saved()).toMatchObject({ item_name: "Beer and lemonade", description: "Beer and lemonade", item_group: "Beers", is_stock_item: false })
 		expect(wrapper.emitted("saved")[0][0]).toMatchObject({ name: "BEER-5", created: true })

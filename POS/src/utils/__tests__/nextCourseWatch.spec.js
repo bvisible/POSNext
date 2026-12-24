@@ -454,3 +454,36 @@ describe("an addition to a ticket (Daniel, 05.11: « il faut faire un pop-up, pa
 		expect(alerts).toHaveLength(0)
 	})
 })
+
+describe("a dish the kitchen has, changed since it was sent (24.12.2026)", () => {
+	const mint = JSON.stringify([{ group_name: "Syrup", options: [{ name: "Mint" }] }])
+	const beer = (qty, extra = {}) => dish("Pending", STARTERS, { item_code: "BEER", item_name: "Beer", qty, service_family: "Drink", ...extra })
+	const at = (time, ...items) => order("A", items, { modified: time })
+
+	it("tells what the dish is now, once, though no send is newer", () => {
+		const { alerts, memory } = reads([at("12:00", beer(3))], [at("12:10", beer(2), beer(1, { posa_item_modifiers: mint }))])
+
+		expect(alerts).toEqual([
+			expect.objectContaining({ kind: "addition", order: "A", added: [expect.objectContaining({ item_code: "BEER", qty: 1, extras: ["Mint"], changed: true })] }),
+		])
+		expect(readNextCourses([at("12:10", beer(2), beer(1, { posa_item_modifiers: mint }))], memory).alerts).toEqual([])
+	})
+
+	it("tells the option taken back too: the dish has none again", () => {
+		const { alerts } = reads([at("12:00", beer(1, { posa_item_modifiers: mint }))], [at("12:10", beer(1))])
+		expect(alerts[0].added).toEqual([expect.objectContaining({ qty: 1, extras: [], changed: true })])
+	})
+
+	it("says nothing of a price, of a state, nor of an answer older than the last one", () => {
+		expect(reads([at("12:00", beer(3))], [at("12:10", { ...beer(3), rate: 4, kds_status: "Preparing" })]).alerts).toEqual([])
+		expect(reads([at("12:10", beer(1, { posa_item_modifiers: mint }))], [at("12:00", beer(1))]).alerts).toEqual([])
+	})
+
+	it("one more of the dish with its option is an addition, not a change", () => {
+		const { alerts } = reads(
+			[{ orders: [at("12:00", beer(1))], options: { station: "KITCHEN" } }],
+			[{ orders: [at("12:10", beer(1), dish("Pending", DESSERTS, { item_code: "BEER", item_name: "Beer", qty: 1, service_family: "Drink", posa_item_modifiers: mint }))], options: { station: "KITCHEN" } }].flat(),
+		)
+		expect((alerts[0]?.added || []).some((one) => one.changed)).toBe(false)
+	})
+})

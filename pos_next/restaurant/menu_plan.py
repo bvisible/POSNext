@@ -405,7 +405,7 @@ def _write_menu(checked: dict, made: dict, restaurant: str) -> tuple[str, bool]:
 
 
 def apply(menus: list) -> dict:
-	"""Write what the owner confirmed: the dishes to make, the menus with their courses, their place on a card. All or none.
+	"""Write what the owner confirmed: the dishes to make, the menus with their courses. All or none.
 
 	Each menu is a `menu` of the proposal with every dish settled (matched, present, to_create or remove): an ambiguous or unknown one, a
 	menu with no price, a family or an article that does not exist stop everything before the first write. Answers {menus}."""

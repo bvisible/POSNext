@@ -33132,3 +33132,27 @@ msgstr ""
 msgctxt "Between two dishes of a menu"
 msgid "or"
 msgstr ""
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+msgid "Changed"
+msgstr ""
+
+#: POS/src/components/invoices/KDSOrderCard.vue
+msgid "Changed: {0}"
+msgstr ""
+
+#: POS/src/components/invoices/KDSOrderCard.vue
+msgid "no option"
+msgstr ""
+
+#: POS/src/components/restaurant/LeaveTableDialog.vue
+msgid "Leave without validating? What you changed on the order will be lost."
+msgstr ""
+
+#: POS/src/composables/useTableNotes.js
+msgid "Validate the changes of this group before changing group"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "{0}: already out of the kitchen. Tell them about the change."
+msgstr ""

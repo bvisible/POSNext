@@ -90,14 +90,26 @@
 									{{ familyLabel(item.service_family) }}
 								</span>
 							</div>
+							<!-- //// Neoffice — two lines of the same drink are told apart by their options (24.12.2026) -->
+							<div v-if="optionNamesOf(item).length" data-line-options class="text-xs text-gray-600 mt-0.5 truncate">
+								{{ optionNamesOf(item).join(", ") }}
+							</div>
 							<div v-if="item.posa_special_instructions" class="text-xs text-blue-600 mt-0.5 truncate">
 								{{ item.posa_special_instructions }}
 							</div>
 						</div>
 
+						<!-- //// Neoffice — a line the kitchen has, changed since: the change goes with this send (24.12.2026) -->
+						<span
+							v-if="changed.has(index)"
+							data-line-changed
+							class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 bg-amber-100 text-amber-800"
+						>
+							{{ __("Changed") }}
+						</span>
 						<!-- Status Badge (for already-sent items) -->
 						<span
-							v-if="!isSendable(item) && item.kds_status"
+							v-else-if="!isSendable(item) && item.kds_status"
 							class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0"
 							:class="statusBadgeClass(item.kds_status)"
 						>
@@ -121,14 +133,14 @@
 					@click="sendSelected"
 					variant="solid"
 					theme="blue"
-					:disabled="selectedCount === 0"
+					:disabled="selectedCount === 0 && !hasChanges"
 				>
 					<template #prefix>
 						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
 						</svg>
 					</template>
-					{{ sendButtonLabel }} ({{ selectedCount }})
+					{{ selectedCount === 0 && hasChanges ? __("Save Changes") : `${sendButtonLabel} (${selectedCount})` }}
 				</Button>
 			</div>
 		</template>
@@ -142,6 +154,8 @@ import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
 //// Neoffice — see sendSelected: the marks of a send the server refuses are put back
 import { holdUnsentMarks } from "@/utils/closedSession"
+//// Neoffice — see the list: the options of a line, and the lines changed since they were sent (24.12.2026)
+import { optionNamesOf } from "@/utils/changedSentLines"
 import { isLightColor } from "@/utils/itemColors"
 import { isPreparedAhead } from "@/utils/serviceRhythm"
 //// Neoffice — what chooses the flow of the order (22.12.2026)
@@ -160,6 +174,10 @@ const emit = defineEmits(["items-sent"])
 
 const show = ref(false)
 const dialogItems = ref([])
+//// Neoffice — the positions of the lines changed since they were sent
+const changed = ref(new Set())
+// Whether anything of the saved order was changed, a dish held back taken off it included: it can be saved with nothing chosen to send
+const hasChanges = ref(false)
 const cartStore = usePOSCartStore()
 const restaurantStore = useRestaurantStore()
 
@@ -250,6 +268,9 @@ function open() {
 		[],
 		restaurantStore.serviceRhythm,
 	)
+	const sinceSent = cartStore.changedSentLines || []
+	hasChanges.value = sinceSent.length > 0
+	changed.value = new Set(lines.flatMap((item, index) => (sinceSent.includes(item) ? [index] : [])))
 	dialogItems.value = lines.map((item, index) => ({
 		...item,
 		// The cart row this line is a copy of: the dish can sit twice (the line the kitchen has, the line that waits)

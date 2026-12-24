@@ -2779,7 +2779,8 @@ import { courseGroupLabel, groupCartByCourse, isDeliveredLine, toggleKey } from 
 import { usePOSSelectionStore } from "@/stores/posSelection";
 import { canTakeAPart, isPickable } from "@/utils/selectionPayment";
 //// Neoffice — paying a part of a table's ticket: the lines the kitchen has not been told of, and the toast that says so
-import { linesNotSentYet } from "@/utils/removedSentLines";
+//// Neoffice — the lines the saved order does not have as they are: never sent, or changed since they left (24.12.2026)
+import { linesNotSaved } from "@/utils/changedSentLines";
 import { useToast } from "@/composables/useToast";
 
 /**
@@ -2813,7 +2814,8 @@ const { showWarning: showCartWarning } = useToast();
 function startChoosingWhatToPay() {
 	if (
 		restaurantStore.isEnabled &&
-		(linesNotSentYet(cartStore.invoiceItems).length > 0 || (cartStore.removedSentLines || []).length > 0)
+		//// Neoffice — or changed since they left (24.12.2026)
+		(linesNotSaved(cartStore).length > 0 || (cartStore.removedSentLines || []).length > 0)
 	) {
 		showCartWarning(__("Send the new lines to the kitchen first, then choose what to pay", null, "Cart"));
 		return;
@@ -2990,6 +2992,8 @@ const emit = defineEmits([
 	//// and send a single line. A restaurant fires a course at a time, which upstream's
 	//// pay-or-hold cart has no event for (8aa35c29, c7f6932c).
 	"send-to-kitchen", // () - Send order to kitchen (restaurant mode)
+	//// Neoffice — () - Save the lines changed since they were sent (24.12.2026)
+	"save-changed-lines",
 	"open-kitchen-dialog", // () - Open kitchen dialog (restaurant mode)
 	"send-item-to-kitchen", // (item) - Send individual item to kitchen (restaurant mode)
 	//// Neoffice — the waiter orders the next course held back, or everything held (service families, NeoResto lot 1).
@@ -3435,10 +3439,15 @@ const ticketStateClass = computed(
  */
 const hasSendableItems = computed(() => {
 	if (!cartStore.restaurantTable && !cartStore.isTakeaway) return false;
-	return cartStore.invoiceItems.some(
-		(item) => !item.is_free_item && (!item.kds_status || item.kds_status === "Waiting")
-	);
+	//// Neoffice — and a line the kitchen has that was changed since (an option given afterwards, 24.12.2026): the button was greyed out, and the change lost
+	return linesToSend.value || changedLines.value.length > 0;
 });
+const linesToSend = computed(() =>
+	cartStore.invoiceItems.some(
+		(item) => !item.is_free_item && (!item.kds_status || item.kds_status === "Waiting")
+	)
+);
+const changedLines = computed(() => cartStore.changedSentLines || []);
 
 //// Neoffice — the service families (NeoResto lot 1). The chip and « Commander la suite » belong to a table's order of a
 //// restaurant that has set a family; a takeaway, a counter order and a site with no family show none of it.
@@ -4156,6 +4165,11 @@ function cancelTypedQuantity(item, event) {
 //// Neoffice — the buttons that leave the cart for the payment, the kitchen or the printer commit first (fix round 3).
 function openKitchenDialog() {
 	commitTypedQuantity();
+	//// Neoffice — nothing to send, only sent lines changed since: they are saved at once, there is nothing to choose (24.12.2026)
+	if (!linesToSend.value && changedLines.value.length) {
+		emit("save-changed-lines");
+		return;
+	}
 	emit("open-kitchen-dialog");
 }
 

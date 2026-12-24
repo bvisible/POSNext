@@ -4,7 +4,7 @@
 //// again, nothing is cancelled). Closing the payment window without paying sends the lines back to the group they came from, and deletes the group made for them; a reload
 //// with the window open does the same at the next start (the cut is written to the device).
 import { call } from "@/utils/apiWrapper"
-import { linesNotSentYet } from "@/utils/removedSentLines"
+import { linesNotSaved } from "@/utils/changedSentLines"
 import { tableCutLeftOnTheDevice } from "@/stores/posSelection"
 import { picksForTheServer } from "@/utils/selectionPayment"
 
@@ -48,7 +48,7 @@ export function useTableSelection({ cartStore, selectionStore, openTable, showEr
 			return true
 		}
 		// A line added (or a sent dish taken off) since the circles were turned on is not on the server's order: the cut would leave it behind and the ticket read again would not have it
-		if (linesNotSentYet(cartStore.invoiceItems).length > 0 || (cartStore.removedSentLines || []).length > 0) {
+		if (linesNotSaved(cartStore).length > 0 || (cartStore.removedSentLines || []).length > 0) {
 			showWarning(__("Send the new lines to the kitchen first, then choose what to pay", null, "Cart"))
 			return false
 		}

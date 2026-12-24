@@ -243,7 +243,8 @@ const complete = computed(() =>
 )
 const confirmLabel = computed(() => {
 	const total = formatCurrencyNumber(choice.value.total)
-	return editing.value && lineHadOptions.value ? __("Save · {0}", [total]) : __("Add · {0}", [total])
+	//// Neoffice — a line of the order opened to be given an option is changed, not added: « Add · 6.00 » read as one more drink (24.12.2026). The sheet the till opens on the dish just touched adds it.
+	return editing.value && (lineHadOptions.value || !atOrder.value) ? __("Save · {0}", [total]) : __("Add · {0}", [total])
 })
 
 function ruleLabel(group) {

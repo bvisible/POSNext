@@ -1040,6 +1040,7 @@
 								:warehouses="profileWarehouses"
 								@send-to-kitchen="handleSendToKitchen"
 								@open-kitchen-dialog="kitchenDialogRef?.open()"
+								@save-changed-lines="saveChangedLines"
 								@print-provisional-ticket="handlePrintProvisionalTicket"
 								:kitchen-ticket="kitchenTicket"
 								@print-kitchen-ticket="handlePrintKitchenTicket"
@@ -2134,6 +2135,7 @@
 			:busy="leaveTable.busy.value"
 			:emptied="leaveTable.emptied.value"
 			:unsent="leaveTable.unsentCount.value"
+			:changed="leaveTable.changedCount.value"
 			:is-takeaway="cartStore.isTakeaway"
 			@send="leaveTable.sendCancellation"
 			@put-back="leaveTable.putTheOrderBack"
@@ -2621,6 +2623,7 @@ import { useTableNotes } from "@/composables/useTableNotes";
 import { putUnsentLinesBack, takeUnsentLines } from "@/utils/keepUnsentLines";
 //// Neoffice — whether the note in front of the waiter is the lowest one (the QR orders of the table land on it) (NeoResto lot 1, notes).
 import { isTheLowestNote } from "@/utils/tableNotes";
+import { extrasOf } from "@/utils/changedSentLines";
 import { linesOfTheSavedOrder } from "@/utils/removedSentLines";
 import { call } from "@/utils/apiWrapper";
 //// Neoffice — reads the cash rounding step again once a shift is open (see utils/cashRounding.js).
@@ -4497,7 +4500,17 @@ function closeTable(options) {
 
 //// Neoffice — the order saved without the dishes taken off, which is how the kitchen is told (a printer that had the dish cancels it on paper; the screen drops it). Only the lines the saved order has go with it: a line not sent yet
 //// is not sent by a cancellation, and a course held back stays (the order is rebuilt from the lines it is handed). The order's own kitchen status is left as the cart has it.
-async function sendCancellationToKitchen() {
+const sendCancellationToKitchen = () => saveTheSentLines(__("Cancellation sent to the kitchen"));
+//// Neoffice — the same save for the lines changed since they were sent (an option given afterwards, 24.12.2026): the kitchen's screen shows the change and says it, its printer cancels the dish and prints it as it is now.
+//// A dish that is already out of the kitchen is on no screen any more: the waiter is told to say it.
+async function saveChangedLines() {
+	const gone = cartStore.changedSentLines
+		.filter((line) => ["Ready", "Delivered"].includes(line.kds_status) && extrasOf(line).length && !restaurantStore.isPaperOnly(line.preparation_station))
+		.map((line) => line.item_name || line.item_code);
+	if (!(await saveTheSentLines(__("Order validated"))) || !gone.length) return;
+	showWarning(__("{0}: already out of the kitchen. Tell them about the change.", [[...new Set(gone)].join(", ")]));
+}
+async function saveTheSentLines(said) {
 	if (isSendingToKitchen) return false;
 	isSendingToKitchen = true;
 	try {
@@ -4518,7 +4531,8 @@ async function sendCancellationToKitchen() {
 		invoiceData.posa_pos_opening_shift = cartStore.posOpeningShift;
 		if (cartStore.currentDraftId) invoiceData.name = cartStore.currentDraftId;
 		await call("pos_next.api.invoices.update_invoice", { data: JSON.stringify(invoiceData) });
-		showSuccess(__("Cancellation sent to the kitchen"));
+		//// Neoffice — a cancellation, or a change (24.12.2026)
+		showSuccess(said);
 		cartStore.markChangesSent();
 		cartStore.clearCart();
 		restaurantStore.fetchFromNetwork();
@@ -5489,7 +5503,8 @@ async function processPayment(paymentData) {
 				const unsentItems = cartStore.invoiceItems.filter(
 					(i) => !i.kds_status || i.kds_status === "Waiting"
 				);
-				if (unsentItems.length > 0) {
+				//// Neoffice — and a line changed since it was sent: the kitchen hears of the option before the bill is paid (24.12.2026)
+				if (unsentItems.length > 0 || cartStore.changedSentLines.length > 0) {
 					//// Neoffice — see handleSendToKitchen: a refused send takes its marks back
 					const putBack = holdUnsentMarks(cartStore.invoiceItems);
 					const orderStatus = cartStore.kdsStatus;
@@ -5498,12 +5513,14 @@ async function processPayment(paymentData) {
 						for (const item of unsentItems) {
 							item.kds_status = "Pending";
 						}
-						cartStore.setKdsStatus("Pending");
+						//// Neoffice — nothing new for the kitchen, only a line changed: the order keeps the state it has (24.12.2026)
+						if (unsentItems.length > 0) cartStore.setKdsStatus("Pending");
 
 						const invoiceData = cartStore.buildOfferEvaluationPayload(
 							shiftStore.currentProfile
 						);
-						invoiceData.kds_status = "Pending";
+						//// Neoffice — idem
+						if (unsentItems.length > 0) invoiceData.kds_status = "Pending";
 						invoiceData.is_pos = 1;
 						invoiceData.docstatus = 0;
 						invoiceData.posa_pos_opening_shift = cartStore.posOpeningShift;
@@ -5520,6 +5537,8 @@ async function processPayment(paymentData) {
 						if (sent?.name && !cartStore.currentDraftId) {
 							cartStore.$patch({ currentDraftId: sent.name });
 						}
+						//// Neoffice — what the lines say now is what the kitchen has (24.12.2026)
+						cartStore.markChangesSent();
 						//// Neoffice — was console.log; the app's logger is silent outside dev.
 						log.debug("Payment: auto-sent unsent items to kitchen");
 					} catch (err) {

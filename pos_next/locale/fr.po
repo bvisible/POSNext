@@ -34550,3 +34550,27 @@ msgstr "{0} : tous les postes sont hors service, ses plats ne sont envoyés nul
 #, python-brace-format
 msgid "{0}: the pass {1} is out of service, the runner is told at the station itself."
 msgstr "{0} : la passe {1} est hors service, le coursier est prévenu directement au poste."
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+msgid "Changed"
+msgstr "Modifié"
+
+#: POS/src/components/invoices/KDSOrderCard.vue
+msgid "Changed: {0}"
+msgstr "Modification : {0}"
+
+#: POS/src/components/invoices/KDSOrderCard.vue
+msgid "no option"
+msgstr "sans option"
+
+#: POS/src/components/restaurant/LeaveTableDialog.vue
+msgid "Leave without validating? What you changed on the order will be lost."
+msgstr "Quitter sans valider ? Vos modifications sur la commande seront perdues."
+
+#: POS/src/composables/useTableNotes.js
+msgid "Validate the changes of this group before changing group"
+msgstr "Valider les modifications de ce groupe avant de changer de groupe"
+
+#: POS/src/pages/POSSale.vue
+msgid "{0}: already out of the kitchen. Tell them about the change."
+msgstr "{0} : déjà sorti de la cuisine. Prévenez la cuisine de vive voix."

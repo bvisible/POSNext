@@ -91,6 +91,7 @@ import { computed, nextTick, onMounted, ref } from "vue"
  * busy:       the cancellation is on its way: the two buttons that act wait for it
  * emptied:    the dish taken off was the last one: the whole order is cancelled, and the dialog says so
  * unsent:     how many lines added and not sent would be lost (0: not named)
+ * changed:    how many lines the kitchen has were changed since and not saved (an option given afterwards): lost by leaving, saved by a cancellation
  * isTakeaway: a takeaway order, which the question calls « order » and not « table »
  */
 const props = defineProps({
@@ -99,6 +100,7 @@ const props = defineProps({
 	busy: { type: Boolean, default: false },
 	emptied: { type: Boolean, default: false },
 	unsent: { type: Number, default: 0 },
+	changed: { type: Number, default: 0 },
 	isTakeaway: { type: Boolean, default: false },
 })
 const emit = defineEmits(["send", "put-back", "stay", "leave"])
@@ -108,7 +110,8 @@ onMounted(() => nextTick(() => stayButton.value?.focus?.()))
 
 // The words of the phone's own question, so that a tablet and a phone say the same thing
 const leaveQuestion = computed(() => {
-	const count = props.unsent
+	if (props.changed > 0 && props.unsent === 0) return __("Leave without validating? What you changed on the order will be lost.")
+	const count = props.unsent + props.changed
 	if (props.isTakeaway)
 		return count === 1
 			? __("Leave this order? 1 line not sent will be lost.")

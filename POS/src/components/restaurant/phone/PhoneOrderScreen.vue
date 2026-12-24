@@ -493,9 +493,12 @@ const orderTotal = computed(
 // This screen asks first (Ruling 90; the tablet's way back and closeTable itself are left as they are)
 const leaveAsk = ref(false)
 const stayButton = ref(null)
-const unsentCount = computed(() => unsentLines(cartStore.invoiceItems).length)
+//// Neoffice — and the lines changed since they were sent (an option given afterwards, 24.12.2026): the way back would lose them too
+const changedCount = computed(() => (cartStore.changedSentLines || []).length)
+const unsentCount = computed(() => unsentLines(cartStore.invoiceItems).length + changedCount.value)
 const leaveQuestion = computed(() => {
 	const count = unsentCount.value
+	if (changedCount.value > 0 && changedCount.value === count) return __("Leave without validating? What you changed on the order will be lost.")
 	if (cartStore.isTakeaway) {
 		return count === 1
 			? __("Leave this order? 1 line not sent will be lost.")

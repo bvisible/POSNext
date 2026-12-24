@@ -509,3 +509,23 @@ describe("an addition to a ticket (Daniel, 05.11)", () => {
 		expect(alert.added.value).toEqual({})
 	})
 })
+
+describe("a dish changed after it was sent (24.12.2026)", () => {
+	const beer = (qty, status, options) => dish(status, STARTERS, "Drink", { item_code: "BEER", item_name: "Beer", qty, posa_item_modifiers: options ? JSON.stringify([{ options: [{ name: options }] }]) : "" })
+	const ticket = (modified, ...items) => ({ ...before("A"), modified, items })
+
+	it("rings and flashes, started or not, until somebody says it was seen", () => {
+		start()
+		alert.read([ticket("1", beer(3, "Preparing"))])
+		alert.read([ticket("2", beer(2, "Preparing"), beer(1, "Preparing", "Mint"))])
+
+		expect(player.play).toHaveBeenCalledTimes(1)
+		expect(alert.flashing.value).toEqual(["A"])
+		expect(alert.added.value.A).toEqual([expect.objectContaining({ qty: 1, extras: ["Mint"], changed: true })])
+
+		alert.read([ticket("2", beer(2, "Preparing"), beer(1, "Preparing", "Mint"))])
+		expect(alert.flashing.value).toEqual(["A"])
+		alert.acknowledge("A")
+		expect(alert.flashing.value).toEqual([])
+	})
+})
