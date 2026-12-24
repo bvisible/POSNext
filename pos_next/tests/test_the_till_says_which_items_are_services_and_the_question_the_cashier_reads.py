@@ -17,6 +17,7 @@ from unittest.mock import patch
 import frappe
 
 from pos_next import sales_person_lines as lines
+from pos_next.tests.internal_items import an_item_can_be_internal
 from pos_next.tests.test_service_families import a_group, an_item, the_root
 from pos_next.tests.test_till_settings import TILL_MANAGER, TillSettingsCase, by_key
 from pos_next.till_settings.api import get_till_settings, save_till_settings
@@ -43,6 +44,11 @@ def a_group_of(name, parent, is_group=0):
 
 
 class TestTheTillSaysWhichItemsAreServices(TillSettingsCase):
+	@classmethod
+	def setUpClass(cls):
+		an_item_can_be_internal()
+		super().setUpClass()
+
 	def setUp(self):
 		super().setUp()
 		company = self.fx.company

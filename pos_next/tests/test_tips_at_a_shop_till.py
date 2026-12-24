@@ -22,6 +22,7 @@ from pos_next import till_tips
 from pos_next.api import invoices
 from pos_next.pos_next.report.tips_by_server import tips_by_server
 from pos_next.pos_next.utils import sales_person_commission
+from pos_next.tests.internal_items import an_item_can_be_internal
 from pos_next.tests.test_till_settings import TILL, TILL_MANAGER, TillSettingsCase, by_key
 from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, _sale, _user
 from pos_next.till_settings.api import get_till_settings, save_till_settings
@@ -139,6 +140,7 @@ def a_zero_rate_template(company, title="_Test Tip VAT 0", rate=0):
 class TestTipsAtAShopTill(TillSettingsCase):
 	@classmethod
 	def setUpClass(cls):
+		an_item_can_be_internal()
 		super().setUpClass()
 		a_parent_for_the_tip_account(cls.fx.company)
 		a_zero_rate_template(cls.fx.company)
