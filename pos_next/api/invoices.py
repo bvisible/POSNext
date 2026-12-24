@@ -1395,7 +1395,10 @@ def _require_till_document(payload, a_vanished_draft_is_not_found=False):
 	if doctype not in _TILL_DOCTYPES:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	pos_profile = payload.get("pos_profile")
-	name = payload.get("name")
+	# //// Neoffice — the order a payment settles is named too, and asked the same right (24.12.2026). A sale that names two documents would have one of them pass unseen
+	name = payload.get("name") or payload.get("pays_order")
+	if payload.get("name") and payload.get("pays_order"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	# //// Neoffice — a document is named by a text: a list would be a filter of the lookups below
 	# //// (maintenance#2296).
 	if name and not isinstance(name, str):
@@ -1621,9 +1624,15 @@ def _save_draft(data: dict):
 		reused_draft = False
 		if draft_key and doctype == "Sales Invoice" and not data.get("name"):
 			draft_row, existing_draft = _claim_draft_key(draft_key, pos_profile)
-			if existing_draft and _reusable_draft(existing_draft, pos_profile):
+			# //// Neoffice — `of_a_cut`: a payment the network left in the middle, sent by the device it stayed on (24.12.2026)
+			if existing_draft and _reusable_draft(existing_draft, pos_profile, of_a_cut=bool(data.get("offline_id"))):
 				data["name"] = existing_draft
 				reused_draft = True
+		# //// Neoffice — the order this payment settles, named by the till that had it open (24.12.2026): found by its table alone, an order moved since was not found, and a sale made while
+		# //// the network was cut was booked beside the open order, which stayed to be paid a second time
+		pays_order = data.pop("pays_order", None)
+		if pays_order and doctype == "Sales Invoice" and not data.get("name"):
+			data["name"] = shared_orders.still_open(pays_order)
 
 		# //// Neoffice — our callers may still send `pricing_rules` as a list (the restaurant settlement, a sale queued offline before the upgrade): it is put in the text
 		# //// ERPNext stores before the check below. Upstream v3.0.0 deleted standardize_pricing_rules and refuses a list.
@@ -1661,6 +1670,11 @@ def _save_draft(data: dict):
 				if doctype == "Sales Invoice":
 					notes_module.lock_table(restaurant_table)
 					table_draft = notes_module.draft_of_note(restaurant_table, note_asked or 1, lock=True)
+					# //// Neoffice — the bill of guests who have left, paid while the network was cut, goes beside the order of those seated there since (24.12.2026)
+					if table_draft and reading and shared_orders.is_of_other_guests(table_draft, data, reading):
+						table_draft = None
+						open_notes = notes_module.ranks_of_open_notes([restaurant_table]).get(restaurant_table, [])
+						note_asked = notes_module.next_free_rank([rank for _name, rank in open_notes])
 				else:
 					# //// Neoffice — a Sales Order of the till has no notes: its table holds one open order, the latest saved
 					table_draft = frappe.db.get_value(
@@ -1678,11 +1692,13 @@ def _save_draft(data: dict):
 		if reading:
 			stored_order, changed_elsewhere = shared_orders.join(data, reading)
 			shared_orders.refuse_a_payment_of_a_changed_order(data, changed_elsewhere, reading)
-			if stored_order and not data.get("items"):
-				# //// Neoffice — the waiter took off the last dish and nobody added one: the order is cancelled, with the checks of the till's own « cancel » (one that holds money stays)
+			if not data.get("items"):
+				# //// Neoffice — the waiter took off the last dish and nobody added one: the order is cancelled, with the checks of the till's own « cancel » (one that holds money stays).
+				# //// One that was taken and emptied without the network never reached the site: there is nothing to cancel, nor to write.
 				from pos_next.api.restaurant import cancel_table_order
 
-				cancel_table_order(stored_order.name)
+				if stored_order:
+					cancel_table_order(stored_order.name)
 				return None
 			if stored_order:
 				covers_sent = covers_sent and not reading.repeats(covers_module.FIELD, covers_to_store)
@@ -2817,12 +2833,16 @@ def _claim_draft_key(draft_key, pos_profile=None):
 	)
 
 
-def _reusable_draft(draft_name, pos_profile=None):
+# //// Neoffice — `of_a_cut` is ours, see below (24.12.2026)
+def _reusable_draft(draft_name, pos_profile=None, of_a_cut=False):
 	"""The draft a cart's key already points to, if it may be updated again, else None.
 
 	None means the draft is gone (deleted): the cart gets a new one. A draft that
 	was already submitted, or belongs to someone else, is refused: creating another draft would
 	let the same basket be sold twice or reach another cashier's document.
+
+	//// Neoffice — `of_a_cut` (24.12.2026): the sale was made on a till cut off from the network, its money is in the drawer, and whoever opens that till next is the one who sends it. The
+	draft of the colleague who had begun it is then theirs to pay, at that same till.
 	"""
 	# A current read (FOR UPDATE): this request may have waited for the one that made the draft, and a
 	# snapshot read would not see what that request committed (it would look "gone" and a second
@@ -2842,7 +2862,9 @@ def _reusable_draft(draft_name, pos_profile=None):
 			exc=frappe.ValidationError,
 			title="DRAFT_ALREADY_COMPLETED",
 		)
-	if row.docstatus != 0 or row.owner != frappe.session.user:
+	# //// Neoffice — see `of_a_cut` above
+	of_this_till = of_a_cut and pos_profile and row.pos_profile == pos_profile
+	if row.docstatus != 0 or (row.owner != frappe.session.user and not of_this_till):
 		frappe.throw(
 			_("This draft key belongs to another document."),
 			exc=frappe.ValidationError,
@@ -3227,7 +3249,11 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — a takeaway sale (a sale made offline, replayed) is drafted without its takeaway flag and number, which the document takes right after,
 		# //// before its save and submit: the draft is committed and told to the kitchen screen, where a takeaway draft is an order to cook. The flag gives the
 		# //// paid invoice its takeaway tax category (pos_next.restaurant.takeaway_tax; NeoResto lot 1, task 11).
-		takeaway = {key: invoice.pop(key) for key in ("is_takeaway", "takeaway_number") if key in invoice}
+		# //// Neoffice — one that still has dishes to cook is that very order (24.12.2026): the kitchen's ticket names it from the start
+		for_the_kitchen = bool(invoice.get("kds_status"))
+		takeaway = {
+			key: invoice.pop(key) for key in ("is_takeaway", "takeaway_number") if key in invoice and not for_the_kitchen
+		}
 		# //// Neoffice — the rank of the note a payment is of is the payload's, 0 meaning none (see note_asked above); the draft this cart lands on keeps its covers and
 		# //// the party's name: a payment never rewrites them.
 		invoice.pop(notes_module.FIELD, None)
@@ -3238,7 +3264,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 			and invoice.get("restaurant_table")
 			and notes_module.draft_of_note(invoice["restaurant_table"], note_asked or 1)
 		):
-			invoice.pop(covers_module.FIELD, None)
+			# //// Neoffice — a cart that says what it had read is joined: the covers the waiter corrected are written, the ones he only repeats are not (24.12.2026)
+			if not invoice.get(shared_orders.READ):
+				invoice.pop(covers_module.FIELD, None)
 			invoice.pop(notes_module.NAME_FIELD, None)
 
 	# ========================================================================

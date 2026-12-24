@@ -1,0 +1,350 @@
+# //// Neoffice — added file (no upstream equivalent).
+"""A table's bill is taken in cash while the network is cut (NeoResto, 24.12.2026): the sale the device sends afterwards settles the table's own order.
+
+The sale of a cut is a whole cart (`submit_invoice` with no draft of its own, and the `offline_id` of the device's queue). It named no order: the site booked it beside the open order of the
+table, which stayed to be paid a second time, and the kitchen was asked at any hour for dishes eaten long before. The sale now says which order it pays (`pays_order`) and what the
+till had read of it (`read_order`, `charged`: the money is in the drawer).
+
+The suite builds its own restaurant, till, menu and orders and rolls everything back. Whoever acts is the waiter of the till (neoffice-maintenance#2125).
+"""
+
+import json
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.roles import as_role
+from frappe.utils import cint
+
+from pos_next.api import invoices
+from pos_next.api import restaurant as restaurant_api
+from pos_next.restaurant import shared_orders
+from pos_next.tests.test_a_tables_order_has_several_hands import SeveralHandsCase
+from pos_next.tests.test_the_notes_of_a_table import TENDERED
+from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, _sale, _user
+
+COLLEAGUE = "essais+osiris-till-colleague@neoemail.ch"
+
+
+class SoldInACut(SeveralHandsCase):
+	def sale_of(self, cart, order=None, **changes):
+		"""The sale as the device keeps it: the whole cart, what the till had read of the order it pays, and the key of the queue."""
+		cart = {key: value for key, value in cart.items() if key != "name"}
+		if "read_order" in cart:
+			cart["read_order"] = {**cart["read_order"], "charged": 1}
+		of_the_queue = {
+			"payments": [{"mode_of_payment": self.fx.mode, "amount": TENDERED}],
+			"offline_id": f"pos_offline_{frappe.generate_hash(length=24)}",
+		}
+		sale = _sale(self.fx, **{**of_the_queue, **cart, **changes})
+		sale.pop("name", None)
+		return {**sale, "pays_order": order} if order else sale
+
+	def sync(self, sale, by=None):
+		"""What the queue of the device posts once the network is back (POS/src/utils/offline/sync.js)."""
+		with by or self.waiter():
+			return invoices.submit_invoice(data=json.dumps({"invoice": sale, "data": {"sales_team": []}}))
+
+	def a_new_party(self, *items):
+		"""What a till holds of a table it opened without the network and never had an order for: its lines, each with a name of its own."""
+		cart = self.cart()
+		self.assertIsNone(cart["name"])
+		cart["items"] = [self.new_line(item, kds_status="Pending") for item in items]
+		return cart
+
+	def status_of(self, order):
+		return frappe.db.get_value("Sales Invoice", order, "docstatus")
+
+	def sales_of_the_till(self):
+		return frappe.get_all("Sales Invoice", filters={"pos_profile": self.fx.profile}, pluck="name", order_by="creation asc")
+
+
+class TestTheOrderOfTheTableIsSettled(SoldInACut):
+	def test_the_sale_is_the_order_itself_paid(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+
+		sold = self.sync(self.sale_of(self.cart(), order))
+
+		self.assertEqual(sold["name"], order)
+		self.assertEqual(self.status_of(order), 1)
+		self.assertEqual(self.dishes(order), [("Soup", 1)])
+		self.assertEqual(self.open_drafts(), [])
+		self.assertEqual(self.sales_of_the_till(), [order])
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+	def test_a_sale_sent_twice_is_booked_once(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		sale = self.sale_of(self.cart(), order)
+		self.sync(sale)
+
+		again = self.sync(sale)
+
+		self.assertEqual(again["name"], order)
+		self.assertEqual(self.sales_of_the_till(), [order])
+
+	def test_an_order_moved_meanwhile_is_paid_where_it_is_and_the_new_party_keeps_its_own(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		sale = self.sale_of(self.cart(), order)
+		with self.waiter():
+			restaurant_api.move_order_to_table(order, self.table_a2)
+		frappe.db.set_value("Restaurant Table", self.table_a, "status", "Empty")
+		new_party = self.save([self.line(self.penne, "Pending")])
+
+		self.sync(sale)
+
+		self.assertEqual((self.status_of(order), self.dishes(order)), (1, [("Soup", 1)]))
+		self.assertEqual(frappe.db.get_value("Sales Invoice", order, "restaurant_table"), self.table_a2)
+		self.assertEqual((self.status_of(new_party), self.dishes(new_party)), (0, [("Penne", 1)]))
+		self.assertEqual(self.status_of_table(self.table_a2), "Cleaning")
+		self.assertEqual(self.status_of_table(self.table_a), "Occupied")
+
+	def test_an_order_paid_elsewhere_meanwhile_is_not_paid_twice(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		sale = self.sale_of(self.cart(), order)
+		self.pay(order, status="Delivered")
+
+		with self.assertRaises(shared_orders.OrderNoLongerOpenError):
+			self.sync(sale)
+
+		self.assertEqual(self.sales_of_the_till(), [order])
+
+	def test_nor_is_the_order_of_the_party_seated_since(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		sale = self.sale_of(self.cart(), order)
+		self.pay(order, status="Delivered")
+		new_party = self.save([self.line(self.penne)])
+
+		with self.assertRaises(shared_orders.OrderNoLongerOpenError):
+			self.sync(sale)
+
+		self.assertEqual((self.status_of(new_party), self.dishes(new_party)), (0, [("Penne", 1)]))
+
+	def test_an_order_cancelled_meanwhile_is_not_made_again(self):
+		order = self.validate(self.a_new_party(self.soup))["name"]
+		sale = self.sale_of(self.cart(), order)
+		with self.waiter():
+			restaurant_api.cancel_table_order(order)
+
+		with self.assertRaises(shared_orders.OrderNoLongerOpenError):
+			self.sync(sale)
+
+		self.assertEqual(self.open_drafts(), [])
+
+	def test_what_another_waiter_added_meanwhile_stays_to_be_paid_on_the_table(self):
+		self.save([self.line(self.soup)])
+		mine, theirs = self.cart(), self.cart()
+		theirs["items"].append(self.new_line(self.penne))
+		order = self.validate(theirs)["name"]
+
+		self.sync(self.sale_of(mine, order))
+
+		self.assertEqual((self.status_of(order), self.dishes(order)), (1, [("Soup", 1)]))
+		[left] = self.open_drafts()
+		self.assertEqual(self.dishes(left), [("Penne", 1)])
+		self.assertEqual(self.status_of_table(), "Occupied")
+
+	def test_the_covers_the_waiter_corrected_are_on_the_paid_order(self):
+		order = self.save([self.line(self.soup)], restaurant_covers=2)
+
+		self.sync(self.sale_of(self.cart(), order, restaurant_covers=3))
+
+		self.assertEqual(self.covers_of(order), 3)
+
+
+class TestAnOrderTheSiteNeverHad(SoldInACut):
+	def test_it_is_made_paid_and_told_to_the_kitchen(self):
+		sale = self.sale_of(self.a_new_party(self.soup, self.cola), kds_status="Pending")
+
+		with patch("pos_next.api.kitchen_events.kitchen_send") as told:
+			order = self.sync(sale)["name"]
+
+		self.assertEqual((self.status_of(order), self.dishes(order)), (1, [("Soup", 1), ("Cola", 1)]))
+		self.assertEqual(told.call_count, 1)
+		self.assertIsNotNone(self.kitchen_order(order))
+		# Paid, and its dishes are still to serve
+		self.assertEqual(self.status_of_table(), "Occupied")
+
+	def test_a_try_of_it_that_had_arrived_is_the_same_order(self):
+		cart = self.a_new_party(self.soup)
+		tried = self.validate(cart, send_id="4b6a2f0e-31d6-4a35-8f6b-2f0a7be1c001:s1")["name"]
+
+		sold = self.sync(self.sale_of(cart, kds_status="Pending"))
+
+		self.assertEqual((sold["name"], self.dishes(tried)), (tried, [("Soup", 1)]))
+		self.assertEqual(self.sales_of_the_till(), [tried])
+
+	def test_the_guests_seated_there_since_keep_their_own_order(self):
+		sale = self.sale_of(self.a_new_party(self.soup), kds_status="Pending")
+		theirs = self.save([self.line(self.penne, "Pending")])
+
+		sold = self.sync(sale)["name"]
+
+		self.assertEqual((self.status_of(sold), self.dishes(sold)), (1, [("Soup", 1)]))
+		self.assertEqual((self.status_of(theirs), self.dishes(theirs)), (0, [("Penne", 1)]))
+		self.assertEqual(self.open_drafts(), [theirs])
+		self.assertEqual(self.status_of_table(), "Occupied")
+
+	def test_dishes_the_kitchen_is_no_longer_to_be_asked_for_are_on_the_bill_alone(self):
+		"""A sale older than what the device sends by itself: eaten since, or never made. The device says its lines held back."""
+		cart = self.a_new_party(self.soup)
+		cart["items"][0]["kds_status"] = "Waiting"
+
+		order = self.sync(self.sale_of(cart))["name"]
+
+		self.assertEqual((self.status_of(order), self.dishes(order)), (1, [("Soup", 1)]))
+		self.assertIsNone(self.kitchen_order(order))
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+	def test_a_try_that_had_arrived_long_ago_stays_as_the_kitchen_has_it(self):
+		cart = self.a_new_party(self.soup)
+		order = self.validate(cart, send_id="4b6a2f0e-31d6-4a35-8f6b-2f0a7be1c002:s1")["name"]
+		with self.waiter():
+			restaurant_api.update_item_kds_status(order, self.soup, "Delivered")
+		cart["items"][0]["kds_status"] = "Waiting"
+
+		self.sync(self.sale_of(cart))
+
+		self.assertEqual([r.kds_status for r in self.rows_of(order)], ["Delivered"])
+
+
+class TestAPaymentTheNetworkLeftInTheMiddle(SoldInACut):
+	"""The till was online when the guest paid, and nobody answered. The sale its device keeps then has the key of that payment and of its draft (`begunCheckout`, POS/src/composables/useInvoice.js):
+	the site may have nothing of it, its draft with the money, or the whole of it."""
+
+	def setUp(self):
+		super().setUp()
+		self.key = f"pos_online_{frappe.generate_hash(length=24)}"
+
+	def begin(self, cart):
+		"""The first of the two requests of a payment: the draft, with its money."""
+		money = [{"mode_of_payment": self.fx.mode, "amount": TENDERED}]
+		payload = _sale(self.fx, payments=money, draft_key=f"{self.key}:d0", **cart)
+		with self.waiter():
+			return invoices.update_invoice(json.dumps(payload))["name"]
+
+	def kept(self, cart, order=None):
+		return self.sale_of(cart, order, offline_id=self.key, draft_key=f"{self.key}:d0")
+
+	def money_of(self, sale):
+		return frappe.get_all("Sales Invoice Payment", filters={"parent": sale}, pluck="amount", order_by="idx asc")
+
+	def test_the_order_that_already_holds_the_money_is_paid_once(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		cart = self.cart()
+		self.begin(cart)
+
+		sold = self.sync(self.kept(cart, order))
+
+		self.assertEqual((sold["name"], self.status_of(order), self.money_of(order)), (order, 1, [TENDERED]))
+		self.assertEqual(self.sales_of_the_till(), [order])
+
+	def test_a_sale_at_the_counter_finds_the_draft_it_had_begun(self):
+		cart = {"items": [self.line(self.soup)]}
+		draft = self.begin(cart)
+
+		sold = self.sync(self.kept(cart))
+
+		self.assertEqual((sold["name"], self.status_of(draft), self.money_of(draft)), (draft, 1, [TENDERED]))
+		self.assertEqual(self.sales_of_the_till(), [draft])
+
+	def test_one_that_had_gone_through_is_not_booked_again(self):
+		order = self.save([self.line(self.soup, "Delivered")])
+		cart = self.cart()
+		paid = {"doctype": "Sales Invoice", "name": self.begin(cart), "restaurant_table": self.table_a}
+		with self.waiter():
+			invoices.submit_invoice(invoice=json.dumps(paid), data=json.dumps({"client_request_id": self.key}))
+			self.assertTrue(invoices.check_offline_invoice_synced(self.key)["synced"], "the device asks before it sends")
+
+		sold = self.sync(self.kept(cart, order))
+
+		self.assertEqual((sold["name"], self.money_of(order)), (order, [TENDERED]))
+		self.assertEqual(self.sales_of_the_till(), [order])
+
+	def test_a_colleague_of_the_same_till_may_be_the_one_who_sends_it(self):
+		"""The tablet was switched off in the cut, and the evening's cashier opens it. While the till is online, a cashier's draft is still nobody else's."""
+		cart = {"items": [self.line(self.soup)]}
+		draft = self.begin(cart)
+		_user(COLLEAGUE, [CASHIER_ROLE], "System User")
+		till = frappe.get_doc("POS Profile", self.fx.profile)
+		till.append("applicable_for_users", {"user": COLLEAGUE})
+		till.save(ignore_permissions=True)
+
+		online = {key: value for key, value in self.kept(cart).items() if key != "offline_id"}
+		with self.assertRaises(frappe.ValidationError), as_role("cashier", email=COLLEAGUE):
+			invoices.update_invoice(json.dumps(online))
+		sold = self.sync(self.kept(cart), by=as_role("cashier", email=COLLEAGUE))
+
+		self.assertEqual((sold["name"], self.status_of(draft)), (draft, 1))
+		self.assertEqual(self.sales_of_the_till(), [draft])
+
+
+class TestATakeaway(SoldInACut):
+	def takeaway(self, *lines, **changes):
+		return {"restaurant_table": None, "is_takeaway": 1, "takeaway_number": "T-977", "items": list(lines), **changes}
+
+	def test_the_order_at_the_counter_is_the_one_that_is_paid(self):
+		order = self.save([self.line(self.soup, "Pending")], restaurant_table=None, is_takeaway=1, takeaway_number="T-977")
+
+		sold = self.sync(self.sale_of(self.takeaway(self.line(self.soup, "Pending"), self.line(self.cola, "Pending")), order))
+
+		self.assertEqual(sold["name"], order)
+		self.assertEqual((self.status_of(order), self.dishes(order)), (1, [("Soup", 1), ("Cola", 1)]))
+		self.assertEqual(self.sales_of_the_till(), [order])
+
+	def test_one_paid_meanwhile_is_not_paid_twice(self):
+		order = self.save([self.line(self.soup, "Pending")], restaurant_table=None, is_takeaway=1, takeaway_number="T-977")
+		sale = self.sale_of(self.takeaway(self.line(self.soup, "Pending")), order)
+		self.sync(sale)
+
+		with self.assertRaises(shared_orders.OrderNoLongerOpenError):
+			self.sync({**sale, "offline_id": f"pos_offline_{frappe.generate_hash(length=24)}"})
+
+		self.assertEqual(self.sales_of_the_till(), [order])
+
+	def test_one_the_site_never_had_is_at_the_kitchen_with_its_number(self):
+		seen = []
+
+		def listen(invoice, _batch):
+			seen.append(frappe.db.get_value("Sales Invoice", invoice, ["is_takeaway", "takeaway_number"]))
+
+		with patch("pos_next.api.kitchen_events.kitchen_send", listen):
+			order = self.sync(self.sale_of(self.takeaway(self.line(self.soup, "Pending"), kds_status="Pending")))["name"]
+
+		self.assertEqual(self.status_of(order), 1)
+		self.assertEqual(seen, [(1, "T-977")], "the kitchen's ticket names the order")
+		self.assertTrue(cint(frappe.db.get_value("Sales Invoice", order, "posa_ticket_no")))
+
+
+class TestWhoMayNameAnOrder(SoldInACut):
+	def test_an_order_no_till_made_is_not_paid_through_a_sale(self):
+		order = self.save([self.line(self.soup)])
+		cart = self.cart()
+		frappe.db.set_value("Sales Invoice", order, "pos_profile", None)
+		refused = []
+
+		def right_on(doctype, ptype="read", doc=None, **_more):
+			if doc == order:
+				refused.append((doctype, ptype))
+				raise frappe.PermissionError
+			return True
+
+		with patch("pos_next.api.invoices.frappe.has_permission", side_effect=right_on):
+			with self.assertRaises(frappe.PermissionError):
+				self.sync(self.sale_of(cart, order))
+
+		self.assertEqual(refused, [("Sales Invoice", "write")])
+		self.assertEqual(self.status_of(order), 0)
+
+	def test_it_does_not_pass_behind_another_name(self):
+		order = self.save([self.line(self.soup)])
+
+		with self.assertRaises(frappe.PermissionError):
+			self.sync({**self.sale_of(self.cart(), order), "name": "no such invoice"})
+
+		self.assertEqual(self.status_of(order), 0)
+
+	def test_a_name_that_is_no_text_is_refused(self):
+		self.save([self.line(self.soup)])
+
+		for name in (["like", "%"], {"a": 1}, 7):
+			with self.subTest(name=name), self.assertRaises(frappe.PermissionError):
+				self.sync({**self.sale_of(self.cart()), "pays_order": name})

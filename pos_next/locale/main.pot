@@ -33389,3 +33389,7 @@ msgstr ""
 #, python-brace-format
 msgid "Taken off at another device after the card was charged, and paid: {0}."
 msgstr ""
+
+#: pos_next/restaurant/shared_orders.py
+msgid "The order this sale pays was already paid or cancelled: the sale is not booked."
+msgstr ""

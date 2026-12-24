@@ -19,11 +19,13 @@ The save then writes the stored order with the changes of this cart, and nothing
 - a stored row the till never read was added by somebody else: it stays;
 - a row it read and holds no more was taken off by this waiter: it goes;
 - a row it read, whose quantity somebody else changed, moves by both changes; taken off by somebody else, it does not come back;
+- a dish the kitchen has is as far as the kitchen says: the cart repeats what it read, minutes ago or before a cut;
 - a value of the order the cart only repeats is not written over what somebody else set.
 
 A payment is not joined: what the guest was asked for would no longer be the bill. It is refused, and the till reads the table again. When a terminal has already
 taken the money (`charged` in what it read), a refusal would leave the guest charged and no sale: the bill is booked as it was charged, and what others ordered
 since goes to a group of its own on the table, to be paid there.
+A payment names the order it settles (`pays_order`), so that a sale made while the network was cut is that order paid, and not a second bill beside it.
 An order the waiter emptied, and that nobody else added to, is cancelled: an invoice with no line cannot be saved.
 A cart that says nothing of what it read (a till not reloaded yet, a takeaway order) replaces the order, as it always did.
 """
@@ -51,6 +53,8 @@ A_SEND = re.compile(r"^[A-Za-z0-9-]{8,100}:s\d{1,3}$")
 SENDS_KEPT_DAYS = 14
 # A quantity is compared to four decimals, as the till's cart keeps it
 QTY_PRECISION = 4
+# A line the kitchen was not asked for: not decided yet, or held back
+NOT_AT_THE_KITCHEN = (None, "", "Waiting")
 # What a stored row does not bring to the document that is built again from the lines
 NOT_CARRIED = ("idx", "parent", "parentfield", "parenttype", "doctype", "docstatus", "modified", "modified_by")
 
@@ -132,6 +136,8 @@ def joined_lines(lines, read, stored):
 					continue
 		if rows:
 			line["name"] = rows[0]["name"]
+			if rows[0].get("kds_status") not in NOT_AT_THE_KITCHEN:
+				line["kds_status"] = rows[0]["kds_status"]
 		elif names and names[0] not in read and A_NEW_ROW.match(names[0]):
 			line["name"] = names[0]
 			line["__islocal"] = 1
@@ -224,6 +230,26 @@ def _rows_the_till_shows(order) -> list:
 
 	tip_item = _tip_settings_of(order).get("tip_item")
 	return [row for row in order.get("items") or [] if not (tip_item and row.item_code == tip_item)]
+
+
+def still_open(name) -> str:
+	"""The order a payment settles, held for the save that follows. The till that takes the money had it open and names it: its table may hold another party since, or it may have moved.
+	One that was paid or cancelled in the meantime is refused, not made again."""
+	if frappe.db.get_value("Sales Invoice", name, "docstatus", for_update=True) != 0:
+		frappe.throw(
+			_("The order this sale pays was already paid or cancelled: the sale is not booked."),
+			exc=OrderNoLongerOpenError,
+		)
+	return name
+
+
+def is_of_other_guests(order_name, data, reading) -> bool:
+	"""Whether the open order found on a table is not the one a bill already charged is of: the till had read no order there, and none of its lines is on this one. Guests were seated
+	at the table since (an order taken and paid while the network was cut is unknown to the site until its sale comes in)."""
+	if not reading.charged or reading.rows:
+		return False
+	mine = {name for line in data.get("items") or [] for name in line.get(ROWS) or []}
+	return mine.isdisjoint(frappe.get_all("Sales Invoice Item", filters={"parent": order_name}, pluck="name", order_by="idx asc"))
 
 
 def _say_it_is_closed():

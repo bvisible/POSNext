@@ -123,6 +123,21 @@ class TestTheMerge(FrappeTestCase):
 			self.joined([line("ham", 0.3, ["r1"])], {"r1": 0.1 + 0.2}, [row("r1", "ham", 0.3)]), ([("ham", 0.3, "r1")], [], [])
 		)
 
+	def test_a_dish_the_kitchen_has_is_as_far_as_the_kitchen_says_not_as_the_till_read_it(self):
+		stored = [row("r1", "soup", kds_status="Ready"), row("r2", "penne", kds_status="Pending"), row("r3", "tart", kds_status="Waiting")]
+		read = {"r1": 1, "r2": 1, "r3": 1}
+		lines = [
+			line("soup", rows=["r1"], kds_status="Pending"),
+			# Another waiter called this course; this till still holds it back
+			line("penne", rows=["r2"], kds_status="Waiting"),
+			line("tart", rows=["r3"], kds_status="Pending"),
+			line("cola", rows=["newrow00001"], kds_status="Pending"),
+		]
+
+		joined, _added, _removed = shared_orders.joined_lines(lines, read, stored)
+
+		self.assertEqual([entry["kds_status"] for entry in joined], ["Ready", "Pending", "Pending", "Pending"])
+
 	def test_a_stored_row_kept_carries_its_values_and_not_its_place(self):
 		stored = row("r1", "soup", idx=4, parent="INV-1", kds_status="Preparing", rate=9.5, modified="2026-12-24")
 
@@ -299,6 +314,18 @@ class TestTwoWaitersOnOneTable(SeveralHandsCase):
 		self.assertEqual(len(told), 1)
 		self.assertIn(self.cola, json.dumps(told[0], default=str))
 		self.assertNotIn(self.penne, json.dumps(told[0], default=str))
+
+	def test_what_the_kitchen_did_since_the_till_read_the_order_is_not_undone(self):
+		order = self.save([self.line(self.soup, "Pending"), self.line(self.penne, "Waiting"), self.line(self.tart, "Waiting")])
+		cart = self.cart()
+		with self.waiter():
+			restaurant_api.update_item_kds_status(order, self.soup, "Ready")
+			restaurant_api.update_item_kds_status(order, self.penne, "Preparing")
+
+		cart["items"].append(self.new_line(self.cola, kds_status="Pending"))
+		self.validate(cart)
+
+		self.assertEqual([r.kds_status for r in self.rows_of(order)], ["Ready", "Preparing", "Waiting", "Pending"])
 
 	def test_a_dish_i_take_off_goes_though_the_other_added_one(self):
 		order = self.save([self.line(self.soup), self.line(self.salad)])

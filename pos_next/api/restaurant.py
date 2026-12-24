@@ -2561,28 +2561,49 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 	rank = notes_module.clean_rank(note)
 	open_notes = notes_module.read_open([table_name]).get(table_name, [])
 	chosen = notes_module.lowest(open_notes) if rank is None else notes_module.of_rank(open_notes, rank)
+	if chosen:
+		opened = the_order_as_opened(chosen["name"], table_name, open_notes, pos_profile)
+		if opened:
+			return opened
+
+	# No existing draft — return empty result, the draft will be created when the cashier first validates the order
+	# Table is NOT marked Occupied until an invoice exists (prevents orphaned tables)
+	return {
+		"name": None,
+		"items": [],
+		"customer": None,
+		"kds_status": None,
+		"is_new": True,
+		# //// Neoffice — nobody is seated yet: the same shape as a draft that comes back (NeoResto lot 1, covers)
+		"covers": None,
+		# //// Neoffice — and no beeper handed yet (NeoResto, beepers layer 1)
+		"beeper": None,
+		# //// Neoffice — the note this empty order will be: the one asked for, else the first of a table that has none (NeoResto lot 1, notes)
+		**_notes_part(open_notes, rank or 1, None),
+	}
+
+
+# //// Neoffice — taken out of `open_table` (24.12.2026): the till also keeps every open order on its device, in this very shape (restaurant/orders_for_a_cut.py)
+def the_order_as_opened(order_name: str, table_name: str, open_notes: list, pos_profile: str) -> dict | None:
+	"""The open order `order_name` of a table as `open_table` answers it, or None when there is no such order. `open_notes` are the table's (`notes.read_open`)."""
 	# //// Neoffice — `customer_name` too: the till names the table's customer by his name, not by his record's
 	# //// name, which is a code on a site that numbers its customers (neoffice-maintenance#2163)
-	existing = (
-		frappe.get_all(
-			"Sales Invoice",
-			filters={"name": chosen["name"]},
-			# //// Neoffice — `restaurant_covers` too: the people seated at the table come back with its draft (NeoResto lot 1, covers)
-			fields=[
-				"name",
-				"customer",
-				"customer_name",
-				"kds_status",
-				"paid_amount",
-				*tickets.order_fields(),
-				*covers_module.order_fields(),
-				# //// Neoffice — and the beeper handed to the guest (NeoResto, beepers layer 1)
-				*beepers_module.order_fields(),
-				*notes_module.order_fields(),
-			],
-		)
-		if chosen
-		else []
+	existing = frappe.get_all(
+		"Sales Invoice",
+		filters={"name": order_name},
+		# //// Neoffice — `restaurant_covers` too: the people seated at the table come back with its draft (NeoResto lot 1, covers)
+		fields=[
+			"name",
+			"customer",
+			"customer_name",
+			"kds_status",
+			"paid_amount",
+			*tickets.order_fields(),
+			*covers_module.order_fields(),
+			# //// Neoffice — and the beeper handed to the guest (NeoResto, beepers layer 1)
+			*beepers_module.order_fields(),
+			*notes_module.order_fields(),
+		],
 	)
 	if existing:
 		# Draft already exists — return it
@@ -2668,22 +2689,22 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 				open_notes, notes_module.effective_rank(order.get(notes_module.FIELD)), order.get(notes_module.NAME_FIELD) or None
 			),
 		}
+	return None
 
-	# No existing draft — return empty result, the draft will be created when the cashier first validates the order
-	# Table is NOT marked Occupied until an invoice exists (prevents orphaned tables)
-	return {
-		"name": None,
-		"items": [],
-		"customer": None,
-		"kds_status": None,
-		"is_new": True,
-		# //// Neoffice — nobody is seated yet: the same shape as a draft that comes back (NeoResto lot 1, covers)
-		"covers": None,
-		# //// Neoffice — and no beeper handed yet (NeoResto, beepers layer 1)
-		"beeper": None,
-		# //// Neoffice — the note this empty order will be: the one asked for, else the first of a table that has none (NeoResto lot 1, notes)
-		**_notes_part(open_notes, rank or 1, None),
-	}
+
+# //// Neoffice — added function (no upstream equivalent, 24.12.2026).
+@frappe.whitelist()
+def get_orders_for_a_cut(pos_profile, known=None):
+	"""The open orders of the tables, for the till to keep on its device: a table opens without the network (see `orders_for_a_cut.changed_since`).
+
+	Whoever may open a table at this till may read them."""
+	from pos_next.api.cash_entry import require_till_access
+	from pos_next.restaurant import orders_for_a_cut
+
+	require_till_access(pos_profile)
+	if not frappe.has_permission("Sales Invoice", "create"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return orders_for_a_cut.changed_since(pos_profile, known)
 
 
 @frappe.whitelist()
