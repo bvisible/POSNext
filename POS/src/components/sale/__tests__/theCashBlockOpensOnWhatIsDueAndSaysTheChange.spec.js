@@ -98,6 +98,30 @@ describe("the cash block of a till that takes tips (asked on 2026-12-21)", () =>
 		expect(wrapper.emitted("add")).toEqual([[10000, 0]]);
 	});
 
+	it("takes no minus: « -3 » to give back is 3, never a tip larger than the change", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("-100");
+		expect(wrapper.find("[data-test=cash-received]").element.value).toBe("100");
+		await give(wrapper).setValue("-3");
+		expect(give(wrapper).element.value).toBe("3");
+		wrapper.vm.add();
+		expect(wrapper.emitted("add")).toEqual([[10000, 2950]]);
+	});
+
+	it("gives the whole change back while the field holds no figure; « 0 » keeps all of it", async () => {
+		const wrapper = withTips();
+		await wrapper.find("[data-test=cash-received]").setValue("100");
+		for (const nothing of ["", "abc"]) {
+			await give(wrapper).setValue(nothing);
+			expect(tip(wrapper).exists()).toBe(false);
+		}
+		await give(wrapper).trigger("blur");
+		expect(give(wrapper).element.value).toBe("32.50");
+		await give(wrapper).setValue("0");
+		wrapper.vm.add();
+		expect(wrapper.emitted("add")).toEqual([[10000, 3250]]);
+	});
+
 	it("keeps the difference as the tip when the cashier lowers what goes back", async () => {
 		const wrapper = withTips();
 		await wrapper.find("[data-test=cash-received]").setValue("100");

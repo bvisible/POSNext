@@ -18,7 +18,7 @@ amount is what the notes are worth at it, to the 5 centimes the change is given 
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, flt, fmt_money
 
 from pos_next.currency_drawers import CENTS, accepted, session_rates, symbol_of
 from pos_next.pos_next.doctype.pos_till_currency.pos_till_currency import RATE_DECIMALS
@@ -194,3 +194,65 @@ def refuse_another_currency(mode_of_payment, pos_profile):
 	drawer = accepted(pos_profile).get(mode_of_payment)
 	if drawer:
 		frappe.throw(_("{0} is taken when a sale is paid, not here.").format(mode_of_payment))
+
+
+# ------------------------------------------------------------------------------------------------ what the customer's ticket says
+def on_the_ticket(invoice):
+	"""What the customer's ticket says of a sale paid in another currency (asked on 2026-12-24); None when it was all paid in the company's
+	money, and its ticket stays as it is.
+
+	- `rows` follows the payments of the sale one by one: None for one in the company's money, else its lines, each a `label` and a `value`
+	  with the code of its currency (the font of a receipt printer may have no sign for it): what was handed over, what went back in that
+	  currency, and what it is worth;
+	- `change` is what went back in the company's money, with its code; None when nothing did;
+	- `rates` are the last lines, « 1 EUR = 0.93 CHF ».
+	"""
+	payments = invoice.get("payments") or []
+	if not any(row.get(CURRENCY) and flt(row.get("amount")) for row in payments):
+		return None
+	home = _home(invoice)
+	total = flt(invoice.get("rounded_total")) or flt(invoice.get("grand_total"))
+	rows, rates = [], []
+	for row in payments:
+		if not row.get(CURRENCY) or not flt(row.get("amount")):
+			rows.append(None)
+			continue
+		rows.append(_lines_of_the_ticket(row, home, whole=abs(flt(row.amount) - total) < 0.005))
+		rate = f"1 {row.get(CURRENCY)} = {_rate_as_read(row.get(RATE))} {home}"
+		if rate not in rates:
+			rates.append(rate)
+	change = flt(invoice.get("change_amount"))
+	return frappe._dict(rows=rows, change=_with_its_code(change, home) if change else None, rates=rates)
+
+
+def _lines_of_the_ticket(row, home, whole):
+	"""The lines of one payment. One that pays the `whole` sale with its change in the same currency begins with what was asked in it, just
+	under the total; one that is worth another amount than the total ends with that worth."""
+	currency, stays, back = row.get(CURRENCY), flt(row.get(AMOUNT), CENTS), flt(row.get(CHANGE), CENTS)
+	lines = [(row.get("mode_of_payment"), flt(stays + back, CENTS), currency)]
+	if back:
+		lines.append((_("Change given back"), back, currency))
+		if whole:
+			lines.insert(0, (_that_is_in(currency), stays, currency))
+	if not whole:
+		lines.append((_that_is_in(home), row.get("amount"), home))
+	return [frappe._dict(label=label, value=_with_its_code(amount, code)) for label, amount, code in lines]
+
+
+def _with_its_code(amount, code):
+	"""« 13.45 EUR », in the site's number format; never with a symbol, which some sites print too."""
+	return f"{fmt_money(flt(amount), precision=CENTS)} {code}"
+
+
+def _that_is_in(currency):
+	if currency == "EUR":
+		return _("That is in euros")
+	if currency == "CHF":
+		return _("That is in francs")
+	return _("That is in {0}").format(currency)
+
+
+def _rate_as_read(rate):
+	"""« 0.93 », « 0.9312 »: two decimals at least, and no zero for nothing after them."""
+	whole, decimals = f"{flt(rate):.{RATE_DECIMALS}f}".split(".")
+	return f"{whole}.{decimals.rstrip('0').ljust(2, '0')}"

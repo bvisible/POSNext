@@ -17,6 +17,8 @@ import { OFFER_CONTEXT, isOfferedRow } from "@/utils/offeredRows";
 import { foldMenuLines } from "@/utils/menuGroups";
 //// Neoffice — the tip of a sale still in the queue (neoffice-maintenance#4252)
 import { paperWithTheTip } from "@/utils/tillTips";
+//// Neoffice — a sale paid in another currency says the notes, the change and the rate (asked on 2026-12-24)
+import { onTheTicket } from "@/utils/currencyTender";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
@@ -207,6 +209,11 @@ export function buildReceiptHTML(invoiceData) {
 	//// Neoffice — the lines of one guest's menu are printed as ONE line: the menu's name and price, the dishes beneath without a price (gastro menus, layer 1, 13.12.2026)
 	const items = foldMenuLines(invoiceData.items || []);
 	const paidAmount = derivePaidAmount(invoiceData);
+	//// Neoffice — null for a sale paid in the company's money: its ticket stays as it was (2026-12-24). A sale read back from the queue does not carry
+	//// its currency: the franc then, as elsewhere in the till.
+	const abroad = onTheTicket(invoiceData, invoiceData.currency || "CHF", formatCurrency);
+	const paymentLine = (label, value) =>
+		`<div class="payment-row"><span>${escapeHtml(label)}:</span><span>${escapeHtml(value)}</span></div>`;
 	const salesPersonNames = getSalesPersonNames(invoiceData);
 	const itemsHtml = items
 		.map((item) => {
@@ -363,8 +370,10 @@ export function buildReceiptHTML(invoiceData) {
 					<div style="font-weight: bold; margin-bottom: 5px; font-size: 12px;">${__("Payments:")}</div>
 					${invoiceData.payments
 						.map(
-							(p) =>
-								`<div class="payment-row"><span>${escapeHtml(p.mode_of_payment) /* //// Neoffice — escaped: see the import */}:</span><span>${formatCurrency(p.amount)}</span></div>`
+							//// Neoffice — the lines of a payment in another currency (onTheTicket); both sides are escaped (see the import)
+							(p, at) =>
+								abroad?.rows[at]?.map((line) => paymentLine(line.label, line.value)).join("") ??
+								paymentLine(p.mode_of_payment, formatCurrency(p.amount))
 						)
 						.join("")}
 					<div class="payment-row total-paid"><span>${__("Total Paid:")}</span><span>${formatCurrency(
@@ -374,11 +383,13 @@ export function buildReceiptHTML(invoiceData) {
 						invoiceData.change_amount && invoiceData.change_amount > 0
 							? `<div class="payment-row" style="font-weight: bold; margin-top: 5px;"><span>${__(
 									"Change:"
-							  )}</span><span>${formatCurrency(
-									invoiceData.change_amount
-							  )}</span></div>`
+							  )}</span><span>${
+									//// Neoffice — with the money it was given in, when the sale was paid in another one
+									abroad ? escapeHtml(abroad.change) : formatCurrency(invoiceData.change_amount)
+							  }</span></div>`
 							: ""
 					}
+					${(abroad?.rates || []).map((rate) => `<div class="payment-row"><span>${escapeHtml(rate)}</span></div>`).join("") /* //// Neoffice — « 1 EUR = 0.93 CHF » */}
 					${
 						invoiceData.outstanding_amount && invoiceData.outstanding_amount > 0
 							? `<div class="outstanding-row"><span>${__(

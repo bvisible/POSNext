@@ -32,7 +32,17 @@ export const cashPieceLabel = (cents) => (cents >= 100 ? String(cents / 100) : `
 
 /** What a person types: « 1'000.50 », « 50,10 », « 50.1 » → centimes. Nothing readable is 0. */
 export function parseCashAmount(text) {
-	return Math.round(parseFloat(String(text || "").replace(/['\u2019\s]/g, "").replace(",", ".")) * 100) || 0;
+	return Math.round(parseFloat(String(text || "").replace(/['\u2019\s\u2212-]/g, "").replace(",", ".")) * 100) || 0;
+}
+
+/**
+ * The figure of a cash field as it is typed. An amount of money has no sign: the minus does not stay in the field (« -3 » to give back
+ * was a tip larger than the change, 2026-12-24).
+ */
+export function typedFigure(field) {
+	const figure = field.value.replace(/[\u2212-]/g, "");
+	if (figure !== field.value) field.value = figure;
+	return figure;
 }
 
 /** The pieces tapped, said short and without a word to translate: « 50 + 2 × 20 + 10 ct ». */

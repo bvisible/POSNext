@@ -11,6 +11,7 @@ import {
 	notesFields,
 	notesPayment,
 	roundsInNotes,
+	sayChangeGiven,
 	sayChangeInCurrency,
 	sayNotes,
 	tipInCurrency,
@@ -184,5 +185,10 @@ describe("the change in euros", () => {
 	it("is said once for the whole sale", () => {
 		expect(sayChangeInCurrency([pay(2000, 655), { amount: 5 }, pay(1400, 55)])).toBe("7.10\u00a0€");
 		expect(sayChangeInCurrency([pay(1345, 0), { amount: 5 }])).toBe("");
+		const written = (amount) => amount.toFixed(2);
+		expect(sayChangeGiven(3.05, "3.25\u00a0€", "CHF", written)).toBe("3.05\u00a0CHF · 3.25\u00a0€");
+		expect(sayChangeGiven(0, "6.55\u00a0€", "CHF", written)).toBe("6.55\u00a0€");
+		expect(sayChangeGiven(6.1, "", "CHF", written)).toBe("6.10");
+		expect(sayChangeGiven(0, "", "CHF", written)).toBe("");
 	});
 });

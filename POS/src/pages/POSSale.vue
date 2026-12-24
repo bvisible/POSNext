@@ -2632,6 +2632,8 @@ import { ensureCashRounding } from "@/utils/cashRounding";
 import { formatCurrency as formatSiteCurrency, formatCurrencyNumber } from "@/utils/currency";
 //// Neoffice — what became of an online surplus, said after the sale (voie 4, 19.11.2026)
 import { surplusOutcomeMessage } from "@/utils/onlineSurplus";
+//// Neoffice — the change of a sale, each money named when there are two (2026-12-24)
+import { sayChangeGiven } from "@/utils/currencyTender";
 //// Neoffice — nextTick added to the vue import: several of our flows have to wait for
 //// the cart to render before reaching into it — auto-opening the price numpad on a
 //// zero-price item (5dddc528, 2026-01-14) and the modifiers dialog on a dish just added
@@ -2693,7 +2695,7 @@ const selectionStore = usePOSSelectionStore();
 const lastOnlineSurplusSaid = ref(null);
 //// Neoffice — the change of the last sale, each money as it was handed back: « 6.10 », « 6.55 € » (2026-12-24)
 const lastChangeSaid = computed(() =>
-	[uiStore.lastChangeAmount > 0 ? formatCurrency(uiStore.lastChangeAmount) : "", uiStore.lastChangeInCurrency].filter(Boolean).join(" · ")
+	sayChangeGiven(uiStore.lastChangeAmount, uiStore.lastChangeInCurrency, shiftStore.profileCurrency, formatCurrency)
 );
 const offlineStore = usePOSSyncStore();
 const draftsStore = usePOSDraftsStore();
@@ -5380,6 +5382,8 @@ async function processPayment(paymentData) {
 				pos_profile: cartStore.posProfile,
 				posting_date: new Date().toISOString().slice(0, 10),
 				company: shiftStore.profileCompany || undefined,
+				//// Neoffice — the ticket of a sale paid in another currency names both (utils/currencyTender.js, onTheTicket)
+				currency: shiftStore.profileCurrency || undefined,
 				customer_name: customerLabel,
 				items: preparedItems.map((item) => ({
 					...item,

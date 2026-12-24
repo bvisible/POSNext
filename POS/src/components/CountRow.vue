@@ -248,7 +248,14 @@ const howTo = computed(() => {
 		: __("All the cash in the drawer");
 });
 const tipsText = computed(() =>
-	!props.blind && props.tips > 0 ? `${__("of which tips")} ${formatCurrency(props.tips)}` : ""
+	!props.blind && props.tips > 0
+		? // The tips are in the company's money: said beside a drawer held in another one
+		  `${__("of which tips")} ${sayMoney(
+				props.tips,
+				props.payment.currency ? props.home : "",
+				formatCurrency
+		  )}`
+		: ""
 );
 const verdict = computed(() => {
 	if (props.blind) return "";

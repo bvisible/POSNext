@@ -33156,3 +33156,20 @@ msgstr ""
 #: POS/src/pages/POSSale.vue
 msgid "{0}: already out of the kitchen. Tell them about the change."
 msgstr ""
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "That is in euros"
+msgstr ""
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "That is in francs"
+msgstr ""
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+#, python-brace-format
+msgid "That is in {0}"
+msgstr ""
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "Change given back"
+msgstr ""

@@ -150,6 +150,8 @@ jinja = {
 		"pos_next.paid_online.get_paid_online",
 		# //// Neoffice — the end-of-day print's average ticket and its tips (total, by mode of payment, by person), 13.12.2026.
 		"pos_next.closing_figures.get_closing_figures",
+		# //// Neoffice — the receipt's lines of a payment in another currency: what was handed over, what went back, the rate (24.12.2026).
+		"pos_next.currency_payments.on_the_ticket",
 		# //// Neoffice — the end-of-day print says « Opening » only where there is a float (pos_next.api.eod_report.has_a_float).
 		"pos_next.api.eod_report.has_a_float",
 		# //// Neoffice — the end-of-day print's notes and coins, the reason of a cash gap and the reopened closing it replaces, 23.12.2026.

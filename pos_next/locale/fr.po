@@ -34574,3 +34574,20 @@ msgstr "Valider les modifications de ce groupe avant de changer de groupe"
 #: POS/src/pages/POSSale.vue
 msgid "{0}: already out of the kitchen. Tell them about the change."
 msgstr "{0} : déjà sorti de la cuisine. Prévenez la cuisine de vive voix."
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "That is in euros"
+msgstr "Soit en euros"
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "That is in francs"
+msgstr "Soit en francs"
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+#, python-brace-format
+msgid "That is in {0}"
+msgstr "Soit en {0}"
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "Change given back"
+msgstr "Monnaie rendue"
