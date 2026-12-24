@@ -147,7 +147,7 @@ describe("an offer leaves with what it asked for, without the network", () => {
 	});
 
 	it("leaves the other article too, when the one that made the number is taken out", async () => {
-		offers(offer("TWO", { min_qty: 2 }));
+		offers(offer("TWO", { min_qty: 2, mixed_conditions: 1 }));
 		await add(["CUT", 85], ["COMB", 10]);
 		expect(paid()).toEqual([76, ["TWO"]]);
 		cart.removeItem("COMB");
@@ -161,6 +161,131 @@ describe("an offer leaves with what it asked for, without the network", () => {
 		expect(paid()).toEqual([136, ["UP TO TWO"]]);
 		await make("CUT", 3);
 		expect(paid()).toEqual([255, []]);
+	});
+
+	// What the server answered to each of these carts, measured on 24.12.2026: a line counts alone, unless the rule adds its articles up (`mixed_conditions`)
+	it.each([
+		["from two pieces, one of each", { min_qty: 2 }, [1, 1], 125],
+		["from two pieces, two of one", { min_qty: 2 }, [2, 1], 176],
+		["from two pieces together, one of each", { min_qty: 2, mixed_conditions: 1 }, [1, 1], 100],
+		["from two pieces together, two of one", { min_qty: 2, mixed_conditions: 1 }, [2, 1], 168],
+		["up to two pieces, two of one", { max_qty: 2 }, [2, 1], 168],
+		["up to two pieces, three of one", { max_qty: 2 }, [3, 1], 287],
+		["up to two pieces together, one of each", { max_qty: 2, mixed_conditions: 1 }, [1, 1], 100],
+		["up to two pieces together, two of one", { max_qty: 2, mixed_conditions: 1 }, [2, 1], 210],
+		["from 100.00, one of each", { min_amt: 100 }, [1, 1], 125],
+		["from 100.00, two of one", { min_amt: 100 }, [2, 1], 176],
+		["from 100.00 together, one of each", { min_amt: 100, mixed_conditions: 1 }, [1, 1], 100],
+		["up to 100.00, one of each", { max_amt: 100 }, [1, 1], 100],
+		["up to 100.00, two of one", { max_amt: 100 }, [2, 1], 202],
+		["up to 100.00 together, one of each", { max_amt: 100, mixed_conditions: 1 }, [1, 1], 125],
+		["on a group, from two pieces, one of each", { min_qty: 2, apply_on: "Item Group", eligible_item_groups: ["Services"] }, [1, 1], 125],
+		["on a group, from two pieces, two of one", { min_qty: 2, apply_on: "Item Group", eligible_item_groups: ["Services"] }, [2, 1], 176],
+		["on a brand, from two pieces, two of one", { min_qty: 2, apply_on: "Brand", eligible_brands: ["Sharp"] }, [2, 1], 176],
+	])("is earned as the server counts it: %s", async (_what, asks, [cuts, combs], price) => {
+		offers(offer("OFFER", asks));
+		await add(["CUT", 85, cuts, { brand: "Sharp" }], ["COMB", 40, combs, { brand: "Sharp" }]);
+		expect(cart.grandTotal).toBe(price);
+		expect(applied()).toEqual(price === 85 * cuts + 40 * combs ? [] : ["OFFER"]);
+	});
+
+	it.each([
+		["from two pieces", offer("OFFER", { min_qty: 2 }), 1, 170 * 0.8 + 80 * 0.8, 85 + 80 * 0.8],
+		["up to two pieces", offer("OFFER", { max_qty: 2 }), 3, 170 * 0.8 + 80 * 0.8, 255 + 80 * 0.8],
+		["from 80.00", offer("OFFER", { min_amt: 80, eligible_items: ["CUT", "COMB"] }), 0.5, 170 * 0.8 + 80 * 0.8, 42.5 + 80 * 0.8],
+		["up to 200.00", offer("OFFER", { max_amt: 200 }), 3, 170 * 0.8 + 80 * 0.8, 255 + 80 * 0.8],
+	])("leaves the line that lost it alone, and comes back there: %s", async (_what, rule, quantity, both, one) => {
+		offers(rule);
+		await add(["CUT", 85, 2], ["COMB", 40, 2]);
+		expect(paid()).toEqual([both, ["OFFER"]]);
+		await make("CUT", quantity);
+		expect(paid()).toEqual([one, ["OFFER"]]);
+		await make("CUT", 2);
+		expect(paid()).toEqual([both, ["OFFER"]]);
+		cart.removeItem("CUT");
+		await settle();
+		expect(paid()).toEqual([80 * 0.8, ["OFFER"]]);
+		cart.removeItem("COMB");
+		await settle();
+		expect(paid()).toEqual([0, []]);
+	});
+
+	it.each([
+		["pieces", offTheSale("SMALL", { max_qty: 2 })],
+		["amount", offTheSale("SMALL", { max_amt: 130 })],
+	])("on the whole sale, leaves above the %s it is made for, and comes back under it", async (_what, rule) => {
+		offers(rule);
+		await add(["CUT", 85], ["COMB", 40]);
+		expect(paid()).toEqual([100, ["SMALL"]]);
+		await make("COMB", 2);
+		expect(paid()).toEqual([165, []]);
+		cart.removeItem("COMB");
+		await settle();
+		expect(paid()).toEqual([68, ["SMALL"]]);
+	});
+
+	it("gives the next step of a promotion in steps, and the one before when a piece is put back", async () => {
+		offers(offer("2 TO 4", { min_qty: 2, max_qty: 4, discount_percentage: 10 }), offer("FROM 5", { min_qty: 5 }));
+		await add(["CUT", 100, 1]);
+		for (const [quantity, price, held] of [
+			[2, 180, ["2 TO 4"]],
+			[5, 400, ["FROM 5"]],
+			[4, 360, ["2 TO 4"]],
+			[1, 100, []],
+		]) {
+			await make("CUT", quantity);
+			expect(paid()).toEqual([price, held]);
+		}
+	});
+
+	it("counts the pieces of a box, as the server does", async () => {
+		offers(offer("TWO", { min_qty: 2 }));
+		await add(["CUT", 85, 1, { uom: "Box", conversion_factor: 6 }]);
+		expect(paid()).toEqual([68, ["TWO"]]);
+	});
+
+	it("leaves the customer it was made to, whoever comes after her, and comes back with her", async () => {
+		offers(offer("HERS", { customer: "CUST-1", discount_percentage: 10 }));
+		await add(["CUT", 100]);
+		for (const [name, price, held] of [
+			["CUST-1", 90, ["HERS"]],
+			["CUST-2", 100, []],
+			["CUST-1", 90, ["HERS"]],
+		]) {
+			await cart.setCustomer({ name, customer_name: name, customer_group: "Individual" });
+			await settle();
+			expect(paid()).toEqual([price, held]);
+		}
+	});
+
+	it("does not take the customer's own discount off a line that does not earn the offer by itself", async () => {
+		offers(offer("HERS", { customer: "CUST-1", discount_percentage: 10 }), offer("TWO", { min_qty: 2 }));
+		await cart.setCustomer({ name: "CUST-1", customer_name: "Mme Essai" });
+		await add(["CUT", 100, 2], ["COMB", 50]);
+		expect(cart.invoiceItems.map((item) => [item.item_code, [].concat(item.pricing_rules)[0]])).toEqual([["CUT", "TWO"], ["COMB", "HERS"]]);
+		expect(cart.grandTotal).toBe(160 + 45);
+		await make("CUT", 1);
+		expect(paid()).toEqual([90 + 45, ["HERS"]]);
+	});
+
+	it("takes the gift of one article back, and leaves the gift of the other", async () => {
+		offers(gift("2+1"));
+		await add(["CUT", 85, 2], ["COMB", 40, 2]);
+		expect(gifts()).toEqual([["CUT", 1], ["COMB", 1]]);
+		await make("CUT", 1);
+		expect([gifts(), paid()]).toEqual([[["COMB", 1]], [165, ["2+1"]]]);
+		await make("CUT", 2);
+		expect(gifts().sort()).toEqual([["COMB", 1], ["CUT", 1]]);
+	});
+
+	it("keeps the discount given by hand on a line, when the line beside it loses the offer", async () => {
+		offers(offer("TWO", { min_qty: 2 }));
+		await add(["CUT", 85, 2], ["COMB", 40, 2]);
+		const comb = cart.invoiceItems.find((item) => item.item_code === "COMB");
+		Object.assign(comb, { discount_percentage: 50, discount_source: "manual_discount" });
+		cart.recalculateItem(comb);
+		await make("CUT", 1);
+		expect(cart.grandTotal).toBe(85 + 40);
 	});
 
 	it("gives its place back to the customer's own discount", async () => {

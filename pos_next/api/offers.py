@@ -105,6 +105,9 @@ class Offer:
 	customer_groups: list[str] | None = None
 	territories: list[str] | None = None
 	only_online: int = 0
+	# //// Neoffice — 1 when the articles of the cart are added up to earn the offer; otherwise ERPNext judges each line alone, and the till does the same (stores/posOffers.js,
+	# //// `theLineThatCounts`): « 20 % from two pieces » is not earned by one of each article. Upstream does not tell it, and its till adds them up in every case (24.12.2026).
+	mixed_conditions: int = 0
 
 	def to_dict(self) -> dict:
 		"""Convert to dictionary for API response"""
@@ -245,14 +248,15 @@ class SlabFetcher:
 
 	@staticmethod
 	def fetch_price_slabs(scheme_names: list[str]) -> dict[str, dict]:
-		"""Fetch first price discount slab for each scheme"""
+		"""Fetch the price discount slabs of the schemes, by their own name"""
 		if not scheme_names:
 			return {}
 
 		results = frappe.db.sql(
+			# //// Neoffice — `name` is read too: a slab is found by its own name (see the return below)
 			"""
 			SELECT
-				parent, min_qty, max_qty, min_amount, max_amount,
+				name, parent, min_qty, max_qty, min_amount, max_amount,
 				rate_or_discount, rate, discount_amount, discount_percentage,
 				apply_multiple_pricing_rules
 			FROM `tabPromotional Scheme Price Discount`
@@ -263,24 +267,21 @@ class SlabFetcher:
 			as_dict=1,
 		)
 
-		# Take first slab for each parent
-		slabs_map = {}
-		for slab in results:
-			if slab["parent"] not in slabs_map:
-				slabs_map[slab["parent"]] = slab
-
-		return slabs_map
+		# //// Neoffice — each slab, for the rule ERPNext made of it (`promotional_scheme_id`). Upstream kept the first slab of a scheme for all its rules: with « 10 % for 2 to 4, 20 % from 5 » the
+		# //// till heard twice « 10 % for 2 to 4 », asked for nothing at five pieces and sold them at full price, with the network and without it (24.12.2026). Remove if upstream reads each slab.
+		return {slab["name"]: slab for slab in results}
 
 	@staticmethod
 	def fetch_product_slabs(scheme_names: list[str]) -> dict[str, dict]:
-		"""Fetch first product discount slab for each scheme"""
+		"""Fetch the product discount slabs of the schemes, by their own name"""
 		if not scheme_names:
 			return {}
 
 		results = frappe.db.sql(
+			# //// Neoffice — `name` is read too: a slab is found by its own name (see the return below)
 			"""
 			SELECT
-				parent, min_qty, max_qty, min_amount, max_amount,
+				name, parent, min_qty, max_qty, min_amount, max_amount,
 				apply_multiple_pricing_rules,
 				free_item, free_qty, free_item_uom, same_item, is_recursive,
 				recurse_for, apply_recursion_over
@@ -292,13 +293,9 @@ class SlabFetcher:
 			as_dict=1,
 		)
 
-		# Take first slab for each parent
-		slabs_map = {}
-		for slab in results:
-			if slab["parent"] not in slabs_map:
-				slabs_map[slab["parent"]] = slab
-
-		return slabs_map
+		# //// Neoffice — each slab, for the rule ERPNext made of it (`promotional_scheme_id`). Upstream kept the first slab of a scheme for all its rules: with « 10 % for 2 to 4, 20 % from 5 » the
+		# //// till heard twice « 10 % for 2 to 4 », asked for nothing at five pieces and sold them at full price, with the network and without it (24.12.2026). Remove if upstream reads each slab.
+		return {slab["name"]: slab for slab in results}
 
 
 # ============================================================================
@@ -495,6 +492,8 @@ def get_customer_one_time_redemptions(customer: str) -> list[str]:
 # //// whose customer has no group. What the till has no way to tell (a condition, a partner, the warehouse or the price list of another till) it leaves to the server.
 def _say_whom_it_is_for(offer: Offer, rule: dict, profile) -> None:
 	offer.customer = rule.get("customer") or None
+	# //// Neoffice — a cumulative rule counts past purchases too, which the server alone knows: the till asks for it as soon as the whole cart may earn it, as before
+	offer.mixed_conditions = int(bool(rule.get("mixed_conditions") or rule.get("is_cumulative")))
 	group, territory, warehouse = rule.get("customer_group"), rule.get("territory"), rule.get("warehouse")
 	if group and frappe.get_cached_value("Customer Group", group, "parent_customer_group"):
 		offer.customer_groups = _it_and_those_under_it("Customer Group", group)
@@ -529,7 +528,9 @@ def _get_promotional_scheme_offers(profile, date: str) -> list[Offer]:
 			promotional_scheme_id, coupon_code_based, one_time_per_customer,
 			price_or_product_discount, priority, valid_from, valid_upto,
 			# //// Neoffice — whom the rule is for (see `_say_whom_it_is_for`)
-			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`
+			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`,
+			# //// Neoffice — what earns it (see `Offer.mixed_conditions`)
+			mixed_conditions, is_cumulative
 		FROM `tabPricing Rule`
 		WHERE
 			disable = 0
@@ -562,9 +563,9 @@ def _get_promotional_scheme_offers(profile, date: str) -> list[Offer]:
 
 		# Get appropriate slab
 		if rule.get("price_or_product_discount") == DiscountType.PRICE:
-			slab = price_slabs.get(scheme_name)
+			slab = price_slabs.get(rule["promotional_scheme_id"])  # //// Neoffice — its own slab (SlabFetcher)
 		else:
-			slab = product_slabs.get(scheme_name)
+			slab = product_slabs.get(rule["promotional_scheme_id"])  # //// Neoffice — its own slab (SlabFetcher)
 
 		if not slab:
 			continue
@@ -591,7 +592,9 @@ def _get_standalone_pricing_rule_offers(profile, date: str) -> list[Offer]:
 			min_qty, max_qty, min_amt, max_amt,
 			priority, valid_from, valid_upto,
 			# //// Neoffice — whom the rule is for (see `_say_whom_it_is_for`)
-			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`
+			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`,
+			# //// Neoffice — what earns it (see `Offer.mixed_conditions`)
+			mixed_conditions, is_cumulative
 		FROM `tabPricing Rule`
 		WHERE
 			disable = 0

@@ -2579,7 +2579,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					(isOffTheWholeSale(offer) && !(ruleHeaderDiscount.value > 0)) ||
 					//// Neoffice — and a gift follows the quantity bought: upstream kept the number given the first time (« 2 bought, 1 offered »: still 2 offered when 4 become 2)
 					countsItsGifts(offer) ||
-					invoiceItems.value.some((item) => !isFixedRow(item) && waitsForTheOffer(offer, item))
+					invoiceItems.value.some((item) => !isFixedRow(item) && earnsIt(offer, item) && waitsForTheOffer(offer, item))
 			);
 
 			if (newOffers.length === 0) {
@@ -2626,6 +2626,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				}
 				//// Neoffice — an offered row is never discounted nor counted by an offer (task 24), nor a line a package pays (G11).
 				eligibleItems = eligibleItems.filter((item) => !isFixedRow(item));
+				//// Neoffice — nor given to a line that does not earn it by itself, as the server judges it: « 20 % from two pieces » is not for the one brush sold with two combs
+				eligibleItems = eligibleItems.filter((item) => earnsIt(offer, item));
 				//// Neoffice — nor a line that takes a stronger offer (above)
 				eligibleItems = eligibleItems.filter(
 					(item) => !leftOut.of.get(item)?.includes(offer.name)
@@ -2703,6 +2705,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * //// For a customer whose group the till does not know, what the server gave while the network was there stays.
 	 */
 	function takeBackTheOffersItLost() {
+		//// Neoffice — a line that no longer earns an offer loses it while the line beside it keeps it
+		for (const { code, offer } of appliedOffers.value) if (offer) takeOffTheLines(new Set([code]), (item) => !keepsIt(offer, item));
 		const name = currentCustomerName();
 		const knowsWhoPays = !name || Boolean(whatTheTillKnowsOf(name).customer_group);
 		takeBackTheOffers(
@@ -2720,7 +2724,31 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		if (gone.length === 0) return;
 
 		const codes = new Set(gone.map((entry) => entry.code));
-		const holds = (item) => normalizePricingRules(item.pricing_rules).some((code) => codes.has(code));
+		takeOffTheLines(codes);
+		//// Neoffice — the server names every offer it was asked about, though one alone is off the sale: a percentage that stays keeps the sale's discount (followThePercentageOffTheSale works it out)
+		const kept = percentagesOffTheSale().some((entry) => !codes.has(entry.code));
+		if (!kept && gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
+		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code));
+		rebuildIncrementalCache();
+		offersStore.updateCartSnapshot(buildCartSnapshot());
+	}
+
+	/** //// Neoffice — whether a line of the cart earns an offer: by itself, or with the others for an offer that adds them up (posOffers.js, isEarnedByTheLine). */
+	const earnsIt = (offer, item) => offersStore.isEarnedByTheLine(offer, offerLine(item));
+
+	/** //// Neoffice — whether a row keeps an offer it holds: the gift of an article stays with a line of that article that earns it. */
+	const keepsIt = (offer, row) => {
+		if (!row.is_free_item) return earnsIt(offer, row);
+		return offer.same_item !== 1 || invoiceItems.value.some((item) => !item.is_free_item && item.item_code === row.item_code && earnsIt(offer, item));
+	};
+
+	/** //// Neoffice — takes offers off the rows that hold them, all of them or those `which` names: a gift goes, a line is back at its price or at the discount given by hand. */
+	function takeOffTheLines(codes, which = () => true) {
+		const held = new Set(
+			invoiceItems.value.filter((item) => normalizePricingRules(item.pricing_rules).some((code) => codes.has(code)) && which(item))
+		);
+		if (held.size === 0) return;
+		const holds = (item) => held.has(item);
 		invoiceItems.value = invoiceItems.value.filter((item) => !(item.is_free_item && holds(item)));
 		for (const item of invoiceItems.value) {
 			//// Neoffice — a coupon keeps its line, without the offer that was under it; a price typed by the cashier stays the price of the line
@@ -2735,10 +2763,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			Object.assign(item, { discount_percentage: 0, discount_amount: 0, discount_source: "", is_already_discounted: 0, pricing_rules: [] });
 			recalculateItem(item);
 		}
-		//// Neoffice — the server names every offer it was asked about, though one alone is off the sale: a percentage that stays keeps the sale's discount (followThePercentageOffTheSale works it out)
-		const kept = percentagesOffTheSale().some((entry) => !codes.has(entry.code));
-		if (!kept && gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
-		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code));
+		//// Neoffice — what the sale itself loses with an offer is taken off by `takeBackTheOffers`: here the lines alone, for an offer may stay with the others
 		rebuildIncrementalCache();
 		offersStore.updateCartSnapshot(buildCartSnapshot());
 	}
@@ -2783,7 +2808,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const dropped = new Set();
 		for (const item of invoiceItems.value) {
 			if (isFixedRow(item) || item.is_free_item) continue;
-			const stronger = strongerOfferOf(eligibleOffers, item);
+			//// Neoffice — among the offers this line earns by itself: one it does not earn would leave it without the discount it has
+			const stronger = strongerOfferOf(eligibleOffers.filter((offer) => earnsIt(offer, item)), item);
 			if (!stronger) continue;
 			of.set(item, stronger.others);
 			const held = Array.isArray(item.pricing_rules) ? item.pricing_rules : [];
@@ -3093,6 +3119,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		return { gross, net: roundCurrency(gross * (1 - discountPct / 100)) };
 	}
 
+	/** //// Neoffice — a line as an offer on its article is judged on it: the pieces it holds (a box of six is six, as the server counts it) at the list price. */
+	const offerLine = (item) => ({
+		item_code: item.item_code,
+		item_group: item.item_group,
+		brand: item.brand,
+		quantity: (item.quantity || 0) * (Number.parseFloat(item.conversion_factor) || 1),
+		amount: offerLineAmounts(item).gross,
+	});
+
 	/** Cart total after item-level discounts — the server's `doc.total`. */
 	function offerNetSubtotal(items) {
 		return items.reduce((sum, item) => sum + offerLineAmounts(item).net, 0);
@@ -3165,6 +3200,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			brandQuantities,
 			// Amount bases for min_amt/max_amt validation
 			netSubtotal: offerNetSubtotal(items),
+			lines: items.map(offerLine), //// Neoffice
 			itemAmounts,
 			itemGroupAmounts,
 			brandAmounts,
@@ -3671,6 +3707,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				// discounts change without any item/qty/price change (the server
 				// stamps them back onto the cart after apply_offers).
 				netSubtotal: offerNetSubtotal(paidItems),
+				lines: paidItems.map(offerLine), //// Neoffice
 				itemAmounts: cachedItemAmounts,
 				itemGroupAmounts: cachedItemGroupAmounts,
 				brandAmounts: cachedBrandAmounts,
