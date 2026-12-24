@@ -179,6 +179,28 @@ describe("an offer at a fixed price, without the network", () => {
 		cart.recalculateItem(item);
 		expect(item.amount).toBe(95);
 	});
+
+	it("is given to a line added once the offer is on the cart, and leaves a discount given by hand", async () => {
+		const range = { eligible_items: ["CUT", "COLOUR", "CARE"] };
+		for (const [offer, asked] of [
+			[fixed("RANGE", "", 30, range), [30, 30, 38]],
+			[fixed("RANGE", "", 0, { ...range, discount_type: "Discount Percentage", discount_percentage: 50 }), [42.5, 499.5, 38]],
+		]) {
+			cart.clearCart();
+			offers(offer);
+			cart.addItem(line("CUT", 85));
+			await settle();
+			cart.addItem(line("CARE", 40));
+			const care = cart.invoiceItems.find((item) => item.item_code === "CARE");
+			Object.assign(care, { discount_percentage: 5, discount_source: "manual_discount" });
+			cart.recalculateItem(care);
+			await settle();
+			cart.addItem(line("COLOUR", 999));
+			await settle();
+			const amount = (code) => cart.invoiceItems.find((item) => item.item_code === code).amount;
+			expect([["CUT", "COLOUR", "CARE"].map(amount), applied()]).toEqual([asked, ["RANGE"]]);
+		}
+	});
 });
 
 describe("an offer at a fixed price, as the server answers it", () => {
