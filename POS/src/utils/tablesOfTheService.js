@@ -166,6 +166,8 @@ const QUIET_TONES = {
  * @param {object[]} floor.reservations - the restaurant's reservations of the days around now (get_reservations)
  * @param {Date} floor.now - the instant
  * @param {string} [floor.timezone] - the site's time zone: the server's times are its wall clock
+ * @param {Set<string>} [floor.toSend] - the tables whose order was validated without the network and is still on this device (composables/useOrdersToSend.js)
+ * @param {Set<string>} [floor.paidHere] - the tables whose bill was paid on this device without the network (utils/tableStatus.js, tableIsPaidHere)
  * @param {string} floor.room - the filter: a room's name, or ALL_ROOMS
  * @param {string} [floor.search] - what was typed to find a table: its label, or the name of one of its groups (NeoResto lot 1, notes); the tables that do not answer it are left out of the list. « All · N » and the free tables
  *   of « Open a table » are not narrowed by it
@@ -180,6 +182,8 @@ export function tablesOfTheService({
 	reservations = [],
 	now = new Date(),
 	timezone = null,
+	toSend = new Set(),
+	paidHere = new Set(),
 	room = ALL_ROOMS,
 	search = "",
 }) {
@@ -207,7 +211,7 @@ export function tablesOfTheService({
 	}
 
 	const everyEntry = tables.map((table) =>
-		entryOf(table, readyLines.get(table.name) || [], clock),
+		entryOf(table, readyLines.get(table.name) || [], clock, { waitsHere: toSend.has(table.name), paidHere: paidHere.has(table.name) }),
 	)
 	//// Neoffice — the search narrows what the list shows, not its counts nor the free tables of « Open a table » (NeoResto lot 1, notes): « All · N » stays the number of tables in service
 	const busyCount = everyEntry.filter((entry) =>
@@ -241,7 +245,8 @@ export function tablesOfTheService({
 //// Neoffice — « tocash »: a served table nobody has touched for a while comes after the ones with something to do and before the others (the product owner, 08.11.2026)
 //// Neoffice — « askleft »: a table that waits to be cleaned for the restaurant's minutes is asked after (« Guests left? »); it comes last, after the paid ones (the product owner, 08.11.2026)
 //// Neoffice — « unseen »: an order was sent and no kitchen screen has shown it, the first of all (the kitchen's receipt, 15.12.2026)
-const BUSY_TIERS = ["unseen", "ready", "qr", "tocash", "occupied", "paid", "askleft"]
+//// Neoffice — « tosend »: its order is still on this device, nobody else knows it: before all the others (24.12.2026)
+const BUSY_TIERS = ["tosend", "unseen", "ready", "qr", "tocash", "occupied", "paid", "askleft"]
 
 // The most urgent first; within a tier, the table seated longest first (one whose time is not known after the others)
 function urgency(a, b) {
@@ -266,9 +271,12 @@ export function kitchenUnseen(order, wall) {
 	return wall - since.getTime() > after * 1000
 }
 
-function entryOf(table, readyLinesOfTable, clock) {
-	const status = table.status || "Empty"
-	const order = status === "Occupied" ? table.order_summary || null : null
+function entryOf(table, readyLinesOfTable, clock, { waitsHere, paidHere }) {
+	//// Neoffice — paid here, whatever the floor says of the table: it was read before (24.12.2026)
+	const status = paidHere ? "Paid" : table.status || "Empty"
+	//// Neoffice — an order validated here, on a table whose bill was settled: the floor's order is the one of the guests before (24.12.2026)
+	const ofGuestsBefore = waitsHere && table.order_summary?.paid
+	const order = status === "Occupied" && !ofGuestsBefore ? table.order_summary || null : null
 	const notes = order ? tableNotesInfo(table) : { count: 0, names: [] }
 	const seatedAt = order ? serverTime(order.opened_at) : null
 	const qrCount = Number(table.qr_waiting_count) || 0
@@ -276,7 +284,11 @@ function entryOf(table, readyLinesOfTable, clock) {
 
 	let tier
 	let badge
-	if (status === "Occupied" && kitchenUnseen(order, clock.wall)) {
+	if (waitsHere) {
+		//// Neoffice — whatever the floor says of the table: it was read before the order was taken (24.12.2026)
+		tier = "tosend"
+		badge = { text: __("To send"), tone: "unseen" }
+	} else if (status === "Occupied" && kitchenUnseen(order, clock.wall)) {
 		//// Neoffice — sent and shown by no kitchen screen: the waiter is told where he works, before anything else (the kitchen's receipt, 15.12.2026)
 		tier = "unseen"
 		badge = { text: __("Not received"), tone: "unseen" }
@@ -321,8 +333,9 @@ function entryOf(table, readyLinesOfTable, clock) {
 			? Math.max(0, Math.floor((clock.wall - seatedAt.getTime()) / 60000))
 			: null,
 		// The server tells the total only to whoever may read the sales invoices: none is said otherwise
+		//// Neoffice — nor the one read before what this device added to the order (24.12.2026)
 		total:
-			order && order.grand_total != null ? Number(order.grand_total) : null,
+			order && !waitsHere && order.grand_total != null ? Number(order.grand_total) : null,
 		// The lines on hold, as the plan's chip counts them, but for the ones the QR badge already counts
 		waiting: Math.max(0, onHold - (tier === "qr" ? qrCount : 0)),
 		//// Neoffice — how many groups (.1, .2) the table seats and the names they were given, from the order summary (NeoResto lot 1, notes)

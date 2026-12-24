@@ -10,6 +10,7 @@
 //// - The name of a group is saved on the server when the group's order exists (`set_table_note_name`); a group not saved yet carries its name in the cart until its first « Valider ».
 import { computed, ref } from "vue"
 import { useOpenTable } from "@/composables/useOpenTable"
+import { useOrdersToSend } from "@/composables/useOrdersToSend"
 import { useTableNotePills } from "@/composables/useTableNotePills"
 import { useToast } from "@/composables/useToast"
 import { usePOSCartStore } from "@/stores/posCart"
@@ -21,6 +22,7 @@ import { cleanNoteName, effectiveRank, nextFreeRank, rankLabel } from "@/utils/t
 export function useTableNotes() {
 	const cartStore = usePOSCartStore()
 	const { openTable } = useOpenTable()
+	const ordersToSend = useOrdersToSend()
 	const { showError, showWarning } = useToast()
 	const view = useTableNotePills()
 	const busy = ref(false)
@@ -81,10 +83,11 @@ export function useTableNotes() {
 		return load(to, false)
 	}
 
-	/** « ＋ Group » and the pills' « ＋ »: opens a new group, the next rank after the table's highest. */
+	/** « ＋ Group » and the pills' « ＋ »: opens a new group, the next rank after the table's highest. A group whose bill was paid on this device keeps its place until that sale has left it. */
 	async function add() {
 		if (!view.canAdd.value) return false
-		const rank = nextFreeRank(view.pills.value.map((pill) => pill.rank))
+		const paidHere = ordersToSend.paid.value.filter((order) => order.table === cartStore.restaurantTable.name)
+		const rank = nextFreeRank([...view.pills.value.map((pill) => pill.rank), ...paidHere.map((order) => order.note)])
 		return rank === null ? false : select(rank)
 	}
 

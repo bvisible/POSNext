@@ -80,6 +80,52 @@ describe("the header of a till", () => {
 		expect(words().exists()).toBe(false)
 	})
 
+	it("counts the orders of the tables with the sales, and keeps saying it once the network is back, until they have left", async () => {
+		header({ isOffline: true, pendingInvoicesCount: 1, ordersToSend: 2 })
+		expect(wrapper.find("[data-test=offline-waiting]").text()).toBe("3")
+
+		await wrapper.setProps({ isOffline: false })
+		const toSend = () => wrapper.find("[data-test=to-send-pill]")
+		expect(pill().exists()).toBe(false)
+		expect(toSend().text()).toContain("To send")
+		await toSend().trigger("click")
+		expect(wrapper.emitted("sync-click")).toHaveLength(1)
+
+		await wrapper.setProps({ ordersToSend: 0 })
+		expect(toSend().exists()).toBe(false)
+	})
+
+	it("keeps saying it for a sale the server refused, which nobody has settled yet", async () => {
+		header({ pendingInvoicesCount: 2, salesRefused: 1 })
+		const toSend = () => wrapper.find("[data-test=to-send-pill]")
+		expect(toSend().text()).toContain("2")
+		await toSend().trigger("click")
+		expect(wrapper.emitted("sync-click")).toHaveLength(1)
+
+		await wrapper.setProps({ pendingInvoicesCount: 1, salesRefused: 0 })
+		expect(toSend().exists()).toBe(false)
+	})
+
+	it("says it once: the antenna leaves the number to the pill", async () => {
+		header({ pendingInvoicesCount: 2, salesRefused: 1 })
+		const antenna = () => wrapper.find("[aria-label='Online mode active']")
+		expect(antenna().text()).toBe("")
+		await wrapper.setProps({ salesRefused: 0, ordersToSend: 1 })
+		expect(antenna().text()).toBe("")
+		await wrapper.setProps({ ordersToSend: 0 })
+		expect(antenna().text()).toBe("2")
+	})
+
+	it("says since when the network is cut, not since when an order waited", async () => {
+		vi.useFakeTimers()
+		vi.setSystemTime(new Date(2026, 11, 23, 12, 0))
+		header({ ordersToSend: 1 })
+		vi.setSystemTime(new Date(2026, 11, 23, 12, 38))
+		await wrapper.setProps({ isOffline: true })
+		await pill().trigger("click")
+		expect(words().text()).toContain("Offline since 12:38")
+	})
+
 	it("offers nothing to show when nothing waits", async () => {
 		header({ isOffline: true })
 		await pill().trigger("click")

@@ -3,6 +3,8 @@ import { ref, computed } from "vue";
 // Toast timing constants
 const TOAST_DURATION = 4000; // Auto-hide after 4 seconds
 const TOAST_FADE_DURATION = 300; // Fade animation duration
+//// Neoffice — all that Chrome, Safari and Firefox say of a request without an answer (utils/noAnswer.js tells such an error from a refusal)
+const LOST = /^(TypeError: )?(failed to fetch|load failed|network ?error.{0,45}|network request failed)\.?$/i;
 
 // Global toast state: one toast at a time, the latest replaces it
 const toastQueue = ref([]); // Kept for backward compatibility; always empty
@@ -34,7 +36,8 @@ export function useToast() {
 	}
 
 	function showError(message) {
-		showToastNotification(__("Error"), message, "error");
+		//// Neoffice — a request that never reached the site is told in the till's words: the browser's (« Failed to fetch ») came through every screen that shows what an error says (24.12.2026)
+		showToastNotification(__("Error"), LOST.test(message) ? __("The till could not reach the site.") : message, "error");
 	}
 
 	function showWarning(message) {

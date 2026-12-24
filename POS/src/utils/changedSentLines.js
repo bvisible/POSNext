@@ -75,5 +75,5 @@ export function changedSentLines(lines, heldBefore = []) {
 	return [...changed, ...heldBefore.filter((dish) => !said.has(keyOf(dish)) && amount(dish.quantity - (now.get(keyOf(dish)) || 0)) > 0)]
 }
 
-/** What the saved order does not have as the cart says it: the lines never sent, then the changes. */
-export const linesNotSaved = (cart) => [...linesNotSentYet(cart.invoiceItems), ...(cart.changedSentLines || [])]
+/** What the saved order does not have as the cart says it: the lines never sent, then the changes. The whole of an order that waits on the device (utils/offline/ordersToSend.js). */
+export const linesNotSaved = (cart) => (cart.keptOrder ? [...cart.invoiceItems] : [...linesNotSentYet(cart.invoiceItems), ...(cart.changedSentLines || [])])

@@ -7,7 +7,7 @@ import { menuPriceOn, menuTitleOf } from "@/utils/menuGroups";
 import { promoApi } from "@/utils/promoApi";
 import { createResource } from "frappe-ui";
 //// Neoffice — watch: the lines of an order that turns to take away are taxed again (NeoResto lot 1, task 11).
-import { computed, ref, toRaw, watch } from "vue";
+import { computed, ref, toRaw, watch, shallowRef } from "vue";
 import { isOffline, getCachedItem } from "@/utils/offline";
 //// enhance serial number management in POS — 7367119
 import { useSerialNumberStore } from "@/stores/serialNumber";
@@ -46,6 +46,8 @@ import { coversPayload } from "@/utils/coverCounts";
 import { beeperPayload } from "@/utils/beeperNumbers";
 //// Neoffice — the note of a table (.1, .2) the ticket is paid on rides with it, so its draft is found on its own note and never on another (NeoResto lot 1, notes).
 import { notePayload } from "@/utils/tableNotes";
+//// Neoffice — what the till read of a table's order, said with the payment (24.12.2026)
+import { nameTheLines, readingOfTheSaved } from "@/utils/sharedOrder";
 import { checkoutAttempts } from "@/utils/checkoutAttempts";
 import { checkoutGuardName, currentUserId } from "@/utils/checkoutTabGuard";
 import {
@@ -78,6 +80,9 @@ function logDeadlockRetry(attempt, error) {
 // One idempotency key per unchanged checkout payload, shared by all instances.
 const submitRequests = createSubmitRequestTracker();
 
+//// Neoffice — the last attempt nobody answered, for the device to take it over in a cut (begunCheckout below, 24.12.2026)
+let unanswered = null;
+
 export function useInvoice() {
 	// Serial Number Store for returning serials when items are removed
 	const serialStore = useSerialNumberStore();
@@ -108,6 +113,10 @@ export function useInvoice() {
 	const restaurantNote = ref(1);
 	const restaurantNoteName = ref("");
 	const restaurantNotes = ref([]);
+	//// Neoffice — what the till read of the order of the table (utils/sharedOrder.js, 24.12.2026): its rows with their quantities, and the values it shows; null for a cart that is no
+	//// table's order. A save says it, so that the server joins this cart's changes to what the others did. posCart owns the setters and the reset.
+	//// A plain value: it goes as it is into what the till keeps on the device.
+	const orderRead = shallowRef(null);
 	//// Neoffice — the server draft a customer's phone wrote its cart in (scanning in the shop, composables/useShopCart): the
 	//// sale is that draft, saved and submitted by its name. Without it the till booked a second invoice and left the phone's
 	//// draft behind. Cleared with the ticket, as the table is.
@@ -161,7 +170,10 @@ export function useInvoice() {
 	const _cachedTotalPaid = ref(0);
 
 	// Resources
+	//// Neoffice — `giveUpWhenCut` on the two requests of a payment (24.12.2026): the till waited a whole minute on a dead network, the guest in front of it. Each names its checkout
+	//// (`draft_key`, `client_request_id`), so the site knows it again.
 	const updateInvoiceResource = createResource({
+		giveUpWhenCut: true,
 		url: "pos_next.api.invoices.update_invoice",
 		makeParams(params) {
 			return { data: JSON.stringify(params.data) };
@@ -170,6 +182,7 @@ export function useInvoice() {
 	});
 
 	const submitInvoiceResource = createResource({
+		giveUpWhenCut: true, //// Neoffice — see above
 		url: "pos_next.api.invoices.submit_invoice",
 		makeParams(params) {
 			return {
@@ -456,6 +469,8 @@ export function useInvoice() {
 			} else {
 				existingItem.quantity += quantity;
 			}
+			//// Neoffice — two rows of a table's order on one line of the cart: it stands for both (utils/sharedOrder.js)
+			if (item.stored_rows?.length) existingItem.order_rows = [...(existingItem.order_rows || []), ...item.stored_rows];
 			recalculateItem(existingItem);
 
 			// Update cache incrementally (new values - old values)
@@ -536,6 +551,9 @@ export function useInvoice() {
 				//// the cart names the next course to call from them. The server stamps the call; the cart only reads it.
 				kds_ahead: item.kds_ahead ? 1 : 0,
 				kds_called_at: item.kds_called_at || null,
+				//// Neoffice — the rows of the table's order this line stands for (utils/sharedOrder.js). Given by whoever reads the order (`stored_rows`), never copied from a line of the cart:
+				//// a unit added from a line is a line of its own
+				...(item.stored_rows?.length ? { order_rows: [...item.stored_rows] } : {}),
 				_modifiers_applied: item._modifiers_applied || 0,
 				// Optional item-level Sales Person (commission attribution)
 				sales_person: item.sales_person || null,
@@ -1305,7 +1323,8 @@ export function useInvoice() {
 	 * @param {Array} items - Raw cart items
 	 * @returns {Array} Items formatted for ERPNext Sales Invoice
 	 */
-	function formatItemsForSubmission(items) {
+	//// Neoffice — `named`: each line says the rows of the table's order it stands for (utils/sharedOrder.js)
+	function formatItemsForSubmission(items, { named = false } = {}) {
 		const isAppliedCouponLine = (item) =>
 			item.discount_source === "coupon" &&
 			item.coupon_code &&
@@ -1363,6 +1382,8 @@ export function useInvoice() {
 			sales_person: item.sales_person || null,
 			//// Neoffice — the shop's share of the line, per unit: the server takes it off the line and prices the sale again with the shop's own functions.
 			...shopLineFields(item),
+			//// Neoffice — see `named` above
+			...(named && item.order_rows?.length ? { order_rows: [...item.order_rows] } : {}),
 		});
 
 		const out = [];
@@ -1649,7 +1670,9 @@ export function useInvoice() {
 		//// Neoffice — the cashier keeps what the customer paid online beyond the sale as her credit, because she asked: otherwise the gateway gives it back on her card (voie 4, 19.11.2026)
 		keepOnlineSurplusAsCredit = false,
 		//// Neoffice — « On the room » (hotel restaurant): the stay the whole sale goes on, `{ reservation }`. The server asks the hotel app, which puts it on the bill.
-		roomCharge = null
+		roomCharge = null,
+		//// Neoffice — the order of the table this payment settles (24.12.2026): looked for on the table alone, one paid at another device was not found, and one moved to another table neither
+		paysOrder = null
 	) {
 		/**
 		 * Two-step submission process with mutex protection:
@@ -1686,6 +1709,13 @@ export function useInvoice() {
 					const rawSalesTeam = toRaw(salesTeam.value);
 					const { invoicePayments, redeemedCustomerCredit, customerCreditDict } =
 						buildCustomerCreditPayload(rawPayments);
+					//// Neoffice — the payment of a table says what the till read of its order (utils/sharedOrder.js, 24.12.2026): changed at another device since, it is refused, and the
+					//// bill is read again before the guest pays
+					const read = restaurantTable.value?.name ? orderRead.value : null;
+					if (read) nameTheLines(rawItems);
+					//// Neoffice — a terminal has already taken the money of this payment: it is not refused, the bill is booked as it was charged and what another device added since stays to be
+					//// paid on the table (shared_orders.py)
+					const charged = rawPayments.some((payment) => payment?.is_locked);
 
 					const invoiceData = {
 						doctype: targetDoctype,
@@ -1703,7 +1733,11 @@ export function useInvoice() {
 						...beeperPayload(restaurantBeeper.value),
 						//// Neoffice — the note being paid (NeoResto lot 1, notes): the key only when the table has several notes or the note is not the first, so a table with one note is saved exactly as before
 						...notePayload({ table: restaurantTable.value, rank: restaurantNote.value, notes: restaurantNotes.value }),
-						items: formatItemsForSubmission(rawItems),
+						...(read
+							? { read_order: { ...read, customer: read.customer || defaultCustomerName.value, ...(charged ? { charged: 1 } : {}) } }
+							: {}),
+						...(read && paysOrder ? { pays_order: paysOrder } : {}), //// Neoffice — see the parameter above
+						items: formatItemsForSubmission(rawItems, { named: Boolean(read) }),
 						payments: invoicePayments,
 						//// Neoffice — same effective header discount as the draft payload above: a
 						//// transaction-rule discount has to reach the submitted document too, and the field is
@@ -1811,6 +1845,7 @@ export function useInvoice() {
 					// Not part of the fingerprint above: it is derived from it. The server uses it to
 					// give this cart one draft, however many times the request arrives.
 					invoiceData.draft_key = submitRequests.draftKey();
+					attempt.draftKey = invoiceData.draft_key; //// Neoffice — see `unanswered` above
 					attempt.summary = {
 						posProfile: posProfile.value,
 						total: grandTotal.value,
@@ -1854,6 +1889,8 @@ export function useInvoice() {
 						}
 
 						submitRequests.rememberDraft(draft);
+						//// Neoffice — the order as this cart has just written it: a payment tried again with a changed cart is measured against it
+						if (read) orderRead.value = readingOfTheSaved(invoiceData);
 						return draft;
 					};
 
@@ -1881,7 +1918,8 @@ export function useInvoice() {
 								submitInvoiceResource.submit({
 									//// Neoffice — the payment's own fields (takeaway flag and number) ride with the draft's name: the draft step never carries them
 									invoice: { doctype: targetDoctype, name: draft.name, ...paymentFields },
-									data: submitData,
+									//// Neoffice — and the total of a table's bill as its draft was saved: a dish another device adds in between is not booked as unpaid (24.12.2026)
+									data: read ? { ...submitData, draft_total: draft.grand_total } : submitData,
 								}),
 							{ onRetry: logDeadlockRetry }
 						);
@@ -1904,8 +1942,10 @@ export function useInvoice() {
 							// A remembered draft may have been deleted since:
 							// make it again from the cart, once, and submit that, under the same key
 							const type = error?.exc_type || submitInvoiceResource.error?.exc_type;
-							if (!reusedDraft || type !== "DoesNotExistError") throw error;
-							log.warn("The remembered draft is gone; creating it again", {
+							//// Neoffice — or the bill of a table was changed at another device since its draft was saved (24.12.2026): it is saved again, which says what changed
+							const changed = read && type === "OrderChangedError";
+							if (!changed && (!reusedDraft || type !== "DoesNotExistError")) throw error;
+							log.warn(changed ? "The bill changed since its draft was saved; saving it again" : "The remembered draft is gone; creating it again", {
 								name: invoiceDoc.name,
 							});
 							invoiceDoc = await createDraft();
@@ -1932,6 +1972,8 @@ export function useInvoice() {
 						// The sale exists, whether or not this screen still waits for it: an earlier
 						// attempt with this key that was left "unknown" is now settled.
 						checkoutAttempts.settle(attempt.key);
+						//// Neoffice — what another device had changed of a bill already charged, for the page to tell the waiter (24.12.2026)
+						if (result && invoiceDoc.changed_elsewhere) result = { ...result, changed_elsewhere: invoiceDoc.changed_elsewhere };
 						// "Duplicate prevented" after the cart was edited: that sale may be a different
 						// basket. Keep the cart and the key; the cashier decides.
 						if (result?.duplicate_prevented) {
@@ -2021,6 +2063,8 @@ export function useInvoice() {
 				// An edited cart is a different sale and is not covered by that promise.
 				error.outcomeUnknown = true;
 				if (timedOut) error.timeoutUnresolved = true;
+				//// Neoffice — see `unanswered` above
+				if (requestId) unanswered = { offline_id: requestId, draft_key: attempt.draftKey, total: attempt.summary?.total, itemCount: attempt.summary?.itemCount };
 				// Remember it beyond this page: a reload or a restart must not lose the fact that this
 				// sale may exist. Never waits for the browser's storage and never fails the checkout.
 				if (requestId && attempt.summary) {
@@ -2033,6 +2077,15 @@ export function useInvoice() {
 				error.message = `${error.message}. The sale may still be processing on the server: check Invoice History before retrying. Pressing pay again with the same cart will not create a duplicate.`;
 				throw error;
 			}); // End of submitGate.run
+	}
+
+	//// Neoffice — added function (no upstream equivalent). The attempt nobody answered of the cart as it stands (24.12.2026): the sale the device keeps in its place is the same one, by its key and
+	//// by its draft, and the site, which may have booked it, books it once. An edited cart is another sale.
+	/** @returns {{ offline_id: string, draft_key: string }|null} */
+	function begunCheckout() {
+		if (!unanswered || unanswered.offline_id !== submitRequests.current()) return null;
+		const { total, itemCount, ...begun } = unanswered;
+		return total === grandTotal.value && itemCount === invoiceItems.value.length ? begun : null;
 	}
 
 	/**
@@ -2251,6 +2304,8 @@ export function useInvoice() {
 				//// Neoffice — whether the line left ahead of its course and when the room called it, as the server holds them (the service rhythm, NeoResto lot 1)
 				kds_ahead: item.kds_ahead ? 1 : 0,
 				kds_called_at: item.kds_called_at || null,
+				//// Neoffice — the row of the order this line stands for (utils/sharedOrder.js)
+				...(item.name ? { order_rows: [item.name] } : {}),
 				//// Neoffice — the server's rate already holds the options: the line knows how much of it they make, so
 				//// saving them again moves the price by the change only (was 0: a « no side −1.50 » re-saved with a remark
 				//// took the 1.50 off a second time; NeoResto lot 1, task 27, fix round 1).
@@ -2300,6 +2355,8 @@ export function useInvoice() {
 		restaurantNote,
 		restaurantNoteName,
 		restaurantNotes,
+		//// Neoffice — what the till read of the table's order, exposed so posCart owns the setters and the reset (24.12.2026)
+		orderRead,
 		//// Neoffice — the phone's draft the sale submits (scanning in the shop), set through posCart
 		shopCartInvoice,
 		salesTeam,
@@ -2369,6 +2426,7 @@ export function useInvoice() {
 		validateStock,
 		saveDraft,
 		submitInvoice,
+		begunCheckout, //// Neoffice — 24.12.2026
 		resetInvoice,
 		clearCart,
 		setDefaultCustomer,

@@ -7,6 +7,7 @@
 //// (apiWrapper.js). Drop this file when frappe-ui reads a body that is not JSON without throwing.
 
 import { getConfig, request } from "frappe-ui";
+import { givenUpWhenCut } from "./giveUpWhenCut";
 
 // The words a refusal says when the server said none, in the till's language once its dictionary is loaded (literal calls: the extractor reads them)
 const NOT_PERMITTED = () => (typeof __ === "function" ? __("Not permitted") : "Not permitted");
@@ -98,6 +99,7 @@ export function frappeRequest(options) {
 				headers["X-Frappe-CSRF-Token"] = window.csrf_token;
 			let url = requestOptions.url;
 			if (!url.startsWith("/") && !url.startsWith("http")) url = `/api/method/${url}`;
+			if (options.giveUpWhenCut) givenUpWhenCut(headers);
 			return { ...requestOptions, url, method: requestOptions.method || "POST", headers };
 		},
 		transformResponse: async (response, requestOptions) => {
@@ -139,7 +141,11 @@ export async function call(method, args, options = {}) {
 	if (window.csrf_token && window.csrf_token !== "{{ csrf_token }}")
 		headers["X-Frappe-CSRF-Token"] = window.csrf_token;
 	const path = method.startsWith("/") ? method : `/api/method/${method}`;
-	const res = await fetch(path, { method: "POST", headers, body: JSON.stringify(args || {}) });
+	const res = await fetch(path, {
+		method: "POST",
+		headers: options.giveUpWhenCut ? givenUpWhenCut(headers) : headers,
+		body: JSON.stringify(args || {}),
+	});
 	if (res.ok) {
 		const data = await res.json();
 		if (data.docs || method === "login") return data;

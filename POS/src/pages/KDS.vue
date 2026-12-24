@@ -185,6 +185,8 @@ import RoomStationFilterLine from "@/components/restaurant/RoomStationFilterLine
 //// Neoffice — the one top bar of the service screens, and the tab's title (task 38a-2, rulings 128 and 129)
 import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
 import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
+//// Neoffice — the last tickets of the screen, for a tablet opened again in a cut
+import { useLastTickets } from "@/composables/useLastTickets"
 import { useServerLink } from "@/composables/useServerLink"
 import { createKitchenReceipt } from "@/utils/kitchenReceipt"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
@@ -241,6 +243,8 @@ import { isDeskSession, leaveWhenSignedOut } from "@/utils/tabletSession"
 
 //// Neoffice — the screen says it is out of touch by its red band, not by a toast of four seconds at each failed reading
 const serverLink = useServerLink()
+//// Neoffice — what it had read before it was opened again
+const lastTickets = useLastTickets("kitchen")
 //// Neoffice — the screen tells the server which lines it displayed, so that the till can say when an order was sent and no screen has shown it (utils/kitchenReceipt.js)
 const kitchenReceipt = createKitchenReceipt({ call, station: () => selectedStation.value })
 const restaurantStore = useRestaurantStore()
@@ -548,6 +552,8 @@ async function loadOrders() {
 		}
 		//// Neoffice — a next course ordered at a table already on the screen (NeoResto lot 1, Daniel, 01.11)
 		if (readOf === selectedStation.value) nextCourses.read(orders.value, { station: readOf || "" })
+		//// Neoffice — and they are kept on the tablet, which may be switched off and on during a cut (24.12.2026)
+		lastTickets.keep(screenOf(readOf), { all: allOrders.value, shown: orders.value })
 		//// Neoffice — a reading answered: the band, if it was up, goes down
 		serverLink.read()
 		//// Neoffice — and the lines it shows are told to the server, once each (the kitchen's receipt)
@@ -558,9 +564,26 @@ async function loadOrders() {
 		console.error("Failed to load KDS orders:", error)
 		//// Neoffice — was a toast of four seconds at each failed reading (see the band above)
 		serverLink.fail()
+		//// Neoffice — opened during a cut, it shows the last tickets it had
+		if (serverLink.lastReadAt.value === null) await showTheLastTickets(readOf)
 	} finally {
 		loading.value = false
 	}
+}
+
+//// Neoffice — what this tablet had read before it was opened again, in a cut (composables/useLastTickets.js, 24.12.2026): the band says since when. By the address, which is the same at each opening, and
+//// by the station shown.
+function screenOf(station) {
+	return [props.restaurant || urlParams.get("restaurant") || "", urlStation || "", station || "", showDelivered.value ? "finished too" : ""]
+}
+async function showTheLastTickets(readOf) {
+	const last = await lastTickets.last(screenOf(readOf))
+	// A reading has answered meanwhile, or the cook has chosen another station
+	if (!last || serverLink.lastReadAt.value !== null || readOf !== selectedStation.value) return
+	allOrders.value = last.all
+	orders.value = last.shown
+	nextCourses.read(last.shown, { station: readOf || "" })
+	serverLink.lastReadAt.value = last.at
 }
 
 //// Neoffice — the stations are asked for again while the screen stays open, once a minute at most: one whose tickets now leave in one tap, or that takes a runner, is followed without reloading the tablet (24.12.2026)
@@ -592,11 +615,12 @@ onMounted(async () => {
 			}
 		}
 
-		// Check URL query param for pre-selection
-		if (urlStation) selectedStation.value = urlStation
 	} catch (error) {
 		console.error("Failed to load stations:", error)
 	} finally {
+		// Check URL query param for pre-selection
+		//// Neoffice — was above, only when the stations had answered: a bar's tablet opened during a cut showed the whole kitchen, and went on doing so once the server was back (24.12.2026)
+		if (urlStation) selectedStation.value = urlStation
 		stationsRead.value = true
 	}
 

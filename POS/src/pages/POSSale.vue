@@ -128,6 +128,8 @@
 				:is-offline="offlineStore.isOffline"
 				:is-syncing="offlineStore.isSyncing"
 				:pending-invoices-count="offlineStore.totalPendingCount"
+				:orders-to-send="ordersToSend.list.value.length"
+				:sales-refused="offlineStore.refusedSalesCount"
 				:is-any-dialog-open="uiStore.isAnyDialogOpen"
 				:cache-syncing="itemStore.cacheSyncing"
 				:cache-stats="itemStore.cacheStats"
@@ -669,7 +671,7 @@
 									:is-takeaway="cartStore.isTakeaway"
 									:item-count="cartStore.invoiceItems.length"
 									:kds-status="cartStore.kdsStatus"
-									:kds-status-label="kitchenStatusLabel(cartStore.kdsStatus)"
+									:kds-status-label="cartStore.keptOrder ? '' : kitchenStatusLabel(cartStore.kdsStatus)"
 									:show-qr="
 										Boolean(
 											restaurantStore.restaurantSettings.enable_qr_ordering &&
@@ -691,6 +693,8 @@
 									:can-name="notes.showName.value"
 									@name="notes.askName"
 								>
+									<!-- //// Neoffice — where the order comes from when it is not from the server: not sent yet, or read before the network was cut (24.12.2026) -->
+									<template v-if="cartStore.keptOrder || cartStore.readFromTheDevice" #place><OrderPlaceChip /></template>
 									<!-- //// Neoffice — the groups of the table, `[.1 Dupont] [.2] [＋]`, in a thin row under the bar, from two notes on; the bar hands over its width so that a wide pane adds a caption (people and total) under each pill (NeoResto lot 1, notes) -->
 									<template v-if="notes.showPills.value" #notes="{ wide }">
 										<TableNotePills
@@ -1023,6 +1027,7 @@
 							<!-- //// Neoffice — the « + » of a line that carries a special note adds a plain unit, never one more on that line (the product owner, 08.11.2026) -->
 							<!-- //// Neoffice — the cart is handed whether the till allows returns (maintenance#3063) -->
 							<InvoiceCart
+								:sending="isSendingToKitchen"
 								:allow-return="settingsStore.allowReturn"
 								@add-plain-unit="cartStore.addAPlainUnitOf"
 								ref="invoiceCartRef"
@@ -1440,11 +1445,26 @@
 				:currency="shiftStore.profileCurrency"
 			/>
 
+			<!-- //// Neoffice — the orders validated without the network: shown to the cook in the cut, settled here afterwards (24.12.2026) -->
+			<OrdersToSendDialog
+				v-model="showOrdersToSend"
+				:orders="ordersToSend.list.value"
+				:paid="ordersToSend.paid.value"
+				:offline="offlineStore.isOffline"
+				:sending="sendingOrder"
+				:sales="offlineStore.totalPendingCount"
+				@open="openAWaitingOrder"
+				@send="sendAWaitingOrder"
+				@drop="dropAWaitingOrder"
+				@sales="showTheSalesThatWait"
+			/>
 			<!-- Offline Invoices Dialog -->
+			<!-- //// Neoffice — `tables`: a sale made without the network says its table (24.12.2026) -->
 			<OfflineInvoicesDialog
 				v-model="uiStore.showOfflineInvoicesDialog"
 				:is-offline="offlineStore.isOffline"
 				:pending-invoices="offlineStore.pendingInvoicesList"
+				:tables="restaurantStore.tables"
 				:is-syncing="offlineStore.isSyncing"
 				:currency="shiftStore.profileCurrency"
 				@sync-all="handleSyncAll"
@@ -1896,17 +1916,19 @@
 			</Dialog>
 
 			<!-- Success Dialog -->
+			<!-- //// Neoffice — its words are those of utils/afterThePayment.js: a sale the server does not know yet is not an invoice (24.12.2026) -->
 			<Dialog
 				v-model="uiStore.showSuccessDialog"
-				:options="{ title: __('Invoice Created Successfully'), size: 'md' }"
+				:options="{ title: paidWindow.title, size: 'md' }"
 			>
 				<!-- //// Neoffice — ONE close cross (neoffice-maintenance#2163: the receipt window had two, the dialog's own and ours). The -->
 				<!-- //// header is the dialog's, its title in its DialogTitle, with the 44 px cross a finger can hit (kitchen test, 01.11) -->
 				<!-- //// in place of the dialog's own, a few pixels wide. -->
 				<template #body-header>
 					<div class="mb-6 flex items-center justify-between gap-2">
+						<!-- //// Neoffice — the title says what became of the payment: booked, or kept on this device (utils/afterThePayment.js, 24.12.2026) -->
 						<DialogTitle as="h3" class="text-2xl font-semibold leading-6 text-ink-gray-9">
-							{{ __("Invoice Created Successfully") }}
+							{{ paidWindow.title }}
 						</DialogTitle>
 						<!-- //// Neoffice — see the block marker above: single-cross header restructure -->
 						<button
@@ -1946,11 +1968,8 @@
 							</svg>
 						</div>
 						<h3 class="mt-4 text-lg font-medium text-gray-900">
-							<!-- //// Neoffice — FORMATTING ONLY: the same interpolation, unwrapped from three -->
-							<!-- //// lines to one by the success-dialog rework (548757f7, 2026-03-24). -->
-							{{
-								__("Invoice {0} created successfully!", [uiStore.lastInvoiceName])
-							}}
+							<!-- //// Neoffice — the invoice that is booked, or the sale kept on this device (utils/afterThePayment.js) -->
+							{{ paidWindow.said }}
 						</h3>
 						<p class="mt-2 text-sm text-gray-500">
 							{{ __("Paid: {0}", [formatCurrency(uiStore.lastPaidAmount)]) }}
@@ -1997,7 +2016,8 @@
 						<!-- //// the success dialog. Upstream only prints, which strands a customer who -->
 						<!-- //// wants the invoice by mail (4239ea8d, 2026-03-24 "add email invoice -->
 						<!-- //// functionality with PDF attachment"). -->
-						<Button variant="outline" @click="showEmailInvoiceDialog = true">
+						<!-- //// Neoffice — not for a sale the server does not know yet: there is no invoice to mail (24.12.2026) -->
+						<Button v-if="paidWindow.canBeMailed" variant="outline" @click="showEmailInvoiceDialog = true">
 							<template #prefix>
 								<FeatherIcon name="mail" class="w-4 h-4" />
 							</template>
@@ -2499,6 +2519,9 @@ import { storedRowTerms } from "@/utils/linePriceTerms";
 import { cartLineOf } from "@/utils/cartRow";
 import OffersDialog from "@/components/sale/OffersDialog.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
+//// Neoffice — the orders of the tables validated without the network: their list, and the chip of the table in front (24.12.2026)
+import OrdersToSendDialog from "@/components/restaurant/OrdersToSendDialog.vue";
+import OrderPlaceChip from "@/components/restaurant/OrderPlaceChip.vue";
 import UnsettledCheckoutBanner from "@/components/sale/UnsettledCheckoutBanner.vue";
 import { checkoutGuardName, checkoutTabGuard, currentUserId } from "@/utils/checkoutTabGuard";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
@@ -2552,6 +2575,9 @@ import { useUserData } from "@/data/user";
 import { parseError } from "@/utils/errorHandler";
 //// Neoffice — a session closed from another screen (utils/closedSession.js)
 import { holdUnsentMarks, isClosedSessionError, sessionFate } from "@/utils/closedSession";
+//// Neoffice — a table's order has several hands on it: what another device did of it meanwhile (24.12.2026)
+import { isOrderChangedError, isOrderClosedError, othersChanged, othersChangedAfterThePayment } from "@/utils/sharedOrder";
+import { useBillCheck } from "@/composables/useBillCheck";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { offlineWorker } from "@/utils/offline/workerClient";
 //// Neoffice — the stock refresh is always on, every minute (NeoResto lot 1, task 13, ruling 84).
@@ -2559,11 +2585,15 @@ import { startAlwaysOnStockSync } from "@/utils/alwaysOnStockSync";
 //// Neoffice — getItemWithPrice: the units the till keeps of an item, for the rows of an offline invoice taken back (task 22).
 import { deductCachedBatchQty, getItemWithPrice } from "@/utils/offline/items";
 import { cacheOfflineReceiptPayload } from "@/utils/offline/offlineReceiptCache";
+//// Neoffice — the window after a payment, for an invoice and for a sale the server does not know yet (24.12.2026)
+import { afterThePayment } from "@/utils/afterThePayment";
 //// Neoffice — the tip of a sale still in the queue, on its paper (neoffice-maintenance#4252)
 import { paperWithTheTip } from "@/utils/tillTips";
 import { cacheInvoiceHistory, getCachedInvoiceHistory } from "@/utils/offline/sync";
 import {
 	hydrateLocalOnlyInvoice,
+	//// Neoffice — asked before a receipt is sent to the printer of the server (24.12.2026)
+	isLocalOnlyInvoiceName,
 	printInvoice,
 	printInvoiceByName,
 	printWithSilentFallback,
@@ -2617,6 +2647,15 @@ import { useCovers } from "@/composables/useCovers";
 import { useReturnToTables } from "@/composables/useReturnToTables";
 //// Neoffice — the till that opened in a cut reads everything again when the server is back (24.12.2026).
 import { useReadAgainAfterACut } from "@/composables/useReadAgainAfterACut";
+//// Neoffice — the open orders of the tables, kept on this device for a cut (24.12.2026)
+import { useOrdersForACut } from "@/composables/useOrdersForACut";
+//// Neoffice — an order validated while nobody answers stays on this device, and leaves by itself once the server is back (24.12.2026)
+import { nameOf, useOrdersToSend, useSendingByItself } from "@/composables/useOrdersToSend";
+import { toTellTheCook } from "@/utils/atTheKitchen";
+import { keyOf } from "@/utils/offline/ordersToSend";
+import { checkoutAttempts } from "@/utils/checkoutAttempts";
+import { begunOnline } from "@/utils/submitRequestId";
+import { NO_NUMBER_YET, saleOf } from "@/utils/offline/saleOfAnOrder";
 //// Neoffice — the groups of the table (.1, .2): the pills, the question about the lines not sent, the name of a group (NeoResto lot 1, notes).
 import MoveLinesDialog from "@/components/restaurant/MoveLinesDialog.vue";
 import NoteNameDialog from "@/components/restaurant/NoteNameDialog.vue";
@@ -2695,6 +2734,8 @@ const uiStore = usePOSUIStore();
 const selectionStore = usePOSSelectionStore();
 //// Neoffice — what became of what the customer had paid online beyond her sale, for the dialog of the sale just booked ({ type, text } or null; voie 4, 19.11.2026)
 const lastOnlineSurplusSaid = ref(null);
+//// Neoffice — what the window after a payment says: an invoice, or a sale kept here (utils/afterThePayment.js)
+const paidWindow = computed(() => afterThePayment(uiStore.lastInvoiceName));
 //// Neoffice — the change of the last sale, each money as it was handed back: « 6.10 », « 6.55 € » (2026-12-24)
 const lastChangeSaid = computed(() =>
 	sayChangeGiven(uiStore.lastChangeAmount, uiStore.lastChangeInCurrency, shiftStore.profileCurrency, formatCurrency)
@@ -3531,6 +3572,9 @@ onMounted(async () => {
 					cartStore.setRestaurantNotes(orderData.notes);
 					return;
 				}
+				//// Neoffice — the waiter is changing a dish that was sent (an option given afterwards, a dish taken off): his cart stays as it is, or his change was lost without a word. His next
+				//// save is joined to what the guest ordered, and Pay reads the bill again (24.12.2026).
+				if (orderData?.items && cartStore.orderRead && (cartStore.keptOrder || cartStore.changedSentLines.length || cartStore.removedSentLines.length)) return;
 				if (orderData?.items) {
 					//// Neoffice — the people the waiter counted before the first « Valider » live in the cart only, and a guest who orders from the QR code creates the order without them: they are kept (and so is the question about them, if it is open) across the rebuild (NeoResto lot 1, covers).
 					const keptCovers = cartStore.restaurantCovers;
@@ -3540,6 +3584,8 @@ onMounted(async () => {
 					const keptBeeperAsk = cartStore.beeperAsk;
 					//// Neoffice — the group the waiter is on survives the rebuild when the server does not name one (NeoResto lot 1, notes).
 					const keptNote = cartStore.restaurantNote;
+					//// Neoffice — and the lines he has not sent yet: a guest who orders while the waiter types took them off the screen (24.12.2026)
+					const keptLines = takeUnsentLines(cartStore.invoiceItems);
 					// Direct replacement — bypasses addItem dedup logic entirely
 					await cartStore.clearCart();
 					cartStore.setRestaurantTable(table);
@@ -3562,6 +3608,9 @@ onMounted(async () => {
 					});
 					//// Neoffice — the customer by his name, as a table opens (composables/useOpenTable, neoffice-maintenance#2163)
 					if (orderData.customer) cartStore.setCustomer(customerOfTheOrder(orderData));
+					//// Neoffice — what the cart has read of the order now, for its next save (utils/sharedOrder.js), and the waiter's own lines after the guest's
+					cartStore.rememberTheOrderRead(orderData);
+					putUnsentLinesBack(cartStore, keptLines);
 				}
 			} catch {
 				/* ignore */
@@ -4230,6 +4279,9 @@ useReadAgainAfterACut({
 	leaveAClosedSession,
 });
 
+//// Neoffice — see its import
+useOrdersForACut();
+
 async function handleShiftClosed() {
 	uiStore.showCloseShiftDialog = false;
 	showSuccess(__("Shift closed successfully"));
@@ -4385,7 +4437,8 @@ async function handleStartTakeaway() {
 	} catch (err) {
 		cartStore.$patch({
 			isTakeaway: true,
-			takeawayNumber: "T-???",
+			//// Neoffice — the server gives it when the order leaves (24.12.2026)
+			takeawayNumber: NO_NUMBER_YET,
 		});
 	}
 }
@@ -4489,6 +4542,34 @@ const notes = useTableNotes();
 
 //// Neoffice — « Back » from a table, on the tablet's header and on the phone's screen alike: with a dish taken off after it had left for the kitchen it asks first (see composables/useLeaveTable), else it clears the cart as it always did.
 const { openTable } = useOpenTable();
+//// Neoffice — the orders validated without the network: they wait on this device and leave once the server is back (24.12.2026)
+const ordersToSend = useOrdersToSend();
+const { sendNow, openOrder } = useSendingByItself({
+	paying: () => uiStore.showPaymentDialog || isProcessingPayment.value,
+	openTable,
+	sales: {
+		waiting: async () => (await offlineWorker.getOfflineInvoices()).map((row) => ({ sale: row.offline_id, failed: Boolean(row.sync_failed) })),
+		send: () => offlineStore.syncAllPending(),
+	},
+});
+const showOrdersToSend = ref(false);
+const sendingOrder = ref("");
+async function openAWaitingOrder(order) {
+	if (await openOrder(order)) showOrdersToSend.value = false;
+}
+async function sendAWaitingOrder(order) {
+	sendingOrder.value = order.key;
+	try {
+		await sendNow(order);
+	} finally {
+		sendingOrder.value = "";
+	}
+}
+async function dropAWaitingOrder(order) {
+	await ordersToSend.drop(order.key);
+	// It was in front of the waiter: what he looks at is no order any more
+	if (cartStore.keptOrder?.key === order.key) await cartStore.clearCart();
+}
 //// Neoffice — paying a part of a table's ticket (asked on 2026-12-20): cutting the group before the payment window opens, and giving the lines back when it closes unpaid
 const tableSelection = useTableSelection({ cartStore, selectionStore, openTable, showError, showWarning });
 //// Neoffice — and nothing of this page takes the phone of a waiter out of the app: the Back stays on the page (the product owner, 08.11.2026)
@@ -4507,6 +4588,29 @@ async function putTheTableBack() {
 	const kept = takeUnsentLines(cartStore.invoiceItems);
 	//// Neoffice — the order put back is the one of the group in front of the waiter (NeoResto lot 1, notes), else the table would open on its lowest group; a table with one group is read exactly as before.
 	if (await openTable(cartStore.restaurantTable, noteToReadAgain(cartStore))) putUnsentLinesBack(cartStore, kept);
+}
+
+//// Neoffice — the bill shown here was settled at another device before its payment left (24.12.2026): the waiter is back at the tables, as after a payment, and not asked how many new
+//// guests there are. A dish he had just added is paid by nobody: it stays in front of him, on its table.
+async function leaveTheOrderSettledElsewhere() {
+	if (takeUnsentLines(cartStore.invoiceItems).length) return putTheTableBack();
+	await cartStore.clearCart();
+	backToTheTablesOnAPhone();
+}
+
+//// Neoffice — the order was paid or cancelled at another device while it was open here (24.12.2026): nothing was written. The table is read again, and the dishes this waiter had added
+//// stay in front of him, not sent, for a new order.
+async function keepTheDishesOfAClosedOrder() {
+	cartStore.theOrderIsClosed();
+	//// Neoffice — one that waited on this device is not the closed order's any more: its dishes are in front of the waiter
+	if (cartStore.keptOrder) await ordersToSend.drop(cartStore.keptOrder.key);
+	const hasDishes = takeUnsentLines(cartStore.invoiceItems).length > 0;
+	await putTheTableBack();
+	showWarning(
+		hasDishes
+			? __("The order of this table was paid or cancelled at another device. The dishes you added are still here: validate them to start a new order.")
+			: __("The order of this table was paid or cancelled at another device. Nothing was sent.")
+	);
 }
 
 //// Neoffice — the phone has asked about the lines not sent itself and says so, so that the question is not asked a second time (`unsentAsked`); the tablet's header emits no such news.
@@ -4529,16 +4633,21 @@ async function saveChangedLines() {
 	if (!(await saveTheSentLines(__("Order validated"))) || !gone.length) return;
 	showWarning(__("{0}: already out of the kitchen. Tell them about the change.", [[...new Set(gone)].join(", ")]));
 }
+//// Neoffice — answers whether the save went through: without the network it does not, and the kitchen is told nothing (24.12.2026)
 async function saveTheSentLines(said) {
-	if (isSendingToKitchen) return false;
-	isSendingToKitchen = true;
+	if (isSendingToKitchen.value) return false;
+	isSendingToKitchen.value = true;
 	try {
-		const invoiceData = cartStore.buildOfferEvaluationPayload(shiftStore.currentProfile, { keepUndecided: true });
+		//// Neoffice — with what this till had read of the order, so that the server joins the change to what the others did (utils/sharedOrder.js, 24.12.2026)
+		const invoiceData = cartStore.buildOfferEvaluationPayload(shiftStore.currentProfile, { keepUndecided: true, sharedOrder: true });
 		invoiceData.items = linesOfTheSavedOrder(invoiceData.items);
 		// Nothing would remain: an order with no line cannot be saved, so the whole order is cancelled instead. Deleting its draft tells the kitchen's printers on its own, and frees the table (Daniel, 03.11)
-		if (invoiceData.items.length === 0) {
+		//// Neoffice — the order of a table is emptied by the server, which knows whether another device added a dish meanwhile: it is cancelled only when nothing is left (24.12.2026)
+		if (invoiceData.items.length === 0 && !invoiceData.read_order) {
+			//// Neoffice — a takeaway that never left this device is only forgotten (24.12.2026)
+			if (cartStore.keptOrder) await ordersToSend.drop(cartStore.keptOrder.key);
 			//// Neoffice — an invoice with no line cannot be saved, so cancel the order as a whole instead: deleting the draft fires the void hook that tells the kitchen's printers, and frees the table (992985d3 "feat(restaurant): the last dish taken off an order that had left for the kitchen cancels the whole order")
-			await call("pos_next.api.restaurant.cancel_table_order", { invoice: cartStore.currentDraftId });
+			if (cartStore.currentDraftId) await call("pos_next.api.restaurant.cancel_table_order", { invoice: cartStore.currentDraftId });
 			showSuccess(__("Order cancelled"));
 			cartStore.markChangesSent();
 			cartStore.clearCart();
@@ -4549,9 +4658,12 @@ async function saveTheSentLines(said) {
 		invoiceData.docstatus = 0;
 		invoiceData.posa_pos_opening_shift = cartStore.posOpeningShift;
 		if (cartStore.currentDraftId) invoiceData.name = cartStore.currentDraftId;
-		await call("pos_next.api.invoices.update_invoice", { data: JSON.stringify(invoiceData) });
-		//// Neoffice — a cancellation, or a change (24.12.2026)
-		showSuccess(said);
+		//// Neoffice — the answer is read: the change, or the cancellation of an order whose last dish was taken off, and what another device had changed (24.12.2026)
+		//// Neoffice — kept on this device when nobody answers (24.12.2026)
+		const { answer: saved, kept } = await ordersToSend.send(invoiceData, { only: linesOfTheSavedOrder });
+		if (kept) return theOrderStaysHere(kept);
+		showSuccess(saved?.cancelled ? __("Order cancelled") : said);
+		sayWhatOthersChanged(saved);
 		cartStore.markChangesSent();
 		cartStore.clearCart();
 		restaurantStore.fetchFromNetwork();
@@ -4560,11 +4672,15 @@ async function saveTheSentLines(said) {
 		console.error("Failed to send the cancellation to the kitchen:", error);
 		//// Neoffice — the same for a cancellation sent from a closed session
 		if (isClosedSessionError(error) && (await leaveAClosedSession())) return false;
+		if (isOrderClosedError(error)) {
+			await keepTheDishesOfAClosedOrder();
+			return false;
+		}
 		showError(__("Failed to send order to kitchen"));
 		return false;
 	} finally {
 		//// Neoffice — the send guard is released whatever the cancellation did; this block only shows in the diff because the cancellation sender above is ours
-		isSendingToKitchen = false;
+		isSendingToKitchen.value = false;
 	}
 }
 
@@ -4625,21 +4741,36 @@ async function handleSendSingleItem(item) {
 	}
 }
 
-let isSendingToKitchen = false;
+//// Neoffice — the dishes another device added to the order, or took off it, while it was open here: the order that was saved holds them, and the waiter is told (24.12.2026)
+function sayWhatOthersChanged(saved) {
+	const said = othersChanged(saved, __);
+	if (said) showInfo(said);
+}
+
+//// Neoffice — nobody answered: the order is on this device and leaves by itself (composables/useOrdersToSend, 24.12.2026). The waiter goes on, and tells the kitchen meanwhile.
+function theOrderStaysHere(order) {
+	showWarning(__("{0} stays on this device and leaves by itself once the network is back. The kitchen has received nothing.", [nameOf(order)]));
+	cartStore.clearCart();
+	return true;
+}
+
+//// Neoffice — a ref: « Validate » says that it is at it (24.12.2026)
+const isSendingToKitchen = ref(false);
 const isProcessingPayment = ref(false);
 //// Neoffice — answers whether the order went (a release of held courses holds them again when it did not), and sends a line the
 //// waiter has not decided as it is, so that the server decides it by the rhythm of the meal (service families, NeoResto lot 1).
 //// Neoffice — `putBack` takes back the "sent" marks the caller put on the lines, for a send the server refuses (a closed session).
 async function handleSendToKitchen(putBack) {
 	if (cartStore.invoiceItems.length === 0) return false;
-	if (isSendingToKitchen) return false;
-	isSendingToKitchen = true;
+	if (isSendingToKitchen.value) return false;
+	isSendingToKitchen.value = true;
 
 	try {
 		// Build invoice data for server-side draft creation
 		const currentProfile = shiftStore.currentProfile;
 		//// Neoffice — a line the waiter has not decided goes as it is, for the server to decide (service families, NeoResto lot 1).
-		const invoiceData = cartStore.buildOfferEvaluationPayload(currentProfile, { keepUndecided: true });
+		//// Neoffice — and with what this till read of the order, so that the dishes another device added stay (utils/sharedOrder.js, 24.12.2026).
+		const invoiceData = cartStore.buildOfferEvaluationPayload(currentProfile, { keepUndecided: true, sharedOrder: true });
 		invoiceData.kds_status = "Pending";
 		invoiceData.is_pos = 1;
 		invoiceData.docstatus = 0;
@@ -4651,9 +4782,9 @@ async function handleSendToKitchen(putBack) {
 		}
 
 		//// Neoffice — the send to the kitchen creates or updates the server draft through update_invoice (our restaurant flow, see handleSendToKitchen)
-		const result = await call("pos_next.api.invoices.update_invoice", {
-			data: JSON.stringify(invoiceData),
-		});
+		//// Neoffice — kept on this device when nobody answers (24.12.2026)
+		const { answer: result, kept } = await ordersToSend.send(invoiceData);
+		if (kept) return theOrderStaysHere(kept);
 
 		if (result?.name) {
 			//// Neoffice — the draft's name is kept for the next send
@@ -4665,6 +4796,8 @@ async function handleSendToKitchen(putBack) {
 		cartStore.setKdsStatus("Pending");
 
 		showSuccess(__("Order validated"));
+		//// Neoffice — what another waiter, or a guest, had added or taken off meanwhile (24.12.2026)
+		sayWhatOthersChanged(result);
 
 		// Return to floor plan and refresh table data for badges
 		cartStore.clearCart();
@@ -4683,12 +4816,17 @@ async function handleSendToKitchen(putBack) {
 		//// kitchen printers print only what they have not printed (see `_save_draft` and `on_kitchen_send`).
 		if (typeof putBack === "function") putBack();
 		if (isClosedSessionError(error) && (await leaveAClosedSession())) return false;
+		//// Neoffice — the table was paid or cancelled at another device meanwhile (24.12.2026)
+		if (isOrderClosedError(error)) {
+			await keepTheDishesOfAClosedOrder();
+			return false;
+		}
 		//// Neoffice — was « Failed to send order to kitchen » alone, which said nothing of what to do
 		showError(__("The send did not complete. Send it again: what the kitchen already has is not sent twice."));
 		//// Neoffice — the order did not go.
 		return false;
 	} finally {
-		isSendingToKitchen = false;
+		isSendingToKitchen.value = false;
 	}
 }
 
@@ -5091,10 +5229,31 @@ function handleProceedToPayment() {
 	openThePaymentWindow();
 }
 
+//// Neoffice — see openThePaymentWindow (composables/useBillCheck.js, 24.12.2026)
+const { checkTheBill } = useBillCheck({
+	cartStore,
+	openTable,
+	saveChanges: () => saveTheSentLines(__("Order validated")),
+	orderGone: keepTheDishesOfAClosedOrder,
+	say: showWarning,
+});
+let openingThePayment = false;
+
 //// Neoffice — added function (no upstream equivalent). Paying a part of the ticket: with the circles on and something ticked, the ticket is
 //// cut here, just before the payment window opens (every check above has passed): the cart keeps the ticked part, which the ordinary payment
 //// path then pays as a sale of its own, and the rest waits in the selection store. Nothing ticked, or the circles off: the whole ticket, as always.
 async function openThePaymentWindow() {
+	//// Neoffice — the bill of a table is read again before any money moves (composables/useBillCheck, 24.12.2026): the table may have been open here for ten minutes
+	if (openingThePayment) return;
+	openingThePayment = true;
+	try {
+		const bill = offlineStore.isOffline ? "same" : await checkTheBill();
+		if (bill === "gone") return;
+		// The ticks were on the lines as they were: a part is chosen again on the lines as they are
+		if (bill === "changed" && selectionStore.active) return;
+	} finally {
+		openingThePayment = false;
+	}
 	if (selectionStore.active && !restaurantStore.isEnabled) {
 		if (selectionStore.begin(cartStore)) {
 			previousCartHash = computeCartHash();
@@ -5144,7 +5303,8 @@ async function handleDeleteFailedInvoice() {
 	uiStore.clearError();
 
 	try {
-		await offlineStore.deleteOfflineInvoice(invoiceId);
+		//// Neoffice — with the order it paid (deleteAKeptSale, below)
+		await deleteAKeptSale(invoiceId);
 	} catch (error) {
 		// Error is handled in the store
 	}
@@ -5300,9 +5460,18 @@ async function processPayment(paymentData) {
 			// Use the same item transformation as online flow for consistency
 			// This ensures rate, discount_percentage, discount_amount, and pricing_rules
 			// are all correctly formatted for ERPNext
-			const preparedItems = cartStore.formatItemsForSubmission(cartStore.invoiceItems);
+			//// Neoffice — in a restaurant the sale says which order it pays and what this till had read of it (utils/offline/saleOfAnOrder.js, 24.12.2026): upstream's queue keeps a cart that
+			//// belongs to nobody, and the order of the table stayed open on the site, to be paid again. The paper keeps the lines as they were sold.
+			const order = restaurantStore.isEnabled
+				? ordersToSend.toPay(cartStore.buildOfferEvaluationPayload(shiftStore.currentProfile, { sharedOrder: true }))
+				: null;
+			const preparedItems = cartStore.formatItemsForSubmission(cartStore.invoiceItems, { named: Boolean(order) });
+			//// Neoffice — a payment the network left in the middle goes on under the key it had begun with: the site may have booked it, and books it once (useInvoice.js, 24.12.2026)
+			const begun = cartStore.begunCheckout();
 
 			const invoiceData = {
+				//// Neoffice — the key of the payment begun, see above
+				...begun,
 				pos_profile: cartStore.posProfile,
 				posa_pos_opening_shift: cartStore.posOpeningShift,
 				company: shiftStore.profileCompany,
@@ -5313,6 +5482,8 @@ async function processPayment(paymentData) {
 				//// Neoffice — a takeaway sale made offline carries its flag and number, so that once synced its invoice
 				//// takes the takeaway tax category its cart and receipt were taxed with (NeoResto lot 1, task 11).
 				...cartStore.takeawaySaleFields(),
+				//// Neoffice — the order it pays (see `order` above): its lines are the ones the server knows, the dishes the kitchen never had held back
+				...(order ? saleOf(order, preparedItems) : {}),
 				//// Neoffice — and the manager's approval of its offered rows, where a rule asks for one (task 24).
 				...offeredItems.authorizationFields(cartStore.invoiceItems),
 				//// Neoffice — the offline invoice is built with the CHF-rounded total and carries the
@@ -5366,6 +5537,10 @@ async function processPayment(paymentData) {
 			const saveResult = await offlineStore.saveInvoiceOffline(invoiceData);
 			const offlineReceiptName =
 				saveResult?.offline_id || invoiceData.offline_id || `pos_offline_${Date.now()}`;
+			//// Neoffice — the sale is on the device: its order leaves with it, and its table is for the next guests (24.12.2026)
+			if (order) await ordersToSend.isPaid(order, offlineReceiptName);
+			//// Neoffice — and nobody is asked any more what became of that payment
+			if (begun) checkoutAttempts.settle(begun.offline_id);
 
 			// If this checkout was an edit of a previously-queued invoice, mark
 			// the original row as superseded (keeps audit trail, excludes from sync).
@@ -5379,6 +5554,8 @@ async function processPayment(paymentData) {
 					log.error("Failed to supersede original offline invoice:", err);
 				}
 				editingOfflineContext = null;
+				//// Neoffice — the header counted the sale it replaces too (« 2 » for one sale kept, 24.12.2026): what waits is counted again
+				await offlineStore.updatePendingCount();
 			}
 
 			const paidAmount = paymentData.paid_amount ?? cartStore.grandTotal ?? 0;
@@ -5458,19 +5635,16 @@ async function processPayment(paymentData) {
 			await putTheRestOfTheTicketBack(cartClearedOffline, { paid: paymentData.paid_amount ?? grandTotal, invoice: offlineReceiptName });
 
 			// Delete draft after successful save
-			if (draftIdToDelete) {
+			//// Neoffice — never in a restaurant, whose drafts are the server's (see the online payment below)
+			if (draftIdToDelete && !restaurantStore.isEnabled) {
 				draftsStore.deleteDraft(draftIdToDelete);
 			}
 
 			if (shiftStore.autoPrintEnabled || posSettingsStore.silentPrint) {
 				try {
 					await handlePrintInvoice({ name: offlineReceiptName });
-					showSuccess(
-						__(
-							"Invoice {0} saved offline and sent to printer — will sync when online",
-							[offlineReceiptName]
-						)
-					);
+					//// Neoffice — without the key of the device, which upstream says to the waiter (utils/afterThePayment.js)
+					showSuccess(__("Sale kept on this device, receipt sent to the printer"));
 				} catch (error) {
 					log.error("Offline auto-print error:", error);
 					//// Neoffice — the change handed back: "Paid" is what the customer left, not the note tendered (neoffice-maintenance#2163)
@@ -5483,12 +5657,8 @@ async function processPayment(paymentData) {
 						//// Neoffice — and what went back in another currency (2026-12-24)
 						paymentData.change_in_currency
 					);
-					showWarning(
-						__(
-							"Invoice {0} saved offline but print failed — open Print from the success dialog",
-							[offlineReceiptName]
-						)
-					);
+					//// Neoffice — same thing: the window above says where the sale is
+					showWarning(__("The receipt was not printed: print it from this window"));
 				}
 			} else {
 				//// Neoffice — the change handed back (neoffice-maintenance#2163)
@@ -5501,7 +5671,7 @@ async function processPayment(paymentData) {
 					//// Neoffice — and what went back in another currency (2026-12-24)
 					paymentData.change_in_currency
 				);
-				showSuccess(__("Invoice saved offline. Will sync when online"));
+				//// Neoffice — upstream's toast « saved offline, will sync when online » is gone: the window says it (utils/afterThePayment.js)
 			}
 		} else {
 			// Get item codes from cart before clearing
@@ -5525,7 +5695,8 @@ async function processPayment(paymentData) {
 					(i) => !i.kds_status || i.kds_status === "Waiting"
 				);
 				//// Neoffice — and a line changed since it was sent: the kitchen hears of the option before the bill is paid (24.12.2026)
-				if (unsentItems.length > 0 || cartStore.changedSentLines.length > 0) {
+				//// Neoffice — and an order that waited on this device goes with its payment
+				if (unsentItems.length > 0 || cartStore.changedSentLines.length > 0 || cartStore.keptOrder) {
 					//// Neoffice — see handleSendToKitchen: a refused send takes its marks back
 					const putBack = holdUnsentMarks(cartStore.invoiceItems);
 					const orderStatus = cartStore.kdsStatus;
@@ -5538,7 +5709,9 @@ async function processPayment(paymentData) {
 						if (unsentItems.length > 0) cartStore.setKdsStatus("Pending");
 
 						const invoiceData = cartStore.buildOfferEvaluationPayload(
-							shiftStore.currentProfile
+							shiftStore.currentProfile,
+							//// Neoffice — see handleSendToKitchen: the dishes another device added stay (24.12.2026)
+							{ sharedOrder: true }
 						);
 						//// Neoffice — idem
 						if (unsentItems.length > 0) invoiceData.kds_status = "Pending";
@@ -5551,20 +5724,26 @@ async function processPayment(paymentData) {
 						//// Neoffice — the draft the kitchen was told about is kept, as the "Validate" button keeps it: the payment settles THAT draft.
 						//// A takeaway ticket has no table to find it by, and the answer was thrown away, so the payment saved a second draft and left
 						//// this one as a ghost ticket in the kitchen and on the takeaway counter (neoffice-maintenance#1972).
-						const sent = await call("pos_next.api.invoices.update_invoice", {
-							data: JSON.stringify(invoiceData),
-						});
-						//// Neoffice — kept only when the cart has no draft yet (neoffice-maintenance#1972).
-						if (sent?.name && !cartStore.currentDraftId) {
-							cartStore.$patch({ currentDraftId: sent.name });
+						const { answer: sent, kept } = await ordersToSend.send(invoiceData);
+						//// Neoffice — the network died here (24.12.2026): the money is taken without it, and the dishes leave with the sale
+						if (kept && offlineStore.isOffline) {
+							isProcessingPayment.value = false;
+							return await processPayment(paymentData);
+						}
+						//// Neoffice — a proxy found nobody behind it: the payment that follows asks for the dishes itself, they are not to leave from here too
+						if (kept) {
+							await ordersToSend.drop(kept.key);
+							throw new Error("Nobody answered the send");
 						}
 						//// Neoffice — what the lines say now is what the kitchen has (24.12.2026)
 						cartStore.markChangesSent();
+						//// Neoffice — and the payment that follows is measured against the order as it was just written, under the name the site gave it (neoffice-maintenance#1972)
+						cartStore.theKeptOrderHasLeft(invoiceData, sent);
 						//// Neoffice — was console.log; the app's logger is silent outside dev.
 						log.debug("Payment: auto-sent unsent items to kitchen");
 					} catch (err) {
-						//// Neoffice — refused on a closed session: the lines are not at the kitchen (the payment below is refused too)
-						if (isClosedSessionError(err)) {
+						//// Neoffice — refused on a closed session: the lines are not at the kitchen (the payment below is refused too). Or on an order settled at another device (24.12.2026)
+						if (isClosedSessionError(err) || isOrderClosedError(err)) {
 							putBack();
 							cartStore.setKdsStatus(orderStatus);
 						} else {
@@ -5631,6 +5810,9 @@ async function processPayment(paymentData) {
 				);
 				//// Neoffice — a refusal of the card is a warning the cashier must not miss: it is also said at once (the dialog of the sale shows it too)
 				if (lastOnlineSurplusSaid.value?.type === "warning") showWarning(lastOnlineSurplusSaid.value.text);
+				//// Neoffice — another waiter ordered on the table after the card was charged: it is still to be paid (24.12.2026)
+				const orderedAfterThePayment = othersChangedAfterThePayment(result, __);
+				if (orderedAfterThePayment) showWarning(orderedAfterThePayment);
 
 				//// Neoffice — upstream closed the payment dialog HERE, after submission returned. It is
 				//// now closed before the call, together with raising the processing overlay, so the
@@ -5754,6 +5936,10 @@ async function processPayment(paymentData) {
 		//// Neoffice — and on the failure path too: without this the till stays frozen behind the
 		//// spinner after a failed submit (2584aa58, 2026-03-24).
 		isProcessingPayment.value = false;
+		//// Neoffice — the network died with the payment on its way (24.12.2026): the sale goes on on the device, under the same key. A hotel room and a customer's credit are the site's to
+		//// check, and the device keeps invoices only: the waiter is told then, and pays once the network is back.
+		const needsTheSite = paymentData.room_charge || paymentData.payments?.some((row) => row.is_customer_credit) || cartStore.targetDoctype !== "Sales Invoice";
+		if (error.outcomeUnknown && offlineStore.isOffline && !needsTheSite) return await processPayment(paymentData);
 		log.error("Error submitting invoice:", error);
 		uiStore.showPaymentDialog = false;
 		//// Neoffice — paying a part of the ticket: the sale failed, so the ticked lines and the rest are one ticket again
@@ -5767,6 +5953,14 @@ async function processPayment(paymentData) {
 		if (isClosedSessionError(error) && (await leaveAClosedSession())) return;
 
 		const errorContext = parseError(error);
+		//// Neoffice — the order was changed, or closed, at another device while its bill was shown here (24.12.2026): the table is read again, so that the guest pays the right bill, and
+		//// the server's own words say what changed
+		if (isOrderChangedError(error) || isOrderClosedError(error)) {
+			errorContext.title = __("Order changed at another device");
+			errorContext.technicalDetails = null;
+			errorContext.retryable = false;
+			await (isOrderClosedError(error) ? leaveTheOrderSettledElsewhere() : putTheTableBack());
+		}
 		//// Neoffice — the shop priced the sale otherwise than the till showed: the till prices the cart again (it would keep the old discount) and the dialog says so plainly
 		if (error?.exc_type === "ShopDiscountsChanged") {
 			errorContext.title = __("Discounts changed");
@@ -6327,6 +6521,8 @@ async function handleEditOfflineInvoice(invoice) {
 			return;
 		}
 
+		if (mayBeBooked(invoice)) return; //// Neoffice — 24.12.2026
+
 		if (invoice.data?.was_printed) {
 			uiStore.showError(
 				__("Cannot edit printed invoice"),
@@ -6341,11 +6537,20 @@ async function handleEditOfflineInvoice(invoice) {
 
 		const invoiceData = invoice.data;
 
-		if (invoiceData.customer) {
+		//// Neoffice — the sale that paid an order is corrected on that order: its table, its people, the lines the server knows (24.12.2026). The order stays paid, by this sale until the next one
+		//// takes its place.
+		const order = ordersToSend.paid.value.find(({ sale }) => sale === invoice.offline_id);
+		if (order) {
+			await cartStore.giveTheOrderBack(
+				{ ...order, key: keyOf(order) },
+				order.table ? restaurantStore.tables.find((table) => table.name === order.table) || { name: order.table, table_name: order.label } : null
+			);
+		} else if (invoiceData.customer) {
 			cartStore.setCustomer(invoiceData.customer);
 		}
 
-		if (invoiceData.items && invoiceData.items.length > 0) {
+		//// Neoffice — not twice: an order given back above has its lines already
+		if (!order && invoiceData.items && invoiceData.items.length > 0) {
 			//// Neoffice — a queued invoice's rows are in the invoice's format: the unit of the line and its factor, not the
 			//// item's other units. Each row is given the units the till keeps of its item, so the line can still be changed
 			//// to another unit (task 22).
@@ -6386,13 +6591,43 @@ async function handleDeleteOfflineInvoice(invoiceId) {
 			showWarning(__("Cannot delete while syncing — please wait for sync to finish."));
 			return;
 		}
-		await offlineStore.deleteOfflineInvoice(invoiceId);
+		//// Neoffice — with the order it paid (deleteAKeptSale, below)
+		await deleteAKeptSale(invoiceId);
 	} catch (error) {
 		log.error("Error deleting offline invoice:", error);
 	}
 }
 
+//// Neoffice — added function (no upstream equivalent). A sale made without the network is given up: the order it paid waits again to be sent, its guests have not paid (24.12.2026). First the
+//// order, then the sale: the other way round, a page closed in between would lose dishes nobody else knows of. One the server refused for good, and whose dishes the kitchen has all, takes its
+//// order along: a colleague closed it, or it stands on the site as it was. Sent again, it would be refused under the waiter's eyes.
+async function deleteAKeptSale(queueId) {
+	const kept = (await offlineWorker.getOfflineInvoices()).find(({ id }) => id === queueId);
+	if (mayBeBooked(kept)) return;
+	const order = ordersToSend.paid.value.find(({ sale }) => sale === kept?.offline_id);
+	if (order && !(kept.sync_failed && !toTellTheCook(order).length)) await ordersToSend.isNotPaid(kept.offline_id);
+	await offlineStore.deleteOfflineInvoice(queueId);
+}
+
+//// Neoffice — added function (no upstream equivalent). A payment the network left in the middle may be booked already (24.12.2026): given up here, it would stay on the site and be paid twice
+//// once made again. Only the site can say, when it is back.
+function mayBeBooked(sale) {
+	if (!offlineStore.isOffline || !begunOnline(sale?.offline_id)) return false;
+	showWarning(__("This sale may already be booked: it can be changed or deleted once the network is back."));
+	return true;
+}
+
+//// Neoffice — the orders of the tables first: the kitchen does not know them (24.12.2026). The sales that wait are one tap further.
 async function handleSyncClick() {
+	if (ordersToSend.list.value.length || ordersToSend.paid.value.some((order) => toTellTheCook(order).length)) {
+		showOrdersToSend.value = true;
+		return;
+	}
+	await showTheSalesThatWait();
+}
+
+async function showTheSalesThatWait() {
+	showOrdersToSend.value = false;
 	if (offlineStore.hasPendingInvoices) {
 		await offlineStore.loadPendingInvoices();
 		uiStore.showOfflineInvoicesDialog = true;
@@ -6769,7 +7004,8 @@ async function handlePrintInvoice(invoiceData, profilePrint = null) {
 		if (
 			cloudPrntStore.receiptPrinter &&
 			invoiceName &&
-			!invoiceName.startsWith("pos_offline_")
+			//// Neoffice — every name the device gives a sale the server does not know yet, not only « pos_offline_… » (24.12.2026)
+			!isLocalOnlyInvoiceName(invoiceName)
 		) {
 			try {
 				const answer = await cloudPrntStore.printReceipt(invoiceName);

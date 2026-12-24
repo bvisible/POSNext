@@ -31,7 +31,10 @@
 				</span>
 			</div>
 			<!-- KDS Status Badge -->
+			<!-- //// Neoffice — none for an order the kitchen has not received (24.12.2026): `place`, below, says where it is -->
 			<div
+				v-if="kdsStatusLabel"
+				data-test="kitchen-status"
 				:class="[
 					'px-2.5 py-1 rounded-full text-xs font-semibold text-white',
 					kdsStatus === 'Pending'
@@ -43,6 +46,7 @@
 			>
 				{{ kdsStatusLabel }}
 			</div>
+			<slot name="place" />
 			<!-- //// Neoffice — the people seated at the table (NeoResto lot 1, covers): « 3 / 4 » (people / seats) with a people icon, or a dash while nobody said; a press asks the number (the page opens the dialog). The button's title says the action, the pastille shows the state. A takeaway has no table to seat people at. -->
 			<button
 				v-if="!isTakeaway"

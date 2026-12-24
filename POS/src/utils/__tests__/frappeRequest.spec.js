@@ -13,6 +13,7 @@ vi.mock("frappe-ui", async () => {
 });
 
 const { call, errorFromAnswer, frappeRequest } = await import("@/utils/frappeRequest");
+const { isGivenUpWhenCut } = await import("@/utils/giveUpWhenCut");
 
 const HTML_403 =
 	"<!DOCTYPE html><html><head><title>Redirecting…</title></head><body>Redirecting to /login</body></html>";
@@ -99,5 +100,38 @@ describe("an answer that is OK", () => {
 		fetch.mockResolvedValue(answer(200, JSON.stringify({ message: 42 }), "application/json"));
 		expect(await frappeRequest({ url: "pos_next.api.x.y", params: { a: 1 } })).toBe(42);
 		expect(fetch.mock.calls[1][1].body).toBe(JSON.stringify({ a: 1 }));
+	});
+});
+
+//// Neoffice — a writing that can be sent again without being done twice (24.12.2026; utils/serverSilence.js reads it off the request)
+describe("a writing that may be given up in a cut", () => {
+	const saidSo = () => fetch.mock.calls.map(([path, init]) => [path, isGivenUpWhenCut(init)]);
+
+	it("says so to the page's fetch, from the till's `call` on; any other writing does not", async () => {
+		vi.doMock("@/utils/csrf", () => ({ awaitFirstToken: async () => {}, forceRefreshCSRFToken: async () => true, isCSRFApiError: (error) => error.exc_type === "CSRFTokenError" }));
+		const { call: tillCall } = await import("@/utils/apiWrapper");
+		const refused = () => answer(400, JSON.stringify({ exc_type: "CSRFTokenError" }), "application/json");
+		fetch.mockResolvedValueOnce(refused()).mockImplementation(async () => answer(200, JSON.stringify({ message: "done" }), "application/json"));
+
+		await tillCall("save_it", {}, { giveUpWhenCut: true });
+		await tillCall("pay_it", {});
+
+		expect(saidSo()).toEqual([
+			["/api/method/save_it", true],
+			["/api/method/save_it", true],
+			["/api/method/pay_it", false],
+		]);
+	});
+
+	it("says so from a resource too, though frappe-ui hands only its headers to the fetch", async () => {
+		fetch.mockImplementation(async () => answer(200, JSON.stringify({ message: "done" }), "application/json"));
+
+		await frappeRequest({ url: "submit_invoice", params: {}, giveUpWhenCut: true });
+		await frappeRequest({ url: "close_the_shift", params: {} });
+
+		expect(saidSo()).toEqual([
+			["/api/method/submit_invoice", true],
+			["/api/method/close_the_shift", false],
+		]);
 	});
 });

@@ -140,6 +140,8 @@ export function makeOfferedRow(row, qty) {
 		"idx",
 		"_derived_discount_percentage",
 		"posa_row_id",
+		//// Neoffice — nor the row of the table's order: it stays with the line the units leave (utils/sharedOrder.js)
+		"order_rows",
 	])
 		delete offered[key]
 	return offered

@@ -16,7 +16,7 @@ function shelfOf(kept = new Map()) {
 		kept,
 		read: vi.fn(async (key) => kept.get(key)),
 		write: vi.fn(async (key, value) => void kept.set(key, value)),
-		forget: vi.fn(async () => kept.clear()),
+		//// Neoffice — emptied by serviceStore.js, forgetWhatIsKept, with the rest of what the device keeps (24.12.2026)
 	};
 }
 
@@ -69,6 +69,22 @@ describe("a reading the till needs to be itself", () => {
 		server = vi.fn(async () => Promise.reject(cut()));
 		expect(await words(target.fetch(CARDS, asking()))).toEqual({ message: ["Dinner"] });
 		expect(await words(target.fetch(CARDS, asking({ restaurant: "Terrace" })))).toEqual({ message: ["Ice creams"] });
+	});
+
+	//// Neoffice — the kitchen's and the runner's screens, opened again in a cut (24.12.2026)
+	it("is what the screens of the kitchen are made of: its stations and its rooms", () => {
+		expect(KEPT_READINGS).toContain("pos_next.api.restaurant.get_preparation_stations");
+		expect(KEPT_READINGS).toContain("pos_next.api.restaurant.get_tables");
+	});
+
+	it("is the same question whatever the time a screen adds to it", async () => {
+		await target.fetch(CARDS, asking({ _: 1798100000000, restaurant: "Auberge" }));
+		await target.fetch(CARDS, asking({ _: 1798100015000, restaurant: "Auberge" }));
+		await settled();
+		expect(shelf.kept.size).toBe(1);
+		server = vi.fn(async () => Promise.reject(cut()));
+		expect(await words(target.fetch(CARDS, asking({ _: 1798100030000, restaurant: "Auberge" })))).toEqual({ message: ["Lunch"] });
+		expect(await words(target.fetch(CARDS, asking()))).toEqual({ message: ["Lunch"] });
 	});
 
 	it("fails as it did when nothing was kept", async () => {

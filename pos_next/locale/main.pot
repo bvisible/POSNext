@@ -33438,6 +33438,8 @@ msgstr ""
 
 #: POS/src/stores/posOffers.js
 msgid "This offer needs the network"
+msgstr ""
+
 #: POS/src/pages/POSSale.vue
 msgid "The order of this table was paid or cancelled at another device. The dishes you added are still here: validate them to start a new order."
 msgstr ""
@@ -33506,4 +33508,146 @@ msgstr ""
 
 #: pos_next/api/eod_report.py
 msgid "Taken during the day"
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Ordered at another device after this bill was paid, still to be paid on the table ({0}): {1}."
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Taken off at another device after this bill was paid: {0}."
+msgstr ""
+
+#: POS/src/components/pos/OfflinePill.vue
+msgid "To send"
+msgstr ""
+
+#: POS/src/components/pos/OfflinePill.vue
+msgid "The sales and the orders stay on this device. They are sent by themselves when the network is back."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+msgid "Not sent"
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Validated at {0}, on this device only: the kitchen has received nothing. It leaves by itself once the network is back."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Validated at {0} and still on this device: {1}"
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Validated at {0} and still on this device. Validate it again if it is still to be done."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "The server refused this order: {0} Change it and validate it again."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Read at {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+msgid "The network is cut: this is the order as this device last read it. What was added elsewhere since is not shown here, and is not lost when you validate."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+msgid "Order not on this device"
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+msgid "The network is cut and this device never read the order of this table. What you add joins it once the network is back."
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "Orders the kitchen has not received"
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "Remove this order? The kitchen will never receive it."
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgctxt "Order"
+msgid "Open"
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "They leave by themselves once the network is back. One that is more than half an hour old, or that the server refused, waits for you."
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+#, python-brace-format
+msgid "Sales to send ({0})"
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "Taken off"
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "More than half an hour old: send it only if it is still to be done."
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "Sent to the kitchen: {0}."
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0}: the server refused the order. {1}"
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+msgid "Nobody answers: the order stays on this device."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+#, python-brace-format
+msgid "{0} stays on this device and leaves by itself once the network is back. The kitchen has received nothing."
+msgstr ""
+
+#: POS/src/composables/useTableSelection.js
+msgid "Paying a part of the table needs the network. Take the whole bill, or wait until it is back."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "This sale may already be booked: it can be changed or deleted once the network is back."
+msgstr ""
+
+#: POS/src/utils/afterThePayment.js
+msgid "Sale kept on this device"
+msgstr ""
+
+#: POS/src/utils/afterThePayment.js
+msgid "It is sent by itself once the network is back."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "Sale kept on this device, receipt sent to the printer"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The receipt was not printed: print it from this window"
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0}: the server refused the sale. {1}"
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0}: not enough portions left ({1}). Change the dish, or ask the kitchen."
 msgstr ""

@@ -41,6 +41,7 @@ vi.mock("@/stores/posSettings", () => ({
 vi.mock("@/utils/offline", () => ({ isOffline: () => false, getCachedItem: vi.fn() }))
 
 const { useOpenTable } = await import("@/composables/useOpenTable")
+const { useOrdersToSend } = await import("../useOrdersToSend")
 const { useTableNotes } = await import("../useTableNotes")
 const { usePOSCartStore } = await import("@/stores/posCart")
 
@@ -82,6 +83,7 @@ beforeEach(async () => {
 	server.rename = null
 	toast.showError.mockClear()
 	toast.showWarning.mockClear()
+	useOrdersToSend().paid.value = []
 	notes = useTableNotes()
 })
 
@@ -329,6 +331,18 @@ describe("adding a group", () => {
 		expect(cart.restaurantNote).toBe(2)
 		expect(notes.showPills.value).toBe(true)
 		expect(notes.label.value).toBe("Table 5.1")
+	})
+
+	it("leaves out the place of a group whose bill was paid on this device and has not left it yet: the server still has its order", async () => {
+		await openOnTheFirstNote()
+		useOrdersToSend().paid.value = [
+			{ key: "paid:1", sale: "pos_offline_1", table: "t5", note: 3 },
+			{ key: "paid:2", sale: "pos_offline_2", table: "t9", note: 4 },
+		].map((order) => ({ ...order, cart: { currentDraftId: null } }))
+
+		await notes.add()
+
+		expect(cart.restaurantNote).toBe(4)
 	})
 
 	it("asks to move the lines not sent first, as a tap on another note does", async () => {

@@ -15,6 +15,8 @@ globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_match, inde
 
 const calls = []
 let answer
+const network = vi.hoisted(() => ({ isOffline: false }))
+vi.mock("@/utils/offline/offlineState", () => ({ offlineState: network }))
 vi.mock("@/utils/apiWrapper", () => ({
 	call: vi.fn(async (method, params) => {
 		calls.push({ method, params })
@@ -41,6 +43,7 @@ function setup(rows) {
 beforeEach(() => {
 	localStorage.clear()
 	calls.length = 0
+	network.isOffline = false
 	answer = { message: { invoice: "SINV-2", note: 2, from_note: 1, deleted: false } }
 })
 
@@ -141,6 +144,41 @@ describe("cutting the group before the payment", () => {
 		expect(ctx.openTable).toHaveBeenCalledWith(table, { note: 1 })
 		expect(ctx.selection.tableSplit).toBe(null)
 		expect(ctx.selection.active).toBe(false)
+	})
+
+	it("without the network says that it needs it, and pays nothing: the ticks stay for when it is back", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		network.isOffline = true
+
+		expect(await ctx.cutTheTicket()).toBe(false)
+
+		expect(calls).toEqual([])
+		expect(ctx.showWarning).toHaveBeenCalledWith("Paying a part of the table needs the network. Take the whole bill, or wait until it is back.")
+		expect(ctx.selection.isPicked(ctx.cartStore.invoiceItems[0])).toBe(true)
+	})
+
+	it("says the same when the network dies on the way", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+		answer = new TypeError("Failed to fetch")
+
+		expect(await ctx.cutTheTicket()).toBe(false)
+
+		expect(ctx.showWarning).toHaveBeenCalledTimes(1)
+		expect(ctx.showError).not.toHaveBeenCalled()
+		expect(ctx.openTable).not.toHaveBeenCalled()
+		expect(ctx.selection.active).toBe(true)
+	})
+
+	it("of an order the server does not have yet is no cut, and does not pay the whole of it instead", async () => {
+		const ctx = setup([line({ item_code: "SOUP" }), line({ item_code: "BEER" })])
+		ctx.cartStore.currentDraftId = null
+		ctx.selection.toggle(ctx.cartStore.invoiceItems[0])
+
+		expect(await ctx.cutTheTicket()).toBe(false)
+
+		expect(ctx.showWarning).toHaveBeenCalledWith("Send the new lines to the kitchen first, then choose what to pay")
 	})
 
 	it("a second call while the first is on its way changes nothing", async () => {

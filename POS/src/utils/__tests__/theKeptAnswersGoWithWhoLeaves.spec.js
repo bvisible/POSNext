@@ -4,7 +4,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const forget = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/utils/offline/serviceStore", () => ({ answersShelf: { read: vi.fn(), write: vi.fn(), forget } }));
+//// Neoffice — the answers, the orders of the tables and those that wait to leave go together (utils/offline/serviceStore.js, 24.12.2026)
+vi.mock("@/utils/offline/serviceStore", () => ({ forgetWhatIsKept: forget }));
 vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }));
 vi.mock("frappe-ui", () => ({ createResource: () => ({ submit: vi.fn() }) }));
 vi.mock("@/utils/offline/offlineReceiptCache", () => ({ clearAllOfflineReceiptPayloads: vi.fn() }));
