@@ -22,11 +22,12 @@
 						{{ step === REOPEN ? __("Closing · {0}", [selectedProfile?.name]) : __("Opening · Till") }}
 					</p>
 					<h3 class="mt-1 text-2xl text-gray-900" style="font-family: Forum, Georgia, serif; font-weight: 400">
-						<!-- //// Neoffice — a till with two drawers (francs and euros, asked on 21.12.2026) is asked about both. -->
+						<!-- //// Neoffice — a till with two drawers (francs and euros, asked on 21.12.2026) is asked about both; a person without
+						     a cash float (24.12.2026) is asked about none. -->
 						{{
 							step === REOPEN
 								? __("Reopen the closed day?")
-								: step !== 2
+								: step !== 2 || /* //// Neoffice — no drawer to ask about without a float (24.12.2026) */ noFloat
 								? __("Open POS Shift")
 								: cashMethods.length > 1
 								? __("How much is in the cash drawers?")
@@ -154,6 +155,7 @@
 						<div v-else-if="paymentMethods.length > 0" class="flex flex-col gap-5">
 							<!-- //// Neoffice — two drawers stand side by side, each in its currency (design validated on 22.12.2026); one under the other on a phone. -->
 							<div
+								v-if="cashMethods.length"
 								class="grid grid-cols-1 gap-4"
 								:class="cashMethods.length > 1 ? 'sm:grid-cols-2' : ''"
 							>
@@ -199,7 +201,8 @@
 							/>
 							<div v-if="otherMethods.length" data-test="opening-other">
 								<p class="text-start text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-									{{ __("Also at this till") }}
+									<!-- //// Neoffice — without a float there is no field above to add to: the heading says why (24.12.2026). -->
+									{{ noFloat ? __("No cash float") : __("Also at this till") }}
 								</p>
 								<div class="mt-2 flex flex-wrap gap-2">
 									<span
@@ -372,6 +375,7 @@
 					     (design system §6.18); upstream drew the blue frappe-ui button. -->
 					<button
 						v-if="step === 2"
+						ref="openButton"
 						type="button"
 						class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
 						:disabled="createShiftResource.loading"
@@ -398,7 +402,7 @@
 //// Neoffice — upstream also imported `Input`: the cash field is a plain input now (see cashFieldProps).
 import { Button, Dialog } from "frappe-ui";
 import { createResource } from "frappe-ui";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 //// Neoffice — the door the cashier came through is read from the route (NeoResto lot 1, task 5, see fetchProfiles).
 import { useRoute } from "vue-router";
 import { doorOf } from "@/utils/neoresto";
@@ -436,6 +440,8 @@ const step = ref(1);
 //// Neoffice — the step that asks why a closed day is opened again, beside upstream's three (23.12.2026).
 const REOPEN = "reopen";
 const selectedProfile = ref(null);
+//// Neoffice — the button that opens the shift, focused when no amount field takes the Enter key (24.12.2026).
+const openButton = ref(null);
 const openingBalances = ref({});
 const existingShift = ref(null);
 const showClosingDialog = ref(false);
@@ -508,9 +514,20 @@ const cashFieldProps = {
 	style: "font-family: Forum, Georgia, serif",
 };
 
+//// Neoffice — a person this till lists without a cash float (a waiter whose takings go to the till) is asked for no amount (24.12.2026,
+//// pos_next/cash_float.py): every mode is named as opening at 0.00.
+const noFloat = computed(() =>
+	Boolean(
+		(dialogDataResource.data?.pos_profiles_data || []).find(
+			(till) => till.name === selectedProfile.value?.name
+		)?.no_cash_float
+	)
+);
+
 //// Neoffice — the modes that get a field: the cash ones (type Cash, flagged by the server, or the one the last closing proposed an
 //// amount for); the others are only named. A till with no cash mode keeps a field for each of its modes, as upstream did.
 const cashMethods = computed(() => {
+	if (noFloat.value) return [];
 	const all = paymentMethods.value;
 	const cash = all.filter(
 		(method) => method.is_cash || method.mode_of_payment === suggestedCashMode.value
@@ -602,6 +619,11 @@ async function nextStep() {
 		//// Neoffice — and the day just closed, which a till manager may reopen (23.12.2026).
 		await Promise.all([proposeTheDrawers(), readRates(), readClosedDays()]);
 		step.value = 2;
+		//// Neoffice — Enter opens the shift from the amount field; without one, the button holds the focus (24.12.2026).
+		if (noFloat.value) {
+			await nextTick();
+			openButton.value?.focus();
+		}
 	}
 }
 
@@ -683,7 +705,8 @@ async function proposeTheDrawers() {
 //// Neoffice — asked only for a till with a drawer in another currency. The server writes the rate on the session by itself: without this
 //// answer the shift opens all the same, the line is only not shown.
 async function readRates() {
-	const foreign = paymentMethods.value.some((method) => method.currency_symbol);
+	//// Neoffice — no float, no rate to say (24.12.2026).
+	const foreign = !noFloat.value && paymentMethods.value.some((method) => method.currency_symbol);
 	if (!foreign) {
 		rates.value = [];
 		return;
@@ -704,7 +727,8 @@ async function openShift() {
 	// Prepare balance details
 	const balance_details = paymentMethods.value.map((method) => ({
 		mode_of_payment: method.mode_of_payment,
-		opening_amount: Number.parseFloat(openingBalances.value[method.mode_of_payment] || 0),
+		//// Neoffice — what was typed for another till is not sent for one without a float (24.12.2026).
+		opening_amount: noFloat.value ? 0 : Number.parseFloat(openingBalances.value[method.mode_of_payment] || 0),
 	}));
 
 	try {

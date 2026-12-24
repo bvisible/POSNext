@@ -14,8 +14,12 @@ class POSOpeningShift(Document):
 		# //// Neoffice — a drawer kept in another currency than the company's says its currency, the rate this session takes it at and both
 		# //// its amounts (asked on 2026-12-21, pos_next.currency_drawers). Upstream has one currency per till. On the document and not in the
 		# //// till's endpoint, so that an opening made at the desk says the same and no rate sent by a caller is believed.
+		from pos_next.cash_float import open_without_float
 		from pos_next.currency_drawers import write_the_opening
 
+		# //// Neoffice — a person the till lists without a cash float opens every drawer at zero, whatever was sent (24.12.2026,
+		# //// pos_next.cash_float): before the rate of a foreign drawer is written, so that it is written on zero.
+		open_without_float(self)
 		write_the_opening(self)
 		self.set_status()
 

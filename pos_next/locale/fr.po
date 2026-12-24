@@ -35074,3 +35074,12 @@ msgstr "{0} : le site a refusé la vente. {1}"
 #, python-brace-format
 msgid "{0}: not enough portions left ({1}). Change the dish, or ask the kitchen."
 msgstr "{0} : il ne reste plus assez de portions ({1}). Changez le plat ou demandez à la cuisine."
+
+#: POS/src/components/ShiftOpeningDialog.vue
+#: pos_next/fixtures/custom_field.json
+msgid "No cash float"
+msgstr "Sans fond de caisse"
+
+#: pos_next/fixtures/custom_field.json
+msgid "This person is asked for no cash float: their session opens at 0.00."
+msgstr "Cette personne n'a pas de fond de caisse : sa session s'ouvre à 0.00."

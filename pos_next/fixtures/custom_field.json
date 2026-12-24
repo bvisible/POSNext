@@ -4190,5 +4190,25 @@
   "print_hide": 1,
   "read_only": 1,
   "depends_on": "drawer_currency"
+ },
+ {
+  "allow_on_submit": 0,
+  "default": "0",
+  "description": "This person is asked for no cash float: their session opens at 0.00.",
+  "docstatus": 0,
+  "doctype": "Custom Field",
+  "dt": "POS Profile User",
+  "fieldname": "posa_no_cash_float",
+  "fieldtype": "Check",
+  "hidden": 0,
+  "in_list_view": 1,
+  "insert_after": "default",
+  "label": "No cash float",
+  "modified": "2026-12-24 20:00:00.000000",
+  "module": "POS Next",
+  "name": "POS Profile User-posa_no_cash_float",
+  "no_copy": 0,
+  "print_hide": 0,
+  "read_only": 0
  }
 ]
