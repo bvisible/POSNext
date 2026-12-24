@@ -1153,13 +1153,15 @@ class TestEachTillItsOwnManagers(TillSettingsCase):
 
 	def test_the_rights_of_a_till_are_read_from_cached_documents(self):
 		# Every bootstrap and every read of a till's settings asks them, for every user
+		# The user is set first: these documents were written by this very transaction, so the cache keeps them for this
+		# request alone, and set_user empties what a request keeps for itself
+		frappe.set_user(TILL_MANAGER)
 		for doctype, name in (
 			("POS Profile", self.restaurant_till),
 			("Restaurant", self.restaurant),
 			("User", TILL_MANAGER),
 		):
 			frappe.get_cached_doc(doctype, name)
-		frappe.set_user(TILL_MANAGER)
 		with patch.object(frappe, "get_doc", side_effect=AssertionError("a document read again")):
 			rights = till_settings_api.rights_at(self.restaurant_till)
 		frappe.set_user("Administrator")
