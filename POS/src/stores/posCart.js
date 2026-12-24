@@ -2680,6 +2680,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			//// Neoffice — an offer on the whole sale is earned by what the lines cost once their own offers are taken off (the server's order): upstream looked before, and gave both
 			offersStore.updateCartSnapshot(buildCartSnapshot());
 			takeBackTheOffersItLost();
+			followThePercentageOffTheSale();
 			const kept = newlyAppliedOffers.filter((title) =>
 				appliedOffers.value.some((entry) => entry.name === title)
 			);
@@ -2734,7 +2735,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			Object.assign(item, { discount_percentage: 0, discount_amount: 0, discount_source: "", is_already_discounted: 0, pricing_rules: [] });
 			recalculateItem(item);
 		}
-		if (gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
+		//// Neoffice — the server names every offer it was asked about, though one alone is off the sale: a percentage that stays keeps the sale's discount (followThePercentageOffTheSale works it out)
+		const kept = percentagesOffTheSale().some((entry) => !codes.has(entry.code));
+		if (!kept && gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
 		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code));
 		rebuildIncrementalCache();
 		offersStore.updateCartSnapshot(buildCartSnapshot());
@@ -2745,20 +2748,26 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * //// amount of the first ones.
 	 */
 	function followThePercentageOffTheSale() {
-		const given = appliedOffers.value.filter(
-			({ offer, source }) =>
-				source !== "offline" &&
-				offer?.apply_on === "Transaction" &&
-				offer.offer !== "Give Product" &&
-				!isOffTheWholeSale(offer) &&
-				(ruleHeaderDiscount.value > 0 || bypassRuleDiscount.value) &&
-				!invoiceItems.value.some((item) => normalizePricingRules(item.pricing_rules).includes(offer.name))
-		);
+		const given = percentagesOffTheSale();
 		const percentage = Number.parseFloat(given[0]?.offer.discount_percentage) || 0;
 		const alone = appliedOffers.value.filter(({ offer }) => offer?.apply_on === "Transaction").length === 1;
 		if (percentage > 0 && alone)
 			applyHeaderDiscountFromServer({ discountAmount: (buildCartSnapshot().netSubtotal * percentage) / 100 });
 		return new Set(given.map((entry) => entry.code));
+	}
+
+	/** //// Neoffice — the percentages the server took off the whole sale, still off it: none of its lines holds them. */
+	function percentagesOffTheSale() {
+		if (!(ruleHeaderDiscount.value > 0 || bypassRuleDiscount.value)) return [];
+		return appliedOffers.value.filter(
+			({ offer, source }) =>
+				source !== "offline" &&
+				offer?.apply_on === "Transaction" &&
+				offer.offer !== "Give Product" &&
+				!isOffTheWholeSale(offer) &&
+				//// Neoffice — the till may have put it on the lines instead (no network)
+				!invoiceItems.value.some((item) => normalizePricingRules(item.pricing_rules).includes(offer.name))
+		);
 	}
 
 	/** //// Neoffice — whether the till counts the gifts of an offer itself, for the quantity bought (an application may count those of its own offers). */
@@ -3080,7 +3089,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			({ code, offer }) => offer?.apply_on === "Transaction" && rules.length === 1 && rules[0] === code
 		);
 		const discountPct = offTheSale ? 0 : Number.parseFloat(item.discount_percentage) || 0;
-		return { gross, net: gross * (1 - discountPct / 100) };
+		//// Neoffice — at the cent, as the line is sold: 60.00 instead of 85.00 is 29.4117647… %, which gave 59.9999999… and lost an offer « from 100.00 » on a sale of exactly 100.00
+		return { gross, net: roundCurrency(gross * (1 - discountPct / 100)) };
 	}
 
 	/** Cart total after item-level discounts — the server's `doc.total`. */
