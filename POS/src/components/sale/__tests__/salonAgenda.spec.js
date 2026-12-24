@@ -652,6 +652,25 @@ describe("the agenda of the salon", () => {
 			for (const name of ["agenda-today", "agenda-refresh"]) expect(wrapper.get(`[data-test='${name}']`).attributes("class")).toMatch(/sm:inline-(block|flex)/)
 		})
 
+		//// Neoffice — Thursday's appointments stood under « Friday » until Friday answered, and for good when it did not (24.12.2026)
+		it("leaves nothing of another day to touch under the date shown, and says when that day could not be read", async () => {
+			store.heldDate = store.date
+			const wrapper = mountIt()
+			const drawn = () => wrapper.get("[data-test='agenda-grid'],[data-test='agenda-list']")
+			expect(drawn().attributes("inert")).toBeUndefined()
+
+			store.day = "2026-11-12"
+			store.failed = false
+			await flushPromises()
+			expect(drawn().attributes("inert")).toBeDefined()
+			expect(drawn().classes()).toContain("pointer-events-none")
+			expect(wrapper.find("[data-test='agenda-failed']").exists()).toBe(false)
+
+			store.failed = true
+			await flushPromises()
+			expect(wrapper.find("[data-test='agenda-failed']").exists()).toBe(true)
+		})
+
 		it("goes to the day touched", async () => {
 			store.week = week
 			const wrapper = mountIt()

@@ -4,7 +4,7 @@
 	<!-- //// appointment comes busy, without a name, and nothing here is a permission (the sheet only offers what `can` says). -->
 	<section class="flex flex-col flex-1 min-h-0 bg-white dark:bg-gray-900" data-test="salon-agenda" :aria-label="__('Agenda', null, 'Schedule')">
 		<!-- //// Neoffice — on a phone one line holds it all (24.12.2026, Jérémy, of the desk's agenda: « ça devrait te choquer, le fait que les boutons là prennent toute une ligne »): the day between its arrows, the browser's -->
-		<!-- //// calendar under its name, « Today » on another day only (on today, the reading again), « + ». « All » and « Me only » are the persons' chips there. It took five lines before the first appointment. -->
+		<!-- //// calendar under its name, « Today » on another day only (on today, the reading again), « + ». « All » and « Me only » are the persons' chips there, and on a tablet. It took five lines before the first appointment. -->
 		<header class="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-2 sm:gap-2">
 			<div class="contents sm:flex sm:items-center sm:gap-1.5">
 				<button type="button" data-test="agenda-previous" class="order-1 h-11 w-11 flex-none sm:order-none inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Previous day')" @click="store.moveDay(-1)">
@@ -22,7 +22,7 @@
 				<input type="date" data-test="agenda-date" class="peer absolute inset-0 h-full w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 opacity-0 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 sm:static sm:h-11 sm:w-auto sm:cursor-auto sm:opacity-100" :value="store.date" :aria-label="__('Choose a date')" @change="chooseDate" @blur="applyTypedDate" @keydown.enter="applyTypedDate" />
 				<h2 class="min-w-0 flex-1 truncate text-center text-xl leading-[44px] text-gray-900 peer-focus:underline dark:text-gray-100 sm:text-start sm:text-2xl sm:leading-tight sm:peer-focus:no-underline" style="font-family: Forum, Georgia, serif" data-test="agenda-title">{{ dayTitle }}</h2>
 			</div>
-			<div v-if="store.mine.length" class="order-7 rounded-lg bg-gray-100 p-0.5 text-sm dark:bg-gray-800 sm:order-none sm:inline-flex" :class="store.onlyMine ? 'inline-flex' : 'hidden'" role="group" :aria-label="__('Columns')">
+			<div v-if="store.mine.length" class="order-7 rounded-lg bg-gray-100 p-0.5 text-sm dark:bg-gray-800 sm:order-none lg:inline-flex" :class="store.onlyMine ? 'inline-flex' : 'hidden'" role="group" :aria-label="__('Columns')">
 				<button type="button" data-test="agenda-all" class="min-h-[40px] rounded-md px-3" :class="!store.onlyMine ? 'bg-white font-semibold shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'" @click="store.onlyMine = false">{{ __("All") }}</button>
 				<button type="button" data-test="agenda-mine" class="min-h-[40px] rounded-md px-3" :class="store.onlyMine ? 'bg-white font-semibold shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'" @click="store.onlyMine = true">{{ __("Me only") }}</button>
 			</div>
@@ -51,13 +51,13 @@
 		<SetAsideZone v-if="setsAside && (uiStore.isDesktop || aside.cards.length)" :target="Boolean(drag?.moved && !drag.held)" :over="Boolean(drag?.aside)" :touching="Boolean(drag?.touch)" :checking="placing" @lift="liftCard" @hold="holdStill" @press="(card) => !justDragged() && aside.arm(card.booking)" />
 
 		<!-- The salon is closed that day, or has other hours: said once, above the columns. What was booked before the closing is never cancelled by itself. -->
-		<div v-if="salonNotice" class="mx-4 mb-2 rounded-lg px-4 py-2 text-sm" :class="salonNotice.closed ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100' : 'bg-blue-50 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100'" data-test="agenda-salon">
+		<div v-if="salonNotice && !anotherDay" class="mx-4 mb-2 rounded-lg px-4 py-2 text-sm" :class="salonNotice.closed ? 'bg-yellow-50 text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100' : 'bg-blue-50 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100'" data-test="agenda-salon">
 			<b class="font-semibold" data-test="agenda-salon-title">{{ salonNotice.title }}</b>
 			<template v-if="salonNotice.detail"> · {{ salonNotice.detail }}</template>
 			<div v-if="store.toHandleCount" class="mt-0.5" data-test="agenda-to-handle">{{ __("{0} booked before the closing, to move or cancel with the customers. None is cancelled by itself.", [store.toHandleCount]) }}</div>
 		</div>
 		<!-- A person who is away that day (leave, holiday) with appointments booked before: said once; none is cancelled by itself -->
-		<p v-else-if="store.awayCount" class="mx-4 mb-2 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="agenda-away">
+		<p v-else-if="store.awayCount && !anotherDay" class="mx-4 mb-2 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-900 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="agenda-away">
 			{{ __("{0} appointments of a person who is away that day, to move or cancel with the customers. None is cancelled by itself.", [store.awayCount]) }}
 		</p>
 
@@ -68,13 +68,13 @@
 		<p v-else-if="offline && !(store.heldDate === store.date && store.appointments.length)" data-test="agenda-no-network" class="mx-4 mb-2 rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
 			{{ __("No network and no agenda kept: the till sells as usual, without appointments.") }}
 		</p>
-		<p v-else-if="store.failed && !store.loaded" data-test="agenda-failed" class="mx-4 mb-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
+		<p v-else-if="store.failed && (!store.loaded || anotherDay)" data-test="agenda-failed" class="mx-4 mb-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
 			{{ __("The agenda could not be read.") }}
 		</p>
 		<p v-else-if="store.loading && !store.loaded" class="px-4 py-6 text-sm text-gray-500">{{ __("Loading...") }}</p>
 
 		<!-- Tablet and desktop: the columns -->
-		<div v-if="uiStore.isDesktop && store.loaded && store.columns.length" class="flex-1 min-h-0 overflow-auto border-t border-gray-100 dark:border-gray-800" data-test="agenda-grid">
+		<div v-if="uiStore.isDesktop && store.loaded && store.columns.length" class="flex-1 min-h-0 overflow-auto border-t border-gray-100 dark:border-gray-800" :class="anotherDay ? WAITING : ''" :inert="anotherDay || null" data-test="agenda-grid">
 			<div class="grid min-w-full" :style="{ gridTemplateColumns: gridTemplate }">
 				<div class="sticky top-0 left-0 z-30 bg-white dark:bg-gray-900" />
 				<div
@@ -173,7 +173,7 @@
 		</div>
 
 		<!-- Phone: one person's day, as a list -->
-		<div v-else-if="store.loaded && store.columns.length" class="flex flex-1 min-h-0 flex-col" data-test="agenda-list">
+		<div v-else-if="store.loaded && store.columns.length" class="flex flex-1 min-h-0 flex-col" :class="anotherDay ? WAITING : ''" :inert="anotherDay || null" data-test="agenda-list">
 			<div class="flex gap-2 overflow-x-auto px-4 pb-2" role="group" :aria-label="__('Who')">
 				<button v-for="chip in chips" :key="chip.key" type="button" :data-test="`agenda-chip-${chip.key}`" class="inline-flex min-h-[44px] flex-none items-center gap-2 rounded-[10px] border px-4 text-sm" :class="chip.key === selectedChip ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-400/20 dark:text-blue-100' : 'border-gray-200 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'" @click="phoneKey = chip.key">
 					{{ chip.label }} <b class="font-semibold">{{ chip.count }}</b>
@@ -317,6 +317,10 @@ const nowOffset = computed(() => {
 	const top = offsetOf(store.now, store.range, PX_PER_HOUR)
 	return top >= 0 && top <= gridHeight.value ? top : null
 })
+//// Neoffice — the day shown is being read (or could not be): what is still drawn is another day's. It is dimmed and takes no touch, so that nobody books on Friday from the free hours of
+//// Thursday; a reading that fails is said there too, where Thursday stayed under Friday's name without a word (24.12.2026)
+const WAITING = "pointer-events-none opacity-40 transition-opacity delay-150"
+const anotherDay = computed(() => Boolean(store.heldDate) && store.heldDate !== store.date)
 // The band of the week: each day's free time in the words of the till (NeoSalon B', 16.11.2026)
 const weekDays = computed(() =>
 	(store.week || []).map((d) => {
