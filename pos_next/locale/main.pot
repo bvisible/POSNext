@@ -32470,3 +32470,60 @@ msgstr ""
 #: POS/src/components/sale/PackageBanners.vue
 msgid "Give it now"
 msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:219
+#, python-brace-format
+msgid "« {0} » is no longer offered: choose another one."
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:219
+#, python-brace-format
+msgid "Choose first: {0}."
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:229
+#, python-brace-format
+msgid "{0} min more for this customer"
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:229
+#, python-brace-format
+msgid "{0} % off, as always"
+msgstr ""
+
+#: POS/src/utils/freeHours.js:19
+msgctxt "Free hours"
+msgid "No gap"
+msgstr ""
+
+#: POS/src/utils/freeHours.js:20
+msgctxt "Free hours"
+msgid "Gap still usable"
+msgstr ""
+
+#: POS/src/utils/freeHours.js:21
+msgctxt "Free hours"
+msgid "Gap lost"
+msgstr ""
+
+#: POS/src/utils/freeHours.js:26
+msgctxt "Free hours"
+msgid "No gap in the day."
+msgstr ""
+
+#: POS/src/utils/freeHours.js:28
+msgctxt "Free hours"
+msgid "It leaves a gap another appointment can take."
+msgstr ""
+
+#: POS/src/utils/freeHours.js:30
+#, python-brace-format
+msgctxt "Free hours"
+msgid "It leaves {0} min nobody can book."
+msgstr ""
+
+#: POS/src/utils/freeHours.js:51
+#, python-brace-format
+msgctxt "Free hours"
+msgid "Without a gap: {0}."
+msgstr ""

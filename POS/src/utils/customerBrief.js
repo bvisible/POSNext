@@ -35,6 +35,12 @@ export function servicesOfLastTime(brief, services) {
 	return codes.length && codes.length <= MOST_SERVICES && found.every(Boolean) ? found : [];
 }
 
+/** The choice she had last time among those of a group (`{ item }`: short, long hair), or null: nothing is put in its place. */
+export function choiceOfLastTime(brief, service, group) {
+	const hers = brief?.again?.variants?.[service.item_code];
+	return (hers && group.choices.find((choice) => choice.item === hers)) || null;
+}
+
 /** The allergy test to do, when it concerns this appointment: whatever is booked, or once a service it is asked for is chosen. */
 export function allergyToSay(brief, chosen) {
 	const test = brief?.allergy;

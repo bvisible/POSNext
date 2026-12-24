@@ -60,7 +60,7 @@
 						<div v-for="group in pick.service.options" :key="group.group" class="flex flex-wrap items-center gap-2">
 							<span class="w-28 text-sm text-gray-600 dark:text-gray-300">{{ pick.service.label }} · {{ group.group }}</span>
 							<button v-for="choice in group.choices" :key="choice.label" type="button" :data-test="`new-option-${pick.service.item_code}-${choice.label}`" class="min-h-[40px] rounded-lg border px-3 text-sm" :class="pick.options[group.group] === choice.label ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 dark:border-gray-600'" @click="pick.options[group.group] = pick.options[group.group] === choice.label && !group.required ? null : choice.label">
-								{{ choice.label }}<span v-if="choice.price_delta"> {{ choice.price_delta > 0 ? "+" : "−" }}{{ Math.abs(choice.price_delta) }}</span>
+								{{ choice.label }}<span v-if="choice.duration_minutes" class="text-xs text-gray-500 dark:text-gray-400"> {{ lengthOf(choice.duration_minutes) }}</span><span v-if="choice.price_delta"> {{ choice.price_delta > 0 ? "+" : "−" }}{{ Math.abs(choice.price_delta) }}</span>
 							</button>
 						</div>
 					</div>
@@ -83,13 +83,15 @@
 				<div class="space-y-1.5">
 					<div class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __("Free slots") }}</div>
 					<p v-if="!items.length" class="text-sm text-gray-500">{{ __("Choose a service to see the free slots.") }}</p>
+					<!-- //// Neoffice — a choice the service cannot do without (short or long hair) is asked before the hours: its length depends on it (23.12.2026) -->
+					<p v-else-if="unanswered.length" class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-test="new-unanswered">{{ askText }}</p>
 					<p v-else-if="loadingSlots" class="text-sm text-gray-500">{{ __("Loading...") }}</p>
 					<p v-else-if="!slots.length" class="text-sm text-gray-500" data-test="new-no-slots">{{ __("No free slot this day.") }}</p>
-					<div v-else class="flex flex-wrap gap-2" role="group">
-						<button v-for="slot in slots" :key="`${slot.starts_at}-${slot.sales_person}`" type="button" :data-test="`new-slot-${hourOf(slot.starts_at)}`" class="min-h-[44px] rounded-[10px] border px-3 text-[15px]" :class="slot === slotChosen ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 dark:border-gray-600'" @click="slotChosen = slot">
-							{{ hourOf(slot.starts_at) }}<span v-if="slot.sales_person_name" class="text-xs text-gray-500"> · {{ slot.sales_person_name }}</span>
-						</button>
-					</div>
+					<template v-else>
+						<FreeHours v-model="slotChosen" :slots="slots" />
+						<!-- //// Neoffice — what the hour chosen does to the day, its place kept so that nothing moves (23.12.2026) -->
+						<p class="min-h-[20px] text-sm text-gray-900 dark:text-gray-100" aria-live="polite" data-test="new-fit">{{ slotChosen ? sentenceOf(slotChosen, slots) : "" }}</p>
+					</template>
 				</div>
 
 				<label class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
@@ -110,7 +112,9 @@
 				<div class="flex flex-col gap-0.5 pt-1 text-sm text-gray-900 dark:text-gray-100" data-test="new-recap">
 					<p v-if="brief" class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 max-md:hidden dark:text-gray-400">{{ __("What will be created") }}</p>
 					<p class="flex justify-between gap-2"><b>{{ whenText }}</b><span class="text-end text-gray-500 dark:text-gray-400">{{ whoText }}</span></p>
-					<p v-if="picks.length" class="flex justify-between gap-2"><span dir="auto" class="min-w-0">{{ picks.map((pick) => pick.service.label).join(", ") }}</span><b class="flex-none tabular-nums">{{ money(total) }}</b></p>
+					<p v-if="picks.length" class="flex justify-between gap-2"><span dir="auto" class="min-w-0">{{ picks.map(namedPick).join(", ") }}</span><b class="flex-none tabular-nums" data-test="new-total">{{ unanswered.length ? "" : money(total) }}</b></p>
+					<!-- //// Neoffice — why it is longer than its services, why it costs less: what holds for her at every appointment (23.12.2026) -->
+					<p v-if="whyText" class="text-gray-500 dark:text-gray-400" data-test="new-why">{{ whyText }}</p>
 				</div>
 				<div class="neo-foot pt-1">
 					<div class="neo-foot-secondary"><button type="button" class="neo-foot-btn min-h-[44px] rounded-xl px-4 text-[15px] font-semibold text-gray-700 dark:text-gray-200" @click="show = false">{{ __("Cancel") }}</button></div>
@@ -134,13 +138,15 @@ import { useAppointmentsStore } from "@/stores/appointments"
 import { useCustomerSearchStore } from "@/stores/customerSearch"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { call } from "@/utils/apiWrapper"
-import { clockOf, dayText, hourOf, isOff } from "@/utils/appointments"
+import { clockOf, dayText, hourOf, isOff, lengthOf } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
-import { servicesByFamily, servicesOfLastTime } from "@/utils/customerBrief"
+import { choiceOfLastTime, servicesByFamily, servicesOfLastTime } from "@/utils/customerBrief"
+import { sentenceOf } from "@/utils/freeHours"
 import NeoDrawer from "../NeoDrawer.vue"
 import CustomerBrief from "./CustomerBrief.vue"
 import CustomerFormDialog from "./CustomerFormDialog.vue"
 import CustomerSentence from "./CustomerSentence.vue"
+import FreeHours from "./FreeHours.vue"
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -188,7 +194,7 @@ const codes = computed(() => picks.value.map((pick) => pick.service.item_code))
 const lastTime = computed(() => (codes.value.length ? [] : servicesOfLastTime(brief.value, services.value)))
 
 //// Neoffice — whether the services picked are those of the customer's last visit, taken in one press and left as they are: another customer does not inherit them (23.12.2026)
-let hers = false
+const hers = ref(false)
 
 const chosen = (service) => picks.value.some((pick) => pick.service.item_code === service.item_code)
 const offered = computed(() => {
@@ -206,15 +212,34 @@ const items = computed(() =>
 		return { item_code: pick.service.item_code, options: chosen.length ? JSON.stringify(chosen) : null }
 	}),
 )
-const ready = computed(() => Boolean(customer.value && items.value.length && slotChosen.value))
-/** The price of what is chosen, options included, as the services announce it. */
+//// Neoffice — what a service cannot do without and nobody answered yet (short or long hair): asked before the hours, never guessed (23.12.2026)
+const unanswered = computed(() => picks.value.flatMap((pick) => pick.service.options.filter((group) => group.required && group.choices.length && !pick.options[group.group]).map((group) => group.group)))
+const askText = computed(() => {
+	const gone = hers.value ? brief.value?.again?.gone || [] : []
+	return gone.length ? __("« {0} » is no longer offered: choose another one.", [gone.join(", ")]) : __("Choose first: {0}.", [unanswered.value.join(", ")])
+})
+const namedPick = (pick) => {
+	const answers = pick.service.options.filter((group) => group.required).map((group) => pick.options[group.group]).filter(Boolean)
+	return answers.length ? `${pick.service.label} (${answers.join(", ")})` : pick.service.label
+}
+//// Neoffice — what holds for her at every appointment: her minutes are counted in the hours, her discount in the total (the reservation counts both again), and the reason is said (23.12.2026)
+const herDiscount = computed(() => Number(brief.value?.particulars?.discount_percentage) || 0)
+const whyText = computed(() => {
+	const more = slots.value[0]?.more_minutes || brief.value?.particulars?.more_minutes || 0
+	return [more ? __("{0} min more for this customer", [more]) : "", herDiscount.value && picks.value.length ? __("{0} % off, as always", [herDiscount.value]) : ""].filter(Boolean).join(" · ")
+})
+const ready = computed(() => Boolean(customer.value && items.value.length && !unanswered.value.length && slotChosen.value))
+/** The price of what is chosen, options included, as the services announce it, her own discount taken off. */
 const total = computed(() =>
-	picks.value.reduce((sum, pick) => {
+	(1 - herDiscount.value / 100) * picks.value.reduce((sum, pick) => {
 		const options = pick.service.options.map((group) => group.choices.find((choice) => choice.label === pick.options[group.group]))
 		return sum + (Number(pick.service.price) || 0) + options.reduce((more, choice) => more + (Number(choice?.price_delta) || 0), 0)
 	}, 0),
 )
-const whenText = computed(() => [day.value ? dayText(day.value) : "", slotChosen.value ? hourOf(slotChosen.value.starts_at) : ""].filter(Boolean).join(", "))
+const whenText = computed(() => {
+	const hours = slotChosen.value ? [slotChosen.value.starts_at, slotChosen.value.ends_at].filter(Boolean).map(hourOf).join(" → ") : ""
+	return [day.value ? dayText(day.value) : "", hours].filter(Boolean).join(", ")
+})
 const whoText = computed(() => {
 	const named = slotChosen.value?.sales_person_name || store.people.find((option) => option.sales_person === person.value)?.sales_person_name
 	return named ? __("with {0}", [named], "Customer brief") : __("Whoever")
@@ -229,7 +254,7 @@ watch(
 		choices.value = []
 		customer.value = null
 		brief.value = null
-		hers = false
+		hers.value = false
 		creating.value = false
 		picks.value = []
 		slots.value = []
@@ -266,8 +291,8 @@ watch(customer, async (chosenOne) => {
 	const ticket = ++reading
 	brief.value = null
 	sentence.value = null
-	if (hers) {
-		hers = false
+	if (hers.value) {
+		hers.value = false
 		picks.value = []
 	}
 	if (!chosenOne?.name) return
@@ -282,7 +307,7 @@ watch(customer, async (chosenOne) => {
 /** The services of her last visit, chosen in one press, in the order they were done. */
 function asLastTime() {
 	for (const service of lastTime.value) toggle(service)
-	hers = true
+	hers.value = true
 }
 
 function pickCustomer(row) {
@@ -309,21 +334,32 @@ async function onCustomerCreated(made) {
 }
 
 function toggle(service) {
-	hers = false
+	hers.value = false
 	const at = picks.value.findIndex((pick) => pick.service.item_code === service.item_code)
 	if (at >= 0) picks.value.splice(at, 1)
-	else picks.value.push(reactive({ service, options: {} }))
+	else {
+		//// Neoffice — the choice she had last time is proposed, and stands to be changed (23.12.2026)
+		const options = {}
+		for (const group of service.options || []) {
+			const choice = choiceOfLastTime(brief.value, service, group)
+			if (choice) options[group.group] = choice.label
+		}
+		picks.value.push(reactive({ service, options }))
+	}
 	if (person.value && !offered.value.some((option) => option.sales_person === person.value)) person.value = null
 }
 
 // The free slots are asked again whenever what they depend on changes
-watch([items, person, day, () => props.modelValue], async () => {
+watch([items, person, day, () => customer.value?.name, () => props.modelValue], async () => {
 	slotChosen.value = null
 	slots.value = []
-	if (!props.modelValue || !items.value.length || !day.value) return
 	const ticket = ++asking
+	if (!props.modelValue || !items.value.length || unanswered.value.length || !day.value) {
+		loadingSlots.value = false
+		return
+	}
 	loadingSlots.value = true
-	const found = await appointment.slots(day.value, items.value, person.value)
+	const found = await appointment.slots(day.value, items.value, person.value, customer.value?.name || null)
 	if (ticket !== asking) return
 	loadingSlots.value = false
 	slots.value = found

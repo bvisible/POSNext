@@ -42,7 +42,19 @@ function getDiscountSortValue(offer) {
 }
 
 export const usePOSOffersStore = defineStore("posOffers", () => {
-	const availableOffers = ref([]);
+	//// Neoffice — an offer made to one customer (`offer.customer`: « always 10 % » on her file) is hers alone. Upstream lists every rule as if it were for everybody, and without the network,
+	//// where the till applies them itself, each customer took it. The others neither get it nor see it named (23.12.2026). `availableOffers` was a plain ref.
+	const saleCustomer = ref(null);
+	const everyOffer = ref([]);
+	const availableOffers = computed({
+		get: () =>
+			everyOffer.value.filter(
+				(offer) => !offer?.customer || offer.customer === saleCustomer.value
+			),
+		set: (offers) => {
+			everyOffer.value = offers;
+		},
+	});
 	const cartSnapshot = ref(defaultSnapshot());
 	const hasFetched = ref(false);
 
@@ -64,6 +76,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 	}
 
 	function clearOneTimeContext() {
+		saleCustomer.value = null; //// Neoffice — see `availableOffers`
 		oneTimeCustomerIdentified.value = false;
 		redeemedOneTimeRules.value = [];
 	}
@@ -78,6 +91,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 	 * @param {{isWalkIn?: boolean}} opts
 	 */
 	async function loadOneTimeContextForCustomer(customerName, { isWalkIn = false } = {}) {
+		saleCustomer.value = customerName || null; //// Neoffice — whose offers are listed (see `availableOffers`)
 		if (!customerName || isWalkIn) {
 			setOneTimeContext({ identified: false, redeemedRules: [] });
 			return;

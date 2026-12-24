@@ -407,13 +407,14 @@ export function useAppointment() {
 		return (await ask("get_services", {}, { quiet: true })) || []
 	}
 
-	/** The free slots of a day for a chain of services: `[{ starts_at, sales_person, sales_person_name }]`. */
-	async function slots(date, items, salesPerson = null) {
+	/** The free slots of a day for a chain of services, for a customer once she is chosen: `[{ starts_at, ends_at, sales_person, sales_person_name, fit, lost_minutes, more_minutes }]`. */
+	async function slots(date, items, salesPerson = null, customer = null) {
 		return (
 			(await ask("get_slots", {
 				date,
 				items: JSON.stringify(items),
 				sales_person: salesPerson,
+				...(customer ? { customer } : {}),
 			})) || []
 		)
 	}

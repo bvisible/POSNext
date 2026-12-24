@@ -33882,3 +33882,60 @@ msgstr "Garder pour plus tard"
 #: POS/src/components/sale/PackageBanners.vue
 msgid "Give it now"
 msgstr "Offrir tout de suite"
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:219
+#, python-brace-format
+msgid "Choose first: {0}."
+msgstr "Choisissez d'abord : {0}."
+
+#: POS/src/utils/freeHours.js:21
+msgctxt "Free hours"
+msgid "Gap lost"
+msgstr "Trou perdu"
+
+#: POS/src/utils/freeHours.js:20
+msgctxt "Free hours"
+msgid "Gap still usable"
+msgstr "Trou encore utilisable"
+
+#: POS/src/utils/freeHours.js:28
+msgctxt "Free hours"
+msgid "It leaves a gap another appointment can take."
+msgstr "Il laisse un trou qu'un autre rendez-vous peut prendre."
+
+#: POS/src/utils/freeHours.js:30
+#, python-brace-format
+msgctxt "Free hours"
+msgid "It leaves {0} min nobody can book."
+msgstr "Il laisse {0} min que personne ne peut réserver."
+
+#: POS/src/utils/freeHours.js:19
+msgctxt "Free hours"
+msgid "No gap"
+msgstr "Sans trou"
+
+#: POS/src/utils/freeHours.js:26
+msgctxt "Free hours"
+msgid "No gap in the day."
+msgstr "Aucun trou dans la journée."
+
+#: POS/src/utils/freeHours.js:51
+#, python-brace-format
+msgctxt "Free hours"
+msgid "Without a gap: {0}."
+msgstr "Sans trou : {0}."
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:229
+#, python-brace-format, python-format
+msgid "{0} % off, as always"
+msgstr "{0} % de remise, comme toujours"
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:229
+#, python-brace-format
+msgid "{0} min more for this customer"
+msgstr "{0} min de plus pour cette personne"
+
+#: POS/src/components/sale/NewAppointmentDialog.vue:219
+#, python-brace-format
+msgid "« {0} » is no longer offered: choose another one."
+msgstr "« {0} » n'est plus proposé : choisissez une autre option."

@@ -98,6 +98,29 @@ class CustomSalesInvoice(SalesInvoice):
 			return None
 		return super().set_missing_values(for_validate)
 
+	# //// Neoffice — added method (no upstream equivalent). ERPNext looks for the pricing rules of a row with the invoice's fields, then the row's own over them; this app adds a
+	# //// « customer » to the row (pos_next/custom/sales_invoice_item.json), empty on every invoice made outside the till, so the invoice's customer was erased and a pricing rule for
+	# //// one customer applied to nobody: the desk, the shop and a booking billed her the full price. The row says the invoice's customer for the length of the lookup only (upstream
+	# //// v3 stamps it for good on the till's invoices, _stamp_customer_on_items: an accounting dimension, which the other invoices do not get from us). Remove it if the field goes.
+	def set_missing_item_details(self, for_validate=False):
+		blank = []
+		if self.customer and frappe.get_meta("Sales Invoice Item", cached=True).has_field("customer"):
+			blank = [row for row in self.get("items") or [] if not row.get("customer")]
+		for row in blank:
+			row.customer = self.customer
+		try:
+			return super().set_missing_item_details(for_validate)
+		finally:
+			for row in blank:
+				row.customer = None
+
+	# //// Neoffice — added method (no upstream equivalent). ERPNext puts the discount of a pricing rule over the one the row carries: a row already given whole (a session settled by
+	# //// the customer's package, a gift) came back at the rule's 10 %, to pay. At 100 % the row keeps it; every other row is ERPNext's own.
+	def apply_pricing_rule_on_items(self, item, pricing_rule_args):
+		if flt(item.get("discount_percentage")) >= 100:
+			return
+		super().apply_pricing_rule_on_items(item, pricing_rule_args)
+
 	# //// Neoffice — added method. ERPNext 16 checks and counts the coupon of an invoice by itself; ERPNext 15 has neither the
 	# //// field nor the count, and this app does both, under the row's lock (sales_invoice_hooks.update_coupon_usage_on_submit).
 	# //// Both ran on 16: a coupon was counted twice, and one for a single use refused its own sale. The till's count stays the

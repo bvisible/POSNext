@@ -90,7 +90,13 @@ WHOLE = {
 	],
 	"before_shown": 2,
 	"all_label": "See the 14 visits",
-	"again": {"items": ["COLOUR", "CUT"], "label": "Colour, Cut"},
+	"again": {
+		"items": ["COLOUR", "CUT"],
+		"label": "Colour, Cut",
+		"variants": {"CUT": "CUT-LONG", "COLOUR": None, 3: {"a": 1}},
+		"gone": ["Very long"],
+	},
+	"particulars": {"more_minutes": 15, "discount_percentage": 10, "why": "private"},
 	"allergy": {"title": "Allergy test to do again", "note": "The last: 14 June.", "for": ["COLOUR"]},
 	"open": {"doctype": "Customer", "name": "CUST-1"},
 	"nora": True,
@@ -169,7 +175,16 @@ class TestTheTillShowsWhatACustomerHasDoneWhenBooking(FrappeTestCase):
 		self.assertEqual(
 			card["before"], [{"when": "3 October", "who": "Maya", "services": "Blow-dry", "products": ""}]
 		)
-		self.assertEqual(card["again"], {"items": ["COLOUR", "CUT"], "label": "Colour, Cut"})
+		self.assertEqual(
+			card["again"],
+			{
+				"items": ["COLOUR", "CUT"],
+				"label": "Colour, Cut",
+				"variants": {"CUT": "CUT-LONG"},
+				"gone": ["Very long"],
+			},
+		)
+		self.assertEqual(card["particulars"], {"more_minutes": 15, "discount_percentage": 10})
 		self.assertEqual(card["allergy"]["for"], ["COLOUR"])
 		self.assertIs(card["sentence"], True)
 		blob = repr(card)
@@ -192,6 +207,21 @@ class TestTheTillShowsWhatACustomerHasDoneWhenBooking(FrappeTestCase):
 		self.assertIsNone(card["again"])
 		self.assertIsNone(card["allergy"]["for"])
 		self.assertEqual((card["figures"], card["before"], card["sentence"]), ([], [], False))
+
+	def test_what_holds_for_her_at_every_appointment_is_a_length_and_a_discount_that_make_sense(self):
+		self.site_has(brief=["the_brief"])
+		for says, reads in (
+			(None, (0, 0)),
+			("15", (0, 0)),
+			({"more_minutes": -5, "discount_percentage": 250}, (0, 100)),
+			({"more_minutes": "x", "discount_percentage": -1}, (0, 0)),
+			({"more_minutes": 20, "discount_percentage": 12.5}, (20, 12.5)),
+		):
+			with self.subTest(says=says):
+				SITE["brief"] = {**WHOLE, "particulars": says}
+				self.assertEqual(
+					tuple(self.ask(appointments.get_customer_brief, "CUST-1")["particulars"].values()), reads
+				)
 
 	def test_a_site_that_says_nothing_or_breaks_gives_no_card_and_no_sentence(self):
 		for lane in ([], ["nothing_to_say"], ["breaks"]):

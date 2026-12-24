@@ -312,6 +312,20 @@ describe("the move dialog", () => {
 		expect(wrapper.emitted("update:modelValue")).toBeUndefined()
 		expect(store.refresh).not.toHaveBeenCalled()
 	})
+
+	//// Neoffice — what the hour does to the day of whoever it goes to (23.12.2026): said, and never a refusal
+	it("says a gap lost by the move, and lets it be made", async () => {
+		vi.useFakeTimers()
+		lane.checkMove.mockResolvedValue({ ok: true, why: "", fit: "lost", lost_minutes: 10 })
+		const wrapper = mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment() })
+		await flushPromises()
+		await wrapper.get("[data-test='move-time']").setValue("16:00")
+		await vi.advanceTimersByTimeAsync(400)
+		await flushPromises()
+
+		expect(wrapper.get("[data-test='move-fit']").text()).toBe("It leaves 10 min nobody can book.")
+		expect(wrapper.get("[data-test='move-confirm']").attributes("disabled")).toBeUndefined()
+	})
 })
 
 describe("the days of the business in the move dialog", () => {
@@ -920,6 +934,70 @@ describe("the new appointment dialog", () => {
 			expect(other.find("[data-test='customer-brief']").exists()).toBe(false)
 		})
 
+		//// Neoffice — short and long hair (23.12.2026): the length depends on the answer, so it is asked before the hours; « As last time » answers what she had
+		describe("a service sold in several variants", () => {
+			const lengths = { group: "Hair length", required: true, choices: [{ item: "CUT-SHORT", label: "Short", price_delta: 0, duration_minutes: 30 }, { item: "CUT-LONG", label: "Long", price_delta: 20, duration_minutes: 75 }] }
+			beforeEach(() => lane.services.mockResolvedValue([{ ...services[0], options: [lengths] }, services[1]]))
+
+			it("asks which one before the hours, says how long each takes, and books the one chosen", async () => {
+				const wrapper = open()
+				await flushPromises()
+				await wrapper.get("[data-test='new-service-COUPE']").trigger("click")
+				await flushPromises()
+
+				expect(wrapper.get("[data-test='new-unanswered']").text()).toBe("Choose first: Hair length.")
+				expect(lane.slots).not.toHaveBeenCalled()
+				expect(wrapper.get("[data-test='new-recap']").text()).not.toContain("CHF")
+				expect(wrapper.get("[data-test='new-option-COUPE-Long']").text()).toContain("1 h 15")
+
+				await wrapper.get("[data-test='new-option-COUPE-Long']").trigger("click")
+				await flushPromises()
+				expect(lane.slots.mock.lastCall[1]).toEqual([{ item_code: "COUPE", options: JSON.stringify([{ item: "CUT-LONG" }]) }])
+				expect(wrapper.find("[data-test='new-unanswered']").exists()).toBe(false)
+				expect(wrapper.get("[data-test='new-recap']").text()).toContain("Coupe femme (Long)")
+				expect(wrapper.get("[data-test='new-total']").text()).toBe("CHF 85.00")
+			})
+
+			it("answers it as last time, and asks when the one she had is no longer offered", async () => {
+				lane.briefOf.mockResolvedValue({ ...BRIEF, again: { ...BRIEF.again, variants: { COUPE: "CUT-LONG" }, gone: [] } })
+				const wrapper = open()
+				await choose(wrapper)
+				await wrapper.get("[data-test='new-as-last-time']").trigger("click")
+				await flushPromises()
+				expect(lane.slots.mock.lastCall[1][1]).toEqual({ item_code: "COUPE", options: JSON.stringify([{ item: "CUT-LONG" }]) })
+
+				lane.slots.mockClear()
+				lane.briefOf.mockResolvedValue({ ...BRIEF, again: { ...BRIEF.again, variants: {}, gone: ["Very long"] } })
+				const other = open()
+				await choose(other)
+				await other.get("[data-test='new-as-last-time']").trigger("click")
+				await flushPromises()
+				expect(other.get("[data-test='new-unanswered']").text()).toBe("« Very long » is no longer offered: choose another one.")
+				expect(lane.slots).not.toHaveBeenCalled()
+			})
+		})
+
+		//// Neoffice — « with her, 15 minutes more », « always 10 % » (23.12.2026): counted in the hours and in the total, and the reason is said
+		it("counts what holds for her at every appointment, says why, and forgets it with her", async () => {
+			lane.briefOf.mockResolvedValue({ ...BRIEF, particulars: { more_minutes: 15, discount_percentage: 10 } })
+			lane.slots.mockResolvedValue([{ starts_at: "2026-11-10 15:30:00", ends_at: "2026-11-10 16:45:00", sales_person: "Luc", more_minutes: 15 }])
+			const wrapper = open()
+			await choose(wrapper)
+			await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+			await flushPromises()
+
+			expect(lane.slots.mock.lastCall[3]).toBe("CUST-2")
+			expect(wrapper.get("[data-test='new-total']").text()).toBe("CHF 40.50")
+			expect(wrapper.get("[data-test='new-why']").text()).toBe("15 min more for this customer · 10 % off, as always")
+			expect(wrapper.get("[data-test='new-recap']").text()).toContain("15:30 → 16:45")
+
+			lane.slots.mockResolvedValue([{ starts_at: "2026-11-10 15:30:00", sales_person: "Luc", more_minutes: 0 }])
+			await wrapper.get("[data-test='new-customer-change']").trigger("click")
+			await flushPromises()
+			expect(wrapper.find("[data-test='new-why']").exists()).toBe(false)
+			expect(wrapper.get("[data-test='new-total']").text()).toBe("CHF 45.00")
+		})
+
 		it("lists the services by family once the site sells them under several", async () => {
 			lane.services.mockResolvedValue([
 				{ ...services[1], category: "Styling", category_rank: 8 },
@@ -931,6 +1009,39 @@ describe("the new appointment dialog", () => {
 			expect(wrapper.findAll("[data-test^='new-family-']").map((node) => node.attributes("data-test"))).toEqual(["new-family-Cuts", "new-family-Styling"])
 			expect(wrapper.get("[data-test='new-family-Cuts']").text()).toContain("Coupe femme")
 		})
+	})
+
+	//// Neoffice — the free hours, ranked (23.12.2026): a tint, a dot and words; an hour that loses a gap is a warning, not a refusal
+	it("says what each free hour does to the day, and lets an hour that loses a gap be chosen", async () => {
+		lane.slots.mockResolvedValue([
+			{ starts_at: "2026-11-10 09:00:00", sales_person: "Luc", fit: "tight", lost_minutes: 0 },
+			{ starts_at: "2026-11-10 09:15:00", sales_person: "Luc", fit: "lost", lost_minutes: 15 },
+			{ starts_at: "2026-11-10 14:00:00", sales_person: "Luc", fit: "tight", lost_minutes: 0 },
+		])
+		const wrapper = open({ person: person("Luc"), from: null })
+		await flushPromises()
+		await wrapper.get("[data-test='new-service-COUPE']").trigger("click")
+		await flushPromises()
+
+		expect(wrapper.get("[data-test='free-hours-legend']").text()).toBe("No gapGap lost")
+		expect(wrapper.get("[data-test='new-slot-09:15']").attributes("aria-label")).toContain("It leaves 15 min nobody can book.")
+		expect(wrapper.get("[data-test='new-slot-09:15']").attributes("disabled")).toBeUndefined()
+
+		await wrapper.get("[data-test='new-slot-09:15']").trigger("click")
+		expect(wrapper.get("[data-test='new-slot-09:15']").attributes("aria-pressed")).toBe("true")
+		expect(wrapper.get("[data-test='new-fit']").text()).toBe("It leaves 15 min nobody can book. Without a gap: 09:00, 14:00.")
+		await wrapper.get("[data-test='new-slot-09:00']").trigger("click")
+		expect(wrapper.get("[data-test='new-fit']").text()).toBe("No gap in the day.")
+	})
+
+	it("draws plain hours, with no legend, where the site does not say", async () => {
+		const wrapper = open()
+		await flushPromises()
+		await wrapper.get("[data-test='new-service-COUPE']").trigger("click")
+		await flushPromises()
+
+		expect(wrapper.find("[data-test='free-hours-legend']").exists()).toBe(false)
+		expect(wrapper.find("[data-test='new-slot-15:30'] svg").exists()).toBe(false)
 	})
 
 	it("says that nothing can be booked when the reservation offers nothing", async () => {
@@ -956,7 +1067,7 @@ describe("the new appointment dialog", () => {
 
 		// The choice goes back by the article that sells it (what the reservation applies to the booking), not by its words
 		const chain = [{ item_code: "COUPE", options: JSON.stringify([{ item: "OPT-MID" }]) }]
-		expect(lane.slots).toHaveBeenLastCalledWith("2026-11-10", chain, "Luc")
+		expect(lane.slots).toHaveBeenLastCalledWith("2026-11-10", chain, "Luc", "CUST-2")
 		// The hour the cashier pressed is the slot she meant
 		expect(wrapper.get("[data-test='new-confirm']").text()).toBe("Book 15:30")
 		await wrapper.get("[data-test='new-confirm']").trigger("click")
@@ -979,7 +1090,7 @@ describe("the new appointment dialog", () => {
 		await wrapper.get("[data-test='new-option-COUPE-Mid']").trigger("click")
 		await flushPromises()
 
-		expect(lane.slots).toHaveBeenLastCalledWith("2026-11-10", [{ item_code: "COUPE", options: null }], "Luc")
+		expect(lane.slots).toHaveBeenLastCalledWith("2026-11-10", [{ item_code: "COUPE", options: null }], "Luc", null)
 	})
 
 	it("offers only the people who do every service chosen, and falls back to whoever when the person cannot do one", async () => {
@@ -991,7 +1102,7 @@ describe("the new appointment dialog", () => {
 
 		expect(wrapper.find("[data-test='new-person-Maya']").exists()).toBe(true)
 		expect(wrapper.find("[data-test='new-person-Luc']").exists()).toBe(false)
-		expect(lane.slots).toHaveBeenLastCalledWith("2026-11-10", [{ item_code: "BRUSHING", options: null }], null)
+		expect(lane.slots).toHaveBeenLastCalledWith("2026-11-10", [{ item_code: "BRUSHING", options: null }], null, null)
 	})
 
 	it("books nothing until a customer, a service and a slot are chosen", async () => {

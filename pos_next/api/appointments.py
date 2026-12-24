@@ -23,7 +23,8 @@ the money (the reservation lane)
 - `pos_next_appointment_sold`         `(booking, invoice, pos_profile) -> dict | None`  a sale takes the place of the draft (a till that was offline);
 - `pos_next_appointment_cancel`       `(booking, pos_profile, reason="cancelled", notify=True) -> dict`;
 - `pos_next_appointment_services`     `(pos_profile) -> list[dict]`  what can be booked at the till, with its options and its people;
-- `pos_next_appointment_slots`        `(pos_profile, date, items, sales_person=None) -> list[dict]`  the free slots of a chain of services;
+- `pos_next_appointment_slots`        `(pos_profile, date, items, sales_person=None, customer=None) -> list[dict]`  the free slots of a chain of services, for a customer
+                                      once she is chosen (what she takes on top is counted), each with what it does to the day (`fit`: `tight`, `usable`, `lost`);
 - `pos_next_appointment_book`         `(pos_profile, customer, items, starts_at, sales_person=None, notify=True) -> dict`;
 
 the time (the margin lane)
@@ -64,6 +65,7 @@ not available and nothing is taken, moved, cancelled, timed or booked.
 import datetime
 import json
 import re
+from inspect import signature
 
 import frappe
 from frappe import _
@@ -209,15 +211,17 @@ def appointments_enabled(pos_profile: str | None) -> bool:
 REFUSALS = (frappe.ValidationError, frappe.PermissionError)
 
 
-def _first_answer(hook: str, *args):
-	"""What the first hook that answers says (a hook that has nothing to say answers None); None when no hook answers.
+def _first_answer(hook: str, *args, **newer):
+	"""What the first hook that answers says (a hook that has nothing to say answers None); None when no hook answers. `newer`: what was added to the
+	contract since, given to a function that takes it (the reservation app of the site may be older than this till).
 
 	A refusal of the reservation (`REFUSALS`: a message worded for the cashier, a right refused) goes up as it is. Any other failure of a hook
 	is logged and the next hook is tried: a reservation app that breaks must not break the till.
 	"""
 	for path in _declared(hook):
 		try:
-			answer = frappe.get_attr(path)(*args)
+			lane = frappe.get_attr(path)
+			answer = lane(*args, **{key: newer[key] for key in newer if key in signature(lane).parameters})
 		except REFUSALS:
 			raise
 		except Exception as exc:
@@ -228,6 +232,16 @@ def _first_answer(hook: str, *args):
 		if answer is not None:
 			return answer
 	return None
+
+
+# What a free hour does to the day it is taken in: no gap, a gap another appointment can take, a gap too short for any (23.12.2026)
+FITS = ("tight", "usable", "lost")
+
+
+def _fit(value) -> dict:
+	"""`{"fit", "lost_minutes"}` as the reservation says it, nothing from one that does not (an older one, a class whose hour is the house's)."""
+	fit = value.get("fit")
+	return {"fit": fit, "lost_minutes": max(cint(value.get("lost_minutes")), 0)} if fit in FITS else {}
 
 
 # A colour as the reservation gives it (`#RRGGBB`): what reaches a style attribute of the agenda is a colour and nothing else
@@ -1341,6 +1355,8 @@ def check_appointment_move(
 			if cint(answer.get("ok")) and cint(answer.get("minutes")) > 0
 			else {}
 		),
+		# //// Neoffice — what the hour does to the day of whoever it goes to (23.12.2026)
+		**(_fit(answer) if cint(answer.get("ok")) else {}),
 		**({"cabin": cabin} if cabin else {}),
 	}
 
@@ -1479,6 +1495,25 @@ def _codes(value) -> list[str]:
 	return _texts(value, MOST_IN_A_CHAIN)
 
 
+def _variants(value) -> dict:
+	"""`{service: the choice she had}`, by the article or the row that names it: the choice of a service in several variants (short, long hair)."""
+	pairs = list(value.items())[:MOST_IN_A_CHAIN] if isinstance(value, dict) else []
+	return {
+		_text(code): _text(name)
+		for code, name in pairs
+		if isinstance(code, str) and isinstance(name, str) and _text(code) and _text(name)
+	}
+
+
+def _particulars(value) -> dict:
+	"""What holds for her at every appointment, and only what does: the minutes she takes on top, the discount she always has."""
+	value = value if isinstance(value, dict) else {}
+	return {
+		"more_minutes": max(cint(value.get("more_minutes")), 0),
+		"discount_percentage": min(max(_number(value.get("discount_percentage")), 0), 100),
+	}
+
+
 def _brief(value) -> dict | None:
 	"""The card of a customer as the till draws it, or None for anything but a mapping that says who she is."""
 	if not isinstance(value, dict) or not _text(value.get("name")):
@@ -1530,9 +1565,16 @@ def _brief(value) -> dict | None:
 			for row in rows(value.get("before"), MOST_BEFORE)
 		],
 		"before_shown": cint(value.get("before_shown")),
+		"particulars": _particulars(value.get("particulars")),
 		"all_label": _text(value.get("all_label")) or "",
 		"again": (
-			{"items": _codes(again.get("items")), "label": _text(again.get("label"), 300) or ""}
+			{
+				"items": _codes(again.get("items")),
+				"label": _text(again.get("label"), 300) or "",
+				"variants": _variants(again.get("variants")),
+				# those the house no longer offers: the window says so, and asks
+				"gone": _codes(again.get("gone")),
+			}
 			if again and _codes(again.get("items"))
 			else None
 		),
@@ -1944,11 +1986,19 @@ def get_services(pos_profile: str) -> list[dict]:
 
 
 @frappe.whitelist()
-def get_slots(pos_profile: str, date: str, items, sales_person: str | None = None) -> list[dict]:
-	"""The free slots of the day for a chain of services, with the person of its first step (none named: whoever the reservation puts there)."""
+def get_slots(
+	pos_profile: str, date: str, items, sales_person: str | None = None, customer: str | None = None
+) -> list[dict]:
+	"""The free slots of the day for a chain of services, with the person of its first step (none named: whoever the reservation puts there).
+	`customer`, once she is chosen: what she takes on top at every appointment is counted, and said (`more_minutes`)."""
 	_gate(pos_profile)
 	answer = _first_answer(
-		SLOTS_HOOK, pos_profile, str(getdate(date)), _chain(items), _a_person(sales_person)
+		SLOTS_HOOK,
+		pos_profile,
+		str(getdate(date)),
+		_chain(items),
+		_a_person(sales_person),
+		customer=_text(customer),
 	)
 	if answer is None:
 		return []
@@ -1960,8 +2010,11 @@ def get_slots(pos_profile: str, date: str, items, sales_person: str | None = Non
 			slots.append(
 				{
 					"starts_at": _moment(row.get("starts_at")),
+					"ends_at": _moment(row.get("ends_at")),
 					"sales_person": _text(row.get("sales_person")),
 					"sales_person_name": _text(row.get("sales_person_name")),
+					"more_minutes": max(cint(row.get("more_minutes")), 0),
+					**_fit(row),
 				}
 			)
 	return slots

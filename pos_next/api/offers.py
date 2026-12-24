@@ -97,6 +97,9 @@ class Offer:
 	recurse_for: float = 0  # Give free item for every N quantity (used when is_recursive=1)
 	apply_recursion_over: float = 0  # Qty for which recursion isn't applicable
 	one_time_per_customer: int = 0  # 1 if each customer may redeem this offer only once
+	# //// Neoffice — the one customer the rule is for (« always 10 % » on her file, a price agreed with one buyer), None for everybody. Upstream lists every rule without saying whom it is
+	# //// for, and the till, which applies the offers itself without the network, gave one customer's discount to each of them (23.12.2026).
+	customer: str | None = None
 
 	def to_dict(self) -> dict:
 		"""Convert to dictionary for API response"""
@@ -405,6 +408,8 @@ class OfferBuilder:
 			eligible_item_groups=eligible_item_groups,
 			eligible_brands=eligible_brands,
 			one_time_per_customer=1 if rule.get("one_time_per_customer") else 0,
+			# //// Neoffice — whom it is for (see `Offer.customer`)
+			customer=rule.get("customer") if rule.get("applicable_for") == "Customer" else None,
 		)
 
 
@@ -541,6 +546,7 @@ def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
 	"""Fetch offers from standalone pricing rules"""
 
 	# Fetch standalone pricing rules (not linked to schemes)
+	# //// Neoffice — `applicable_for` and `customer` are read too: whom the rule is for (see `Offer.customer`)
 	pricing_rules = frappe.db.sql(
 		"""
 		SELECT
@@ -548,7 +554,8 @@ def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
 			coupon_code_based, one_time_per_customer, price_or_product_discount,
 			rate_or_discount, rate, discount_amount, discount_percentage,
 			min_qty, max_qty, min_amt, max_amt,
-			priority, valid_from, valid_upto
+			priority, valid_from, valid_upto,
+			applicable_for, customer
 		FROM `tabPricing Rule`
 		WHERE
 			disable = 0

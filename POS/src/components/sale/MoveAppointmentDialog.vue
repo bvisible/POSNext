@@ -44,10 +44,12 @@
 					<button type="button" class="flex h-[44px] w-11 flex-none items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Later days')" data-test="move-strip-next" @click="shiftStrip(7)">›</button>
 				</div>
 
-				<p v-if="shownVerdict" class="rounded-xl px-4 py-3 text-sm leading-snug" :class="shownVerdict.ok ? 'bg-green-50 text-green-800 dark:bg-green-400/15 dark:text-green-100' : 'bg-yellow-50 text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100'" data-test="move-verdict">
+				<p v-if="shownVerdict" class="rounded-xl px-4 py-3 text-sm leading-snug" :class="shownVerdict.ok && shownVerdict.fit !== 'lost' ? 'bg-green-50 text-green-800 dark:bg-green-400/15 dark:text-green-100' : 'bg-yellow-50 text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100'" data-test="move-verdict">
 					<b>{{ verdictText }}</b>
 					<!-- //// Neoffice — how long it lasts there (23.12.2026): a person may take her own time for the service, and that is said before the button -->
 				<span v-if="lengthNote" class="mt-1 block" data-test="move-length">{{ lengthNote }}</span>
+				<!-- //// Neoffice — what the hour does to the day of whoever it goes to (23.12.2026): a gap lost is said, and can be chosen -->
+				<span v-if="shownVerdict.ok && saidOf(shownVerdict)" class="mt-1 block" data-test="move-fit">{{ saidOf(shownVerdict) }}</span>
 				<!-- //// Neoffice — what the move does to the cabin (NeoSalon, cabins level 2, 16.11.2026): said before the button, never a surprise after it -->
 					<span v-if="cabinNote" class="mt-1 block" data-test="move-cabin">{{ cabinNote }}</span>
 				</p>
@@ -75,6 +77,7 @@ import { computed, ref, watch } from "vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useAppointmentsStore } from "@/stores/appointments"
 import { useSetAsideStore } from "@/stores/setAside"
+import { saidOf } from "@/utils/freeHours"
 import { dayMoved, dayText, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, titleOf, todayOf } from "@/utils/appointments"
 
 const props = defineProps({
@@ -249,7 +252,7 @@ function askFit() {
 	if (!props.modelValue || !whenText.value || !store.capabilities.check_move) return
 	asking = setTimeout(async () => {
 		const answer = await checkMove(props.appointment.booking, whenText.value, person.value, ...(ownDay.value ? [ownDay.value] : []))
-		verdict.value = answer ? { ok: Boolean(answer.ok), why: answer.why || "", cabin: answer.cabin || null, ends_at: answer.ends_at || null, minutes: Number(answer.minutes) || 0 } : null
+		verdict.value = answer ? { ok: Boolean(answer.ok), why: answer.why || "", cabin: answer.cabin || null, ends_at: answer.ends_at || null, minutes: Number(answer.minutes) || 0, fit: answer.fit || "", lost_minutes: Number(answer.lost_minutes) || 0 } : null
 	}, 300)
 }
 watch([person, day, time], askFit)

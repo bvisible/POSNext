@@ -70,6 +70,10 @@ def slots(*args):
 	return _record("slots", *args)
 
 
+def slots_for_a_customer(pos_profile, date, items, sales_person=None, customer=None):
+	return _record("slots", pos_profile, date, items, sales_person, customer)
+
+
 def book(*args):
 	return _record("book", *args)
 
@@ -338,6 +342,23 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					),
 					answers,
 				)
+
+	def test_an_hour_that_can_be_had_says_what_it_does_to_the_day(self):
+		"""//// Neoffice — 23.12.2026: no gap, a gap another appointment can take, a gap too short for any. A refusal says none, and a word the till does not know is none."""
+		self.site_has(check_move=["check_move"])
+		expected = (
+			({"ok": 1, "fit": "lost", "lost_minutes": 15}, {"fit": "lost", "lost_minutes": 15}),
+			({"ok": 1, "fit": "tight", "lost_minutes": None}, {"fit": "tight", "lost_minutes": 0}),
+			({"ok": 1, "fit": 'red" onload="', "lost_minutes": 15}, {}),
+			({"ok": 0, "why": "No.", "fit": "lost", "lost_minutes": 15}, {}),
+		)
+		for says, more in expected:
+			with self.subTest(says=says):
+				SITE["answer"] = says
+				answer = self.as_the_cashier(
+					appointments.check_appointment_move, "BKG-1", self.fx.profile, "2026-11-10 16:00"
+				)
+				self.assertEqual({key: answer[key] for key in answer if key not in ("ok", "why")}, more)
 
 	def test_the_lengths_with_each_person_reach_the_agenda_with_two_keys_and_nothing_unreadable(self):
 		"""//// Neoffice — 23.12.2026: what the planning lane says of an appointment dragged over another person."""
@@ -756,8 +777,20 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 		self.assertEqual(
 			answer,
 			[
-				{"starts_at": "2026-11-10 15:30:00", "sales_person": "Maya", "sales_person_name": "Maya"},
-				{"starts_at": "2026-11-10 17:00:00", "sales_person": None, "sales_person_name": None},
+				{
+					"starts_at": "2026-11-10 15:30:00",
+					"ends_at": None,
+					"sales_person": "Maya",
+					"sales_person_name": "Maya",
+					"more_minutes": 0,
+				},
+				{
+					"starts_at": "2026-11-10 17:00:00",
+					"ends_at": None,
+					"sales_person": None,
+					"sales_person_name": None,
+					"more_minutes": 0,
+				},
 			],
 		)
 		self.assertEqual(
@@ -771,6 +804,37 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					self.luc,
 				)
 			],
+		)
+
+	def test_a_free_slot_says_when_it_ends_what_it_does_to_the_day_and_what_the_customer_takes_on_top(self):
+		"""//// Neoffice — 23.12.2026. The customer is named to a reservation that asks for her, never to one that does not (the test above)."""
+		self.site_has(slots=["slots_for_a_customer"])
+		SITE["answer"] = [
+			{
+				"starts_at": "2026-11-10 15:30:00",
+				"ends_at": "2026-11-10 16:45:00",
+				"fit": "lost",
+				"lost_minutes": 15,
+				"more_minutes": 15,
+			},
+			{"starts_at": "2026-11-10 17:00:00", "fit": "perfect", "lost_minutes": 5, "more_minutes": "x"},
+		]
+
+		answer = self.as_the_cashier(
+			appointments.get_slots,
+			self.fx.profile,
+			"2026-11-10",
+			[{"item_code": self.fx.item}],
+			customer="CUST-1",
+		)
+
+		self.assertEqual(SITE["calls"][0][-1], "CUST-1")
+		self.assertEqual(
+			[
+				(row["ends_at"], row.get("fit"), row.get("lost_minutes"), row["more_minutes"])
+				for row in answer
+			],
+			[("2026-11-10 16:45:00", "lost", 15, 15), (None, None, None, 0)],
 		)
 
 	def test_a_chain_that_is_empty_too_long_or_made_of_unknown_services_is_refused_before_the_lane_sees_it(
