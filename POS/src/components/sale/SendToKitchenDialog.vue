@@ -19,8 +19,12 @@
 			<div class="p-4 space-y-3">
 				<!-- Toolbar -->
 				<div class="flex justify-between items-center">
-					<p class="text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
-					<div class="flex gap-2">
+					<!-- //// Neoffice — where the kitchen prepares ahead everything goes: no boxes, the order of the meal says when (22.12.2026) -->
+					<p v-if="sendsEverything" class="text-sm text-gray-600" data-sends-everything>
+						{{ __("Everything goes to the stations, in the order of the meal") }}
+					</p>
+					<p v-else class="text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
+					<div v-if="!sendsEverything" class="flex gap-2">
 						<button
 							@click="selectAll"
 							class="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
@@ -46,7 +50,7 @@
 					>
 						<!-- Checkbox -->
 						<input
-							v-if="isSendable(item)"
+							v-if="isSendable(item) && !sendsEverything"
 							type="checkbox"
 							v-model="item.selected"
 							class="w-5 h-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer flex-shrink-0"
@@ -134,6 +138,7 @@ import { useRestaurantStore } from "@/stores/restaurant"
 //// Neoffice — see sendSelected: the marks of a send the server refuses are put back
 import { holdUnsentMarks } from "@/utils/closedSession"
 import { isLightColor } from "@/utils/itemColors"
+import { isPreparedAhead } from "@/utils/serviceRhythm"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
 import {
 	familyLabel,
@@ -150,6 +155,9 @@ const show = ref(false)
 const dialogItems = ref([])
 const cartStore = usePOSCartStore()
 const restaurantStore = useRestaurantStore()
+
+//// Neoffice — the rhythm « Prepared ahead »: every line leaves at once and the courses only order the ticket (asked on 22.12.2026, « tout part »)
+const sendsEverything = computed(() => isPreparedAhead(restaurantStore.serviceRhythm))
 
 const selectedCount = computed(
 	() => dialogItems.value.filter((i) => i.selected).length,
@@ -227,8 +235,10 @@ function open() {
 		_row: item,
 		//// Neoffice — whether the plan sends this line ahead; kept with the line so that sending it marks the cart row
 		_ahead: plan[index] === "ahead",
+		//// Neoffice — where everything goes, a line held by an earlier send goes now too
 		selected: isSendable(item)
-			? shouldDefaultCheck(item) && (plan[index] === "send" || plan[index] === "ahead")
+			? sendsEverything.value ||
+				(shouldDefaultCheck(item) && (plan[index] === "send" || plan[index] === "ahead"))
 			: false,
 	}))
 	show.value = true
