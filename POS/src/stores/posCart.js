@@ -28,6 +28,7 @@ import {
 	stripShopDiscount,
 	withoutShopShare,
 } from "@/utils/shopDiscounts";
+import { useCustomerSearchStore } from "@/stores/customerSearch"; //// Neoffice — the group of the customer of the sale (whatTheTillKnowsOf)
 import { usePOSOffersStore } from "@/stores/posOffers";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 //// Neoffice — the person a new line is given, and the kind of what it sells (NeoSalon, lot G1; stores/whoServes.js, utils/itemKinds.js)
@@ -1103,7 +1104,14 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const defaultCustomer = shiftStore.currentProfile?.customer;
 		const isWalkIn = !customerName || customerName === defaultCustomer;
 
-		return offersStore.loadOneTimeContextForCustomer(customerName, { isWalkIn });
+		//// Neoffice — with the group and the territory of the customer, whose discount a reserved one is without the network (24.12.2026)
+		return offersStore.loadOneTimeContextForCustomer(customerName, { isWalkIn, isOf: whatTheTillKnowsOf(customerName) });
+	}
+
+	//// Neoffice — the customer of the sale as the till's list has it, when the sale only names it: the walk-in customer, a table or a draft opened again
+	function whatTheTillKnowsOf(customerName) {
+		if (!customerName || customer.value?.customer_group) return customer.value || {};
+		return useCustomerSearchStore().allCustomers.find((one) => one.name === customerName) || {};
 	}
 
 	function currentCustomerName() {
@@ -2544,6 +2552,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			const cartSnapshot = buildCartSnapshot();
 			offersStore.updateCartSnapshot(cartSnapshot);
 
+			takeBackTheOffersOfAnother(); //// Neoffice
+
 			// Get eligible auto offers
 			const eligibleOffers = offersStore.autoEligibleOffers;
 
@@ -2662,6 +2672,35 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		} catch (error) {
 			console.error("Error applying offers offline:", error);
 		}
+	}
+
+	/**
+	 * //// Neoffice — the customer changed without the network: a discount reserved for the one before leaves the cart, and its free article with it. Upstream only ever adds offers offline, so a
+	 * //// passer-by named after a reseller kept the reseller's price (24.12.2026). For a customer whose group the till does not know, what the server gave while the network was there stays.
+	 */
+	function takeBackTheOffersOfAnother() {
+		const name = currentCustomerName();
+		if (name && !whatTheTillKnowsOf(name).customer_group) return;
+		const gone = appliedOffers.value.filter((entry) => offersStore.isReservedForAnother(entry.offer));
+		if (gone.length === 0) return;
+
+		const codes = new Set(gone.map((entry) => entry.code));
+		const holds = (item) => normalizePricingRules(item.pricing_rules).some((code) => codes.has(code));
+		invoiceItems.value = invoiceItems.value.filter((item) => !(item.is_free_item && holds(item)));
+		for (const item of invoiceItems.value) {
+			if (!holds(item) || isFixedRow(item)) continue;
+			item.pricing_rules = normalizePricingRules(item.pricing_rules).filter((code) => !codes.has(code));
+			if (isCouponLine(item) || item.discount_source === "manual_discount") continue;
+			item.rate = item.price_list_rate || item.rate;
+			item.discount_percentage = 0;
+			item.discount_amount = 0;
+			item.free_qty = 0;
+			item.pricing_rules = [];
+			recalculateItem(item);
+		}
+		if (gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
+		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code));
+		rebuildIncrementalCache();
 	}
 
 	/**

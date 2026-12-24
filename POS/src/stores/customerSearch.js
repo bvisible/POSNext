@@ -378,7 +378,11 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 			log.info(`Customer removed/disabled via real-time: ${name}`);
 		} else {
 			// Upsert (Create or Update)
+			//// Neoffice — what the message does not say is kept as the till had it: upstream puts these eight fields in place of the whole customer, and the group, the territory and the address
+			//// were gone until the next full load. The group and the territory say whose a reserved discount is without the network (24.12.2026).
+			const known = allCustomers.value.find((c) => c.name === name);
 			const customer = {
+				...known,
 				name,
 				customer_name,
 				mobile_no,
@@ -386,6 +390,8 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 				custom_email_verified,
 				custom_verified_email,
 				custom_email_verified_on,
+				customer_group: data.customer_group ?? known?.customer_group, //// Neoffice — said by pos_next/realtime_events.py
+				territory: data.territory ?? known?.territory,
 				disabled: !!disabled,
 			};
 			await addCustomerToCache(customer);
