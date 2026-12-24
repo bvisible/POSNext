@@ -27,8 +27,8 @@
 				<div v-for="(step, at) in wholeSteps" :key="at" class="flex flex-wrap items-center gap-x-3 text-[15px]" :data-test="`sheet-step-${at}`">
 					<span class="w-11 flex-none text-xs tabular-nums text-gray-500">{{ hourOf(step.starts_at) }}</span>
 					<span class="min-w-0 flex-1">
-						<!-- //// Neoffice — « Balayage — Cheveux mi-longs »: on one line beside her name, the length was the part cut off (24.12.2026) -->
-						<span dir="auto" class="text-gray-900 dark:text-gray-100" :class="step.variant ? 'line-clamp-2' : 'block truncate'" :data-test="`sheet-name-${at}`">{{ step.label || step.item_code }}</span>
+						<!-- //// Neoffice — « Balayage — Cheveux mi-longs »: beside the person's name, the length was the part cut off, on one line and on a phone on two: the name is whole (24.12.2026) -->
+						<span dir="auto" class="text-gray-900 dark:text-gray-100" :class="step.variant ? 'block break-words' : 'block truncate'" :data-test="`sheet-name-${at}`">{{ step.label || step.item_code }}</span>
 						<span v-if="optionsText(step)" class="block truncate text-xs text-gray-500">{{ optionsText(step) }}</span>
 					</span>
 					<span v-if="step.sales_person" class="inline-flex flex-none items-center gap-2 rounded-full bg-gray-100 py-0.5 pe-3 ps-1 text-[13px] font-medium text-gray-900 dark:bg-gray-700 dark:text-gray-100">

@@ -718,12 +718,13 @@ describe("the variant of a service on the sheet", () => {
 		expect(wrapper.find("[data-test='variants']").exists()).toBe(false)
 	})
 
-	it("leaves the length readable: the button is not beside her name, and the name of the service takes two lines", () => {
+	it("leaves the length readable: the button is not beside her name, and the name of the service is never cut", () => {
 		const wrapper = mountIt(withVariant())
 		const row = wrapper.get("[data-test='sheet-step-0']")
 		const name = wrapper.get("[data-test='sheet-name-0']")
-		expect(name.classes()).toContain("line-clamp-2")
-		expect(name.classes()).not.toContain("truncate")
+		// on a phone, beside a first name and a family name, two lines still cut « Cheveux mi-longs » off
+		expect(name.classes().filter((c) => c === "truncate" || c.startsWith("line-clamp"))).toEqual([])
+		expect(name.classes()).toContain("break-words")
 		// the row wraps, and what holds the button is a child of the row as wide as the row
 		expect(row.classes()).toContain("flex-wrap")
 		const holder = wrapper.get("[data-test='sheet-variant-0']").element.parentElement
