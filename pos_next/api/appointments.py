@@ -345,6 +345,8 @@ def _step(row) -> dict | None:
 		# //// Neoffice — the price this step announced, options included, as the reservation states it (13.11.2026): kept with the agenda the till holds, so that
 		# //// a till set to collect the price announced at booking holds that choice without the network too. None when the reservation does not say.
 		"price": _amount_or_none(row.get("price")),
+		# //// Neoffice — its price of the day where no price list knows it (24.12.2026, `_hints`), for the till that collects without the network.
+		"day_rate": _amount_or_none(row.get("day_rate")),
 		# //// Neoffice — the cabin of the step and whether it still has to be placed (a care taken before the cabins), as the reservation says it (16.11.2026)
 		"cabin": _cabin(row.get("cabin")),
 		"needs_cabin": bool(cint(row.get("needs_cabin"))),
@@ -710,13 +712,16 @@ def _lengths(rows) -> list:
 
 
 def _hints(answer) -> dict:
-	"""What a hook says of the lines of the draft that the invoice does not hold, by the name of the line: its step."""
+	"""What a hook says of the lines of the draft that the invoice does not hold, by the name of the line: its step, its price of the day."""
 	hints = {}
 	for row in (answer.get("items") or [])[:MOST_LINES]:
 		if isinstance(row, dict) and _text(row.get("line")):
 			hints[_text(row.get("line"))] = {
 				"step": cint(row.get("step")) or None,
 				"starts_at": _moment(row.get("starts_at")),
+				# //// Neoffice — the day's price of a service the till's price list does not know (long hair, a person with a price of her own): asked of
+				# //// the price list alone, long hair was rung at the price of short hair (24.12.2026). None when the reservation leaves it to the list.
+				"day_rate": _amount_or_none(row.get("day_rate")),
 			}
 	return hints
 
@@ -758,6 +763,7 @@ def _line(row, hints, names) -> dict:
 		"sales_person_name": names.get(person) if person else None,
 		"step": hint.get("step"),
 		"starts_at": hint.get("starts_at"),
+		"day_rate": hint.get("day_rate"),
 	}
 
 

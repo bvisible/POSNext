@@ -145,6 +145,8 @@ export function useAppointment() {
 
 	/** The price of the day of an item at this till (its price list, for this customer), or null when it cannot be asked. */
 	async function dayRateOf(line, customer) {
+		//// Neoffice — a variant of a service (long hair) or a person with a price of her own: the reservation says the day's price, the price list only knows the article's (24.12.2026)
+		if (line.day_rate !== null && line.day_rate !== undefined && Number.isFinite(Number(line.day_rate))) return Number(line.day_rate)
 		if (!offlineState.isOffline) {
 			try {
 				const details = answerOf(
@@ -254,6 +256,7 @@ export function useAppointment() {
 				posa_item_modifiers: step.options,
 				// Not `rate`: that one is a draft's, which the day's price may replace; this is what the agenda kept of the announcement
 				announced_rate: announcedPriceOfStep(step, appointment),
+				day_rate: step.day_rate,
 				sales_person: step.sales_person,
 				sales_person_name: step.sales_person_name,
 			})),
