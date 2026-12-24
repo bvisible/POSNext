@@ -2256,13 +2256,18 @@
 
 			<!-- Grand Total -->
 			<!-- //// Neoffice — [D] Neoffice theme tokens on the class below, not stock Tailwind (87f168fe). -->
-			<div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-neo-md p-2.5 mb-1.5">
-				<div class="flex items-center justify-between">
-					<span class="text-sm font-extrabold text-gray-900">{{
+			<!-- //// Neoffice — the amount to pay is in ink and the biggest figure of the cart: it was in the accent's colour on the accent's own tint, the palest line under a quantity, a -->
+			<!-- //// subtotal and a tax written in black (asked on 24.12.2026) -->
+			<div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-neo-md px-2.5 py-2 mb-1.5">
+				<div class="flex items-center justify-between gap-2">
+					<!-- a size written out: `sm:text-base` brings a weight of its own (frappe-ui's preset), which came after the bold and undid it -->
+					<span data-grand-total-label class="text-[15px] leading-tight font-extrabold text-gray-900">{{
 						__("Grand Total")
 					}}</span>
+					<!-- //// Neoffice — in ink and the biggest figure of the cart, see above -->
 					<span
-						class="text-lg sm:text-xl font-extrabold text-blue-600 text-center min-w-[60px]"
+						data-grand-total
+						class="text-[24px] sm:text-[28px] leading-none font-extrabold text-gray-900 tabular-nums whitespace-nowrap"
 					>
 						{{ formatCurrency(displayGrandTotal) }}
 					</span>
@@ -2353,20 +2358,20 @@
 			<!-- //// orders the next one (named on the button), or everything held for a table in a hurry. Only the waiter's gesture releases a -->
 			<!-- //// held course; the kitchen touches nothing. -->
 			<!-- //// Neoffice — the two buttons that order are easy to see (Daniel, 01.11: « il faut mettre les 2 boutons de commande plus visibles »): « Commander la suite » is a SOLID ink button, « Tout commander » keeps -->
-			<!-- //// a white face under a thick ink outline, with bold words, both as tall as « Valider » and « Payer » under them (Daniel, 01.11: « aligne les boutons sur la taille Valider / Payer »: 36px, the outlined one gives its 2px borders back in its padding). On a phone (under 640px) they stack at full width, the ink one first; from 640px they sit side by side, the ink one taking the -->
+			<!-- //// a white face under a thick ink outline, with bold words, both as tall as « Valider » and « Payer » under them (Daniel, 01.11: « aligne les boutons sur la taille Valider / Payer »: one minimum height for the four, 48px since 24.12.2026). On a phone (under 640px) they stack at full width, the ink one first; from 640px they sit side by side, the ink one taking the -->
 			<!-- //// width and the outlined one fitting its words. Every action is ink (the design system); in dark the ink turns to paper (ds-paper) and its words to ink, the outline to paper. -->
 			<div v-if="showNextCourse" class="flex flex-col sm:flex-row gap-1.5 mb-1.5">
 				<button
 					type="button"
 					data-order-next-course
 					@click="orderNextCourse"
-					class="w-full sm:flex-1 py-2.5 px-3 rounded-neo-md bg-[#141414] text-white hover:bg-[#2B2B2B] active:bg-black dark:bg-ds-paper dark:text-ds-ink dark:hover:bg-ds-sand-300 dark:active:bg-ds-sand-400 font-bold text-xs transition-all flex items-center justify-center touch-manipulation"
+					class="w-full sm:flex-1 min-h-[48px] py-2 px-3 rounded-neo-md bg-[#141414] text-white hover:bg-[#2B2B2B] active:bg-black dark:bg-ds-paper dark:text-ds-ink dark:hover:bg-ds-sand-300 dark:active:bg-ds-sand-400 font-bold text-sm transition-all flex items-center justify-center touch-manipulation"
 				>
 					{{ nextCourseLabel(nextCourse.family) }}
 				</button>
-				<!-- //// Neoffice — « Tout commander »: a white face under a thick ink outline (2px), bold words, the height of « Valider » (py-2 + 2px border = py-2.5); paper outline and words in dark. `class` comes first so that this marker stands next to it. -->
+				<!-- //// Neoffice — « Tout commander »: a white face under a thick ink outline (2px), bold words, the height of « Valider » (the same minimum height); paper outline and words in dark. `class` comes first so that this marker stands next to it. -->
 				<button
-					class="w-full sm:w-auto py-2 px-3 rounded-neo-md border-2 border-[#141414] bg-white text-[#141414] hover:bg-gray-50 active:bg-gray-100 dark:border-ds-paper dark:text-ds-paper font-bold text-xs transition-all flex items-center justify-center touch-manipulation"
+					class="w-full sm:w-auto min-h-[48px] py-1.5 px-3 rounded-neo-md border-2 border-[#141414] bg-white text-[#141414] hover:bg-gray-50 active:bg-gray-100 dark:border-ds-paper dark:text-ds-paper font-bold text-sm transition-all flex items-center justify-center touch-manipulation"
 					type="button"
 					data-order-everything
 					@click="orderEverything"
@@ -2375,12 +2380,15 @@
 				</button>
 			</div>
 			<!-- Restaurant Mode Buttons -->
+			<!-- //// Neoffice — every button of the row is as tall as a finger is wide (48 px, they were 36), sized from the row so that their own lines stay as they are; the paper's one or -->
+			<!-- //// two (FOOT_PAPER_BUTTON, in the script) stand away from « Pay »: on a tablet a big finger paid instead of printing (asked on 24.12.2026) -->
 			<div
 				v-if="
 					restaurantStore.isEnabled &&
 					(cartStore.restaurantTable || cartStore.isTakeaway)
 				"
-				class="flex gap-1.5"
+				data-foot-of-a-table
+				class="flex gap-1.5 [&>button]:min-h-[48px] [&>button]:py-2 [&>button]:text-sm [&>button]:leading-tight [&>button>svg]:w-[18px] [&>button>svg]:h-[18px] [&>button>svg]:shrink-0"
 			>
 				<!-- Send to Kitchen Button (Primary - green) -->
 				<!-- //// Neoffice — the quantity typed in a field that is still focused is committed first (fix round 3). -->
@@ -2455,7 +2463,10 @@
 					type="button"
 					data-kitchen-ticket
 					@click="printKitchenTicket"
-					class="w-10 py-2.5 rounded-neo-md text-white transition-all flex items-center justify-center touch-manipulation bg-gray-600 hover:bg-gray-700 active:bg-gray-800 shadow-neo-md hover:shadow-neo-lg active:scale-[0.98]"
+					:class="[
+						FOOT_PAPER_BUTTON,
+						'ms-2.5 bg-gray-600 hover:bg-gray-700 active:bg-gray-800 shadow-neo-md hover:shadow-neo-lg active:scale-[0.98]',
+					]"
 					:title="__('Print the kitchen ticket again')"
 					:aria-label="__('Print the kitchen ticket again')"
 				>
@@ -2508,7 +2519,9 @@
 					@click="printProvisionalTicket"
 					:disabled="items.length === 0"
 					:class="[
-						'w-10 py-2.5 rounded-neo-md text-white transition-all flex items-center justify-center touch-manipulation',
+						//// Neoffice — see FOOT_PAPER_BUTTON; the space before the two is the kitchen ticket's when it is drawn
+						FOOT_PAPER_BUTTON,
+						kitchenTicket?.available ? '' : 'ms-2.5',
 						items.length === 0
 							? 'bg-gray-300 cursor-not-allowed'
 							: 'bg-gray-600 hover:bg-gray-700 active:bg-gray-800 shadow-neo-md hover:shadow-neo-lg active:scale-[0.98]',
@@ -4188,6 +4201,10 @@ const customerLabel = computed(() =>
 );
 
 //// Neoffice — the kitchen ticket of the table, printed again (NeoResto lot 1, Daniel, 02.11.2026)
+//// Neoffice — the paper's buttons of a table's cart (the bill, the kitchen ticket): an icon and no word, and a width that is a share of the row, so that they grow with the panel as
+//// « Validate » and « Pay » do, never under a finger nor as wide as a button one pays with (asked on 24.12.2026). The icons and the ticket's bubble are placed from here.
+const FOOT_PAPER_BUTTON =
+	"shrink-0 w-[clamp(3.5rem,15%,6rem)] rounded-neo-md text-white transition-all flex items-center justify-center touch-manipulation [&_svg]:w-6 [&_svg]:h-6 [&_[role=status]]:mb-5";
 const kitchenTicketStateClass = computed(
 	() =>
 		({

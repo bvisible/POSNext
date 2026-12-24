@@ -143,22 +143,20 @@ describe("the cart of a table's order, the buttons that order", () => {
 			}
 		})
 
-		// Daniel, 01.11: « aligne les boutons sur la taille Valider / Payer » — they were 48 px against 36 px
-		it("makes them as tall as « Validate » and « Pay », which they sit above: same text, same padding, no minimum height of their own", () => {
+		// Asked on 01.11: « aligne les boutons sur la taille Valider / Payer »; the four went to a finger's height, 48 px, on 24.12.2026
+		it("makes them as tall as « Validate » and « Pay », which they sit above: one minimum height and one size of text for the four", () => {
 			const validate = wrapper.find('[aria-label="Send order"]')
 			const pay = wrapper.find('[aria-label="Proceed to payment"]')
 			expect(validate.exists()).toBe(true)
 			expect(pay.exists()).toBe(true)
-			expect(validate.classes()).toEqual(expect.arrayContaining(["py-2.5", "text-xs"]))
-			expect(pay.classes()).toEqual(expect.arrayContaining(["py-2.5", "text-xs"]))
-
-			const ink = nextCourseButton().classes()
-			expect(ink).toEqual(expect.arrayContaining(["py-2.5", "text-xs"]))
-			// the outline takes 2 px of the box on each side: its padding gives them back, so that both rows are one height
-			const outlined = everythingButton().classes()
-			expect(outlined).toEqual(expect.arrayContaining(["border-2", "py-2", "text-xs"]))
-			for (const button of [ink, outlined]) {
-				expect(button.some((name) => /^(sm:)?(min-h|h)-/.test(name))).toBe(false)
+			// the two of the row under them are sized from the row
+			const row = validate.element.parentElement
+			expect(pay.element.parentElement).toBe(row)
+			expect([...row.classList]).toEqual(expect.arrayContaining(["[&>button]:min-h-[48px]", "[&>button]:text-sm"]))
+			for (const button of [nextCourseButton(), everythingButton()]) {
+				expect(button.classes()).toEqual(expect.arrayContaining(["min-h-[48px]", "text-sm"]))
+				// a padding under the minimum height: neither a border nor the words make one of them taller than the others
+				expect(button.classes()).not.toContain("py-2.5")
 			}
 		})
 
