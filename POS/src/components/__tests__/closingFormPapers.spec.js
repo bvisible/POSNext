@@ -17,7 +17,7 @@ const SCRIPT = readFileSync(
 );
 
 // The desk as the script meets it: the theme's head when `withHead` is true, stock Frappe otherwise.
-function desk(withHead, { refuse = false } = {}) {
+function desk(withHead, { refuse = false, mayCancelEntries = true } = {}) {
 	const { document } = new JSDOM().window;
 	const providers = [];
 	const handlers = {};
@@ -93,6 +93,7 @@ function desk(withHead, { refuse = false } = {}) {
 			boot: { lang: "fr" },
 			ui: { form, Dialog },
 			datetime: { str_to_user: (day) => day },
+			model: { can_cancel: (doctype) => doctype === "Journal Entry" && mayCancelEntries },
 			xcall: (method, args) => {
 				calls.called.push([method, { ...args }]);
 				if (method.endsWith("get_eod_email_defaults"))
@@ -164,6 +165,22 @@ describe("the paper of a closed session, on the form of the closing", () => {
 		expect(stock.buttons.map(({ label, group }) => [label, group])).toEqual([
 			["Print the Z", undefined],
 		]);
+	});
+});
+
+// The closing takes back its entries itself, and makes the one it shared again for the others: offered in Frappe's « Cancel all », that one was
+// cancelled first and nothing made it again (24.12.2026)
+describe("a closing cancelled from its form", () => {
+	it("does not offer to cancel its entries apart from it", () => {
+		const form = closing();
+		desk(true).handlers["POS Closing Shift"].refresh(form);
+		expect([...form.ignore_doctypes_on_cancel_all]).toEqual(["Journal Entry"]);
+	});
+
+	it("still says that they cannot be cancelled to a person who has no right to", () => {
+		const form = closing();
+		desk(true, { mayCancelEntries: false }).handlers["POS Closing Shift"].refresh(form);
+		expect([...(form.ignore_doctypes_on_cancel_all || [])]).toEqual([]);
 	});
 });
 

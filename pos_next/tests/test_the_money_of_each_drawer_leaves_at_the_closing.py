@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe import _
+from frappe.tests.roles import as_role
 from frappe.utils import flt, getdate
 
 from pos_next import cash_movement
@@ -220,6 +221,18 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 
 		self.assertEqual(frappe.db.get_value("POS Opening Shift", shift.name, "status"), "Open")
 
+	def test_no_more_francs_leave_than_were_counted_nor_less_than_none(self):
+		"""The window of the till never sends such an amount; a call that does is refused too (24.12.2026)."""
+		shift = self.open()
+
+		for amount in (200.05, -10):
+			with self.subTest(amount=amount), self.assertRaises(frappe.ValidationError) as error:
+				self.take_out(shift, home=amount, counted=(200, 50))
+			self.assertIn(self.cash, str(error.exception))
+
+		self.assertEqual(frappe.db.get_value("POS Opening Shift", shift.name, "status"), "Open")
+		self.assertEqual(self.withdrawals(), [])
+
 	def test_a_till_with_no_template_takes_no_notes_out(self):
 		self.withdraws_with("")
 
@@ -348,6 +361,57 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 				_as(MANAGER, other.cancel)
 				for shift in sessions[:2]:
 					frappe.db.set_value("POS Opening Shift", shift.name, "status", "Closed")
+
+	def test_the_entry_of_several_closings_is_cancelled_by_a_closing_never_alone(self):
+		"""« Cancel all », on the form of a closing, cancels the entry first: the money of the others was gone from the books (24.12.2026)."""
+		first, second, counts = self.two_sessions()
+		self.close_all(counts, home=250, other=100)
+		entry = self.the_withdrawal()
+
+		with as_role("accountant"), self.assertRaises(frappe.ValidationError) as error:
+			entry.cancel()
+
+		for shift in (first, second):
+			self.assertIn(self.closed(shift).name, str(error.exception))
+		self.assertEqual(frappe.db.get_value("Journal Entry", entry.name, "docstatus"), 1)
+
+	def test_a_closing_among_three_cancelled_makes_the_entry_again_for_the_two_others(self):
+		"""Two closings keep the entry they share: the closing cancelled takes it back all the same, whether it hangs on that one or not."""
+		for cancelled in (0, 1):
+			with self.subTest(cancelled=cancelled):
+				first, second, counts = self.two_sessions()
+				third = self.open(MANAGER, home=50, other=10)
+				self.close_all([*counts, (third.name, {self.cash: 50, MODE: 10})], home=343.6, other=110)
+				closings = [self.closed(shift) for shift in (first, second, third)]
+				gone = closings.pop(cancelled)
+
+				_as(MANAGER, gone.cancel)
+
+				entry = frappe.get_doc("Journal Entry", self.withdrawals()[-1])
+				self.assertEqual(
+					[line[0] for line in self.lines(entry, self.drawer_at_home)],
+					[-flt(closing.cash_withdrawal_amount) for closing in closings],
+				)
+				self.assertEqual(
+					[line[0] for line in self.lines(entry, self.accounts.cash_account)],
+					[-flt(self.drawer(closing).withdrawn_in_currency) for closing in closings],
+				)
+				# The next three start with no session open
+				for closing in closings:
+					_as(MANAGER, closing.cancel)
+				self.assertEqual(self.withdrawals(), [])
+				for shift in (first, second, third):
+					frappe.db.set_value("POS Opening Shift", shift.name, "status", "Closed")
+
+	def test_the_entry_of_one_closing_is_still_cancelled_alone(self):
+		# Francs and euros: its lines say the closing, as those of an entry several closings share
+		self.take_out(self.open(), home=40, other=20, counted=(200, 50))
+		entry = self.the_withdrawal()
+
+		with as_role("accountant"):
+			entry.cancel()
+
+		self.assertEqual(self.withdrawals(), [])
 
 	# ------------------------------------------------------------------------------------------------ the paper
 	def test_the_sheet_says_what_left_each_drawer_and_what_stays_in_it(self):

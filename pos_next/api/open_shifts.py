@@ -301,7 +301,9 @@ def _withdrawal_shares(pos_profile, names, counted, asked, tips=None):
 	if not asked:
 		return shares
 	cash_mode = _get_cash_mode_of_payment(pos_profile)
-	if min(asked.values()) < 0 or not set(asked) <= {cash_mode, *currency_drawers.accepted(pos_profile)}:
+	if min(asked.values()) < 0:
+		frappe.throw(_("The amount taken out cannot be less than zero."), title=_("Cash Withdrawal"))
+	if not set(asked) <= {cash_mode, *currency_drawers.accepted(pos_profile)}:
 		frappe.throw(_("Cash Withdrawal"))
 	cash_withdrawal.require_an_offer(pos_profile, _company_of(pos_profile, names))
 	for mode, amount in asked.items():

@@ -6,7 +6,7 @@
 import { computed, reactive, ref } from "vue";
 import { call } from "@/utils/apiWrapper";
 import { drawerAmount, drawerGap, hasAmount, roundCents, totalsByCurrency } from "@/utils/cashDrawers";
-import { withdrawalRows } from "@/utils/cashWithdrawal";
+import { withdrawalRefused, withdrawalRows } from "@/utils/cashWithdrawal";
 import { varianceTone } from "@/utils/closingTone";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { tipsPayout } from "@/utils/tipsPayout";
@@ -247,7 +247,7 @@ export function useAllShiftsClosing(posProfile) {
 		);
 	});
 	const cashRemaining = computed(() => withdrawals.value[0].left);
-	const withdrawalExceedsCash = computed(() => withdrawals.value.some((row) => row.exceeds));
+	const refusedWithdrawal = computed(() => withdrawalRefused(withdrawals.value));
 
 	// How many amounts are still to enter, over every session: the sentence under the closing button says it
 	const missingCount = computed(() => {
@@ -344,7 +344,7 @@ export function useAllShiftsClosing(posProfile) {
 		cashRemaining,
 		withdrawals,
 		takeOut,
-		withdrawalExceedsCash,
+		refusedWithdrawal,
 		tips,
 		tipsAsked,
 		tipsOffered,

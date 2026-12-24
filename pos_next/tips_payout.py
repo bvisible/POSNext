@@ -128,11 +128,12 @@ def ways_covered(to_pay, cash, ways):
 	return covered
 
 
-def _cash_counted(closing):
+def cash_counted(closing):
+	"""The till's cash mode of payment, and what this closing counted in it."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
 
 	mode = _get_cash_mode_of_payment(closing.pos_profile)
-	return flt(
+	return mode, flt(
 		sum(flt(row.closing_amount) for row in closing.payment_reconciliation if row.mode_of_payment == mode),
 		2,
 	)
@@ -157,7 +158,7 @@ def prepare_closing(closing):
 	if reason:
 		frappe.throw(reason, title=_("Tips handed out"))
 	amounts = _amounts(tips)
-	left = flt(_cash_counted(closing) - flt(closing.cash_withdrawal_amount) - sum(amounts.values()), 2)
+	left = flt(cash_counted(closing)[1] - flt(closing.cash_withdrawal_amount) - sum(amounts.values()), 2)
 	if left < 0:
 		frappe.throw(
 			_("The cash counted does not cover the tips and the withdrawal together."),

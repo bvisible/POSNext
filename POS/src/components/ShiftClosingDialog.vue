@@ -1586,7 +1586,7 @@ import {
 	totalsByCurrency,
 } from "../utils/cashDrawers";
 //// Neoffice — what leaves each drawer at the closing, in its currency (23.12.2026).
-import { withdrawalRows, withdrawnRows } from "../utils/cashWithdrawal";
+import { withdrawalRefused, withdrawalRows, withdrawnRows } from "../utils/cashWithdrawal";
 import { useShiftTickets } from "../composables/useShiftTickets";
 //// Neoffice — the closing's line of what was offered (« Offert », task 24).
 import { offeredClosingLine } from "@/utils/offeredRows";
@@ -1791,8 +1791,9 @@ function goToMissing() {
 const closeHint = computed(() => {
 	if (showSuccessReport.value) return { text: __("✓ Shift closed successfully"), tone: "ok" };
 	if (!closingData.value) return { text: "", tone: "muted" };
-	if (!missingAmounts.value && withdrawalExceedsCash.value) {
-		return { text: __("The withdrawal is larger than the cash counted"), tone: "bad" };
+	//// Neoffice — an amount below zero as well (24.12.2026, utils/cashWithdrawal.js).
+	if (!missingAmounts.value && refusedWithdrawal.value) {
+		return { text: refusedWithdrawal.value, tone: "bad" };
 	}
 	return closingHint({
 		tone: closeTone.value,
@@ -2010,10 +2011,10 @@ const canSubmit = computed(() => {
 		(payment) => payment._touched && hasCount(payment)
 	);
 
-	//// Neoffice — a cashier cannot take out more cash than was counted in the drawer;
+	//// Neoffice — a cashier cannot take out more cash than was counted in the drawer, nor less than nothing;
 	//// refusing here keeps the withdrawal Journal Entry from ever going negative (5783eb27).
 	// Block if withdrawal exceeds cash
-	if (withdrawalExceedsCash.value) return false;
+	if (refusedWithdrawal.value) return false;
 
 	return allFilled;
 });
@@ -2335,7 +2336,8 @@ const withdrawals = computed(() =>
 	)
 );
 const cashRemainingBalance = computed(() => withdrawals.value[0].left);
-const withdrawalExceedsCash = computed(() => withdrawals.value.some((row) => row.exceeds));
+//// Neoffice — why the till cannot be closed with what was typed: more than was counted, or less than nothing (24.12.2026).
+const refusedWithdrawal = computed(() => withdrawalRefused(withdrawals.value));
 function takeOut(mode, value) {
 	takenOut.value = { ...takenOut.value, [mode]: value };
 }

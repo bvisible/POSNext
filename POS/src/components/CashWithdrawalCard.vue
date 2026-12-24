@@ -114,13 +114,15 @@
 					</div>
 				</div>
 				<div
-					v-if="row.exceeds"
+					v-if="row.refused"
 					class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3"
 					data-withdrawal-warning
 				>
 					<p class="text-xs font-medium text-red-700 md:text-sm">
 						{{
-							row.tips
+							row.refused === NEGATIVE
+								? __("The amount taken out cannot be less than zero.")
+								: row.tips
 								? __(
 										"The withdrawal is larger than the cash the tips leave in the drawer."
 								  )
@@ -137,6 +139,7 @@
 import { computed, useId } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { sayMoney } from "../utils/cashDrawers";
+import { NEGATIVE } from "../utils/cashWithdrawal";
 import { selectAmount } from "../utils/selectAmount";
 import CashCountedFigure from "./CashCountedFigure.vue";
 

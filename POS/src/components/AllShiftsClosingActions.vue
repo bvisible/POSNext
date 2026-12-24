@@ -50,7 +50,7 @@ const {
 	ticketShifts,
 	everyoneCounted,
 	byCurrency,
-	withdrawalExceedsCash,
+	refusedWithdrawal,
 	missingCount,
 	closeAll,
 } = props.model;
@@ -67,13 +67,13 @@ const tone = computed(() =>
 	result.value
 		? "ink"
 		: closingTone({
-				ready: everyoneCounted.value && !withdrawalExceedsCash.value,
+				ready: everyoneCounted.value && !refusedWithdrawal.value,
 				// Balanced only when every currency is (22.12.2026)
 				difference: gapsOf(byCurrency.value)[0]?.difference || 0,
 		  })
 );
-const primaryDisabled = computed(
-	() => !result.value && (!everyoneCounted.value || closing.value || withdrawalExceedsCash.value)
+const primaryDisabled = computed(() =>
+	Boolean(!result.value && (!everyoneCounted.value || closing.value || refusedWithdrawal.value))
 );
 // The grey button goes to the first amount still to enter, or to the withdrawal when that is what holds it
 function goToMissing() {
@@ -84,8 +84,8 @@ function goToMissing() {
 const hint = computed(() => {
 	if (result.value || !showPrimary.value) return { text: "", tone: "muted" };
 	// As the closing of one session says it: the button is grey for that reason, not for a missing count
-	if (everyoneCounted.value && withdrawalExceedsCash.value) {
-		return { text: __("The withdrawal is larger than the cash counted"), tone: "bad" };
+	if (everyoneCounted.value && refusedWithdrawal.value) {
+		return { text: refusedWithdrawal.value, tone: "bad" };
 	}
 	return closingHint({
 		tone: tone.value,

@@ -28,6 +28,12 @@ frappe.ui.form.on("POS Closing Shift", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1) return;
 
+		//// Neoffice — the closing takes its entries back itself and makes the one it shares with other closings again for them (on_cancel).
+		//// Frappe's « Cancel all » offered to cancel them first: the money of the others was gone from the books (24.12.2026). A person who
+		//// may not cancel an entry is still told so there, as before.
+		if (frappe.model.can_cancel("Journal Entry"))
+			frm.ignore_doctypes_on_cancel_all = ["Journal Entry"];
+
 		//// Neoffice — one button in the page, « Print the Z » (22.12.2026), for the four papers that waited behind « … » or stood side by side (the
 		//// end-of-day report, the cash report, the recap of all sessions, the mail): upstream has the first one only, in a « Print » group. The
 		//// theme's head draws it as a pill (registered below); stock Frappe has it as a button of the page.

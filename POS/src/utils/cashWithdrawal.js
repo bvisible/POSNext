@@ -4,6 +4,10 @@
 //// (pos_next/cash_withdrawal.py).
 import { roundCents } from "./cashDrawers";
 
+// Why a drawer cannot give what was typed. Before its count there is nothing to compare an amount with, but less than nothing never leaves
+export const EXCEEDS = "exceeds";
+export const NEGATIVE = "negative";
+
 /**
  * One row per drawer, the company's money first.
  * @param {{mode: string, symbol?: string, counted: number|null, tips?: number}[]} held what was counted in each drawer (null until it is) and
@@ -22,11 +26,18 @@ export function withdrawalRows(held, typed) {
 			typed: typed[mode] ?? "",
 			amount,
 			available,
-			left: Math.max(0, roundCents(available - amount)),
-			// Before the count there is nothing to compare with
-			exceeds: counted !== null && amount > available,
+			// Less than nothing leaves the drawer as it was counted
+			left: Math.max(0, roundCents(available - Math.max(0, amount))),
+			refused: amount < 0 ? NEGATIVE : counted !== null && amount > available ? EXCEEDS : "",
 		};
 	});
+}
+
+/** Why the till cannot be closed with what was typed, under its button; "" when it can (24.12.2026). */
+export function withdrawalRefused(rows) {
+	const reasons = rows.map((row) => row.refused);
+	if (reasons.includes(NEGATIVE)) return __("The amount taken out cannot be less than zero.");
+	return reasons.includes(EXCEEDS) ? __("The withdrawal is larger than the cash counted") : "";
 }
 
 /** What left each drawer and what stays in it, once the till is closed (CashWithdrawnCard.vue). */

@@ -286,6 +286,28 @@ describe("the closing of one session", () => {
 			expect(wrapper.vm.$.setupState.canSubmit).toBe(true);
 		});
 
+		it("refuses less than nothing, in either drawer, and says it under its row (24.12.2026)", async () => {
+			await open();
+			await count("440", "70");
+			for (const [index, untouched] of [
+				[0, "440.00"],
+				[1, "70.00 €"],
+			]) {
+				await take(index, "-10");
+				expect(said(drawers()[index].find("[data-withdrawal-warning]"))).toBe(
+					"The amount taken out cannot be less than zero."
+				);
+				expect(left()[index]).toBe(untouched);
+				expect(wrapper.vm.$.setupState.closeHint).toEqual({
+					text: "The amount taken out cannot be less than zero.",
+					tone: "bad",
+				});
+				expect(wrapper.vm.$.setupState.canSubmit).toBe(false);
+				await take(index, "");
+				expect(wrapper.vm.$.setupState.canSubmit).toBe(true);
+			}
+		});
+
 		it("leaves the drawer in euros out when it holds nothing and should hold nothing", async () => {
 			server.closing.payment_reconciliation = [
 				CASH,
@@ -410,6 +432,9 @@ describe("the closing of every session", () => {
 		expect(said(wrapper)).toContain("The withdrawal is larger than the cash counted");
 		await wrapper.findAll("[data-withdrawal-input]")[1].setValue("");
 		expect(said(wrapper)).not.toContain("The withdrawal is larger than the cash counted");
+		//// Neoffice — less than nothing closed the till: the francs kept -10, the euros were refused by the server alone (24.12.2026).
+		await wrapper.findAll("[data-withdrawal-input]")[0].setValue("-10");
+		expect(said(wrapper).split("The amount taken out cannot be less than zero.")).toHaveLength(3);
 	});
 
 	it("sends each amount in its drawer's currency, and says what came back per currency", async () => {

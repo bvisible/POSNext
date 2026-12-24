@@ -14,14 +14,14 @@ not know (a float nobody booked, notes counted too many) leave at the rate of th
 
 A session closed alone makes its entry; the sessions closed together make a single one, with a line for each person and each drawer. It
 hangs on the first of these closings (`posa_cash_movement_closing`) and each line says its own: a closing cancelled takes its lines
-back, the entry being made again for the others.
+back, the entry being made again for the others. That entry is never cancelled apart from a closing: nothing would make it again.
 """
 
 import frappe
 from frappe import _
 from frappe.utils import flt
 
-from pos_next import cash_movement
+from pos_next import cash_movement, tips_payout
 from pos_next.currency_conversion import drawer_account, name_of
 from pos_next.currency_drawers import CENTS, taken_out
 
@@ -62,19 +62,30 @@ def _takes_out(closing):
 
 # ------------------------------------------------------------------------------------------------ the closing
 def prepare_closing(closing):
-	"""Before a closing is submitted: no drawer in another currency gives more than was counted in it, nor gives anything where the till
-	has no way to book it."""
+	"""Before a closing is submitted: no drawer gives more than was counted in it, and one kept in another currency gives nothing where the
+	till has no way to book it."""
+	mode, counted = tips_payout.cash_counted(closing)
+	_require_counted(mode, flt(closing.cash_withdrawal_amount, CENTS), counted)
 	asked = [row for row in closing.payment_reconciliation if taken_out(row)]
 	for row in asked:
-		if not 0 < taken_out(row) <= flt(row.closing_in_currency, CENTS):
-			frappe.throw(
-				"{}: {}".format(
-					row.mode_of_payment, _("Withdrawal amount cannot exceed the counted cash amount.")
-				),
-				title=_("Cash Withdrawal"),
-			)
+		_require_counted(row.mode_of_payment, taken_out(row), flt(row.closing_in_currency, CENTS))
 	if asked:
 		require_an_offer(closing.pos_profile, closing.company)
+
+
+def _require_counted(mode, amount, counted):
+	"""Refuse what a drawer cannot give: more than was counted in it, or less than nothing."""
+	if not amount or 0 < amount <= counted:
+		return
+	frappe.throw(
+		"{}: {}".format(
+			mode,
+			_("The amount taken out cannot be less than zero.")
+			if amount < 0
+			else _("Withdrawal amount cannot exceed the counted cash amount."),
+		),
+		title=_("Cash Withdrawal"),
+	)
 
 
 def at_the_closing(closing):
@@ -189,6 +200,7 @@ def take_back(closing, cancelled):
 		for name in entries:
 			entry = frappe.get_doc(ENTRY, name)
 			entry.flags.ignore_permissions = True
+			entry.flags.with_its_closing = True
 			entry.cancel()
 	for name in entries:
 		others = [
@@ -197,6 +209,26 @@ def take_back(closing, cancelled):
 			if other != closing.name and frappe.db.get_value("POS Closing Shift", other, "docstatus") == 1
 		]
 		book(others, frappe.db.get_value(ENTRY, name, "posting_date"))
+
+
+def refuse_apart_from_its_closings(entry, method=None):
+	"""The entry of several closings is cancelled by one of them, never alone: that closing makes it again for the others. « Cancel all », on
+	the form of a closing, cancelled it first, and the money of the others was gone from the books (24.12.2026)."""
+	if entry.flags.with_its_closing or not entry.get("posa_cash_entry_template"):
+		return
+	closings = frappe.get_all(
+		"POS Closing Shift",
+		filters={"name": ["in", _closings_of(entry.name) or [""]], "docstatus": 1},
+		pluck="name",
+		order_by="name asc",
+	)
+	if len(closings) > 1:
+		frappe.throw(
+			_(
+				"This entry takes the money of several closings out: {0}. Cancel one of these closings instead."
+			).format(", ".join(closings)),
+			title=_("Cash Withdrawal"),
+		)
 
 
 def _closings_of(entry):

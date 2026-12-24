@@ -33487,3 +33487,13 @@ msgstr "Supprimer la zone {0} et sa table {1} ?"
 #: POS/src/components/pos/FloorPlanEditor.vue
 msgid "Delete the area {0} and its {1} tables ({2})?"
 msgstr "Supprimer la zone {0} et ses {1} tables ({2}) ?"
+
+#: POS/src/components/CashWithdrawalCard.vue
+#: pos_next/cash_withdrawal.py
+msgid "The amount taken out cannot be less than zero."
+msgstr "Le montant retiré ne peut pas être inférieur à zéro."
+
+#: pos_next/cash_withdrawal.py
+#, python-brace-format
+msgid "This entry takes the money of several closings out: {0}. Cancel one of these closings instead."
+msgstr "Cette écriture retire l'argent de plusieurs clôtures : {0}. Annulez plutôt l'une de ces clôtures."

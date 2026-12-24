@@ -295,6 +295,8 @@ class POSClosingShift(Document):
 		for entry_name in dict.fromkeys(entries):
 			jv = frappe.get_doc("Journal Entry", entry_name)
 			jv.flags.ignore_permissions = True
+			# //// Neoffice — the entry of several closings refuses to be cancelled apart from them (24.12.2026, pos_next.cash_withdrawal).
+			jv.flags.with_its_closing = True
 			jv.cancel()
 		# //// Neoffice — the names tell on_cancel which closings shared the entry just cancelled (23.12.2026).
 		return list(dict.fromkeys(entries))

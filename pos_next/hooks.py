@@ -465,8 +465,14 @@ doc_events = {
 		"on_cancel": "pos_next.api.gift_cards.process_gift_card_on_cancel",
 	},
 	# //// Neoffice — added entry (no upstream equivalent): the entry that converts the notes of a closing is cancelled with that closing, never
-	# //// apart from it (23.12.2026, pos_next.currency_conversion).
-	"Journal Entry": {"before_cancel": "pos_next.currency_conversion.refuse_apart_from_its_closing"},
+	# //// apart from it (23.12.2026, pos_next.currency_conversion). Nor is the one that takes the money of several closings out (24.12.2026,
+	# //// pos_next.cash_withdrawal): a closing cancelled makes it again for the others.
+	"Journal Entry": {
+		"before_cancel": [
+			"pos_next.currency_conversion.refuse_apart_from_its_closing",
+			"pos_next.cash_withdrawal.refuse_apart_from_its_closings",
+		],
+	},
 	"POS Profile": {
 		# //// Neoffice — a new profile has its POSNext settings (POS Settings) from the moment it exists, not from the first time
 		# //// the till opens with it (NeoResto lot 1, task 13b, 05.11.2026).
