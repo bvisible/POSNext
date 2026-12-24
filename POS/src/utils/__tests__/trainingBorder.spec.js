@@ -69,6 +69,7 @@ async function page(
 
 beforeEach(() => {
 	vi.useFakeTimers({ now: NOW * 1000, toFake: ["Date", "setTimeout", "clearTimeout"] });
+	vi.stubGlobal("navigator", { onLine: true }); // Node has one of its own from version 21 only
 	kept = new Map();
 	asked = new Map();
 	deleted.length = 0;
