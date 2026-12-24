@@ -97,29 +97,49 @@ class POSClosingShift(Document):
 		# //// closing as the ledger has them, whatever the payload carried: the till's closing and a closing
 		# //// made at the desk keep the same list (NeoResto lot 1, task 15). The shift's row is locked first,
 		# //// as a movement locks it (cash_entry._lock_shift): one recorded meanwhile waits, then finds it closed.
-		from pos_next import cash_movement
+		from pos_next import cash_movement, counter_payments
+		from pos_next.db_errors import ER_CHECKREAD, errno_of
 
 		# //// Neoffice — under the lock the shift and its movements are read with locking reads: a plain read
 		# //// would see the snapshot this request fixed before it waited, and miss a movement committed meanwhile.
-		locked = frappe.db.sql(
-			"select status, pos_closing_shift from `tabPOS Opening Shift` where name = %s for update",
-			self.pos_opening_shift,
-			as_dict=True,
-		)
+		# //// Neoffice — MariaDB 11.6 and later refuses that read (1020) when the row changed since this request began: a payment taken
+		# //// at the counter stamped it, or another closing closed it (24.12.2026). The till reads its figures again, as for a movement.
+		try:
+			locked = frappe.db.sql(
+				"select status, pos_closing_shift, modified from `tabPOS Opening Shift` where name = %s for update",
+				self.pos_opening_shift,
+				as_dict=True,
+			)
+		except Exception as error:
+			if errno_of(error) != ER_CHECKREAD:
+				raise
+			counter_payments.refuse_the_figures()
 		# //// Neoffice — the shift as committed now: a closing that waited behind another one finds it closed.
 		if not locked or locked[0].status != "Open":
 			frappe.throw(
 				_("Selected POS Opening Shift should be open."),
 				title=_("Invalid Opening Entry"),
 			)
+		# //// Neoffice — nor a payment taken at the counter while the closing's window was open (24.12.2026, pos_next.counter_payments):
+		# //// the shop's order collected in store is paid from Commera, on this session, and the cash to count did not have it.
+		counter_payments.refuse_a_payment_not_counted(
+			self.pos_opening_shift,
+			self.flags.get("till_payments"),
+			locked[0],
+			listed=[row.payment_entry for row in self.pos_payments],
+		)
 		# //// Neoffice — and against the movements the till's closing data listed (submit_closing_shift): the
 		# //// expected cash counts those; a closing whose figures miss one is refused, opened again it counts it.
-		self.set(
-			"cash_movements",
-			cash_movement.closing_rows_under_lock(
+		# //// Neoffice — this locking read is refused the same way (1020) when a movement was recorded meanwhile.
+		try:
+			movements = cash_movement.closing_rows_under_lock(
 				self.pos_opening_shift, figured=self.flags.get("till_cash_movements")
-			),
-		)
+			)
+		except Exception as error:  # //// Neoffice
+			if errno_of(error) != ER_CHECKREAD:
+				raise
+			counter_payments.refuse_the_figures()
+		self.set("cash_movements", movements)
 
 	def update_payment_reconciliation(self):
 		# update the difference values in Payment Reconciliation child table
@@ -436,8 +456,10 @@ class POSClosingShift(Document):
 				or payment_doc.get("currency")
 				or company_currency
 			)
-			base_amount = flt(payment_doc.get("base_paid_amount") or 0)
-			paid_amount = flt(payment_doc.get("paid_amount") or 0)
+			# //// Neoffice — money given back leaves the drawer (24.12.2026, see session_payments).
+			way = -1 if payment_doc.get("payment_type") == "Pay" else 1
+			base_amount = way * flt(payment_doc.get("base_paid_amount") or 0)
+			paid_amount = way * flt(payment_doc.get("paid_amount") or 0)
 			mode_of_payment = row.get("mode_of_payment") or payment_doc.get("mode_of_payment")
 
 			update_payment_breakdown(mode_of_payment, base_amount, currency, paid_amount)
@@ -571,24 +593,36 @@ def get_payments_entries(pos_opening_shift: str | None):
 	# //// Neoffice — a shift's payment entries follow require_closing_form_access: the desk form's
 	# //// rights, or the shift's rule.
 	require_closing_form_access(pos_opening_shift)
-	return frappe.get_all(
+	return session_payments(pos_opening_shift)
+
+
+# //// Neoffice — cut out of get_payments_entries (24.12.2026): the closing reads it again once it holds the session, and it counts, beside
+# //// upstream's payments whose reference is the session, those another application took or gave back at the counter
+# //// (pos_next.counter_payments: the shop's order collected in store). What was given back counts below zero.
+def session_payments(pos_opening_shift):
+	from pos_next import counter_payments
+
+	fields = [
+		"name",
+		"mode_of_payment",
+		"paid_amount",
+		"base_paid_amount",
+		"target_exchange_rate",
+		"reference_no",
+		"posting_date",
+		"party",
+	]
+	at_the_counter = counter_payments.payments_of(pos_opening_shift, fields)
+	received = frappe.get_all(
 		"Payment Entry",
 		filters={
 			"docstatus": 1,
 			"reference_no": pos_opening_shift,
 			"payment_type": "Receive",
 		},
-		fields=[
-			"name",
-			"mode_of_payment",
-			"paid_amount",
-			"base_paid_amount",
-			"target_exchange_rate",
-			"reference_no",
-			"posting_date",
-			"party",
-		],
+		fields=fields,  # //// Neoffice
 	)
+	return list({row.name: row for row in [*received, *at_the_counter]}.values())  # //// Neoffice
 
 
 # //// Neoffice — upstream returns `cash_mode or "Cash"`. "Cash" is an English Mode of Payment name
@@ -1251,6 +1285,16 @@ def submit_closing_shift(closing_shift):
 			for row in closing_shift.get("cash_movements") or []
 			if row.get("journal_entry")
 		]
+	# //// Neoffice — and the payments they count (24.12.2026, pos_next.counter_payments).
+	if "pos_payments" in closing_shift:
+		closing_shift_doc.flags.till_payments = [
+			row.get("payment_entry")
+			for row in closing_shift.get("pos_payments") or []
+			if row.get("payment_entry")
+		]
+		from pos_next import counter_payments
+
+		counter_payments.refuse_a_payment_cancelled_since(closing_shift_doc.flags.till_payments)
 	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
 	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
 	# //// Neoffice — the sessions closed together make one entry of their notes and one of what is taken out, once they are all closed

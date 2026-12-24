@@ -21,6 +21,7 @@ from pos_next.api.eod_report import (
 	rows_of_the_cash_taken_out,
 )
 from pos_next.closing_figures import tips_paid
+from pos_next.db_errors import ER_CHECKREAD, ER_LOCK_DEADLOCK, errno_of
 from pos_next.pos_next.report.neopos_register.cash_report import money
 
 
@@ -428,6 +429,9 @@ def close_open_shifts(
 			with _closed_together():
 				closing = submit_closing_shift(json.dumps(payload, default=str))
 		except Exception as error:
+			# A session changed since this request began (1020), or a deadlock: MariaDB undid the whole request, the sessions closed before too.
+			if {errno_of(error), errno_of(error.__context__)} & {ER_CHECKREAD, ER_LOCK_DEADLOCK}:
+				raise
 			frappe.db.rollback(save_point=savepoint)
 			frappe.log_error(f"Closing all sessions: {name} not closed"[:140], frappe.get_traceback())
 			failed.append(

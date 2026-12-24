@@ -51,6 +51,7 @@ def remove_custom_fields():
 		custom_fields = [
 			"Sales Invoice-posa_pos_opening_shift",
 			"Sales Invoice-posa_is_printed",
+			"Payment Entry-posa_pos_opening_shift",  # //// Neoffice — see counter_payments
 		]
 
 		removed_count = 0
@@ -233,6 +234,7 @@ def get_custom_fields_for_cleanup():
 	custom_fields = [
 		"Sales Invoice-posa_pos_opening_shift",
 		"Sales Invoice-posa_is_printed",
+		"Payment Entry-posa_pos_opening_shift",  # //// Neoffice — see counter_payments
 	]
 
 	return custom_fields
