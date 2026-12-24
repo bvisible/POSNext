@@ -37,6 +37,8 @@ import { logger } from "../utils/logger";
 import { generateOfflineId } from "../utils/offline/uuid";
 //// Neoffice — the VAT maps are kept by till (utils/offline/vatMaps.js; NeoResto lot 1, task 11).
 import { withVatMapsByTill } from "../utils/offline/vatMaps";
+//// Neoffice — each training has its own database; the page gives the worker its world as its name (utils/trainingBorder.js).
+import { databaseName, ownWorld, worldOf } from "../utils/trainingBorder";
 
 const log = logger.create("OfflineWorker");
 
@@ -45,7 +47,7 @@ const log = logger.create("OfflineWorker");
 // ============================================================================
 
 const CONFIG = {
-	DB_NAME: "pos_next_offline",
+	DB_NAME: databaseName("pos_next_offline"),
 	//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
 	BATCH_SIZE: 500, // Optimal for IndexedDB performance
 	MAX_RETRY_ATTEMPTS: 3,
@@ -378,6 +380,13 @@ async function pingServer() {
 		});
 
 		clearTimeout(timeoutId);
+		//// Neoffice — on the other side of a training the till is not online: the page is told, and loads itself again.
+		const there = worldOf(response);
+		if (there !== null && there !== ownWorld()) {
+			self.postMessage({ type: "TRAINING_CROSSED", payload: { world: there } });
+			serverOnline = false;
+			return false;
+		}
 		serverOnline = response.ok;
 		return serverOnline;
 	} catch (error) {
@@ -1313,7 +1322,9 @@ async function cacheSalesPersons(salesPersons) {
 		const db = await initDB();
 		//// Neoffice — the list REPLACES the rows of the till(s) it names: a person who has left the salon (disabled on the server) stayed in the offline picker for ever
 		//// (NeoSalon, lot G1, product owner, 09.11.2026). A list that names no till (older callers) only adds, as before.
-		const profiles = [...new Set(salesPersons.map((person) => person.pos_profile).filter(Boolean))];
+		const profiles = [
+			...new Set(salesPersons.map((person) => person.pos_profile).filter(Boolean)),
+		];
 		for (const profile of profiles) {
 			await db.table("sales_persons").where("pos_profile").equals(profile).delete();
 		}
