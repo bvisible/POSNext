@@ -438,6 +438,10 @@ def row_of_the_line(rows, position, line, taken):
 	payload's order; a line of the card carries no unit and its row has one, so only its position finds it. `taken` holds the
 	names of the rows already given to a line, and the caller adds the one it takes."""
 	code = line.get("item_code")
+	# //// Neoffice — a line that names its row is that row, and no other: a dish somebody else ordered twice over is not taken for it (pos_next.restaurant.shared_orders)
+	named = line.get("name")
+	if named:
+		return next((row for row in rows if row.name == named and row.name not in taken), None)
 	if position < len(rows):
 		row = rows[position]
 		if row.name not in taken and row.item_code == code:

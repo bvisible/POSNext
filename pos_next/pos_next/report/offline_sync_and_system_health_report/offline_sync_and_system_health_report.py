@@ -139,7 +139,8 @@ def get_conditions(filters):
 	"""Build WHERE conditions"""
 	# Draft-stage rows ("<checkout key>:d<n>", see update_invoice) are bookkeeping for a cart's
 	# draft, not synced invoices. Real keys (pos_online_<uuid>, pos_offline_<uuid>) never contain ":d".
-	conditions = ["ois.offline_id NOT LIKE '%%:d%%'"]
+	# //// Neoffice — nor the traces of the tables' orders sent ("<uuid>:s<n>", pos_next.restaurant.shared_orders), a hundred a day in a restaurant (24.12.2026)
+	conditions = ["ois.offline_id NOT LIKE '%%:d%%'", "ois.offline_id NOT LIKE '%%:s%%'"]
 
 	if filters.get("from_date"):
 		conditions.append("ois.synced_at >= %(from_date)s")

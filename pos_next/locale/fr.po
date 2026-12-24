@@ -15197,18 +15197,23 @@ msgstr "Clôture introuvable"
 #: pos_next/fixtures/custom_field.json
 msgid "Block Sale Beyond Available Qty"
 msgstr "Bloquer la vente au-delà de la quantité disponible"
+
 #: pos_next/fixtures/custom_field.json
 msgid "Cash In/Out Templates"
 msgstr "Modèles d’entrée et de sortie de caisse"
+
 #: pos_next/fixtures/custom_field.json
 msgid "Is Wallet Payment"
 msgstr "Paiement par portefeuille électronique"
+
 #: POS Profile custom field
 msgid "Enable Gift Card"
 msgstr "Activer la carte cadeau"
+
 #: POS Profile custom field
 msgid "Link Gift Card"
 msgstr "Lier une carte cadeau"
+
 #: POS Profile custom field
 msgid "Stripe Terminal Settings"
 msgstr "Réglages de Stripe Terminal"
@@ -34691,6 +34696,7 @@ msgstr "Le ticket {0} n'a pas été payé en {1} : rendez l'argent en {2}."
 #, python-brace-format
 msgid "{0} is not used for a refund without its ticket: give the money back in {1}."
 msgstr "{0} ne sert à un remboursement qu'avec son ticket : rendez l'argent en {1}."
+
 #: POS/index.html
 msgid "The network is slow or cut off. One moment..."
 msgstr "Le réseau est lent ou coupé. Un instant..."
@@ -34748,3 +34754,65 @@ msgstr "Ses tickets quittent l'écran d'un seul appui, sans passer par « En pr
 #: pos_next/restaurant/station_steps.py
 msgid "With a preparation step"
 msgstr "Avec une étape de préparation"
+
+#: POS/src/pages/POSSale.vue
+msgid "The order of this table was paid or cancelled at another device. The dishes you added are still here: validate them to start a new order."
+msgstr "La commande de cette table a été payée ou annulée sur un autre appareil. Les plats que vous avez ajoutés sont toujours là : validez-les pour démarrer une nouvelle commande."
+
+#: POS/src/pages/POSSale.vue
+msgid "The order of this table was paid or cancelled at another device. Nothing was sent."
+msgstr "La commande de cette table a été payée ou annulée sur un autre appareil. Rien n'a été envoyé."
+
+#: POS/src/pages/POSSale.vue
+msgid "Order changed at another device"
+msgstr "Commande modifiée sur un autre appareil"
+
+#: pos_next/restaurant/shared_orders.py
+msgid "The order of this table was paid or cancelled in the meantime: nothing was sent."
+msgstr "La commande de cette table a entre-temps été payée ou annulée : rien n'a été envoyé."
+
+#: pos_next/restaurant/shared_orders.py
+#, python-brace-format
+msgid "Taken off: {0}"
+msgstr "Retrait : {0}"
+
+#: pos_next/restaurant/shared_orders.py
+#, python-brace-format
+msgid "This order was changed at another device. {0}. Read the bill again before taking the payment."
+msgstr "Cette commande a été modifiée sur un autre appareil. {0}. Revérifiez l'addition avant d'encaisser."
+
+#: pos_next/restaurant/shared_orders.py
+msgid "This order was changed at another device. Read the bill again before taking the payment."
+msgstr "Cette commande a été modifiée sur un autre appareil. Revérifiez l'addition avant d'encaisser."
+
+#: POS/src/composables/useBillCheck.js
+msgid "A guest has paid a part of this bill meanwhile."
+msgstr "Un client a entre-temps payé une partie de cette addition."
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Added: {0}."
+msgstr "Ajout : {0}."
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Taken off: {0}."
+msgstr "Retrait : {0}."
+
+#: POS/src/utils/sharedOrder.js
+msgid "Changed at another device meanwhile."
+msgstr "Modifiée entre-temps sur un autre appareil."
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Ordered at another device after the card was charged, still to be paid on the table ({0}): {1}."
+msgstr "Commandé sur un autre appareil après le débit de la carte, reste à payer à la table ({0}) : {1}."
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Taken off at another device after the card was charged, and paid: {0}."
+msgstr "Retiré sur un autre appareil après le débit de la carte, et payé : {0}."
+
+#: pos_next/restaurant/shared_orders.py
+msgid "The order this sale pays was already paid or cancelled: the sale is not booked."
+msgstr "La commande que cette vente règle a déjà été payée ou annulée : la vente n'est pas comptabilisée."

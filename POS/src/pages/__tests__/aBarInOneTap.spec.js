@@ -13,7 +13,8 @@ vi.hoisted(() => {
 vi.mock("frappe-ui", () => ({ Button: { template: "<button><slot /></button>" } }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
 vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }))
-vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ tillRestaurant: "The Bistro", runnerEnabled: false }) }))
+const restaurant = vi.hoisted(() => ({ tillRestaurant: "The Bistro", runnerEnabled: false }))
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => restaurant }))
 vi.mock("@/socket", () => ({ initSocket: () => null }))
 
 const { default: KDS } = await import("../KDS.vue")
@@ -52,6 +53,12 @@ const answers = {
 const titles = () => wrapper.findAll('[data-test="ticket-title"]').map((title) => title.text())
 const mainOf = (table) => wrapper.findAll('[data-test="ticket"]').find((card) => card.text().includes(table)).get('[data-test="ticket-main"]')
 
+async function open() {
+	wrapper?.unmount()
+	wrapper = mount(KDS, { global: { mocks: { __: globalThis.__ } }, attachTo: document.body })
+	await flushPromises()
+}
+
 beforeEach(async () => {
 	vi.useFakeTimers()
 	localStorage.clear()
@@ -60,8 +67,8 @@ beforeEach(async () => {
 	call.mockReset()
 	call.mockImplementation(async (method) => answers[method]?.() ?? { status: "success" })
 	window.history.replaceState({}, "", "/pos/kds")
-	wrapper = mount(KDS, { global: { mocks: { __: globalThis.__ } }, attachTo: document.body })
-	await flushPromises()
+	restaurant.runnerEnabled = false
+	await open()
 })
 afterEach(() => {
 	wrapper.unmount()
@@ -78,6 +85,22 @@ describe("the bar's screen", () => {
 
 		expect(call).toHaveBeenCalledWith("pos_next.api.restaurant.update_kds_status", expect.objectContaining({ invoice_name: "A", status: "Delivered" }))
 		expect(titles()).toEqual(["T-B"])
+	})
+
+	it("lets it go too when a runner carries the drinks on: they wait for him, no longer for the bar", async () => {
+		restaurant.runnerEnabled = true
+		stations = [{ ...station("bar", ONE_TAP), use_runner: 1 }]
+		orders = [ticket("A", "bar")]
+		await open()
+		expect(mainOf("T-A").text()).toBe("Mark ready")
+		// The ticket of the test before has just left: a tap that follows within the moment is not taken (utils/tapOnTheNextTicket)
+		await vi.advanceTimersByTimeAsync(1_000)
+
+		await mainOf("T-A").trigger("click")
+		await flushPromises()
+
+		expect(call).toHaveBeenCalledWith("pos_next.api.restaurant.update_kds_status", expect.objectContaining({ invoice_name: "A", status: "Ready" }))
+		expect(titles()).toEqual([])
 	})
 
 	it("follows the station's box while it stays open, asking at most once a minute", async () => {
