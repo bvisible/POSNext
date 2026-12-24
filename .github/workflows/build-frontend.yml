@@ -1,6 +1,9 @@
 name: build-frontend
 
 on:
+  # //// Neoffice — the carry of version-15 into version-16 starts the build of version-16 here (neoffice-ci carry-to-16.yml):
+  # //// what a workflow pushes starts none, and the till of version-16 kept a screen older than its sources.
+  workflow_dispatch:
   push:
     branches: [version-15]
     paths:
@@ -21,7 +24,8 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.actor != 'github-actions[bot]' }}
+    # //// Neoffice — no guard on the robot. Upstream's `if: github.actor != 'github-actions[bot]'` ignored the robot's own artifact
+    # //// commits, which start nothing anyway (pushed with GITHUB_TOKEN), and it skipped the build the carry asks for as that robot.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
