@@ -32740,7 +32740,7 @@ msgid "Remove this heading and its item"
 msgstr ""
 
 #: POS/src/components/restaurant/MenuEditorDialog.vue
-msgid "It was sold: the tickets name it. It leaves the till and the cards, and can be switched on again."
+msgid "It was sold: the tickets name it. It leaves the till, and can be switched on again."
 msgstr ""
 
 #: pos_next/api/product_management.py

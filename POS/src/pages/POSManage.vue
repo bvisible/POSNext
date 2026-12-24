@@ -42,6 +42,8 @@
 				@cards-updated="restaurantStore.fetchWhatTheCardsOffer()"
 				@open-settings="openSettingsTab"
 			/>
+			<!-- //// Neoffice — the menus, an entry of the rail of their own: they are on no card (22.12.2026) -->
+			<MenuEditorDialog v-if="showMenuEditor" @close="showMenuEditor = false" />
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
 			<ReservationDialog :show="showReservationDialog" @close="showReservationDialog = false" />
 		</template>
@@ -54,6 +56,7 @@ import { computed, onMounted, ref } from "vue";
 import ManagementSlider from "@/components/pos/ManagementSlider.vue";
 import FloorPlanEditor from "@/components/pos/FloorPlanEditor.vue";
 import CardEditor from "@/components/restaurant/CardEditor.vue";
+import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
@@ -83,6 +86,7 @@ const showWorkflowEditor = ref(false);
 const showProductOptionsEditor = ref(false);
 const showCardEditor = ref(false);
 const cardEditorCard = ref("");
+const showMenuEditor = ref(false);
 const showTipsPanel = ref(false);
 const showReservationDialog = ref(false);
 
@@ -102,6 +106,7 @@ function handleMenuClick(item) {
 	else if (item === "product-management") showProductManagement.value = true;
 	else if (item === "settings") openSettingsTab("");
 	else if (item === "cards") openCardEditor("");
+	else if (item === "menus") showMenuEditor.value = true;
 	else if (item === "options") showProductOptionsEditor.value = true;
 	else if (item === "workflows") showWorkflowEditor.value = true;
 	else if (item === "tips") showTipsPanel.value = true;

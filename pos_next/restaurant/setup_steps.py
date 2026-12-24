@@ -68,7 +68,7 @@ def _has_stations(restaurant=None) -> bool:
 
 
 def _has_menu(restaurant=None) -> bool:
-	"""A menu is under way: a station holds a family of dishes, or a card of the restaurant has a line."""
+	"""A menu is under way: a station holds a family of dishes, a card of the restaurant has a line, or it has a menu at a fixed price."""
 	from pos_next.restaurant import scope
 
 	restaurant = restaurant or current()
@@ -77,6 +77,10 @@ def _has_menu(restaurant=None) -> bool:
 	)
 	if stations and frappe.get_all(
 		"Preparation Station Item Group", filters={"parent": ["in", stations]}, limit=1, pluck="name"
+	):
+		return True
+	if frappe.get_all(
+		"Restaurant Menu", or_filters=scope.restaurant_or_filters(restaurant), limit=1, pluck="name"
 	):
 		return True
 	cards = frappe.get_all(

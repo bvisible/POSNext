@@ -219,7 +219,7 @@ A fixed-price menu is a set of courses at a single price (e.g., "Lunch Menu 25 C
 
 **Component:** `POS/src/components/sale/MenuSelectionDialog.vue` — course selection dialog when ordering a fixed menu.
 
-**Switched off, off a card, taken away (24.12.2026):** in the menus' window (`MenuEditorDialog.vue`) the switch « Offered at the till » stands first; a menu that is off has no button on the till's card, nor the heading it leaves empty (`menu_edit.without_menus_off`), and the card keeps its place. The box « On the card » puts the menu on the card or takes it off. The foot takes a menu away: deleted when it was never sold, else put away, switched off and off every card, since the tickets name it (`remove_menu`). The open tills are told (Restaurant Menu `on_update`, `on_trash`).
+**Switched off, taken away (24.12.2026):** in the menus' window (`MenuEditorDialog.vue`) the switch « Offered at the till » stands first; a menu that is off is offered nowhere. The foot takes a menu away: deleted when it was never sold, else put away, switched off, since the tickets name it (`remove_menu`). The open tills are told (Restaurant Menu `on_update`, `on_trash`).
 
 ---
 

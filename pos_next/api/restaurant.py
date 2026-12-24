@@ -3163,10 +3163,10 @@ def _cards_with_items(cards):
 			"Restaurant Card Item",
 			filters={"parent": card.name},
 			# //// Neoffice — a heading may be a sub-category: a second level under the category above it
-			fields=["item_type", "label", "item", "menu", "price", "sort_order", "disabled", *_sub_category_field(), *_heading_color_field()],
+			fields=["item_type", "label", "item", "price", "sort_order", "disabled", *_sub_category_field(), *_heading_color_field()],
 			order_by="sort_order asc, idx asc",
 		)
-		shown.append((card, menu_edit.without_menus_off(items)))
+		shown.append((card, items))
 
 	item_codes = [ci.item for _card, items in shown for ci in items if ci.item_type == "Item" and ci.item]
 	item_rows = {}
@@ -3212,14 +3212,6 @@ def _cards_with_items(cards):
 					ci["has_variants"] = item_data.has_variants
 					ci["stock_uom"] = units[ci.item]["stock_uom"]
 					ci["item_uoms"] = units[ci.item]["item_uoms"]
-			elif ci.item_type == "Menu" and ci.menu:
-				menu_data = frappe.db.get_value(
-					"Restaurant Menu", ci.menu, ["menu_name", "price", "image"], as_dict=True
-				)
-				if menu_data:
-					ci["menu_name"] = menu_data.menu_name
-					ci["image"] = menu_data.image
-					ci["default_price"] = menu_data.price or 0
 
 		# Filter out disabled items
 		card["items"] = [ci for ci in items if not ci.get("disabled")]
@@ -3400,7 +3392,9 @@ def get_active_menus(restaurant=None):
 			filters=filters,
 			or_filters=scope.restaurant_or_filters(restaurant),
 			# //// Neoffice — the kind of a menu (of the card or of the day) is read where the site has it (a site not migrated yet has no column: every menu is of the day)
-			fields=menu_edit._menu_fields("name", "menu_name", "price", "description", "image", "available_from", "available_to")
+			fields=menu_edit._menu_fields("name", "menu_name", "price", "description", "image", "available_from", "available_to"),
+			# //// Neoffice — the order of the till's « Menus » tab: by name, the menus of the day before those of the card (below). A menu used to stand where its card row stood (22.12.2026)
+			order_by="menu_name asc",
 		),
 		restaurant,
 	)
@@ -3448,24 +3442,20 @@ def get_active_menus(restaurant=None):
 		menu.pop("served_days", None)
 		result.append(menu)
 
-	return result
+	return sorted(result, key=lambda menu: menu["is_card_menu"])
 
 
 # //// Neoffice — the menus edited at the till (13.12.2026): read with their courses and the days of each dish, written whole, and the
 # //// articles a manager can put in a course. The rules live in pos_next/restaurant/menu_edit.py.
 @frappe.whitelist()
-def get_menus_to_edit(restaurant=None, card=None):
-	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's).
-
-	With the card being edited, each menu says whether that card holds it."""
-	return menu_edit.read_for_edit(restaurant or scope.current_restaurant(), card)
+def get_menus_to_edit(restaurant=None):
+	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's)."""
+	return menu_edit.read_for_edit(restaurant or scope.current_restaurant())
 
 
 @frappe.whitelist(methods=["POST"])
-def save_menu(menu, restaurant=None, card=None):
-	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's).
-
-	With a card and `on_card` set on the menu, it is also put on that card (whoever may write the card)."""
+def save_menu(menu, restaurant=None):
+	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's)."""
 	import json
 
 	if isinstance(menu, str):
@@ -3473,12 +3463,12 @@ def save_menu(menu, restaurant=None, card=None):
 			menu = json.loads(menu)
 		except ValueError:
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return menu_edit.save(menu, restaurant or scope.current_restaurant(), card)
+	return menu_edit.save(menu, restaurant or scope.current_restaurant())
 
 
 @frappe.whitelist(methods=["POST"])
 def remove_menu(menu: str, restaurant=None):
-	"""Take a menu of the restaurant away (a menu manager's): deleted when it was never sold, else switched off and off every card."""
+	"""Take a menu of the restaurant away (a menu manager's): deleted when it was never sold, else switched off."""
 	return menu_edit.remove(menu, restaurant or scope.current_restaurant())
 
 
@@ -5180,26 +5170,6 @@ def get_card_items_extra(card_name: str | None, items: str | list | None = None)
 	rates = item_prices.selling_rates([ci.item for ci in [*card.items, *rows] if ci.get("item")])
 
 	for ci in [*card.items, *rows]:
-		# //// Neoffice — a menu row of the card (« Menu du jour ») says its name, its picture and its price too, under the name of the menu
-		if ci.item_type == "Menu" and ci.menu:
-			# //// Neoffice — and when it is served and by how many guests at least (read where the site has them), so that its button says what the till's says
-			menu_data = frappe.db.get_value(
-				"Restaurant Menu", ci.menu, menu_edit._menu_fields("menu_name", "price", "image"), as_dict=True
-			)
-			if menu_data:
-				result[ci.menu] = {
-					"description": "",
-					"badges": [],
-					"spice_level": 0,
-					"item_name": menu_data.menu_name,
-					"image": menu_data.image or "",
-					"custom_color": "",
-					"service_color": "",
-					"item_group": "",
-					"default_price": flt(menu_data.price),
-					**menu_edit.served(menu_data),
-				}
-			continue
 		if ci.item_type != "Item" or not ci.item:
 			continue
 

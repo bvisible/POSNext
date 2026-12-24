@@ -314,9 +314,7 @@ import { usePOSShiftStore } from "@/stores/posShift"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { cardLabel } from "@/utils/cardLabel"
 import { formatCurrency, formatCurrencyNumber } from "@/utils/currency"
-import { articleCount, cardSections, formatCount, orderedByItem, softTint, unsentLines } from "@/utils/phoneCard"
-//// Neoffice — the card of a phone without the menus the till does not sell now (gastro menus, layer 2, 13.12.2026)
-import { withoutClosedMenus } from "@/utils/cardGroups"
+import { articleCount, cardSections, formatCount, orderedByItem, softTint, unsentLines, withMenus } from "@/utils/phoneCard"
 import CardButtonGrid from "./CardButtonGrid.vue"
 //// Neoffice — the people seated at the table and the counter of portions per course (NeoResto lot 1, covers)
 import CoverCounter from "@/components/restaurant/CoverCounter.vue"
@@ -375,10 +373,7 @@ const familyColours = computed(() => {
 //// Neoffice — the menus the till sells now (their days and hours): a phone offers no more than the till does (gastro menus, layer 2, 13.12.2026)
 const servedMenus = computed(() => restaurantStore.servedMenus || restaurantStore.activeMenus || [])
 const sections = computed(() =>
-	cardSections(
-		withoutClosedMenus(card.value?.items || [], (row) => servedMenus.value.some((menu) => menu.name === row.menu)),
-		{ familyColours: familyColours.value },
-	),
+	withMenus(cardSections(card.value?.items || [], { familyColours: familyColours.value }), servedMenus.value, __("Menus")),
 )
 
 // The type chosen (null: all); back to all when the card changes

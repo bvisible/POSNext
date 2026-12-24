@@ -8,7 +8,7 @@ import { cardColor } from "@/utils/phoneCard"
 /**
  * The groups of a card, in order: [{ category, subcategory?, items }]. A sub-category's group carries the category it stands under, so that choosing the category
  * keeps it; a sub-category with no category above it is a category of its own.
- * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
+ * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item)
  */
 export function groupsOfCard(rows) {
 	const groups = []
@@ -39,7 +39,7 @@ export function groupsOfCard(rows) {
 /**
  * The colour each row of a card has from its headings (asked on 20.12.2026), one entry per row: for a heading the colour it was given (`#RRGGBB`, else null), for a dish the colour it
  * takes when it has none of its own: that of the heading it stands under, else, under a sub-category with no colour, that of the category above it.
- * @param {Array<Object>} rows - The rows of a card (Category, Item, Menu)
+ * @param {Array<Object>} rows - The rows of a card (Category, Item)
  * @returns {Array<string|null>}
  */
 export function headingColorsOf(rows) {
@@ -68,7 +68,7 @@ export function categoriesOfCard(rows) {
 /**
  * The first row of chips with the colour of each heading (asked on 20.12.2026): `{ label, color }`, the colour being the one the heading was given, else none (a category
  * has no colour of its dishes' to borrow: its chip stays plain until its manager gives it one).
- * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
+ * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item)
  * @returns {Array<{ label: string, color: string|null }>}
  */
 export function categoryChipsOf(rows) {
@@ -102,7 +102,7 @@ export function colorOfGroup(group) {
 	const counts = new Map()
 	for (const item of group.items) {
 		//// Neoffice — the order the tiles follow (23.12.2026): the dish's own, its heading's, its item group's
-		const color = item.item_type === "Menu" ? null : cardColor(item.custom_color) || item.heading_color || cardColor(item.service_color)
+		const color = cardColor(item.custom_color) || item.heading_color || cardColor(item.service_color)
 		if (color) counts.set(color, (counts.get(color) || 0) + 1)
 	}
 	let best = null
@@ -128,72 +128,7 @@ export function visibleGroups(groups, { category = null, subcategory = null, que
 		.map((group) => ({
 			category: group.category,
 			subcategory: group.subcategory,
-			items: group.items.filter((item) => (item.item_name || item.menu_name || item.label || "").toLowerCase().includes(q)),
+			items: group.items.filter((item) => (item.item_name || item.label || "").toLowerCase().includes(q)),
 		}))
 		.filter((group) => group.items.length > 0)
-}
-
-/**
- * The menus of a card (formulas at a fixed price) stand apart from its dishes: a button at the left of the families, not a group of tiles that took a line for one article
- * (product owner, 13.12.2026: « ça prend une ligne pour 1 article »). `isOpen(row)` says whether the menu of a row can be sold now (it is active and within its dates), which is also
- * whether a click on it opens anything: a menu that cannot be sold is not shown at all. A category left with nothing but menus goes with them, its chip too.
- * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
- * @returns {{ menus: Array<Object>, rows: Array<Object> }} the menu rows to show as buttons (one per menu), and the rows left for the chips and the grid, in order
- */
-export function liftMenus(rows, isOpen = () => true) {
-	const list = rows || []
-	const seen = new Set()
-	const menus = []
-	for (const row of list) {
-		if (row.item_type !== "Menu" || seen.has(row.menu) || !isOpen(row)) continue
-		seen.add(row.menu)
-		menus.push(row)
-	}
-	// A segment is a category row with the rows under it (the rows before the first category make a segment with no head)
-	const segments = [{ head: null, rows: [] }]
-	for (const row of list) {
-		if (row.item_type === "Category") segments.push({ head: row, rows: [] })
-		else segments[segments.length - 1].rows.push(row)
-	}
-	const kept = []
-	segments.forEach((segment, index) => {
-		const dishes = segment.rows.filter((row) => row.item_type !== "Menu")
-		const heldOnlyMenus = segment.head && segment.rows.length > 0 && dishes.length === 0
-		// A category whose sub-categories follow keeps its head: they stand under it
-		const next = segments[index + 1]
-		const hasSubcategories = !!next?.head && !!Number(next.head.is_subcategory) && !Number(segment.head?.is_subcategory)
-		if (heldOnlyMenus && !hasSubcategories) return
-		if (segment.head) kept.push(segment.head)
-		kept.push(...dishes)
-	})
-	return { menus, rows: kept }
-}
-
-/**
- * //// Neoffice — the card of a phone, where the menus stay buttons among the dishes: a menu the till cannot sell now (out of its days or hours, switched off) is no button,
- * //// and a category that held nothing but such menus goes with them (gastro menus, layer 2, 13.12.2026; the tester found a menu offered on a phone on a day it is not served).
- * Unlike `liftMenus`, the menus that can be sold stay in their place.
- * @param {Array<Object>} rows - The rows of a card as the server lists them (Category, Item, Menu)
- * @param {(row: Object) => boolean} [isOpen] - Whether the menu of a row can be sold now
- * @returns {Array<Object>} the rows to show, in order
- */
-export function withoutClosedMenus(rows, isOpen = () => true) {
-	const list = rows || []
-	const segments = [{ head: null, rows: [] }]
-	for (const row of list) {
-		if (row.item_type === "Category") segments.push({ head: row, rows: [] })
-		else segments[segments.length - 1].rows.push(row)
-	}
-	const kept = []
-	segments.forEach((segment, index) => {
-		const shown = segment.rows.filter((row) => row.item_type !== "Menu" || isOpen(row))
-		const heldOnlyClosedMenus = segment.head && segment.rows.length > 0 && shown.length === 0
-		// A category whose sub-categories follow keeps its head: they stand under it
-		const next = segments[index + 1]
-		const hasSubcategories = !!next?.head && !!Number(next.head.is_subcategory) && !Number(segment.head?.is_subcategory)
-		if (heldOnlyClosedMenus && !hasSubcategories) return
-		if (segment.head) kept.push(segment.head)
-		kept.push(...shown)
-	})
-	return kept
 }

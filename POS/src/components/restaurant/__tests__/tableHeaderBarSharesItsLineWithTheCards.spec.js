@@ -79,10 +79,13 @@ describe("the header bar with the buttons of the cards", () => {
 describe("the till's page", () => {
 	const page = readFileSync(path.resolve(__dirname, "../../../pages/POSSale.vue"), "utf8")
 
-	it("puts the buttons of the cards in the bar, only when the restaurant has a card to show", () => {
-		const slot = page.match(/<template v-if="restaurantStore\.shownCards\.length > 0" #middle>[\s\S]*?<\/template>/)[0]
+	it("puts the tab of the menus and the buttons of the cards in the bar, only when the restaurant has one or the other to show", () => {
+		const slot = page.match(
+			/<template v-if="restaurantStore\.shownCards\.length > 0 \|\| restaurantStore\.servedMenus\.length > 0" #middle>[\s\S]*?<\/RestaurantCardTabs>/,
+		)[0]
 
 		expect(slot).toContain("<RestaurantCardTabs")
+		expect(slot).toContain("<RestaurantMenusTab")
 		expect(page.match(/<RestaurantCardTabs\b/g)).toHaveLength(1)
 	})
 

@@ -21,8 +21,7 @@ const { default: RestaurantCardGrid } = await import("../RestaurantCardGrid.vue"
 const AUTOMATIC = ["grid-cols-2", "sm:grid-cols-2", "md:grid-cols-3", "lg:grid-cols-4", "xl:grid-cols-5"]
 const DISH = { item: "DISH-1", item_type: "Item", item_name: "Butter croissant", price: 3.5 }
 const PICTURED = { ...DISH, item: "DISH-2", item_name: "Tart", image: "/files/tart.jpg" }
-const MENU = { item_type: "Menu", menu_name: "Set menu", label: "Set menu", price: 24 }
-const GROUPS = [{ category: "Pastries", items: [DISH, PICTURED, MENU] }]
+const GROUPS = [{ category: "Pastries", items: [DISH, PICTURED] }]
 
 let wrapper
 
@@ -64,13 +63,12 @@ describe("the restaurant's card grid", () => {
 
 	it("marks a dish without a picture as text in a fixed grid, and keeps the others as they are", () => {
 		grid("7")
-		const [dish, pictured, menu] = wrapper.findAll("[data-card-tile]")
+		const [dish, pictured] = wrapper.findAll("[data-card-tile]")
 
 		expect(dish.classes()).toContain("tile--text")
 		expect(dish.find("[data-well-name]").text()).toBe("Butter croissant")
 		expect(pictured.classes()).not.toContain("tile--text")
-		expect(menu.classes()).not.toContain("tile--text")
-		for (const tile of [dish, pictured, menu]) expect(tile.find("[data-tile-price]").exists()).toBe(true)
+		for (const tile of [dish, pictured]) expect(tile.find("[data-tile-price]").exists()).toBe(true)
 	})
 
 	it("adds nothing to the tiles of a picture in the automatic grid, and makes a dish without one a compact tile", () => {

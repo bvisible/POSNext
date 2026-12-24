@@ -43,8 +43,6 @@ export function draftOf(menu) {
 		portions_per_service: menu?.portions_per_service || "",
 		available_from: menu?.available_from || "",
 		available_to: menu?.available_to || "",
-		// Whether the card being edited holds the menu: a menu reaches the till only by a row of a card
-		on_card: !!menu?.on_card,
 		// What the menu says when a guest wants another dish (layer 3b)
 		dish_change: menu?.dish_change || "Not allowed",
 		courses: (menu?.courses || []).map((course) => ({
@@ -78,7 +76,6 @@ export function payloadOf(draft) {
 		portions_per_service: Number(draft.portions_per_service) || 0,
 		available_from: draft.available_from || null,
 		available_to: draft.available_to || null,
-		on_card: draft.on_card ? 1 : 0,
 		dish_change: draft.dish_change,
 		courses: draft.courses.map((course) => ({
 			course_name: course.course_name.trim(),
@@ -230,10 +227,8 @@ export function problemDishOf(draft, code) {
 }
 
 /** Whether the draft differs from the menu as it was read (or from nothing, for a new menu). */
-export function isChanged(draft, saved, onCardByDefault = false) {
+export function isChanged(draft, saved) {
 	const base = draftOf(saved);
-	// A menu not written yet starts on the card being edited, so that is not a change
-	if (!saved) base.on_card = onCardByDefault;
 	// What is typed for the fewest guests and is no number is a change, whatever the payload makes of it (it would read as no minimum)
 	if (!guestsAreFine(draft.min_guests)) return true;
 	if (!perServiceIsFine(draft.portions_per_service)) return true;

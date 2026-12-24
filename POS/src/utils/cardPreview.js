@@ -5,11 +5,11 @@
 import { tilesPerRow } from "@/utils/tileGrid";
 
 /**
- * The rows of a card in the editor, as the till gets them: the disabled dishes left out (the till sells none), and each dish or menu with the name, the picture, the
+ * The rows of a card in the editor, as the till gets them: the disabled dishes left out (the till sells none), and each dish with the name, the picture, the
  * colours and the global price the till draws a tile from. The rows given are not changed. Each row also says where it stands in the editor's list (`editor_index`),
  * which a move is made in: the disabled rows left out leave holes in the numbers.
- * @param {Array<Object>} rows - The rows of the card as the editor holds them (Category, Item, Menu), unsaved edits included
- * @param {(row: Object) => Object|undefined} extraOf - What the editor knows of the item or the menu of a row
+ * @param {Array<Object>} rows - The rows of the card as the editor holds them (Category, Item), unsaved edits included
+ * @param {(row: Object) => Object|undefined} extraOf - What the editor knows of the item of a row
  * @returns {Array<Object>}
  */
 export function rowsAsTheTillGetsThem(rows, extraOf = () => undefined) {
@@ -24,16 +24,6 @@ export function rowsAsTheTillGetsThem(rows, extraOf = () => undefined) {
 				...row,
 				editor_index: at,
 				item_name: name,
-				...(row.item_type === "Menu"
-					? {
-							menu_name: extra.item_name || row.label || "",
-							//// Neoffice — when the menu is served and by how many guests at least, as the till's menu says it (its button and its tooltip)
-							days: extra.days,
-							served_from: extra.served_from,
-							served_to: extra.served_to,
-							min_guests: extra.min_guests,
-					  }
-					: {}),
 				image: extra.image || row.image || "",
 				custom_color: extra.custom_color || "",
 				service_color: extra.service_color || "",

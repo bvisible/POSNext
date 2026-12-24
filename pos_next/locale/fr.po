@@ -34159,8 +34159,8 @@ msgid "Remove this heading and its item"
 msgstr "Supprimer cette catégorie et son article"
 
 #: POS/src/components/restaurant/MenuEditorDialog.vue
-msgid "It was sold: the tickets name it. It leaves the till and the cards, and can be switched on again."
-msgstr "Il a déjà été vendu : les tickets le mentionnent. Il quitte la caisse et les cartes. Vous pourrez le réactiver."
+msgid "It was sold: the tickets name it. It leaves the till, and can be switched on again."
+msgstr "Il a déjà été vendu : les tickets le mentionnent. Il quitte la caisse. Vous pourrez le réactiver."
 
 #: pos_next/api/product_management.py
 #, python-brace-format

@@ -13,12 +13,14 @@ A menu is of the day (a choice in each course, the dishes of the day) or of the 
 sold at one price per guest). Each course says how many of its dishes a guest takes (`choose`, one unless said, never more than the course
 holds): a course with one dish is served to everyone.
 
-What it never does: write a menu of another restaurant, take a menu away (it is switched off: card rows and invoices still name it),
+A menu is its restaurant's, not a card's (22.12.2026): what puts it at the till is its switch, its dates, its days and its hours, whichever
+card is open, and it prints on a sheet of its own (`api/menu_pdf.py`, `print_menus`).
+
+What it never does: write a menu of another restaurant, take a menu away (it is switched off: invoices still name it),
 put a dish that is not for sale in a course, or give a menu a price of zero.
 """
 
 import datetime
-import itertools
 import math
 import re
 
@@ -26,12 +28,10 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
-from pos_next.restaurant import menu_plan, menu_portions, permissions, scope
+from pos_next.restaurant import menu_portions, permissions, scope
 
 DOCTYPE = "Restaurant Menu"
 COURSE_DOCTYPE = "Restaurant Menu Course"
-CARD = "Restaurant Card"
-CARD_ROW = "Restaurant Card Item"
 MOST_COURSES = 8
 MOST_DISHES_IN_A_COURSE = 30
 NAME_LENGTH = 140
@@ -157,14 +157,14 @@ def _grouped(rows) -> list[dict]:
 	return sorted(courses.values(), key=lambda course: course["sort_order"])
 
 
-def offered_today(menus: list) -> list[tuple]:
-	"""The menus sold today, each with the dishes of today: [(menu, course rows)].
+def offered_today(menus: list, on=None) -> list[tuple]:
+	"""The menus sold today (or on the date `on`), each with the dishes of that day: [(menu, course rows)].
 
 	A menu outside its dates is left out; so is one whose dishes are all for other days of the week. A menu with no dish at all
 	is kept (nothing says it is off). The course rows are those of the doctype (course_name, item, item_name, sort_order, days),
 	in the order of the menu. Read by the till (the menu buttons) and by the printed card (the menu of the day)."""
-	current_date = today()
-	day = weekday()
+	current_date = str(getdate(on or today()))
+	day = weekday(on)
 	shown = []
 	for menu in menus:
 		if menu.get("available_from") and str(menu.get("available_from")) > current_date:
@@ -185,22 +185,18 @@ def offered_today(menus: list) -> list[tuple]:
 	return shown
 
 
-def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> list[dict]:
-	"""The menus sold today as the printed card shows them: name, price, description, and each course with its dishes of today.
+def menus_of_the_day(
+	restaurant: str | None, names: list[str] | None = None, card_menus: bool = False, on=None
+) -> list[dict]:
+	"""The menus sold today (or on the date `on`: tomorrow's sheet is printed the evening before) as paper shows them: name, price,
+	description, and each course with its dishes of that day.
 
-	With the cards being printed, only the menus those cards hold (a "Menu" row): a menu reaches the till by a card row, and the
-	printed card follows the same rule, so « Sur la carte » means the same thing on paper. Without cards: every menu of the restaurant."""
+	Those of the restaurant, of the day only unless `card_menus` asks for the menus of the card too; with `names`, only the ones named."""
 	filters = {"is_active": 1}
-	if frappe.db.has_column(DOCTYPE, "is_card_menu"):
-		# A menu of the card has its own page on the printed card, never the block of the menu of the day
+	if not card_menus and frappe.db.has_column(DOCTYPE, "is_card_menu"):
 		filters["is_card_menu"] = 0
-	if cards is not None:
-		held = frappe.get_all(
-			CARD_ROW,
-			filters={"parent": ["in", list(cards) or [""]], "parenttype": CARD, "item_type": "Menu"},
-			pluck="menu",
-		)
-		filters["name"] = ["in", [name for name in held if name] or [""]]
+	if names is not None:
+		filters["name"] = ["in", names or [""]]
 	menus = frappe.get_all(
 		DOCTYPE,
 		filters=filters,
@@ -210,15 +206,19 @@ def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> 
 		limit_page_length=0,
 	)
 	# A menu served on certain days only is on the printed card on those days (the hours are the till's: a card is printed for the day)
-	menus = [menu for menu in menus if runs_on(menu.get("served_days"), weekday())]
+	menus = [menu for menu in menus if runs_on(menu.get("served_days"), weekday(on))]
 	return [
 		{
 			"menu_name": menu["menu_name"],
 			"price": flt(menu["price"]),
 			"description": menu.get("description") or "",
+			"is_card_menu": cint(menu.get("is_card_menu")),
+			"min_guests": cint(menu.get("min_guests")),
 			"courses": [
 				{
 					"course_name": course["course_name"],
+					# How many of its dishes a guest takes: a sheet writes « or » between the dishes of a choice only
+					"choose": course["choose"],
 					# A dish a guest may choose says what it costs more, as the till charges it: a dish alone in its course costs nothing more
 					"items": [
 						{
@@ -231,7 +231,7 @@ def menus_of_the_day(restaurant: str | None, cards: list[str] | None = None) -> 
 				for course in _grouped(rows)
 			],
 		}
-		for menu, rows in offered_today(menus)
+		for menu, rows in offered_today(menus, on)
 	]
 
 
@@ -267,29 +267,12 @@ def _shape(menu, rows) -> dict:
 	}
 
 
-def _card_of_the_restaurant(card: str | None, restaurant: str | None) -> str | None:
-	"""The card a menu is put on, or None when none is named; a card of another restaurant, or one that does not exist, is refused."""
-	if not card:
-		return None
-	if not frappe.db.exists(CARD, card) or scope.restaurant_of_record(CARD, card) != restaurant:
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return card
-
-
-def _is_on_card(menu_name: str, card: str) -> bool:
-	return bool(frappe.db.exists(CARD_ROW, {"parent": card, "item_type": "Menu", "menu": menu_name}))
-
-
-def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
-	"""Every menu of the restaurant, on or off, with its courses and the days of each dish; and the weekday of today.
-
-	With the card being edited, each menu also says whether that card holds it (`on_card`): a menu reaches the till only by a
-	"Menu" row of a card."""
+def read_for_edit(restaurant: str | None) -> dict:
+	"""Every menu of the restaurant, on or off, with its courses and the days of each dish; and the weekday of today."""
 	permissions.require(DOCTYPE, "write")
 	permissions.require_not_kept_out(restaurant)
 	# The rights on the restaurant itself, which the company's User Permission cuts: a manager kept to one company reaches no restaurant of another
 	permissions.require_restaurant(restaurant)
-	card = _card_of_the_restaurant(card, restaurant)
 	menus = frappe.get_all(
 		DOCTYPE,
 		or_filters=scope.restaurant_or_filters(restaurant),
@@ -301,14 +284,11 @@ def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
 	)
 	rows = _course_rows([menu["name"] for menu in menus])
 	shaped = [_shape(menu, rows.get(menu["name"], [])) for menu in menus]
-	if card:
-		for menu in shaped:
-			menu["on_card"] = _is_on_card(menu["name"], card)
 	# //// Neoffice — one that was sold is put away, never deleted: the window says which before it is asked (24.12.2026)
 	sold = menu_portions.ever_sold([menu["name"] for menu in shaped])
 	for menu in shaped:
 		menu["sold"] = menu["name"] in sold
-	return {"menus": shaped, "card": card, "today": weekday(), "most_courses": MOST_COURSES}
+	return {"menus": shaped, "today": weekday(), "most_courses": MOST_COURSES}
 
 
 def _name(value) -> str:
@@ -532,23 +512,14 @@ def _rows(courses: list[dict]) -> list[dict]:
 	return rows
 
 
-def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
-	"""Write a menu: a new one (no `name`) or the one named, of this restaurant. All of its courses are as sent.
-
-	With a card named and `on_card` set, the menu is also put on that card (a "Menu" row, the only way a menu reaches the till),
-	by whoever may write the card; both are written or neither."""
+def save(menu: dict, restaurant: str | None) -> dict:
+	"""Write a menu: a new one (no `name`) or the one named, of this restaurant. All of its courses are as sent."""
 	if not isinstance(menu, dict):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	name = menu.get("name")
 	permissions.require(DOCTYPE, "write" if name else "create", name if name else None)
 	permissions.require_not_kept_out(restaurant)
 	permissions.require_restaurant(restaurant)
-	card = _card_of_the_restaurant(card, restaurant)
-	place = bool(card and cint(menu.get("on_card")))
-	# //// Neoffice — the box unticked takes the menu off the card; a call that says nothing of the card leaves it (asked on 24.12.2026)
-	take_off = bool(card and "on_card" in menu and not place and name and _is_on_card(name, card))
-	if place or take_off:
-		permissions.require(CARD, "write", card)
 	checked = _checked(menu, restaurant)
 	if name:
 		if not frappe.db.exists(DOCTYPE, name):
@@ -593,22 +564,15 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 		doc.set("dish_change", checked["dish_change"])
 	doc.set("courses", _rows(checked["courses"]))
 	doc.insert() if doc.is_new() else doc.save()
-	if place:
-		# The same placing as the menus Nora composes: under the heading of the menus, made when there is none
-		menu_plan._place_on_card(doc.name, card)
-	elif take_off:
-		menu_plan._take_off_card(doc.name, card)
 	rows = _course_rows([doc.name])
 	shaped = _shape(doc.as_dict(), rows.get(doc.name, []))
-	if card:
-		shaped["on_card"] = _is_on_card(doc.name, card)
 	shaped["sold"] = bool(menu_portions.ever_sold([doc.name]))
 	return {"name": doc.name, "created": not name, "menu": shaped}
 
 
 # //// Neoffice — a menu nobody wants any more (asked on 24.12.2026: « désactiver le menu, voir peut-être le supprimer »).
 def remove(name: str, restaurant: str | None) -> dict:
-	"""Take a menu away: off every card, then deleted when it was never sold, else switched off and kept, the tickets name it."""
+	"""Take a menu away: deleted when it was never sold, else switched off and kept, the tickets name it."""
 	permissions.require(DOCTYPE, "write", None)
 	permissions.require_not_kept_out(restaurant)
 	permissions.require_restaurant(restaurant)
@@ -618,11 +582,6 @@ def remove(name: str, restaurant: str | None) -> dict:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	sold = bool(menu_portions.ever_sold([name]))
 	permissions.require(DOCTYPE, "write" if sold else "delete", name)
-	cards = frappe.get_all(CARD_ROW, filters={"item_type": "Menu", "menu": name}, pluck="parent", distinct=True)
-	for card in cards:
-		permissions.require(CARD, "write", card)
-	for card in cards:
-		menu_plan._take_off_card(name, card)
 	if not sold:
 		frappe.delete_doc(DOCTYPE, name)
 		return {"name": name, "deleted": True, "menu": None}
@@ -630,36 +589,8 @@ def remove(name: str, restaurant: str | None) -> dict:
 	doc.is_active = 0
 	doc.save()
 	shaped = _shape(doc.as_dict(), _course_rows([name]).get(name, []))
-	return {"name": name, "deleted": False, "menu": {**shaped, "on_card": False, "sold": True}}
+	return {"name": name, "deleted": False, "menu": {**shaped, "sold": True}}
 
-
-def without_menus_off(rows: list[dict]) -> list[dict]:
-	"""The rows of a card as the till sells from them: a menu that is off has no button, nor the heading it leaves empty (asked on 24.12.2026).
-
-	The till drew its button, which did nothing. The card keeps the row: switched on again, the menu is back at its place."""
-	named = {row.menu for row in rows if row.item_type == "Menu" and row.menu}
-	if not named:
-		return rows
-	off = set(frappe.get_all(DOCTYPE, filters={"name": ["in", list(named)], "is_active": 0}, pluck="name"))
-	if not off:
-		return rows
-	kept = []
-	for position, row in enumerate(rows):
-		if row.item_type == "Menu" and row.menu in off:
-			continue
-		if row.item_type == "Category":
-			own = list(itertools.takewhile(lambda below: below.item_type != "Category", rows[position + 1 :]))
-			following = rows[position + 1 + len(own) :][:1]
-			holds_a_sub_category = (
-				bool(following)
-				and cint(following[0].get("is_subcategory"))
-				and not cint(row.get("is_subcategory"))
-			)
-			only_menus_off = own and all(below.item_type == "Menu" and below.menu in off for below in own)
-			if only_menus_off and not holds_a_sub_category:
-				continue
-		kept.append(row)
-	return kept
 
 
 def find_dishes(text: str, restaurant: str | None) -> list[dict]:

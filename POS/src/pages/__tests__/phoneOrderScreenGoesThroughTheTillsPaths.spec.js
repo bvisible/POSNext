@@ -38,9 +38,9 @@ describe("the phone's order screen in the till", () => {
 	const grid = tag("RestaurantCardGrid")
 
 	it("adds a dish through the very handler of the card grid", () => {
-		expect(attribute(screen, "@pick")).toBe(attribute(grid, "@pick"))
+		expect(attribute(grid, "@pick")).toBe("handleCardItemClick")
 		expect(attribute(screen, "@pick")).toContain("handleCardItemClick(item)")
-		expect(attribute(screen, "@pick")).toContain("handleCardMenuClick(item)")
+		expect(attribute(screen, "@pick")).toContain("openMenu(item)")
 	})
 
 	it("judges « sold out » with the card grid's stock rule, on the card the till has chosen", () => {
@@ -55,7 +55,7 @@ describe("the phone's order screen in the till", () => {
 
 		expect(options).toContain("itemModifiersRef")
 		expect(options).toContain("openForCardItem(item)")
-		expect(options).toContain("handleCardMenuClick(item)")
+		expect(options).toContain("openMenu(item)")
 	})
 
 	it("goes back as the table banner's « Back » does, to the table's QR code, and to the cart tab", () => {

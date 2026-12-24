@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). The carte a restaurant serves: an ordered list
-# //// of category headers, dishes and menus that replaces the product grid at the till. validate()
-# //// blanks price/item/menu on Category rows because a header is a separator, not a sellable line —
+# //// of category headers and dishes that replaces the product grid at the till. validate()
+# //// blanks price/item on Category rows because a header is a separator, not a sellable line —
 # //// a stale price there prints a price on the section title (f2392119, 2026-03-22 "restaurant card
 # //// system (carte de restaurant)"; 9f1968d7, 2026-03-22).
 import frappe
@@ -20,7 +20,6 @@ class RestaurantCard(Document):
 			if item.item_type == "Category":
 				item.price = 0
 				item.item = None
-				item.menu = None
 			# //// Neoffice — a dish has one name, its article's: a copy kept here stayed the old one once the article was renamed (asked on 23.12.2026)
 			elif item.item_type == "Item":
 				item.label = None

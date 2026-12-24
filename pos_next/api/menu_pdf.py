@@ -11,7 +11,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr
+from frappe.utils import cint, cstr, format_date, getdate, today
 from markupsafe import escape
 
 from pos_next.restaurant import menu_edit, menu_export, menu_qr, menu_sheets, permissions, scope
@@ -231,32 +231,7 @@ def get_menu_preview_data(card_name: str | None, template_name: str | None = Non
 
 	card_data = get_card_items_with_badges(card_name)
 
-	# Load template config
-	template = None
-	card_doc = frappe.get_doc("Restaurant Card", card_name)
-	tpl_name = template_name or card_doc.get("custom_design_template")
-
-	if tpl_name:
-		template = frappe.get_doc("Menu Design Template", tpl_name).as_dict()
-	else:
-		# Fallback to "Moderne Minimaliste" or first available
-		default = frappe.db.get_value(
-			"Menu Design Template", {"style_theme": "modern"}, "name"
-		) or frappe.db.get_value("Menu Design Template", {}, "name")
-		if default:
-			template = frappe.get_doc("Menu Design Template", default).as_dict()
-
-	# The card's own overrides, among what a design may carry
-	overrides = {}
-	raw = card_doc.get("custom_design_overrides")
-	if raw:
-		try:
-			overrides = json.loads(raw) if isinstance(raw, str) else raw
-		except (json.JSONDecodeError, TypeError):
-			pass
-
-	if template:
-		template.update(_known_overrides(overrides))
+	template = _design_of_card(card_name, template_name)
 
 	# The restaurant the card belongs to, and the company behind it
 	restaurant = scope.restaurant_of_record("Restaurant Card", card_name)
@@ -309,8 +284,39 @@ def get_menu_preview_data(card_name: str | None, template_name: str | None = Non
 		"menu_qr": menu_qr.printable(restaurant),
 		# //// Neoffice — the menus sold today, with their dishes of today: the card prints them when the design asks for it
 		# //// (`show_daily_menu`; always read, since the designer turns the option on and off over the card's data)
-		"daily_menus": menu_edit.menus_of_the_day(restaurant, [card_name]),
+		"daily_menus": menu_edit.menus_of_the_day(restaurant),
 	}
+
+
+def _design_of_card(card_name: str | None, template_name: str | None = None) -> dict | None:
+	"""The design a card prints with: its template (or the one named, or the default one) under the card's own overrides."""
+	card_doc = frappe.get_doc("Restaurant Card", card_name) if card_name else frappe._dict()
+	template = None
+	tpl_name = template_name or card_doc.get("custom_design_template")
+
+	if tpl_name:
+		template = frappe.get_doc("Menu Design Template", tpl_name).as_dict()
+	else:
+		# Fallback to "Moderne Minimaliste" or first available
+		default = frappe.db.get_value(
+			"Menu Design Template", {"style_theme": "modern"}, "name"
+		) or frappe.db.get_value("Menu Design Template", {}, "name")
+		if default:
+			template = frappe.get_doc("Menu Design Template", default).as_dict()
+
+	# The card's own overrides, among what a design may carry
+	overrides = {}
+	raw = card_doc.get("custom_design_overrides")
+	if raw:
+		try:
+			overrides = json.loads(raw) if isinstance(raw, str) else raw
+		except (json.JSONDecodeError, TypeError):
+			pass
+
+	if template:
+		template.update(_known_overrides(overrides))
+
+	return template
 
 
 @frappe.whitelist()
@@ -569,6 +575,80 @@ def generate_menu_qr_pdf(card_name):
 	frappe.local.response.filecontent = pdf_bytes
 	# Opened in the browser's own viewer, from which any printer (a tablet's included) is chosen
 	frappe.local.response.type = "pdf"
+
+
+# The paper the menus print on: a sheet for the wall, or one for the tables
+SHEET_PAPERS = {
+	"A4": {"paper_format": "A4 Portrait"},
+	"A5": {"paper_format": "Custom", "custom_width_mm": 148, "custom_height_mm": 210},
+}
+
+
+def _sheet_design(restaurant: str | None, paper: str) -> dict:
+	"""The fonts and the colours of the restaurant's own card (its first active one), on the paper of the sheet."""
+	cards = frappe.get_all(
+		"Restaurant Card",
+		filters={"is_active": 1},
+		or_filters=scope.restaurant_or_filters(restaurant),
+		order_by="is_permanent desc, name asc",
+		limit=1,
+		pluck="name",
+	)
+	return _safe_design(
+		{**(_design_of_card(cards[0] if cards else None) or {}), **SHEET_PAPERS[paper]}, "modern"
+	)
+
+
+def _printed_menus_html(restaurant: str | None, menus: list[dict], day, paper: str) -> tuple[str, dict]:
+	"""The sheet of the menus, one page a menu: the restaurant's logo or name, the date, the menu, its price, its courses."""
+	name, logo, company = frappe.db.get_value(
+		"Restaurant", restaurant, ["restaurant_name", "logo", "company"]
+	) or ("", "", None)
+	company = company or frappe.defaults.get_defaults().get("company")
+	currency, company_logo, company_name = frappe.db.get_value(
+		"Company", company, ["default_currency", "company_logo", "company_name"]
+	) or ("CHF", "", "")
+	design = _sheet_design(restaurant, paper)
+	context = _escaped(
+		{
+			"menus": menus,
+			"day": format_date(day, "EEEE d MMMM yyyy"),
+			"currency": currency or "CHF",
+			"logo": logo or company_logo or "",
+			"restaurant_name": name or company_name or "",
+			"site_url": frappe.utils.get_url(),
+			"small": paper == "A5",
+			"lang": frappe.local.lang or "fr",
+		}
+	)
+	context["design"] = design
+	return frappe.render_template("pos_next/templates/menu/printed_menus.html", context), design
+
+
+@frappe.whitelist(methods=["POST"])
+def print_menus(menus=None, day=None, paper: str = "A4", restaurant: str | None = None):
+	"""The sheet of the menus as a PDF, apart from the card (22.12.2026): every menu served that day, or the ones named.
+
+	`day` is today unless a date is given (tomorrow's menu is printed the evening before); a day no menu is served says so."""
+	permissions.require(menu_edit.DOCTYPE, "read")
+	restaurant = restaurant or scope.current_restaurant()
+	permissions.require_not_kept_out(restaurant)
+	permissions.require_restaurant(restaurant)
+	if isinstance(menus, str):
+		menus = json.loads(menus)
+	if menus is not None and not (isinstance(menus, list) and all(isinstance(name, str) for name in menus)):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if paper not in SHEET_PAPERS:
+		frappe.throw(_("Choose A4 or A5."))
+	day = getdate(day or today())
+	served = menu_edit.menus_of_the_day(restaurant, menus, card_menus=True, on=day)
+	if not served:
+		frappe.throw(_("No menu is served on {0}.").format(format_date(day)))
+	html, design = _printed_menus_html(restaurant, served, day, paper)
+
+	frappe.local.response.filename = f"menu_{day}.pdf"
+	frappe.local.response.filecontent = _html_to_pdf(html, design)
+	frappe.local.response.type = "download"
 
 
 def _html_to_pdf(html_content, template):

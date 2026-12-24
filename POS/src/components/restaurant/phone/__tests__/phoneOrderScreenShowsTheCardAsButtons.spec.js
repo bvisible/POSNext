@@ -39,7 +39,6 @@ const STEAK = {
 	image: "/files/steak.jpg",
 }
 const PERCH = { item_type: "Item", item: "PERCH", item_name: "Perch fillets", price: 38, custom_color: "#C2723F", is_stock_item: 1 }
-const MENU = { item_type: "Menu", menu: "MENU-DAY", menu_name: "Menu of the day", price: 29 }
 const LUNCH = {
 	name: "CARD-LUNCH",
 	card_name: "Lunch",
@@ -50,7 +49,6 @@ const LUNCH = {
 		{ item_type: "Category", label: "Mains" },
 		STEAK,
 		PERCH,
-		MENU,
 	],
 }
 const BREAD = { item_type: "Item", item: "BREAD", item_name: "Bread", price: 3 }
@@ -97,9 +95,9 @@ beforeEach(() => {
 	})
 	state.restaurant = reactive({
 		restaurantSettings: { enable_qr_ordering: 1 },
-		activeMenus: [{ name: "MENU-DAY", menu_name: "Menu of the day", courses: [{}, {}, {}] }],
+		activeMenus: [{ name: "MENU-DAY", menu_name: "Menu of the day", price: 29, courses: [{}, {}, {}] }],
 		// //// Neoffice — the menus the till sells now (their days and hours): the phone shows these, as the till does (gastro menus, layer 2)
-		servedMenus: [{ name: "MENU-DAY", menu_name: "Menu of the day", courses: [{}, {}, {}] }],
+		servedMenus: [{ name: "MENU-DAY", menu_name: "Menu of the day", price: 29, courses: [{}, {}, {}] }],
 		getModifiersForItem: (code) => (code === "STEAK" ? [COOKING] : []),
 	})
 	state.settings = reactive({ settings: { phone_card_pictures: 0 } })
@@ -112,23 +110,22 @@ afterEach(() => {
 })
 
 describe("the types of the card", () => {
-	it("are chips: « All » first, then the card's categories in their order", () => {
+	it("are chips: « All » first, the menus of the restaurant, then the card's categories in their order", () => {
 		screen()
 
-		expect(chips().map((chip) => chip.text())).toEqual(["All", "Cold", "Mains"])
+		expect(chips().map((chip) => chip.text())).toEqual(["All", "Menus", "Cold", "Mains"])
 		expect(chips()[0].attributes("aria-pressed")).toBe("true")
 	})
 
 	it("each filter the buttons, « All » shows them all again", async () => {
 		screen()
 
-		await chips()[2].trigger("click")
-		expect(buttons().map((found) => found.find("[data-button-name]").text())).toEqual([
-			"Rib steak",
-			"Perch fillets",
-			"Menu of the day",
-		])
-		expect(chips()[2].attributes("aria-pressed")).toBe("true")
+		await chips()[1].trigger("click")
+		expect(buttons().map((found) => found.find("[data-button-name]").text())).toEqual(["Menu of the day"])
+
+		await chips()[3].trigger("click")
+		expect(buttons().map((found) => found.find("[data-button-name]").text())).toEqual(["Rib steak", "Perch fillets"])
+		expect(chips()[3].attributes("aria-pressed")).toBe("true")
 
 		await chips()[0].trigger("click")
 		expect(buttons()).toHaveLength(5)
@@ -136,7 +133,7 @@ describe("the types of the card", () => {
 
 	it("each carry their colour: a soft background and a bottom border", () => {
 		screen()
-		const cold = chips()[1].element.style
+		const cold = chips()[2].element.style
 
 		expect(cold.borderBottomColor).toBe(rgb("#4A6B8F"))
 		expect(cold.backgroundColor).toBe(rgb(softTint("#4A6B8F")))
@@ -148,7 +145,7 @@ describe("the types of the card", () => {
 			selectedCard: "C",
 		})
 
-		expect(chips().map((chip) => chip.text())).toEqual(["All", "Drinks", "Meat"])
+		expect(chips().map((chip) => chip.text())).toEqual(["All", "Menus", "Drinks", "Meat"])
 	})
 })
 
@@ -187,7 +184,7 @@ describe("the buttons of the card", () => {
 
 	it("say how many guests a menu is for at least, and speak of one course in the singular", () => {
 		state.restaurant.servedMenus = [
-			{ name: "MENU-DAY", menu_name: "Menu of the day", courses: [{}], min_guests: 2 },
+			{ name: "MENU-DAY", menu_name: "Menu of the day", price: 29, courses: [{}], min_guests: 2 },
 		]
 		screen()
 
@@ -362,7 +359,7 @@ describe("the header", () => {
 		await chips()[2].trigger("click")
 
 		await wrapper.setProps({ selectedCard: "CARD-PERMANENT" })
-		expect(buttons().map((found) => found.find("[data-button-name]").text())).toEqual(["Bread"])
+		expect(buttons().map((found) => found.find("[data-button-name]").text())).toEqual(["Menu of the day", "Bread"])
 		await wrapper.setProps({ selectedCard: "CARD-LUNCH" })
 		expect(chips()[0].attributes("aria-pressed")).toBe("true")
 		expect(buttons()).toHaveLength(5)
@@ -436,7 +433,8 @@ describe("leaving the table with « ‹ Tables »", () => {
 	})
 })
 
-it("says so when the card has nothing to sell", () => {
+it("says so when the card has nothing to sell and no menu is served", () => {
+	state.restaurant.servedMenus = []
 	screen({ cards: [{ name: "EMPTY", card_name: "Empty", items: [] }], selectedCard: "EMPTY" })
 
 	expect(wrapper.find("[data-card-empty]").text()).toBe("No items")

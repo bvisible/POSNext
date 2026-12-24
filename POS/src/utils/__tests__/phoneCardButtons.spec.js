@@ -17,11 +17,11 @@ import {
 	phoneOrderShown,
 	pricedChoice,
 	softTint,
+	withMenus,
 } from "../phoneCard"
 
 const category = (label) => ({ item_type: "Category", label })
 const dish = (item, extra = {}) => ({ item_type: "Item", item, item_name: item, price: 10, ...extra })
-const menu = (name) => ({ item_type: "Menu", menu: name, menu_name: name, price: 29 })
 
 describe("the colour of a card button", () => {
 	it("reads the item's colour as a hex colour, and nothing else", () => {
@@ -75,7 +75,7 @@ describe("the chips of a card", () => {
 		dish("Rosé", { custom_color: "#4A6B8F" }),
 		category("Nothing yet"),
 		category("Mains"),
-		menu("Menu of the day"),
+		dish("Tart"),
 		dish("Steak", { custom_color: "#C2723F" }),
 	]
 
@@ -93,26 +93,26 @@ describe("the chips of a card", () => {
 
 	it("give an item without a colour its category's colour, and leave the others as they are", () => {
 		const { buttons } = cardSections(entries)
-		const colourOf = (name) => buttons.find((button) => (button.entry.item_name || button.entry.menu_name) === name).color
+		const colourOf = (name) => buttons.find((button) => button.entry.item_name === name).color
 
 		expect(colourOf("Iced tea")).toBe("#4A6B8F")
 		expect(colourOf("Rosé")).toBe("#4A6B8F")
-		expect(colourOf("Menu of the day")).toBe("#C2723F")
+		expect(colourOf("Tart")).toBe("#C2723F")
 		// Before the first category: no type, no colour of its own
 		expect(colourOf("Bread")).toBeNull()
 	})
 
-	it("keep every dish and menu of the card in its order, each under its chip", () => {
+	it("keep every dish of the card in its order, each under its chip", () => {
 		const { buttons, chips } = cardSections(entries)
 
-		expect(buttons.map((button) => button.entry.item_name || button.entry.menu_name)).toEqual([
+		expect(buttons.map((button) => button.entry.item_name)).toEqual([
 			"Bread",
 			"Water",
 			"Iced tea",
 			"Chasselas",
 			"Pinot",
 			"Rosé",
-			"Menu of the day",
+			"Tart",
 			"Steak",
 		])
 		expect(buttons[0].chip).toBeNull()
@@ -128,14 +128,13 @@ describe("the chips of a card", () => {
 			dish("Water", { item_group: "Drinks", custom_color: "#4A6B8F" }),
 			dish("Coffee", { item_group: "Drinks" }),
 			dish("Steak", { item_group: "Meat", custom_color: "#9C2920" }),
-			menu("Menu of the day"),
 		])
 
 		expect(chips.map((chip) => [chip.label, chip.color])).toEqual([
 			["Drinks", "#4A6B8F"],
 			["Meat", "#9C2920"],
 		])
-		expect(buttons.map((button) => button.color)).toEqual(["#4A6B8F", "#4A6B8F", "#9C2920", null])
+		expect(buttons.map((button) => button.color)).toEqual(["#4A6B8F", "#4A6B8F", "#9C2920"])
 	})
 
 	it("are neutral when no item of the type has a colour", () => {
@@ -480,5 +479,21 @@ describe("the chips and buttons of a card whose headings have a colour", () => {
 
 		expect(painted).not.toContain("#2F7D6D")
 		expect(painted).not.toContain("#E0980F")
+	})
+})
+
+describe("the menus of the restaurant", () => {
+	it("stand ahead of the dishes under a chip of their own, whichever card is open", () => {
+		const { chips, buttons } = withMenus(cardSections([dish("Bread"), category("Cold"), dish("Water")]), [{ name: "DAY", menu_name: "Menu of the day", price: 29 }], "Menus")
+
+		expect(chips.map((chip) => chip.label)).toEqual(["Menus", "Cold"])
+		expect(buttons.map((button) => button.entry.menu_name || button.entry.item_name)).toEqual(["Menu of the day", "Bread", "Water"])
+		expect(buttons[0]).toMatchObject({ chip: "menus", top: "menus", entry: { item_type: "Menu", menu: "DAY", default_price: 29 } })
+		expect(buttons[1].chip).toBeNull()
+	})
+
+	it("leave the card as it is when none is served", () => {
+		const sections = cardSections([dish("Bread")])
+		expect(withMenus(sections, [], "Menus")).toBe(sections)
 	})
 })

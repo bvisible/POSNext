@@ -1,6 +1,6 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The card as the till shows it, inside the card editor (asked on 18.12.2026: « un côté visuel, voir la carte affichée comme elle est dans la -->
-	<!-- //// caisse »). The menu buttons, the families, the sub-families of the family chosen and the tiles are the till's own components, fed with the rows the editor holds (unsaved edits -->
+	<!-- //// caisse »). The families, the sub-families of the family chosen and the tiles are the till's own components, fed with the rows the editor holds (unsaved edits -->
 	<!-- //// included; see utils/cardPreview.js), so that the one cannot drift from the other. Layer 2 (« déplacer les boutons »): the tiles and the family buttons are dragged; this says -->
 	<!-- //// what a drop means (`decideMove`) and the editor makes the move in its list, as it does for the list view. Editing a button is the next layer. -->
 	<div data-card-preview class="overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -14,18 +14,7 @@
 			@drag-over="onOver"
 			@drop="onDrop"
 			@drag-end="onEnd"
-		>
-			<template #before>
-				<CardMenuButtons
-					:menus="menuRows"
-					:format-price="formatPrice"
-					:editable="canEditMenus"
-					:pickable="false"
-					:menu-of="(row) => row"
-					@edit="(row) => emit('edit-menu', row.menu)"
-				/>
-			</template>
-		</CardFamilyChips>
+		/>
 		<CardFamilyChips
 			v-if="subcategories.length > 0"
 			level="sub"
@@ -76,13 +65,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import CardFamilyChips from "@/components/restaurant/CardFamilyChips.vue";
-import CardMenuButtons from "@/components/restaurant/CardMenuButtons.vue";
 import RestaurantCardGrid from "@/components/restaurant/RestaurantCardGrid.vue";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 import {
 	categoryChipsOf,
 	groupsOfCard,
-	liftMenus,
 	subcategoriesOf,
 	visibleGroups,
 } from "@/utils/cardGroups";
@@ -106,11 +93,9 @@ const props = defineProps({
 	formatPrice: { type: Function, default: (value) => String(value) },
 	// The row (in the editor's list) of the dish whose panel is open: its tile is marked
 	openIndex: { type: Number, default: null },
-	// Whether the person may write the menus: a menu button then sets its menu; otherwise it does nothing here
-	canEditMenus: { type: Boolean, default: false },
 });
 // `edit` says which dish a double-click or a pencil asks to open (its row in the editor's list)
-const emit = defineEmits(["move", "edit", "edit-menu"]);
+const emit = defineEmits(["move", "edit"]);
 
 const settings = usePOSSettingsStore();
 
@@ -139,14 +124,12 @@ const tilesPerRowHere = computed(() =>
 // A setting never written is on, as at the till
 const isOn = (value) => value === undefined || value === null || Boolean(Number(value));
 
-const lifted = computed(() => liftMenus(props.rows, () => true));
-const menuRows = computed(() => lifted.value.menus);
-// Nothing to sell: no dish and no menu left on it (the headings and the rows that are off draw nothing)
+// Nothing to sell: no dish left on it (the headings and the rows that are off draw nothing)
 const isEmpty = computed(
 	() => !props.rows.some((row) => row.item_type !== "Category" && !row.disabled)
 );
-const allGroups = computed(() => groupsOfCard(lifted.value.rows));
-const categoryChips = computed(() => categoryChipsOf(lifted.value.rows));
+const allGroups = computed(() => groupsOfCard(props.rows));
+const categoryChips = computed(() => categoryChipsOf(props.rows));
 
 const category = ref(null);
 const sub = ref(null);
@@ -187,7 +170,7 @@ const landingTiles = computed(() => {
 			stop = i;
 			break;
 		}
-	// The tiles the grid draws in that group: not the menus (they are buttons above), not the dishes that are off
+	// The tiles the grid draws in that group: not the dishes that are off
 	const tiles = [];
 	for (let i = owner + 1; i < stop; i++)
 		if (i !== move.from && rows[i].item_type === "Item" && !rows[i].disabled) tiles.push(i);
