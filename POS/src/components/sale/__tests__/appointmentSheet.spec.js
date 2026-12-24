@@ -718,6 +718,21 @@ describe("the variant of a service on the sheet", () => {
 		expect(wrapper.find("[data-test='variants']").exists()).toBe(false)
 	})
 
+	it("leaves the length readable: the button is not beside her name, and the name of the service takes two lines", () => {
+		const wrapper = mountIt(withVariant())
+		const row = wrapper.get("[data-test='sheet-step-0']")
+		const name = wrapper.get("[data-test='sheet-name-0']")
+		expect(name.classes()).toContain("line-clamp-2")
+		expect(name.classes()).not.toContain("truncate")
+		// the row wraps, and what holds the button is a child of the row as wide as the row
+		expect(row.classes()).toContain("flex-wrap")
+		const holder = wrapper.get("[data-test='sheet-variant-0']").element.parentElement
+		expect(holder.parentElement).toBe(row.element)
+		expect([...holder.classList]).toContain("w-full")
+		// a service without variants keeps its one line
+		expect(mountIt().get("[data-test='sheet-name-0']").classes()).toContain("truncate")
+	})
+
 	it("offers nothing where the reservation does not, or the service has no variant", () => {
 		expect(mountIt(withVariant(false)).find("[data-test='sheet-variant-0']").exists()).toBe(false)
 		expect(mountIt().find("[data-test='sheet-variant-0']").exists()).toBe(false)
