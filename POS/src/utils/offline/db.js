@@ -2,6 +2,8 @@ import Dexie from "dexie";
 import { logger } from "../logger";
 //// Neoffice — each training has its own database: the shop's sales waiting for the network, its articles and its prices are not touched (utils/trainingBorder.js).
 import { databaseName } from "../trainingBorder";
+//// Neoffice — what the device keeps of the till for a cut (utils/keptAnswers.js) is a cache too: it is emptied with the others below.
+import { answersShelf } from "./serviceStore";
 
 /** @type {import('../logger').Logger} */
 const log = logger.create("OfflineDB");
@@ -348,6 +350,7 @@ export const clearCachedData = async (options = {}) => {
 		results.item_prices = await db.item_prices.clear();
 		results.payment_methods = await db.payment_methods.clear();
 		results.sales_persons = await db.sales_persons.clear();
+		await answersShelf.forget().catch(() => {}); //// Neoffice — see its import
 
 		// Conditionally clear invoice and payment queues
 		if (!preserveInvoices) {

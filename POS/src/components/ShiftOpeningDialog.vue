@@ -54,7 +54,16 @@
 						<label class="block text-sm font-medium text-gray-700 mb-2 text-start">
 							{{ __("Select POS Profile") }}
 						</label>
-						<div v-if="profilesResource.loading" class="text-center py-4">
+						<!-- //// Neoffice — cut off from the server there is no till to choose, and it is nobody's settings: the window says that it waits for the network, and goes on by itself (24.12.2026). -->
+						<div v-if="waitsForTheNetwork" class="flex flex-col items-center gap-2 py-8 text-center" role="status" data-test="opening-offline">
+							<LucideWifiOff class="h-8 w-8 text-amber-600" aria-hidden="true" />
+							<p class="font-medium text-gray-900">{{ __("No connection") }}</p>
+							<p class="max-w-sm text-sm text-gray-600">
+								{{ __("Opening the till needs the network. It goes on by itself when the network is back.") }}
+							</p>
+						</div>
+						<!-- //// Neoffice — v-else-if: see the notice above. -->
+						<div v-else-if="profilesResource.loading" class="text-center py-4">
 							<div
 								class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 							></div>
@@ -102,7 +111,8 @@
 						</div>
 					</div>
 
-					<div v-if="profilesResource.error" class="rounded-md bg-red-50 p-4">
+					<!-- //// Neoffice — not in a cut: the notice above says it, in words of the till and not of the browser. -->
+					<div v-if="profilesResource.error && !waitsForTheNetwork" class="rounded-md bg-red-50 p-4">
 						<p class="text-sm text-red-800">{{ profilesResource.error }}</p>
 					</div>
 				</div>
@@ -402,6 +412,9 @@ import ClosedDay from "./ClosedDay.vue";
 import ReopenQuestion from "./ReopenQuestion.vue";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { useToast } from "../composables/useToast";
+//// Neoffice — the window that waits for the network (24.12.2026).
+import { useTheNetwork } from "@/composables/useTheNetwork";
+import LucideWifiOff from "~icons/lucide/wifi-off";
 import ShiftClosingDialog from "./ShiftClosingDialog.vue";
 import TranslatedHTML from "./common/TranslatedHTML.vue";
 
@@ -528,6 +541,14 @@ watch(showClosingDialog, (isOpen) => {
 	if (!isOpen && existingShift.value) {
 		restartProfileName.value = null;
 	}
+});
+
+//// Neoffice — the opening of a till that is cut off (asked on 24.12.2026): the tills cannot be read, so the window waits for the network and starts again by itself. A window the cashier had
+//// already begun is left as it is.
+const offline = useTheNetwork();
+const waitsForTheNetwork = computed(() => offline.value && step.value === 1 && !profilesResource.data);
+watch(offline, (isOffline, wasOffline) => {
+	if (wasOffline && !isOffline && open.value && step.value === 1 && !profilesResource.data) initDialog();
 });
 
 async function initDialog() {

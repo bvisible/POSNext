@@ -31,6 +31,16 @@
   <link rel="apple-touch-icon" href="/assets/pos_next/pos/apple-touch-icon.png" />
   <!-- //// revert window title back to original (auto-built test cleanup) — c35b9bc -->
   <title>Neopos</title>
+  <!-- //// Neoffice — the waiting screen below is drawn before the program: it takes the look the device keeps for the whole suite (utils/colorMode.js, which takes over) -->
+  <script>
+    try {
+      var mode = localStorage.getItem("neocockpit-colormode");
+      if (mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (error) {}
+  </script>
   <!-- //// Neoffice — upstream v2.0.0 loaded here, unconditionally, the countdown banner of its -->
   <!-- //// private nexus_demo app ("your trial ends in N days" on BrainWise's demo sites). That -->
   <!-- //// app is not public and exists on none of our instances, so every till load fetched two -->
@@ -40,7 +50,19 @@
 </head>
 
 <body>
-  <div id="app"></div>
+  <!-- //// Neoffice — the page says that it opens before a line of its program ran (asked on 24.12.2026, after ten minutes without the Internet in a restaurant: « un écran blanc »). Upstream's page -->
+  <!-- //// is empty until its token, its user and its program are there: seconds on a slow network, half a minute with a server that stays silent. The very markup of LoadingSpinner.vue, which -->
+  <!-- //// follows it, so that nothing jumps when Vue takes the place over; and after six seconds, what it waits for. -->
+  <div id="app">
+    <div class="fixed inset-0 flex items-center justify-center bg-gray-50 z-[500]" role="status">
+      <div class="text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+        <p class="mt-4 text-sm text-gray-500">{{ _("Loading...") }}</p>
+        <div data-test="slow-network" class="mt-1 text-sm text-gray-500" style="opacity:0;animation:till-is-slow .3s linear 6s forwards">{{ _("The network is slow or cut off. One moment...") }}</div>
+      </div>
+    </div>
+    <style>@keyframes till-is-slow { to { opacity: 1 } }</style>
+  </div>
   <script type="module" src="/src/main.js"></script>
 
   <!-- //// Neoffice — upstream's block below, taken as is: it loads the countdown banner of its -->

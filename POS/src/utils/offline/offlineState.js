@@ -29,6 +29,16 @@ const CONFIG = {
 	PING_URL: "/api/method/pos_next.api.ping",
 	PING_TIMEOUT_MS: 5000,
 	PING_RETRY_COUNT: 2,
+	//// Neoffice — a server that stays silent is a cut, and the till knows it in seconds (asked on 24.12.2026, utils/serverSilence.js): the patience of the look that a silent request asks
+	//// for (longer for a server that has been slow all along) and of the first look of a page (a server at work can take seconds for its first answer; a till opened again in the middle of a cut
+	//// does not wait them again), the pace while the till is cut off and for how long, the wait before the return is confirmed.
+	QUICK_PING_MS: 3000,
+	FIRST_PING_MS: 6000,
+	FIRST_PING_IN_A_CUT_MS: 2000,
+	CUT_REMEMBERED_FOR_MS: 15 * 60 * 1000,
+	INTERVAL_CUT_MS: 5000,
+	CUT_PACE_FOR_MS: 10 * 60 * 1000,
+	CONFIRM_MS: 1000,
 
 	// Stability buffer - prevents flapping
 	OFFLINE_THRESHOLD: 2, // Consecutive failures before going offline
@@ -57,6 +67,24 @@ const CONFIG = {
 	BROADCAST_CHANNEL_NAME: "pos_next_offline_state",
 };
 
+//// Neoffice — since when this device is cut off from its server, kept for the page that opens next (24.12.2026)
+const CUT_KEY = "pos_server_silent_since";
+function rememberTheCut(silent) {
+	try {
+		if (silent) localStorage.setItem(CUT_KEY, String(Date.now()));
+		else localStorage.removeItem(CUT_KEY);
+	} catch {
+		// A browser that refuses its storage: the next page takes the longer look
+	}
+}
+function wasCutOffAMomentAgo() {
+	try {
+		return Date.now() - Number(localStorage.getItem(CUT_KEY) || 0) < CONFIG.CUT_REMEMBERED_FOR_MS;
+	} catch {
+		return false;
+	}
+}
+
 // ============================================================================
 // NETWORK MONITOR CLASS
 // ============================================================================
@@ -75,6 +103,12 @@ class NetworkMonitor {
 		this._backoffMultiplier = 1;
 		this._tabVisible = true;
 		this._broadcastChannel = null;
+		//// Neoffice — see lookNow(): the look being taken, the last verdict, and since when the till is cut off
+		this._look = null;
+		this._lastLook = null;
+		this._cutSince = 0;
+		//// Neoffice — when the server last answered anything of the page (see heard() below)
+		this._heardAt = 0;
 	}
 
 	/**
@@ -88,7 +122,8 @@ class NetworkMonitor {
 		this._initVisibilityListener();
 
 		// Initial ping
-		this._performPing();
+		//// Neoffice — one short try: a page that opens on a silent server waited ten seconds and a half for its verdict, and everything it asks waits with it
+		this.lookNow({ within: wasCutOffAMomentAgo() ? CONFIG.FIRST_PING_IN_A_CUT_MS : CONFIG.FIRST_PING_MS });
 
 		// Start adaptive interval
 		this._scheduleNextPing();
@@ -182,6 +217,15 @@ class NetworkMonitor {
 			return CONFIG.INTERVAL_HIDDEN_MS;
 		}
 
+		//// Neoffice — cut off, the server is looked for every few seconds, and its first answer is confirmed at once: what waits leaves as soon as the network is back. After ten minutes the
+		//// till goes back to upstream's slower and slower pace.
+		if (offlineState.serverSilent) {
+			if (this._consecutiveSuccesses > 0) return CONFIG.CONFIRM_MS;
+			if (Date.now() - this._cutSince < CONFIG.CUT_PACE_FOR_MS) {
+				return Math.floor(CONFIG.INTERVAL_CUT_MS * (1 + (Math.random() - 0.5) * 2 * CONFIG.BACKOFF_JITTER));
+			}
+		}
+
 		// If we're in an unstable state (transitioning), check more frequently
 		if (
 			this._consecutiveFailures > 0 &&
@@ -226,10 +270,29 @@ class NetworkMonitor {
 		this._pingIntervalId = setTimeout(() => this._performPing(), interval);
 	}
 
+	//// Neoffice — one quick look at the server, shared by all who ask at the same time (utils/serverSilence.js). Its silence decides alone, as the first result of a page does: the request that
+	//// asked for it had been waiting already, and two silences are a cut. A server that answers with an error is there. `freshFor`: a verdict younger than this stands.
+	lookNow({ within = 0, freshFor = 0 } = {}) {
+		if (this._lastLook && Date.now() - this._lastLook.at < freshFor) return Promise.resolve(this._lastLook);
+		this._look ||= this._performPing({ within: within || this._quickPatience(), decides: true })
+			.then(() => this._lastLook || { at: 0, answered: true })
+			.finally(() => {
+				this._look = null;
+			});
+		return this._look;
+	}
+
+	//// Neoffice — twice what the server usually takes, between three seconds and upstream's five
+	_quickPatience() {
+		const usual = this._latencyHistory.reduce((a, b) => a + b, 0) / (this._latencyHistory.length || 1);
+		return Math.min(Math.max(CONFIG.QUICK_PING_MS, 2 * usual), CONFIG.PING_TIMEOUT_MS);
+	}
+
 	/**
 	 * Perform server ping with retry logic
 	 */
-	async _performPing() {
+	//// Neoffice — `within` and `decides`: the quick look (lookNow above), one try with its own patience. A till that is cut off tries once too: it looks again a few seconds later.
+	async _performPing({ within = 0, decides = false } = {}) {
 		if (!this._isMonitoring) return;
 
 		// Skip if manual offline mode
@@ -239,14 +302,18 @@ class NetworkMonitor {
 		}
 
 		const startTime = performance.now();
+		const startedAt = Date.now(); //// Neoffice
 		let success = false;
 		let latency = 0;
+		//// Neoffice — see lookNow() above: whether anything answered, were it an error
+		let answered = false;
+		const tries = within || offlineState.serverSilent ? 1 : CONFIG.PING_RETRY_COUNT;
 
 		// Try ping with retries
-		for (let attempt = 1; attempt <= CONFIG.PING_RETRY_COUNT; attempt++) {
+		for (let attempt = 1; attempt <= tries; attempt++) { //// Neoffice — `tries`, above
 			try {
 				const controller = new AbortController();
-				const timeoutId = setTimeout(() => controller.abort(), CONFIG.PING_TIMEOUT_MS);
+				const timeoutId = setTimeout(() => controller.abort(), within || CONFIG.PING_TIMEOUT_MS); //// Neoffice — `within`: the patience of a quick look
 
 				const response = await fetch(CONFIG.PING_URL, {
 					method: "GET",
@@ -258,6 +325,7 @@ class NetworkMonitor {
 				});
 
 				clearTimeout(timeoutId);
+				answered = true; //// Neoffice
 				latency = Math.round(performance.now() - startTime);
 
 				//// Neoffice — on the other side of a training the page is leaving: this ping is no success, so nothing is sent.
@@ -282,7 +350,7 @@ class NetworkMonitor {
 				}
 
 				// Small delay before retry
-				if (attempt < CONFIG.PING_RETRY_COUNT) {
+				if (attempt < tries) { //// Neoffice — `tries`, above
 					await new Promise((r) => setTimeout(r, 500 * attempt));
 				}
 			}
@@ -296,7 +364,16 @@ class NetworkMonitor {
 			}
 		}
 
-		const firstResult = this._firstResult;
+		//// Neoffice — nothing answered this look, and something else of the page was answered meanwhile: the server is slow, it is not away. The state stays what it was.
+		if (!answered && this._heardAt >= startedAt) {
+			this._lastPingTime = Date.now();
+			this._lastLook = { at: this._lastPingTime, answered: true };
+			this._scheduleNextPing();
+			return;
+		}
+
+		//// Neoffice — a quick look decides alone as well, unless the server answered it with an error (lookNow above)
+		const firstResult = this._firstResult || (decides && (success || !answered));
 		this._firstResult = false;
 
 		// Update counters
@@ -307,6 +384,7 @@ class NetworkMonitor {
 
 			// Check if we've reached online threshold
 			if (firstResult || this._consecutiveSuccesses >= CONFIG.ONLINE_THRESHOLD) {
+				offlineState._setServerSilent(false); //// Neoffice — see serverSilent below
 				if (!offlineState._serverOnline) {
 					log.info(
 						`Server online (${CONFIG.ONLINE_THRESHOLD} consecutive successes, latency: ${latency}ms)`
@@ -321,6 +399,7 @@ class NetworkMonitor {
 
 			// Check if we've reached offline threshold
 			if (firstResult || this._consecutiveFailures >= CONFIG.OFFLINE_THRESHOLD) {
+				offlineState._setServerSilent(!answered); //// Neoffice — see serverSilent below
 				if (offlineState._serverOnline) {
 					log.warn(`Server offline (${CONFIG.OFFLINE_THRESHOLD} consecutive failures)`);
 					offlineState.setServerOnline(false);
@@ -332,6 +411,7 @@ class NetworkMonitor {
 		}
 
 		this._lastPingTime = Date.now();
+		this._lastLook = { at: this._lastPingTime, answered }; //// Neoffice — see lookNow() above
 		this._scheduleNextPing();
 	}
 
@@ -383,6 +463,8 @@ class OfflineStateManager {
 		// Core state
 		this._manualOffline = false;
 		this._serverOnline = true;
+		//// Neoffice — nothing answers there at all, as opposed to a server that answers with errors (see serverSilent below)
+		this._serverSilent = false;
 		this._browserOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
 		this._initialized = false;
 
@@ -462,8 +544,11 @@ class OfflineStateManager {
 			this._serverOnline = state.serverOnline;
 			changed = true;
 		}
+		//// Neoffice — and whether it is silent; this tab then looks for the server at the pace of a cut, the other one may be closed before the network is back
+		if (state.serverSilent !== undefined && this._setServerSilent(state.serverSilent)) changed = true;
 
 		if (changed) {
+			this._networkMonitor._scheduleNextPing(); //// Neoffice — at the pace of what this tab has just heard
 			this._notifyChange("cross-tab");
 		}
 	}
@@ -487,6 +572,7 @@ class OfflineStateManager {
 			isOffline: currentIsOffline,
 			manualOffline: this._manualOffline,
 			serverOnline: this._serverOnline,
+			serverSilent: this.serverSilent, //// Neoffice
 			browserOnline: this._browserOnline,
 			source,
 			transition:
@@ -560,6 +646,33 @@ class OfflineStateManager {
 	 */
 	get serverOnline() {
 		return this._serverOnline;
+	}
+
+	//// Neoffice — the till is cut off: the server is away and nothing answers in its place. What is asked then is refused at once (utils/serverSilence.js); an ill server still answers, and its
+	//// errors reach who asked.
+	get serverSilent() {
+		return !this._serverOnline && this._serverSilent;
+	}
+
+	_setServerSilent(value) {
+		rememberTheCut(Boolean(value));
+		if (this._serverSilent === Boolean(value)) return false;
+		this._serverSilent = Boolean(value);
+		if (this._serverSilent) this._networkMonitor._cutSince = Date.now();
+		// Already away: the change of the server's state, which tells everyone, will not come
+		if (!this._serverOnline) this._notifyChange("server");
+		return true;
+	}
+
+	//// Neoffice — see NetworkMonitor.lookNow
+	lookNow(options) {
+		return this._networkMonitor.lookNow(options);
+	}
+
+	//// Neoffice — the server has just answered something of the page, were it an error (utils/serverSilence.js): it is not away, and a till that was cut off is not any more
+	heard() {
+		this._networkMonitor._heardAt = Date.now();
+		if (this.serverSilent) this.lookNow();
 	}
 
 	/**
@@ -655,6 +768,7 @@ class OfflineStateManager {
 			isOffline: this.isOffline,
 			manualOffline: this._manualOffline,
 			serverOnline: this._serverOnline,
+			serverSilent: this.serverSilent, //// Neoffice
 			browserOnline: this._browserOnline,
 			quality: this._networkMonitor.getQuality(),
 		};

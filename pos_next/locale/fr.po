@@ -34591,3 +34591,25 @@ msgstr "Soit en {0}"
 #: pos_next/currency_payments.py POS/src/utils/currencyTender.js
 msgid "Change given back"
 msgstr "Monnaie rendue"
+
+#: POS/index.html
+msgid "The network is slow or cut off. One moment..."
+msgstr "Le réseau est lent ou coupé. Un instant..."
+
+#: POS/src/components/ShiftOpeningDialog.vue
+msgid "Opening the till needs the network. It goes on by itself when the network is back."
+msgstr "L'ouverture de la caisse demande le réseau. Elle reprend toute seule dès que le réseau est revenu."
+
+#: POS/src/components/pos/OfflinePill.vue
+#, python-brace-format
+msgid "Offline since {0}"
+msgstr "Hors ligne depuis {0}"
+
+#: POS/src/components/pos/OfflinePill.vue
+msgid "The sales stay on this device. They are sent by themselves when the network is back."
+msgstr "Les ventes restent sur cet appareil. Elles partent toutes seules dès que le réseau est revenu."
+
+#: POS/src/components/pos/OfflinePill.vue
+#, python-brace-format
+msgid "See what waits ({0})"
+msgstr "Voir ce qui attend ({0})"

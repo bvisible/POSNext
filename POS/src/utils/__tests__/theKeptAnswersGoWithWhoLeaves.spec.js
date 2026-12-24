@@ -1,0 +1,51 @@
+//// Neoffice — what the device keeps of the till for a cut (utils/keptAnswers.js) goes when the person signs out and when the cache is emptied by hand (24.12.2026).
+// @vitest-environment jsdom
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const forget = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/utils/offline/serviceStore", () => ({ answersShelf: { read: vi.fn(), write: vi.fn(), forget } }));
+vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }));
+vi.mock("frappe-ui", () => ({ createResource: () => ({ submit: vi.fn() }) }));
+vi.mock("@/utils/offline/offlineReceiptCache", () => ({ clearAllOfflineReceiptPayloads: vi.fn() }));
+vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({ clearCart: vi.fn(), posOpeningShift: null, posProfile: null }) }));
+vi.mock("@/stores/posUI", () => ({ usePOSUIStore: () => ({ resetAllDialogs: vi.fn() }) }));
+vi.mock("@/composables/useSessionLock", () => ({ useSessionLock: () => ({ clearLock: vi.fn(), stopActivityTracking: vi.fn() }) }));
+vi.mock("@/composables/useShift", () => ({ shiftState: { value: {} } }));
+vi.mock("dexie", () => ({
+	default: class {
+		version() {
+			return { stores: () => {} };
+		}
+		constructor() {
+			for (const table of ["items", "customers", "stock", "item_prices", "payment_methods", "sales_persons"]) this[table] = { clear: async () => {} };
+		}
+		async open() {}
+	},
+}));
+
+const { cleanupUserSession } = await import("@/utils/sessionCleanup");
+const { clearCachedData } = await import("@/utils/offline/db");
+
+beforeEach(() => {
+	setActivePinia(createPinia());
+	forget.mockReset().mockResolvedValue();
+});
+
+describe("the answers kept for a cut", () => {
+	it("go when the person signs out", async () => {
+		await cleanupUserSession();
+		expect(forget).toHaveBeenCalledTimes(1);
+	});
+
+	it("go when the cache is emptied by hand", async () => {
+		expect((await clearCachedData()).success).toBe(true);
+		expect(forget).toHaveBeenCalledTimes(1);
+	});
+
+	it("never stop a sign-out when the device cannot forget them", async () => {
+		forget.mockRejectedValue(new Error("InvalidStateError"));
+		await expect(cleanupUserSession()).resolves.toBeUndefined();
+		expect((await clearCachedData()).success).toBe(true);
+	});
+});

@@ -2615,6 +2615,8 @@ import CoverCounter from "@/components/restaurant/CoverCounter.vue";
 import { useCovers } from "@/composables/useCovers";
 //// Neoffice — on a phone, an order left brings the waiter back to the tables (product owner, 05.11.2026).
 import { useReturnToTables } from "@/composables/useReturnToTables";
+//// Neoffice — the till that opened in a cut reads everything again when the server is back (24.12.2026).
+import { useReadAgainAfterACut } from "@/composables/useReadAgainAfterACut";
 //// Neoffice — the groups of the table (.1, .2): the pills, the question about the lines not sent, the name of a group (NeoResto lot 1, notes).
 import MoveLinesDialog from "@/components/restaurant/MoveLinesDialog.vue";
 import NoteNameDialog from "@/components/restaurant/NoteNameDialog.vue";
@@ -2720,6 +2722,8 @@ watch(
 	() => restaurantStore.isEnabled,
 	(enabled) => {
 		if (enabled) restaurantStore.startStatusPolling();
+		//// Neoffice — opened in a cut, the preload that reads the rooms, the cards and the options does not run: they are given by the device (utils/keptAnswers.js, 24.12.2026)
+		if (enabled && offlineStore.isOffline) restaurantStore.fetchFromNetwork();
 	},
 	{ immediate: true }
 );
@@ -4215,6 +4219,16 @@ watch(
 		if (open && !offlineStore.isOffline) leaveAClosedSession();
 	}
 );
+
+//// Neoffice — what the till lived on during a cut is read again once the server is back (24.12.2026)
+useReadAgainAfterACut({
+	bootstrap: bootstrapStore,
+	settings: posSettingsStore,
+	shift: shiftStore,
+	offline: offlineStore,
+	cart: cartStore,
+	leaveAClosedSession,
+});
 
 async function handleShiftClosed() {
 	uiStore.showCloseShiftDialog = false;

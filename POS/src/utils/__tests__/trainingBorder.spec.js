@@ -324,6 +324,7 @@ describe("every database of the till is named by the border", () => {
 			["workers/offline.worker.js", "pos_next_offline"],
 			["utils/draftManager.js", "pos_next_drafts"],
 			["utils/checkoutAttempts.js", "pos_next_checkout_attempts"],
+			["utils/offline/serviceStore.js", "pos_next_service"],
 		]) {
 			const text = readFileSync(resolve(src, file), "utf8");
 			expect(DATABASES).toContain(base);

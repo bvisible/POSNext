@@ -22,8 +22,14 @@ import { logger } from "../logger";
 import { offlineState } from "./offlineState";
 //// Neoffice — the worker lives in the world of its page (utils/trainingBorder.js).
 import { crossedTo, ownWorld } from "../trainingBorder";
+//// Neoffice — the script of the worker comes from the device, see utils/offline/workerDoor.js (24.12.2026)
+import { workerAddress } from "./workerDoor";
+import workerFile from "../../workers/offline.worker.js?worker&url";
 
 const log = logger.create("OfflineWorker");
+
+//// Neoffice — how long a script the device holds may stay silent before the worker is given up (its first word waits for a ping of 3 seconds at most)
+const SCRIPT_WITHIN_MS = 8000;
 
 class OfflineWorkerClient {
 	constructor() {
@@ -44,6 +50,13 @@ class OfflineWorkerClient {
 		this.maxRetries = 3;
 		this.retryDelay = 1000; // Base delay in ms
 		this.retryMultiplier = 2; // Exponential backoff multiplier
+
+		//// Neoffice — a worker given up while the network was away is started again when it is back: upstream leaves the page without one until it is reloaded (24.12.2026)
+		offlineState.subscribe?.((state) => {
+			if (state?.isOffline || !this.workerCrashed || this.initAttempts < this.maxInitAttempts) return;
+			this.initAttempts = 0;
+			this.init();
+		});
 	}
 
 	init() {
@@ -64,11 +77,15 @@ class OfflineWorkerClient {
 			this.workerCrashed = false;
 
 			// Create worker using Vite's worker import syntax
+			//// Neoffice — was `new URL("../../workers/offline.worker.js?worker", import.meta.url)`, which no service worker of the till answers: without a network the worker never came (utils/offline/workerDoor.js)
+			const script = workerAddress(workerFile, { attempt: this.initAttempts });
 			this.worker = new Worker(
-				new URL("../../workers/offline.worker.js?worker", import.meta.url),
+				script.url,
 				//// Neoffice — the worker's name says which world it is in: a worker has no page to read it from (utils/trainingBorder.js).
 				{ type: "module", name: ownWorld() }
 			);
+			//// Neoffice — the device gives its file at once: a worker that says nothing is not coming (the file itself, asked of the network, takes the time it needs)
+			if (script.fromTheDevice) this.giveUpASilentWorker(this.worker);
 
 			// Handle messages from worker
 			this.worker.onmessage = (event) => {
@@ -186,6 +203,15 @@ class OfflineWorkerClient {
 			log.error("Failed to create worker", error);
 			this.handleWorkerCrash("Worker creation failed", error.message);
 		}
+	}
+
+	//// Neoffice — added method (24.12.2026): what waits for a worker that does not come is told so, and the worker is asked for at its other address
+	giveUpASilentWorker(worker) {
+		const askedAt = Date.now();
+		setTimeout(() => {
+			if (this.worker !== worker || this.lastHealthCheck > askedAt) return;
+			this.handleWorkerCrash("Worker not loaded", `No word from it in ${SCRIPT_WITHIN_MS} ms`);
+		}, SCRIPT_WITHIN_MS);
 	}
 
 	/**
