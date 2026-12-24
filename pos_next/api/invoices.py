@@ -5347,6 +5347,13 @@ def _answer_a_fixed_price(line, fixed_rate, discount_percentage=0, per_unit_disc
 	return list_rate, (list_rate - unit) / list_rate * 100, unit
 
 
+# //// Neoffice — added (no upstream equivalent; 24.12.2026). When no offer is this customer's, upstream answered the lines as the till had sent them, the discount of the customer before included: with
+# //// one offer on the site, reserved to resellers, the passer-by named after a reseller paid the reseller's 10.00 instead of 12.50. A second offer running on whole sales hid it.
+def _without_an_offer(sent, prepared):
+	"""The lines of a cart no offer applies to: one that carries an offer loses it (`prepared` is the line with none), what the cashier gave by hand stays as it was sent."""
+	return [dict(line) if shop_discounts.has_rules(row) else row for row, line in zip(sent, prepared, strict=True)]
+
+
 # //// Neoffice — added (no upstream equivalent; 24.12.2026), see its call.
 def _what_a_unit_costs(line, sent):
 	"""What one unit of `line` (a row of the answer, its own offers taken off) is sold at before anything off the whole sale. `sent` is the row as the till sent it."""
@@ -5548,7 +5555,7 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 	pricing_results = erpnext_apply_pricing_rule(pricing_args, doc=pricing_args) or []
 
 	if not pricing_results:
-		return {"items": items}
+		return {"items": _without_an_offer(items, prepared_items)}  # //// Neoffice
 
 	raw_rule_names = set()
 	for result in pricing_results:
@@ -5651,7 +5658,7 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 		rule_map = {name: details for name, details in rule_map.items() if name in selected_offer_names}
 
 	if not rule_map:
-		return {"items": items}
+		return {"items": _without_an_offer(items, prepared_items)}  # //// Neoffice
 
 	applied_rules = set()
 	# Deduplicate free items using a dict keyed by (item_code, pricing_rule).

@@ -243,6 +243,57 @@ class TestCustomerGroup(_OffersBase):
 		self.assertEqual(self._discounts(other), [0])
 
 
+# //// Neoffice — added class (no upstream equivalent; 24.12.2026): upstream answered the lines as they were sent when none of the offers is the customer's, the discount of the customer before included.
+class TestWhatTheCustomerBeforeLeaves(_OffersBase):
+	"""A sale keeps its lines when its customer changes: the answer takes off them what the new one has no right to."""
+
+	def setUp(self):
+		super().setUp()
+		# An offer on the whole sale, running on the site, hid the fault: no other rule is there
+		for name in frappe.get_all("Pricing Rule", {"disable": 0}, pluck="name"):
+			frappe.db.set_value("Pricing Rule", name, "disable", 1)
+		self.rule = _percent_off(
+			"_PNXT_TEST_OffersHers", ITEM_A, 20, applicable_for="Customer", customer=CUSTOMER
+		)
+		self.next_one = frappe.copy_doc(frappe.get_doc("Customer", CUSTOMER))
+		self.next_one.customer_name = "_PNXT Next One"
+		self.next_one.insert(ignore_permissions=True)
+
+	def _after_her(self, customer, **line):
+		"""The cart as the till sends it: priced for her, then given to `customer`."""
+		cart = self._cart(ITEM_A, ITEM_B, customer=customer)
+		cart["items"][0].update(
+			{"discount_percentage": 20, "discount_amount": 5, "pricing_rules": [self.rule]}
+		)
+		cart["items"][1].update(line)
+		return cart
+
+	def test_the_discount_of_the_customer_before_leaves_the_line(self):
+		for selected in ([self.rule], None):
+			with self.subTest(selected=selected):
+				row = self._offers(self._after_her(self.next_one.name), selected)["items"][0]
+
+				self.assertEqual(flt(row["discount_percentage"]), 0)
+				self.assertEqual(flt(row["discount_amount"]), 0)
+				self.assertFalse(row["pricing_rules"])
+				self.assertEqual(
+					flt(row["price_list_rate"]), flt(self._cart(ITEM_A)["items"][0]["price_list_rate"])
+				)
+
+	def test_hers_stays_while_she_is_the_customer(self):
+		response = self._offers(self._after_her(CUSTOMER), [self.rule])
+
+		self.assertEqual(self._discounts(response), [20, 0])
+		self.assertEqual(response["applied_pricing_rules"], [self.rule])
+
+	def test_what_the_cashier_gave_by_hand_stays(self):
+		by_hand = {"discount_percentage": 10, "discount_source": "manual_discount"}
+
+		response = self._offers(self._after_her(self.next_one.name, **by_hand), [self.rule])
+
+		self.assertEqual(self._discounts(response), [0, 10])
+
+
 class TestEndpoint(_OffersBase):
 	def test_post_only_and_frappe_checks_the_argument_types(self):
 		# //// Neoffice — our frappe fork keeps these methods in a tuple (upstream CI: a list): compared as a list.
