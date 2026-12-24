@@ -32541,6 +32541,7 @@ msgstr ""
 
 #: pos_next/cash_gap.py
 msgid "Cash differences"
+msgstr ""
 
 #: POS/src/components/restaurant/CardEditor.vue
 msgid "Also create its {0} sub-groups inside it"
@@ -32746,4 +32747,388 @@ msgstr ""
 #: pos_next/api/product_management.py
 #, python-brace-format
 msgid "An article is already called {0}, in the group {1}: change that one, or give this one another name."
+msgstr ""
+
+#: pos_next/till_settings/registry.py:2196
+msgid "The payment methods offered at checkout; the one marked « Default » is selected first. Each is tied to an account."
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, the opening float included."
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Stations and flows"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "For the day"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "This menu"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "All those of the day"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "Paper"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "The menus could not be printed."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "New flow"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Name of the flow"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Terrace, Takeaway, Brunch…"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "In service"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Copy this flow"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Every order no other flow takes."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Kind of order"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "No station: the dishes of this flow are served as they are, with no ticket."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Before"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "After"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Take out of this flow"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Pass"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Add a station"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "A dish no station prepares"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Served as it is, no ticket"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The table, or the counter for a takeaway."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The counter"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "None chosen: every room."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Try a dish"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The till"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Where it is eaten"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Takes the flow {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The stations of the restaurant"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Delete {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "New station"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Save this flow"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgctxt "Kind of order"
+msgid "Both"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "A green bubble on the till: the waiter takes the dish."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "A runner"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The runner is told as soon as it is ready."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The dish is put on the pass, the runner takes it from there."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Name the flow."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Say which orders take this flow: a till, a room, or on site or takeaway."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Say which pass takes the dishes."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "1 dish"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Nothing yet"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "{0} (copy)"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The flows could not be read."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The flow was not saved."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Flow saved"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Delete the flow {0}? Its orders will take the default flow."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The flow was not deleted."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Delete {0}? A station sales already used is put out of service instead."
+msgstr ""
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+msgid "Everything goes to the stations, in the order of the meal"
+msgstr ""
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+#, python-brace-format
+msgid "No station of this order's flow prepares: {0}. Tell the kitchen, or change the flow in « Stations and flows »."
+msgstr ""
+
+#: pos_next/api/menu_pdf.py
+msgid "Choose A4 or A5."
+msgstr ""
+
+#: pos_next/api/menu_pdf.py
+#, python-brace-format
+msgid "No menu is served on {0}."
+msgstr ""
+
+#: pos_next/patches/neorestau/the_menus_leave_the_cards.py
+msgid "Switched off: this menu stood on no active card, so the till did not offer it. Switch it on to sell it."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Service Flow"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Flow"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Default flow"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "It takes every order no other flow takes. A restaurant has one, made with its first station."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Which orders take this flow"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Order type"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Who prepares, and how it is told ready"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Stations"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "In their order: the first that prepares a dish takes it."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Station of a dish no station prepares"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Empty: such a dish is served as it is, with no ticket."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Any"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.py
+msgid "The default flow is not deleted: it takes the orders no other flow takes."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_area/service_flow_area.json
+msgid "Service Flow Area"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Service Flow Station"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Station"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Till: the till shows the dish as ready. Runner: a runner is told and brings it. Pass: the dish is put on a pass, where the runner takes it."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_till/service_flow_till.json
+msgid "Service Flow Till"
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "A flow is already called {0}."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+msgid "The default flow stays in service: it takes the orders no other flow takes."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The room {0} belongs to another restaurant."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "Say which orders take the flow {0}: a till, a room, or on site or takeaway."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The flow {0} already takes these very orders."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+msgid "A station stands once in a flow."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The station {0} does not exist."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The station {0} belongs to another restaurant."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "Say which pass takes the dishes of {0}."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+msgid "The station of a dish no station prepares must be one of the flow."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: every station is out of service, its dishes are sent nowhere."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: the pass {1} is out of service, the runner is told at the station itself."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "A station prepares {0}, but it is not in the flow {1}: place it there, or the dish is sent nowhere."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+msgid "The dish is put on this pass."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+msgid "The dish arrives."
+msgstr ""
+
+#: pos_next/templates/menu/printed_menus.html
+#, python-brace-format
+msgid "{0} of your choice"
+msgstr ""
+
+#: pos_next/templates/menu/printed_menus.html
+msgctxt "Between two dishes of a menu"
+msgid "or"
 msgstr ""
