@@ -20,6 +20,9 @@ export function notesOf(currency) {
 	return NOTES[currency] || [1000, 2000, 5000, 10000];
 }
 
+/** Whether the notes of this currency are known by name: only then a drawer is counted note by note (2026-12-23). */
+export const hasKnownNotes = (currency) => currency in NOTES;
+
 /** Whether an amount can be handed over with these notes: 22 € cannot, 25 € can. */
 export function isInNotes(handed, currency) {
 	return handed > 0 && handed % notesOf(currency)[0] === 0;
@@ -94,5 +97,7 @@ export function notesFields(payment) {
 /** « Cash in euros · 20.00 € »: how a payment made with these notes is named in a list. */
 export function sayNotes(entry) {
 	if (!entry?.drawer_currency) return entry?.mode_of_payment || "";
-	return `${entry.mode_of_payment} · ${Number(entry.drawer_amount).toFixed(2)}\u00a0${entry.symbol || entry.drawer_currency}`;
+	return `${entry.mode_of_payment} · ${Number(entry.drawer_amount).toFixed(2)}\u00a0${
+		entry.symbol || entry.drawer_currency
+	}`;
 }

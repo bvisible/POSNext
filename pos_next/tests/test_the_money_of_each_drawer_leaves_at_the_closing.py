@@ -16,7 +16,7 @@ from frappe import _
 from frappe.tests.roles import as_role
 from frappe.utils import flt, getdate
 
-from pos_next import cash_movement
+from pos_next import cash_movement, reopening
 from pos_next.api import eod_report, open_shifts, shifts
 from pos_next.tests import test_the_notes_of_a_closed_session_are_converted as conversion_scene
 from pos_next.tests.test_a_sale_is_paid_in_another_currency import TillPaidInAnotherCurrency
@@ -331,7 +331,7 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 		closing = self.take_out(shift, home=150, other=20, counted=(193.9, 20))
 		entry = self.the_withdrawal()
 
-		_as(MANAGER, closing.cancel)
+		_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 
 		self.assertEqual(frappe.db.get_value("Journal Entry", entry.name, "docstatus"), 2)
 		self.assertEqual((self.withdrawals(), self.balance(self.transfer)[0]), ([], 0))
@@ -344,7 +344,7 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 				common = self.withdrawals()[-1]
 				closing, other = self.closed(sessions[cancelled]), self.closed(sessions[kept])
 
-				_as(MANAGER, closing.cancel)
+				_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 
 				self.assertEqual(frappe.db.get_value("Journal Entry", common, "docstatus"), 2)
 				entry = frappe.get_doc("Journal Entry", self.withdrawals()[-1])
@@ -358,7 +358,7 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 					[-flt(self.drawer(other).withdrawn_in_currency)],
 				)
 				# The next pair starts with no session open
-				_as(MANAGER, other.cancel)
+				_as(MANAGER, reopening.reopen_the_day, other.name, "Counted wrong")
 				for shift in sessions[:2]:
 					frappe.db.set_value("POS Opening Shift", shift.name, "status", "Closed")
 
@@ -385,7 +385,7 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 				closings = [self.closed(shift) for shift in (first, second, third)]
 				gone = closings.pop(cancelled)
 
-				_as(MANAGER, gone.cancel)
+				_as(MANAGER, reopening.reopen_the_day, gone.name, "Counted wrong")
 
 				entry = frappe.get_doc("Journal Entry", self.withdrawals()[-1])
 				self.assertEqual(
@@ -398,7 +398,7 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 				)
 				# The next three start with no session open
 				for closing in closings:
-					_as(MANAGER, closing.cancel)
+					_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 				self.assertEqual(self.withdrawals(), [])
 				for shift in (first, second, third):
 					frappe.db.set_value("POS Opening Shift", shift.name, "status", "Closed")

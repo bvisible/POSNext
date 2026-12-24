@@ -56,6 +56,8 @@
   "gift_card_notification",
   "section_break_cash_management",
   "closing_withdrawal_template",
+  "cash_count_way",
+  "cash_gap_account",
   "eod_email_recipients",
   "eod_email_auto",
   "section_break_customer_email_verification",
@@ -1175,11 +1177,26 @@
    "print_hide": 1,
    "read_only": 1,
    "report_hide": 1
+  },
+  {
+   "default": "Free choice",
+   "description": "How the cash is counted at the closing. « Free choice »: whoever closes chooses, and the till opens on the way it was counted last.",
+   "fieldname": "cash_count_way",
+   "fieldtype": "Select",
+   "label": "Counting the Cash",
+   "options": "Free choice\nThe total\nNotes and coins"
+  },
+  {
+   "description": "The account the cash that is missing (or too much) at a closing is booked on. Empty: the one another till of the company has; without any, the gap stays on the closing and is not booked.",
+   "fieldname": "cash_gap_account",
+   "fieldtype": "Link",
+   "label": "Account of the Cash Differences",
+   "options": "Account"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-22 23:30:00.000000",
+ "modified": "2026-12-23 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",

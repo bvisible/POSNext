@@ -8,6 +8,7 @@
   //// A drawer holds nothing or more: the minus is refused for the cash (a card terminal can end a day below zero, after refunds).
   //// A drawer kept in another currency (`payment.currency`, pos_next/currency_drawers.py) is counted and told in it; what a gap is worth in the
   //// company's money is said under the verdict, and the rate of its session where the list is of several sessions (`rate`).
+  //// Counted in notes and coins (`kinds`, 23.12.2026), the row opens on a tray under it (CashPieces) and its field only says what they make.
 -->
 <template>
 	<div
@@ -63,7 +64,17 @@
 				</p>
 			</div>
 			<!-- no spin arrows (they hide the figure and move it on a wheel turn); 16 px, or an iPhone zooms the page on entering the field -->
+			<!-- In notes and coins, what they make: the fields to fill are those of the tray, under the row -->
+			<p
+				v-if="kinds"
+				data-pieces-total
+				class="w-28 flex-shrink-0 px-2.5 text-end text-base font-semibold tabular-nums"
+				:class="counted ? TOTAL[state] || 'text-gray-900' : 'text-amber-700'"
+			>
+				{{ counted ? Number(value).toFixed(2) : __("To enter") }}
+			</p>
 			<input
+				v-else
 				data-count-field
 				type="number"
 				step="0.01"
@@ -140,6 +151,13 @@
 		>
 			{{ __("Expenses: -{0}", [formatCurrency(payment.expense_amount)]) }}
 		</p>
+		<CashPieces
+			v-if="kinds"
+			:kinds="kinds"
+			:pieces="pieces"
+			:disabled="disabled"
+			@change="(count) => $emit('pieces', count)"
+		/>
 		<p
 			v-if="forgotTheFloat"
 			data-float-forgotten
@@ -158,10 +176,11 @@
 <script setup>
 import { computed } from "vue";
 import { useFormatters } from "../composables/useFormatters";
-import { drawerAmount, sayMoney, worthOfGap } from "../utils/cashDrawers";
+import { drawerAmount, hasAmount, holdsCash, sayMoney, worthOfGap } from "../utils/cashDrawers";
 import { focusNextToEnter } from "../utils/countFields";
 import { getPaymentIcon } from "../utils/paymentIcon";
 import { selectAmount } from "../utils/selectAmount";
+import CashPieces from "./CashPieces.vue";
 
 const props = defineProps({
 	// { mode_of_payment, opening_amount, expected_amount, expense_amount? }, and for a drawer in another currency what utils/cashDrawers reads
@@ -184,8 +203,11 @@ const props = defineProps({
 	home: { type: String, default: "" },
 	// « 1 € = 0.93 CHF »: the rate this session took the currency at, to read only
 	rate: { type: String, default: "" },
+	// The notes and coins this drawer is counted in, { notes, coins } (utils/cashPieces.js); none: it is counted as a total
+	kinds: { type: Object, default: null },
+	pieces: { type: Object, default: () => ({}) },
 });
-defineEmits(["count"]);
+defineEmits(["count", "pieces"]);
 
 const { formatCurrency } = useFormatters();
 
@@ -206,9 +228,12 @@ const FIELD = {
 	typed: "border-gray-300 bg-white text-gray-900",
 };
 
+// The same colours for a total nobody types: it is a text, not a field
+const TOTAL = { balanced: "text-green-800", over: "text-red-700", short: "text-red-700" };
+
+const counted = computed(() => hasAmount(props.value));
 const opening = computed(() => Number(drawerAmount(props.payment, "opening")) || 0);
-// Cash is what the till gives its change in, a drawer kept in another currency, and any second drawer: one opened with money holds money
-const cash = computed(() => props.isCash || Boolean(props.payment.currency) || opening.value > 0);
+const cash = computed(() => holdsCash(props.payment, props.isCash));
 const expected = computed(() => Number(drawerAmount(props.payment, "expected")) || 0);
 const money = (value) => sayMoney(value, props.payment.symbol, formatCurrency);
 const icon = computed(() => getPaymentIcon(props.payment.mode_of_payment, cash.value));

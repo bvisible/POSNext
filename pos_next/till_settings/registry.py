@@ -344,6 +344,13 @@ TILES_PER_ROW = (
 	*((str(count), str(count)) for count in range(TILES_PER_ROW_MIN, TILES_PER_ROW_MAX + 1)),
 )
 
+# //// Neoffice — the ways to count the cash at a closing (asked on 23.12.2026), as pos_next.cash_gap.WAYS reads them, the default first
+CASH_COUNT_WAYS = (
+	("Free choice", _lt("Free choice")),
+	("The total", _lt("The total")),
+	("Notes and coins", _lt("Notes and coins")),
+)
+
 # //// Neoffice — the heights of the restaurant card's tiles at the till (NeoResto lot 1, product owner, 05.11.2026: « arriver à caser en hauteur plus de boutons »), the default first
 TILE_HEIGHT_STANDARD = "Standard"
 TILE_HEIGHT = (
@@ -463,7 +470,9 @@ SETTINGS = (
 		"beeper_count",
 		"tables",
 		_lt("Number of beepers"),
-		_lt("How many beepers the restaurant owns, numbered from 1. The till offers the numbers that are not in a guest's hand."),
+		_lt(
+			"How many beepers the restaurant owns, numbered from 1. The till offers the numbers that are not in a guest's hand."
+		),
 		"int",
 		doctype=RESTAURANT,
 		till=RESTAURANT_TILL,
@@ -1674,7 +1683,9 @@ SETTINGS = (
 		depends_on=(on("enable_till_tips"),),
 		sources=(
 			Source(
-				_lt("No source found for the commission on tips: it is for your contracts and your agreement to say"),
+				_lt(
+					"No source found for the commission on tips: it is for your contracts and your agreement to say"
+				),
 				None,
 				_lt("No source"),
 			),
@@ -2103,6 +2114,32 @@ SETTINGS = (
 		"link",
 		doctype=POS_SETTINGS,
 		choices="journal_entry_templates",
+	),
+	# //// Neoffice — how the cash is counted, and where what misses is booked (asked on 23.12.2026, pos_next.cash_gap)
+	Setting(
+		"cash_count_way",
+		"counting",
+		_lt("Counting the cash"),
+		_lt(
+			"« Free choice »: whoever closes counts a total or the notes and coins, and the till opens on the way it was"
+			" counted last. Otherwise everybody counts the same way."
+		),
+		"segmented",
+		doctype=POS_SETTINGS,
+		options=CASH_COUNT_WAYS,
+	),
+	Setting(
+		"cash_gap_account",
+		"counting",
+		_lt("Account of the cash differences"),
+		_lt(
+			"The cash that is missing, or too much, at a closing is booked on it, and reopening the day takes that entry"
+			" back. Empty: the account another till of the company has; without any, the difference stays on the closing"
+			" and is not booked."
+		),
+		"link",
+		doctype=POS_SETTINGS,
+		choices="cash_gap_accounts",
 	),
 	Setting(
 		"hide_expected_amount",

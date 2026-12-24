@@ -152,6 +152,9 @@ jinja = {
 		"pos_next.closing_figures.get_closing_figures",
 		# //// Neoffice — the end-of-day print says « Opening » only where there is a float (pos_next.api.eod_report.has_a_float).
 		"pos_next.api.eod_report.has_a_float",
+		# //// Neoffice — the end-of-day print's notes and coins, the reason of a cash gap and the reopened closing it replaces, 23.12.2026.
+		"pos_next.cash_gap.said_in_pieces",
+		"pos_next.cash_gap.get_closing_remarks",
 	]
 }
 

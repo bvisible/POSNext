@@ -86,6 +86,13 @@ class POSClosingShift(Document):
 					title=_("Counted in the drawer"),
 				)
 		self.update_payment_reconciliation()
+		# //// Neoffice — the notes and coins add up to what was counted, and the cash that misses is said with its reason (23.12.2026,
+		# //// pos_next.cash_gap). A closing made after a day was reopened names the one it replaces (pos_next.reopening).
+		from pos_next import cash_gap, reopening
+
+		cash_gap.prepare_closing(self)
+		self.update(dict.fromkeys(reopening.TRACE))
+		self.replaces_closing = reopening.replaced_by(self)
 		# //// Neoffice — the drawer movements of the shift (ours, pos_next.cash_movement) are stored on the
 		# //// closing as the ledger has them, whatever the payload carried: the till's closing and a closing
 		# //// made at the desk keep the same list (NeoResto lot 1, task 15). The shift's row is locked first,
@@ -165,10 +172,23 @@ class POSClosingShift(Document):
 		from pos_next import currency_conversion
 
 		currency_conversion.at_the_closing(self)
+		# //// Neoffice — the cash that misses (or that is too much) goes to its account, so that the books say what the drawer holds
+		# //// (23.12.2026, pos_next.cash_gap).
+		from pos_next import cash_gap
+
+		cash_gap.at_the_closing(self)
 		# //// Neoffice — then what is taken out leaves each drawer, in its currency (23.12.2026, pos_next.cash_withdrawal).
 		from pos_next import cash_withdrawal
 
 		cash_withdrawal.at_the_closing(self)
+
+	# //// Neoffice — added hook (no upstream equivalent, 23.12.2026): cancelling a closing reopens a day. A till manager does it, with a
+	# //// reason, as long as nobody opened the till since; the closing keeps who, when and why (pos_next.reopening). Upstream let the
+	# //// cashier role cancel any closing from the desk, without a word.
+	def before_cancel(self):
+		from pos_next import reopening
+
+		reopening.before_the_cancel(self)
 
 	def on_cancel(self):
 		if frappe.db.exists("POS Opening Shift", self.pos_opening_shift):
@@ -176,6 +196,9 @@ class POSClosingShift(Document):
 			if opening_entry.pos_closing_shift == self.name:
 				opening_entry.pos_closing_shift = ""
 				opening_entry.set_status()
+				# //// Neoffice — saved with the cancellation's own permission flag, as at the closing (on_submit): a till manager may
+				# //// reopen a day (pos_next.reopening) without the right to write POS Opening Shift.
+				opening_entry.flags.ignore_permissions = self.flags.ignore_permissions
 				opening_entry.save()
 		# remove links from invoices so they can be cancelled
 		self._clear_closing_entry_invoices()
@@ -1112,6 +1135,14 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 		[row.get("sales_invoice") for row in pos_transactions],
 		opening_shift.get("pos_profile"),
 		opening_shift.get("company"),
+	)
+	# //// Neoffice — how this till counts its cash, where a gap is booked, and what was said when the day was reopened (23.12.2026).
+	from pos_next import cash_gap, reopening
+
+	result["cash_count_way"] = cash_gap.way_of(opening_shift.get("pos_profile"))
+	result["gap_booking"] = cash_gap.offer(opening_shift.get("pos_profile"), opening_shift.get("company"))
+	result["reopened"] = reopening.trace_of(
+		reopening.replaced_by(frappe._dict(name="", pos_opening_shift=opening_shift.get("name")))
 	)
 
 	return result

@@ -4,13 +4,14 @@
 # //// would close it. Upstream knows only a cashier closing their own shift.
 import json
 import re
+from collections import Counter
 from contextlib import contextmanager
 
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, format_datetime, formatdate, get_datetime, get_fullname, now_datetime
 
-from pos_next import cash_withdrawal, currency_conversion, currency_drawers, tips_payout
+from pos_next import cash_gap, cash_withdrawal, currency_conversion, currency_drawers, reopening, tips_payout
 from pos_next.api import closing_sheet, eod_report
 from pos_next.api.eod_report import (
 	_figure,
@@ -199,6 +200,9 @@ def get_open_shifts_recap(pos_profile: str):
 		"cash_mode_of_payment": _get_cash_mode_of_payment(pos_profile),
 		"closing_withdrawal_template": template,
 		"closing_withdrawal_problem": problem,
+		# How this till counts its cash, and where a gap is booked (23.12.2026, pos_next.cash_gap)
+		"cash_count_way": cash_gap.way_of(pos_profile),
+		"gap_booking": cash_gap.offer(pos_profile, company),
 		# The same table the A4 recap prints: a row per person, a column per mode of payment, the total of the till
 		"table": recap_table([_recap_line(row) for row in rows], is_x=True, home=_home(company)),
 		"totals": {
@@ -219,7 +223,9 @@ def _counted_by_shift(counted):
 	return counted if isinstance(counted, dict) else {}
 
 
-def _closing_payload(opening_shift, counted_modes, withdrawal=None, batch="", tips_out=()):
+def _closing_payload(
+	opening_shift, counted_modes, withdrawal=None, batch="", tips_out=(), pieces=None, gap=None
+):
 	"""What the cashier's own closing dialog would send for this shift, each mode counted as given, and what is taken out of its drawers,
 	by mode of payment (what the manager withdrew from the whole till falls on the sessions, see `_withdrawal_shares`)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
@@ -243,6 +249,8 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=None, batch="", ti
 			if row.get("currency")
 			else {"closing_amount": counted}
 		)
+		# How many of each note and coin make that amount, for a drawer counted piece by piece (23.12.2026)
+		row["pieces"] = json.dumps((pieces or {}).get(row["mode_of_payment"]) or {})
 	rows = payload["payment_reconciliation"]
 	cash_mode = _get_cash_mode_of_payment(payload["pos_profile"])
 	cash = next((row for row in rows if cash_mode and row["mode_of_payment"] == cash_mode), None) or next(
@@ -261,6 +269,9 @@ def _closing_payload(opening_shift, counted_modes, withdrawal=None, batch="", ti
 	payload["tips_out"] = list(tips_out)
 	# The closings of one « close every session » carry the same batch: from any of them the recap of the whole till is found again
 	payload["closing_batch"] = batch
+	# Where the gap of this person's cash comes from, as the manager said it (pos_next.cash_gap)
+	payload["gap_reason"] = (gap or {}).get("reason")
+	payload["gap_note"] = (gap or {}).get("note")
 	return payload
 
 
@@ -349,7 +360,15 @@ def _missing_counts(shifts, counted):
 
 
 @frappe.whitelist()
-def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None, withdrawal_in_currency=None):
+def close_open_shifts(
+	pos_profile: str,
+	counted,
+	withdrawal=0,
+	tips_out=None,
+	withdrawal_in_currency=None,
+	pieces=None,
+	gaps=None,
+):
 	"""Close every open shift of a till, each as its own cashier's closing, from the amounts counted for each person.
 
 	`counted` is {opening shift: {payment mode: amount counted}}, each drawer in its own currency. Nothing is closed until every person
@@ -361,7 +380,11 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None, wi
 	one entry, with a line for each person and each drawer (pos_next.cash_withdrawal); refused, nothing is closed.
 
 	`tips_out` are the tips handed out before the Z (22.12.2026): `cash` for the ones the drawers hold, `other` for the ones paid by card
-	or Twint. Each session pays its own from its own drawer (`_tips_shares`)."""
+	or Twint. Each session pays its own from its own drawer (`_tips_shares`).
+
+	`pieces` is how many of each note and coin were counted (23.12.2026), {opening shift: {payment mode: {value in cents: count}}}, for the
+	drawers counted piece by piece, and `gaps` where the gap of a person's cash comes from, {opening shift: {reason, note}}: each closing
+	keeps its own, and books its gap (pos_next.cash_gap)."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
 		_get_cash_mode_of_payment,
 		submit_closing_shift,
@@ -382,6 +405,8 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None, wi
 	asked = {cash_mode: withdrawal, **_counted_by_shift(withdrawal_in_currency)}
 	shares = _withdrawal_shares(pos_profile, names, counted, asked, tips)
 
+	pieces, gaps = _counted_by_shift(pieces), _counted_by_shift(gaps)
+
 	batch = frappe.generate_hash(length=12)
 	closed, failed, closings = [], [], []
 	for name in names:
@@ -390,7 +415,13 @@ def close_open_shifts(pos_profile: str, counted, withdrawal=0, tips_out=None, wi
 		frappe.db.savepoint(savepoint)
 		try:
 			payload = _closing_payload(
-				name, counted.get(name) or {}, shares[name], batch, tips.get(name, {}).get("ways", ())
+				name,
+				counted.get(name) or {},
+				shares[name],
+				batch,
+				tips.get(name, {}).get("ways", ()),
+				pieces=pieces.get(name),
+				gap=gaps.get(name),
 			)
 			with _closed_together():
 				closing = submit_closing_shift(json.dumps(payload, default=str))
@@ -792,6 +823,12 @@ def build_recap_report(docs, is_x, pos_profile):
 					{"label": counted_label, "value": _figure(payment.closing_amount)},
 					{"label": _("Difference"), "value": _figure(difference) + tag},
 				]
+				# What was counted, piece by piece (23.12.2026)
+				in_pieces = cash_gap.said_in_pieces(payment.get("pieces"))
+				if in_pieces:
+					rows.append({"text": in_pieces})
+		# Where the cash that misses went, and the closing this one replaces (23.12.2026)
+		rows += [{"text": line} for line in cash_gap.get_closing_remarks(doc)]
 		sections.append({"title": _full_name(doc.user), "rows": rows})
 
 	payment_rows = []
@@ -992,9 +1029,11 @@ def _drawer_of(docs, is_x, tips=0):
 	(_drawers_in_currency): francs and euros are never added."""
 	opening = expected = counted = put_in = taken_out = 0.0
 	all_counted = bool(docs)
+	pieces = Counter()
 	for doc in docs:
 		for payment in doc.get("payment_reconciliation") or []:
 			if _is_cash(payment.mode_of_payment) and not payment.get("currency"):
+				pieces.update(cash_gap.read_pieces(payment.get("pieces")))
 				opening += flt(payment.opening_amount)
 				expected += flt(payment.expected_amount)
 				counted += flt(payment.closing_amount)
@@ -1029,6 +1068,9 @@ def _drawer_of(docs, is_x, tips=0):
 		)
 	steps.append({"sign": "=", "label": _("Expected in the drawer"), "amount": expected, "kind": "sum"})
 	difference = {"label": _("Difference"), "amount": flt(counted - expected, 2), "kind": "difference"}
+	# The notes and coins that make the count, when every drawer was counted piece by piece, and what was said of a gap (23.12.2026)
+	in_pieces = cash_gap.said_in_pieces(pieces) if cash_gap.worth_of(pieces) == flt(counted, 2) else ""
+	why = " \u00b7 ".join(filter(None, (cash_gap.said_of_the_gap(doc) for doc in docs)))
 	if is_x:
 		if not all_counted or not (counted or expected):
 			return steps
@@ -1037,8 +1079,8 @@ def _drawer_of(docs, is_x, tips=0):
 	handed_out = sum(tips_paid(doc) for doc in docs)
 	return [
 		*steps,
-		{"label": _("Counted in the drawer"), "amount": counted},
-		difference,
+		{"label": _("Counted in the drawer"), "amount": counted, "note": in_pieces},
+		{**difference, "note": why},
 		# The tips leave the drawer before the Z (22.12.2026): what is taken out for the shop comes after
 		*(
 			[
@@ -1067,11 +1109,19 @@ def _drawers_in_currency(docs, is_x):
 				continue
 			said = drawers.setdefault(
 				payment.currency,
-				{"opening": 0.0, "expected": 0.0, "counted": 0.0, "taken_out": 0.0, "whole": True},
+				{
+					"opening": 0.0,
+					"expected": 0.0,
+					"counted": 0.0,
+					"taken_out": 0.0,
+					"whole": True,
+					"pieces": Counter(),
+				},
 			)
 			said["opening"] += flt(payment.get("opening_in_currency"))
 			said["expected"] += flt(payment.get("expected_in_currency"))
 			said["counted"] += flt(payment.get("closing_in_currency"))
+			said["pieces"].update(cash_gap.read_pieces(payment.get("pieces")))
 			said["taken_out"] += currency_drawers.taken_out(payment)
 			said["whole"] = said["whole"] and (is_counted(doc, payment) or not _shown(payment))
 	return [
@@ -1092,6 +1142,10 @@ def _drawers_in_currency(docs, is_x):
 						{
 							"label": _("Counted (provisional)") if is_x else _("Counted in the drawer"),
 							"amount": said["counted"],
+							# The notes that make the count (23.12.2026)
+							"note": cash_gap.said_in_pieces(said["pieces"])
+							if cash_gap.worth_of(said["pieces"]) == flt(said["counted"], 2)
+							else "",
 						},
 						{
 							"label": _("Difference"),
@@ -1295,6 +1349,8 @@ def _sheet_of(people, by_mode, is_x, currency, header, pos_profile, figures):
 				"name": _full_name(doc.user),
 				"closing": None if is_x else doc.name,
 				"opened": _moment(doc.period_start_date),
+				# The reopened closing this one replaces, under the name of the person (23.12.2026)
+				"replaces": reopening.what_it_replaces(doc),
 				"modes": [
 					mode_line(doc, payment)
 					for payment in filter(_shown, doc.get("payment_reconciliation") or [])

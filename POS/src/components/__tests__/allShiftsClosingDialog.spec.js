@@ -148,6 +148,12 @@ async function typeAll(wrapper, values) {
 	}
 }
 
+// A cash gap closes with where it comes from (23.12.2026): the same answer for every session that has one
+async function sayWhere(wrapper) {
+	for (const reason of wrapper.findAll('[data-reason="Not known"]'))
+		await reason.trigger("click");
+}
+
 describe("the main till's closing of every session", () => {
 	it("lists every open session person by person, and counts only the modes that hold money", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
@@ -189,6 +195,7 @@ describe("the main till's closing of every session", () => {
 	it("sends each person's amounts with their own session, then shows who was closed and who was not", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
 		await typeAll(wrapper, ["165", "60", "150", "55"]);
+		await sayWhere(wrapper);
 		callMock.mockResolvedValue({
 			message: {
 				closed: [
@@ -586,6 +593,9 @@ describe("the main till's closing of every session", () => {
 		expect(primary().classes()).toContain("bg-green-600");
 
 		await typeAll(wrapper, ["150", "60"]);
+		// cash is missing: grey until its reason is said
+		expect(primary().classes()).toContain("bg-gray-200");
+		await sayWhere(wrapper);
 		expect(primary().classes()).toContain("bg-red-600");
 	});
 
@@ -602,6 +612,8 @@ describe("the main till's closing of every session", () => {
 		expect(hint().classes()).toContain("text-green-600");
 
 		await typeAll(wrapper, ["160", "60", "150", "60"]);
+		expect(hint().text()).toBe("Net variance -CHF 10.00: say where each cash gap comes from");
+		await sayWhere(wrapper);
 		expect(hint().text()).toBe(
 			"Net variance -CHF 10.00: count again, or close with the variance"
 		);
@@ -690,7 +702,10 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		field(wrapper).element.value = value;
 		await field(wrapper).trigger("input");
 	};
-	const countEveryone = (wrapper) => typeAll(wrapper, ["160", "60", "150", "55"]);
+	const countEveryone = async (wrapper) => {
+		await typeAll(wrapper, ["160", "60", "150", "55"]);
+		await sayWhere(wrapper);
+	};
 
 	it("lists the taxes of the whole till as the closing of one session does, with their total", async () => {
 		const wrapper = await open(withFacts(shift("OS-1", "Ana"), shift("OS-2", "Bob")));

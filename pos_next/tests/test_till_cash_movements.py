@@ -1271,6 +1271,8 @@ class TestTillCashMovements(CashMovementFixture):
 		self.assertEqual(cash_movement.shift_movements(self.shift), [])
 		closing_doc = frappe.get_doc("POS Closing Shift", closing)
 		closing_doc.flags.ignore_permissions = True
+		# A closing is cancelled by reopening its day, with a reason (pos_next.reopening)
+		closing_doc.flags.reopening = frappe._dict(reason="Counted wrong")
 		closing_doc.cancel()
 		self.assertEqual(frappe.db.get_value("Journal Entry", entry.name, "docstatus"), 2)
 

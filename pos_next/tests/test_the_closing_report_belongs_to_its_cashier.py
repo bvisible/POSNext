@@ -119,7 +119,14 @@ class TestTheClosingReportBelongsToItsCashier(FrappeTestCase):
 				self.assertFalse(
 					frappe.has_permission("POS Closing Shift", ptype, self.other_closing, user=TILL),
 				)
-				self.assertTrue(frappe.has_permission("POS Closing Shift", ptype, self.closing, user=TILL))
+				# //// Neoffice — a closing is cancelled by reopening its day: a till manager does it, no cashier (24.12.2026)
+				self.assertEqual(
+					frappe.has_permission("POS Closing Shift", ptype, self.closing, user=TILL),
+					ptype != "cancel",
+				)
+				self.assertTrue(
+					frappe.has_permission("POS Closing Shift", ptype, self.closing, user=MANAGER),
+				)
 
 	def test_a_closing_a_manager_closed_for_a_cashier_is_the_cashiers(self):
 		# The closing's user is the one the shift was opened for, whoever closed it (setUp: the manager closed it)

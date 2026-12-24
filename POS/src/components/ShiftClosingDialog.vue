@@ -1115,6 +1115,21 @@
 					</div>
 					</div>
 					<div class="order-1 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-count>
+					<!-- //// Neoffice — a day closed by mistake and opened again (asked on 23.12.2026, pos_next/reopening.py): this closing replaces the first one. -->
+					<p
+						v-if="closingData.reopened && !showSuccessReport"
+						class="rounded-lg bg-amber-50 px-3 py-2 text-start text-sm text-amber-900"
+						data-reopened
+					>
+						{{
+							__("Reopened on {0} by {1} ({2}). This closing replaces the one of {3}.", [
+								formatDateTime(closingData.reopened.reopened_on),
+								closingData.reopened.by,
+								closingData.reopened.why,
+								formatDateTime(closingData.reopened.closed_on),
+							])
+						}}
+					</p>
 					<!-- Payment Reconciliation -->
 					<div
 						class="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm"
@@ -1179,7 +1194,17 @@
 						<!-- //// every keystroke (upstream waited for a blur) and the field selects its content on focus (2afb9f4c + 3cc8535f). -->
 						<!-- //// A till that hides the expected amounts counts blind (`blind`): every method is listed and no figure is said. -->
 						<div class="p-2 md:p-3">
+							<!-- //// Neoffice — a total, or the notes and coins (asked on 23.12.2026): one choice for every drawer, kept by the till; upstream has the total only. -->
+							<div v-if="hasPieces && !showSuccessReport" class="mb-2 flex justify-end">
+								<CountWaySwitch
+									:way="countWay"
+									:imposed="imposedWay"
+									:disabled="submitResource.loading"
+									@choose="chooseCountWay"
+								/>
+							</div>
 							<div class="flex flex-col gap-1.5" data-count-list="session">
+								<!-- //// Neoffice — a row that holds cash is counted note by note too, and gives back the pieces (24.12.2026). -->
 								<CountRow
 									v-for="payment in shownPayments"
 									:key="payment.mode_of_payment"
@@ -1193,7 +1218,10 @@
 									:home="closingData.company_currency"
 									:blind="isInEntryMode"
 									:disabled="showSuccessReport || submitResource.loading"
+									:kinds="showSuccessReport ? null : kindsOf(payment)"
+									:pieces="payment.counted_pieces"
 									@count="(value) => updateClosingAmount(payment, value)"
+									@pieces="(pieces) => countPieces(payment, pieces)"
 								/>
 							</div>
 							<!-- //// Neoffice — a method that expects nothing asks for nothing (22.12.2026): it is named on one line, and opened when money was found for it. -->
@@ -1288,6 +1316,35 @@
 						</div>
 					</div>
 
+					<!-- //// Neoffice — the cash is not what was expected: where the gap comes from, and its account (asked on 23.12.2026, pos_next/cash_gap.py). -->
+					<!-- //// Asked before the closing; a till that counts blind learns its gap after it, and says it then. -->
+					<CashGapReason
+						v-if="cashGaps.length && !gapSaid"
+						:gap="cashGapText"
+						:reason="gapReason"
+						:note="gapNote"
+						:booking="closingData.gap_booking"
+						:pos-profile="closingData.pos_profile"
+						:disabled="submitResource.loading || savingTheReason"
+						@reason="(reason) => (gapReason = reason)"
+						@note="(note) => (gapNote = note)"
+						@booking="(booking) => (closingData.gap_booking = booking)"
+					>
+						<template v-if="showSuccessReport" #action>
+							<button
+								type="button"
+								class="min-h-[2.75rem] self-start rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+								:disabled="!gapReason || savingTheReason"
+								data-gap-save
+								@click="sayTheReason"
+							>
+								{{ __("Save the reason") }}
+							</button>
+						</template>
+					</CashGapReason>
+					<p v-if="gapSaid" class="text-start text-sm font-medium text-green-700" data-gap-said>
+						{{ __("✓ The reason of the gap is written on the closing") }}
+					</p>
 					<!-- //// Neoffice — the tax summary moved into the session details (20.12.2026), see there. -->
 					<!-- //// Neoffice — the tips handed out before the Z (22.12.2026), above the withdrawal: they leave the drawer first. A till that -->
 					<!-- //// counts blind does not show them: their amounts would tell a part of what the drawer should hold. -->
@@ -1463,7 +1520,7 @@
 						? __('Print the Z')
 						: submitResource.loading
 						? __('Closing Shift...')
-						: __('Close Shift')
+						: closeLabel
 				"
 				:tone="showSuccessReport ? 'ink' : closeTone"
 				:primary-disabled="showSuccessReport ? false : !canSubmit || isClosing"
@@ -1561,6 +1618,13 @@ import ClosingCardFigures from "./ClosingCardFigures.vue";
 import ClosingRecapTable from "./ClosingRecapTable.vue";
 //// Neoffice — one amount to count, the same row as the closing of every session, and the way to the next one (22.12.2026).
 import CountRow from "./CountRow.vue";
+//// Neoffice — the cash counted in notes and coins, and where its gap comes from (asked on 23.12.2026).
+import CashGapReason from "./CashGapReason.vue";
+import CountWaySwitch from "./CountWaySwitch.vue";
+import { useCountWay } from "../composables/useCountWay";
+import { call } from "../utils/apiWrapper";
+import { piecesFor, worthOfPieces } from "../utils/cashPieces";
+import { failureSentence } from "../utils/ticketCorrection";
 //// Neoffice — the tips handed out before the Z (22.12.2026)
 import CashWithdrawalCard from "./CashWithdrawalCard.vue";
 import CashWithdrawnCard from "./CashWithdrawnCard.vue";
@@ -1578,6 +1642,8 @@ import {
 	drawerGap,
 	gapsOf,
 	hasAmount,
+	//// Neoffice — which row is a drawer: the one counted in notes and coins (24.12.2026)
+	holdsCash,
 	reckonWorth,
 	sayGap,
 	sayGaps,
@@ -1621,7 +1687,8 @@ const { getClosingShiftData, submitClosingShift } = useShift();
 //// Neoffice — Biome formatter pass only, no behaviour change (458d81a9, 2026-03-20
 //// "remove BrainWise branding, add restaurant mode, and code formatting").
 const { formatCurrency, formatQuantity, formatDateTime, formatTime } = useFormatters();
-const { showSuccess, showWarning } = useToast();
+//// Neoffice — `showError`: the reason of a gap that could not be saved (23.12.2026).
+const { showSuccess, showWarning, showError } = useToast();
 const posSettingsStore = usePOSSettingsStore();
 const { hideExpectedAmount } = storeToRefs(posSettingsStore);
 
@@ -1724,7 +1791,8 @@ const cardFigures = computed(() => {
 		actual: home.actual,
 		difference: home.difference,
 		others,
-		ready: showSuccessReport.value || canSubmit.value,
+		//// Neoffice — everything is counted, and only the reason of a gap is missing: the totals are read already (24.12.2026)
+		ready: showSuccessReport.value || canSubmit.value || reasonMissing.value,
 		sub: "",
 	};
 });
@@ -1786,14 +1854,27 @@ function paymentState(payment) {
 }
 //// Neoffice — the grey closing button goes to the first amount still to enter (22.12.2026).
 function goToMissing() {
-	focusNextToEnter(document.querySelector('[data-count-list="session"]'));
+	if (focusNextToEnter(document.querySelector('[data-count-list="session"]'))) return;
+	//// Neoffice — everything is counted: what holds the button is the reason of the gap (23.12.2026).
+	document.querySelector("[data-gap-reason-missing] [data-reason]")?.focus();
 }
+//// Neoffice — the button says what it waits for, or that a gap is closed with (23.12.2026); upstream says « Close Shift » whatever the count.
+const closeLabel = computed(() => {
+	if (reasonMissing.value) return __("Say where the gap comes from");
+	return canSubmit.value && cashGaps.value.length && !isInEntryMode.value
+		? __("Close with this gap")
+		: __("Close Shift");
+});
 const closeHint = computed(() => {
 	if (showSuccessReport.value) return { text: __("✓ Shift closed successfully"), tone: "ok" };
 	if (!closingData.value) return { text: "", tone: "muted" };
 	//// Neoffice — an amount below zero as well (24.12.2026, utils/cashWithdrawal.js).
 	if (!missingAmounts.value && refusedWithdrawal.value) {
 		return { text: refusedWithdrawal.value, tone: "bad" };
+	}
+	//// Neoffice — the button is grey for the reason of the gap, not for a missing count (23.12.2026).
+	if (reasonMissing.value) {
+		return { text: __("Cash gap: {0}", [cashGapText.value]), tone: "bad" };
 	}
 	return closingHint({
 		tone: closeTone.value,
@@ -1890,6 +1971,7 @@ watch(open, async (isOpen) => {
 		//// at 0 came back beside an empty count (seen on 22.12.2026). They leave together.
 		takenOut.value = {};
 		tipsAsked.value = [];
+		forgetTheReason();
 		showQuietPayments.value = false;
 	}
 });
@@ -1940,6 +2022,8 @@ async function loadClosingData() {
 					difference: 0,
 					//// Neoffice — the _touched half of the autoZero rule; see the marker above (c91af424).
 					_touched: autoZero,
+					//// Neoffice — the notes and coins of this drawer, by value in cents (23.12.2026).
+					counted_pieces: {},
 				});
 			});
 
@@ -1997,7 +2081,14 @@ function updateClosingAmount(payment, value) {
 	//// Neoffice — on the field of the drawer's currency (22.12.2026).
 	payment[amountField(payment, "counted")] = value;
 	payment._touched = true;
+	//// Neoffice — a total typed by hand is no longer what the notes and coins made (23.12.2026).
+	payment.counted_pieces = {};
 	calculateDifference(payment);
+}
+//// Neoffice — the drawer counted in notes and coins (23.12.2026): their worth is the amount counted, kept with them.
+function countPieces(payment, pieces) {
+	updateClosingAmount(payment, worthOfPieces(pieces));
+	payment.counted_pieces = pieces;
 }
 //// Neoffice — the selection of an amount on focus is CountRow's (selectAmount), no longer a function of this file (22.12.2026).
 
@@ -2015,6 +2106,8 @@ const canSubmit = computed(() => {
 	//// refusing here keeps the withdrawal Journal Entry from ever going negative (5783eb27).
 	// Block if withdrawal exceeds cash
 	if (refusedWithdrawal.value) return false;
+	//// Neoffice — a gap of the cash is closed with its reason (23.12.2026).
+	if (reasonMissing.value) return false;
 
 	return allFilled;
 });
@@ -2046,7 +2139,12 @@ async function submitClosing() {
 		for (const payment of closingData.value.payment_reconciliation) {
 			const row = others.find((other) => other.mode === payment.mode_of_payment);
 			if (row) payment.withdrawn_in_currency = row.amount;
+			//// Neoffice — the pieces that make the amount, as the closing keeps them (23.12.2026).
+			payment.pieces = JSON.stringify(piecesFor(payment.counted_pieces, countOf(payment)));
 		}
+		//// Neoffice — where the gap of the cash comes from; a till that counts blind says it after the closing (sayTheReason).
+		closingData.value.gap_reason = gapReason.value;
+		closingData.value.gap_note = gapNote.value;
 		//// Neoffice — the tips to hand out before the Z: the ways only, the server reads the tips and their amounts (22.12.2026).
 		closingData.value.tips_out = tipsPaid.value.ways.own || [];
 
@@ -2091,13 +2189,16 @@ async function reloadClosingDataKeepingCounts() {
 			// Typed by the cashier: a method that expected nothing was pre-filled with 0, not counted.
 			//// Neoffice — both amounts in the currency of the drawer (22.12.2026).
 			.filter((payment) => payment._touched && (Number.parseFloat(drawerAmount(payment, "expected")) || 0) !== 0)
-			.map((payment) => [payment.mode_of_payment, countOf(payment)]),
+			//// Neoffice — with its notes and coins, when it was counted so (23.12.2026).
+			.map((payment) => [payment.mode_of_payment, [countOf(payment), payment.counted_pieces]]),
 	);
 	await loadClosingData();
 	for (const payment of closingData.value?.payment_reconciliation || []) {
 		if (!counted.has(payment.mode_of_payment)) continue;
 		//// Neoffice — put back in the field it was typed in (22.12.2026).
-		payment[amountField(payment, "counted")] = counted.get(payment.mode_of_payment);
+		const [amount, pieces] = counted.get(payment.mode_of_payment);
+		payment[amountField(payment, "counted")] = amount;
+		payment.counted_pieces = pieces;
 		payment._touched = true;
 		calculateDifference(payment);
 	}
@@ -2152,6 +2253,8 @@ function closeDialog() {
 	errorMessage.value = ""; // Clear error messages
 	takenOut.value = {};
 	tipsAsked.value = [];
+	//// Neoffice — the reason said for a gap belongs to that closing alone (24.12.2026)
+	forgetTheReason();
 	showQuietPayments.value = false;
 	showEodPrint.value = false;
 }
@@ -2260,6 +2363,59 @@ const sessionRates = computed(() =>
 		saySessionRates(drawer, closingData.value.company_currency, formatTime)
 	)
 );
+
+//// Neoffice — how the cash is counted, a total or its notes and coins (asked on 23.12.2026).
+const {
+	way: countWay,
+	imposed: imposedWay,
+	hasPieces,
+	kindsOf,
+	choose: chooseCountWay,
+} = useCountWay(
+	() => closingData.value,
+	() => shownPayments.value
+);
+//// Neoffice — the cash that misses or is too much (23.12.2026): it is closed with its reason, said here before the closing. A till that
+//// counts blind says nothing of a gap until it is closed, and is asked then (sayTheReason). A card's gap is the bank's to explain.
+const gapReason = ref("");
+const gapNote = ref("");
+const gapSaid = ref(false);
+const savingTheReason = ref(false);
+const cashGaps = computed(() => {
+	if (isInEntryMode.value || missingAmounts.value) return [];
+	const cashMode = closingData.value?.cash_mode_of_payment;
+	return gapsOf(
+		totalsByCurrency(
+			(closingData.value?.payment_reconciliation || []).filter((payment) =>
+				holdsCash(payment, payment.mode_of_payment === cashMode)
+			)
+		)
+	);
+});
+const cashGapText = computed(() => sayGaps(cashGaps.value, formatCurrency));
+const reasonMissing = computed(
+	() => !showSuccessReport.value && cashGaps.value.length > 0 && !gapReason.value
+);
+function forgetTheReason() {
+	gapReason.value = "";
+	gapNote.value = "";
+	gapSaid.value = false;
+}
+async function sayTheReason() {
+	savingTheReason.value = true;
+	try {
+		await call("pos_next.cash_gap.say_where_the_gap_comes_from", {
+			closing_shift: closedShiftName.value,
+			reason: gapReason.value,
+			note: gapNote.value,
+		});
+		gapSaid.value = true;
+	} catch (error) {
+		showError(failureSentence(error, __("The reason could not be saved.")));
+	} finally {
+		savingTheReason.value = false;
+	}
+}
 
 //// Neoffice ▼▼▼ — everything down to takeOut serves the cash withdrawal:
 //// what was actually counted (the reconciliation row of the profile's cash Mode of

@@ -197,7 +197,8 @@ def _set_address(profile, company, address):
 	from erpnext.setup.doctype.company.company import get_default_company_address
 
 	if address and not frappe.db.exists(
-		"Dynamic Link", {"parenttype": "Address", "parent": address, "link_doctype": "Company", "link_name": company}
+		"Dynamic Link",
+		{"parenttype": "Address", "parent": address, "link_doctype": "Company", "link_name": company},
 	):
 		frappe.throw(_("{0} is not an address of {1}").format(address, company))
 	address = address or profile.get("company_address") or get_default_company_address(company)
@@ -211,7 +212,9 @@ def _set_users(profile, company, users):
 		if not frappe.db.exists("User", {"name": user, "enabled": 1, "user_type": "System User"}):
 			frappe.throw(_("{0} is not an active user of the house").format(user))
 		others = frappe.get_all("POS Profile", filters={"company": company, "disabled": 0}, pluck="name")
-		taken = frappe.db.exists("POS Profile User", {"user": user, "default": 1, "parent": ["in", others or [""]]})
+		taken = frappe.db.exists(
+			"POS Profile User", {"user": user, "default": 1, "parent": ["in", others or [""]]}
+		)
 		profile.append("applicable_for_users", {"user": user, "default": 0 if taken else 1})
 
 
@@ -1326,6 +1329,29 @@ def _liability_accounts(till, current):
 	return _with_current(choices, "Account", current)
 
 
+# //// Neoffice — the accounts a cash gap can be booked on: the company's profit and loss, not groups (asked on 23.12.2026, pos_next.cash_gap)
+def _cash_gap_accounts(till, current):
+	rows = frappe.get_all(
+		"Account",
+		filters={
+			"company": till.profile.company,
+			"is_group": 0,
+			"disabled": 0,
+			"report_type": "Profit and Loss",
+		},
+		fields=["name", "account_name", "account_number"],
+		order_by="account_number asc, account_name asc",
+	)
+	choices = [
+		{
+			"value": row.name,
+			"label": " - ".join(part for part in (row.account_number, row.account_name) if part) or row.name,
+		}
+		for row in rows
+	]
+	return _with_current(choices, "Account", current)
+
+
 def _tip_accounts(till, current):
 	rows = frappe.get_all(
 		"Account",
@@ -1431,6 +1457,7 @@ CHOICES = {
 	"gift_card_notifications": _gift_card_notifications,
 	"item_tax_templates": _item_tax_templates,
 	"tip_accounts": _tip_accounts,
+	"cash_gap_accounts": _cash_gap_accounts,
 	"liability_accounts": _liability_accounts,
 	"second_drawer_modes": _second_drawer_modes,
 	# //// Neoffice — asked on 2026-12-22, see _chosen_at_the_till

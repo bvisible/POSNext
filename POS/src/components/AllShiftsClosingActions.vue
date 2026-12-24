@@ -52,6 +52,7 @@ const {
 	byCurrency,
 	refusedWithdrawal,
 	missingCount,
+	missingReasons,
 	closeAll,
 } = props.model;
 const { formatCurrency } = useFormatters();
@@ -61,24 +62,31 @@ const showPrimary = computed(() =>
 	result.value ? Boolean(result.value.closed.length) : Boolean(recap.value?.shifts.length)
 );
 const primaryLabel = computed(() =>
-	result.value ? __("Print the Z") : __("Close {0} sessions", [recap.value?.shifts.length])
+	result.value
+		? __("Print the Z")
+		: everyoneCounted.value && missingReasons.value.length
+		? __("Say where the gap comes from")
+		: __("Close {0} sessions", [recap.value?.shifts.length])
+);
+// Everything the button waits for is here: the count, a withdrawal the drawers can give, and a reason for each cash gap (23.12.2026)
+const ready = computed(
+	() => everyoneCounted.value && !refusedWithdrawal.value && !missingReasons.value.length
 );
 const tone = computed(() =>
 	result.value
 		? "ink"
 		: closingTone({
-				ready: everyoneCounted.value && !refusedWithdrawal.value,
+				ready: ready.value,
 				// Balanced only when every currency is (22.12.2026)
 				difference: gapsOf(byCurrency.value)[0]?.difference || 0,
 		  })
 );
-const primaryDisabled = computed(() =>
-	Boolean(!result.value && (!everyoneCounted.value || closing.value || refusedWithdrawal.value))
-);
+const primaryDisabled = computed(() => Boolean(!result.value && (!ready.value || closing.value)));
 // The grey button goes to the first amount still to enter, or to the withdrawal when that is what holds it
 function goToMissing() {
 	if (focusNextToEnter(document.querySelector('[data-count-list="sessions"]'))) return;
-	document.querySelector("[data-withdrawal-input]")?.focus();
+	const reason = document.querySelector("[data-gap-reason-missing] [data-reason]");
+	(reason || document.querySelector("[data-withdrawal-input]"))?.focus();
 }
 // Why the button is grey, green or red, in a sentence under it; nothing once the closing is done
 const hint = computed(() => {
@@ -86,6 +94,15 @@ const hint = computed(() => {
 	// As the closing of one session says it: the button is grey for that reason, not for a missing count
 	if (everyoneCounted.value && refusedWithdrawal.value) {
 		return { text: refusedWithdrawal.value, tone: "bad" };
+	}
+	// A person whose cash is counted and does not match, while others are still to count, is not what the button waits for first
+	if (everyoneCounted.value && missingReasons.value.length) {
+		return {
+			text: __("Net variance {0}: say where each cash gap comes from", [
+				sayGaps(byCurrency.value, formatCurrency),
+			]),
+			tone: "bad",
+		};
 	}
 	return closingHint({
 		tone: tone.value,

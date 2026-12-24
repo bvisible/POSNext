@@ -17,11 +17,12 @@ const SCRIPT = readFileSync(
 );
 
 // The desk as the script meets it: the theme's head when `withHead` is true, stock Frappe otherwise.
-function desk(withHead, { refuse = false, mayCancelEntries = true } = {}) {
+function desk(withHead, { refuse = false, mayCancelEntries = true, day = null } = {}) {
 	const { document } = new JSDOM().window;
 	const providers = [];
 	const handlers = {};
-	const calls = { opened: [], called: [], alerts: [], dialogs: [] };
+	const rows = [];
+	const calls = { opened: [], called: [], alerts: [], dialogs: [], messages: [] };
 	const form = {
 		on: (doctype, map) => {
 			handlers[doctype] = map;
@@ -31,6 +32,7 @@ function desk(withHead, { refuse = false, mayCancelEntries = true } = {}) {
 		form.add_hero_step_action = (doctype, provider) => {
 			if (doctype === "POS Closing Shift") providers.push(provider);
 		};
+		form.add_hero_row = (_doctype, provider) => rows.push(provider);
 	}
 	class Dialog {
 		constructor(options) {
@@ -96,17 +98,25 @@ function desk(withHead, { refuse = false, mayCancelEntries = true } = {}) {
 			model: { can_cancel: (doctype) => doctype === "Journal Entry" && mayCancelEntries },
 			xcall: (method, args) => {
 				calls.called.push([method, { ...args }]);
+				if (method.endsWith("before_reopening")) return Promise.resolve(day);
+				if (method.endsWith("reopen_the_day") && !refuse)
+					return Promise.resolve({ person: day.person });
 				if (method.endsWith("get_eod_email_defaults"))
 					return Promise.resolve({ recipients: "boss@example.com" });
 				return refuse ? Promise.reject(new Error("no printer")) : Promise.resolve({});
 			},
 			show_alert: (alert) => calls.alerts.push(alert.message),
+			msgprint: (message) => calls.messages.push(message),
+			utils: { escape_html: (text) => text },
+			user: { full_name: (user) => user.split("@")[0] },
 		},
-		__: (text) => text,
+		__: (text, args = []) => text.replace(/\{(\d+)\}/g, (_, index) => args[index]),
 		window: { open: (url) => calls.opened.push(url) },
 		encodeURIComponent,
 	});
-	return { providers, handlers, calls };
+	// the last action registered is the paper's; the reopening's comes before it
+	const [reopen, print] = providers;
+	return { providers: [print].filter(Boolean), reopen, rows, handlers, calls };
 }
 
 // `batch` is what the closings made in one « close every session » share (a closing made alone has none)
@@ -120,7 +130,11 @@ const closing = (docstatus = 1, batch = "") => ({
 		this.buttons.push({ label, group, action });
 	},
 	change_custom_button_type() {},
+	reload_doc() {
+		this.reloaded = true;
+	},
 });
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 function openWindow(options) {
 	const { providers, calls } = desk(true, options);
@@ -181,6 +195,100 @@ describe("a closing cancelled from its form", () => {
 		const form = closing();
 		desk(true, { mayCancelEntries: false }).handlers["POS Closing Shift"].refresh(form);
 		expect([...(form.ignore_doctypes_on_cancel_all || [])]).toEqual([]);
+	});
+});
+
+// A day closed by mistake is opened again from its closing too (23.12.2026): « Cancel » asks the same question as the till's opening window
+describe("a day reopened from the form of its closing", () => {
+	const DAY = {
+		closing: "POSA-CS-26-0000068",
+		person: "Anna",
+		closed_on: "2026-12-23 18:42",
+		tickets: 14,
+		refused: "",
+	};
+	async function form(options) {
+		const site = desk(options?.head ?? true, { day: DAY, ...options });
+		const frm = closing();
+		site.handlers["POS Closing Shift"].refresh(frm);
+		await settle();
+		return { ...site, frm };
+	}
+
+	it("has its button beside the paper, once the server says that it can be", async () => {
+		const { reopen, frm } = await form();
+		expect(reopen(frm)).toMatchObject({ label: "Reopen the day", keep: true });
+		expect(reopen(frm).primary).toBeUndefined();
+
+		for (const day of [null, { ...DAY, refused: "Marc opened this till again" }]) {
+			const other = await form({ day });
+			expect(other.reopen(other.frm)).toBeNull();
+		}
+		const stock = await form({ head: false });
+		expect(stock.frm.buttons.map(({ label }) => label)).toContain("Reopen the day");
+	});
+
+	it("asks why, says what it does, and gives the session back", async () => {
+		const { frm, calls } = await form();
+		await frm.savecancel();
+		const [dialog] = calls.dialogs;
+		expect(dialog.options.title).toBe("Reopen the day of 2026-12-21?");
+		const said = dialog.$wrapper[0].textContent;
+		expect(said).toContain("The 14 tickets and what was collected stay.");
+		expect(said).toContain("Anna finds the session again when opening the till.");
+
+		await dialog.go();
+		expect(calls.alerts).toEqual(["Say why the day is reopened."]);
+		dialog.pick('[data-reason="Other"]');
+		await dialog.go();
+		expect(calls.alerts.at(-1)).toBe("Write in a few words why the day is reopened.");
+		expect(calls.called.some(([method]) => method.endsWith("reopen_the_day"))).toBe(false);
+
+		dialog.values.note = " The alarm rang ";
+		await dialog.go();
+		expect(calls.called.at(-1)).toEqual([
+			"pos_next.reopening.reopen_the_day",
+			{ closing_shift: "POSA-CS-26-0000068", reason: "Other", note: "The alarm rang" },
+		]);
+		expect(dialog.open).toBe(false);
+		expect(frm.reloaded).toBe(true);
+	});
+
+	it("says why the day stays closed, without a question", async () => {
+		const refused = await form({ day: { ...DAY, refused: "Marc opened this till again" } });
+		await refused.frm.savecancel();
+		expect(refused.calls.messages[0].message).toBe("Marc opened this till again");
+		const cashier = await form({ day: null });
+		await cashier.frm.savecancel();
+		expect(cashier.calls.messages[0].message).toBe("Only a till manager reopens a day.");
+		expect([...refused.calls.dialogs, ...cashier.calls.dialogs]).toEqual([]);
+	});
+
+	it("stays open when the server refuses", async () => {
+		const { frm, calls } = await form({ refuse: true });
+		await frm.savecancel();
+		calls.dialogs[0].pick('[data-reason="Counted wrong"]');
+		await calls.dialogs[0].go();
+		expect(calls.dialogs[0].open).toBe(true);
+		expect(calls.dialogs[0].busy).toBe(false);
+	});
+
+	it("is told by both closings: who, when and why, and which one the next replaces", async () => {
+		const { rows } = await form();
+		const row = (doc) => rows[0]({ doc });
+		expect(row({ docstatus: 1 })).toBeNull();
+		expect(
+			row({
+				reopened_on: "2026-12-23 18:55",
+				reopened_by: "anna@example.com",
+				reopened_reason: "Counted wrong",
+				reopened_note: "a roll of coins",
+			}).items[0].text
+		).toBe("2026-12-23 18:55 by anna (Counted wrong: a roll of coins)");
+		expect(row({ replaces_closing: "POSA-CS-26-0000067" }).items[0]).toMatchObject({
+			text: "POSA-CS-26-0000067",
+			action: { label: "Open" },
+		});
 	});
 });
 

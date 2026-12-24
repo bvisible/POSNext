@@ -15,7 +15,7 @@ from frappe import _
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, flt, getdate, nowdate
 
-from pos_next import cash_movement, till_tips, tips_payout
+from pos_next import cash_movement, reopening, till_tips, tips_payout
 from pos_next.api import eod_report, open_shifts, shifts, tips
 from pos_next.tests.test_the_closing_report_belongs_to_its_cashier import _open
 from pos_next.tests.test_the_tickets_of_a_session_are_listed_for_searching import _card_mode, _sold
@@ -196,7 +196,7 @@ class TestTheTipsLeaveTheDrawerAtTheClosing(FrappeTestCase):
 		closing = self._close(["cash", "other"])
 		(entry,) = self._entries(closing.name)
 
-		_as(MANAGER, lambda: frappe.get_doc("POS Closing Shift", closing.name).cancel())
+		_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 
 		self.assertEqual(frappe.db.get_value("Journal Entry", entry, "docstatus"), 2)
 		for tip in (self.cash_tip, self.card_tip):

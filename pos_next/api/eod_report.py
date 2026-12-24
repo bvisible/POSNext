@@ -11,7 +11,7 @@ from frappe.utils import cint, flt, format_datetime, now_datetime, validate_emai
 from frappe.utils.pdf import get_pdf
 from frappe.utils.synchronization import filelock
 
-from pos_next import currency_drawers
+from pos_next import cash_gap, currency_drawers
 from pos_next.closing_figures import tips_paid
 
 EOD_PRINT_FORMAT = "POS Next EOD Report"
@@ -570,6 +570,10 @@ def build_ticket_report(doc):
 				{"label": counted_label, "value": _figure(payment.closing_amount)},
 				{"label": _("Difference"), "value": _figure(difference) + tag},
 			]
+			# //// Neoffice — the notes and coins that make the count (23.12.2026)
+			in_pieces = cash_gap.said_in_pieces(payment.get("pieces"))
+			if in_pieces:
+				payment_rows.append({"text": in_pieces})
 		if figures.tips_by_mode.get(payment.mode_of_payment):
 			payment_rows.append(
 				{"label": _("of which tips"), "value": _figure(figures.tips_by_mode[payment.mode_of_payment])}
@@ -577,6 +581,8 @@ def build_ticket_report(doc):
 	paid_online = get_paid_online(doc)
 	if paid_online:
 		payment_rows.append({"label": paid_online["label"], "value": _figure(paid_online["amount"])})
+	# //// Neoffice — where the cash gap comes from, and the reopened closing this one replaces (23.12.2026)
+	payment_rows += [{"text": line} for line in cash_gap.get_closing_remarks(doc)]
 	sections.append({"title": _("Payments"), "rows": payment_rows or [{"text": _("No payment rows")}]})
 
 	# //// Neoffice — who the tips of the shift are for, to hand out (the drawer holds them with the takings).

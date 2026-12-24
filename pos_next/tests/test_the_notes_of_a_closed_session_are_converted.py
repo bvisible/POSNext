@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from pos_next import currency_conversion
+from pos_next import currency_conversion, reopening
 from pos_next.api import invoices, open_shifts
 from pos_next.tests.test_a_sale_is_paid_in_another_currency import TillPaidInAnotherCurrency
 from pos_next.tests.test_each_drawer_opens_and_closes_in_its_currency import MODE, OFFICE, RATE
@@ -191,7 +191,7 @@ class TestTheNotesOfAClosedSessionAreConverted(TillPaidInAnotherCurrency):
 		self.pay(shift, self.notes())
 		closing = self.close(shift, other=70)
 
-		_as(MANAGER, closing.cancel)
+		_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 
 		self.assertEqual((self.in_transit(), self.in_the_drawer()), (18.6, (0, 0)))
 		self.close(shift, other=70)
@@ -204,7 +204,7 @@ class TestTheNotesOfAClosedSessionAreConverted(TillPaidInAnotherCurrency):
 		common = self.the_entry()
 		closing = frappe.get_doc("POS Closing Shift", {"pos_opening_shift": first.name, "docstatus": 1})
 
-		_as(MANAGER, closing.cancel)
+		_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 
 		self.assertEqual(frappe.db.get_value("Journal Entry", common.name, "docstatus"), 2)
 		self.assertEqual((self.in_transit(), self.in_the_drawer()), (18.6, (9.3, 10)))
@@ -217,7 +217,7 @@ class TestTheNotesOfAClosedSessionAreConverted(TillPaidInAnotherCurrency):
 		closing = frappe.get_doc("POS Closing Shift", {"pos_opening_shift": first.name, "docstatus": 1})
 
 		with patch.object(currency_conversion, "_book", side_effect=frappe.ValidationError("refused")):
-			_as(MANAGER, closing.cancel)
+			_as(MANAGER, reopening.reopen_the_day, closing.name, "Counted wrong")
 
 		self.assertEqual(frappe.db.get_value("POS Closing Shift", closing.name, "docstatus"), 2)
 		self.assertEqual((self.in_transit(), self.in_the_drawer()), (27.9, (0, 0)))

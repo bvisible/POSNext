@@ -18,12 +18,15 @@
 			<div class="mb-5 flex items-start justify-between gap-3" data-test="opening-head">
 				<div class="min-w-0">
 					<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500" data-test="opening-eyebrow">
-						{{ __("Opening · Till") }}
+						<!-- //// Neoffice — the question that reopens a closed day is about its closing (23.12.2026). -->
+						{{ step === REOPEN ? __("Closing · {0}", [selectedProfile?.name]) : __("Opening · Till") }}
 					</p>
 					<h3 class="mt-1 text-2xl text-gray-900" style="font-family: Forum, Georgia, serif; font-weight: 400">
 						<!-- //// Neoffice — a till with two drawers (francs and euros, asked on 21.12.2026) is asked about both. -->
 						{{
-							step !== 2
+							step === REOPEN
+								? __("Reopen the closed day?")
+								: step !== 2
 								? __("Open POS Shift")
 								: cashMethods.length > 1
 								? __("How much is in the cash drawers?")
@@ -211,6 +214,9 @@
 						</div>
 					</div>
 
+					<!-- //// Neoffice — a till closed by mistake is opened again from here, by a till manager (asked on 23.12.2026); upstream has no way back. -->
+					<ClosedDay :days="closedDays" @ask="askToReopen" />
+
 					<div v-if="dialogDataResource.error" class="rounded-md bg-red-50 p-4">
 						<p class="text-sm text-red-800">{{ dialogDataResource.error }}</p>
 					</div>
@@ -219,6 +225,16 @@
 						<p class="text-sm text-red-800">{{ createShiftResource.error }}</p>
 					</div>
 				</div>
+
+				<!-- //// Neoffice — why the day is reopened, and what it does (23.12.2026). -->
+				<ReopenQuestion
+					v-if="step === REOPEN"
+					v-model:reason="reopening.reason"
+					v-model:note="reopening.note"
+					:day="reopening.day"
+					:error="reopening.error"
+					@confirm="reopenTheDay"
+				/>
 
 				<!-- Step 3: Resume or Open New -->
 				<div v-if="step === 3" class="flex flex-col gap-4">
@@ -297,7 +313,7 @@
 			<div class="flex justify-between w-full">
 				<!-- //// Neoffice — the Back button is not offered to a user who may use one till only: the dialog opens straight on that till's opening balances (see initDialog), so there is no choice step to go back to. Upstream offered it from the second step on. -->
 				<Button
-					v-if="step > 1 && step !== 3 && !hasOnlyOneProfile"
+					v-if="step === 2 && !hasOnlyOneProfile"
 					variant="subtle"
 					@click="step--"
 				>
@@ -306,7 +322,25 @@
 				<div v-else></div>
 
 				<div class="flex gap-2">
+					<!-- //// Neoffice — the two answers to « Reopen the closed day? » (23.12.2026): back to the opening, or the action in ink. -->
+					<Button v-if="step === REOPEN" variant="subtle" :disabled="reopening.busy" @click="step = 2">
+						{{ __("Back") }}
+					</Button>
+					<button
+						v-if="step === REOPEN"
+						type="button"
+						class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+						:disabled="!canReopen"
+						data-test="reopen-confirm"
+						@click="reopenTheDay"
+					>
+						{{ __("Reopen the day") }}
+						<!-- //// Neoffice — the key that does the same, from the note. -->
+						<kbd class="rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium">↵</kbd>
+					</button>
+					<!-- //// Neoffice — `v-if`: the question above has its own way back; upstream always shows Cancel. -->
 					<Button
+						v-if="step !== REOPEN"
 						variant="subtle"
 						@click="closeDialog('cancelled')"
 						:disabled="createShiftResource.loading"
@@ -363,6 +397,11 @@ import { useFormatters } from "../composables/useFormatters";
 //// Neoffice — the rate of the session, for a till that takes another currency (asked on 21.12.2026).
 import { call } from "@/utils/apiWrapper";
 import OpeningRate from "./OpeningRate.vue";
+//// Neoffice — a day closed by mistake, opened again (asked on 23.12.2026).
+import ClosedDay from "./ClosedDay.vue";
+import ReopenQuestion from "./ReopenQuestion.vue";
+import { failureSentence } from "@/utils/ticketCorrection";
+import { useToast } from "../composables/useToast";
 import ShiftClosingDialog from "./ShiftClosingDialog.vue";
 import TranslatedHTML from "./common/TranslatedHTML.vue";
 
@@ -381,6 +420,8 @@ const { createOpeningShift, getOpeningDialogData, checkOpeningShift } = useShift
 const { formatDateTime } = useFormatters();
 
 const step = ref(1);
+//// Neoffice — the step that asks why a closed day is opened again, beside upstream's three (23.12.2026).
+const REOPEN = "reopen";
 const selectedProfile = ref(null);
 const openingBalances = ref({});
 const existingShift = ref(null);
@@ -537,9 +578,61 @@ async function nextStep() {
 	if (step.value === 1 && selectedProfile.value) {
 		await dialogDataResource.fetch();
 		//// Neoffice — what the drawers are proposed with and the rate of the session, read together (see below).
-		await Promise.all([proposeTheDrawers(), readRates()]);
+		//// Neoffice — and the day just closed, which a till manager may reopen (23.12.2026).
+		await Promise.all([proposeTheDrawers(), readRates(), readClosedDays()]);
 		step.value = 2;
 	}
+}
+
+//// Neoffice — added block (asked on 23.12.2026): a day closed by mistake is given back to its person, with a reason, by a till manager, as long
+//// as nobody opened the till since. The server holds the rule (pos_next/reopening.py); without its answer the till opens as usual.
+const { showSuccess } = useToast();
+const closedDays = ref([]);
+const reopening = ref({});
+async function readClosedDays() {
+	closedDays.value = [];
+	try {
+		const answer = await call("pos_next.reopening.get_the_closed_day", {
+			pos_profile: selectedProfile.value.name,
+		});
+		closedDays.value = answer?.message ?? answer ?? [];
+	} catch {
+		// Nothing to reopen is not a reason to keep the till closed
+	}
+}
+function askToReopen(day) {
+	reopening.value = { day, reason: "", note: "", error: "", busy: false };
+	step.value = REOPEN;
+}
+const canReopen = computed(() => {
+	const { reason, note, busy } = reopening.value;
+	return Boolean(!busy && reason && (reason !== "Other" || note.trim()));
+});
+async function reopenTheDay() {
+	if (!canReopen.value) return;
+	const { day, reason, note } = reopening.value;
+	reopening.value.busy = true;
+	reopening.value.error = "";
+	try {
+		await call("pos_next.reopening.reopen_the_day", {
+			closing_shift: day.closing,
+			reason,
+			note,
+		});
+	} catch (error) {
+		reopening.value.error = failureSentence(error, __("The day could not be reopened."));
+		reopening.value.busy = false;
+		return;
+	}
+	if (day.mine) {
+		// The session is the person's own: the till goes on with it, as « Resume Shift » does
+		await checkOpeningShift.fetch();
+		resumeShift();
+		return;
+	}
+	showSuccess(__("The day of {0} is open again.", [day.person]));
+	await readClosedDays();
+	step.value = 2;
 }
 
 //// Neoffice — pre-fills the opening balance of each cash drawer from the last closing. Best effort: a
@@ -650,7 +743,7 @@ async function handleExistingShiftClosed() {
 			selectedProfile.value = matchedProfile;
 			await dialogDataResource.fetch();
 			//// Neoffice — the drawers just counted are proposed, with the rate of the session, as at any opening (see nextStep).
-			await Promise.all([proposeTheDrawers(), readRates()]);
+			await Promise.all([proposeTheDrawers(), readRates(), readClosedDays()]);
 			step.value = 2;
 		}
 	}

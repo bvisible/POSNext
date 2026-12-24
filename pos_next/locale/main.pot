@@ -32085,3 +32085,372 @@ msgstr ""
 #, python-brace-format
 msgid "This entry takes the money of several closings out: {0}. Cancel one of these closings instead."
 msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "A note, if it helps"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "A ticket to correct"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "Account of the Cash Differences"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Account of the cash differences"
+msgstr ""
+
+#: POS/src/components/CashPieces.vue
+#, python-brace-format
+msgid "Add one piece of {0}"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Booked On"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgctxt "Name of an account"
+msgid "Cash differences"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Cash Gap"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Cash gap"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Cash gap at the closing"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+#, python-brace-format
+msgid "Cash gap: {0}"
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "Change given wrong"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Choose the account of the cash differences in the settings of the till."
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Close with this gap"
+msgstr ""
+
+#: POS/src/components/ClosedDay.vue
+msgid "Closed by mistake? The day opens again with its ticket."
+msgstr ""
+
+#: POS/src/components/ClosedDay.vue
+#, python-brace-format
+msgid "Closed on {0} by {1}"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Closed too early"
+msgstr ""
+
+#: POS/src/components/ShiftOpeningDialog.vue
+#, python-brace-format
+msgid "Closing · {0}"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Counted wrong"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "Counting the Cash"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Counting the cash"
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "Expense not written down"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "Free choice"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json
+msgid "How many of each note and coin were counted, by value in cents"
+msgstr ""
+
+#: POS/src/components/CountWaySwitch.vue
+msgid "How the cash is counted"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "How the cash is counted at the closing. « Free choice »: whoever closes chooses, and the till opens on the way it was counted last."
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "I do not know"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "In a few words, why"
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+#, python-brace-format
+msgid "In the books, the gaps of the cash go in one account, chosen once. Proposed: « {0} »."
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Its entries in the books are cancelled, then made again at the next closing."
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "Nobody has chosen the account of the cash differences yet: the gap is written on the closing, not in the books."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Not Booked"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Not booked"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Not known"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Note on the Gap"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift_detail/pos_closing_shift_detail.json
+msgid "Notes and Coins"
+msgstr ""
+
+#: POS/src/components/CashPieces.vue
+#, python-brace-format
+msgid "Number of pieces of {0}"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "Only a till manager reopens a day."
+msgstr ""
+
+#: POS/src/components/ShiftOpeningDialog.vue
+msgid "Reopen the closed day?"
+msgstr ""
+
+#: POS/src/components/ClosedDay.vue
+msgid "Reopen the day"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+#, python-brace-format
+msgid "Reopen the day of {0}?"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Reopened By"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "Reopened Day"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Reopened On"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "Replaces the Closing"
+msgstr ""
+
+#: pos_next/reopening.py
+#, python-brace-format
+msgid "Replaces {0}, reopened on {1} by {2} ({3})"
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Save the reason"
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "Say where the gap comes from"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Say where the gap comes from."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "Say why the day is reopened."
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "The account could not be chosen."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "The account the cash that is missing (or too much) at a closing is booked on. Empty: the one another till of the company has; without any, the gap stays on the closing and is not booked."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "The account this gap was booked on"
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "The cash that is missing, or too much, at a closing is booked on it, and reopening the day takes that entry back. Empty: the account another till of the company has; without any, the difference stays on the closing and is not booked."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "The closing of the same session that was reopened"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+#, python-brace-format
+msgid "The closing of {0} is cancelled, not deleted. Its count can still be read."
+msgstr ""
+
+#: POS/src/components/ShiftOpeningDialog.vue
+msgid "The day could not be reopened."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+#, python-brace-format
+msgid "The day is open again: {0} finds the session at the till."
+msgstr ""
+
+#: POS/src/components/ShiftOpeningDialog.vue
+#, python-brace-format
+msgid "The day of {0} is open again."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "The day stays closed"
+msgstr ""
+
+#: pos_next/cash_gap.py
+#, python-brace-format
+msgid "The mode of payment {0} has no account."
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "The notes and coins counted cannot be read."
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "The reason could not be saved."
+msgstr ""
+
+#: pos_next/reopening.py
+#, python-brace-format
+msgid "The takings of this closing are in the bank deposit {0}: cancel it first."
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "The ticket and what was collected stay."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_settings/pos_settings.json
+msgid "The total"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+#, python-brace-format
+msgid "The {0} tickets and what was collected stay."
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "This closing has no cash gap to explain."
+msgstr ""
+
+#: pos_next/reopening.py
+msgid "This closing is not one to reopen."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "What the cash drawers miss (below zero) or hold too much"
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "Where does the gap come from?"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Where this gap comes from was already said."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.json
+msgid "Why the gap was not booked"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+msgid "Write in a few words why the day is reopened."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+#, python-brace-format
+msgid "{0} by {1} ({2})"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
+#, python-brace-format
+msgid "{0} finds the session again when opening the till."
+msgstr ""
+
+#: pos_next/reopening.py
+#, python-brace-format
+msgid "{0} has a session open at {1}: close it first."
+msgstr ""
+
+#: pos_next/reopening.py
+#, python-brace-format
+msgid "{0} opened this till again on {1}: the day stays closed. Correct it with a new sale or a return."
+msgstr ""
+
+#: pos_next/cash_gap.py
+#, python-brace-format
+msgid "{0}: the notes and coins make {1}, not the {2} counted."
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "« Free choice »: whoever closes counts a total or the notes and coins, and the till opens on the way it was counted last. Otherwise everybody counts the same way."
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "✓ The reason of the gap is written on the closing"
+msgstr ""
+
+#: POS/src/components/ClosedDay.vue
+#, python-brace-format
+msgid "Closed by mistake? The day opens again with its {0} tickets."
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+#, python-brace-format
+msgid "In the books: {0} in « {1} ». Reopening the day takes that entry back."
+msgstr ""
+
+#: POS/src/components/ShiftClosingDialog.vue
+#, python-brace-format
+msgid "Reopened on {0} by {1} ({2}). This closing replaces the one of {3}."
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+#, python-brace-format
+msgid "It is the session of {0}, who finds it again when opening the till."
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingActions.vue
+#, python-brace-format
+msgid "Net variance {0}: say where each cash gap comes from"
+msgstr ""

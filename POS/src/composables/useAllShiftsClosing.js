@@ -5,11 +5,21 @@
 //// unnecessary), so the body and the buttons are two components that read the same state (AllShiftsClosingBody / AllShiftsClosingActions).
 import { computed, reactive, ref } from "vue";
 import { call } from "@/utils/apiWrapper";
-import { drawerAmount, drawerGap, hasAmount, roundCents, totalsByCurrency } from "@/utils/cashDrawers";
+import {
+	drawerAmount,
+	drawerGap,
+	gapsOf,
+	hasAmount,
+	holdsCash,
+	roundCents,
+	totalsByCurrency,
+} from "@/utils/cashDrawers";
+import { piecesFor, worthOfPieces } from "@/utils/cashPieces";
 import { withdrawalRefused, withdrawalRows } from "@/utils/cashWithdrawal";
 import { varianceTone } from "@/utils/closingTone";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { tipsPayout } from "@/utils/tipsPayout";
+import { useCountWay } from "./useCountWay";
 import { useToast } from "./useToast";
 
 function unwrap(response) {
@@ -29,6 +39,10 @@ export function useAllShiftsClosing(posProfile) {
 	const result = ref(null);
 	// {opening shift: {payment mode: the text typed}}: a text, so an empty field is told from a counted zero.
 	const counted = reactive({});
+	// The notes and coins counted, {opening shift: {payment mode: {value in cents: how many}}}, for the drawers counted piece by piece, and where
+	// the gap of a person's cash comes from, {opening shift: {reason, note}} (asked on 23.12.2026, pos_next/cash_gap.py)
+	const pieces = reactive({});
+	const reasons = reactive({});
 	// What is taken out of the drawers when the till is closed (20.12.2026), one amount per drawer for the whole till, in its currency
 	// (23.12.2026): {payment mode: the text typed}, so that an empty field is told from a zero typed on purpose.
 	const takenOut = ref({});
@@ -49,6 +63,12 @@ export function useAllShiftsClosing(posProfile) {
 		counted: result.value ? {} : countedSoFar(),
 	}));
 
+	function forgetTheCount() {
+		for (const kept of [counted, pieces, reasons]) {
+			for (const key of Object.keys(kept)) delete kept[key];
+		}
+	}
+
 	async function readRecap() {
 		return unwrap(
 			await call("pos_next.api.open_shifts.get_open_shifts_recap", {
@@ -64,7 +84,7 @@ export function useAllShiftsClosing(posProfile) {
 		result.value = null;
 		takenOut.value = {};
 		tipsAsked.value = [];
-		Object.keys(counted).forEach((key) => delete counted[key]);
+		forgetTheCount();
 		try {
 			recap.value = await readRecap();
 		} catch (error) {
@@ -102,7 +122,7 @@ export function useAllShiftsClosing(posProfile) {
 		showRecapPrint.value = false;
 		takenOut.value = {};
 		tipsAsked.value = [];
-		Object.keys(counted).forEach((key) => delete counted[key]);
+		forgetTheCount();
 	}
 
 	// A mode that holds no money and should hold none is not counted: the server takes it as zero.
@@ -141,11 +161,58 @@ export function useAllShiftsClosing(posProfile) {
 		return difference > 0 ? "text-blue-700" : "text-red-700";
 	}
 
-	function setCounted(shift, payment, value) {
+	function setCounted(shift, payment, value, made = {}) {
 		counted[shift.opening_shift] = {
 			...counted[shift.opening_shift],
 			[payment.mode_of_payment]: value,
 		};
+		// A total typed by hand is no longer what the notes and coins made
+		pieces[shift.opening_shift] = {
+			...pieces[shift.opening_shift],
+			[payment.mode_of_payment]: made,
+		};
+	}
+	const setPieces = (shift, payment, made) =>
+		setCounted(shift, payment, worthOfPieces(made), made);
+	const piecesOf = (shift, payment) =>
+		pieces[shift.opening_shift]?.[payment.mode_of_payment] || {};
+
+	const countWay = useCountWay(
+		() => recap.value,
+		() => (recap.value?.shifts || []).flatMap(countable)
+	);
+
+	// The cash of a person that misses or is too much, one total per currency; nothing until everything they hold is counted
+	function cashGapsOf(shift) {
+		const mine = countable(shift);
+		if (!mine.every((payment) => isCounted(shift, payment))) return [];
+		return gapsOf(
+			totalsByCurrency(
+				mine
+					.filter((payment) =>
+						holdsCash(
+							payment,
+							payment.mode_of_payment === recap.value.cash_mode_of_payment
+						)
+					)
+					.map((payment) => ({ ...payment, typed: typed(shift, payment) })),
+				(payment) => payment.typed
+			)
+		);
+	}
+	const reasonOf = (shift) => reasons[shift.opening_shift] || { reason: "", note: "" };
+	function setReason(shift, said) {
+		reasons[shift.opening_shift] = { ...reasonOf(shift), ...said };
+	}
+	// The sessions whose cash has a gap, in the order of the screen, and those that do not say where it comes from yet
+	const shiftsWithAGap = computed(() =>
+		(recap.value?.shifts || []).filter((shift) => cashGapsOf(shift).length)
+	);
+	const missingReasons = computed(() =>
+		shiftsWithAGap.value.filter((shift) => !reasonOf(shift).reason)
+	);
+	function setBooking(booking) {
+		recap.value.gap_booking = booking;
 	}
 
 	function takeOut(mode, value) {
@@ -198,7 +265,9 @@ export function useAllShiftsClosing(posProfile) {
 				.filter((row) => row.mode_of_payment === mode && isCounted(shift, row))
 				.map((row) => Number(typed(shift, row)) || 0)
 		);
-		return amounts.length ? roundCents(amounts.reduce((sum, amount) => sum + amount, 0)) : null;
+		return amounts.length
+			? roundCents(amounts.reduce((sum, amount) => sum + amount, 0))
+			: null;
 	}
 	const cashIsCounted = computed(() => countedIn(recap.value?.cash_mode_of_payment) !== null);
 	// The tips each session hands out from its own drawer, for what is ticked (22.12.2026): they leave it before the withdrawal
@@ -241,7 +310,11 @@ export function useAllShiftsClosing(posProfile) {
 		return withdrawalRows(
 			[
 				{ mode: home, counted: countedIn(home), tips: tips.value.total },
-				...[...symbols].map(([mode, symbol]) => ({ mode, symbol, counted: countedIn(mode) })),
+				...[...symbols].map(([mode, symbol]) => ({
+					mode,
+					symbol,
+					counted: countedIn(mode),
+				})),
 			],
 			canWithdraw.value ? takenOut.value : {}
 		);
@@ -296,6 +369,24 @@ export function useAllShiftsClosing(posProfile) {
 				);
 			}
 			const params = { pos_profile: posProfile(), counted: JSON.stringify(figures) };
+			const inPieces = {};
+			for (const shift of recap.value.shifts) {
+				const drawers = countable(shift)
+					.map((payment) => [
+						payment.mode_of_payment,
+						piecesFor(piecesOf(shift, payment), typed(shift, payment)),
+					])
+					.filter(([, made]) => Object.keys(made).length);
+				if (drawers.length) inPieces[shift.opening_shift] = Object.fromEntries(drawers);
+			}
+			if (Object.keys(inPieces).length) params.pieces = JSON.stringify(inPieces);
+			if (shiftsWithAGap.value.length) {
+				params.gaps = JSON.stringify(
+					Object.fromEntries(
+						shiftsWithAGap.value.map((shift) => [shift.opening_shift, reasonOf(shift)])
+					)
+				);
+			}
 			const [home, ...others] = withdrawals.value;
 			if (home.amount > 0) params.withdrawal = home.amount;
 			const inCurrency = others.filter((row) => row.amount > 0);
@@ -333,6 +424,15 @@ export function useAllShiftsClosing(posProfile) {
 		differenceOf,
 		differenceClass,
 		setCounted,
+		setPieces,
+		piecesOf,
+		countWay,
+		cashGapsOf,
+		reasonOf,
+		setReason,
+		shiftsWithAGap,
+		missingReasons,
+		setBooking,
 		typed,
 		rowState,
 		totals,

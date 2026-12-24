@@ -36,6 +36,14 @@ export function hasAmount(value) {
 	return value !== null && value !== undefined && value !== "";
 }
 
+/**
+ * Whether this line is a drawer of cash: what the till gives its change in (told by the server), a drawer kept in another currency, and any
+ * second drawer: one opened with money holds money (23.12.2026: it is counted in notes and coins, and says where its gap comes from).
+ */
+export function holdsCash(payment, isCash) {
+	return isCash || Boolean(payment.currency) || number(drawerAmount(payment, "opening")) > 0;
+}
+
 /** What is missing or too much in a drawer, in its currency. */
 export function drawerGap(payment, counted) {
 	return roundCents(number(counted) - number(drawerAmount(payment, "expected")));
@@ -66,12 +74,20 @@ export function reckonWorth(payment) {
  * @param {(payment: object) => any} countedOf what was counted for a line, in the currency of its drawer
  * @returns {Array<{currency: string, symbol: string, expected: number, actual: number, difference: number}>}
  */
-export function totalsByCurrency(payments, countedOf = (payment) => drawerAmount(payment, "counted")) {
+export function totalsByCurrency(
+	payments,
+	countedOf = (payment) => drawerAmount(payment, "counted")
+) {
 	const totals = new Map([["", { currency: "", symbol: "", expected: 0, actual: 0 }]]);
 	for (const payment of payments || []) {
 		const currency = payment.currency || "";
 		if (!totals.has(currency)) {
-			totals.set(currency, { currency, symbol: payment.symbol || currency, expected: 0, actual: 0 });
+			totals.set(currency, {
+				currency,
+				symbol: payment.symbol || currency,
+				expected: 0,
+				actual: 0,
+			});
 		}
 		const total = totals.get(currency);
 		total.expected += number(drawerAmount(payment, "expected"));

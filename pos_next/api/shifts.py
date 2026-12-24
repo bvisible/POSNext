@@ -399,6 +399,8 @@ def get_shift_history(filters=None, limit=25, offset=0, pos_profile=None):
 
 	where_clause = "WHERE " + " AND ".join(conditions)
 
+	# //// Neoffice — both queries read the closing that stands (docstatus 1): a day reopened then closed again was listed twice, and its
+	# //// sales counted twice, once with the closing that was cancelled (23.12.2026, pos_next.reopening).
 	# ── Rows query (paginated) ────────────────────────────────────────────────
 	# Pre-aggregated LEFT JOINs replace 3 correlated subqueries per row.
 	rows_query = f"""
@@ -416,7 +418,8 @@ def get_shift_history(filters=None, limit=25, offset=0, pos_profile=None):
 			COALESCE(csd.difference,     0) AS difference
 		FROM `tabPOS Opening Shift` os
 		LEFT JOIN `tabPOS Closing Shift` cs
-			ON cs.pos_opening_shift = os.name
+			/* //// Neoffice — the closing that stands, not the one a reopened day cancelled */
+			ON cs.pos_opening_shift = os.name AND cs.docstatus = 1
 		LEFT JOIN (
 			SELECT parent, SUM(amount) AS opening_amount
 			FROM `tabPOS Opening Shift Detail`
@@ -453,7 +456,8 @@ def get_shift_history(filters=None, limit=25, offset=0, pos_profile=None):
 			COALESCE(SUM(csd_t.difference),  0)   AS total_cash_diff
 		FROM `tabPOS Opening Shift` os
 		LEFT JOIN `tabPOS Closing Shift` cs
-			ON cs.pos_opening_shift = os.name
+			/* //// Neoffice — the closing that stands, not the one a reopened day cancelled */
+			ON cs.pos_opening_shift = os.name AND cs.docstatus = 1
 		LEFT JOIN (
 			SELECT parent, SUM(difference) AS difference
 			FROM `tabPOS Closing Shift Detail`

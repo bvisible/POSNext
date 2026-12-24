@@ -345,6 +345,8 @@ def _payments(sheet):
 			"".join(_mode(line, counts) for line in person["modes"])
 			or f'<tr class="none"><td colspan="{span}">{escape_html(_("No sale"))}</td></tr>'
 		)
+		if person.get("replaces"):
+			body += f'<tr class="none"><td colspan="{span}">{escape_html(person["replaces"])}</td></tr>'
 	if len(sheet["people"]) == 1:
 		body += _total_of_the_till(sheet)
 	return _section(_("Payments"), _table_of_modes(sheet, body))
@@ -413,13 +415,17 @@ def _columns(report):
 		"""An amount in another currency has its worth under it."""
 		return sum(1.6 if mode.get("in_currency") else 1 for mode in modes)
 
-	left, right = Counter(title=1, row=len(sheet["drawer"])), Counter(title=1, heads=heads)
+	# The notes and coins of a count take a line of their own under it (23.12.2026)
+	noted = sum(0.6 * -(-len(step.get("note") or "") // 34) for step in sheet["drawer"])
+	left, right = Counter(title=1, row=len(sheet["drawer"]) + noted), Counter(title=1, heads=heads)
 	for other in others:
-		left.update(title=1, row=len(other["steps"]))
+		left.update(
+			title=1, row=len(other["steps"]) + sum(0.6 for step in other["steps"] if step.get("note"))
+		)
 	if tips:
 		left.update(title=1, heads=1, row=len(tips) + (1 if len(tips) > 1 else 0))
 	for person in people:
-		right.update(who=1, row=max(1, rows(person["modes"])))
+		right.update(who=1, row=max(1, rows(person["modes"])) + (2 if person.get("replaces") else 0))
 	if len(sheet["people"]) > 1:
 		left.update(title=1, heads=heads, row=rows(sheet["payments"]) + till)
 	else:

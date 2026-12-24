@@ -28,6 +28,11 @@ frappe.ui.form.on("POS Closing Shift", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1) return;
 
+		//// Neoffice — cancelling a closing opens the day again (23.12.2026): « Cancel » asks why, as the till does, and the server refuses a
+		//// cancellation without it. Upstream's answered « permanently cancel? », which said neither what happens nor to whom the session goes.
+		frm.savecancel = () => ask_to_reopen(frm);
+		read_the_reopening(frm);
+
 		//// Neoffice — the closing takes its entries back itself and makes the one it shares with other closings again for them (on_cancel).
 		//// Frappe's « Cancel all » offered to cancel them first: the money of the others was gone from the books (24.12.2026). A person who
 		//// may not cancel an entry is still told so there, as before.
@@ -192,6 +197,8 @@ const Z_STYLE = `<style>
 .z-ways { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 .z-ways button { min-height: 44px; padding: 8px 10px; text-align: center; font-weight: 600; }
 .z-label { margin: 4px 0 8px; font-weight: 600; }
+/* //// Neoffice — the three facts of the reopening window (24.12.2026) */
+.z-facts { margin: 0; padding-inline-start: 18px; color: var(--dlg-text-muted, #6f665a); line-height: 1.5; }
 </style>`;
 
 //// Neoffice — the window of the Z: what is on the paper, then how it goes out.
@@ -301,7 +308,195 @@ function print_the_z(frm) {
 	return dialog;
 }
 
+//// Neoffice — a day closed by mistake is opened again from its closing too (23.12.2026, pos_next/reopening.py): the same question as in the
+//// till's opening window. What can be said before asking (its tickets, its person, why it stays closed) is read once per closing on screen.
+const REOPENING = {};
+
+function read_the_reopening(frm) {
+	const name = frm.docname;
+	const known = name in REOPENING;
+	const asked = known
+		? Promise.resolve(REOPENING[name])
+		: frappe.xcall("pos_next.reopening.before_reopening", { closing_shift: name });
+	return asked.then((day) => {
+		REOPENING[name] = day || null;
+		if (!day || day.refused || frm.docname !== name) return day;
+		//// The button of the head comes with the answer; stock Frappe has it as a button of the page, made again at each refresh.
+		if (!has_a_head()) frm.add_custom_button(__("Reopen the day"), () => ask_to_reopen(frm));
+		else if (!known && frm.toolbar && frm.toolbar.refresh_hero) frm.toolbar.refresh_hero();
+		return day;
+	});
+}
+
+//// Neoffice — why a day is reopened, as the closing keeps it (reopening.REASONS); the last one asks for a few words.
+const REOPENING_REASONS = [
+	{ value: "Closed too early", label: () => __("Closed too early") },
+	{ value: "Counted wrong", label: () => __("Counted wrong") },
+	{ value: "A ticket to correct", label: () => __("A ticket to correct") },
+	{ value: "Other", label: () => __("Other") },
+];
+
+//// Neoffice — the window: why, and the three things it does.
+function ask_to_reopen(frm) {
+	//// What the till did since is asked again: somebody may have opened it while the closing was on screen.
+	delete REOPENING[frm.docname];
+	return read_the_reopening(frm).then((day) => {
+		if (!day || day.refused) {
+			frappe.msgprint({
+				title: __("The day stays closed"),
+				message: day
+					? frappe.utils.escape_html(day.refused)
+					: __("Only a till manager reopens a day."),
+				indicator: "orange",
+			});
+			return null;
+		}
+		return reopening_window(frm, day);
+	});
+}
+
+function reopening_window(frm, day) {
+	const state = { reason: "" };
+	const when = frappe.datetime.str_to_user(day.closed_on);
+	const facts = [
+		day.tickets === 1
+			? __("The ticket and what was collected stay.")
+			: __("The {0} tickets and what was collected stay.", [day.tickets]),
+		__("The closing of {0} is cancelled, not deleted. Its count can still be read.", [when]),
+		__("Its entries in the books are cancelled, then made again at the next closing."),
+		__("{0} finds the session again when opening the till.", [
+			frappe.utils.escape_html(day.person),
+		]),
+	];
+	const dialog = new frappe.ui.Dialog({
+		title: __("Reopen the day of {0}?", [frappe.datetime.str_to_user(frm.doc.posting_date)]),
+		eyebrow: [__("Closing"), frm.doc.pos_profile].filter(Boolean).join(" · "),
+		fields: [
+			{
+				fieldtype: "HTML",
+				fieldname: "why",
+				options: `${Z_STYLE}<div class="z-label">${__("Why?")}</div>
+					<div class="z-choice z-ways" role="radiogroup" aria-label="${__("Why?")}">
+					${REOPENING_REASONS.map(
+						(reason) =>
+							`<button type="button" role="radio" aria-checked="false" data-reason="${
+								reason.value
+							}">${reason.label()}</button>`
+					).join("")}
+				</div>`,
+			},
+			{ fieldtype: "Data", fieldname: "note", label: __("A note, if it helps") },
+			{
+				fieldtype: "HTML",
+				fieldname: "facts",
+				options: `<ul class="z-facts">${facts
+					.map((fact) => `<li>${fact}</li>`)
+					.join("")}</ul>`,
+			},
+		],
+		primary_action_label: __("Reopen the day"),
+		primary_action(values) {
+			const note = ((values && values.note) || "").trim();
+			if (!state.reason || (state.reason === "Other" && !note)) {
+				frappe.show_alert({
+					message: state.reason
+						? __("Write in a few words why the day is reopened.")
+						: __("Say why the day is reopened."),
+					indicator: "orange",
+				});
+				return;
+			}
+			dialog.disable_primary_action();
+			frappe
+				.xcall("pos_next.reopening.reopen_the_day", {
+					closing_shift: frm.docname,
+					reason: state.reason,
+					note,
+				})
+				.then(
+					(session) => {
+						delete REOPENING[frm.docname];
+						dialog.hide();
+						frappe.show_alert({
+							message: __(
+								"The day is open again: {0} finds the session at the till.",
+								[frappe.utils.escape_html(session.person)]
+							),
+							indicator: "green",
+						});
+						return frm.reload_doc();
+					},
+					() => dialog.enable_primary_action()
+				);
+		},
+		secondary_action_label: __("Cancel"),
+		secondary_action: () => dialog.hide(),
+	});
+	const body = dialog.$wrapper[0];
+	body.addEventListener("click", (event) => {
+		const button = event.target.closest("[data-reason]");
+		if (!button) return;
+		state.reason = button.dataset.reason;
+		body.querySelectorAll("[data-reason]").forEach((other) =>
+			other.setAttribute("aria-checked", String(other === button))
+		);
+		dialog.set_df_property(
+			"note",
+			"label",
+			state.reason === "Other" ? __("In a few words, why") : __("A note, if it helps")
+		);
+	});
+	dialog.show();
+	return dialog;
+}
+
+//// Neoffice — a day reopened says so in the head of both closings: the first one when, by whom and why, the next one which it replaces.
+function reopening_row(frm) {
+	const { reopened_on, reopened_by, reopened_reason, reopened_note, replaces_closing } = frm.doc;
+	if (reopened_on) {
+		const why = [__(reopened_reason || ""), reopened_note].filter(Boolean).join(": ");
+		return {
+			label: __("Reopened Day"),
+			items: [
+				{
+					text: __("{0} by {1} ({2})", [
+						frappe.datetime.str_to_user(reopened_on),
+						frappe.user.full_name(reopened_by),
+						why,
+					]),
+				},
+			],
+		};
+	}
+	if (!replaces_closing) return null;
+	return {
+		label: __("Replaces the Closing"),
+		items: [
+			{
+				text: replaces_closing,
+				action: {
+					label: __("Open"),
+					run: () => frappe.set_route("Form", "POS Closing Shift", replaces_closing),
+				},
+			},
+		],
+	};
+}
+
+if (frappe.ui.form.add_hero_row) frappe.ui.form.add_hero_row("POS Closing Shift", reopening_row); //// Neoffice
+
 if (has_a_head()) {
+	//// Neoffice — « Reopen the day » beside « Print the Z », for who reopens days and as long as nobody opened the till since.
+	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) => {
+		const day = frm.doc.docstatus === 1 && REOPENING[frm.docname];
+		if (!day || day.refused) return null;
+		return {
+			label: __("Reopen the day"),
+			icon: "clock",
+			keep: true,
+			run: () => ask_to_reopen(frm),
+		};
+	});
 	//// Neoffice — `keep` holds it in the row of the head, `prints` says to the theme that its own « Print » would be a second one.
 	frappe.ui.form.add_hero_step_action("POS Closing Shift", (frm) =>
 		frm.doc.docstatus === 1

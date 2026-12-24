@@ -150,6 +150,8 @@ describe("the closing of one session", () => {
 		for (const [index, amount] of amounts.entries()) await fields()[index].setValue(amount);
 		await nextTick();
 	}
+	// A cash gap closes with where it comes from (23.12.2026)
+	const sayWhere = () => wrapper.find('[data-reason="Not known"]').trigger("click");
 
 	it("reads and counts the euros in euros, and says the rate of the session", async () => {
 		await open();
@@ -167,6 +169,8 @@ describe("the closing of one session", () => {
 		expect(all("total-expected")).toEqual(["440.00", "70.00 €"]);
 		expect(all("total-actual")).toEqual(["442.00", "65.00 €"]);
 		expect(all("total-variance")).toEqual(["+2.00", "-5.00 €"]);
+		expect(said(wrapper)).toContain("Cash gap: +2.00 · -5.00 €");
+		await sayWhere();
 		expect(said(wrapper)).toContain("Net variance +2.00 · -5.00 €: count again");
 		const figures = wrapper.find("[data-closing-figures]");
 		expect(said(figures.find("[data-variance]"))).toBe("+2.00");
@@ -176,6 +180,8 @@ describe("the closing of one session", () => {
 	it("is balanced only when both drawers are", async () => {
 		await open();
 		await count("440", "65");
+		expect(said(wrapper)).toContain("Cash gap: -5.00 €");
+		await sayWhere();
 		expect(said(wrapper)).toContain("Net variance -5.00 €");
 		await count("440", "70");
 		expect(said(wrapper)).toContain("✓ Everything is counted and right");

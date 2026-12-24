@@ -72,12 +72,20 @@
 			</p>
 			<!-- The day so far in one table, as the X recap prints it: a row per person, a column per mode of payment -->
 			<ClosingRecapTable v-if="recap.shifts.length" :table="recap.table" />
-			<!-- How far the count is: one mark per amount, in the colour of its row (22.12.2026) -->
+			<!-- How far the count is: one mark per amount, in the colour of its row (22.12.2026); beside it, how the cash is counted (23.12.2026) -->
 			<div
 				v-if="marks.length"
 				data-progress
 				class="flex flex-wrap items-center gap-x-3 gap-y-1"
 			>
+				<CountWaySwitch
+					v-if="hasPieces"
+					class="order-last ms-auto"
+					:way="way"
+					:imposed="imposed"
+					:disabled="closing"
+					@choose="choose"
+				/>
 				<p class="text-sm font-semibold text-gray-900">{{ progressText }}</p>
 				<div class="flex flex-wrap gap-1" aria-hidden="true">
 					<span
@@ -158,9 +166,26 @@
 									`${shift.full_name} · ${payment.mode_of_payment}`,
 								])
 							"
+							:kinds="kindsOf(payment)"
+							:pieces="piecesOf(shift, payment)"
 							@count="(value) => setCounted(shift, payment, value)"
+							@pieces="(pieces) => setPieces(shift, payment, pieces)"
 						/>
 					</div>
+					<!-- Where the gap of this person's cash comes from (23.12.2026); the account is said once, by the first of them -->
+					<CashGapReason
+						v-if="cashGapsOf(shift).length"
+						class="mt-1.5"
+						:gap="sayGaps(cashGapsOf(shift), formatCurrency)"
+						:reason="reasonOf(shift).reason"
+						:note="reasonOf(shift).note"
+						:booking="shift === shiftsWithAGap[0] ? recap.gap_booking : null"
+						:pos-profile="posProfile"
+						:disabled="closing"
+						@reason="(reason) => setReason(shift, { reason })"
+						@note="(note) => setReason(shift, { note })"
+						@booking="setBooking"
+					/>
 				</div>
 			</div>
 
@@ -310,7 +335,9 @@
 <script setup>
 import { computed } from "vue";
 import { useFormatters } from "../composables/useFormatters";
-import { sayExchange, sayMoney } from "../utils/cashDrawers";
+import { sayExchange, sayGaps, sayMoney } from "../utils/cashDrawers";
+import CashGapReason from "./CashGapReason.vue";
+import CountWaySwitch from "./CountWaySwitch.vue";
 import ClosingRecapTable from "./ClosingRecapTable.vue";
 import CashWithdrawalCard from "./CashWithdrawalCard.vue";
 import CashWithdrawnCard from "./CashWithdrawnCard.vue";
@@ -361,6 +388,14 @@ const {
 	rowState,
 	missingCount,
 	setCounted,
+	setPieces,
+	piecesOf,
+	countWay,
+	cashGapsOf,
+	reasonOf,
+	setReason,
+	shiftsWithAGap,
+	setBooking,
 	since,
 	closing,
 	taxes,
@@ -376,6 +411,7 @@ const {
 	tipsOffered,
 	toggleTips,
 } = props.model;
+const { way, imposed, hasPieces, kindsOf, choose } = countWay;
 const twoCurrencies = computed(() => byCurrency.value.length > 1);
 // The rate a session took the currency of this drawer at, to read only
 const rateOf = (payment) =>
