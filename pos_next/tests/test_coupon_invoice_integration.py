@@ -284,6 +284,14 @@ class TestCouponInvoiceIntegration(unittest.TestCase):
 
 		self.assertEqual(invoice.coupon_code, self.test_coupon_name)
 
+	# //// Neoffice — the till posts the code the cashier typed beside the link; the invoice kept it, and the code of a gift card is money (24.12.2026)
+	def test_the_invoice_keeps_the_name_of_the_coupon_and_not_the_code_typed(self):
+		invoice = self._create_invoice_with_coupon(self.test_coupon_name)
+		invoice.posa_coupon_code = self.test_coupon_code.lower()
+		with as_role("accountant"):
+			invoice.save()
+		self.assertEqual(frappe.db.get_value("Sales Invoice", invoice.name, "posa_coupon_code"), self.test_coupon_name)
+
 	def test_coupon_usage_increment_on_submit(self):
 		"""Test that coupon usage counter increments on invoice submit"""
 		# Get initial usage count
