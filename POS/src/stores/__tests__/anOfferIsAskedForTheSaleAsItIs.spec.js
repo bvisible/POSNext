@@ -169,6 +169,42 @@ describe("the offers of a sale that changes while the server answers", () => {
 		}
 	);
 
+	// The till asks the server only for the offers it believes earned: one it judged on the two articles added up was never asked for, and the sale paid the full price with the network too
+	it("« up to two pieces » is asked for two of one article and one of another, each judged for itself", async () => {
+		server.earns = () => true;
+		usePOSOffersStore().setAvailableOffers([
+			{
+				name: "RULE",
+				title: "RULE",
+				auto: 1,
+				offer: "Item Price",
+				apply_on: "Item Code",
+				eligible_items: ["CUT", "COLOUR"],
+				discount_type: "Discount Percentage",
+				discount_percentage: 20,
+				max_qty: 2,
+			},
+		]);
+		cart.updateItemQuantity("CUT", 2);
+		cart.addItem(
+			{
+				item_code: "COLOUR",
+				item_name: "COLOUR",
+				item_group: "Services",
+				rate: 10,
+				price_list_rate: 10,
+				uom: "Nos",
+				stock_uom: "Nos",
+				conversion_factor: 1,
+			},
+			1
+		);
+		await settle();
+
+		expect(cart.grandTotal).toBe(28);
+		expect(cart.appliedOffers.map((row) => row.code)).toEqual(["RULE"]);
+	});
+
 	it("a sale that does not change is asked once", async () => {
 		server.takes = 300;
 		server.asked = [];

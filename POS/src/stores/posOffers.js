@@ -1,5 +1,6 @@
 import { promoApi } from "@/utils/promoApi";
 import { loadOfferStrategyPlugins } from "@/utils/offerStrategies";
+import { coversTheLine } from "@/utils/offerOfTheLine"; //// Neoffice — the lines an offer is judged on (theLineThatCounts)
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { call } from "@/utils/apiWrapper";
@@ -30,6 +31,7 @@ const defaultSnapshot = () => ({
 	itemAmounts: {}, // { item_code: qty * price_list_rate }
 	itemGroupAmounts: {}, // { item_group: qty * price_list_rate }
 	brandAmounts: {}, // { brand: qty * price_list_rate }
+	lines: [], //// Neoffice — each paid line for itself: { item_code, item_group, brand, quantity, amount }
 });
 
 function getDiscountSortValue(offer) {
@@ -183,6 +185,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		const brandAmounts = asAmountMap(snapshot.brandAmounts);
 
 		cartSnapshot.value = {
+			lines: Array.isArray(snapshot.lines) ? snapshot.lines : [], //// Neoffice — see `theLineThatCounts`
 			subtotal,
 			netSubtotal,
 			itemAmounts,
@@ -216,6 +219,32 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		hasFetched.value = false;
 	}
 
+	//// Neoffice — an offer on articles is earned by one line alone, as ERPNext judges it (filter_pricing_rules), unless its rule adds the articles up (`mixed_conditions`). Upstream always added them
+	//// up: « 20 % from two pieces » was given to one of each article without the network, which the server refuses, and « up to two pieces » was refused to them, which it gives (24.12.2026).
+	const articlesOf = (offer) => ({ "Item Code": offer.eligible_items, "Item Group": offer.eligible_item_groups, Brand: offer.eligible_brands })[offer.apply_on] || [];
+	const isJudgedByTheLine = (offer) => articlesOf(offer).length > 0 && !offer.mixed_conditions;
+
+	/** //// Neoffice — whether a quantity and an amount are what an offer asks for, at the precision the server compares them with. */
+	const isBetween = (value, from, to) => {
+		const [at, min, max] = [value, from, to].map((number) => Number((Number(number) || 0).toFixed(9)));
+		return at >= min && (max <= 0 || at <= max);
+	};
+	const meetsWhatItAsks = (offer, { quantity, amount }) =>
+		isBetween(quantity, offer.min_qty, offer.max_qty) && isBetween(amount, offer.min_amt, offer.max_amt);
+
+	/** //// Neoffice — whether a line of the cart (as `offerLine` of posCart.js says it) has what an offer on its article asks for; an offer that counts the whole cart is judged there. */
+	const isEarnedByTheLine = (offer, line) => !isJudgedByTheLine(offer) || meetsWhatItAsks(offer, line);
+
+	/** //// Neoffice — the line an offer is judged on: one that earns it, else the one that comes nearest (what is still missing is said from it). */
+	function theLineThatCounts(offer) {
+		const covered = (cartSnapshot.value.lines || []).filter((line) => coversTheLine(offer, line));
+		const by = offer.min_qty || offer.max_qty ? "quantity" : "amount";
+		return (
+			covered.find((line) => meetsWhatItAsks(offer, line)) ||
+			covered.reduce((most, line) => (line[by] > most[by] ? line : most), { quantity: 0, amount: 0 })
+		);
+	}
+
 	/**
 	 * Calculates the total quantity of eligible items in cart for an offer
 	 * @param {Object} offer - The offer to check
@@ -225,6 +254,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		const itemQuantities = cartSnapshot.value.itemQuantities || {};
 		const itemGroupQuantities = cartSnapshot.value.itemGroupQuantities || {};
 		const brandQuantities = cartSnapshot.value.brandQuantities || {};
+		if (offer && isJudgedByTheLine(offer)) return theLineThatCounts(offer).quantity; //// Neoffice
 
 		if (offer?.apply_on === "Item Code") {
 			const eligibleItems = offer.eligible_items || [];
@@ -285,6 +315,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		const itemGroupAmounts = cartSnapshot.value.itemGroupAmounts || {};
 		const brandAmounts = cartSnapshot.value.brandAmounts || {};
 		const sumOver = (keys, map) => keys.reduce((sum, key) => sum + (map[key] || 0), 0);
+		if (offer && isJudgedByTheLine(offer)) return theLineThatCounts(offer).amount; //// Neoffice
 
 		if (offer?.apply_on === "Item Code") {
 			const eligibleItems = offer.eligible_items || [];
@@ -594,6 +625,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		clearOffers,
 		checkOfferEligibility,
 		isStillEarned, //// Neoffice
+		isEarnedByTheLine, //// Neoffice
 		getEligibleItemQuantity,
 		getEligibleItemAmount,
 		getUnlockAmount,
