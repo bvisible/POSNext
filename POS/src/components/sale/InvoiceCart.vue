@@ -2846,12 +2846,12 @@ const cartPictures = computed(() => cartShowsPictures(settingsStore.settings));
 //// Neoffice — a line that carries a circle (paying a part of the ticket) leaves room for it at the left of a compact card: the circle sat over the first letters of the name (asked on 2026-12-21)
 const cartLineClassesOf = (item) => cartLineClasses(item, { compact: cartCompact.value, pictures: cartPictures.value, picking: lineCanBeTicked(item) });
 const lineShowsThumbOf = (item) => lineShowsThumb(item, { compact: cartCompact.value, pictures: cartPictures.value });
-//// Neoffice — whether the table shows the kitchen's state on a line: not for a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
 //// Neoffice — the pencil of a line opens its note and its options: at a table on every line, and at the counter or on a takeaway order on a dish that has options, or an
 //// option that waits to be asked for could never be added there (asked on 23.12.2026).
 const showsThePencil = (item) =>
 	Boolean(cartStore.restaurantTable) ||
 	(restaurantStore.isEnabled && restaurantStore.getModifiersForItem(item.item_code, item.item_group).length > 0);
+//// Neoffice — whether the table shows the kitchen's state on a line: not for a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
 const lineShowsKitchenState = (item) => showsKitchenState(item, restaurantStore.isPaperOnly);
 const { formatQuantity, formatDate } = useFormatters(); // Quantity and date formatting utilities
 

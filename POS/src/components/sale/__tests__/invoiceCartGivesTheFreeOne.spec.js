@@ -76,6 +76,8 @@ vi.mock("@/stores/restaurant", () => ({
 		isEnabled: true,
 		stationItemsMap: {},
 		stationLabel: (s) => s,
+		//// Neoffice — the pencil of a line asks which options its dish has (asked on 23.12.2026)
+		getModifiersForItem: () => [],
 	}),
 }));
 vi.mock("@/stores/itemSearch", () => ({
