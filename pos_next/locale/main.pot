@@ -32146,6 +32146,10 @@ msgid "Close with this gap"
 msgstr ""
 
 #: POS/src/components/ClosedDay.vue
+msgid "Closed by mistake?"
+msgstr ""
+
+#: POS/src/components/ClosedDay.vue
 msgid "Closed by mistake? The day opens again with its ticket."
 msgstr ""
 

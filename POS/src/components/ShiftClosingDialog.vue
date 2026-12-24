@@ -108,7 +108,8 @@
 						class="grid grid-cols-[repeat(auto-fit,minmax(min(26rem,100%),1fr))] items-start gap-2 md:gap-4"
 						data-closing-columns
 					>
-					<div class="order-2 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-facts>
+					<!-- //// Neoffice — written before the count and shown after it: the browser held this column still when the question of the gap came in, and the note one was about to touch slid away (24.12.2026). -->
+					<div class="order-2 flex min-w-0 flex-col gap-2 [overflow-anchor:none] md:gap-4" data-closing-facts>
 					<!-- //// Neoffice — the sales, the taxes and the cash in and out are always shown (20.12.2026): they sat behind a chevron for one day, and the person closing did not find them there. They fill the column at the side of the count, which had nothing else in it. -->
 					<div
 						class="flex min-w-0 flex-col gap-2 md:gap-4 [&:not(:has(>*))]:hidden"

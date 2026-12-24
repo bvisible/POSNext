@@ -33558,6 +33558,10 @@ msgid "Close with this gap"
 msgstr "Clôturer avec cet écart"
 
 #: POS/src/components/ClosedDay.vue
+msgid "Closed by mistake?"
+msgstr "Fermée par erreur ?"
+
+#: POS/src/components/ClosedDay.vue
 msgid "Closed by mistake? The day opens again with its ticket."
 msgstr "Fermée par erreur ? La journée se rouvre avec son ticket."
 
