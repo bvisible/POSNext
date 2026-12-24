@@ -134,13 +134,16 @@ class TestTheTillIsToldWhatEarnsAnOffer(_OffersBase):
 			frappe.db.set_value("Item", item, "item_group", group)
 			frappe.clear_document_cache("Item", item)
 			self.addCleanup(frappe.clear_document_cache, "Item", item)
-		rule = _make_rule(
-			"_PNXT_TEST On a shelf",
-			apply_on="Item Group",
-			item_groups=[{"item_group": shelf}, {"item_group": care}],
-			rate_or_discount="Discount Percentage",
-			price_or_product_discount="Price",
-			discount_percentage=20,
-		)
+		on = {
+			"apply_on": "Item Group",
+			"rate_or_discount": "Discount Percentage",
+			"price_or_product_discount": "Price",
+			"discount_percentage": 20,
+		}
+		rule = _make_rule("_PNXT_TEST On a shelf", item_groups=[{"item_group": shelf}], **on)
 		self.assertEqual(sorted(self.told()[rule]["eligible_item_groups"]), sorted([shelf, care, hair]))
 		self.assertEqual(self._discounts(self._offers(self.cart(a=1, b=1), selected=[rule])), [20, 0])
+		# one that names a group and one of those under it says each of them once
+		both = [{"item_group": shelf}, {"item_group": care}]
+		rule = _make_rule("_PNXT_TEST On a shelf and its care", item_groups=both, **on)
+		self.assertEqual(sorted(self.told()[rule]["eligible_item_groups"]), sorted([shelf, care, hair]))
