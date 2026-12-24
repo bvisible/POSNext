@@ -29,6 +29,8 @@ def _offers_of_the_till(invoice_doc, rows):
 				"item_name": row.item_name,
 				"qty": flt(row.qty),
 				"uom": row.uom,
+				# an offer at a fixed price is given for the stock unit: a box of ten costs ten times
+				"conversion_factor": flt(row.conversion_factor) or 1,
 				"price_list_rate": flt(row.price_list_rate),
 				"rate": flt(row.price_list_rate),
 				"discount_percentage": 0,

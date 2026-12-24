@@ -1,8 +1,9 @@
 /**
- * //// Neoffice — added file (no upstream equivalent). An offer at a fixed price (« 60.00 instead of 85.00 ») at a till without the network (24.12.2026): the line is sold at that price, never
+ * //// Neoffice — added file (no upstream equivalent). An offer at a fixed price (« 60.00 instead of 85.00 ») at the till, with and without the network (24.12.2026): the line is sold at that price, never
  * //// above its list price, and the invoice is sent at that price. Upstream listed the offer as applied and kept the full price.
  * @vitest-environment jsdom
  */
+import { mergeServerLine } from "@/utils/friendsAndFamily";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -132,12 +133,16 @@ describe("an offer at a fixed price, without the network", () => {
 		expect(sent()).toEqual([[2, 999, 60, 0, 1878, "AUTUMN"]]);
 	});
 
-	it("never makes anybody pay more than the list price, nor more than the price typed by hand", async () => {
+	it("never makes anybody pay more than the list price, and leaves the price a cashier typed", async () => {
 		offers(fixed("DEARER", "CARE", 50), fixed("AUTUMN", "CUT", 60));
 		cart.addItem(line("CARE", 40));
-		cart.addItem(line("CUT", 85, { rate: 55, is_rate_manually_edited: 1, original_rate: 85 }));
+		for (const rate of [55, 75, 100])
+			cart.addItem(line("CUT", 85, { rate, is_rate_manually_edited: 1, original_rate: 85 }));
 		await settle();
-		expect([cart.invoiceItems.map((item) => item.amount), applied()]).toEqual([[40, 55], []]);
+		expect([cart.invoiceItems.map((item) => item.amount), applied()]).toEqual([
+			[40, 55, 75, 100],
+			[],
+		]);
 	});
 
 	it("is the price of the stock unit: a box of ten costs ten times, or its own price when it is lower", async () => {
@@ -161,6 +166,11 @@ describe("an offer at a fixed price, without the network", () => {
 		cart.recalculateItem(item);
 		expect(item.amount).toBe(60);
 
+		// the edit window gives the discount back at two decimals: the line is still at the price of its offer
+		item.discount_percentage = Math.round(item.discount_percentage * 100) / 100;
+		cart.recalculateItem(item);
+		expect([item.amount, sent()[0][2]]).toEqual([60, 60]);
+
 		item.discount_percentage = 50;
 		cart.recalculateItem(item);
 		expect(item.amount).toBe(47.5);
@@ -168,5 +178,74 @@ describe("an offer at a fixed price, without the network", () => {
 		Object.assign(item, { discount_percentage: 0, discount_amount: 0, pricing_rules: [] });
 		cart.recalculateItem(item);
 		expect(item.amount).toBe(95);
+	});
+});
+
+describe("an offer at a fixed price, as the server answers it", () => {
+	let cart;
+	const answer = (extra = {}) => ({
+		price_list_rate: 999,
+		discount_percentage: 93.993994,
+		discount_amount: 1878,
+		pricing_rules: "AUTUMN",
+		fixed_rate: 60,
+		...extra,
+	});
+	const priced = (item, reply = answer()) => {
+		mergeServerLine(item, reply);
+		cart.recalculateItem(item);
+		return item.amount;
+	};
+	beforeEach(() => {
+		vi.useFakeTimers();
+		setActivePinia(createPinia());
+		cart = usePOSCartStore();
+		cart.addItem(line("COLOUR", 999), 2);
+	});
+
+	it("is that price to the cent in the cart, on the invoice and on a table's draft", () => {
+		const [item] = cart.invoiceItems;
+		expect(priced(item)).toBe(120);
+		const terms = (row) => [
+			row.price_list_rate,
+			row.rate,
+			row.discount_percentage,
+			row.pricing_rules,
+		];
+		expect(cart.formatItemsForSubmission(cart.invoiceItems).map(terms)).toEqual([
+			[999, 60, 0, "AUTUMN"],
+		]);
+		expect(
+			cart.buildOfferEvaluationPayload({}, { keepUndecided: true }).items.map(terms)
+		).toEqual([[999, 60, 0, ["AUTUMN"]]]);
+	});
+
+	it("is said for the unit of the line", () => {
+		const [item] = cart.invoiceItems;
+		Object.assign(item, { uom: "Box", conversion_factor: 10 });
+		expect(
+			priced(
+				item,
+				answer({ fixed_rate: 600, discount_percentage: 39.93994, discount_amount: 798 })
+			)
+		).toBe(1200);
+	});
+
+	it("leaves the line with its offer, and a price the cashier types takes its place", () => {
+		const [item] = cart.invoiceItems;
+		priced(item);
+		Object.assign(item, { rate: 750, is_rate_manually_edited: 1 });
+		cart.recalculateItem(item);
+		expect([item.amount, item.discount_percentage, item.pricing_rules]).toEqual([1500, 0, []]);
+		expect(priced(item)).toBe(1500);
+
+		Object.assign(item, { is_rate_manually_edited: 0 });
+		expect(priced(item)).toBe(120);
+		expect(
+			priced(
+				item,
+				answer({ fixed_rate: 0, discount_percentage: 10, discount_amount: 199.8 })
+			)
+		).toBe(1798.2);
 	});
 });

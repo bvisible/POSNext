@@ -20,6 +20,8 @@
  */
 
 import { COUPON_DISCOUNT_SOURCE } from "./couponLines";
+//// Neoffice — an offer at a fixed price: its answer is a price (mergeServerLine)
+import { takeTheServersFixedPrice } from "./fixedOfferPrice";
 
 export const FNF_DISCOUNT_SOURCE = "friends_and_family";
 
@@ -346,6 +348,8 @@ export function mergeServerLine(
 		item.free_qty = num(serverItem.free_qty);
 		item.gwp_free_qty = num(serverItem.gwp_free_qty);
 		result.discounted = discountPct > 0 || discountAmt > 0;
+		//// Neoffice — an offer at a fixed price (utils/fixedOfferPrice.js)
+		takeTheServersFixedPrice(item, serverItem.fixed_rate);
 	} else if (isFnfLine(item)) {
 		stripFnfLine(item);
 		item.pricing_rules = [];
