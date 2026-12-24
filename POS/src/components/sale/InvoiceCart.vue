@@ -2731,7 +2731,7 @@ import { useCustomerPackagesStore } from "@/stores/customerPackages";
 import UsePackageDialog from "@/components/sale/UsePackageDialog.vue";
 //// Neoffice — the banners of the packages, and the line a banner's package pays (NeoSalon lots G11, voie 1).
 import PackageBanners from "@/components/sale/PackageBanners.vue";
-import { freeToGive, takenByOtherLines } from "@/utils/packageTarget";
+import { freeToGive, takenByOtherLines, targetLine } from "@/utils/packageTarget";
 import { useItemSearchStore } from "@/stores/itemSearch";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
@@ -4381,6 +4381,17 @@ async function useFromBanner({ pack, row }) {
 	}
 }
 
+//// Neoffice — the package a customer chose when she booked online (24.12.2026) pays its line as if the cashier had pressed « Use » on its banner. The packages are read first: the
+//// customer has just come in the cart. Answers why it was refused, "" when the line is paid.
+async function usePackage(name) {
+	await packagesStore.load(props.posProfile, props.customer?.name);
+	const pack = packagesStore.packages.find((one) => one.package === name);
+	const row = pack && targetLine(pack, props.items, null, isOfferedRow);
+	if (!row) return __("This package cannot pay this line.");
+	await useFromBanner({ pack, row });
+	return bannerRefusals.value[name] || "";
+}
+
 //// Neoffice — what the loyalty programme gives (« the 10th cut is free », 23.12.2026) goes on the line by itself, once: the cashier has nothing to remember. « Keep for later » takes it back and
 //// this cart does not offer it again; another customer, or an emptied cart, starts afresh. A refusal of the site is shown under the banner and not asked again.
 const keptForLater = ref(new Set());
@@ -4542,6 +4553,7 @@ onBeforeUnmount(() => {
  */
 defineExpose({
 	openEditDialog, //// Neoffice — the page opens a zero-price line (gift card) for editing (5dddc528).
+	usePackage, //// Neoffice — the page pays an appointment with the package chosen online.
 	commitTypedQuantity, //// Neoffice — the page commits the quantity typed in a field before it pays, validates or prints (task 22, fix round 3).
 	focusCustomerSearch() {
 		if (props.customer) {

@@ -225,6 +225,8 @@ export function useAppointment() {
 				ends_at: draft.ends_at || appointment.ends_at || null,
 				paid_amount: Number(draft.paid_amount) || 0,
 				payments: draft.payments || [],
+				// What the customer chose to pay with online: the page applies it once the cart is there (POSSale.payAsChosenOnline)
+				pay_with: draft.pay_with || null,
 			},
 		})
 		if (draft.customer) await cartStore.setCustomer(customerOfTheOrder(draft))

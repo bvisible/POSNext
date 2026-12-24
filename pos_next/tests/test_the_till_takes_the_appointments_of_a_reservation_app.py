@@ -555,6 +555,39 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		self.assertEqual(draft["grand_total"], doc.grand_total)
 		self.assertEqual(SITE["calls"], [("the_draft", "BKG-1", self.fx.profile)])
 
+	def test_what_the_customer_chose_to_pay_with_online_reaches_the_till_cut_to_what_it_knows(self):
+		self.site_has(draft=["the_draft"])
+		invoice = self.a_draft_of_the_till()
+		told = {
+			None: None,
+			"a code": None,
+			("Code", "RENTREE"): {"kind": "Code", "code": "RENTREE", "title": None},
+			("Gift card", "GC-1"): {"kind": "Gift card", "code": "GC-1", "title": None},
+			("Package of sessions", "CPK-1"): {
+				"kind": "Package of sessions",
+				"package": "CPK-1",
+				"title": "5 cuts",
+			},
+			("Package of sessions", ""): None,
+			("Cheque", "1"): None,
+		}
+		for given, expected in told.items():
+			answer = self.a_draft_answer(invoice)
+			if isinstance(given, tuple):
+				kind, named = given
+				answer["pay_with"] = {
+					"kind": kind,
+					"package" if kind == "Package of sessions" else "code": named,
+					"secret": "kept",
+					**({"title": "5 cuts"} if kind == "Package of sessions" else {}),
+				}
+			else:
+				answer["pay_with"] = given
+			SITE["draft"] = answer
+			with self.subTest(given=given):
+				draft = self.as_the_cashier(appointments.take_appointment, "BKG-1", self.fx.profile)
+				self.assertEqual(draft["pay_with"], expected)
+
 	# What was paid ahead online (voie 4, 19.11.2026): the reservation holds it as an advance on the draft, not as a payment line of the till
 	def test_a_down_payment_the_site_holds_for_the_appointment_is_what_the_customer_has_already_paid(self):
 		self.site_has(draft=["the_draft"])

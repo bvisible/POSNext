@@ -210,6 +210,21 @@ describe("the till works an appointment", () => {
 		})
 	})
 
+	it("keeps what the customer chose to pay with online, for the page to apply, and nothing when she chose nothing", async () => {
+		answerTheTill()
+		await useAppointment().takeAppointment(row)
+		expect(cart.appointment.pay_with).toBeNull()
+
+		cart.clearCart()
+		call.mockImplementation(async (method, args) =>
+			method.endsWith("take_appointment")
+				? { message: { ...draft, pay_with: { kind: "Code", code: "RENTREE" } } }
+				: { message: { price_list_rate: DAY[args.item_code] } },
+		)
+		await useAppointment().takeAppointment(row)
+		expect(cart.appointment.pay_with).toEqual({ kind: "Code", code: "RENTREE" })
+	})
+
 	it("names the appointment as the agenda did when its draft is on the walk-in customer", async () => {
 		call.mockImplementation(async (method, args) => {
 			if (method.endsWith("take_appointment")) return { message: { ...draft, customer: "Passage", customer_name: "Passage" } }

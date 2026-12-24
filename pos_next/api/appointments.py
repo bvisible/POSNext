@@ -19,7 +19,7 @@ the day (the planning lane)
 
 the money (the reservation lane)
 - `pos_next_appointments_of_the_day`  `(pos_profile, date=None, providers=None) -> list | None`  where each stands, what it announces and what was paid;
-- `pos_next_appointment_draft`        `(booking, pos_profile) -> {"invoice", ...} | None`  the draft of one appointment (made or found);
+- `pos_next_appointment_draft`        `(booking, pos_profile) -> {"invoice", "pay_with", ...} | None`  the draft of one appointment (made or found), and what the customer chose to pay with online;
 - `pos_next_appointment_sold`         `(booking, invoice, pos_profile) -> dict | None`  a sale takes the place of the draft (a till that was offline);
 - `pos_next_appointment_cancel`       `(booking, pos_profile, reason="cancelled", notify=True) -> dict`;
 - `pos_next_appointment_services`     `(pos_profile) -> list[dict]`  what can be booked at the till, with its options and its people;
@@ -803,6 +803,20 @@ def _paid_ahead(answer, limit: float) -> list[dict]:
 	return ahead
 
 
+PAID_BY = {"Code": "code", "Gift card": "code", "Package of sessions": "package"}
+
+
+def _chosen_online(told) -> dict | None:
+	"""What the customer said she pays with when she booked on the site, for the till to apply as a cashier would: `{"kind", "code"}` for a code or a
+	gift card, `{"kind", "package", "title"}` for a session of her package; None for anything else. The till's own checks decide whether it still counts.
+	"""
+	kind = told.get("kind") if isinstance(told, dict) else None
+	named = _text(told.get(PAID_BY[kind])) if isinstance(kind, str) and kind in PAID_BY else None
+	if not named:
+		return None
+	return {"kind": kind, PAID_BY[kind]: named, "title": _text(told.get("title"))}
+
+
 def _draft(answer, booking: str, pos_profile: str) -> dict:
 	"""The draft of an appointment as the till takes it, read from the invoice the hook names: refused when it is not a draft of THIS till,
 	or says it is another appointment's."""
@@ -844,6 +858,8 @@ def _draft(answer, booking: str, pos_profile: str) -> dict:
 		"paid_amount": flt(doc.paid_amount) + sum(row["amount"] for row in ahead),
 		# What the customer has already paid (online, a deposit): the till shows it as a locked payment, the amount acquired
 		"payments": paid + ahead,
+		# A code, a gift card or a session of a package she chose online: not on the draft, the till applies it on the day's prices
+		"pay_with": _chosen_online(answer.get("pay_with")),
 		"currency": doc.currency,
 	}
 

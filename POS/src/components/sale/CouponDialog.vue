@@ -560,6 +560,14 @@ function applyGiftCard(card) {
 	applyCoupon();
 }
 
+//// Neoffice — a code the customer gave when she booked online (24.12.2026) is applied by the page through this window, which stays closed: the same checks and the same discount as a code
+//// the cashier types. Answers why it was refused, "" when it is on the sale.
+async function applyCode(code) {
+	couponCode.value = code;
+	await applyCoupon();
+	return errorMessage.value || comparisonMessage.value;
+}
+
 function getCouponBaseAmount(coupon) {
 	//// Neoffice — « Grand Total » is what is owed with the VAT before any coupon, not the rounded total on screen, which
 	//// already holds the coupon being replaced (maintenance#4038).
@@ -836,4 +844,7 @@ function removeDiscount() {
 function formatCurrency(amount) {
 	return formatCurrencyUtil(Number.parseFloat(amount || 0), props.currency);
 }
+
+//// Neoffice — see applyCode
+defineExpose({ applyCode });
 </script>

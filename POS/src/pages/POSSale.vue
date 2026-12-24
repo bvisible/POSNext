@@ -1420,7 +1420,9 @@
 			<!-- //// Neoffice — :due-before-discount: what a card may cover is what the customer owes WITH the VAT; capped on -->
 			<!-- //// the total without it, a card worth more than the sale left the VAT of the sale to pay (5.75 on a 76.60 -->
 			<!-- //// sale). The cart's amount due before the coupon, in the POS Profile's discount base. -->
+			<!-- //// Neoffice — ref: the code an appointment was booked with online is applied through this window (payAsChosenOnline) -->
 			<CouponDialog
+				ref="couponDialogRef"
 				v-model="uiStore.showCouponDialog"
 				:subtotal="cartStore.subtotal"
 				:net-total="cartStore.netTotalBeforeAdditionalDiscount"
@@ -2865,6 +2867,7 @@ const { isRTL } = useLocale();
 // Component refs
 const itemsSelectorRef = ref(null);
 const invoiceCartRef = ref(null);
+const couponDialogRef = ref(null); //// Neoffice — the code an appointment was booked with goes through the coupon window (payAsChosenOnline).
 //// Neoffice — the quantity typed in a field of the cart that is still focused is not in the cart yet (it is applied when the field is left):
 //// everything that pays, sends or prints from the cart commits it first. F9 and Ctrl/Cmd+Enter run from that field, and a tap on a
 //// phone does not always leave it (NeoResto lot 1, task 22, fix round 3).
@@ -3359,6 +3362,20 @@ async function collectAppointment(appointment) {
 	showAppointments.value = false;
 	appointmentsStore.refresh();
 	handleTabSwitch("cart");
+	await payAsChosenOnline(cartStore.appointment?.pay_with);
+}
+
+//// Neoffice — what the customer chose to pay with when she booked on the site (a code, a gift card, a session of her package; 24.12.2026) goes on the sale by itself, through the same
+//// doors as the cashier's: the cashier has nothing to ask nor to type. What no longer counts (a code that ended, a package used since) is said, and the sale stays as it was.
+async function payAsChosenOnline(choice) {
+	if (!choice) return;
+	// The windows read the cart by their props: they get it at the next drawing
+	await nextTick();
+	const why =
+		choice.kind === "Package of sessions"
+			? await invoiceCartRef.value?.usePackage(choice.package)
+			: await couponDialogRef.value?.applyCode(choice.code);
+	if (why) showWarning(`${choice.title || choice.code || choice.package}: ${why}`);
 }
 
 function openMoveAppointment(appointment) {

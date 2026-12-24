@@ -188,3 +188,29 @@ describe("what the loyalty programme gives", () => {
 		expect(wrapper.get('[data-test="package-banner-why"]').text()).toBe("Already used");
 	});
 });
+
+//// Neoffice — the package a customer chose when she booked online (24.12.2026)
+describe("the package chosen online", () => {
+	const MINE = { ...FREE, package: "CPK-M", title: "5 cuts", free: 0, remaining: 5, total: 5 };
+
+	it("is read for the customer of the cart, then pays its line", async () => {
+		const { wrapper, rows } = openCart([cut()], { ...YES, label: "5 cuts", remaining_after: 4 });
+		site.store.packages = [MINE];
+		await flushPromises();
+		expect(rows[0].customer_package).toBeUndefined();
+
+		expect(await wrapper.vm.usePackage("CPK-M")).toBe("");
+		expect(site.store.load).toHaveBeenLastCalledWith("Till", "LEA");
+		expect(rows[0]).toMatchObject({ customer_package: "CPK-M", package_remaining: 4, discount_percentage: 100 });
+	});
+
+	it("says why it cannot: the site refuses it, or it is not one of her packages any more", async () => {
+		const { wrapper, rows } = openCart([cut()], { ok: false, why: "No session left" });
+		site.store.packages = [MINE];
+		await flushPromises();
+
+		expect(await wrapper.vm.usePackage("CPK-M")).toBe("No session left");
+		expect(await wrapper.vm.usePackage("CPK-GONE")).toBe("This package cannot pay this line.");
+		expect(rows[0].customer_package).toBeUndefined();
+	});
+});
