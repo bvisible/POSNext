@@ -2848,26 +2848,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * //// the server named while the network was there are candidates too, even one the till would not judge by itself (24.12.2026).
 	 */
 	function applyTheOfferOfTheSale() {
-		let sale = theOfferOfTheSale();
-		//// Neoffice — a customer's own discount and what the house gives everybody are not added up: a line that costs less with the house's leaves hers. What the server put together stays together.
-		if (sale && isTheHouses(sale)) {
-			const earned = offersStore.autoEligibleOffers.filter((offer) => !wasRemovedForCurrentCart(offer.name));
-			const better = new Set(
-				invoiceItems.value.filter(
-					(item) => !item.is_free_item && !isFixedRow(item) && holdsHerOwn(item) && isCheaperWithTheHouses(earned.filter((offer) => earnsIt(offer, item)), sale, item)
-				)
-			);
-			if (better.size > 0) {
-				takeOffTheLines(herOwnOffers(), (item) => better.has(item));
-				applyTheOffersOfTheLines((offer, item) => Boolean(offer.customer) && better.has(item));
-				//// Neoffice — unless the sale, at these prices, has lost the offer that was better
-				if (theOfferOfTheSale()?.name !== sale.name) applyTheOffersOfTheLines();
-				sale = theOfferOfTheSale();
-				leaveTheOffersNoLineHolds(herOwnOffers());
-			}
-			//// Neoffice — removed the function-wide "} catch (error) { console.error(...) }" (f9c7fde9 "fix(offers): a cart the server did not price is asked about again, and four prices are the server's own"): the try/catch now wraps only applyOffersOffline's call site, not this extracted logic
-		}
-
+		const sale = hersOrTheHouses();
+		//// Neoffice — removed the function-wide "} catch (error) { console.error(...) }" (f9c7fde9 "fix(offers): a cart the server did not price is asked about again, and four prices are the server's own"): the try/catch now wraps only applyOffersOffline's call site, not this extracted logic
 		const amount = sale ? whatItTakesOffTheSale(sale) : 0;
 		if (sale) applyHeaderDiscountFromServer({ discountAmount: amount });
 		//// Neoffice — one alone is off the sale: the others the till had put there leave it
@@ -2876,6 +2858,49 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		);
 		if (amount > 0 && !bypassRuleDiscount.value && !appliedOffers.value.some((entry) => entry.code === sale.name)) appliedOffers.value.push(appliedOffline(sale));
 	}
+
+	/**
+	 * //// Neoffice — a customer's own discount and what the house takes off the whole sale are never added up: the stronger counts, and she never pays more than everybody. The three ways to sell
+	 * //// the cart are weighed as the server weighs them (pos_next/her_discount_or_the_houses.py): each line with her discount; her discount only where it is stronger than the percentage of the
+	 * //// house; what everybody pays. The cheapest counts, hers when they cost the same. The lines are left as it sells them, and the offer the sale has off its whole is given back.
+	 */
+	function hersOrTheHouses() {
+		const sale = theOfferOfTheSale();
+		const hers = invoiceItems.value.filter((item) => !item.is_free_item && !isFixedRow(item) && holdsHerOwn(item));
+		const houses = (offer) => isTheHouses(offer) && !wasRemovedForCurrentCart(offer.name);
+		if (hers.length === 0 || (sale && !isTheHouses(sale)) || !offersStore.availableOffers.some(houses)) return sale;
+
+		const own = herOwnOffers();
+		//// Neoffice — these lines without her discount, with what the house gives them; what the whole cart costs then
+		const without = (lines) => {
+			takeOffTheLines(own, (item) => lines.has(item));
+			applyTheOffersOfTheLines((offer, item) => Boolean(offer.customer) && lines.has(item));
+			const there = theOfferOfTheSale();
+			return { lines, sale: there, total: whatTheCartCosts(there) };
+		};
+		const withHers = { lines: new Set(), total: whatTheCartCosts(sale) };
+		const asEverybody = without(new Set(hers));
+		applyTheOffersOfTheLines();
+		const ways = [withHers];
+		const percentage = sale || asEverybody.sale;
+		if (percentage) {
+			const earned = offersStore.autoEligibleOffers.filter((offer) => !wasRemovedForCurrentCart(offer.name));
+			const weaker = new Set(hers.filter((item) => isCheaperWithTheHouses(earned.filter((offer) => earnsIt(offer, item)), percentage, item)));
+			if (weaker.size > 0 && weaker.size < hers.length) {
+				ways.push(without(weaker));
+				applyTheOffersOfTheLines();
+			}
+		}
+		ways.push(asEverybody);
+		const cheapest = ways.reduce((best, way) => (way.total < best.total ? way : best));
+		if (cheapest.lines.size > 0) without(cheapest.lines);
+		leaveTheOffersNoLineHolds(own);
+		return theOfferOfTheSale();
+	}
+	const whatTheCartCosts = (sale) =>
+		roundCurrency(
+			invoiceItems.value.filter((item) => !item.is_free_item).reduce((sum, item) => sum + soldAt(item), 0) - (sale ? whatItTakesOffTheSale(sale) : 0)
+		);
 
 	/** //// Neoffice — among the offers on the whole sale that the cart holds or earns now, the one it has (see theOneOffTheSale); null for none. */
 	function theOfferOfTheSale() {
@@ -2887,9 +2912,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		return theOneOffTheSale([...(given.length > 0 ? given : held).map((entry) => entry.offer), ...earned]);
 	}
 
-	/** //// Neoffice — whether an offer on the whole sale is a percentage the house gives everybody, put there by the till itself: the server adds one up with whatever the lines have. */
-	const isTheHouses = (sale) =>
-		!sale.customer && Number.parseFloat(sale.discount_percentage) > 0 && !appliedOffers.value.some((entry) => entry.code === sale.name && entry.source !== "offline");
+	/** //// Neoffice — whether an offer on the whole sale is what the house takes off everybody's. */
+	const isTheHouses = (offer) => isOffTheWholeSale(offer) && !offer.customer;
 
 	/** //// Neoffice — the offers of the cart made to this customer alone, on her articles. */
 	const herOwnOffers = () =>
@@ -2899,9 +2923,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	/** //// Neoffice — what an offer takes off the whole sale: its amount, or its percentage of what the lines are sold at (the server is told each of them without its coupon). */
 	function whatItTakesOffTheSale(sale) {
 		const percentage = Number.parseFloat(sale.discount_percentage) || 0;
-		if (!(percentage > 0)) return Number.parseFloat(sale.discount_amount) || 0;
-		const house = isTheHouses(sale);
-		const lines = invoiceItems.value.filter((item) => !item.is_free_item && !isFixedRow(item) && !(house && holdsHerOwn(item)));
+		//// Neoffice — what the house takes off the whole sale is not for the lines that keep her own discount: a percentage is for the others, an amount for a sale without any
+		const sold = invoiceItems.value.filter((item) => !item.is_free_item && !isFixedRow(item));
+		const lines = isTheHouses(sale) ? sold.filter((item) => !holdsHerOwn(item)) : sold;
+		if (!(percentage > 0)) return lines.length < sold.length ? 0 : Number.parseFloat(sale.discount_amount) || 0;
 		return (lines.reduce((sum, item) => sum + soldAt(item), 0) * percentage) / 100;
 	}
 	function soldAt(item) {
@@ -4090,7 +4115,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			}
 
 			// 2. Identify new eligible offers to apply (client-side check)
-			const allEligibleOffers = offersStore.allEligibleOffers;
+			//// Neoffice — and what the house takes off a whole sale her own discount has made too small for it: she never pays more than everybody, and the server is the one that weighs it
+			//// (her_discount_or_the_houses.py). It read « 20 % from 100.00 » on the 95.00 left by her discount, and was asked nothing.
+			const herDiscountCounts = invoiceItems.value.some((item) => !item.is_free_item && holdsHerOwn(item));
+			const allEligibleOffers = [
+				...new Set([
+					...offersStore.allEligibleOffers,
+					...(herDiscountCounts ? offersStore.availableOffers.filter((offer) => isTheHouses(offer) && !offer.coupon_based) : []),
+				]),
+			];
 			//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 			const currentAppliedCodes = new Set(appliedOffers.value.map((o) => o.code));
 			const newOffers = allEligibleOffers.filter(
@@ -4201,12 +4234,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					}
 				}
 
+				appliedOffers.value = nextAppliedOffers; //// Neoffice — before the question below, which reads whose they are
 				//// Neoffice — the server names every offer on the whole sale it was asked about, though one alone is off it: the till goes on with that one when the network goes (theOfferOfTheSale)
 				for (const entry of nextAppliedOffers) {
 					if (entry.offer && isOffTheWholeSale(entry.offer))
 						entry.onlyNamed = Math.abs(whatItTakesOffTheSale(entry.offer) - (headerDiscount?.discountAmount || 0)) > 0.02;
 				}
-				appliedOffers.value = nextAppliedOffers;
 
 				// 6. UI Feedback
 				if (invalidOffers.length > 0) {
