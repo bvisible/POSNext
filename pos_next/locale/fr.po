@@ -4368,7 +4368,7 @@ msgstr "Échec du chargement des images supplémentaires"
 
 #: POS/src/pages/KDS.vue:133
 msgid "Failed to load orders from server."
-msgstr "Échec du chargement des commandes depuis le serveur."
+msgstr "Échec du chargement des commandes depuis le site."
 
 #: POS/src/pages/Runner.vue:470
 msgid "Failed to load orders."
@@ -5092,9 +5092,7 @@ msgstr "Durée de validité de la carte cadeau"
 
 #: POS/src/components/settings/POSSettings.vue:208
 msgid "How often to check server for stock updates (minimum 10 seconds)"
-msgstr ""
-"Fréquence de vérification du serveur pour les mises à jour de stock (minimum"
-" 10 secondes)"
+msgstr "Fréquence de vérification du site pour les mises à jour de stock (minimum 10 secondes)"
 
 #. Label of a Data field in DocType 'Menu Badge'
 #: pos_next/pos_next/doctype/menu_badge/menu_badge.json
@@ -8105,9 +8103,7 @@ msgstr "Date de début de période"
 msgid ""
 "Periodically sync stock quantities from server in the background (runs in "
 "Web Worker)"
-msgstr ""
-"Synchroniser périodiquement les quantités de stock depuis le serveur en "
-"arrière-plan (exécuté dans un Web Worker)"
+msgstr "Synchroniser périodiquement les quantités de stock depuis le site en arrière-plan (exécuté dans un Web Worker)"
 
 #: POS/src/components/restaurant/CardEditor.vue:100
 msgid "Permanent"
@@ -10277,7 +10273,7 @@ msgstr "Validation serveur"
 
 #: POS/src/utils/errorHandler.js:88
 msgid "Server Error"
-msgstr "Erreur serveur"
+msgstr "Erreur du site"
 
 #: POS/src/components/restaurant/ReservationForm.vue:17
 #: POS/src/components/restaurant/ReservationForm.vue:26
@@ -11879,8 +11875,7 @@ msgstr "UDM verrouillée (article code-barres)"
 
 #: POS/src/utils/errorHandler.js:220
 msgid "Unable to connect to server. Check your internet connection."
-msgstr ""
-"Impossible de se connecter au serveur. Vérifiez votre connexion internet."
+msgstr "Impossible de se connecter au site. Vérifiez votre connexion internet."
 
 #: pos_next/api/invoices.py:870
 #, python-brace-format
@@ -15668,7 +15663,7 @@ msgstr "Supprimer la dépense hors ligne"
 #: POS/src/components/sale/ExpenseDialog.vue:1004
 #: pos_next/public/pos/assets/POSSale-B8C49Dja.js:37
 msgid "Delete this unsynced offline expense? It will not be sent to the server."
-msgstr "Supprimer cette dépense hors ligne non synchronisée ? Elle ne sera pas envoyée au serveur."
+msgstr "Supprimer cette dépense hors ligne non synchronisée ? Elle ne sera pas envoyée au site."
 
 #. Option for the 'Result' (Select) field in DocType 'POS Authorization Log'
 #: pos_next/pos_next_auth_gate/doctype/pos_authorization_log/pos_authorization_log.json:43
@@ -16037,7 +16032,7 @@ msgstr "Écriture {0} ; fichiers en attente"
 #: POS/src/components/sale/ExpenseDialog.vue:997
 #: pos_next/public/pos/assets/POSSale-B8C49Dja.js:37
 msgid "Journal Entry already created on the server. Discard remaining attachments instead of deleting."
-msgstr "L'écriture de journal est déjà créée sur le serveur. Abandonnez les pièces jointes restantes au lieu de les supprimer."
+msgstr "L'écriture de journal est déjà créée sur le site. Abandonnez les pièces jointes restantes au lieu de les supprimer."
 
 #: pos_next/api/expenses.py:569
 msgid "Journal Entry does not belong to the selected POS Opening Shift"
@@ -17789,7 +17784,7 @@ msgid "As reported by the till: {0}"
 msgstr "Tel que transmis par la caisse : {0}"
 
 msgid "Booked on the day it reached the server: the till's clock said {0}."
-msgstr "Comptabilisé le jour de sa réception par le serveur : l'horloge de la caisse indiquait {0}."
+msgstr "Comptabilisé le jour de sa réception par le site : l'horloge de la caisse indiquait {0}."
 
 msgid "Cancel the movement"
 msgstr "Annuler le mouvement"
@@ -17816,7 +17811,7 @@ msgid "Cash movement {0} cancelled"
 msgstr "Mouvement de caisse {0} annulé"
 
 msgid "Cash movements refused by the server: not in the books"
-msgstr "Mouvements de caisse refusés par le serveur : non comptabilisés"
+msgstr "Mouvements de caisse refusés par le site : non comptabilisés"
 
 msgid "Celery"
 msgstr "Céleri"
@@ -18083,7 +18078,7 @@ msgid "Recorded; the photo is sent when the network is back"
 msgstr "Enregistré ; la photo sera envoyée dès que le réseau est rétabli"
 
 msgid "Refused by the server: not in the books"
-msgstr "Refusé par le serveur : non comptabilisé"
+msgstr "Refusé par le site : non comptabilisé"
 
 msgid "Refused: {0}"
 msgstr "Refusé : {0}"
@@ -18326,7 +18321,7 @@ msgid "recorded by {0} on {1}"
 msgstr "enregistré par {0} le {1}"
 
 msgid "refused by the server: {0}"
-msgstr "refusé par le serveur : {0}"
+msgstr "refusé par le site : {0}"
 
 msgid "reserved {0} · {1} guest"
 msgstr "réservé {0} · {1} convive"
@@ -19362,7 +19357,7 @@ msgstr "Là où le site autorise le stock négatif, cette case décide : cochée
 
 #: pos_next/till_settings/registry.py:1052
 msgid "The quantities on screen are refreshed from the server every minute, in addition to the live updates from the other tills."
-msgstr "Les quantités affichées sont actualisées depuis le serveur chaque minute, en plus des mises à jour en direct des autres caisses."
+msgstr "Les quantités affichées sont actualisées depuis le site chaque minute, en plus des mises à jour en direct des autres caisses."
 
 #: pos_next/till_settings/registry.py:1064
 msgid "Selling below zero is a setting of the whole site, every till included: it is set at the office, in the Stock Settings."
@@ -19511,7 +19506,7 @@ msgstr "Fenêtre hors ligne des mouvements de caisse (heures)"
 
 #: pos_next/till_settings/registry.py:1287
 msgid "A cash movement recorded while the till was offline is booked on the day the till recorded it when it reaches the server within this many hours; later, it is booked on the day it arrives, with a note. 0: always on the day it arrives."
-msgstr "Un mouvement de caisse enregistré hors ligne est comptabilisé le jour où la caisse l'a enregistré s'il arrive au serveur dans ce nombre d'heures ; plus tard, il est comptabilisé le jour de son arrivée, avec une note. 0 : toujours le jour de son arrivée."
+msgstr "Un mouvement de caisse enregistré hors ligne est comptabilisé le jour où la caisse l'a enregistré s'il arrive au site dans ce nombre d'heures ; plus tard, il est comptabilisé le jour de son arrivée, avec une note. 0 : toujours le jour de son arrivée."
 
 #: pos_next/till_settings/registry.py:1299
 msgid "Delete drafts at closing"
@@ -29740,7 +29735,7 @@ msgstr "Un coursier directement"
 #: POS/src/components/sale/UnsettledCheckoutBanner.vue:30
 #, python-brace-format
 msgid "A sale of {0} at {1} may have been saved: the server did not answer. Check Invoice History before charging again. Pressing pay again with the same cart will not create a duplicate."
-msgstr "Une vente de {0} à {1} a peut-être été enregistrée : le serveur n'a pas répondu. Vérifiez l'historique des factures avant de payer à nouveau. Appuyer de nouveau sur payer avec le même panier ne créera pas de doublon."
+msgstr "Une vente de {0} à {1} a peut-être été enregistrée : le site n'a pas répondu. Vérifiez l'historique des factures avant de payer à nouveau. Appuyer de nouveau sur payer avec le même panier ne créera pas de doublon."
 
 #: POS/src/components/restaurant/CardEditor.vue:1402
 #: pos_next/public/pos/assets/POSSettings-B31lHXnX.js:1
@@ -34095,7 +34090,7 @@ msgstr "Délai d'un mouvement fait sans réseau (heures)"
 
 #: pos_next/fixtures/custom_field.json
 msgid "A cash movement recorded while the till was offline is booked on the day the till recorded it when it reaches the server within this many hours; later, or when the till's clock cannot be right, on the day it arrives, with a note on the movement. 0: always on the day it arrives."
-msgstr "Un mouvement de caisse saisi sans réseau est comptabilisé le jour où la caisse l'a enregistré s'il parvient au serveur dans ce nombre d'heures ; plus tard, ou si l'horloge de la caisse ne peut pas être juste, il est comptabilisé le jour de son arrivée, avec une note sur le mouvement. 0 : toujours le jour de son arrivée."
+msgstr "Un mouvement de caisse saisi sans réseau est comptabilisé le jour où la caisse l'a enregistré s'il parvient au site dans ce nombre d'heures ; plus tard, ou si l'horloge de la caisse ne peut pas être juste, il est comptabilisé le jour de son arrivée, avec une note sur le mouvement. 0 : toujours le jour de son arrivée."
 
 #: pos_next/fixtures/custom_field.json
 msgid "Till Cash Movement"

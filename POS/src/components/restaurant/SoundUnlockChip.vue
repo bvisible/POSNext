@@ -6,13 +6,13 @@
 		v-if="visible"
 		type="button"
 		data-test="sound-unlock"
-		class="inline-flex h-11 flex-none touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-gray-300 bg-white px-3 text-xs font-medium text-gray-900 active:bg-gray-100 max-2xl:px-0 max-2xl:w-11 max-2xl:justify-center dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:active:bg-gray-700"
+		class="inline-flex h-11 flex-none touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-gray-300 bg-white px-3 text-xs font-medium text-gray-900 active:bg-gray-100 max-[1535px]:px-0 max-[1535px]:w-11 max-[1535px]:justify-center dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:active:bg-gray-700"
 		:aria-label="label"
 		:title="label"
 		@click="unlockAlertSounds()"
 	>
 		<LucideVolumeX class="h-5 w-5 flex-none" aria-hidden="true" />
-		<span class="max-2xl:sr-only">{{ label }}</span>
+		<span class="max-[1535px]:sr-only">{{ label }}</span>
 	</button>
 </template>
 

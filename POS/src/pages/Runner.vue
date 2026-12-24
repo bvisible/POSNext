@@ -110,7 +110,7 @@
 			</div>
 
 			<!-- //// Neoffice — dark mode (task 46): the till's dark remap of `.text-gray-500` is `!important` (index.css) and reads 4.35:1 on the screen's ground, so a plain `dark:` colour never reached it; `[&&]` doubles the selector so that this variant outranks it. -->
-			<div v-else-if="groupedCards.length === 0" class="flex flex-col justify-center items-center h-full text-gray-500 dark:[&&]:!text-gray-400">
+			<div v-else-if="groupedCards.length === 0" class="flex flex-col justify-center items-center h-full px-4 text-center text-gray-500 dark:[&&]:!text-gray-400">
 				<svg class="w-16 h-16 mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
 				</svg>

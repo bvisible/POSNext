@@ -27,7 +27,8 @@
 			</div>
 
 			<div class="bg-white py-8 px-6 shadow rounded-lg">
-				<form class="space-y-6" @submit.prevent="submit">
+				<!-- //// Neoffice — on a tablet a field is as high as a finger, 44 px; upstream draws 28 (25.12.2026) -->
+				<form class="space-y-6 [&_input]:h-11 [&_input]:text-[15px]" @submit.prevent="submit">
 					<!-- Plain http outside dev mode: never send the password -->
 					<div
 						v-if="!loginAllowed"
@@ -118,11 +119,12 @@
 					</div>
 
 					<div>
+						<!-- //// Neoffice — the button too: 44 px instead of 28 (25.12.2026) -->
 						<Button
 							:loading="session.login.loading"
 							:disabled="!loginAllowed"
 							variant="solid"
-							class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+							class="w-full !h-11 py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
 							type="submit"
 						>
 							{{ session.login.loading ? __("Signing in...") : __("Sign in") }}
