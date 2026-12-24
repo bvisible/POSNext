@@ -7,6 +7,7 @@ refund that is asked is still checked. The suite rolls everything back.
 """
 
 import frappe
+from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
 from frappe import _
 from frappe.utils import flt
 
@@ -28,6 +29,9 @@ class TestATicketIsReturnedInTwoTimes(TillThatRefunds):
 			price=HALF,
 			items=[{"item_code": self.item, "qty": SOLD, "rate": HALF, "price_list_rate": HALF}],
 		)
+
+	def words(self):
+		return _("Paid amount + Write Off Amount can not be greater than Grand Total")
 
 	def cash_row(self, amount):
 		return {"mode_of_payment": self.cash, "amount": amount, "type": "Cash"}
@@ -66,5 +70,11 @@ class TestATicketIsReturnedInTwoTimes(TillThatRefunds):
 
 	def test_more_than_what_is_returned_is_still_refused(self):
 		self.refund(self.shift, self.ticket, self.cash_row(HALF), price=HALF)
-		words = _("Paid amount + Write Off Amount can not be greater than Grand Total")
-		self.refund_refused(words, self.shift, self.ticket, self.cash_row(2 * HALF), price=HALF)
+		self.refund_refused(self.words(), self.shift, self.ticket, self.cash_row(2 * HALF), price=HALF)
+
+	def test_the_return_erpnext_prepared_is_checked_like_any_other_once_changed(self):
+		prepared = _as(TILL, make_sales_return, self.ticket.name)
+		prepared.payments[0].amount = -20
+		with self.assertRaises(frappe.ValidationError) as error:
+			prepared.calculate_taxes_and_totals()
+		self.assertIn(self.words(), str(error.exception))
