@@ -19,7 +19,7 @@ import { formatCurrency, roundCurrency } from "@/utils/currency";
 //// Neoffice — the shop's discounts the server priced, on the cart's lines and in the sale (utils/shopDiscounts.js)
 import { shopLineFields, shopSaleFields } from "@/utils/shopDiscounts";
 //// Neoffice — an offer at a fixed price, taken without the network (utils/fixedOfferPrice.js)
-import { followTheFixedPrice, isAtAFixedPrice } from "@/utils/fixedOfferPrice";
+import { followTheAmountOff, followTheFixedPrice, isAtAFixedPrice } from "@/utils/fixedOfferPrice";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
 //// Neoffice — ERPNext's own computation of the invoice's taxes and totals, which the cart shows (Ruling 70).
@@ -1173,8 +1173,9 @@ export function useInvoice() {
 		//// Neoffice — same Biome pass (458d81a9): reflow only, no behaviour change.
 		const effectiveRate = isManuallyEdited ? item.rate : item.price_list_rate || item.rate;
 		const roundedRate = roundCurrency(effectiveRate);
-		//// Neoffice — an offer at a fixed price taken without the network: its percentage follows the price of the line (utils/fixedOfferPrice.js)
+		//// Neoffice — an offer at a fixed price, or an amount off taken without the network: its percentage follows the price of the line (utils/fixedOfferPrice.js)
 		followTheFixedPrice(item);
+		followTheAmountOff(item);
 		const baseAmount = roundCurrency(item.quantity * roundedRate);
 
 		// Calculate discount from either percentage or fixed amount

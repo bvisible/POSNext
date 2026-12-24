@@ -58,6 +58,34 @@ export function followTheFixedPrice(item) {
 	item.discount_percentage = item._fixed_offer_percentage = percentageOf(item);
 }
 
+// //// Neoffice — an amount off (« 10.00 off », a Pricing Rule « Discount Amount ») is taken off each piece, as ERPNext and the server's answer take it. Without the network, upstream took it
+// //// once off the line: 160.00 asked for two pieces at 85.00, where the same sale with the network asks 150.00 (24.12.2026). The line carries it as the server answers it, as the percentage it
+// //// makes, worked out again at each computation (a quantity, a price that changes).
+
+const priceOfAPiece = (item) => (typedByHand(item) ? number(item.rate) : listed(item));
+
+/** What a piece of the line costs less an amount, never below nothing. */
+export const lessTheAmount = (amount, item) => Math.max(priceOfAPiece(item) - number(amount), 0);
+
+const percentageOff = (item) => {
+	const price = priceOfAPiece(item);
+	return price > 0 ? ((price - lessTheAmount(item._offer_amount_off, item)) / price) * 100 : 0;
+};
+
+/** Takes the amount of an offer off each piece of a line; the caller tags it with the rule and calculates it again. */
+export function takeOffEachPiece(item, amount) {
+	item._offer_amount_off = number(amount);
+	item.discount_amount = 0;
+	item.discount_percentage = item._offer_amount_percentage = percentageOff(item);
+}
+
+/** Before a line is calculated: the percentage the amount makes of the price it has now. Whoever takes the offer off the line, or gives it another discount, leaves that amount. */
+export function followTheAmountOff(item) {
+	if (!(item?._offer_amount_off > 0) || !hasRules(item)) return;
+	if (Math.abs(number(item.discount_percentage) - item._offer_amount_percentage) >= 0.005) return;
+	item.discount_percentage = item._offer_amount_percentage = percentageOff(item);
+}
+
 /** The answer of the server for a line (apply_offers says the fixed price of the line's unit): the exact price, where a percentage read at two decimals would be some cents away. */
 export function takeTheServersFixedPrice(item, fixedRate) {
 	if (!(number(fixedRate) > 0)) return;
