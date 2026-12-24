@@ -879,6 +879,24 @@ class TestTheAccountOfATablet(Tablets):
 
 
 class TestWhatATabletReaches(Tablets):
+	# //// Neoffice — a restaurant without a public website has its Website Profile in maintenance. /pos-sw.js lies beside /pos and not under it: the veil refused it to every
+	# //// paired screen, which then had nothing to open with once the network was cut (24.12.2026).
+	def test_a_website_in_maintenance_still_gives_a_screen_the_file_it_opens_with_in_a_cut(self):
+		from frappe.website import path_resolver
+
+		if not hasattr(path_resolver, "website_route_stays_open"):
+			self.skipTest("a frappe without the maintenance veil of our fork")
+		tablet = self.tablet(self.bistro, KITCHEN)
+		self.assertEqual(frappe.db.get_value("User", tablet, "user_type"), "Website User")
+		before = getattr(frappe.local, "website_profile_doc", None)
+		self.addCleanup(setattr, frappe.local, "website_profile_doc", before)
+		frappe.local.website_profile_doc = frappe._dict(name="_Test Site In Maintenance", maintenance_mode=1)
+		with as_user(tablet):
+			answers = {path: path_resolver.PathResolver(path).resolve()[0] for path in ("pos/kds", "pos-sw.js", "about")}
+		self.assertEqual(answers["about"], "site-offline")
+		self.assertNotEqual(answers["pos/kds"], "site-offline")
+		self.assertNotEqual(answers["pos-sw.js"], "site-offline")
+
 	def test_a_tablet_session_reaches_its_screens_and_nothing_else(self):
 		confine = frappe.get_attr("pos_next.restaurant.devices.confine_tablet_session")
 		self.assertIn("pos_next.restaurant.devices.confine_tablet_session", frappe.get_hooks("auth_hooks"))

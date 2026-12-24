@@ -815,6 +815,11 @@ website_route_rules = [
 	{"from_route": "/pos/<path:app_path>", "to_route": "pos"},
 ]
 
+# //// Neoffice — the file a till and its paired screens open with once the network is cut (their service worker). It lies beside /pos, not under it: an instance
+# //// without a public website, whose Website Profile is in maintenance, answered it with « the site will be available soon » to whoever is no member of the staff,
+# //// so a paired kitchen display had nothing to open with in a cut (24.12.2026). Upstream frappe has no such veil: the hook is our fork's (neoffice-maintenance#2171).
+website_maintenance_open_routes = ["pos-sw.js"]
+
 # /pos is not the Desk: expose optional-app install flags to the Vue app.
 update_website_context = ["pos_next.optional_apps.update_pos_page_context"]
 
