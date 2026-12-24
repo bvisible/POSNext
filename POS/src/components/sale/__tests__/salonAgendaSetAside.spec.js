@@ -207,6 +207,22 @@ describe("the zone « To place again »", () => {
 		expect(aside.armed).toBe(null)
 	})
 
+	it("lets go of an appointment being dragged on Escape: it stays where it was, and the end of the press opens nothing", async () => {
+		aside.put(row("BKG-9", "Maya", THURSDAY, "09:00", "10:00"), THURSDAY)
+		aside.arm("BKG-9")
+		open()
+		await dragTo("[data-test='block-BKG-1']", "[data-test='column-Maya']", 200)
+		window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+		await drop(200)
+		await wrapper.get("[data-test='block-BKG-1']").trigger("click")
+
+		expect(wrapper.emitted("move-to")).toBeUndefined()
+		expect(wrapper.emitted("selected")).toBeUndefined()
+		expect(aside.armed).toBe("BKG-9") // the key was for what was dragged, the card held waits for the next one
+		window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+		expect(aside.armed).toBe(null)
+	})
+
 	it("does not place a card let go of while the site is asked", async () => {
 		aside.put(site.days[TUESDAY][0], TUESDAY)
 		show(THURSDAY)
