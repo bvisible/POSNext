@@ -442,7 +442,8 @@ class TestTheMoneyOfEachDrawerLeavesAtTheClosing(TillPaidInAnotherCurrency):
 		rows = eod_report.rows_of_the_cash_taken_out([closing])
 
 		self.assertEqual(
-			[(row.get("text") or row["label"], row.get("value")) for row in rows][-3:],
+			# What the day brought and its rate come after (24.12.2026: test_the_z_says_each_drawer_in_its_money)
+			[(row.get("text") or row["label"], row.get("value")) for row in rows][2:5],
 			[
 				(MODE, None),
 				(_("Cash Withdrawal"), f"30.00 {self.other}"),

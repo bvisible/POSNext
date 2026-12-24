@@ -12,7 +12,8 @@ the day moves for the next session only.
 """
 
 import frappe
-from frappe.utils import cint, flt, get_datetime_str, now_datetime
+from frappe import _
+from frappe.utils import cint, flt, get_datetime, get_datetime_str, now_datetime
 
 from pos_next.pos_next.doctype.pos_till_currency.pos_till_currency import RATE_DECIMALS
 from pos_next.till_settings import currencies
@@ -28,6 +29,13 @@ IN_CURRENCY = (
 	"difference_in_currency",
 	"withdrawn_in_currency",
 )
+# The amounts of a line of a closing in the company's money, and the same ones in the currency of its drawer
+IN_ITS_MONEY = {
+	"opening_amount": "opening_in_currency",
+	"expected_amount": "expected_in_currency",
+	"closing_amount": "closing_in_currency",
+	"difference": "difference_in_currency",
+}
 # What only such a drawer says, on an opening and on a closing
 OF_A_CURRENCY = (*IN_CURRENCY, "rate_since", "amount_in_currency")
 
@@ -285,6 +293,41 @@ def said_in_currency(row):
 		"symbol": symbol_of(row.get("currency")),
 		**{field: flt(row.get(field)) for field in IN_CURRENCY},
 	}
+
+
+def in_its_money(row, field):
+	"""An amount of a line of a closing in the money its drawer is counted in: what a person reads beside the notes (24.12.2026)."""
+	return flt(row.get(IN_ITS_MONEY[field] if row.get("currency") else field), CENTS)
+
+
+def came_in(rows):
+	"""(the notes, what the books took them for) that these lines of one currency received since they were opened, refunds taken off."""
+	notes = sum(flt(row.get("expected_in_currency")) - flt(row.get("opening_in_currency")) for row in rows)
+	worth = sum(flt(row.get("expected_amount")) - flt(row.get("opening_amount")) for row in rows)
+	return flt(notes, CENTS), flt(worth, CENTS)
+
+
+def rates_on_paper(closings, currency, home):
+	"""The rates these sessions took a currency at, as a paper says them: « 1 EUR = 0.93 CHF », then each change with its hour. A paper
+	printed again later says the rates of its day: one set after the closing is not of it."""
+	from pos_next.currency_payments import rate_as_read
+
+	changes = []
+	for closing in closings:
+		opening = frappe.get_doc("POS Opening Shift", closing.get("pos_opening_shift"))
+		until = closing.get("period_end_date")
+		for one in session_rates(opening).get(currency) or []:
+			since = get_datetime(one["since"])
+			if not until or since <= get_datetime(until):
+				changes.append((since, one["rate"]))
+	said, last = [], None
+	for since, rate in sorted(changes):
+		if rate == last:
+			continue
+		line = f"1 {currency} = {rate_as_read(rate)} {home}"
+		said.append(_("{0} from {1}").format(line, f"{since:%H:%M}") if said else line)
+		last = rate
+	return said
 
 
 def differences(rows, home):

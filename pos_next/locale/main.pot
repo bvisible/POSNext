@@ -32659,6 +32659,106 @@ msgid "Its coins are then taken too. Otherwise the change is given in the compan
 msgstr ""
 
 #: pos_next/fixtures/custom_field.json
+msgid "Cash Out Limit per Shift"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The most the till's cash movements may take out of the drawer during one shift. Blank: no limit."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Offline Cash Movement Window (hours)"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "A cash movement recorded while the till was offline is booked on the day the till recorded it when it reaches the server within this many hours; later, or when the till's clock cannot be right, on the day it arrives, with a note on the movement. 0: always on the day it arrives."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Cash Movement"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Drawer Direction"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "In: the entry puts money into the till's drawer. Out: it takes money out."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Shift"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The shift during which the cashier recorded the movement."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Cash Account"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The till's cash account when the movement was recorded: the drawer's side of the entry."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The cashier booked the whole amount with no VAT split (a purchase from someone outside VAT)."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Cashier's Note"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The id the till's offline queue gave the movement: a resend returns this entry."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Cash In/Out Operations"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The operations the till may record in its Cash In/Out dialog. Each one must move the till's cash account; the till books it as the template declares it, on one counterparty account (a template with one counterparty per VAT rate is booked at the desk). Empty: no cash movement at this till."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Closing Withdrawal Of"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The closing that took the takings out of the drawer with this entry."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Operation"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Received In"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The currency this payment was handed over in, when it is not the company's: its drawer is counted in it."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Received in this Currency"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "What one unit of that currency was worth in the company's currency when the sale was paid."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Moved to its Drawer by"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The entry that moved these notes to their drawer when the session was closed. Empty: the next closing of the till makes it."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
 msgid "Given Back in this Currency"
 msgstr ""
 
@@ -33398,4 +33498,12 @@ msgstr ""
 
 #: pos_next/restaurant/shared_orders.py
 msgid "The order this sale pays was already paid or cancelled: the sale is not booked."
+msgstr ""
+
+#: pos_next/api/eod_report.py pos_next/api/open_shifts.py
+msgid "Booked for"
+msgstr ""
+
+#: pos_next/api/eod_report.py
+msgid "Taken during the day"
 msgstr ""

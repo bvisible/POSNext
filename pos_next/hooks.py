@@ -154,6 +154,10 @@ jinja = {
 		"pos_next.currency_payments.on_the_ticket",
 		# //// Neoffice — the end-of-day print says « Opening » only where there is a float (pos_next.api.eod_report.has_a_float).
 		"pos_next.api.eod_report.has_a_float",
+		# //// Neoffice — the end-of-day print says a drawer kept in another currency in it, with its worth and its rate (24.12.2026).
+		"pos_next.api.eod_report.lines_in_its_money",
+		"pos_next.api.eod_report.has_another_currency",
+		"pos_next.api.eod_report.rows_of_the_cash_taken_out",
 		# //// Neoffice — the end-of-day print's notes and coins, the reason of a cash gap and the reopened closing it replaces, 23.12.2026.
 		"pos_next.cash_gap.said_in_pieces",
 		"pos_next.cash_gap.get_closing_remarks",

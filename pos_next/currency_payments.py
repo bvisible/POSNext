@@ -332,7 +332,7 @@ def on_the_ticket(invoice):
 			rows.append(None)
 			continue
 		rows.append(_lines_of_the_ticket(row, home, whole=abs(flt(row.amount) - total) < 0.005))
-		rate = f"1 {row.get(CURRENCY)} = {_rate_as_read(row.get(RATE))} {home}"
+		rate = f"1 {row.get(CURRENCY)} = {rate_as_read(row.get(RATE))} {home}"
 		if rate not in rates:
 			rates.append(rate)
 	change = flt(invoice.get("change_amount"))
@@ -347,9 +347,9 @@ def _lines_of_the_ticket(row, home, whole):
 	if back:
 		lines.append((_("Change given back"), back, currency))
 		if whole:
-			lines.insert(0, (_that_is_in(currency), stays, currency))
+			lines.insert(0, (that_is_in(currency), stays, currency))
 	if not whole:
-		lines.append((_that_is_in(home), row.get("amount"), home))
+		lines.append((that_is_in(home), row.get("amount"), home))
 	return [frappe._dict(label=label, value=_with_its_code(amount, code)) for label, amount, code in lines]
 
 
@@ -358,7 +358,7 @@ def _with_its_code(amount, code):
 	return f"{fmt_money(flt(amount), precision=CENTS)} {code}"
 
 
-def _that_is_in(currency):
+def that_is_in(currency):
 	if currency == "EUR":
 		return _("That is in euros")
 	if currency == "CHF":
@@ -366,7 +366,7 @@ def _that_is_in(currency):
 	return _("That is in {0}").format(currency)
 
 
-def _rate_as_read(rate):
+def rate_as_read(rate):
 	"""« 0.93 », « 0.9312 »: two decimals at least, and no zero for nothing after them."""
 	whole, decimals = f"{flt(rate):.{RATE_DECIMALS}f}".split(".")
 	return f"{whole}.{decimals.rstrip('0').ljust(2, '0')}"

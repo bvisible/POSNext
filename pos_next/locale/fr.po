@@ -34082,6 +34082,106 @@ msgid "Its coins are then taken too. Otherwise the change is given in the compan
 msgstr "Ses pièces sont alors prises aussi. Sinon, la monnaie se rend dans la devise de l'entreprise, et seuls les billets sont pris."
 
 #: pos_next/fixtures/custom_field.json
+msgid "Cash Out Limit per Shift"
+msgstr "Plafond de sortie de caisse par session"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The most the till's cash movements may take out of the drawer during one shift. Blank: no limit."
+msgstr "Le montant maximal que les mouvements de caisse peuvent sortir du tiroir pendant une même session. Vide : aucun plafond."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Offline Cash Movement Window (hours)"
+msgstr "Délai d'un mouvement fait sans réseau (heures)"
+
+#: pos_next/fixtures/custom_field.json
+msgid "A cash movement recorded while the till was offline is booked on the day the till recorded it when it reaches the server within this many hours; later, or when the till's clock cannot be right, on the day it arrives, with a note on the movement. 0: always on the day it arrives."
+msgstr "Un mouvement de caisse saisi sans réseau est comptabilisé le jour où la caisse l'a enregistré s'il parvient au serveur dans ce nombre d'heures ; plus tard, ou si l'horloge de la caisse ne peut pas être juste, il est comptabilisé le jour de son arrivée, avec une note sur le mouvement. 0 : toujours le jour de son arrivée."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Cash Movement"
+msgstr "Mouvement de caisse"
+
+#: pos_next/fixtures/custom_field.json
+msgid "Drawer Direction"
+msgstr "Sens du mouvement"
+
+#: pos_next/fixtures/custom_field.json
+msgid "In: the entry puts money into the till's drawer. Out: it takes money out."
+msgstr "« Entrée » : l'écriture met de l'argent dans le tiroir de la caisse. « Sortie » : elle en retire."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Shift"
+msgstr "Session de caisse"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The shift during which the cashier recorded the movement."
+msgstr "La session pendant laquelle le caissier a saisi le mouvement."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Cash Account"
+msgstr "Compte de caisse"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The till's cash account when the movement was recorded: the drawer's side of the entry."
+msgstr "Le compte de caisse au moment où le mouvement a été saisi : le côté du tiroir dans l'écriture."
+
+#: pos_next/fixtures/custom_field.json
+msgid "The cashier booked the whole amount with no VAT split (a purchase from someone outside VAT)."
+msgstr "Le caissier a comptabilisé la totalité du montant sans ventilation de TVA (achat auprès d'une personne hors TVA)."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Cashier's Note"
+msgstr "Note du caissier"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The id the till's offline queue gave the movement: a resend returns this entry."
+msgstr "Identifiant donné au mouvement par la file d'attente de la caisse sans réseau : un nouvel envoi retrouve cette écriture."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Cash In/Out Operations"
+msgstr "Opérations d'entrée/sortie de caisse"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The operations the till may record in its Cash In/Out dialog. Each one must move the till's cash account; the till books it as the template declares it, on one counterparty account (a template with one counterparty per VAT rate is booked at the desk). Empty: no cash movement at this till."
+msgstr "Les opérations que la caisse peut enregistrer dans sa fenêtre d'entrées et sorties de caisse. Chacune doit mouvementer le compte de caisse ; la caisse la comptabilise comme le modèle la déclare, sur un seul compte de contrepartie (un modèle avec une contrepartie par taux de TVA se comptabilise au bureau). Vide : aucun mouvement de caisse sur cette caisse."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Closing Withdrawal Of"
+msgstr "Retrait de la clôture"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The closing that took the takings out of the drawer with this entry."
+msgstr "La clôture qui a sorti la recette du tiroir avec cette écriture."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Till Operation"
+msgstr "Opération de caisse"
+
+#: pos_next/fixtures/custom_field.json
+msgid "Received In"
+msgstr "Reçu en"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The currency this payment was handed over in, when it is not the company's: its drawer is counted in it."
+msgstr "La devise dans laquelle ce paiement a été remis, lorsqu'elle n'est pas celle de l'entreprise : son tiroir est compté dans cette devise."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Received in this Currency"
+msgstr "Reçu dans cette devise"
+
+#: pos_next/fixtures/custom_field.json
+msgid "What one unit of that currency was worth in the company's currency when the sale was paid."
+msgstr "Valeur d'une unité de cette devise dans la devise de l'entreprise au moment où la vente a été payée."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Moved to its Drawer by"
+msgstr "Transféré dans son tiroir par"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The entry that moved these notes to their drawer when the session was closed. Empty: the next closing of the till makes it."
+msgstr "L'écriture qui a transféré ces billets dans leur tiroir à la clôture de la session. Vide : la prochaine clôture de la caisse la crée."
+
+#: pos_next/fixtures/custom_field.json
 msgid "Given Back in this Currency"
 msgstr "Rendu dans cette devise"
 
@@ -34823,3 +34923,11 @@ msgstr "Retiré sur un autre appareil après le débit de la carte, et payé : {
 #: pos_next/restaurant/shared_orders.py
 msgid "The order this sale pays was already paid or cancelled: the sale is not booked."
 msgstr "La commande que cette vente règle a déjà été payée ou annulée : la vente n'est pas comptabilisée."
+
+#: pos_next/api/eod_report.py pos_next/api/open_shifts.py
+msgid "Booked for"
+msgstr "Passé en comptabilité pour"
+
+#: pos_next/api/eod_report.py
+msgid "Taken during the day"
+msgstr "Encaissé dans la journée"
