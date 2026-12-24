@@ -4241,6 +4241,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 						entry.onlyNamed = Math.abs(whatItTakesOffTheSale(entry.offer) - (headerDiscount?.discountAmount || 0)) > 0.02;
 				}
 
+				//// Neoffice — removed "appliedOffers.value = nextAppliedOffers;" here (f2e5614d "fix(offers): a customer's own discount and what the house takes off the whole sale are never added up"): moved above the loop so onlyNamed is computed on the offers already in appliedOffers.value
 				// 6. UI Feedback
 				if (invalidOffers.length > 0) {
 					rememberRemovedOffers(invalidOffers);
