@@ -555,6 +555,7 @@ def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
 			rate_or_discount, rate, discount_amount, discount_percentage,
 			min_qty, max_qty, min_amt, max_amt,
 			priority, valid_from, valid_upto,
+			# //// Neoffice — see the block marker above: expose rule's customer scoping
 			applicable_for, customer
 		FROM `tabPricing Rule`
 		WHERE
