@@ -33836,11 +33836,6 @@ msgstr "Écrivez en quelques mots pourquoi la journée est rouverte."
 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
 #, python-brace-format
-msgid "{0} by {1} ({2})"
-msgstr "{0} par {1} ({2})"
-
-#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
-#, python-brace-format
 msgid "{0} finds the session again when opening the till."
 msgstr "{0} retrouve la session à l'ouverture de la caisse."
 
@@ -33939,3 +33934,7 @@ msgstr "{0} min de plus pour cette personne"
 #, python-brace-format
 msgid "« {0} » is no longer offered: choose another one."
 msgstr "« {0} » n'est plus proposé : choisissez une autre option."
+
+#: pos_next/till_settings/registry.py
+msgid "Notes and coins"
+msgstr "Billets et pièces"

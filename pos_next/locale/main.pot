@@ -32399,11 +32399,6 @@ msgstr ""
 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
 #, python-brace-format
-msgid "{0} by {1} ({2})"
-msgstr ""
-
-#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
-#, python-brace-format
 msgid "{0} finds the session again when opening the till."
 msgstr ""
 
@@ -32526,4 +32521,8 @@ msgstr ""
 #, python-brace-format
 msgctxt "Free hours"
 msgid "Without a gap: {0}."
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Notes and coins"
 msgstr ""

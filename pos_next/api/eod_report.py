@@ -119,6 +119,8 @@ def after_close(closing_shift):
 	A failure never reaches the cashier: the shift is already closed, and the report can
 	still be printed or sent by hand.
 	"""
+	# A background job starts in English whoever closed: the kept Z of a French till was an English paper (24.12.2026).
+	frappe.set_user_lang(frappe.session.user)
 	attach_pdf(closing_shift)
 	try:
 		pos_profile = frappe.db.get_value("POS Closing Shift", closing_shift, "pos_profile")

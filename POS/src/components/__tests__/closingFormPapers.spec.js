@@ -109,6 +109,7 @@ function desk(withHead, { refuse = false, mayCancelEntries = true, day = null } 
 			msgprint: (message) => calls.messages.push(message),
 			utils: { escape_html: (text) => text },
 			user: { full_name: (user) => user.split("@")[0] },
+			user_info: (user) => ({ fullname: user.split("@")[0] }),
 		},
 		__: (text, args = []) => text.replace(/\{(\d+)\}/g, (_, index) => args[index]),
 		window: { open: (url) => calls.opened.push(url) },
@@ -277,17 +278,18 @@ describe("a day reopened from the form of its closing", () => {
 		const { rows } = await form();
 		const row = (doc) => rows[0]({ doc });
 		expect(row({ docstatus: 1 })).toBeNull();
-		expect(
-			row({
-				reopened_on: "2026-12-23 18:55",
-				reopened_by: "anna@example.com",
-				reopened_reason: "Counted wrong",
-				reopened_note: "a roll of coins",
-			}).items[0].text
-		).toBe("2026-12-23 18:55 by anna (Counted wrong: a roll of coins)");
+		const reopened = {
+			reopened_on: "2026-12-23 18:55",
+			reopened_by: "anna@example.com",
+			reopened_reason: "Counted wrong",
+			reopened_note: "a roll of coins",
+		};
+		const said = (doc) => row(doc).items.map(({ text }) => text);
+		expect(said(reopened)).toEqual(["2026-12-23 18:55", "anna", "Counted wrong"]);
+		expect(said({ ...reopened, reopened_reason: "Other" })[2]).toBe("a roll of coins");
 		expect(row({ replaces_closing: "POSA-CS-26-0000067" }).items[0]).toMatchObject({
 			text: "POSA-CS-26-0000067",
-			action: { label: "Open" },
+			action: { label: "Show" },
 		});
 	});
 });

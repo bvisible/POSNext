@@ -111,17 +111,21 @@ def trace_of(name):
 	row = name and frappe.db.get_value(
 		CLOSING,
 		name,
-		["name", "period_end_date", "creation", *TRACE],
+		["name", "creation", *TRACE],
 		as_dict=True,
 	)
 	if not row or not row.reopened_on:
 		return None
+	why = _(row.reopened_reason or "")
+	if why and row.reopened_note:
+		why = _("{0}: {1}").format(why, row.reopened_note)
 	return {
 		"closing": row.name,
-		"closed_on": cstr(row.period_end_date or row.creation),
+		# the hour the till says of a closed day (`_offered`), not the one its figures were read at
+		"closed_on": cstr(row.creation),
 		"reopened_on": cstr(row.reopened_on),
 		"by": get_fullname(row.reopened_by),
-		"why": ": ".join(part for part in (_(row.reopened_reason or ""), row.reopened_note) if part),
+		"why": why or row.reopened_note or "",
 	}
 
 

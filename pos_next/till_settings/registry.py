@@ -306,7 +306,8 @@ _GROUPS = (
 	Group("preparation_stations", "printing", _lt("Preparation stations"), 3),
 	Group("invoice_documents", "printing", _lt("Invoices of this till"), 1),
 	# Closing
-	Group("counting", "closing", _lt("Counting"), 1),
+	# //// Neoffice — not « Counting »: that bare word is another app's (« On compte », what a booking counts), and its French won here
+	Group("counting", "closing", _lt("At the closing"), 1),
 	Group("cash_movements", "closing", _lt("Cash movements"), 2),
 	Group("eod_report", "closing", _lt("End-of-day report"), 3),
 	# //// Neoffice — scanning in the shop (lot 5): the switch, the shop's QR code and the abandoned carts; paying on the phone

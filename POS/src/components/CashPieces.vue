@@ -16,8 +16,10 @@
 					class="count-tray__kind"
 					:data-piece="value"
 				>
+					<!-- For the finger and the mouse: the keyboard goes from number to number -->
 					<button
 						type="button"
+						tabindex="-1"
 						:class="['count-tray__piece', `count-tray__piece--${group.kind}`]"
 						:disabled="disabled"
 						:aria-label="__('Add one piece of {0}', [face(value)])"
@@ -129,8 +131,9 @@ function goToNext(event) {
 }
 .count-tray__row {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-	gap: 10px 8px;
+	/* The seven coins on one line in the closing's own column, the notes above them */
+	grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+	gap: 10px 6px;
 }
 .count-tray__kind {
 	display: flex;
@@ -149,7 +152,7 @@ function goToNext(event) {
 	touch-action: manipulation;
 }
 .count-tray__piece--notes {
-	width: 64px;
+	width: min(64px, 100%);
 	height: 44px;
 	border-radius: 6px;
 	background: var(--tray-note);
@@ -176,9 +179,9 @@ function goToNext(event) {
 	box-shadow: 0 0 0 1px var(--tray-ink);
 }
 .count-tray__count {
-	width: 56px;
+	width: min(56px, 100%);
 	height: 36px;
-	padding: 0 4px;
+	padding: 0 2px;
 	border: 1px solid var(--pos-line);
 	border-radius: 8px;
 	background: var(--pos-surface);
