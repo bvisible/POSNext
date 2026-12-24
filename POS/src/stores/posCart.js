@@ -7,7 +7,7 @@ import {
 //// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
 import { strongerOfferOf } from "@/utils/offerOfTheLine";
 //// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
-import { fixedPriceOf, putAtTheFixedPrice } from "@/utils/fixedOfferPrice";
+import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
 import { useInvoice } from "@/composables/useInvoice";
 import {
 	COUPON_DISCOUNT_SOURCE,
@@ -1758,6 +1758,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					price_list_rate: item.price_list_rate || item.rate,
 					discount_percentage: pre.discount_percentage || 0,
 					discount_amount: pre.discount_amount || 0,
+					//// Neoffice — a table's draft holds the fixed price of an offer to the cent, as the payment sends it (useInvoice.formatItemsForSubmission)
+					...(isAtAFixedPrice(item) ? { rate: unitAtTheFixedPrice(item), discount_percentage: 0, discount_amount: 0 } : {}),
 					pricing_rules: item.pricing_rules || "",
 					is_already_discounted: pre.is_already_discounted || 0,
 					discount_source: pre.discount_source || "",
@@ -2760,7 +2762,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 			} else if (discountType === "Rate" && rate > 0) {
 				//// Neoffice — upstream wrote the price in `item.rate`, which recalculateItem puts back to the list price at once: the offer was listed as applied and the line kept its full price.
-				//// The line is put at the price by utils/fixedOfferPrice.js. An offer that leaves it no cheaper than it is (a price above the list price, or above the stacked one) is not taken.
+				//// The line is put at the price by utils/fixedOfferPrice.js. An offer that leaves it no cheaper than it is (a price above the list price, or above the stacked one) is not taken, nor one on a price typed by hand.
 				const now = item.amount / item.quantity;
 				if (!(fixedPriceOf(offer, item) < now)) continue;
 				putAtTheFixedPrice(item, offer);

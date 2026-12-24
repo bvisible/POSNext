@@ -5238,6 +5238,23 @@ def _customer_group_the_engine_knows(customer_group):
 	return _the_root_customer_group()
 
 
+# //// Neoffice — added (no upstream equivalent; 24.12.2026). Upstream answers a rule at a fixed price (« 60.00 instead of 85.00 ») by putting that price in the line's `price_list_rate`, with
+# //// no discount: whoever reads the discount of a line (the till's cart, a shop's cart scanned on a phone) listed the offer as applied and asked the full price.
+def _answer_a_fixed_price(line, fixed_rate, discount_percentage=0, per_unit_discount=0):
+	"""The answer for a line under a rule at a fixed price: (list price, percentage the offer takes off it, unit price it leaves, 0 when it takes nothing off).
+
+	`discount_percentage` / `per_unit_discount`: what other rules take off the fixed price. An offer never makes a line dearer than its list price. A line with no
+	price of its own takes the fixed price as its list price, as upstream answers it.
+	"""
+	list_rate = flt(line.get("price_list_rate") or line.get("rate"))
+	unit = max(fixed_rate - (per_unit_discount or fixed_rate * discount_percentage / 100), 0)
+	if not list_rate:
+		return fixed_rate, (fixed_rate - unit) / fixed_rate * 100, 0
+	if unit >= list_rate:
+		return list_rate, 0, 0
+	return list_rate, (list_rate - unit) / list_rate * 100, unit
+
+
 # permission-check: ok prices the cart the caller sends
 # //// Neoffice — invoice_data type is now explicit (str | dict) to match get_cached_doc's contract (08667542 "fix(security): apply_offers says what its payload is").
 @frappe.whitelist(methods=["POST"])
@@ -5552,6 +5569,8 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 		# Get discount from result or fetch from pricing rule
 		discount_percentage = flt(result.get("discount_percentage") or 0)
 		per_unit_discount = flt(result.get("discount_amount") or 0)
+		# //// Neoffice — the price of a rule at a fixed price (« Rate »), for the unit of the line: ERPNext works it out (see _answer_a_fixed_price)
+		fixed_rate = flt(result.get("price_list_rate")) if result.get("has_pricing_rule_for_rate") else 0
 
 		# If ERPNext didn't calculate discount (validate_applied_rule=1),
 		# we need to fetch and apply it manually
@@ -5570,7 +5589,15 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 					per_unit_discount += flt(full_rule.discount_amount)
 				elif full_rule.rate_or_discount == "Rate" and full_rule.rate:
 					# Apply fixed rate
-					price_list_rate = flt(full_rule.rate)
+					# //// Neoffice — for the unit of the line (a box of ten costs ten times), where upstream gave the box the price of one piece
+					fixed_rate = fixed_rate or flt(full_rule.rate) * (flt(item_doc.get("conversion_factor")) or 1)
+
+		# //// Neoffice — a fixed price is answered as the discount it makes, see the function
+		if fixed_rate:
+			price_list_rate, discount_percentage, item_doc.fixed_rate = _answer_a_fixed_price(
+				item_doc, fixed_rate, discount_percentage, per_unit_discount
+			)
+			per_unit_discount = 0
 
 		line_discount_amount = 0
 		if discount_percentage and qty and price_list_rate:
