@@ -78,6 +78,9 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	//// Neoffice — the drawer movements (and receipts) still in their offline queue.
 	const pendingCashMovementsCount = ref(0);
 
+	//// Neoffice — the sales the server refused for good (utils/offline/sync.js gives one up after three refusals): somebody has to settle them, the header goes on saying it (24.12.2026)
+	const refusedSalesCount = ref(0);
+
 	/** Whether a sync operation is in progress */
 	const isSyncing = ref(false);
 
@@ -164,6 +167,8 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			pendingExpensesCount.value = expenseCount;
 			//// Neoffice — the drawer movements' queue (see above).
 			pendingCashMovementsCount.value = cashMovementCount;
+			//// Neoffice — see refusedSalesCount above
+			refusedSalesCount.value = invoiceCount ? (await getPending()).filter((sale) => sale.sync_failed).length : 0;
 		} catch (error) {
 			log.error("Failed to get pending sync counts", error);
 		}
@@ -625,6 +630,8 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 
 	// Initialize pending count on store creation
 	updatePendingCount();
+	//// Neoffice — a sale is refused for good (see refusedSalesCount); the store lives as long as the page
+	if (typeof window !== "undefined") window.addEventListener("offlineSalesToTell", updatePendingCount);
 
 	// =========================================================================
 	// EXPORTS
@@ -637,6 +644,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		pendingExpensesCount,
 		//// Neoffice — the drawer movements' queue (see pendingCashMovementsCount).
 		pendingCashMovementsCount,
+		refusedSalesCount, //// Neoffice — see above
 		isSyncing,
 		pendingInvoicesList,
 

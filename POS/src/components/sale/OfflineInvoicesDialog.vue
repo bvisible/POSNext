@@ -2,12 +2,14 @@
   BVISIBLE-FORK divergence markers vs upstream BrainWise-DEV/POSNext.
   Each line corresponds to a logical block of fork-specific change in this file.
   Grep the sha7 to find the originating commit via `git log`.
-  //// Neoffice — nothing behavioural in this file. Its only divergence from upstream
+  //// Neoffice — one behaviour of ours (24.12.2026): a sale says its table, or its number to take
+  //// away, and why the server refused it, under a head that is true with the network too, and its
+  //// four signs are as wide as a finger. The rest of the divergence from upstream
   //// is the Biome reformat that 458d81a9 (2026-03-20, "remove BrainWise branding,
   //// add restaurant mode, and code formatting") ran over the whole POS source.
   //// Here: import and watch wraps, and two __() msgids re-quoted.
-  //// At the next upstream merge take upstream's file as is and re-run the Biome
-  //// formatter over it, rather than resolving these hunks by hand.
+  //// At the next upstream merge take upstream's file as is, re-run the Biome formatter over
+  //// it, and put back the hunks marked 24.12.2026, rather than resolving the others by hand.
   //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
 -->
 <template>
@@ -18,7 +20,8 @@
 				<div
 					class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 sm:p-4 bg-orange-50 rounded-lg border border-orange-200"
 				>
-					<div class="flex items-center gap-2 sm:gap-3">
+					<!-- //// Neoffice — min-w-0, and lines that wrap: the words pushed « Sync All » out of the window (24.12.2026) -->
+					<div class="flex min-w-0 items-center gap-2 sm:gap-3">
 						<svg
 							class="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 flex-shrink-0"
 							fill="none"
@@ -36,7 +39,8 @@
 							<h3 class="font-semibold text-gray-900 text-sm sm:text-base">
 								{{ __("{0} Pending Invoice(s)", [invoices.length]) }}
 							</h3>
-							<p class="text-xs sm:text-sm text-gray-600 truncate">
+							<!-- //// Neoffice — said in a cut only: with the network, a sale that is still here was refused, and says why (24.12.2026) -->
+							<p v-if="isOffline" class="text-xs sm:text-sm text-gray-600">
 								{{
 									__("These invoices will be submitted when you're back online")
 								}}
@@ -112,10 +116,12 @@
 									<h4
 										class="font-semibold text-gray-900 text-sm sm:text-base truncate"
 									>
-										{{ invoice.data.customer || __("Walk-in Customer") }}
+										<!-- //// Neoffice — its table first, or its number to take away: that is how a waiter looks for it (24.12.2026) -->
+										{{ [placeOf(invoice), invoice.data.customer || __("Walk-in Customer")].filter(Boolean).join(" · ") }}
 									</h4>
+									<!-- //// Neoffice — not beside the reason of a refusal, which says more than how many times (24.12.2026) -->
 									<span
-										v-if="invoice.retry_count > 0"
+										v-if="invoice.retry_count > 0 && !invoice.error"
 										class="text-[10px] sm:text-xs px-2 py-0.5 sm:py-1 bg-red-100 text-red-700 rounded-full flex-shrink-0"
 									>
 										{{ __("{0} failed", [invoice.retry_count]) }}
@@ -132,6 +138,8 @@
 										{{ __("Printed") }}
 									</span>
 								</div>
+								<!-- //// Neoffice — why the server refused it: upstream only counted the refusals (24.12.2026) -->
+								<p v-if="invoice.error" data-test="why-refused" class="mt-1 text-[14px] leading-5 text-red-700">{{ invoice.error }}</p>
 								<div
 									class="mt-2 flex flex-col gap-1 text-xs sm:text-sm text-gray-600"
 								>
@@ -164,8 +172,9 @@
 									</div>
 								</div>
 							</div>
+							<!-- //// Neoffice — each sign is as wide as a finger (min-h-target, min-w-target): 36 px of upstream, side by side with « Delete » (24.12.2026) -->
 							<div
-								class="flex items-center justify-end sm:justify-start gap-1 sm:gap-2"
+								class="flex items-center justify-end sm:justify-start gap-1 sm:gap-2 [&>button]:flex [&>button]:min-h-target [&>button]:min-w-target [&>button]:items-center [&>button]:justify-center"
 							>
 								<button
 									@click="editInvoice(invoice)"
@@ -436,6 +445,8 @@ import {
 	formatCurrency as formatCurrencyUtil,
 	formatDateTime,
 } from "@/utils/currency";
+//// Neoffice — see placeOf below
+import { NO_NUMBER_YET } from "@/utils/offline/saleOfAnOrder";
 import { Button, Dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
@@ -457,7 +468,15 @@ const props = defineProps({
 		type: String,
 		default: DEFAULT_CURRENCY,
 	},
+	//// Neoffice — the tables of the restaurant, to name the one of a sale (24.12.2026)
+	tables: { type: Array, default: () => [] },
 });
+
+//// Neoffice — where the guests of a sale sat, or their number to take away; nothing in a shop
+function placeOf({ data }) {
+	if (data.takeaway_number) return data.takeaway_number === NO_NUMBER_YET ? __("Takeaway") : data.takeaway_number;
+	return props.tables.find(({ name }) => name === data.restaurant_table)?.table_name;
+}
 
 const emit = defineEmits([
 	"update:modelValue",

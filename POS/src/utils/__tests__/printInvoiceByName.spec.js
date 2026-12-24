@@ -9,7 +9,13 @@ vi.mock("@/utils/offline/workerClient", () => ({ offlineWorker: {} }));
 vi.mock("@/utils/qzTray", () => ({ printHTML: vi.fn() }));
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings: {} }) }));
 
-const { printInvoiceByName } = await import("../printInvoice");
+const { isLocalOnlyInvoiceName, printInvoiceByName } = await import("../printInvoice");
+
+//// Neoffice — a payment the network left in the middle is kept on the device under the key it had begun with (24.12.2026)
+it("asks the site for no sale that is only on this device, whatever its key", () => {
+	expect(["pos_offline_1", "pos_online_1", "OFFLINE-1"].map(isLocalOnlyInvoiceName)).toEqual([true, true, true]);
+	expect(isLocalOnlyInvoiceName("ACC-SINV-1")).toBe(false);
+});
 
 describe("printInvoiceByName", () => {
 	let open;

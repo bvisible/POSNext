@@ -39,7 +39,11 @@ export function randomUuid() {
 	)}-${hex.slice(20)}`;
 }
 
-const defaultMakeId = () => `pos_online_${randomUuid()}`;
+const ONLINE = "pos_online_";
+const defaultMakeId = () => `${ONLINE}${randomUuid()}`;
+
+//// Neoffice — a sale kept on the device under the key of a payment the network left in the middle (24.12.2026): the site may have booked it
+export const begunOnline = (key) => String(key || "").startsWith(ONLINE);
 
 /**
  * What identifies a checkout for the retry key: every field the server reads when it builds the
@@ -51,8 +55,11 @@ const defaultMakeId = () => `pos_online_${randomUuid()}`;
  * - the credit rows: only `type`, `credit_origin` and `credit_to_redeem` are read; the rest
  *   (`available_credit`, `total_credit`, ...) is re-fetched and can differ between attempts.
  */
+//// Neoffice — nor what the till read of a table's order (`read_order`, and the `order_rows` of its lines, utils/sharedOrder.js): it is no part of the sale, and it moves with the
+//// first save, so that a second press of Pay on the same cart would have made a second draft
 export function checkoutKeyPayload(invoiceData, submitData) {
-	const { receivable_account: _receivable, ...invoice } = invoiceData || {};
+	const { receivable_account: _receivable, read_order: _read, ...invoice } = invoiceData || {};
+	if (_read) invoice.items = (invoice.items || []).map(({ order_rows: _rows, ...line }) => line);
 	const {
 		change_amount: _change,
 		client_request_id: _key,

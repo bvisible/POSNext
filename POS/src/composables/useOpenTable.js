@@ -15,6 +15,11 @@ import { modifiersPriceAdjustment } from "@/utils/modifiersPrice"
 import { offeredSourceFields } from "@/utils/offeredRows"
 //// Neoffice — the note of the table (.1, .2) the order is, and the notes the table has (NeoResto lot 1, notes)
 import { effectiveRank, NOTE_MIN } from "@/utils/tableNotes"
+//// Neoffice — when nobody answers, the order this device kept (utils/offline/tableOrders.js, 24.12.2026)
+import { isNoAnswer } from "@/utils/noAnswer"
+import { openedFromTheDevice } from "@/utils/offline/tableOrders"
+//// Neoffice — or the one validated without the network, which waits here to be sent (24.12.2026)
+import { useOrdersToSend } from "@/composables/useOrdersToSend"
 
 /**
  * Puts the note an order of a table answers in the cart: its rank (1 for a table with no order), its name, and the notes the table has. Whoever puts an order of the table in the cart (opening it, reading it again after a
@@ -57,6 +62,25 @@ export function useOpenTable() {
 	const shiftStore = usePOSShiftStore()
 	const covers = useCovers()
 	const beeper = useBeeper()
+	const ordersToSend = useOrdersToSend()
+
+	/** The order of a table: the server's, or the one this device kept when nobody answers. A refusal of the server stays one. */
+	async function orderOf(table, note) {
+		//// Neoffice — its bill was paid here without the network and the sale has not left: the server still has the order open, for guests who are gone (24.12.2026)
+		const paidHere = await ordersToSend.paidAt(table.name)
+		if (paidHere.length) return openedFromTheDevice(table, note, { paidHere })
+		try {
+			return await call("pos_next.api.restaurant.open_table", {
+				table_name: table.name,
+				pos_profile: shiftStore.profileName,
+				//// Neoffice — a given note is passed on, else the server opens the lowest one: a table with one note is asked exactly as before (NeoResto lot 1, notes)
+				...(note ? { note } : {}),
+			})
+		} catch (error) {
+			if (!isNoAnswer(error)) throw error
+			return openedFromTheDevice(table, note)
+		}
+	}
 
 	//// Neoffice — a table that has no order yet (`is_new`) asks how many people are seated when the restaurant asks it (the question is the cart's `coversAsk`, the page mounts its dialog): the answer of this function
 	//// is the same, it only says whether the table was opened, and the waiter can dismiss the question and order at once. A table that has an order comes back with the number it holds (NeoResto lot 1, covers).
@@ -69,17 +93,20 @@ export function useOpenTable() {
 	 */
 	async function openTable(table, { note = null } = {}) {
 		try {
+			//// Neoffice — the last order of this table was validated without the network and is still here: it is the one the waiter knows (24.12.2026)
+			const waiting = await ordersToSend.stillWaiting(table.name, note)
+			if (waiting) {
+				await cartStore.giveTheOrderBack(waiting, table)
+				return true
+			}
 			// Fetch table data FIRST (while keeping old cart visible to avoid jolt)
-			const res = await call("pos_next.api.restaurant.open_table", {
-				table_name: table.name,
-				pos_profile: shiftStore.profileName,
-				//// Neoffice — a given note is passed on, else the server opens the lowest one: a table with one note is asked exactly as before (NeoResto lot 1, notes)
-				...(note ? { note } : {}),
-			})
+			const res = await orderOf(table, note)
 
 			// Now clear and rebuild in one batch — no visual gap
 			await cartStore.clearCart()
 			cartStore.setRestaurantTable(table)
+			//// Neoffice — read without the network: since when, or that this device never had it (24.12.2026)
+			if (res?.kept_at || res?.unknown_order) cartStore.$patch({ readFromTheDevice: { at: res.kept_at || null } })
 			//// Neoffice — which note of the table this is, and the notes the table has, for the header's pills and the payload of the next « Valider » (NeoResto lot 1, notes)
 			keepTheNotesOfTheOrder(cartStore, res, note ?? NOTE_MIN)
 
@@ -123,6 +150,8 @@ export function useOpenTable() {
 								kds_called_at: item.kds_called_at || null,
 								//// Neoffice — whether the item is a stock item, as open_table reads it: a "+" made the unit a stock item whatever the item was (neoffice-maintenance#2080)
 								is_stock_item: item.is_stock_item,
+								//// Neoffice — the row of the order the line stands for (utils/sharedOrder.js)
+								stored_rows: item.name ? [item.name] : [],
 							},
 							item.qty || 1,
 						)
@@ -146,10 +175,13 @@ export function useOpenTable() {
 			}
 			//// Neoffice — what the kitchen has of this order, remembered: « Back » asks before it drops a dish taken off since (NeoResto lot 1, product owner, 03.11.2026)
 			cartStore.rememberSentLines()
+			//// Neoffice — and what was read of it, once everything it shows is in the cart: the next save says it (utils/sharedOrder.js, 24.12.2026)
+			cartStore.rememberTheOrderRead(res)
 			//// Neoffice — a table with no order yet asks how many people are seated (when the restaurant asks it and nobody said): the answer to the caller is the same, and the waiter can dismiss the question (NeoResto lot 1, covers).
 			//// Asking is a courtesy: a failure of the question never turns an opened table into a failed one.
 			//// Neoffice — nobody is seated at a table of direct service (a bar, a counter): the question is not asked there (the product owner, 08.11.2026)
-			if ((res?.is_new || !res?.name) && !table.direct_service) {
+			//// Neoffice — nor for an order that is only missing on this device: its people were counted (24.12.2026)
+			if ((res?.is_new || !res?.name) && !table.direct_service && !res?.unknown_order) {
 				try {
 					covers.askOnOpen()
 				} catch (e) {
@@ -157,7 +189,7 @@ export function useOpenTable() {
 				}
 			}
 			//// Neoffice — an order with no beeper yet asks which beeper was handed to the guest (when the restaurant hands out beepers), at a table of direct service (the counter) as well, behind « How many people? » when that one is asked. Asking is a courtesy too (NeoResto, beepers layer 1).
-			if (res?.is_new || !res?.name) {
+			if ((res?.is_new || !res?.name) && !res?.unknown_order) {
 				try {
 					beeper.askOnOpen()
 				} catch (e) {

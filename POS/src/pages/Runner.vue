@@ -238,6 +238,8 @@ import RoomStationFilterLine from "@/components/restaurant/RoomStationFilterLine
 //// Neoffice — the one top bar of the service screens, the tab's title and the size of the text (task 38a-2, rulings 109, 128, 129)
 import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
 import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
+//// Neoffice — the last tickets of the screen, for a tablet opened again in a cut
+import { useLastTickets } from "@/composables/useLastTickets"
 import { useServerLink } from "@/composables/useServerLink"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
 import UndoToast from "@/components/restaurant/UndoToast.vue"
@@ -299,6 +301,8 @@ const runnerSoundOn = computed(() => alertSettings.value.runnerSound !== "none")
 const { showError } = useToast()
 //// Neoffice — the screen says it is out of touch by its red band, not by a toast of four seconds at each failed reading
 const serverLink = useServerLink()
+//// Neoffice — what it had read before it was opened again
+const lastTickets = useLastTickets("runner")
 const orders = ref([])
 const showDelivered = ref(
 	localStorage.getItem("pos_runner_show_delivered") === "true",
@@ -690,6 +694,8 @@ async function loadOrders() {
 			const newCount = totalReadyItems.value
 			if (newCount > previousCount && previousCount > 0) playNotificationSound()
 			previousCount = newCount
+			//// Neoffice — and they are kept on the tablet, which may be switched off and on during a cut (24.12.2026)
+			lastTickets.keep(ofThisScreen(), { orders: res })
 		}
 		//// Neoffice — a reading answered: the band, if it was up, goes down
 		serverLink.read()
@@ -699,9 +705,22 @@ async function loadOrders() {
 		console.error("Failed to load runner orders:", error)
 		//// Neoffice — was a toast of four seconds at each failed reading (see the band above)
 		serverLink.fail()
+		//// Neoffice — opened during a cut, it shows the last dishes it had
+		if (serverLink.lastReadAt.value === null) await showTheLastTickets()
 	} finally {
 		loading.value = false
 	}
+}
+
+//// Neoffice — what this tablet had read before it was opened again, in a cut (composables/useLastTickets.js, 24.12.2026): the band says since when
+const ofThisScreen = () => [urlRestaurant || ""]
+async function showTheLastTickets() {
+	const last = await lastTickets.last(ofThisScreen())
+	// A reading has answered meanwhile
+	if (!last || serverLink.lastReadAt.value !== null) return
+	orders.value = last.orders
+	previousCount = totalReadyItems.value
+	serverLink.lastReadAt.value = last.at
 }
 
 //// Neoffice — was a beep of 880 Hz on an AudioContext opened for each beep. It is now the sound the till chose for the runner, at the volume it chose, on the one shared context (utils/alertSoundPlayer): the default is that same beep at that same volume. A page nobody has touched plays nothing (a browser's rule); the chip in the bar says so.

@@ -39,4 +39,20 @@ describe("useToast", () => {
 		toast.showWarning("Offer removed");
 		expect(toast.toastNotification.value.title).toBe("Warning");
 	});
+
+	//// Neoffice — a cut in the middle of a gesture (« Move », « Cancel the order ») ends in the browser's own words, whichever screen catches it (24.12.2026)
+	it.each(["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."])("says a lost network in the till's words, not the browser's (%s)", (words) => {
+		const toast = useToast();
+		toast.showError(words);
+		expect(toast.toastNotification.value).toMatchObject({ message: "The till could not reach the site.", type: "error" });
+		toast.handleError(new TypeError(words), "The order could not be moved");
+		expect(toast.toastNotification.value.message).toBe("The till could not reach the site.");
+	});
+
+	//// Neoffice — and what a screen has to say of its own is left as it is
+	it("leaves a message that says more than the browser's words", () => {
+		const toast = useToast();
+		toast.showError("Failed to fetch the products from the shop");
+		expect(toast.toastNotification.value.message).toBe("Failed to fetch the products from the shop");
+	});
 });

@@ -34,6 +34,7 @@ export const KEPT_READINGS = new Set([
 	"pos_next.api.restaurant.get_active_menus",
 	"pos_next.api.restaurant.get_all_product_option_groups",
 	"pos_next.api.restaurant.get_other_cards",
+	"pos_next.api.restaurant.get_preparation_stations",
 	"pos_next.api.restaurant.get_restaurant_settings",
 	"pos_next.api.restaurant.get_restaurant_status",
 	"pos_next.api.restaurant.get_station_items_map",
@@ -61,6 +62,17 @@ function methodAsked(target, input) {
 	}
 	if (url.origin !== target.location.origin || !url.pathname.startsWith(METHOD_PATH)) return null;
 	return { name: url.pathname.slice(METHOD_PATH.length), search: url.search };
+}
+
+/** What is asked, without the time some screens add to it so that no cache answers them: with it, each reading would be another question, kept once more and never found again. */
+function questionOf(body) {
+	if (!body.includes('"_"')) return body;
+	try {
+		const { _: _askedAt, ...question } = JSON.parse(body);
+		return JSON.stringify(question);
+	} catch {
+		return body;
+	}
 }
 
 /** What the device knows, or undefined: a memory that fails or does not come is an empty one. */
@@ -99,7 +111,7 @@ export function keepTheAnswers({ target = window, shelf = answersShelf, state = 
 		if (!asked || !KEPT_READINGS.has(asked.name)) return null;
 		const body = init?.body ?? "";
 		const person = who();
-		return person && typeof body === "string" ? [person, asked.name + asked.search, body].join("\n") : null;
+		return person && typeof body === "string" ? [person, asked.name + asked.search, questionOf(body)].join("\n") : null;
 	}
 
 	async function fromTheDevice(key) {

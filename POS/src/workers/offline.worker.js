@@ -466,7 +466,8 @@ async function saveOfflineInvoice(invoiceData) {
 		}
 
 		// Generate unique offline_id for deduplication
-		const offlineId = generateOfflineId();
+		//// Neoffice — a payment the network left in the middle comes with the key it had begun with: the site may have booked it (24.12.2026)
+		const offlineId = invoiceData.offline_id || generateOfflineId();
 
 		// Store offline_id in the invoice data for server-side tracking
 		invoiceData.offline_id = offlineId;

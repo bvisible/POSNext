@@ -4,6 +4,10 @@ import { CoalescingMutex } from "@/utils/mutex";
 import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
 import { removeOfflineReceiptPayload } from "./offlineReceiptCache";
+//// Neoffice — a request nobody answered, told from a refusal, and the server's words of a refusal (24.12.2026)
+import { isNoAnswer, reasonOf } from "@/utils/noAnswer";
+//// Neoffice — what the sale of a table's order says of it (24.12.2026)
+import { asItLeaves } from "./saleOfAnOrder";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
@@ -91,7 +95,8 @@ export const saveOfflineInvoice = async (invoiceData) => {
 
 	// Clean data (remove reactive properties) and add offline_id
 	const cleanData = JSON.parse(JSON.stringify(invoiceData));
-	const offlineId = generateOfflineId();
+	//// Neoffice — a payment the network left in the middle comes with the key it had begun with: the site may have booked it (24.12.2026)
+	const offlineId = cleanData.offline_id || generateOfflineId();
 	cleanData.offline_id = offlineId;
 
 	const id = await db.invoice_queue.add({
@@ -247,17 +252,21 @@ const markInvoiceSynced = async (id, serverInvoice, offlineId) => {
  * Increment retry count and optionally mark as failed
  * @param {Object} invoice - Invoice record
  * @param {string} errorMessage - Error message
+ //// Neoffice — answers whether the sale has just been given up
+ * @returns {Promise<boolean>}
  */
 const handleSyncFailure = async (invoice, errorMessage) => {
 	const newRetryCount = (invoice.retry_count || 0) + 1;
-	const updates = { retry_count: newRetryCount };
+	//// Neoffice — the reason is kept from the first refusal on: the window of the sales says it (upstream kept it with the last one only, and showed it nowhere) (24.12.2026)
+	const updates = { retry_count: newRetryCount, error: errorMessage };
 
-	if (newRetryCount >= SYNC_CONFIG.MAX_RETRY_COUNT) {
-		updates.sync_failed = true;
-		updates.error = errorMessage;
-	}
+	//// Neoffice — given up at that very refusal, or long before it
+	const givenUp = newRetryCount >= SYNC_CONFIG.MAX_RETRY_COUNT && !invoice.sync_failed;
+	if (givenUp) updates.sync_failed = true;
 
 	await db.invoice_queue.update(invoice.id, updates);
+	//// Neoffice — see above
+	return givenUp;
 };
 
 /**
@@ -324,7 +333,10 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 	}
 
 	// Prepare and submit
-	const invoiceData = normalizeInvoiceForSync(invoice.data, offlineId);
+	//// Neoffice — the sale that paid a table's order, or a takeaway, asks the kitchen for the dishes it never heard of while they are still wanted, and gets its number (24.12.2026)
+	const invoiceData = await asItLeaves(normalizeInvoiceForSync(invoice.data, offlineId), () =>
+		call("pos_next.api.restaurant.get_next_takeaway_number")
+	);
 
 	try {
 		// Pass cashier sales_team in ``data`` so the server does not treat a
@@ -351,7 +363,8 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 				offline_id: offlineId,
 				sales_invoice: serverName,
 			});
-			return { status: "success" };
+			//// Neoffice — with what other devices had ordered on the table since this till read it: that is still to be paid (24.12.2026)
+			return { status: "success", changedElsewhere: response.changed_elsewhere };
 		}
 
 		throw new Error("Invalid server response");
@@ -394,6 +407,9 @@ export const syncOfflineInvoices = async () => {
 		log.info(`Starting sync of ${pendingInvoices.length} invoice(s)`);
 
 		const result = { success: 0, failed: 0, skipped: 0, errors: [] };
+		//// Neoffice — what the waiter has to know of the sales that left, or that cannot (composables/useOrdersToSend.js tells him, 24.12.2026)
+		const toTell = [];
+		const ofTheSale = (invoice) => ({ sale: invoice.offline_id, customer: invoice.data?.customer });
 
 		for (const invoice of pendingInvoices) {
 			try {
@@ -401,6 +417,8 @@ export const syncOfflineInvoices = async () => {
 
 				if (syncResult.status === "success") {
 					result.success++;
+					//// Neoffice — see above
+					if (syncResult.changedElsewhere) toTell.push({ ...ofTheSale(invoice), changed_elsewhere: syncResult.changedElsewhere });
 				} else if (syncResult.status === "skipped") {
 					result.skipped++;
 				}
@@ -428,10 +446,16 @@ export const syncOfflineInvoices = async () => {
 					error,
 				});
 
-				await handleSyncFailure(invoice, error.message);
 				result.failed++;
+				//// Neoffice — nobody answered: the cut goes on, the server refused nothing. Upstream counted it as a refusal, and three of them gave the sale up (24.12.2026)
+				if (isNoAnswer(error)) continue;
+				//// Neoffice — the server's own words: `message` only names the method and the exception
+				const refused = reasonOf(error);
+				if (await handleSyncFailure(invoice, refused)) toTell.push({ ...ofTheSale(invoice), refused });
 			}
 		}
+		//// Neoffice — see above
+		if (toTell.length) window.dispatchEvent(new CustomEvent("offlineSalesToTell", { detail: toTell }));
 
 		// Cleanup old synced invoices
 		await cleanupSyncedInvoices();

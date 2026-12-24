@@ -6,6 +6,7 @@ import { formatCurrencyNumber, formatDate, formatDateTime } from "@/utils/curren
 //// Neoffice — what a document holds is escaped before `document.write`: a window of the same origin runs
 //// what it is given (maintenance#2296).
 import { escapeHtml } from "@/utils/menuQrSheet";
+import { begunOnline } from "@/utils/submitRequestId";
 import { logger } from "@/utils/logger";
 import { getOfflineReceiptPayload } from "@/utils/offline/offlineReceiptCache";
 import { getOfflineInvoiceByOfflineId } from "@/utils/offline/sync";
@@ -74,7 +75,8 @@ function derivePaidAmount(invoiceData) {
 export function isLocalOnlyInvoiceName(name) {
 	return (
 		typeof name === "string" &&
-		(name.startsWith("OFFLINE-") || name.startsWith("pos_offline_"))
+		//// Neoffice — and a payment the network left in the middle, kept here under its own key (24.12.2026)
+		(name.startsWith("OFFLINE-") || name.startsWith("pos_offline_") || begunOnline(name))
 	);
 }
 

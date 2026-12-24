@@ -389,7 +389,8 @@ describe("the till page", () => {
 		expect(bar).toContain(':item-count="cartStore.invoiceItems.length"')
 		expect(bar).toContain(':kds-status="cartStore.kdsStatus"')
 		expect(bar).toContain(
-			':kds-status-label="kitchenStatusLabel(cartStore.kdsStatus)"',
+			//// Neoffice — none for an order the kitchen has not received: the chip beside it says so (24.12.2026)
+			":kds-status-label=\"cartStore.keptOrder ? '' : kitchenStatusLabel(cartStore.kdsStatus)\"",
 		)
 	})
 

@@ -8,10 +8,14 @@
 ////
 //// - left without an answer for PATIENCE_MS, it has the server looked at (utils/offline/offlineState.js, `lookNow`). A server that answers is slow, not away: the request goes on waiting;
 //// - when nothing answers the look either, the till is cut off. What only READS is given up, with the error a lost network gives: everything that was written for a cut starts then. What WRITES
-////   goes on waiting: whether it was done is not known, and most cuts are short. A caller that can send its writing again without doing it twice says so with `giveUpWhenCut: true`;
+////   goes on waiting: whether it was done is not known, and most cuts are short. A caller that can send its writing again without doing it twice says so (utils/giveUpWhenCut.js);
+//// - a request that fails by itself has the server looked at too, before its caller hears of it: behind a router the Internet has left, everything fails at once, and the till knew of the cut
+////   half a minute later only;
 //// - as long as the till is cut off, a request is refused at once, and the error says that it never left (`notSent`).
 ////
 //// A till put offline by its cashier, a device that knows it has no network and a request to anything else are left as they are.
+import { isGivenUpWhenCut } from "./giveUpWhenCut";
+import { isNoAnswer } from "./noAnswer";
 import { offlineState } from "./offline/offlineState";
 
 /** How long a request waits for an answer before the server is looked at. */
@@ -88,7 +92,7 @@ export function heedTheSilence({ target = window, state = offlineState } = {}) {
 		const asked = askedOfTheServer(target, input, init);
 		if (!asked || state.manualOffline || !state.browserOnline) return ask(input, init);
 		if (state.serverSilent && !(await state.lookNow({ freshFor: STILL_TRUE_MS })).answered) throw unreachable(true);
-		if (!onlyReads(asked) && !init?.giveUpWhenCut) return watched(() => ask(input, init));
+		if (!onlyReads(asked) && !isGivenUpWhenCut(init)) return watched(() => ask(input, init));
 
 		const controller = new AbortController();
 		const caller = init?.signal || input?.signal;
@@ -125,6 +129,9 @@ export function heedTheSilence({ target = window, state = offlineState } = {}) {
 			const answer = await request();
 			state.heard?.();
 			return answer;
+		} catch (error) {
+			if (!state.serverSilent && isNoAnswer(error)) await state.lookNow().catch(() => {});
+			throw error;
 		} finally {
 			settled = true;
 			clearTimeout(timer);

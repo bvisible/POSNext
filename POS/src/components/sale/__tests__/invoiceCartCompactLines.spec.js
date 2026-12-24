@@ -4,6 +4,7 @@
  * //// picture or a colour, two settings of the till to switch the compact lines and the pictures off. jsdom runs no scoped style: the layout is read from the classes and the marks it rides on.
  * @vitest-environment jsdom
  */
+import { readFileSync } from "node:fs"
 import { mount } from "@vue/test-utils"
 import { createPinia, setActivePinia } from "pinia"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -134,6 +135,24 @@ describe("the cart of a restaurant till", () => {
 		}
 		expect(line.find(".cart-line-body").exists()).toBe(true)
 		expect(line.find("[data-cart-stepper]").findAll("button")).toHaveLength(2)
+	})
+
+	//// Neoffice — the detail of a reduced price came with no place: the grid put it in the thumbnail's column and it covered the name of the dish (24.12.2026)
+	it("gives a row of the grid to every part of a line that is not on the first two, the price's detail and the price's note too", () => {
+		cart.addItem(dish("SOUP", { price_note: "The price is not known" }))
+		Object.assign(cart.invoiceItems[0], { price_list_rate: 9.5, rate: 9.5, discount_percentage: 10, discount_amount: 0.95, pricing_rules: '["PRLE-1"]', price_note: "The price is not known" })
+		mountCart()
+		const placed = readFileSync("src/components/sale/cartLines.css", "utf8")
+			.replace(/\/\*[\s\S]*?\*\//g, "")
+			.split("@container")[0]
+			.matchAll(/([^{}]+)\{([^{}]*)\}/g)
+		const places = [...placed].filter(([, , rules]) => rules.includes("grid-row")).flatMap(([, selectors]) => selectors.split(",").map((one) => one.trim()))
+		const wrappers = ".cart-line-main, .cart-line-head, .cart-line-controls, .cart-line-actions"
+		const partsOf = (element) => [...element.children].flatMap((child) => (child.matches(wrappers) ? partsOf(child) : [child]))
+		const parts = partsOf(lineOf("SOUP").find(".cart-line-body").element)
+
+		expect(parts.map((part) => part.dataset.testid)).toContain("line-price-breakdown")
+		expect(parts.filter((part) => !places.some((place) => part.matches(place))).map((part) => part.outerHTML.slice(0, 120))).toEqual([])
 	})
 
 	it("makes room for the circle of a line at the left of its card, and only while the circles are on", async () => {

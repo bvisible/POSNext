@@ -1,6 +1,7 @@
 //// Neoffice — a server that stays silent is a cut (asked on 24.12.2026, after ten minutes without the Internet in a restaurant: « un écran blanc »). The Wi-Fi was there, the server did not
 //// answer: a request neither failed nor answered for tens of seconds, and nothing of what the till keeps on the device was used, for all of it starts on a failure.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { givenUpWhenCut } from "../giveUpWhenCut";
 import { heedTheSilence, LOOK_AGAIN_MS, PATIENCE_MS } from "../serverSilence";
 
 const READING = "/api/method/pos_next.api.restaurant.get_tables";
@@ -156,9 +157,10 @@ describe("a request the server leaves without an answer", () => {
 		expect(await seen.answer.json()).toEqual({ message: "CE-1" });
 	});
 
+	//// Neoffice — utils/giveUpWhenCut.js (24.12.2026)
 	it("is given up for a writing whose caller can send it again without doing it twice", async () => {
 		start({ answers: false });
-		const seen = follow(target.fetch(WRITING, { method: "POST", giveUpWhenCut: true }));
+		const seen = follow(target.fetch(WRITING, { method: "POST", headers: givenUpWhenCut({ Accept: "application/json" }) }));
 		await pass(PATIENCE_MS + 3100);
 		expect(seen.is).toBe("failed");
 		expect(seen.error.notSent).toBeUndefined();
@@ -256,5 +258,39 @@ describe("what is left alone", () => {
 		const seen = follow(target.fetch(new Request("https://till.example/api/method/pos_next.api.items.save", { method: "POST" })));
 		await pass(30000);
 		expect(seen.is).toBe("waiting");
+	});
+});
+
+//// Neoffice — a request that fails by itself has the server looked at before its caller hears of it (24.12.2026)
+describe("a request that fails at once, as behind a router the Internet has left", () => {
+	it("has the server looked at before its caller hears of it: he knows then that the till is cut off", async () => {
+		start({ answers: false });
+		const seen = follow(target.fetch(WRITING, { method: "POST" }));
+		asked[0].fail(new TypeError("Failed to fetch"));
+		await pass(2900);
+		expect(state.lookNow).toHaveBeenCalledTimes(1);
+		expect(seen.is).toBe("waiting");
+		await pass(200);
+		expect(state.serverSilent).toBe(true);
+		expect(seen.error.message).toBe("Failed to fetch");
+	});
+
+	it("is that one's failure alone when the server answers", async () => {
+		start({ answers: true });
+		const seen = follow(target.fetch(WRITING, { method: "POST" }));
+		asked[0].fail(new TypeError("Failed to fetch"));
+		await pass(100);
+		expect(seen.is).toBe("failed");
+		expect(state.serverSilent).toBe(false);
+	});
+
+	it("is no sign of a cut when its caller gave it up himself", async () => {
+		start({ answers: true });
+		const caller = new AbortController();
+		const seen = follow(target.fetch(READING, { method: "POST", signal: caller.signal }));
+		caller.abort();
+		await pass(100);
+		expect(seen.is).toBe("failed");
+		expect(state.lookNow).not.toHaveBeenCalled();
 	});
 });

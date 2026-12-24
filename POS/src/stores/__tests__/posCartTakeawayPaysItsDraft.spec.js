@@ -164,8 +164,15 @@ describe("the page that sends the unsent lines to the kitchen when paying", () =
 	)
 
 	it("keeps the draft that the kitchen send answers, as the Validate button does", () => {
-		const autoSend = page.slice(page.indexOf("Auto-send unsent items to kitchen before payment"))
-		expect(autoSend).toMatch(/const sent = await call\("pos_next\.api\.invoices\.update_invoice"/)
-		expect(autoSend.slice(0, 3500)).toMatch(/currentDraftId: sent\.name/)
+		const autoSend = page.slice(page.indexOf("Auto-send unsent items to kitchen before payment")).slice(0, 4500)
+		expect(autoSend).toContain("const { answer: sent, kept } = await ordersToSend.send(invoiceData);")
+		expect(autoSend).toContain("cartStore.theKeptOrderHasLeft(invoiceData, sent);")
+
+		const cart = usePOSCartStore()
+		cart.$patch({ currentDraftId: null })
+		cart.theKeptOrderHasLeft({}, { name: "SINV-KITCHEN" })
+		expect(cart.currentDraftId).toBe("SINV-KITCHEN")
+		cart.theKeptOrderHasLeft({}, { name: "SINV-OTHER" })
+		expect(cart.currentDraftId).toBe("SINV-KITCHEN")
 	})
 })

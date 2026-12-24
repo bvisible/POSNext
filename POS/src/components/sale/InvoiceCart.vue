@@ -2395,10 +2395,10 @@
 				<button
 					type="button"
 					@click="openKitchenDialog"
-					:disabled="!hasSendableItems"
+					:disabled="!hasSendableItems || sending"
 					:class="[
 						'flex-1 py-2.5 px-3 rounded-neo-md font-bold text-xs text-white transition-all flex items-center justify-center touch-manipulation',
-						!hasSendableItems
+						!hasSendableItems || sending
 							? 'bg-gray-300 cursor-not-allowed'
 							: 'bg-green-600 hover:bg-green-700 active:bg-green-800 shadow-neo-md hover:shadow-neo-lg active:scale-[0.98]',
 					]"
@@ -2415,7 +2415,8 @@
 					</svg>
 					<!-- //// Neoffice — msgid was the French "Valider" (RULE: source files are English, -->
 					<!-- //// the French lives in locale/fr.po). Displayed text unchanged. -->
-					<span>{{ __("Validate") }}</span>
+					<!-- //// Neoffice — the first send of a cut waits up to ten seconds for a server that says nothing: the button says that it is at it (24.12.2026) -->
+					<span>{{ sending ? __("Sending…") : __("Validate") }}</span>
 				</button>
 
 				<!-- Pay Button (blue) — disabled if fully paid by guest -->
@@ -2927,6 +2928,8 @@ const props = defineProps({
 		type: Array,
 		default: () => [],
 	},
+	//// Neoffice — the order is on its way to the server (24.12.2026)
+	sending: { type: Boolean, default: false },
 	//// Neoffice — the till's kitchen-ticket button of the table's order: { available, phase, text } (utils/tillKitchenTicket.js)
 	kitchenTicket: {
 		type: Object,
@@ -3453,7 +3456,8 @@ const ticketStateClass = computed(
 const hasSendableItems = computed(() => {
 	if (!cartStore.restaurantTable && !cartStore.isTakeaway) return false;
 	//// Neoffice — and a line the kitchen has that was changed since (an option given afterwards, 24.12.2026): the button was greyed out, and the change lost
-	return linesToSend.value || changedLines.value.length > 0;
+	//// Neoffice — and an order that waits on this device: the waiter may send it himself (24.12.2026)
+	return linesToSend.value || changedLines.value.length > 0 || Boolean(cartStore.keptOrder);
 });
 const linesToSend = computed(() =>
 	cartStore.invoiceItems.some(
@@ -4179,7 +4183,7 @@ function cancelTypedQuantity(item, event) {
 function openKitchenDialog() {
 	commitTypedQuantity();
 	//// Neoffice — nothing to send, only sent lines changed since: they are saved at once, there is nothing to choose (24.12.2026)
-	if (!linesToSend.value && changedLines.value.length) {
+	if (!linesToSend.value && (changedLines.value.length || cartStore.keptOrder)) {
 		emit("save-changed-lines");
 		return;
 	}

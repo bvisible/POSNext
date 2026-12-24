@@ -104,9 +104,13 @@ function service({
 	areas = [ROOM, TERRACE],
 	now = NOW,
 	timezone = SITE,
+	toSend,
+	paidHere,
 } = {}) {
 	return tablesOfTheService({
 		tables,
+		toSend,
+		paidHere,
 		areas,
 		runnerOrders,
 		reservations,
@@ -630,6 +634,49 @@ describe("the server's clock", () => {
 			const clock = siteClock(zone, NOW)
 			expect(clock.minutes).toBe(NOW.getHours() * 60 + NOW.getMinutes())
 		}
+	})
+})
+
+describe("a table whose order was validated without the network and is still on this device", () => {
+	it("comes first and says « To send », even one the floor still says is free: nobody else knows its order", () => {
+		const [t1, t2, t3] = [occupied("t1", "Table 1", 50), occupied("t2", "Table 2", 10), table("t3", "Table 3")]
+
+		const { busy, others, free } = service({ tables: [t1, t2, t3], runnerOrders: [ready("t1", "Kitchen")], toSend: new Set(["t2", "t3"]) })
+
+		expect(busy.map((entry) => [entry.title, entry.badge.text])).toEqual([
+			["Table 2", "To send"],
+			["Table 3", "To send"],
+			["Table 1", "Dishes ready at the pass"],
+		])
+		expect(others).toEqual([])
+		expect(free).toEqual([])
+	})
+
+	it("says no amount the floor had read before it, nor since when the guests who have paid were there", () => {
+		const [t1, t2] = [occupied("t1", "Table 1", 50), occupied("t2", "Table 2", 80, { order_summary: { ...seated(80, 33.5), paid: true } })]
+		expect(service({ tables: [t1, t2] }).busy.map((entry) => entry.total).sort()).toEqual([30, 33.5])
+
+		const { busy } = service({ tables: [t1, t2], toSend: new Set(["t1", "t2"]) })
+
+		expect(busy.map((entry) => [entry.title, entry.total, entry.minutes]).sort()).toEqual([
+			["Table 1", null, 50],
+			["Table 2", null, null],
+		])
+	})
+})
+
+describe("a table whose bill was paid on this device without the network", () => {
+	it("says « Paid », without what the floor still says of its order, until other guests order there", () => {
+		const [t1, t2] = [occupied("t1", "Table 1", 50), table("t2", "Table 2")]
+
+		const { busy } = service({ tables: [t1, t2], paidHere: new Set(["t1", "t2"]) })
+		expect(busy.map((entry) => [entry.title, entry.badge.text, entry.total, entry.minutes])).toEqual([
+			["Table 1", "Paid", null, null],
+			["Table 2", "Paid", null, null],
+		])
+
+		const next = service({ tables: [t1], paidHere: new Set(["t1"]), toSend: new Set(["t1"]) })
+		expect(next.busy[0].badge.text).toBe("To send")
 	})
 })
 

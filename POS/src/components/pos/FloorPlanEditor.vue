@@ -491,21 +491,22 @@
 					:key="'seat-' + si"
 					data-test="table-seat"
 					class="absolute w-3.5 h-3.5 rounded-sm border-2 pointer-events-none"
-					:class="table.status === 'Occupied' ? 'bg-gray-400 border-gray-500 dark:bg-ds-sand-400 dark:border-ds-sand-300' : 'bg-white border-gray-300'"
+					:class="looksLike(table) === 'Occupied' ? 'bg-gray-400 border-gray-500 dark:bg-ds-sand-400 dark:border-ds-sand-300' : 'bg-white border-gray-300'"
 					:style="seat"
 				/>
 
 				<!-- Status dot -->
+				<!-- //// Neoffice — `looksLike`: a table whose order is still on this device looks busy, its seats and its tile too (24.12.2026) -->
 				<!-- //// Neoffice — not while the plan is edited: on a small table it stood under the bin (24.12.2026) -->
 				<div
 					v-if="!isEditMode"
 					class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full z-[5]"
 					:class="{
-						'bg-green-500': table.status === 'Empty',
-						'bg-red-500': table.status === 'Occupied',
-						'bg-yellow-500': table.status === 'Reserved',
-						'bg-blue-500': table.status === 'Paid',
-						'bg-emerald-500': table.status === 'Cleaning',
+						'bg-green-500': looksLike(table) === 'Empty',
+						'bg-red-500': looksLike(table) === 'Occupied',
+						'bg-yellow-500': looksLike(table) === 'Reserved',
+						'bg-blue-500': looksLike(table) === 'Paid',
+						'bg-emerald-500': looksLike(table) === 'Cleaning',
 					}"
 				/>
 
@@ -549,7 +550,8 @@
 				<!-- Table info -->
 				<!-- //// Neoffice — dark mode (smoke-test fix): the words on a tile were written for a light tile. On the dark tile, in the system's dark ramp: the free, in-service and reserved words in the dark ramp's success, danger and warning colours (the light ones read 3.5:1 or less), the order's count in the pale red on its red wash, the waiting count in ink on its orange (white on it was 3.2:1), and the time in the system's secondary text colour (the till's remap of `text-gray-500` is `!important`, so `[&&]` doubles the selector for this variant to outrank it). The Paid words and the opened-by initials keep the clay the till's remap gives `text-blue-600`, which reads on the dark tile; the Cleaning words (no emerald in this build) are the neutral's secondary colour. Light mode keeps every class it had. -->
 				<span class="font-bold text-sm text-gray-900 dark:text-white leading-tight text-center max-w-full break-words px-1">{{ table.table_name }}</span>
-				<template v-if="table.order_summary && !isEditMode">
+				<!-- //// Neoffice — but for a table whose bill was paid here without the network: the floor still tells the order that was paid (24.12.2026) -->
+				<template v-if="table.order_summary && !isEditMode && !tablesPaidHere.has(table.name)">
 					<!-- //// Neoffice — the words of the tile follow the shape of the table (asked on 20.12.2026): one under the other on a table taller than wide, in a line that wraps on the others, never over the edges -->
 					<div
 						data-test="table-words"
@@ -572,20 +574,23 @@
 					<!-- //// Neoffice — a table with several groups (.1, .2) says how many; the tile's count of lines, like its total, is the sum of the groups (NeoResto lot 1, notes) -->
 					<span v-if="tableNotesInfo(table).count > 1" data-test="table-groups" class="mt-0.5 text-[9px] font-semibold text-gray-700 dark:[&&]:!text-ds-sand-300">{{ __("{0} groups", [tableNotesInfo(table).count]) }}</span>
 				</template>
-				<span v-else-if="table.status === 'Paid' && !isEditMode" class="text-[10px] font-semibold text-blue-600 mt-0.5 flex items-center gap-0.5">
+				<span v-else-if="looksLike(table) === 'Paid' && !isEditMode" class="text-[10px] font-semibold text-blue-600 mt-0.5 flex items-center gap-0.5">
 					<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
 					{{ __('Paid') }}
 				</span>
 				<span v-else-if="table.status === 'Cleaning' && !isEditMode" class="text-[10px] font-semibold text-emerald-600 dark:text-ds-sand-300 mt-0.5">
 					{{ __('Cleaning') }}
 				</span>
-				<span v-else class="text-[10px] font-medium mt-0.5" :class="{
+				<!-- //// Neoffice — the word of the state, except on a table whose order is still on this device: the floor does not know it (24.12.2026) -->
+				<span v-else-if="isEditMode || !tablesToSend.has(table.name)" class="text-[10px] font-medium mt-0.5" :class="{
 					'text-green-600 dark:text-ds-success': table.status === 'Empty',
 					'text-red-600 dark:text-ds-danger': table.status === 'Occupied',
 					'text-yellow-600 dark:text-ds-warning': table.status === 'Reserved',
 					'text-blue-600': table.status === 'Paid',
 					'text-emerald-600 dark:text-ds-sand-300': table.status === 'Cleaning',
 				}">{{ table.direct_service ? __("Direct service") : __(table.status) }}</span>
+				<!-- //// Neoffice — its order was validated without the network and is still on this device (24.12.2026) -->
+				<span v-if="tablesToSend.has(table.name) && !isEditMode" data-test="table-to-send" class="relative z-10 mt-0.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[9px] font-bold text-red-800 dark:bg-ds-danger/20 dark:text-ds-danger-soft">{{ __("To send") }}</span>
 				<!-- //// Neoffice — the table went to Cleaning by itself (bill paid with nothing to serve, or last dish delivered) and has waited for the restaurant's minutes: the guests may be at their digestif or gone (the product owner, 08.11.2026) -->
 				<span v-if="table.guests_left_ask && !isEditMode" data-test="table-guests-left" class="relative z-10 mt-0.5 bg-amber-100 text-amber-900 dark:bg-ds-warning/20 dark:text-ds-warning text-[9px] font-bold rounded-full px-1.5 py-0.5" :title="__('Waiting to be cleaned for {0} min', [table.cleaning_minutes])">{{ __("Guests left?") }}</span>
 
@@ -1197,10 +1202,12 @@ import { initSocket } from "@/socket"
 import { followLiveReading } from "@/utils/followLiveReading" //// Neoffice — the floor reads again when the phone wakes or its connection comes back (asked on 20.12.2026)
 //// Neoffice — opening a table (and the Paid/Cleaning rule that goes with it) is one function now, shared with the notices of a guest's order (composables/useOpenTable.js; Daniel, 01.11). It carried « Offert » (NeoResto lot 1, task 24): what an offered row of a table's draft keeps when the table is opened.
 import { useOpenTable } from "@/composables/useOpenTable"
+//// Neoffice — the tables whose order was validated without the network and has not left this device (24.12.2026)
+import { useOrdersToSend } from "@/composables/useOrdersToSend"
 //// Neoffice — how many groups (.1, .2) a table seats, from its order summary (NeoResto lot 1, notes)
 import { tableNotesInfo } from "@/utils/tableNotes"
 //// Neoffice — and the table paid while dishes are still to serve is told apart from one to clean (08.11.2026)
-import { tableIsPaidAtService, tableNeedsCleaning } from "@/utils/tableStatus"
+import { tableIsPaidAtService, tableIsPaidHere, tableNeedsCleaning } from "@/utils/tableStatus"
 import { Button, Dialog } from "frappe-ui"
 //// Neoffice — « Close the service » of the « ⋯ » menu: the restaurant's closing, with its question « is the room empty? » (the product owner, 08.11.2026)
 import CloseServiceDialog from "@/components/pos/CloseServiceDialog.vue"
@@ -1257,6 +1264,14 @@ const cartStore = usePOSCartStore()
 const draftsStore = usePOSDraftsStore()
 const shiftStore = usePOSShiftStore()
 const { openTable } = useOpenTable()
+const { tables: tablesToSend, paid: ordersPaidHere } = useOrdersToSend()
+// Somebody sits at it, though the floor does not know: a free tile would be offered to the next guests
+//// Neoffice — and the ones whose bill was paid on this device without the network
+const tablesPaidHere = computed(() => new Set((restaurantStore.tables || []).filter((table) => tableIsPaidHere(table, ordersPaidHere.value)).map((table) => table.name)))
+function looksLike(table) {
+	if (tablesToSend.value.has(table.name)) return "Occupied"
+	return tablesPaidHere.value.has(table.name) ? "Paid" : table.status
+}
 let floorSocket = null
 //// Neoffice — one handler per signal, so that leaving the floor lets go of ITS listeners only: `off("kds_update")` with no handler removed the listeners of every screen of the page
 //// (the strip that counts the tickets of a station listens to the same connection)
@@ -1330,6 +1345,9 @@ const tablesModel = computed(() =>
 		reservations: reservations.value,
 		now: now.value,
 		timezone: props.siteTimezone,
+		//// Neoffice — idem
+		toSend: tablesToSend.value,
+		paidHere: tablesPaidHere.value,
 		room: listRoom.value,
 		search: listSearch.value,
 	}),
@@ -2270,7 +2288,7 @@ function getTableClasses(table) {
 		Cleaning:
 			"border-2 border-emerald-300 bg-emerald-50 hover:border-emerald-400 dark:border-ds-sand-400 dark:hover:border-ds-sand-300 dark:[&&]:!bg-[rgba(255,251,245,0.10)]",
 	}
-	return statusClasses[table.status] || statusClasses.Empty
+	return statusClasses[looksLike(table)] || statusClasses.Empty
 }
 
 function onTablePointerDown(event, table) {

@@ -4,15 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const resources = {};
 const call = vi.fn();
 const offline = vi.hoisted(() => ({ value: false }));
+//// Neoffice — what each request was made with, to try what reaches it (the writings that can be sent again, 24.12.2026)
+const made = vi.hoisted(() => ({}));
 
 vi.mock("frappe-ui", () => ({
-	createResource: ({ url }) => ({
-		submit: (...args) => resources[url](...args),
-		fetch: vi.fn(),
-		reload: vi.fn(),
-		data: null,
-		error: null,
-	}),
+	//// Neoffice — each request leaves its options in `made`
+	createResource: (options) => {
+		made[options.url] = options;
+		return {
+			submit: (...args) => resources[options.url](...args),
+			fetch: vi.fn(),
+			reload: vi.fn(),
+			data: null,
+			error: null,
+		};
+	},
 	call: vi.fn(),
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call: (...args) => call(...args) }));
@@ -1132,5 +1138,56 @@ describe("useInvoice sends the draft's name, not the draft", () => {
 		await expect(invoice.submitInvoice()).rejects.toBe(refused);
 
 		expect(resources["pos_next.api.invoices.update_invoice"]).toHaveBeenCalledTimes(1);
+	});
+});
+
+//// Neoffice — the network dies while the guest pays (24.12.2026): the sale goes on on the device, and the site has to know it for the one that may have reached it
+describe("useInvoice a checkout the device takes over in a cut", () => {
+	const lost = () => vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+
+	beforeEach(() => {
+		setActivePinia(createPinia());
+		useInvoice().resetInvoice();
+		offline.value = true;
+		call.mockReset();
+		resources["pos_next.api.invoices.update_invoice"] = vi.fn().mockResolvedValue(DRAFT);
+		resources["pos_next.api.invoices.submit_invoice"] = lost();
+	});
+
+	it("does not wait for an answer that will not come: its requests are given up, their key says what they were", () => {
+		expect(made["pos_next.api.invoices.update_invoice"].giveUpWhenCut).toBe(true);
+		expect(made["pos_next.api.invoices.submit_invoice"].giveUpWhenCut).toBe(true);
+	});
+
+	it("gives the key and the draft of the attempt nobody answered", async () => {
+		const invoice = newInvoiceWithCart();
+		expect(invoice.begunCheckout()).toBeNull();
+
+		await expect(invoice.submitInvoice()).rejects.toMatchObject({ outcomeUnknown: true });
+
+		const key = requestIdOf(submitCalls()[0]);
+		expect(invoice.begunCheckout()).toEqual({ offline_id: key, draft_key: `${key}:d0` });
+	});
+
+	it("gives nothing for a cart that is no longer the one of the attempt", async () => {
+		const invoice = newInvoiceWithCart();
+		await invoice.submitInvoice().catch(() => {});
+
+		invoice.invoiceItems.value.push({ item_code: "B", item_name: "B", quantity: 1, rate: 5, price_list_rate: 5, uom: "Nos", warehouse: "W1" });
+
+		expect(invoice.begunCheckout()).toBeNull();
+	});
+
+	it("gives nothing once the cart is cleared, nor for an attempt the server refused", async () => {
+		const invoice = newInvoiceWithCart();
+		await invoice.submitInvoice().catch(() => {});
+		await invoice.clearCart();
+		expect(invoice.begunCheckout()).toBeNull();
+
+		const refused = Object.assign(new Error("refused"), { exc_type: "ValidationError" });
+		resources["pos_next.api.invoices.submit_invoice"] = vi.fn().mockRejectedValue(refused);
+		const next = newInvoiceWithCart();
+		await next.submitInvoice().catch(() => {});
+		expect(next.begunCheckout()).toBeNull();
 	});
 });

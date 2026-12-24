@@ -7,11 +7,13 @@ import { useToast } from "@/composables/useToast"
 import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { call } from "@/utils/apiWrapper"
+//// Neoffice — a move needs the server: said before the waiter chooses the table (24.12.2026)
+import { offlineState } from "@/utils/offline/offlineState"
 
 export function useMoveTable() {
 	const cartStore = usePOSCartStore()
 	const restaurantStore = useRestaurantStore()
-	const { showError, showSuccess } = useToast()
+	const { showError, showSuccess, showWarning } = useToast()
 	const asking = ref(false)
 	const busy = ref(false)
 
@@ -20,6 +22,11 @@ export function useMoveTable() {
 
 	function ask() {
 		if (!canMove.value) return
+		//// Neoffice — see the import (24.12.2026)
+		if (offlineState.isOffline) {
+			showWarning(__("The till could not reach the site."))
+			return
+		}
 		if (cartStore.hasUnsentChanges) {
 			showError(__("Send the new lines to the kitchen first, then move the order."))
 			return

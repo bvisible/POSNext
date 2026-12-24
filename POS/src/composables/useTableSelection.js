@@ -5,6 +5,8 @@
 //// with the window open does the same at the next start (the cut is written to the device).
 import { call } from "@/utils/apiWrapper"
 import { linesNotSaved } from "@/utils/changedSentLines"
+import { isNoAnswer } from "@/utils/noAnswer"
+import { offlineState } from "@/utils/offline/offlineState"
 import { tableCutLeftOnTheDevice } from "@/stores/posSelection"
 import { picksForTheServer } from "@/utils/selectionPayment"
 
@@ -30,6 +32,8 @@ function wordsOf(error) {
  */
 export function useTableSelection({ cartStore, selectionStore, openTable, showError, showWarning }) {
 	let busy = false
+	// The ticks stay: the part is paid as it was chosen once the server is back (24.12.2026)
+	const sayItNeedsTheNetwork = () => showWarning(__("Paying a part of the table needs the network. Take the whole bill, or wait until it is back."))
 
 	/**
 	 * The payment of a table's selection is about to open: the ticked lines move to a group of their own and that group is put in front of the waiter.
@@ -43,12 +47,16 @@ export function useTableSelection({ cartStore, selectionStore, openTable, showEr
 		const invoice = cartStore.currentDraftId
 		const { picks, everything } = picksForTheServer(cartStore.invoiceItems, (row) => selectionStore.pickedOf(row))
 		// Nothing ticked, or every line ticked: the whole group is paid, as it always was
-		if (!picks.length || everything || !table || !invoice) {
+		if (!picks.length || everything || !table) {
 			selectionStore.exit()
 			return true
 		}
+		if (offlineState.isOffline) {
+			sayItNeedsTheNetwork()
+			return false
+		}
 		// A line added (or a sent dish taken off) since the circles were turned on is not on the server's order: the cut would leave it behind and the ticket read again would not have it
-		if (linesNotSaved(cartStore).length > 0 || (cartStore.removedSentLines || []).length > 0) {
+		if (!invoice || linesNotSaved(cartStore).length > 0 || (cartStore.removedSentLines || []).length > 0) {
 			showWarning(__("Send the new lines to the kitchen first, then choose what to pay", null, "Cart"))
 			return false
 		}
@@ -65,6 +73,10 @@ export function useTableSelection({ cartStore, selectionStore, openTable, showEr
 			selectionStore.exit()
 			return true
 		} catch (error) {
+			if (isNoAnswer(error)) {
+				sayItNeedsTheNetwork()
+				return false
+			}
 			const words = wordsOf(error)
 			showError(words || __("The lines could not be moved to a group of their own"))
 			// The ticket may have changed under the circles (another till): read it again so that the next choice is made on what is there

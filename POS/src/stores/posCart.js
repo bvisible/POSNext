@@ -80,6 +80,9 @@ import {
 import { hasLeftForTheKitchen } from "@/utils/lineKitchenState";
 //// Neoffice — the dishes taken off an order after they had left for the kitchen (NeoResto lot 1, product owner, 03.11.2026: « Back » after the removal of a sent dish lost it without a word).
 import { removedSentLines as removedSentLinesOf, sentLinesOf } from "@/utils/removedSentLines";
+//// Neoffice — what the till read of a table's order, said with each save of it (24.12.2026)
+import { nameTheLines, readingOfTheSaved, rowsRead } from "@/utils/sharedOrder";
+import { atTheKitchen } from "@/utils/atTheKitchen";
 //// Neoffice — the service family of a cart line (NeoResto lot 1): the group's family given to a line when it is added, and the waiter's own choice for one line.
 import { SERVICE_FAMILIES, canChangeFamily, familyOfGroup } from "@/utils/serviceFamilies";
 import { useToast } from "@/composables/useToast";
@@ -101,7 +104,8 @@ import {
 	stripFnfLine,
 } from "@/utils/friendsAndFamily";
 import { defineStore } from "pinia";
-import { computed, nextTick, ref, toRaw, watch } from "vue";
+//// Neoffice — `shallowRef`: what was read of a table's order is replaced, never changed in place (24.12.2026)
+import { computed, nextTick, ref, shallowRef, toRaw, watch } from "vue";
 
 //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
 /**
@@ -229,6 +233,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		takeOffMenuPrice,
 		updateItemQuantity: baseUpdateItemQuantity,
 		submitInvoice: baseSubmitInvoice,
+		begunCheckout, //// Neoffice — the payment the network left in the middle, for the device to take over (24.12.2026)
 		clearCart: clearInvoiceCart,
 		//// Neoffice — useInvoice keeps its own restaurantTable ref and the store mirrors every change
 		//// into it (setRestaurantTable below), because submit_invoice reads the table from the
@@ -244,6 +249,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		restaurantNote,
 		restaurantNoteName,
 		restaurantNotes: serverNotes,
+		//// Neoffice — what the till read of the table's order is useInvoice's ref too: the payment says it as well (utils/sharedOrder.js)
+		orderRead,
 		//// Neoffice — the server draft of a phone's cart the sale submits (scanning in the shop, composables/useShopCart)
 		shopCartInvoice,
 		//// Neoffice — the takeaway order and its number are useInvoice's refs, exposed below as the store's own: the
@@ -605,7 +612,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		holdWhatWasSent(line);
 		const own = { ...toRaw(line), quantity: taken, posa_item_modifiers: "" };
 		// A row of its own: nothing of the line's identity nor of a discount it derived (as an offered part, utils/offeredRows.js)
-		for (const key of ["name", "idx", "_derived_discount_percentage", "posa_row_id"]) delete own[key];
+		//// Neoffice — `order_rows` too: the row of the table's order stays with the line the units leave (utils/sharedOrder.js)
+		for (const key of ["name", "idx", "_derived_discount_percentage", "posa_row_id", "order_rows"]) delete own[key];
 		//// Neoffice — told to the server, which keeps them in the send of their line (24.12.2026)
 		if (hasLeftForTheKitchen(line)) own._split_from_sent = true;
 		line.quantity -= taken;
@@ -883,6 +891,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		hasUnsentChanges.value = false;
 		//// Neoffice — a cleared cart holds no dish that had left for the kitchen.
 		sentLinesAtOpen.value = [];
+		kitchenHas.value = {};
+		//// Neoffice — nor anything read of an order
+		orderRead.value = null;
+		readFromTheDevice.value = null;
+		keptOrder.value = null;
 		//// Neoffice — idem for the courses held back (24.12.2026)
 		heldLinesAtOpen.value = [];
 		guestPaidAmount.value = 0;
@@ -927,6 +940,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// Neoffice — the question « Which beeper? » is open on this order: "open" (asked by itself when a table was opened empty), "change" (asked from the header), "wait" (it is the next question, behind
 	//// « How many people? »), null (not asked). It lives with the order so that clearing the cart closes it (NeoResto, beepers layer 1; composables/useBeeper).
 	const beeperAsk = ref(null);
+	//// Neoffice — the order of the table was read from this device, the network being cut: `{ at }`, since when, null when the device never had it; null for an order of the server (24.12.2026)
+	const readFromTheDevice = ref(null);
+	//// Neoffice — this cart is an order validated without the network, which waits on the device and was given back to the waiter (utils/offline/ordersToSend.js, 24.12.2026)
+	const keptOrder = shallowRef(null);
 	//// Neoffice — the question about a note of the table (NeoResto lot 1, notes; composables/useTableNotes): { kind: "move", to, count } asks whether the lines not sent follow the waiter to another note, { kind: "name", rank }
 	//// asks the name of a note, null is no question. It lives with the table so that clearing the cart closes it.
 	const noteAsk = ref(null);
@@ -941,6 +958,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// Neoffice — and the lines the kitchen has that the waiter changed since (an option, a remark, the price): « Validate » saves them, « Back » asks (24.12.2026)
 	const heldLinesAtOpen = ref([]);
 	const changedSentLines = computed(() => changedSentLinesOf(invoiceItems.value, heldLinesAtOpen.value));
+	//// Neoffice — what the kitchen had of the order when it was put in the cart, line by line (utils/atTheKitchen.js, 24.12.2026)
+	const kitchenHas = shallowRef({});
 	const guestPaidAmount = ref(0);
 	const guestTipAmount = ref(0);
 	//// Neoffice — scanning in the shop (lot 4): a cart the customer paid on the phone, taken over, waits for the seller's check
@@ -1029,6 +1048,86 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		sentLinesAtOpen.value = sentLinesOf(invoiceItems.value);
 		//// Neoffice — idem for the courses held back (24.12.2026)
 		heldLinesAtOpen.value = heldLinesOf(invoiceItems.value);
+		//// Neoffice — and line by line: what the waiter tells the cook in a cut is measured against it
+		nameTheLines(toRaw(invoiceItems.value));
+		kitchenHas.value = atTheKitchen(invoiceItems.value);
+	}
+
+	//// Neoffice — what the till read of the table's order (utils/sharedOrder.js, 24.12.2026): called once the order is in the cart with everything the cart shows of it. A server that does
+	//// not join by row, or a cart that is no table's, reads nothing, and is saved as it always was.
+	/** @param {Object|null} order - The answer of open_table / get_table_order */
+	function rememberTheOrderRead(order) {
+		const rows = restaurantTable.value?.name ? rowsRead(order) : null;
+		orderRead.value = rows && {
+			rows,
+			customer: customer.value?.name || customer.value || null,
+			restaurant_table: restaurantTable.value.name,
+			restaurant_note: restaurantNote.value,
+			// What the server holds: the people the waiter counted before a guest's order came in are a change of his, still to be written
+			restaurant_covers: order.covers ?? null,
+			restaurant_beeper: order.beeper ?? null,
+		};
+	}
+
+	/** The order as this cart has just written it, for the save that follows on the same cart (a payment after a send). `payload` is what was saved. */
+	function rememberTheOrderSaved(payload) {
+		if (orderRead.value && payload?.read_order) orderRead.value = readingOfTheSaved(payload);
+	}
+
+	//// Neoffice — the whole order in front of the waiter, to keep it on the device when nobody answers (utils/offline/ordersToSend.js) and to give it back as he validated it: its lines are not
+	//// added again one by one, which would price and place them anew (24.12.2026).
+	const ofTheOrder = {
+		customer,
+		currentDraftId,
+		kdsStatus,
+		orderRead,
+		restaurantCovers,
+		restaurantBeeper,
+		restaurantNote,
+		restaurantNoteName,
+		serverNotes,
+		guestPaidAmount,
+		guestTipAmount,
+		isTakeaway,
+		takeawayNumber,
+		additionalDiscount,
+		appliedOffers,
+		appliedCoupon,
+	};
+
+	/** @param {(lines: Array<Object>) => Array<Object>} [only] - The lines that are validated, when they are not all of the cart's */
+	function copyOfTheOrder(only = (lines) => lines) {
+		// The lines keep their names, so that the same line sent twice is one line
+		nameTheLines(toRaw(invoiceItems.value));
+		const values = Object.fromEntries(Object.entries(ofTheOrder).map(([name, held]) => [name, held.value]));
+		return JSON.parse(JSON.stringify({ ...values, lines: only(invoiceItems.value) }));
+	}
+
+	/** @param {{ key: string, cart: Object }} order - An order of the device, its `cart` made by `copyOfTheOrder` */
+	async function giveTheOrderBack(order, table) {
+		await clearCart();
+		setRestaurantTable(table);
+		for (const [name, held] of Object.entries(ofTheOrder)) if (order.cart[name] !== undefined) held.value = order.cart[name];
+		invoiceItems.value = order.cart.lines.map((line) => ({ ...line }));
+		rebuildIncrementalCache();
+		syncOfferSnapshot();
+		// Validated already: what he adds, changes or takes off from here on is said against that, as it is of an order the kitchen has
+		markChangesSent();
+		rememberSentLines();
+		keptOrder.value = order;
+	}
+
+	/** The order this cart adds to was paid or cancelled at another device: the dishes added here, held back ones included, are to validate again. */
+	function theOrderIsClosed() {
+		const read = orderRead.value?.rows || {};
+		for (const line of invoiceItems.value) if (!(line.order_rows?.[0] in read)) line.kds_status = "";
+	}
+
+	/** The order in front of the waiter is one the server has now: it has left by itself while he went on typing, or with his payment. What he did since is still to be validated. */
+	function theKeptOrderHasLeft(payload, answer) {
+		keptOrder.value = null;
+		if (!currentDraftId.value && answer.name) currentDraftId.value = answer.name;
+		rememberTheOrderSaved(payload);
 	}
 
 	async function submitInvoice(options = {}) {
@@ -1078,7 +1177,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			//// Neoffice — the cashier keeps the online surplus as the customer's credit because she asked (voie 4, 19.11.2026)
 			Boolean(options.keepOnlineSurplusAsCredit),
 			//// Neoffice — the stay a hotel restaurant puts the whole sale on (`{ reservation }`); null for any other sale
-			options.roomCharge || null
+			options.roomCharge || null,
+			//// Neoffice — the order of the table this payment settles (24.12.2026)
+			restaurantTable.value?.name ? currentDraftId.value : null
 		);
 		// Reset write-off amount and loyalty after successful submission
 		if (result) {
@@ -1685,12 +1786,21 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// Neoffice — `keepUndecided`: a line the waiter has not decided (no kitchen status) goes to the server as it is, so that the
 	//// server decides it by the rule of the service families; otherwise it goes as Pending, as it always did (NeoResto lot 1).
 	//// Neoffice — the payload to the offers carries the lines WITHOUT the shop's share (the server prices that base and gives the share back), and asks for the shop's discounts.
-	function buildOfferEvaluationPayload(currentProfile, options = {}) {
+	//// Neoffice — `sharedOrder`: the payload of a save of a table's order says what the till read of it, and which rows each line stands for (utils/sharedOrder.js, 24.12.2026). Never
+	//// given for the offers, which only price a cart.
+	function buildOfferEvaluationPayload(currentProfile, { sharedOrder = false, ...options } = {}) {
+		const read = sharedOrder && restaurantTable.value?.name ? orderRead.value : null;
+		if (read) nameTheLines(toRaw(invoiceItems.value));
 		const payload = buildOfferEvaluationPayloadWithoutShop(currentProfile, options);
 		const raw = withCarvedQtyRestored(toRaw(invoiceItems.value));
 		return {
 			...payload,
-			items: payload.items.map((line, index) => (raw[index] ? withoutShopShare(line, raw[index]) : line)),
+			//// Neoffice — what was read of the table's order, and the rows each line stands for: the server joins, it no longer replaces (24.12.2026)
+			...(read ? { read_order: { ...read, customer: read.customer || currentProfile?.customer } } : {}),
+			items: payload.items.map((line, index) => ({
+				...(raw[index] ? withoutShopShare(line, raw[index]) : line),
+				...(read ? { order_rows: [...(raw[index]?.order_rows || [])] } : {}),
+			})),
 			price_shop_discounts: 1,
 			shop_codes: [...shopCodes.value],
 		};
@@ -3417,7 +3527,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const index = invoiceItems.value.findIndex((line) => toRaw(line) === toRaw(row));
 		if (index < 0 || !(units > 0) || units >= row.quantity) return row;
 		const apart = { ...toRaw(row), quantity: units };
-		for (const key of ["name", "idx", "posa_row_id"]) delete apart[key];
+		//// Neoffice — `order_rows` too: idem (utils/sharedOrder.js)
+		for (const key of ["name", "idx", "posa_row_id", "order_rows"]) delete apart[key];
 		row.quantity = Math.round((row.quantity - units) * 10000) / 10000;
 		invoiceItems.value.splice(index + 1, 0, apart);
 		const added = invoiceItems.value[index + 1];
@@ -4343,6 +4454,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		loadTaxRules,
 		setTaxInclusive,
 		submitInvoice,
+		begunCheckout, //// Neoffice — see useInvoice
 		//// Neoffice — the production (minified) build turns the destructured posProfile /
 		//// posOpeningShift into const bindings, so assigning them from a component threw at runtime
 		//// while dev mode worked. The store exposes setters instead (b44f194b, 2026-03-21).
@@ -4422,6 +4534,18 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		removedSentLines,
 		changedSentLines,
 		rememberSentLines,
+		kitchenHas,
+		//// Neoffice — what the till read of the table's order, and what it has just written of it (utils/sharedOrder.js)
+		orderRead,
+		rememberTheOrderRead,
+		rememberTheOrderSaved,
+		readFromTheDevice,
+		//// Neoffice — an order kept on the device, and given back (utils/offline/ordersToSend.js)
+		keptOrder,
+		copyOfTheOrder,
+		giveTheOrderBack,
+		theKeptOrderHasLeft,
+		theOrderIsClosed,
 		guestPaidAmount,
 		guestTipAmount,
 		//// Neoffice — the check of a phone's paid cart (scanning in the shop, lot 4)

@@ -11,6 +11,8 @@ vi.hoisted(() => {
 	globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_, at) => args[at]) : text)
 })
 
+//// Neoffice — with the network; without it a move is refused at once (composables/__tests__/aTableIsNotMovedWithoutTheNetwork.spec.js, 24.12.2026)
+vi.mock("@/utils/offline/offlineState", () => ({ offlineState: { isOffline: false } }))
 const shown = vi.hoisted(() => ({ errors: [], successes: [] }))
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showError: (m) => shown.errors.push(m), showSuccess: (m) => shown.successes.push(m) }),

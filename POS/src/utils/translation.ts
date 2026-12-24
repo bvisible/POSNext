@@ -30,6 +30,8 @@ import { createResource } from "frappe-ui"
 //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
 import { type App, ref } from "vue"
 import { call } from "./apiWrapper"
+//// Neoffice — see askAgainAfterTheCut
+import { offlineState } from "./offline/offlineState"
 import { translationCache } from "./offline/translationCache"
 import { logger } from "./logger"
 
@@ -171,10 +173,20 @@ async function init() {
 	//// Neoffice — same Biome re-indent/reflow pass (458d81a9): layout only.
 	const locale = getLocale()
 	const loaded = await loadLocale(locale, { preferCache: true })
-	if (!loaded) fallbackFetch(locale)
+	if (!loaded) {
+		fallbackFetch(locale)
+		askAgainAfterTheCut()
+	}
 	//// Neoffice — what start-up has just loaded is as fresh as a check; then again whenever the till comes back to the screen after a while (checkCatalogue).
 	lastCatalogueCheck = Date.now()
 	watchCatalogue(getLocale)
+}
+
+//// Neoffice — added function (no upstream equivalent). A device that opens the till for the very first time in a cut holds no word yet: it went on in English after the network was back (24.12.2026)
+function askAgainAfterTheCut() {
+	const stop = offlineState.subscribe(async () => {
+		if (!offlineState.isOffline && (await loadLocale(getLocale()))) stop()
+	})
 }
 
 /**

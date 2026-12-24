@@ -17,6 +17,7 @@ const server = vi.hoisted(() => ({
 const socket = vi.hoisted(() => ({ handlers: {} }))
 const drag = vi.hoisted(() => ({ start: null }))
 const cart = vi.hoisted(() => ({}))
+const toSend = vi.hoisted(() => ({ tables: null, paid: null }))
 
 vi.hoisted(() => {
 	globalThis.__ = (text, args = []) =>
@@ -83,6 +84,9 @@ vi.mock("@/stores/restaurant", () => ({
 	useRestaurantStore: () => restaurantStore,
 }))
 vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => cart }))
+vi.mock("@/composables/useOrdersToSend", () => ({
+	useOrdersToSend: () => ({ tables: (toSend.tables ||= ref(new Set())), paid: (toSend.paid ||= ref([])), stillWaiting: async () => undefined, paidAt: async () => [] }),
+}))
 vi.mock("@/stores/posDrafts", () => ({ usePOSDraftsStore: () => ({}) }))
 vi.mock("@/stores/posShift", () => ({
 	usePOSShiftStore: () => ({ profileName: "Till", profileCurrency: "CHF" }),
@@ -290,10 +294,52 @@ beforeEach(() => {
 	vi.setSystemTime(NOW)
 })
 afterEach(() => {
+	if (toSend.tables) toSend.tables.value = new Set()
+	if (toSend.paid) toSend.paid.value = []
 	wrapper?.unmount()
 	wrapper = null
 	vi.useRealTimers()
 	withWidth(startWidth)
+})
+
+describe("a table whose order was validated without the network and is still on this device, on the plan", () => {
+	it("wears « To send », and neither says nor looks like it is free", async () => {
+		await floorPlan({ width: 1180 })
+		const mark = (label) => planTable(label).find('[data-test="table-to-send"]')
+		expect(mark("Table 3").exists()).toBe(false)
+		expect(planTable("Table 3").text()).toContain("Empty")
+		expect(planTable("Table 3").classes()).toContain("bg-green-100")
+
+		toSend.tables.value = new Set([T1.name, T3.name])
+		await flushPromises()
+
+		expect(mark("Table 1").text()).toBe("To send")
+		expect(mark("Table 3").text()).toBe("To send")
+		expect(planTable("Table 3").text()).not.toContain("Empty")
+		expect(planTable("Table 3").classes()).toContain("bg-red-100")
+		expect(mark("Table 2").exists()).toBe(false)
+	})
+})
+
+describe("a table whose bill was paid on this device without the network, on the plan", () => {
+	it("looks and says paid, no longer what the floor read of its order, and a tap opens it for the next guests", async () => {
+		await floorPlan({ width: 1180, store: { tables: [aTable("t4bl3h4sh1", "Table 1", "Occupied", { order_summary: { item_count: 2, notes_count: 1, opened_at: seatedAgo(50), opened_by: "LM", grand_total: 42 } }), T3] } })
+		expect(planTable("Table 1").classes()).toContain("bg-red-100")
+
+		toSend.paid.value = [{ table: T1.name, cart: { currentDraftId: "SINV-1" } }]
+		await flushPromises()
+
+		expect(planTable("Table 1").text().replace(/\s+/g, " ")).toBe("Table 1 Paid")
+		expect(planTable("Table 1").classes()).toContain("bg-blue-50")
+		expect(planTable("Table 3").text()).toContain("Empty")
+
+		pointer("pointerdown", planTable("Table 1").element)
+		vi.advanceTimersByTime(100)
+		pointer("pointerup", planTable("Table 1").element)
+		await flushPromises()
+		expect(called("open_table").map((c) => c.args.table_name)).toEqual([T1.name])
+		expect(wrapper.emitted("cleaning-table-clicked")).toBeUndefined()
+	})
 })
 
 describe("a table the kitchen has not received, on the plan", () => {

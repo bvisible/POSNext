@@ -144,6 +144,10 @@
 						</div>
 					</div>
 				</div>
+				<!-- //// Neoffice — where the order comes from when it is not from the server: not sent yet, or read before the network was cut (24.12.2026) -->
+				<div v-if="cartStore.keptOrder || cartStore.readFromTheDevice" class="px-3 pb-2">
+					<OrderPlaceChip />
+				</div>
 				<!-- The card row: the restaurant's cards when it serves several; another card fetched by hand ends it -->
 				<div
 					v-if="cards.length > 1 || $slots['card-row-end']"
@@ -322,6 +326,8 @@ import { courseChips, normalizeCovers } from "@/utils/coverCounts"
 import { normalizeBeeper } from "@/utils/beeperNumbers"
 //// Neoffice — the groups of the table (.1, .2): the row of pills, and what the cart says of them (NeoResto lot 1, notes)
 import TableNotePills from "@/components/restaurant/TableNotePills.vue"
+//// Neoffice — see the template
+import OrderPlaceChip from "@/components/restaurant/OrderPlaceChip.vue"
 import { useTableNotePills } from "@/composables/useTableNotePills"
 
 const props = defineProps({

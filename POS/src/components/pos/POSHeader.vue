@@ -203,7 +203,10 @@
 					</div>
 
 					<!-- //// Neoffice — cut off, the till says so in words, in the place of upstream's crossed antenna, which nobody saw (24.12.2026). -->
-					<OfflinePill v-if="isOffline" :waiting="pendingInvoicesCount" @show="$emit('sync-click')" />
+					<!-- //// It stays once the network is back as long as an order of a table has not left (utils/offline/ordersToSend.js). -->
+					<!-- //// On a phone it takes the place of the two buttons that have nothing to do without the network, below: the articles kept and « Refresh ». -->
+					<!-- //// And as long as a sale the server refused is not settled. -->
+					<OfflinePill v-if="pillShown" :offline="isOffline" :waiting="pendingInvoicesCount + ordersToSend" @show="$emit('sync-click')" />
 					<!-- WiFi/Offline Status -->
 					<!-- //// Neoffice — Neoffice theme tokens on the sync button below: upstream uses rounded-lg -->
 					<!-- //// and opaque hover greys, the fork uses rounded-neo-sm and the translucent /70 greys -->
@@ -250,8 +253,9 @@
 								d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 2.829a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.167-9.238m7.824 2.167a1 1 0 111.414 1.414m-1.414-1.414L3 3m8.293 8.293l1.414 1.414"
 							/>
 						</svg>
+						<!-- //// Neoffice — the pill beside it says the number already (24.12.2026) -->
 						<span
-							v-if="pendingInvoicesCount > 0"
+							v-if="pendingInvoicesCount > 0 && !pillShown"
 							class="absolute -top-1 -end-1 bg-orange-600 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-md"
 						>
 							{{ pendingInvoicesCount }}
@@ -259,7 +263,8 @@
 					</button>
 
 					<!-- Cache Status Indicator -->
-					<div class="relative">
+					<!-- //// Neoffice — on a phone it gives its place to the pill of the network (givesWay, 24.12.2026) -->
+					<div class="relative" :class="givesWay">
 						<!-- //// Neoffice — same theme swap on the cache-status button below: rounded-lg becomes -->
 						<!-- //// rounded-neo-sm and the hover greys become translucent for the glass header -->
 						<!-- //// (87f168fe, 2026-03-20 "align POS design with Neoffice theme"). Marker sits above -->
@@ -508,6 +513,7 @@
 						:class="[
 							'touch-manipulation min-h-target min-w-target flex items-center justify-center',
 							isRefreshing ? 'animate-spin' : '',
+							givesWay /* //// Neoffice — on a phone, to the pill of the network (24.12.2026) */,
 						]"
 						:aria-label="
 							isRefreshing ? __('Refreshing...') : __('Refresh items and customers')
@@ -758,6 +764,16 @@ const props = defineProps({
 		type: Number,
 		default: 0,
 	},
+	//// Neoffice — the orders of the tables validated without the network, which have not left yet (24.12.2026)
+	ordersToSend: {
+		type: Number,
+		default: 0,
+	},
+	//// Neoffice — the sales made without the network that the server refused: they are in pendingInvoicesCount too (24.12.2026)
+	salesRefused: {
+		type: Number,
+		default: 0,
+	},
 	isAnyDialogOpen: {
 		type: Boolean,
 		default: false,
@@ -829,6 +845,9 @@ const CLOUD_PRINTER_STATES = {
 	error: { title: __("Paper out or cover open"), dot: "bg-red-500" },
 	offline: { title: __("Offline"), dot: "bg-red-500" },
 };
+//// Neoffice — see the pill of the network, in the template
+const pillShown = computed(() => Boolean(props.isOffline || props.ordersToSend || props.salesRefused));
+const givesWay = computed(() => (pillShown.value ? "max-sm:!hidden" : ""));
 const cloudPrinterTitle = computed(() => {
 	const state = CLOUD_PRINTER_STATES[props.cloudPrinterStatus];
 	return state ? `${props.cloudPrinterLabel}: ${state.title}` : props.cloudPrinterLabel;

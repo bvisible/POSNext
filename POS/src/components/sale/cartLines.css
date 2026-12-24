@@ -155,6 +155,23 @@
 	margin-top: 0.25rem;
 }
 
+/* What is said of a price: without a place the grid put it in the thumbnail's column, over the name of the dish (24.12.2026) */
+.cart-line--compact [data-cart-price-note] {
+	grid-column: 2 / -1;
+	grid-row: 7;
+	margin-top: 0;
+}
+
+.cart-line--compact [data-testid="line-price-breakdown"] {
+	grid-column: 2 / -1;
+	grid-row: 8;
+}
+
+.cart-line--compact [data-testid="fnf-line-note"] {
+	grid-column: 2 / -1;
+	grid-row: 9;
+}
+
 /* A narrow card (a phone, a cart squeezed by the menu): the name and the total keep the first row, the chips come under them, the quantity and the buttons under those */
 @container (max-width: 23.75rem) {
 	.cart-line--compact [data-cart-thumb] {
@@ -212,6 +229,18 @@
 
 	.cart-line--compact [data-cart-saving] {
 		grid-row: 7;
+	}
+
+	.cart-line--compact [data-cart-price-note] {
+		grid-row: 8;
+	}
+
+	.cart-line--compact [data-testid="line-price-breakdown"] {
+		grid-row: 9;
+	}
+
+	.cart-line--compact [data-testid="fnf-line-note"] {
+		grid-row: 10;
 	}
 }
 
