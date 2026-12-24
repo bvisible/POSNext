@@ -18,6 +18,7 @@ put a dish that is not for sale in a course, or give a menu a price of zero.
 """
 
 import datetime
+import itertools
 import math
 import re
 
@@ -25,7 +26,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
-from pos_next.restaurant import menu_plan, permissions, scope
+from pos_next.restaurant import menu_plan, menu_portions, permissions, scope
 
 DOCTYPE = "Restaurant Menu"
 COURSE_DOCTYPE = "Restaurant Menu Course"
@@ -303,6 +304,10 @@ def read_for_edit(restaurant: str | None, card: str | None = None) -> dict:
 	if card:
 		for menu in shaped:
 			menu["on_card"] = _is_on_card(menu["name"], card)
+	# //// Neoffice — one that was sold is put away, never deleted: the window says which before it is asked (24.12.2026)
+	sold = menu_portions.ever_sold([menu["name"] for menu in shaped])
+	for menu in shaped:
+		menu["sold"] = menu["name"] in sold
 	return {"menus": shaped, "card": card, "today": weekday(), "most_courses": MOST_COURSES}
 
 
@@ -540,7 +545,9 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 	permissions.require_restaurant(restaurant)
 	card = _card_of_the_restaurant(card, restaurant)
 	place = bool(card and cint(menu.get("on_card")))
-	if place:
+	# //// Neoffice — the box unticked takes the menu off the card; a call that says nothing of the card leaves it (asked on 24.12.2026)
+	take_off = bool(card and "on_card" in menu and not place and name and _is_on_card(name, card))
+	if place or take_off:
 		permissions.require(CARD, "write", card)
 	checked = _checked(menu, restaurant)
 	if name:
@@ -589,11 +596,70 @@ def save(menu: dict, restaurant: str | None, card: str | None = None) -> dict:
 	if place:
 		# The same placing as the menus Nora composes: under the heading of the menus, made when there is none
 		menu_plan._place_on_card(doc.name, card)
+	elif take_off:
+		menu_plan._take_off_card(doc.name, card)
 	rows = _course_rows([doc.name])
 	shaped = _shape(doc.as_dict(), rows.get(doc.name, []))
 	if card:
 		shaped["on_card"] = _is_on_card(doc.name, card)
+	shaped["sold"] = bool(menu_portions.ever_sold([doc.name]))
 	return {"name": doc.name, "created": not name, "menu": shaped}
+
+
+# //// Neoffice — a menu nobody wants any more (asked on 24.12.2026: « désactiver le menu, voir peut-être le supprimer »).
+def remove(name: str, restaurant: str | None) -> dict:
+	"""Take a menu away: off every card, then deleted when it was never sold, else switched off and kept, the tickets name it."""
+	permissions.require(DOCTYPE, "write", None)
+	permissions.require_not_kept_out(restaurant)
+	permissions.require_restaurant(restaurant)
+	if not isinstance(name, str) or not frappe.db.exists(DOCTYPE, name):
+		frappe.throw(_("The menu {0} does not exist.").format(name), frappe.DoesNotExistError)
+	if scope.restaurant_of_record(DOCTYPE, name) != restaurant:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	sold = bool(menu_portions.ever_sold([name]))
+	permissions.require(DOCTYPE, "write" if sold else "delete", name)
+	cards = frappe.get_all(CARD_ROW, filters={"item_type": "Menu", "menu": name}, pluck="parent", distinct=True)
+	for card in cards:
+		permissions.require(CARD, "write", card)
+	for card in cards:
+		menu_plan._take_off_card(name, card)
+	if not sold:
+		frappe.delete_doc(DOCTYPE, name)
+		return {"name": name, "deleted": True, "menu": None}
+	doc = frappe.get_doc(DOCTYPE, name)
+	doc.is_active = 0
+	doc.save()
+	shaped = _shape(doc.as_dict(), _course_rows([name]).get(name, []))
+	return {"name": name, "deleted": False, "menu": {**shaped, "on_card": False, "sold": True}}
+
+
+def without_menus_off(rows: list[dict]) -> list[dict]:
+	"""The rows of a card as the till sells from them: a menu that is off has no button, nor the heading it leaves empty (asked on 24.12.2026).
+
+	The till drew its button, which did nothing. The card keeps the row: switched on again, the menu is back at its place."""
+	named = {row.menu for row in rows if row.item_type == "Menu" and row.menu}
+	if not named:
+		return rows
+	off = set(frappe.get_all(DOCTYPE, filters={"name": ["in", list(named)], "is_active": 0}, pluck="name"))
+	if not off:
+		return rows
+	kept = []
+	for position, row in enumerate(rows):
+		if row.item_type == "Menu" and row.menu in off:
+			continue
+		if row.item_type == "Category":
+			own = list(itertools.takewhile(lambda below: below.item_type != "Category", rows[position + 1 :]))
+			following = rows[position + 1 + len(own) :][:1]
+			holds_a_sub_category = (
+				bool(following)
+				and cint(following[0].get("is_subcategory"))
+				and not cint(row.get("is_subcategory"))
+			)
+			only_menus_off = own and all(below.item_type == "Menu" and below.menu in off for below in own)
+			if only_menus_off and not holds_a_sub_category:
+				continue
+		kept.append(row)
+	return kept
 
 
 def find_dishes(text: str, restaurant: str | None) -> list[dict]:

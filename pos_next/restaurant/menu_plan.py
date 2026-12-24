@@ -426,6 +426,14 @@ def _write_menu(checked: dict, made: dict, restaurant: str) -> tuple[str, bool]:
 	return doc.name, existing is None
 
 
+def _is_the_menus_heading(row) -> bool:
+	return (
+		row.item_type == "Category"
+		and not cint(row.is_subcategory)
+		and any(word in HEADING_WORDS for word in _fold(row.label).split())
+	)
+
+
 def _place_on_card(menu_name: str, card_name: str) -> bool:
 	"""Put the menu on the card, under the heading of its menus (made when there is none); False when it is there already."""
 	card = frappe.get_doc(CARD, card_name)
@@ -433,13 +441,7 @@ def _place_on_card(menu_name: str, card_name: str) -> bool:
 	if any(row.item_type == "Menu" and row.menu == menu_name for row in sequence):
 		return False
 	heading = next(
-		(
-			position
-			for position, row in enumerate(sequence)
-			if row.item_type == "Category"
-			and not cint(row.is_subcategory)
-			and any(word in HEADING_WORDS for word in _fold(row.label).split())
-		),
+		(position for position, row in enumerate(sequence) if _is_the_menus_heading(row)),
 		None,
 	)
 	if heading is None:
@@ -455,6 +457,34 @@ def _place_on_card(menu_name: str, card_name: str) -> bool:
 		line.sort_order = position * 10
 		line.idx = position
 	card.items = sequence
+	card.flags.ignore_permissions = True
+	card.save()
+	return True
+
+
+def _take_off_card(menu_name: str, card_name: str) -> bool:
+	"""Take the menu off the card, with the heading of the menus when it leaves it empty; False when it was not there (asked on 24.12.2026)."""
+	card = frappe.get_doc(CARD, card_name)
+	sequence = sorted(card.get("items") or [], key=lambda row: (cint(row.sort_order), cint(row.idx)))
+	kept = [row for row in sequence if not (row.item_type == "Menu" and row.menu == menu_name)]
+	if len(kept) == len(sequence):
+		return False
+	kept = [
+		row
+		for position, row in enumerate(kept)
+		if not (
+			_is_the_menus_heading(row)
+			# Nothing under it: the card ends there, or another category begins
+			and (
+				position + 1 == len(kept)
+				or (kept[position + 1].item_type == "Category" and not cint(kept[position + 1].is_subcategory))
+			)
+		)
+	]
+	for position, line in enumerate(kept, start=1):
+		line.sort_order = position * 10
+		line.idx = position
+	card.items = kept
 	card.flags.ignore_permissions = True
 	card.save()
 	return True

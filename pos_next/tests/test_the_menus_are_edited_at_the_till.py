@@ -10,7 +10,9 @@ of the week it is offered (a menu of the day set up once for the whole week). Th
   no dish or twice, a dish twice or not for sale or unknown, a name already taken, a menu of another restaurant;
 - who may: a manager, never the cashier of the till;
 - the till's menus: only the dishes of today, a menu none of whose dishes is for today is not sold today, a dish with no days is always there;
-- the search of the dish a manager adds, and that Nora's composing of a menu leaves the days of its dishes alone.
+- the search of the dish a manager adds, and that Nora's composing of a menu leaves the days of its dishes alone;
+- a menu leaves a card from its own window, with the heading it leaves empty; one that is off has no button on the till's card; and it is removed for good
+  when it was never sold, else put away (asked on 24.12.2026: « désactiver le menu, voir peut-être le supprimer »).
 
 The suite builds everything it needs and rolls back.
 """
@@ -577,3 +579,141 @@ class TestTheHeadingOfTheMenusOnACard(MenuEditCase):
 		)
 		self.assertEqual([label for label in headings if "menu" in label.lower()], ["Menus"], headings)
 		self.assertEqual(sorted(self.menu_rows_of(card)), sorted([NEW_MENU, SECOND_MENU]))
+
+
+class TestTakingAMenuOffACard(MenuEditCase):
+	def headings_of(self, card):
+		return frappe.get_all(
+			"Restaurant Card Item", filters={"parent": card, "item_type": "Category"}, pluck="label"
+		)
+
+	def test_the_box_unticked_takes_it_off_with_the_heading_it_leaves_empty(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+
+		answer = self.save(self.menu(name=name, on_card=0), card=card)
+
+		self.assertEqual(self.menu_rows_of(card), [])
+		self.assertFalse(answer["menu"]["on_card"])
+		self.assertEqual(self.headings_of(card), ["Mains"])
+
+	def test_the_heading_stays_while_it_holds_another_menu(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+		self.save(self.menu(menu_name=SECOND_MENU, on_card=1), card=card)
+
+		self.save(self.menu(name=name, on_card=0), card=card)
+
+		self.assertEqual(self.menu_rows_of(card), [SECOND_MENU])
+		self.assertEqual(self.headings_of(card), ["Mains", "Menus"])
+
+	def test_a_save_that_says_nothing_of_the_card_leaves_it_there(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+
+		self.save(self.menu(name=name, price=26), card=card)
+		self.save(self.menu(name=name, on_card=0))
+
+		self.assertEqual(self.menu_rows_of(card), [NEW_MENU])
+
+
+class TestAMenuThatIsOffOnTheTillsCard(MenuEditCase):
+	def rows_at_the_till(self, card):
+		frappe.db.set_value("Restaurant Card", card, "is_permanent", 1)
+		with as_role("client_admin"):
+			cards = till.get_active_cards(self.restaurant)
+		shown = next(one for one in cards if one["name"] == card)
+		return [(row["item_type"], row.get("menu") or row.get("label")) for row in shown["items"]]
+
+	def test_it_has_no_button_and_its_heading_goes_with_it(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+		self.assertIn(("Menu", NEW_MENU), self.rows_at_the_till(card))
+
+		self.save(self.menu(name=name, on_card=1, is_active=0), card=card)
+
+		shown = self.rows_at_the_till(card)
+		self.assertNotIn(("Menu", NEW_MENU), shown)
+		self.assertEqual([label for kind, label in shown if kind == "Category"], ["Mains"])
+		# The card keeps its place for it: switched on again, it is back
+		self.assertEqual(self.menu_rows_of(card), [NEW_MENU])
+		self.save(self.menu(name=name, on_card=1, is_active=1), card=card)
+		self.assertIn(("Menu", NEW_MENU), self.rows_at_the_till(card))
+
+	def test_a_heading_that_was_already_empty_is_left_alone(self):
+		card = self.a_card()
+		doc = frappe.get_doc("Restaurant Card", card)
+		doc.append("items", {"item_type": "Category", "label": "Soon", "sort_order": 30})
+		doc.save(ignore_permissions=True)
+
+		self.assertIn(("Category", "Soon"), self.rows_at_the_till(card))
+
+	def test_the_tills_are_told_that_a_menu_changed(self):
+		events = frappe.get_hooks("doc_events")["Restaurant Menu"]
+		for event in ("on_update", "on_trash"):
+			self.assertIn("pos_next.realtime_events.emit_card_updated_event", events[event])
+
+
+class TestRemovingAMenu(MenuEditCase):
+	def remove(self, name, restaurant=None, role="client_admin"):
+		with as_role(role):
+			return till.remove_menu(name, restaurant=restaurant or self.restaurant)
+
+	def sell(self, name):
+		"""A line of a guest's menu, as the till writes it (`<menu>:<stamp>:<guest>`)."""
+		frappe.get_doc(
+			{
+				"doctype": "Sales Invoice Item",
+				"parent": "_Test ME Invoice",
+				"parenttype": "Sales Invoice",
+				"parentfield": "items",
+				"item_code": self.soup,
+				"menu_group": f"{name}:1766570000000:1",
+			}
+		).db_insert()
+
+	def test_one_never_sold_is_deleted_and_leaves_its_cards(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+
+		self.assertEqual(self.remove(name), {"name": name, "deleted": True, "menu": None})
+
+		self.assertFalse(frappe.db.exists("Restaurant Menu", name))
+		self.assertEqual(self.menu_rows_of(card), [])
+
+	def test_one_already_sold_is_put_away_and_can_come_back(self):
+		card = self.a_card()
+		name = self.save(self.menu(on_card=1), card=card)["name"]
+		self.sell(name)
+
+		answer = self.remove(name)
+
+		self.assertFalse(answer["deleted"])
+		self.assertEqual(answer["menu"]["is_active"], 0)
+		self.assertEqual(self.menu_rows_of(card), [])
+		self.assertEqual(self.save(self.menu(name=name, on_card=1), card=card)["menu"]["is_active"], 1)
+		self.assertEqual(self.menu_rows_of(card), [NEW_MENU])
+
+	def test_the_window_knows_which_menus_were_sold(self):
+		sold = self.save()["name"]
+		self.save(self.menu(menu_name=SECOND_MENU))
+		self.sell(sold)
+		# A menu whose name begins like another's is not sold with it
+		self.save(self.menu(menu_name=sold + " bis"))
+
+		said = {menu["name"]: menu["sold"] for menu in self.read()["menus"]}
+
+		self.assertEqual((said[sold], said[SECOND_MENU], said[sold + " bis"]), (True, False, False))
+
+	def test_a_cashier_and_another_restaurant_remove_nothing(self):
+		name = self.save()["name"]
+		other = self.a_restaurant("_Test ME Other Restaurant")
+
+		with self.assertRaises(frappe.PermissionError):
+			self.remove(name, role="cashier")
+		with self.assertRaises(frappe.PermissionError):
+			self.remove(name, restaurant=other)
+		with self.assertRaises(frappe.DoesNotExistError):
+			self.remove("_Test ME No Such Menu")
+
+		self.assertTrue(frappe.db.exists("Restaurant Menu", name))

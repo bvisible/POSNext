@@ -60,6 +60,17 @@ describe("the options the till asks for", () => {
 		expect(store.getModifiersForItem("Pasta", "Mains")).toEqual([SAUCES])
 	})
 
+	it("come with the menus: one switched off at another till loses its button here (asked on 24.12.2026)", async () => {
+		const heard = {}
+		window.frappe = { realtime: { on: (event, then) => (heard[event] = then), off: vi.fn() } }
+		useRestaurantStore().startRealtimeCardListeners()
+
+		heard.pos_card_updated()
+		await vi.advanceTimersByTimeAsync(600)
+
+		expect(read("get_active_menus")).toBe(1)
+	})
+
 	it.each(["POSSale", "POSManage"])("are read again by %s when the card editor or the options' screen says so", (page) => {
 		const source = readFileSync(`src/pages/${page}.vue`, "utf8")
 

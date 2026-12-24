@@ -8,6 +8,7 @@ renamed, and its code moves when the last session closes, or at night. An articl
 import frappe
 from frappe.model.rename_doc import rename_doc
 
+from pos_next.realtime_events import emit_dish_updated_event
 from pos_next.restaurant.mode import neoresto_active
 
 # The mark of a dish whose code is to take its name (a hidden field of the Item)
@@ -43,10 +44,20 @@ def rename_waiting() -> None:
 	"""Give the dishes that wait their name for a code, unless a till is open (also run each night)."""
 	if not _can_wait():
 		return
-	for code in frappe.get_all("Item", filters={WAITING: 1}, pluck="name"):
+	# The oldest first: an article made under a name another one gave up takes it once that one has moved (24.12.2026)
+	for code in frappe.get_all("Item", filters={WAITING: 1}, pluck="name", order_by="creation asc"):
 		if a_till_is_open():
 			return
 		_rename(code)
+
+
+def after_a_rename(doc, method=None, old=None, new=None, merge=False) -> None:
+	"""Item `after_rename`, whoever renamed it (this module, or a person in the ERP): the tills forget the articles they keep, and read their cards again (asked on 24.12.2026)."""
+	try:
+		frappe.db.set_default(MOVED_AT, frappe.utils.now())
+		emit_dish_updated_event(doc)
+	except Exception as error:
+		frappe.log_error("The tills could not be told that a reference moved", f"{doc.name}: {error}")
 
 
 def a_till_is_open() -> bool:
@@ -78,7 +89,6 @@ def _rename(code: str) -> None:
 	try:
 		if name and not frappe.db.exists("Item", name):
 			code = rename_doc("Item", code, name, ignore_permissions=True, show_alert=False)
-			frappe.db.set_default(MOVED_AT, frappe.utils.now())
 	except Exception as error:
 		frappe.db.rollback()
 		frappe.log_error("The reference of a dish could not follow its name", f"{code} -> {name}: {error}")

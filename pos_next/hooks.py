@@ -357,6 +357,13 @@ doc_events = {
 			# //// Neoffice — the colour, the picture or the name of a dish reaches the open tills at once (asked on 23.12.2026)
 			"pos_next.realtime_events.emit_dish_updated_event",
 		],
+		# //// Neoffice — an article renamed in the ERP reaches the tills as one they rename themselves (asked on 24.12.2026)
+		"after_rename": "pos_next.restaurant.item_references.after_a_rename",
+	},
+	# //// Neoffice — a menu switched on or off, changed or removed reaches the open tills like a card (asked on 24.12.2026)
+	"Restaurant Menu": {
+		"on_update": "pos_next.realtime_events.emit_card_updated_event",
+		"on_trash": "pos_next.realtime_events.emit_card_updated_event",
 	},
 	# //// Neoffice — so do its options: a till read them when it opened, and never after (asked on 23.12.2026)
 	"Product Option Group": {

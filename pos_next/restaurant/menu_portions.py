@@ -70,6 +70,21 @@ def _sold(menu_names, exclude_invoice=None, moment=None) -> dict:
 	return {name: len(groups) for name, groups in answer.items()}
 
 
+def ever_sold(menu_names) -> set:
+	"""The menus of the list an order holds or held, whatever became of it: those the tickets name (asked on 24.12.2026)."""
+	names = {name for name in menu_names or [] if name}
+	if not names or not frappe.db.has_column("Sales Invoice Item", "menu_group"):
+		return set()
+	# One reading for all the menus: the name is what stands before the last two colons of the group
+	rows = frappe.db.sql(
+		"""
+		select distinct left(menu_group, char_length(menu_group) - char_length(substring_index(menu_group, ':', -2)) - 1)
+		from `tabSales Invoice Item` where menu_group like '%:%:%'
+		"""
+	)
+	return names & {name for (name,) in rows}
+
+
 def limit_of(row, moment=None):
 	"""The number of menus of the current service, or None when nothing limits it."""
 	key = service_of(moment)[0]

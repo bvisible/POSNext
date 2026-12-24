@@ -32706,3 +32706,44 @@ msgstr ""
 #: POS/src/components/sale/AppointmentSheet.vue
 msgid "{0}: change"
 msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Put this menu away"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Delete this menu"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Yes, put away"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu deleted"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu put away"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Failed to remove the menu"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Remove this heading and keep its item"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Remove this heading and its item"
+msgstr ""
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "It was sold: the tickets name it. It leaves the till and the cards, and can be switched on again."
+msgstr ""
+
+#: pos_next/api/product_management.py
+#, python-brace-format
+msgid "An article is already called {0}, in the group {1}: change that one, or give this one another name."
+msgstr ""

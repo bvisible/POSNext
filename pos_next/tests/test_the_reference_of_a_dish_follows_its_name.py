@@ -8,7 +8,7 @@ The suite pins:
 - a code that says something else, an article on no card and a site without NeoResto are left alone;
 - nothing moves while a till is open: the dish waits for the last session to close, or for the night;
 - a name another article already has for a code leaves the dish its own, and a rename that fails is logged and not tried for ever;
-- the tills are told that references moved, so that they forget the articles they keep under the old ones.
+- the tills are told that references moved, so that they forget the articles they keep under the old ones, whoever moved them (the desk as well, 24.12.2026).
 
 The suite builds everything it needs and rolls back.
 """
@@ -16,6 +16,7 @@ The suite builds everything it needs and rolls back.
 from unittest.mock import patch
 
 import frappe
+from frappe.model.rename_doc import rename_doc
 from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
 
@@ -133,6 +134,17 @@ class TestTheReferenceOfADish(FrappeTestCase):
 		settings = {}
 		item_references.extend_bootstrap_settings(settings)
 		self.assertTrue(settings["items_renamed_at"])
+
+	def test_a_rename_made_in_the_erp_is_told_to_the_tills_too(self):
+		"""Asked on 24.12.2026: two articles renamed on the desk while a till was open, which went on selling them under references that were gone."""
+		told = []
+		with patch.object(frappe, "publish_realtime", lambda event=None, message=None, **kw: told.append((event, message))):
+			rename_doc("Item", OLD, NEW, ignore_permissions=True, show_alert=False)
+
+		settings = {}
+		item_references.extend_bootstrap_settings(settings)
+		self.assertTrue(settings["items_renamed_at"])
+		self.assertIn(("pos_card_updated", {"item": NEW}), told)
 
 	def test_the_hooks_are_there(self):
 		self.assertIn("pos_next.restaurant.item_references.after_a_session", frappe.get_hooks("doc_events")["POS Closing Shift"]["on_submit"])

@@ -34125,3 +34125,44 @@ msgstr "Le rendez-vous est maintenant « {0} »."
 #: POS/src/components/sale/AppointmentSheet.vue
 msgid "{0}: change"
 msgstr "{0} : modifier"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Put this menu away"
+msgstr "Ranger ce menu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Delete this menu"
+msgstr "Supprimer ce menu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Yes, put away"
+msgstr "Oui, ranger"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu deleted"
+msgstr "Menu supprimé"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu put away"
+msgstr "Menu rangé"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Failed to remove the menu"
+msgstr "Impossible de supprimer le menu"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Remove this heading and keep its item"
+msgstr "Supprimer cette catégorie et garder son article"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Remove this heading and its item"
+msgstr "Supprimer cette catégorie et son article"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "It was sold: the tickets name it. It leaves the till and the cards, and can be switched on again."
+msgstr "Il a déjà été vendu : les tickets le mentionnent. Il quitte la caisse et les cartes. Vous pourrez le réactiver."
+
+#: pos_next/api/product_management.py
+#, python-brace-format
+msgid "An article is already called {0}, in the group {1}: change that one, or give this one another name."
+msgstr "Un article s'appelle déjà « {0} » dans le groupe « {1} » : modifiez celui-là, ou donnez un autre nom à celui-ci."

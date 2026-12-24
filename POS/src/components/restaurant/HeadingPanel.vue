@@ -110,10 +110,10 @@
 		<div class="px-5 py-3 border-t border-gray-200 bg-white flex items-center justify-between gap-3" style="flex-shrink: 0;" data-test="drawer-foot">
 			<div class="flex flex-col items-start gap-0.5">
 				<button type="button" data-heading-remove class="text-sm text-gray-600 hover:text-red-600 hover:underline" @click="emit('remove', false)">
-					{{ held ? __("Remove this heading and keep its {0} items", [held]) : __("Remove this heading") }}
+					{{ held === 1 ? __("Remove this heading and keep its item") : held ? __("Remove this heading and keep its {0} items", [held]) : __("Remove this heading") }}
 				</button>
 				<button v-if="held" type="button" data-heading-remove-all class="text-sm text-gray-600 hover:text-red-600 hover:underline" @click="emit('remove', true)">
-					{{ __("Remove this heading and its {0} items", [held]) }}
+					{{ held === 1 ? __("Remove this heading and its item") : __("Remove this heading and its {0} items", [held]) }}
 				</button>
 			</div>
 			<button type="button" data-test="drawer-save" data-heading-done class="px-5 py-2 text-sm font-semibold text-white rounded-lg" style="background-color: #141414;" :disabled="saving" @click="emit(unsaved ? 'save' : 'close')">

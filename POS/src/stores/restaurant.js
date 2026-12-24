@@ -280,7 +280,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	//// Neoffice — the cards and the options of their dishes, read again together once either was changed: the options were read when the till opened and never again, so that an option just given to a
 	//// dish was saved and not asked for (asked on 23.12.2026)
 	async function fetchWhatTheCardsOffer() {
-		await Promise.all([fetchActiveCards(), fetchModifierGroups()])
+		//// Neoffice — and the menus: one switched on or off at another till changed the buttons here only after a reload (asked on 24.12.2026)
+		await Promise.all([fetchActiveCards(), fetchModifierGroups(), fetchActiveMenus()])
 	}
 
 	async function fetchActiveCards() {

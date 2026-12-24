@@ -3166,7 +3166,7 @@ def _cards_with_items(cards):
 			fields=["item_type", "label", "item", "menu", "price", "sort_order", "disabled", *_sub_category_field(), *_heading_color_field()],
 			order_by="sort_order asc, idx asc",
 		)
-		shown.append((card, items))
+		shown.append((card, menu_edit.without_menus_off(items)))
 
 	item_codes = [ci.item for _card, items in shown for ci in items if ci.item_type == "Item" and ci.item]
 	item_rows = {}
@@ -3474,6 +3474,12 @@ def save_menu(menu, restaurant=None, card=None):
 		except ValueError:
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
 	return menu_edit.save(menu, restaurant or scope.current_restaurant(), card)
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_menu(menu: str, restaurant=None):
+	"""Take a menu of the restaurant away (a menu manager's): deleted when it was never sold, else switched off and off every card."""
+	return menu_edit.remove(menu, restaurant or scope.current_restaurant())
 
 
 @frappe.whitelist()

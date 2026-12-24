@@ -3,7 +3,7 @@
 	     (product owner, 13.12.2026: « modifier le menu depuis la caisse », « un menu par jour configuré pour la semaine »). A drawer at the right, like
 	     the other wide windows: the menus as tabs, the fields of the one open (name, price, on or off, dates), its courses and their dishes, and for each
 	     dish the days of the week it is offered (no day lit: every day), so that a menu of the day is set up once for the week and the till shows the
-	     dishes of today. One scroll for the window; the ink button saves. A menu is never deleted here: it is switched off (card rows and invoices name it). -->
+	     dishes of today. One scroll for the window; the ink button saves. A menu is taken away at the foot: deleted when it was never sold, else put away, switched off and off the cards (the tickets name it; asked on 24.12.2026). -->
 	<div
 		data-test="menu-editor"
 		role="dialog"
@@ -122,6 +122,11 @@
 				</p>
 
 				<template v-else>
+					<!-- //// Neoffice — on or off is what one comes for most: it stands first, before the name (asked on 24.12.2026: « activer des menus de manière pratique ») -->
+					<label class="mb-3 flex items-center gap-2 text-[15px] font-medium text-[#141414] dark:text-ds-paper">
+						<input v-model="draft.is_active" data-test="menu-active" type="checkbox" class="h-5 w-5" />
+						{{ __("Offered at the till") }}
+					</label>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
 						<label class="block">
 							<span
@@ -201,18 +206,7 @@
 						</div>
 					</div>
 
-					<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-						<label
-							class="flex items-center gap-2 pt-5 text-[15px] font-medium text-[#141414] dark:text-ds-paper"
-						>
-							<input
-								v-model="draft.is_active"
-								data-test="menu-active"
-								type="checkbox"
-								class="h-5 w-5"
-							/>
-							{{ __("Offered at the till") }}
-						</label>
+					<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<label class="block">
 							<span
 								class="mb-1 block text-[13px] font-bold text-[#524B41] dark:text-ds-sand-300"
@@ -345,22 +339,16 @@
 						</p>
 					</div>
 
-					<!-- //// Neoffice — a menu reaches the till only by a row of a card: the card being edited holds it, or does not -->
+					<!-- //// Neoffice — a menu reaches the till only by a row of a card: the card being edited holds it, or does not. Unticked, it leaves the card (asked on 24.12.2026; the box was shut) -->
 					<label
 						v-if="card"
 						class="mt-3 flex items-center gap-2 text-[15px] font-medium text-[#141414] dark:text-ds-paper"
-						:title="
-							onCardAlready
-								? __('To take a menu off the card, remove its row in the card.')
-								: ''
-						"
 					>
 						<input
 							v-model="draft.on_card"
 							data-test="menu-on-card"
 							type="checkbox"
 							class="h-5 w-5"
-							:disabled="onCardAlready"
 						/>
 						{{ __("On the card {0}", [card]) }}
 					</label>
@@ -731,7 +719,38 @@
 				>
 					{{ problemText }}
 				</p>
-				<span v-else class="flex-1" />
+				<!-- //// Neoffice — a menu nobody wants any more (asked on 24.12.2026): the first press asks, the second does it -->
+				<div v-else class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+					<button
+						v-if="removable && !removing"
+						type="button"
+						data-test="menu-remove"
+						:title="saved.sold ? __('It was sold: the tickets name it. It leaves the till and the cards, and can be switched on again.') : ''"
+						class="text-[14px] text-[#524B41] underline-offset-2 hover:text-red-700 hover:underline dark:text-ds-sand-300 dark:hover:text-ds-danger"
+						@click="removing = true"
+					>
+						{{ saved.sold ? __("Put this menu away") : __("Delete this menu") }}
+					</button>
+					<template v-else-if="removable">
+						<button
+							type="button"
+							data-test="menu-remove-sure"
+							:disabled="saving"
+							class="h-10 rounded-[10px] border border-red-700 px-4 text-[15px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-40 dark:border-ds-danger dark:text-ds-danger dark:hover:bg-[rgba(255,251,245,0.10)]"
+							@click="removeMenu"
+						>
+							{{ saved.sold ? __("Yes, put away") : __("Yes, delete") }}
+						</button>
+						<button
+							type="button"
+							data-test="menu-remove-no"
+							class="h-10 rounded-[10px] px-3 text-[15px] font-medium text-[#141414] hover:bg-black/5 dark:text-ds-paper dark:hover:bg-[rgba(255,251,245,0.10)]"
+							@click="removing = false"
+						>
+							{{ __("No") }}
+						</button>
+					</template>
+				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					<!-- //// Neoffice — what the menu needs from the shops, from the recipes of its dishes (22.12.2026): worked out for so many guests, then put on the shopping list -->
 					<button
@@ -858,7 +877,9 @@ const saved = ref(null);
 const isNew = computed(() => !draft.value.name);
 
 const changed = computed(() => isChanged(draft.value, saved.value, !!props.card));
-const onCardAlready = computed(() => !!saved.value?.on_card);
+//// Neoffice — what the foot offers to take away: a menu as it is written, unless it is already away (asked on 24.12.2026)
+const removing = ref(false);
+const removable = computed(() => !!saved.value?.name && !changed.value && (!saved.value.sold || !!saved.value.is_active || !!saved.value.on_card));
 const problem = computed(() => problemOf(draft.value));
 const PROBLEMS = {
 	name: () => __("Name the menu."),
@@ -920,6 +941,7 @@ function daysLabel(days) {
 }
 
 function select(menu) {
+	removing.value = false;
 	saved.value = menu;
 	draft.value = draftOf(menu);
 	finder.course = -1;
@@ -928,6 +950,7 @@ function select(menu) {
 }
 
 function startNew() {
+	removing.value = false;
 	saved.value = null;
 	draft.value = draftOf(null);
 	loadOverview();
@@ -981,6 +1004,32 @@ async function save() {
 	} catch (error) {
 		const told = error?._server_messages || error?.messages?.length;
 		showError((told && parseError(error).message) || __("Failed to save the menu"));
+	} finally {
+		saving.value = false;
+	}
+}
+
+//// Neoffice — the menu is taken away: gone when it was never sold, else kept in the list, off and on no card (asked on 24.12.2026)
+async function removeMenu() {
+	if (saving.value || !removable.value) return;
+	saving.value = true;
+	try {
+		const answer = await call("pos_next.api.restaurant.remove_menu", {
+			menu: saved.value.name,
+			...restaurantStore.ofTheRestaurant(),
+		});
+		const index = menus.value.findIndex((menu) => menu.name === answer.name);
+		if (answer.deleted) menus.value.splice(index, 1);
+		else menus.value.splice(index, 1, answer.menu);
+		if (!answer.deleted) select(answer.menu);
+		else if (menus.value.length) select(menus.value[0]);
+		else startNew();
+		showSuccess(answer.deleted ? __("Menu deleted") : __("Menu put away"));
+		restaurantStore.fetchActiveMenus?.();
+		emit("saved", answer.menu);
+	} catch (error) {
+		const told = error?._server_messages || error?.messages?.length;
+		showError((told && parseError(error).message) || __("Failed to remove the menu"));
 	} finally {
 		saving.value = false;
 	}

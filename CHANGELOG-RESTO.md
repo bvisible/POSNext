@@ -219,6 +219,8 @@ A fixed-price menu is a set of courses at a single price (e.g., "Lunch Menu 25 C
 
 **Component:** `POS/src/components/sale/MenuSelectionDialog.vue` — course selection dialog when ordering a fixed menu.
 
+**Switched off, off a card, taken away (24.12.2026):** in the menus' window (`MenuEditorDialog.vue`) the switch « Offered at the till » stands first; a menu that is off has no button on the till's card, nor the heading it leaves empty (`menu_edit.without_menus_off`), and the card keeps its place. The box « On the card » puts the menu on the card or takes it off. The foot takes a menu away: deleted when it was never sold, else put away, switched off and off every card, since the tickets name it (`remove_menu`). The open tills are told (Restaurant Menu `on_update`, `on_trash`).
+
 ---
 
 ### 1.6 Opening Hours
@@ -823,6 +825,8 @@ Structured modifier system for products (sizes, extras, sauces, cooking preferen
 An article is created and changed in this one place (23.12.2026). The page starts with the name searched and the item group the category suggests (`utils/dishGroup.js`); its description follows its name until somebody writes one. Once created, the article goes on the card and its sheet opens (7.5). Its reference is its name on a restaurant till, a number of the `POS-ITEM-` series in a shop or when the name is taken.
 
 Opened from the card editor, the page is a drawer: same place and same width as the sheet of a dish. It holds on one screen: the picture beside the name, the item group and the unit on one line, the two prices on the next (read to the centime, `utils/priceText.js`), the explanations behind a bulb. Esc closes the open list first, then the page, which asks before it drops what was typed (`components/common/UnsavedQuestion.vue`).
+
+**The reference** is the name, on a restaurant till (24.12.2026: never a `POS-ITEM-` number there). A name another article has is refused, with the group it is in. A name an article gave up while a till is open gives the new one that name and a number, until the reference of the first has moved (`restaurant/item_references.py`). An article renamed in the ERP is told to the open tills (Item `after_rename`).
 
 **API:** `pos_next.api.product_management` — `get_product`, `get_product_defaults`, `save_product`
 
