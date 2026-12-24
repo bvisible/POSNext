@@ -79,7 +79,9 @@ describe("her discount, or the offer of the house, without the network", () => {
 		["a weaker one", offer("AUTUMN", { discount_percentage: 5 }), 76.5, "HERS", 80.75],
 		["one of the same strength", offer("AUTUMN", { discount_percentage: 10 }), 76.5, "HERS", 76.5],
 		["an amount off", offer("AUTUMN", { discount_type: "Discount Amount", discount_amount: 20 }), 65, "AUTUMN", 65],
-		["a fixed price, which the cart does not take without the network", offer("AUTUMN", { discount_type: "Rate", rate: 60 }), 76.5, "HERS", 85],
+		["a fixed price below hers", offer("AUTUMN", { discount_type: "Rate", rate: 60 }), 60, "AUTUMN", 60],
+		["a fixed price above hers", offer("AUTUMN", { discount_type: "Rate", rate: 80 }), 76.5, "HERS", 80],
+		["a fixed price above the list price", offer("AUTUMN", { discount_type: "Rate", rate: 95 }), 76.5, "HERS", 85],
 	])("takes one of the two, never both: %s", async (_what, autumn, hers, held, everybodys) => {
 		for (const order of [[HERS, autumn], [autumn, HERS]]) {
 			offers(...order)
