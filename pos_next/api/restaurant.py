@@ -54,6 +54,7 @@ from pos_next.restaurant import (
 from pos_next.restaurant import seat_layout as seat_layouts
 from pos_next.restaurant import covers as covers_module
 from pos_next.restaurant import routing  # //// Neoffice — the one rule that says where a dish goes (restaurant flow, layer 1)
+from pos_next.restaurant import station_steps  # //// Neoffice — the steps of a station, and the one whose tickets leave in one tap (24.12.2026)
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
@@ -1454,7 +1455,7 @@ def get_preparation_stations(restaurant=None, station=None):
 	filters = {"is_active": 1}
 	if device and device.station:
 		filters["name"] = device.station
-	return scope.stamp(
+	stations = scope.stamp(
 		frappe.get_all(
 			"Preparation Station",
 			filters=filters,
@@ -1468,6 +1469,11 @@ def get_preparation_stations(restaurant=None, station=None):
 		),
 		restaurant,
 	)
+	# //// Neoffice — `steps`: the screen's first button follows them too (24.12.2026). They were set and no screen read them: a station with none
+	# //// between "to do" and "ready", as a bar, hands its ticket over in one tap (pos_next.restaurant.station_steps)
+	for row in stations:
+		row["steps"] = station_steps.of(row["name"])
+	return stations
 
 @frappe.whitelist()
 def get_station_items_map(restaurant=None):
@@ -2386,6 +2392,8 @@ def create_station(station_name, station_type="Kitchen", color="#F97316", area=N
 		"station_type": station_type,
 		"color": color,
 		"is_active": 1,
+		# //// Neoffice — a bar starts with its tickets leaving in one tap (24.12.2026)
+		"workflow": station_steps.first_workflow(station_type),
 		"show_on_floor_plan": 1,
 		"area": area,
 		"pos_x": int(pos_x),

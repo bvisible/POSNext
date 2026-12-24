@@ -16,8 +16,10 @@ import {
 	isCookedInPart,
 	kitchenView,
 	orderedQty,
+	orderInOneTap,
 	orderUsesRunner,
 	readyForTheRunner,
+	stationInOneTap,
 	stationUsesRunner,
 	unitsAtThePass,
 	unitsLeftToCookOfItem,
@@ -55,6 +57,59 @@ describe("a station", () => {
 		expect(stationUsesRunner({ use_runner: "0" })).toBe(false)
 		expect(stationUsesRunner({ use_runner: false })).toBe(false)
 		expect(stationUsesRunner({ use_runner: "1" })).toBe(true)
+	})
+})
+
+//// The bar pours a drink and hands it over: its steps go from "to do" to "ready" with nothing between, so its ticket leaves in one tap (asked on 24.12.2026)
+describe("a station whose tickets leave in one tap", () => {
+	const TAP = { name: "tap", station_name: "Tap", use_runner: 0, steps: ["Pending", "Ready"] }
+	const GRILL = { name: "grill", station_name: "Grill", use_runner: 0, steps: ["Pending", "Preparing", "Ready"] }
+	const WITH_THE_TAP = [...STATIONS, TAP, GRILL]
+
+	it("is one whose steps hold nothing between 'to do' and 'ready'", () => {
+		expect(stationInOneTap(TAP)).toBe(true)
+		expect(stationInOneTap({ steps: ["Pending"] })).toBe(true)
+		expect(stationInOneTap(GRILL)).toBe(false)
+		// A step the restaurant named itself is a step: it is told by the "in preparation" tap
+		expect(stationInOneTap({ steps: ["Pending", "Plating", "Ready"] })).toBe(false)
+	})
+
+	it("is never one that does not say its steps: an older server, a station the screen does not know", () => {
+		expect(stationInOneTap(undefined)).toBe(false)
+		expect(stationInOneTap({ name: "x" })).toBe(false)
+		expect(stationInOneTap({ steps: [] })).toBe(false)
+	})
+
+	it("takes the whole ticket only when every dish still to do is at such a station", () => {
+		expect(orderInOneTap(order("A", [dish("Pending", "tap"), dish("Pending", "tap")]), WITH_THE_TAP)).toBe(true)
+		expect(orderInOneTap(order("B", [dish("Pending", "tap"), dish("Pending", "grill")]), WITH_THE_TAP)).toBe(false)
+		// What is done, or held back by the waiter, is not on the ticket to do
+		expect(orderInOneTap(order("C", [dish("Pending", "tap"), dish("Delivered", "grill"), dish("Waiting", "grill")]), WITH_THE_TAP)).toBe(true)
+		expect(orderInOneTap(order("D", [dish("Pending", null)]), WITH_THE_TAP)).toBe(false)
+		expect(orderInOneTap(order("E", []), WITH_THE_TAP)).toBe(false)
+	})
+
+	//// With a runner the only tap says "ready", and the ticket stayed on the bar's screen until the runner came: at the kitchen it does so on purpose, at the bar it is to go (asked on 24.12.2026)
+	describe("and a runner carries its dishes on", () => {
+		const stations = [{ ...TAP, use_runner: 1 }, { ...GRILL, use_runner: 1 }]
+		const shown = (items) => {
+			const view = kitchenView([order("T", items)], { stations, runnerEnabled: true })
+			const names = (list) => list.map((one) => one.name)
+			return { state: view[0].view_state, band: names(splitIntoBands(view).production), completed: names(splitIntoBands(view, { includeDelivered: true }).production) }
+		}
+
+		it("lets the ticket go with its tap, and brings it back with the completed ones", () => {
+			expect(shown([dish("Ready", "tap"), dish("Delivered", "tap")])).toEqual({ state: "handed-over", band: [], completed: ["T"] })
+		})
+
+		it("keeps it for the course that is still to come", () => {
+			expect(shown([dish("Ready", "tap"), dish("Waiting", "tap")])).toEqual({ state: "next-course", band: ["T"], completed: ["T"] })
+		})
+
+		it("keeps it as the kitchen does when a dish of the kitchen waits at the pass too, and while one is still to do", () => {
+			expect(shown([dish("Ready", "tap"), dish("Ready", "grill")]).state).toBe("at-the-pass")
+			expect(shown([dish("Ready", "tap"), dish("Preparing", "grill")]).state).toBeUndefined()
+		})
 	})
 })
 

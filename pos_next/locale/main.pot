@@ -32606,3 +32606,11 @@ msgstr ""
 msgctxt "Units of a line"
 msgid "of {0}"
 msgstr ""
+
+#: pos_next/restaurant/station_steps.py
+msgid "One tap"
+msgstr ""
+
+#: pos_next/restaurant/station_steps.py
+msgid "With a preparation step"
+msgstr ""

@@ -79,6 +79,8 @@ export function kitchenStatusOf(order) {
 	//// word: the order's own status (and the shared table of examples with the server) says Delivered for both and is left as it is.
 	if (order?.view_state === "at-the-pass") return "Ready"
 	if (order?.view_state === "next-course") return "Preparing"
+	//// Neoffice — a bar in one tap is done with its ticket, though the drinks still wait for the runner (24.12.2026)
+	if (order?.view_state === "handed-over") return "Delivered"
 	if (order?.kds_status === "Delivered") return "Delivered"
 	const lines = order?.items || []
 	const live = lines.filter((line) => LIVE.has(line?.kds_status))

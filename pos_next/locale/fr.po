@@ -34025,3 +34025,11 @@ msgstr "Était {0}"
 #: POS/src/components/restaurant/HeadingPanel.vue
 msgid "Where does it go?"
 msgstr "Où la placer ?"
+
+#: pos_next/restaurant/station_steps.py
+msgid "One tap"
+msgstr "Un seul appui"
+
+#: pos_next/restaurant/station_steps.py
+msgid "With a preparation step"
+msgstr "Avec une étape de préparation"
