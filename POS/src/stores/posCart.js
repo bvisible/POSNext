@@ -3843,6 +3843,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		};
 		// True once apply_offers ran this pass (it evaluates F&F as well).
 		let evaluatedOnServer = false;
+		//// Neoffice — the sale this pass asks about. An answer that comes in the tenth of a second between a change and the pass it starts was put on the changed sale, and noted as its own: the next
+		//// pass found nothing to do. The passer-by named after a reseller kept the reseller's price, and a second piece missed « 20 % from two pieces » (24.12.2026).
+		const askedAbout = offerCartSignature();
 		try {
 			// 1. Identify invalid offers to remove (client-side check)
 			const invalidOffers = [];
@@ -3904,6 +3907,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				//// Neoffice — the main offer pipeline reads the server's header discount as well; the
 				//// re-wrapped destructuring is the Biome pass (44ea4e9a, 2026-07-09).
 				if (signal?.aborted || (generation > 0 && generation < cartGeneration)) return;
+				//// Neoffice — see `askedAbout`: the answer is about another sale, this one is asked about in its turn
+				if (offerCartSignature() !== askedAbout) {
+					debouncedProcessOffers();
+					return;
+				}
 
 				//// Neoffice — headerDiscount is read out of the apply_offers response here too: it is the
 				//// transaction-scope Pricing Rule amount that upstream's response shape never returned
@@ -3985,6 +3993,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				await evaluateFriendsAndFamilyOnly(currentProfile, signal, generation);
 				if (signal?.aborted || (generation > 0 && generation < cartGeneration)) return;
 			}
+			//// Neoffice — see `askedAbout`: a sale changed while the shop or Friends & Family answered is not priced yet
+			if (offerCartSignature() !== askedAbout) return;
 			// Update last processed hash on success
 			offerProcessingState.value.lastCartHash = generateCartHash();
 			offerProcessingState.value.lastProcessedAt = Date.now();
