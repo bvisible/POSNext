@@ -45,6 +45,7 @@ import {
 import { offlineState } from "@/utils/offline/offlineState";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered row is never a paid line the cart addresses by item code.
 import { isOfferedRow } from "@/utils/offeredRows";
+import { canTakeOptionsForSome } from "@/utils/optionGroups";
 //// Neoffice — a dish of a menu keeps its quantity (gastro menus, tester, 14.12.2026)
 import { isMenuLine } from "@/utils/menuGroups";
 //// Neoffice — a line a package pays is left alone by the offers engine like an offered row (NeoSalon lots G11, voie 1; the audit of 18.11).
@@ -579,6 +580,33 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		return true;
 	}
 
+	//// Neoffice — an option added afterwards goes to the units it is for (asked on 23.12.2026: two beers, one with grenadine; the option was written on the whole
+	//// line, so on both). The units leave their line for one of their own, right under it, which the options are then written on. Nothing else changes: same price,
+	//// same remark, same state at the kitchen (a drink already sent is not sent a second time).
+	/**
+	 * @param {Object} row - The cart row of the line
+	 * @param {number} units - The units the options are for
+	 * @returns {Object|null} The row to write the options on: the new one, or the line itself when they are for all of it (or it cannot be split); null when it is gone
+	 */
+	function takeUnitsForOptions(row, units) {
+		const at = invoiceItems.value.findIndex((l) => l === row || toRaw(l) === toRaw(row));
+		if (at < 0) return null;
+		const line = invoiceItems.value[at];
+		const taken = Math.floor(Number(units)) || 0;
+		if (taken < 1 || taken >= line.quantity || !canTakeOptionsForSome(line)) return line;
+		const own = { ...toRaw(line), quantity: taken, posa_item_modifiers: "" };
+		// A row of its own: nothing of the line's identity nor of a discount it derived (as an offered part, utils/offeredRows.js)
+		for (const key of ["name", "idx", "_derived_discount_percentage", "posa_row_id"]) delete own[key];
+		line.quantity -= taken;
+		recalculateItem(line);
+		invoiceItems.value.splice(at + 1, 0, own);
+		const added = invoiceItems.value[at + 1];
+		recalculateItem(added);
+		rebuildIncrementalCache();
+		hasUnsentChanges.value = true;
+		return added;
+	}
+
 	/**
 	 * Update special instructions on an item (restaurant mode).
 	 */
@@ -695,7 +723,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		}
 		//// Neoffice — a line paid by sessions of a package is paid for the quantity the site agreed to: another quantity gives the package back, and the line is a
 		//// paid one again (the cashier uses the package once more for the new quantity). NeoSalon lots G11, voie 1.
-		if (item.customer_package && newQty !== item.quantity) {
+		//// Neoffice — but a line paid by the LAST session of its package keeps it when units are added: they are paid, on a line beside it. The « + » on a cut the loyalty programme gives
+		//// took the free one away and asked for two at the full price (24.12.2026).
+		const paidBesideTheLastSession =
+			Boolean(item.customer_package) && newQty > item.quantity && item.package_remaining === 0;
+		if (item.customer_package && newQty !== item.quantity && !paidBesideTheLastSession) {
 			clearPackageOfLine(item);
 		}
 		// Same-item gift rows carved out of this line
@@ -726,6 +758,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				showWarning(check.error);
 				return;
 			}
+		}
+
+		//// Neoffice — see paidBesideTheLastSession above: a new line of its own, or the paid line of the same article that is already there (addItem merges it, never into a package's line)
+		if (paidBesideTheLastSession) {
+			const paid = { ...toRaw(item), kds_status: "" };
+			clearPackageOfLine(paid);
+			addItemToInvoice(paid, Math.round((newQty - item.quantity) * 10000) / 10000);
+			hasUnsentChanges.value = true;
+			return;
 		}
 
 		//// Neoffice — a line that has left for the kitchen never takes a new unit: raised from 4 to 5, the 5th was billed on a
@@ -1107,6 +1148,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	async function setCustomer(selectedCustomer) {
 		const previous = currentCustomerName();
 		customer.value = selectedCustomer;
+		//// Neoffice — before anything prices the cart for the new customer
+		giveBackThePackagesOfAnother();
 		//// Neoffice — removing the customer must drop the transaction-rule header discount: the rule
 		//// is customer-group driven and the offer recompute is skipped when there is no customer, so
 		//// the amount lingered as a phantom discount on the ticket. Found in live testing on osiris
@@ -3092,8 +3135,46 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		item.customer_package = null;
 		item.package_label = null;
 		item.package_remaining = null;
+		//// Neoffice — see giveBackThePackagesOfAnother
+		item.package_customer = null;
 		item.discount_percentage = 0;
 		item.discount_amount = 0;
+	}
+
+	//// Neoffice — a package pays the services of ONE customer: when the ticket goes to somebody else, or to nobody, its lines are paid ones again. The till kept « Free with the loyalty
+	//// programme » at 0.00 for a customer who had nothing to receive, and the site refused the sale at the payment (24.12.2026). A line that does not say whose package it is (a cart held
+	//// before that date) is left to the site.
+	function giveBackThePackagesOfAnother() {
+		const who = currentCustomerName();
+		const lines = invoiceItems.value.filter(
+			(line) => line.customer_package && line.package_customer && line.package_customer !== who
+		);
+		for (const line of lines) {
+			clearPackageOfLine(line);
+			recalculateItem(line);
+		}
+		if (lines.length) rebuildIncrementalCache();
+	}
+
+	//// Neoffice — some units of a line on a line of their own, right after it, the rest where they were: one of two cuts is free (InvoiceCart, 24.12.2026)
+	/**
+	 * @param {Object} row - The cart row
+	 * @param {number} units - How many units leave it
+	 * @returns {Object} The row that holds those units: the new one, or the row itself when they are all its units
+	 */
+	function setUnitsApart(row, units) {
+		const index = invoiceItems.value.findIndex((line) => toRaw(line) === toRaw(row));
+		if (index < 0 || !(units > 0) || units >= row.quantity) return row;
+		const apart = { ...toRaw(row), quantity: units };
+		for (const key of ["name", "idx", "posa_row_id"]) delete apart[key];
+		row.quantity = Math.round((row.quantity - units) * 10000) / 10000;
+		invoiceItems.value.splice(index + 1, 0, apart);
+		const added = invoiceItems.value[index + 1];
+		recalculateItem(row);
+		recalculateItem(added);
+		rebuildIncrementalCache();
+		hasUnsentChanges.value = true;
+		return added;
 	}
 
 	async function updateItemDetails(itemCode, updates, currentUom = null, row = null) {
@@ -3197,6 +3278,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				cartItem.customer_package = updates.customer_package || null;
 				cartItem.package_label = updates.package_label || null;
 				cartItem.package_remaining = updates.package_remaining ?? null;
+				//// Neoffice — whose package it is (giveBackThePackagesOfAnother)
+				cartItem.package_customer = updates.customer_package ? currentCustomerName() : null;
 				// The discount is the package's (100 %, worth 0.00) or nothing: its amount is worked out again from the percentage
 				cartItem.discount_amount = 0;
 				if (!updates.customer_package && updates.discount_percentage === undefined) cartItem.discount_percentage = 0;
@@ -3986,6 +4069,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		addAPlainUnitOf,
 		//// Neoffice — see settleOptionsLine (asked on 18.12.2026)
 		settleOptionsLine,
+		setUnitsApart,
 		clearCart,
 		setCustomer,
 		setDefaultCustomer: loadDefaultCustomer,
@@ -4081,6 +4165,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		appointment,
 		updateItemInstructions,
 		updateItemModifiers,
+		//// Neoffice — the units an option is for, on a line of their own (asked on 23.12.2026)
+		takeUnitsForOptions,
 		//// Neoffice — the waiter's own course for one line (service families, NeoResto lot 1).
 		setServiceFamily,
 		setRestaurantTable,

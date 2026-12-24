@@ -12,7 +12,7 @@ the day moves for the next session only.
 """
 
 import frappe
-from frappe.utils import flt, get_datetime_str, now_datetime
+from frappe.utils import cint, flt, get_datetime_str, now_datetime
 
 from pos_next.pos_next.doctype.pos_till_currency.pos_till_currency import RATE_DECIMALS
 from pos_next.till_settings import currencies
@@ -38,10 +38,11 @@ def accepted(pos_profile):
 	if not pos_profile or not frappe.db.exists("DocType", RECORD):
 		# The code is updated and the site is not migrated yet: no till takes another currency
 		return {}
+	fields = ["name", "currency", "mode_of_payment", "rate_source", "rate", "rate_since", "company"]
 	rows = frappe.get_all(
 		RECORD,
 		filters={"pos_profile": pos_profile, "enabled": 1},
-		fields=["name", "currency", "mode_of_payment", "rate_source", "rate", "rate_since", "company"],
+		fields=[*fields, *currencies.change_field()],
 		order_by="currency asc",
 	)
 	return {row.mode_of_payment: row for row in rows}
@@ -205,6 +206,11 @@ def add_to_the_drawer(payment, amount, in_currency=None):
 		rate = flt(payment.get("exchange_rate"))
 		in_currency = flt(amount) / rate if rate else 0
 	payment.expected_in_currency = flt(flt(payment.get("expected_in_currency")) + flt(in_currency), CENTS)
+
+
+def modes_that_give_change(pos_profile):
+	"""The drawers in another currency the till gives change from (2026-12-24): they hold coins, and a float for the next day."""
+	return [mode for mode, drawer in accepted(pos_profile).items() if cint(drawer.get(currencies.CHANGE))]
 
 
 def shown_at_the_closing(opening, rates):

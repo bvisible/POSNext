@@ -93,8 +93,23 @@ describe("what the loyalty programme gives by itself", () => {
 	const free = { package: "CPK-F", free: 1, remaining: 1, items: ["CUT"], item_groups: [] };
 
 	it("is the free package with the line it covers, never one the customer bought", () => {
-		expect(freeToGive([pack, free], [brushing, cut])).toEqual({ pack: free, row: cut });
+		expect(freeToGive([pack, free], [brushing, cut])).toEqual({ pack: free, row: cut, units: null });
 		expect(freeToGive([pack], [brushing, cut])).toBeNull();
+	});
+
+	it("is one unit of a line of two when there is one to give: the other is paid (24.12.2026)", () => {
+		const two = { ...cut, quantity: 2 };
+		expect(freeToGive([free], [brushing, two])).toEqual({ pack: free, row: two, units: 1 });
+		expect(freeToGive([{ ...free, remaining: 2 }], [{ ...cut, quantity: 3 }])).toMatchObject({ units: 2 });
+		// A line it can pay whole comes first
+		expect(freeToGive([free], [two, cut])).toEqual({ pack: free, row: cut, units: null });
+		// Never a part of an hour, of a line with its serial numbers, of an offered line, nor a second time
+		expect(freeToGive([free], [{ ...cut, quantity: 2.5 }])).toBeNull();
+		expect(freeToGive([free], [{ ...two, serial_no: "A\nB" }])).toBeNull();
+		expect(freeToGive([free], [{ ...two, offered: true }], undefined, (row) => row.offered)).toBeNull();
+		expect(freeToGive([free], [{ ...cut, customer_package: "CPK-F" }, two])).toBeNull();
+		// What the customer bought is never cut in two by itself
+		expect(freeToGive([{ ...free, free: 0 }], [two])).toBeNull();
 	});
 
 	it("is nothing once it is on a line, kept for later, or with no line it covers", () => {

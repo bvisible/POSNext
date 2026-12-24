@@ -128,7 +128,7 @@ function commonColour(entries, familyColours = true) {
 /**
  * The chips and the buttons of a card. The chips are the card's categories in their order (a category with no dish
  * left out); a card without any category gets the item groups of its items instead, in the order they come. Each chip
- * takes the colour most of its items carry; each button its item's own colour, else its chip's, else none.
+ * takes the colour of its heading, else the one most of its items carry; each button its item's own colour, else its heading's, else its item group's, else its chip's.
  *
  * @param {Array<Object>} entries - The rows of a card as the server lists them (Category, Item, Menu)
  * @param {{ familyColours?: boolean }} [options] - `familyColours` (on): an item with no colour of its own takes its item group's
@@ -166,19 +166,21 @@ export function cardSections(entries, { familyColours = true } = {}) {
 		...section.entries,
 		...[...sections.values()].filter((other) => other.parent === section.key).flatMap((other) => other.entries),
 	]
+	//// Neoffice — the colour a heading gives its dishes comes before their item group's, as on the till's tiles (asked on 23.12.2026)
+	const given = (section) => section?.color || (section?.parent ? sections.get(section.parent)?.color : null) || null
 	const chips = [...sections.values()]
 		.filter((section) => withChildren(section).length > 0)
 		.map((section) => ({
 			key: section.key,
 			label: section.label,
 			parent: section.parent,
-			// The heading's own colour first, then the one most of its dishes carry, then (a sub-category) that of the category above it
-			color: section.color || commonColour(withChildren(section), familyColours) || (section.parent ? sections.get(section.parent)?.color : null) || null,
+			// The colour a heading gives (its own, else that of the category above it), else the one most of its dishes carry
+			color: given(section) || commonColour(withChildren(section), familyColours) || null,
 		}))
 	const colourOfChip = new Map(chips.map((chip) => [chip.key, chip.color]))
 	for (const button of buttons) {
-		const own = colourOf(button.entry, familyColours)
-		button.color = own || colourOfChip.get(button.chip) || null
+		const own = colourOf(button.entry, false)
+		button.color = own || given(sections.get(button.chip)) || colourOf(button.entry, familyColours) || colourOfChip.get(button.chip) || null
 		// The category the button belongs to at the first level: its chip, or the chip its sub-category stands under
 		button.top = sections.get(button.chip)?.parent || button.chip
 	}

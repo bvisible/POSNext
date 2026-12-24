@@ -101,7 +101,7 @@ async function editor() {
 			return [{ name: "Lunch", card_name: "Lunch", is_active: 1, is_permanent: 0 }];
 		if (method === "frappe.client.get" && args.doctype === "Restaurant Card") {
 			cardReads += 1;
-			return { name: "Lunch", card_name: "Lunch", is_active: 1, items: rows() };
+			return { name: "Lunch", card_name: "Lunch", is_active: 1, items: rows().map((row, at) => ({ name: `row-${at}`, ...row })) };
 		}
 		if (method === "pos_next.api.restaurant.get_card_items_extra") return {};
 		if (method === "pos_next.api.restaurant.get_card_items_stock") return {};
@@ -110,7 +110,7 @@ async function editor() {
 	const wrapper = mount(CardEditor, {
 		props: { modelValue: true },
 		global: {
-			stubs: { CreateItemDialog: true, ItemEditPanel: PanelStub, MenuDesignerDialog: true },
+			stubs: { ProductManagement: true, ItemEditPanel: PanelStub, MenuDesignerDialog: true },
 			mocks: { __: globalThis.__ },
 		},
 	});

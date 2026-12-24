@@ -1,5 +1,8 @@
 // Draft Invoice Management with IndexedDB
-const DB_NAME = "pos_next_drafts";
+//// Neoffice — each training has its own database: the held tickets of the shop are not touched (utils/trainingBorder.js).
+import { databaseName } from "./trainingBorder";
+
+const DB_NAME = databaseName("pos_next_drafts");
 const DB_VERSION = 1;
 const STORE_NAME = "invoices";
 

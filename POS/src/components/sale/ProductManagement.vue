@@ -7,12 +7,35 @@
 			@click.self="handleClose"
 		>
 			<!-- Main Container -->
-			<div class="fixed inset-0 flex items-center justify-center sm:p-4">
+			<!-- //// Neoffice — opened on one article, the page is the drawer of the sheet of a dish: same place, same width (design system §6.18, asked on 23.12.2026: two windows laid out differently, « on croit qu'on est ailleurs ») -->
+			<div
+				class="fixed inset-0 flex"
+				:class="single ? 'justify-end' : 'items-center justify-center sm:p-4'"
+				@click.self="leave"
+			>
+				<!-- //// Neoffice — opened on one article, the page is a drawer at the right, as every window of the design system wider than a question (asked on 23.12.2026) -->
 				<div
-					class="w-full h-full bg-white shadow-2xl overflow-hidden flex flex-col sm:max-w-[95vw] sm:max-h-[95vh] sm:rounded-lg"
+					class="h-full bg-white shadow-2xl overflow-hidden flex flex-col"
+					:class="single ? '' : 'w-full sm:max-w-[95vw] sm:max-h-[95vh] sm:rounded-lg'"
+					:style="single ? { width: 'min(100vw, clamp(860px, 67vw, 960px))', borderRadius: '20px 0 0 20px' } : null"
+					:role="single ? 'dialog' : undefined"
+					:aria-modal="single ? 'true' : undefined"
+					:aria-label="single ? title : undefined"
 				>
+					<!-- //// Neoffice — the head of that drawer: what one works on, its name, the way out -->
+					<div v-if="single" data-test="drawer-head" class="flex flex-shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-5 pb-3 pt-4">
+						<div class="min-w-0">
+							<p class="text-xs uppercase tracking-widest text-gray-500">{{ __("Item") }}</p>
+							<h3 class="truncate text-2xl text-gray-900" style="font-family: Forum, Georgia, serif; font-weight: 400">{{ title }}</h3>
+						</div>
+						<button type="button" class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" :aria-label="__('Close')" @click="leave">
+							<FeatherIcon name="x" class="h-5 w-5" />
+						</button>
+					</div>
 					<!-- Header -->
+					<!-- //// Neoffice — the drawer has a head of its own, above -->
 					<div
+						v-else
 						class="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6 sm:py-4"
 					>
 						<div class="flex items-center gap-3">
@@ -42,7 +65,10 @@
 							Below md the list and the form show one at a time (master-detail);
 							320px of list plus a form does not fit on a phone.
 						-->
+						<!-- //// Neoffice — no list when the page was opened on one article by another screen (asked on 23.12.2026) -->
 						<div
+							v-if="!single"
+							data-test="product-list"
 							:class="[
 								'w-full md:w-80 flex-shrink-0 border-e bg-gray-50 flex-col',
 								isFormOpen ? 'hidden md:flex' : 'flex',
@@ -202,9 +228,18 @@
 								isFormOpen ? 'flex' : 'hidden md:flex',
 							]"
 						>
-							<!-- Empty State -->
+							<!-- //// Neoffice — opened on one article, the page waits for it: there is no list to choose in (asked on 23.12.2026) -->
 							<div
-								v-if="!selectedProduct && !isCreating"
+								v-if="single && !selectedProduct && !isCreating"
+								data-test="product-loading"
+								class="absolute inset-0 flex items-center justify-center"
+							>
+								<LoadingIndicator class="h-8 w-8 text-gray-500" />
+							</div>
+							<!-- Empty State -->
+							<!-- //// Neoffice — the empty state waits for the article to be read -->
+							<div
+								v-else-if="!selectedProduct && !isCreating"
 								class="absolute inset-0 flex items-center justify-center bg-gray-50/50"
 							>
 								<div class="text-center">
@@ -229,7 +264,9 @@
 							<!-- Form View -->
 							<template v-else>
 								<!-- Top Action Bar -->
+								<!-- //// Neoffice — the drawer has its actions at its foot -->
 								<div
+									v-if="!single"
 									class="flex flex-wrap items-center justify-between gap-3 border-b bg-white px-4 py-3 sm:px-6 sm:py-4 z-10"
 								>
 									<div class="flex min-w-0 items-center gap-2">
@@ -271,7 +308,11 @@
 											</template>
 											{{ __("View on Desk") }}
 										</Button>
-										<Button @click="returnToList" variant="subtle">
+										<!-- //// Neoffice — leaving asks before it drops what was typed (asked on 23.12.2026) -->
+										<Button
+											@click="returnToList()"
+											variant="subtle"
+										>
 											{{ __("Cancel") }}
 										</Button>
 										<Button
@@ -286,22 +327,13 @@
 								</div>
 
 								<!-- Form Content -->
-								<div class="flex-1 overflow-y-auto">
-									<div class="mx-auto w-full max-w-[1400px] p-4 sm:p-6">
-										<!--
-											Two-column workspace. Below lg it collapses to one column with
-											the image on top; the grid handles RTL on its own, so the image
-											sits on the end side in both directions.
-										-->
-										<!-- //// Neoffice — the picture is a small thumbnail at the end of the form (NeoResto lot 1, product owner, 05.11.2026: « l'image du produit, on peut faire ça beaucoup plus petit […] on n'arrive pas à avoir la totalité de l'information »): upstream gave the 1fr column to the image, a square as wide as the dialog, and squeezed the fields into the narrow one, so the form ran far below the fold. -->
-										<div
-											class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(200px,240px)] min-[1536px]:grid-cols-[minmax(0,1fr)_minmax(220px,260px)]"
-										>
-											<!-- ============ IMAGE PANEL ============ -->
-											<!-- //// Neoffice — below xl the thumbnail is 180 px (it was 320), and from xl it is the second column, after the fields (`xl:order-last`; upstream's `xl:order-none` kept it first, in the wide column). -->
-											<aside
-												class="order-first w-full max-w-[180px] xl:order-last xl:max-w-none xl:sticky xl:top-0"
-											>
+								<!-- //// Neoffice — the form holds on one screen (asked on 23.12.2026: « un prix qui prend la largeur de l'écran, on peut faire sur 2 colonnes […] qu'on n'ait pas à scroller »). -->
+								<!-- //// Upstream gave each field the width of the window, one under the other, and a line to each explanation. The picture stands beside the name, short values go two by two, and an -->
+								<!-- //// explanation is behind its bulb. The columns follow the width of the FORM (a container): the list of the products may stand beside it. The picture stays small (05.11.2026). -->
+								<div class="product-form flex-1 overflow-y-auto">
+									<div class="mx-auto w-full max-w-[1100px] space-y-5 p-4 sm:px-6 sm:py-5">
+										<div class="product-form-head">
+											<aside class="product-form-picture">
 												<input
 													type="file"
 													:accept="imageAccept"
@@ -311,6 +343,7 @@
 												/>
 
 												<!-- The image is the click target and the drop zone -->
+												<!-- //// Neoffice — the picture is wide and not square, so the form holds on one screen (asked on 23.12.2026) -->
 												<button
 													type="button"
 													@click="fileInput?.click()"
@@ -319,7 +352,7 @@
 													@dragleave.prevent="isDraggingImage = false"
 													@drop.prevent="handleImageDrop"
 													:class="[
-														'group relative block w-full aspect-square overflow-hidden rounded-xl border-2 transition-colors',
+														'group relative block w-full aspect-[3/2] overflow-hidden rounded-xl border-2 transition-colors',
 														isDraggingImage
 															? 'border-blue-500 border-solid bg-blue-50'
 															: form.image
@@ -338,32 +371,22 @@
 														alt=""
 														class="h-full w-full object-contain"
 													/>
+													<!-- //// Neoffice — the words of the empty picture take the room it has left -->
 													<div
 														v-else
-														class="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center"
+														class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center"
 													>
-														<div
-															class="flex h-16 w-16 items-center justify-center rounded-full bg-white text-gray-400 shadow-sm group-hover:text-blue-500"
-														>
-															<FeatherIcon
-																name="image"
-																class="h-8 w-8"
-															/>
-														</div>
-														<div>
-															<p
-																class="text-sm font-medium text-gray-700"
-															>
-																{{ __("Add a product image") }}
-															</p>
-															<p class="mt-1 text-xs text-gray-500">
-																{{
-																	__(
-																		"Click to browse or drop a file here"
-																	)
-																}}
-															</p>
-														</div>
+														<!-- //// Neoffice — the words of the empty picture take the room it has left -->
+														<FeatherIcon
+															name="image"
+															class="h-7 w-7 text-gray-400 group-hover:text-blue-500"
+														/>
+														<p class="text-sm font-medium text-gray-700">
+															{{ __("Add a product image") }}
+														</p>
+														<p class="text-xs text-gray-500">
+															{{ __("Click to browse or drop a file here") }}
+														</p>
 													</div>
 
 													<!-- Hover affordance once an image exists -->
@@ -383,9 +406,8 @@
 													</div>
 												</button>
 
-												<div
-													class="mt-3 flex flex-wrap items-center gap-2"
-												>
+												<!-- //// Neoffice — beside the picture on a phone, under it on a wide screen (asked on 23.12.2026) -->
+												<div class="product-form-gestures flex flex-wrap items-center gap-2" data-test="picture-help">
 													<Button
 														@click="fileInput?.click()"
 														variant="outline"
@@ -400,11 +422,19 @@
 																class="h-4 w-4"
 															/>
 														</template>
-														{{
-															form.image
-																? __("Change")
-																: __("Upload")
-														}}
+														{{ form.image ? __("Change") : __("Upload") }}
+													</Button>
+													<!-- //// Neoffice — a picture looked for by the name of the article, where the site can (the window that made a dish had it, asked on 23.12.2026) -->
+													<Button
+														v-if="defaults.image_search"
+														data-test="search-picture"
+														variant="outline"
+														@click="showPictureSearch = true"
+													>
+														<template #prefix>
+															<FeatherIcon name="search" class="h-4 w-4" />
+														</template>
+														{{ __("Search") }}
 													</Button>
 													<Button
 														v-if="form.image"
@@ -420,7 +450,16 @@
 														</template>
 														{{ __("Remove") }}
 													</Button>
+													<!-- //// Neoffice — what may be sent stands behind a bulb: upstream wrote it under the picture at all times (asked on 23.12.2026) -->
+													<HelpBulb
+														v-if="!imagesDisabledBySite"
+														:text="pictureHelp"
+														:open="help === 'picture'"
+														@update:open="help = $event ? 'picture' : ''"
+													/>
 												</div>
+												<!-- //// Neoffice — what may be sent stands behind a bulb: upstream wrote it under the picture at all times (asked on 23.12.2026) -->
+												<p v-if="help === 'picture'" class="mt-1.5 text-xs text-gray-500">{{ pictureHelp }}</p>
 
 												<p
 													v-if="selectedFile"
@@ -452,305 +491,295 @@
 														)
 													}}
 												</p>
-												<p v-else class="mt-2 text-xs text-gray-500">
-													{{
-														__(
-															"Allowed file types: {0} — up to {1}.",
-															[
-																allowedExtensionsLabel,
-																maxImageSizeLabel,
-															]
-														)
-													}}
-													<br />
-													{{
-														__(
-															"These are configurable in System Settings. Upload happens when the product is saved."
-														)
-													}}
-												</p>
+											<!-- //// Neoffice — upstream's sentence on the allowed files is behind the bulb, above -->
 											</aside>
 
-											<!-- ============ FIELDS ============ -->
-											<div class="min-w-0 space-y-8">
-												<!-- Details -->
-												<section>
-													<h4
-														class="mb-4 text-xs font-semibold uppercase tracking-wide text-gray-500"
-													>
-														{{ __("Details") }}
-													</h4>
-													<div class="space-y-5">
-														<div>
-															<FormControl
-																type="text"
-																:label="__('Product Name')"
-																v-model="form.item_name"
-																:required="true"
-															/>
-															<p
-																v-if="validationErrors.item_name"
-																class="mt-1 text-xs text-red-600"
-															>
-																{{ validationErrors.item_name }}
-															</p>
-														</div>
-
-														<!-- //// Neoffice — the description of the item: the same as the card editor's panel and the desk's item sheet (asked on 19.12.2026) -->
-														<div data-test="product-description">
-															<FormControl
-																type="textarea"
-																:label="__('Description')"
-																:rows="2"
-																v-model="form.description"
-															/>
-														</div>
-
-														<div
-															class="grid grid-cols-1 gap-5 min-[1536px]:grid-cols-2"
-														>
-															<div>
-																<label
-																	class="mb-1.5 block text-start text-sm font-medium text-gray-700"
-																>
-																	{{ __("Item Group") }}
-																	<span class="text-red-500"
-																		>*</span
-																	>
-																</label>
-																<SelectInput
-																	v-model="form.item_group"
-																	:options="rawItemGroupOptions"
-																	:placeholder="
-																		__('Select Item Group')
-																	"
-																	:searchable="true"
-																	:search-placeholder="
-																		__('Search item groups...')
-																	"
-																/>
-																<p
-																	v-if="
-																		validationErrors.item_group
-																	"
-																	class="mt-1 text-xs text-red-600"
-																>
-																	{{
-																		validationErrors.item_group
-																	}}
-																</p>
-															</div>
-															<div>
-																<label
-																	class="mb-1.5 block text-start text-sm font-medium text-gray-700"
-																>
-																	{{ __("UOM") }}
-																	<span class="text-red-500"
-																		>*</span
-																	>
-																</label>
-																<SelectInput
-																	v-model="form.stock_uom"
-																	:options="uomOptions"
-																	:placeholder="__('Select UOM')"
-																	:searchable="true"
-																	:search-placeholder="
-																		__('Search UOMs...')
-																	"
-																/>
-																<p
-																	v-if="
-																		validationErrors.stock_uom
-																	"
-																	class="mt-1 text-xs text-red-600"
-																>
-																	{{
-																		validationErrors.stock_uom
-																	}}
-																</p>
-															</div>
-															<div>
-																<FormControl
-																	type="number"
-																	:label="priceLabel"
-																	v-model="form.price"
-																	:required="true"
-																/>
-																<p
-																	v-if="validationErrors.price"
-																	class="mt-1 text-xs text-red-600"
-																>
-																	{{ validationErrors.price }}
-																</p>
-															</div>
-														</div>
-													</div>
-												</section>
-
-												<!-- UOM Conversions -->
-												<section class="border-t pt-6">
-													<div
-														class="mb-4 flex flex-wrap items-start justify-between gap-3"
-													>
-														<div>
-															<h4
-																class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-															>
-																{{ __("UOM Conversions") }}
-															</h4>
-															<p class="mt-1 text-xs text-gray-500">
-																{{
-																	__(
-																		"Define alternate selling units against the base UOM."
-																	)
-																}}
-															</p>
-														</div>
-														<Button
-															@click="addUomConversion"
-															variant="outline"
-														>
-															<template #prefix>
-																<FeatherIcon
-																	name="plus"
-																	class="h-4 w-4"
-																/>
-															</template>
-															{{ __("Add UOM") }}
-														</Button>
-													</div>
-
-													<div
-														v-if="form.uom_conversions.length === 0"
-														class="rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500"
-													>
-														{{ __("No alternate UOMs configured.") }}
-													</div>
-													<div v-else class="space-y-2">
-														<div
-															v-for="(
-																row, index
-															) in form.uom_conversions"
-															:key="index"
-															class="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
-														>
-															<div class="min-w-0">
-																<label
-																	class="mb-1.5 block text-start text-xs font-medium text-gray-600"
-																	>{{ __("UOM") }}</label
-																>
-																<SelectInput
-																	v-model="row.uom"
-																	:options="uomOptions"
-																	:placeholder="__('Select UOM')"
-																	:searchable="true"
-																	:search-placeholder="
-																		__('Search UOMs...')
-																	"
-																/>
-															</div>
-															<FormControl
-																type="number"
-																:label="__('Factor')"
-																v-model="row.conversion_factor"
-															/>
-															<Button
-																@click="removeUomConversion(index)"
-																variant="subtle"
-																theme="red"
-																:aria-label="__('Remove')"
-															>
-																<FeatherIcon
-																	name="trash-2"
-																	class="h-4 w-4"
-																/>
-															</Button>
-														</div>
-													</div>
+											<div class="min-w-0 space-y-4">
+												<!-- //// Neoffice — the description follows the name while it only repeats it (asked on 23.12.2026) -->
+												<div data-test="product-name">
+													<FormControl
+														type="text"
+														:label="__('Product Name')"
+														:model-value="form.item_name"
+														@update:model-value="nameTyped"
+														:required="true"
+													/>
+													<p v-if="validationErrors.item_name" class="mt-1 text-xs text-red-600">
+														{{ validationErrors.item_name }}
+													</p>
+													<!-- //// Neoffice — the reference, read and never typed (asked on 23.12.2026: « on a vraiment l'ID, référence courte, description ») -->
 													<p
-														v-if="validationErrors.uom_conversions"
-														class="mt-2 text-xs text-red-600"
+														v-if="form.item_code"
+														data-test="product-reference"
+														class="mt-1 text-xs text-gray-500"
 													>
-														{{ validationErrors.uom_conversions }}
+														<!-- //// Neoffice — the reference is read, never typed -->
+														{{ __("Reference") }} : <span class="font-medium text-gray-700">{{ form.item_code }}</span>
 													</p>
-													<p class="mt-2 text-xs text-gray-500">
-														{{
-															__(
-																"Example: if base UOM is Piece, Box factor 12 means 1 Box = 12 Pieces."
-															)
-														}}
-													</p>
-												</section>
+												</div>
 
-												<!-- Options -->
-												<section class="border-t pt-6">
-													<h4
-														class="mb-4 text-xs font-semibold uppercase tracking-wide text-gray-500"
-													>
-														{{ __("Options") }}
-													</h4>
-													<div
-														class="grid grid-cols-1 gap-3 min-[1536px]:grid-cols-2"
-													>
-														<label
-															class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:border-gray-300 hover:bg-gray-50"
-														>
-															<input
-																type="checkbox"
-																v-model="form.is_stock_item"
-																class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-															/>
-															<span class="text-start">
-																<span
-																	class="block text-sm font-medium text-gray-800"
-																	>{{
-																		__("Maintain Stock")
-																	}}</span
-																>
-																<span
-																	class="mt-0.5 block text-xs text-gray-500"
-																	>{{
-																		__(
-																			"Track quantity on hand for this product."
-																		)
-																	}}</span
-																>
-															</span>
-														</label>
-														<label
-															class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:border-gray-300 hover:bg-gray-50"
-														>
-															<input
-																type="checkbox"
-																v-model="form.disabled"
-																class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-															/>
-															<span class="text-start">
-																<span
-																	class="block text-sm font-medium text-gray-800"
-																	>{{ __("Disabled") }}</span
-																>
-																<span
-																	class="mt-0.5 block text-xs text-gray-500"
-																	>{{
-																		__(
-																			"Hide this product from the POS."
-																		)
-																	}}</span
-																>
-															</span>
-														</label>
-													</div>
-												</section>
+												<!-- //// Neoffice — the description of the item: the same as the card editor's panel and the desk's item sheet (asked on 19.12.2026) -->
+												<div data-test="product-description">
+													<FormControl
+														type="textarea"
+														:label="__('Description')"
+														:rows="4"
+														v-model="form.description"
+													/>
+												</div>
 											</div>
 										</div>
+
+										<!-- //// Neoffice — short values stand side by side: upstream gave each the width of the screen (asked on 23.12.2026) -->
+										<div class="product-form-pair">
+											<div>
+												<label class="mb-1.5 block text-start text-xs text-gray-500">
+													{{ __("Item Group") }}
+													<span class="text-red-500">*</span>
+												</label>
+												<SelectInput
+													v-model="form.item_group"
+													:options="rawItemGroupOptions"
+													:placeholder="__('Select Item Group')"
+													:searchable="true"
+													:search-placeholder="__('Search item groups...')"
+												/>
+												<p v-if="validationErrors.item_group" class="mt-1 text-xs text-red-600">
+													{{ validationErrors.item_group }}
+												</p>
+											</div>
+											<div>
+												<label class="mb-1.5 block text-start text-xs text-gray-500">
+													{{ __("UOM") }}
+													<span class="text-red-500">*</span>
+												</label>
+												<SelectInput
+													v-model="form.stock_uom"
+													:options="uomOptions"
+													:placeholder="__('Select UOM')"
+													:searchable="true"
+													:search-placeholder="__('Search UOMs...')"
+												/>
+												<p v-if="validationErrors.stock_uom" class="mt-1 text-xs text-red-600">
+													{{ validationErrors.stock_uom }}
+												</p>
+											</div>
+										</div>
+
+										<!-- //// Neoffice — the two prices on one line, on a phone too -->
+										<div data-test="product-prices" class="grid grid-cols-2 items-start gap-x-5 gap-y-1.5">
+											<div data-test="product-price" class="product-form-price" @focusin="priceField.start" @focusout="priceField.stop">
+												<FormControl
+													type="number"
+													step="any"
+													:label="__('Price')"
+													:model-value="priceField.text"
+													@update:model-value="priceField.type"
+													:required="true"
+												>
+													<template #prefix>
+														<span class="text-sm text-gray-500">{{ currency }}</span>
+													</template>
+												</FormControl>
+												<p v-if="validationErrors.price" class="mt-1 text-xs text-red-600">
+													{{ validationErrors.price }}
+												</p>
+											</div>
+											<!-- //// Neoffice — what the article is bought for, in the site's purchase price list (asked on 23.12.2026: the window that made a dish had it) -->
+											<div
+												v-if="defaults.buying_prices"
+												data-test="product-buying-price"
+												class="product-form-price"
+												@focusin="buyingPriceField.start"
+												@focusout="buyingPriceField.stop"
+											>
+												<FormControl
+													type="number"
+													step="any"
+													:label="__('Buying Rate')"
+													:model-value="buyingPriceField.text"
+													@update:model-value="buyingPriceField.type"
+												>
+													<template #prefix>
+														<span class="text-sm text-gray-500">{{ currency }}</span>
+													</template>
+												</FormControl>
+											</div>
+											<!-- //// Neoffice — the price moved by a percentage, from the one saved (asked on 23.12.2026); a second touch gives it back -->
+											<div
+												v-if="!isCreating && savedPrice > 0"
+												data-test="price-steps"
+												class="col-span-2 flex flex-wrap items-center gap-1"
+											>
+												<button
+													v-for="step in PRICE_STEPS"
+													:key="step"
+													type="button"
+													:aria-pressed="isStep(step)"
+													class="rounded border px-2 py-1 text-xs font-medium tabular-nums transition-colors"
+													:class="
+														isStep(step)
+															? 'border-gray-900 bg-gray-900 text-white'
+															: 'border-gray-200 text-gray-600 hover:bg-gray-50'
+													"
+													@click="
+														form.price = isStep(step)
+															? savedPrice
+															: priceWithStep(savedPrice, step, currency)
+													"
+												>
+													{{ step > 0 ? "+" : "" }}{{ step }}%
+												</button>
+												<span
+													v-if="Number(form.price) !== savedPrice"
+													class="ms-1 text-xs tabular-nums text-gray-500"
+													>{{ __("Was {0}", [savedPrice.toFixed(2)]) }}</span
+												>
+											</div>
+										</div>
+
+										<!-- //// Neoffice — stock and disabled on one line, their explanations behind a bulb (asked on 23.12.2026) -->
+										<div class="flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-gray-200 pt-4">
+											<div class="flex items-center gap-1.5">
+												<label class="flex cursor-pointer items-center gap-2 text-sm text-gray-800">
+													<input
+														type="checkbox"
+														v-model="form.is_stock_item"
+														class="product-form-tick border-gray-300 text-blue-600 focus:ring-blue-500"
+													/>
+													{{ __("Maintain Stock") }}
+												</label>
+												<HelpBulb
+													:text="__('Track quantity on hand for this product.')"
+													:open="help === 'stock'"
+													@update:open="help = $event ? 'stock' : ''"
+												/>
+											</div>
+											<!-- //// Neoffice — the explanation stands behind a bulb: upstream wrote it under each box (asked on 23.12.2026) -->
+											<div class="flex items-center gap-1.5">
+												<label class="flex cursor-pointer items-center gap-2 text-sm text-gray-800">
+													<input
+														type="checkbox"
+														v-model="form.disabled"
+														class="product-form-tick border-gray-300 text-blue-600 focus:ring-blue-500"
+													/>
+													{{ __("Disabled") }}
+												</label>
+												<HelpBulb
+													:text="__('Hide this product from the POS.')"
+													:open="help === 'disabled'"
+													@update:open="help = $event ? 'disabled' : ''"
+												/>
+											</div>
+											<p v-if="help === 'stock' || help === 'disabled'" class="basis-full text-xs text-gray-500">
+												{{ help === "stock" ? __("Track quantity on hand for this product.") : __("Hide this product from the POS.") }}
+											</p>
+										</div>
+
+										<!-- //// Neoffice — the other units, one line each, the base unit left out: it says 1 = 1 (asked on 23.12.2026) -->
+										<!-- UOM Conversions -->
+										<section class="border-t border-gray-200 pt-4">
+											<div class="flex flex-wrap items-center justify-between gap-3">
+												<div class="flex items-center gap-1.5">
+													<h4 class="text-sm text-gray-800">{{ __("UOM Conversions") }}</h4>
+													<HelpBulb
+														:text="unitsHelp"
+														:open="help === 'units'"
+														@update:open="help = $event ? 'units' : ''"
+													/>
+												</div>
+												<Button @click="addUomConversion" variant="outline">
+													<template #prefix>
+														<FeatherIcon name="plus" class="h-4 w-4" />
+													</template>
+													{{ __("Add UOM") }}
+												</Button>
+											</div>
+											<p v-if="help === 'units'" class="mt-1.5 text-xs text-gray-500">{{ unitsHelp }}</p>
+
+											<div v-if="otherUnits.length" class="mt-3 space-y-2">
+												<div
+													v-for="{ row, at } in otherUnits"
+													:key="at"
+													data-test="other-unit"
+													class="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-end gap-3"
+												>
+													<div class="min-w-0">
+														<label class="mb-1.5 block text-start text-xs text-gray-600">{{ __("UOM") }}</label>
+														<SelectInput
+															v-model="row.uom"
+															:options="uomOptions"
+															:placeholder="__('Select UOM')"
+															:searchable="true"
+															:search-placeholder="__('Search UOMs...')"
+														/>
+													</div>
+													<FormControl
+														type="number"
+														:label="__('Factor')"
+														v-model="row.conversion_factor"
+													/>
+													<Button
+														@click="removeUomConversion(at)"
+														variant="subtle"
+														theme="red"
+														:aria-label="__('Remove')"
+													>
+														<FeatherIcon name="trash-2" class="h-4 w-4" />
+													</Button>
+												</div>
+											</div>
+											<p v-if="validationErrors.uom_conversions" class="mt-2 text-xs text-red-600">
+												{{ validationErrors.uom_conversions }}
+											</p>
+										</section>
 									</div>
+								</div>
+
+								<!-- //// Neoffice — the foot of the drawer: the way out at the left, the one ink action at the right, as in the sheet of a dish -->
+								<div v-if="single" data-test="drawer-foot" class="flex flex-shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-white px-5 py-3">
+									<div class="flex items-center gap-4">
+										<button type="button" class="text-sm text-gray-600 hover:text-gray-900" @click="leave">
+											{{ __("Cancel") }} <kbd class="ms-1 hidden rounded border border-gray-300 px-1.5 py-0.5 text-[11px] text-gray-500 sm:inline">Esc</kbd>
+										</button>
+										<!-- //// Neoffice — the desk's item form opens in another window: not from the phone of a waiter (the product owner, 08.11.2026) -->
+										<button v-if="form.item_code && mayLeave" type="button" class="flex items-center gap-1.5 whitespace-nowrap text-sm text-gray-600 hover:text-gray-900" @click="viewOnDesk">
+											<FeatherIcon name="external-link" class="h-4 w-4 max-sm:hidden" />
+											{{ __("View on Desk") }}
+										</button>
+									</div>
+									<button
+										type="button"
+										data-test="drawer-save"
+										:disabled="saveLoading"
+										class="rounded-lg px-5 py-2 text-sm font-semibold text-white transition-colors"
+										:style="{ backgroundColor: saveLoading ? '#9ca3af' : '#141414' }"
+										@click="saveProduct"
+									>
+										{{ saveLoading ? "..." : isCreating ? __("Create") : __("Save") }}
+									</button>
 								</div>
 							</template>
 						</div>
 					</div>
 				</div>
 			</div>
+			<!-- //// Neoffice — see `showPictureSearch` -->
+			<ImageSearchDialog
+				v-if="showPictureSearch"
+				v-model="showPictureSearch"
+				:initial-query="form.item_name"
+				@image-selected="takePicture"
+			/>
+			<!-- //// Neoffice — see `leave` -->
+			<UnsavedQuestion
+				v-if="asksToLeave"
+				:text="__('This item has changes that are not saved yet.')"
+				:saving="saveLoading"
+				@save="saveBeforeLeaving"
+				@drop="handleClose"
+				@stay="asksToLeave = false"
+			/>
 		</div>
 	</Transition>
 </template>
@@ -758,12 +787,18 @@
 <script setup>
 import { Badge, Button, FormControl, LoadingIndicator, FeatherIcon } from "frappe-ui";
 import SelectInput from "@/components/common/SelectInput.vue";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+//// Neoffice — `onMounted` and `onBeforeUnmount` for Esc
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { useToast } from "@/composables/useToast";
 import { call } from "@/utils/apiWrapper";
 import { useItemSearchStore } from "@/stores/itemSearch";
 //// Neoffice — the description of an item is the item's: read from it, and sent when changed
+import ImageSearchDialog from "@/components/restaurant/ImageSearchDialog.vue"; //// Neoffice — the picture search
+import UnsavedQuestion from "@/components/common/UnsavedQuestion.vue"; //// Neoffice — see `leave`
+import HelpBulb from "@/components/settings/HelpBulb.vue"; //// Neoffice — the explanations of the form
+import { PRICE_STEPS, priceWithStep } from "@/utils/priceSteps"; //// Neoffice — the percentages
+import { usePriceText } from "@/utils/priceText"; //// Neoffice — the prices read to the centime
 import { changedTexts, textsOf, withoutTexts } from "@/utils/itemTexts";
 
 const PAGE_SIZE = 20;
@@ -783,6 +818,10 @@ const props = defineProps({
 	//// Neoffice — false on the phone of a waiter, which opens no document of the desk from here (the product owner, 08.11.2026)
 	mayLeave: { type: Boolean, default: true },
 	modelValue: Boolean,
+	//// Neoffice — the page opened by another screen on one article, by its code, or on a new one started from what that screen knows (`item_name`, `item_group`, `is_stock_item`): the same page
+	//// without its list, which says what it saved (`saved`) and closes (asked on 23.12.2026: « on a une page exprès pour la création de l'article, on reprend cette présentation »)
+	article: { type: String, default: "" },
+	draft: { type: Object, default: null },
 	posProfile: {
 		type: String,
 		required: true,
@@ -791,7 +830,8 @@ const props = defineProps({
 	currency: String,
 });
 
-const emit = defineEmits(["update:modelValue"]);
+//// Neoffice — `saved` tells the card editor which article to put on the card (23.12.2026)
+const emit = defineEmits(["update:modelValue", "saved"]);
 const { showSuccess, showError, handleError } = useToast();
 const itemStore = useItemSearchStore();
 
@@ -807,6 +847,11 @@ const itemGroups = ref([]);
 const uoms = ref([]);
 const searchQuery = ref("");
 const filterGroup = ref("All");
+
+//// Neoffice — one article, asked for by another screen
+const single = computed(() => Boolean(props.article || props.draft));
+//// Neoffice — what the site gives a new article (its unit), and whether it has purchase prices
+const defaults = ref({ stock_uom: "", buying_prices: false });
 
 const selectedProduct = ref(null);
 const isCreating = ref(false);
@@ -844,6 +889,8 @@ const form = ref({
 	item_group: "",
 	stock_uom: "Nos",
 	price: 0,
+	//// Neoffice — the purchase price
+	buying_price: 0,
 	image: "",
 	disabled: false,
 	is_stock_item: true,
@@ -853,6 +900,19 @@ const form = ref({
 });
 //// Neoffice — what the item said of its description when the screen read it (only what differs is sent)
 const textsOriginal = ref(textsOf());
+//// Neoffice — the purchase price the screen read: sent only when it changed
+const buyingPriceOriginal = ref(0);
+//// Neoffice — a picture found by the search is a file of the site already: the article is saved with its address, and no file waits to be sent
+const showPictureSearch = ref(false);
+function takePicture(url) {
+	clearImage();
+	form.value.image = url;
+}
+//// Neoffice — the price the article is saved with, which the percentages reckon from
+const savedPrice = ref(0);
+const isStep = (step) =>
+	Number(form.value.price) !== savedPrice.value &&
+	Number(form.value.price) === priceWithStep(savedPrice.value, step, props.currency);
 
 // Computed
 //// Neoffice — the group an item already sits in is always offered, even a group node (`is_group` = 1: « Services » holds 30 items on osiris): the list offers the leaf groups only, so the field of such an item read « Select Item Group », it was required, and saving meant picking another group, so moving the item by accident (NeoResto lot 1, 05.11.2026).
@@ -876,9 +936,37 @@ const uomOptions = computed(() => {
 	return uoms.value.map((u) => ({ label: u.name, value: u.name }));
 });
 
-const priceLabel = computed(() => {
-	return props.currency ? __("Price ({0})", [props.currency]) : __("Price");
-});
+//// Neoffice — the two prices to the centime, the currency in the field (upstream: « Price (CHF) » and « 17.5 »)
+const priceField = usePriceText(
+	() => form.value.price,
+	(value) => (form.value.price = value),
+	() => props.currency
+);
+const buyingPriceField = usePriceText(
+	() => form.value.buying_price,
+	(value) => (form.value.buying_price = value),
+	() => props.currency
+);
+//// Neoffice — the unit an article is counted in is in its list of units too (« Unit = 1 Unit »): its line says nothing. `at` is its place in the form, whose rows are all sent.
+const otherUnits = computed(() =>
+	form.value.uom_conversions
+		.map((row, at) => ({ row, at }))
+		.filter(({ row }) => !(row.uom && row.uom === form.value.stock_uom && Number(row.conversion_factor) === 1))
+);
+//// Neoffice — the explanation unfolded, one at a time: they stand behind a bulb (the house convention), and no longer take a line each
+const help = ref("");
+const pictureHelp = computed(() =>
+	[
+		__("Allowed file types: {0} — up to {1}.", [allowedExtensionsLabel.value, maxImageSizeLabel.value]),
+		__("These are configurable in System Settings. Upload happens when the product is saved."),
+	].join(" ")
+);
+const unitsHelp = computed(() =>
+	[
+		__("Define alternate selling units against the base UOM."),
+		__("Example: if base UOM is Piece, Box factor 12 means 1 Box = 12 Pieces."),
+	].join(" ")
+);
 
 const hasActiveProductFilters = computed(() => {
 	return Boolean(searchQuery.value.trim()) || filterGroup.value !== "All";
@@ -893,14 +981,73 @@ watch(
 	() => props.modelValue,
 	(val) => {
 		show.value = val;
-		if (val) {
-			refreshProducts();
-			loadItemGroups();
-			loadUOMs();
-			loadImageSettings();
-		}
+		//// Neoffice — one path loads the page, opened on the list or on one article (23.12.2026)
+		if (val) loadPage();
 	}
 );
+
+//// Neoffice — a screen that opens the page on one article mounts it already open: the watch above never sees it open
+onMounted(() => {
+	if (props.modelValue) loadPage();
+});
+
+async function loadPage() {
+	loadItemGroups();
+	loadUOMs();
+	loadImageSettings();
+	if (!single.value) {
+		loadDefaults();
+		refreshProducts();
+		return;
+	}
+	//// Neoffice — one article: the form is up at once, and fills when the article is read
+	if (props.draft) handleCreateNew();
+	await loadDefaults();
+	if (props.draft) startFrom(props.draft);
+	else await openArticle(props.article);
+}
+
+async function loadDefaults() {
+	try {
+		const data = await call("pos_next.api.product_management.get_product_defaults");
+		if (data && !Array.isArray(data)) defaults.value = data;
+	} catch (error) {
+		console.warn("The defaults of a new product could not be read", error);
+	}
+}
+
+// A new article, from what the other screen knows of it
+function startFrom(draft) {
+	Object.assign(form.value, {
+		item_name: draft.item_name || "",
+		description: draft.item_name || "",
+		item_group: draft.item_group || "",
+		stock_uom: defaults.value.stock_uom || form.value.stock_uom,
+		is_stock_item: Boolean(draft.is_stock_item),
+	});
+	opened.value = JSON.stringify(form.value);
+}
+
+async function openArticle(itemCode) {
+	try {
+		selectProduct(
+			await call("pos_next.api.product_management.get_product", {
+				pos_profile: props.posProfile,
+				item_code: itemCode,
+			})
+		);
+	} catch (error) {
+		handleError(error, __("Failed to load products"));
+		handleClose();
+	}
+}
+
+// The description of an article follows its name while it only repeats it, as the ERP fills it in; one that somebody wrote is left alone (asked on 23.12.2026)
+function nameTyped(value) {
+	const same = (a, b) => String(a || "").trim() === String(b || "").trim();
+	if (same(form.value.description, form.value.item_name)) form.value.description = value;
+	form.value.item_name = value;
+}
 
 watch(show, (val) => {
 	emit("update:modelValue", val);
@@ -939,8 +1086,37 @@ onBeforeUnmount(() => {
 
 // Actions
 function handleClose() {
+	//// Neoffice — the question asked before leaving goes with the page
+	asksToLeave.value = false;
 	show.value = false;
 }
+
+//// Neoffice — the drawer is not left without a word when something was typed in it: Esc, the veil, the cross and « Cancel » ask first. In the management of the products they close, as upstream.
+const title = computed(() => form.value.item_code ? form.value.item_name : __("New Item"));
+const opened = ref("");
+const asksToLeave = ref(false);
+const isChanged = () => Boolean(selectedFile.value) || (opened.value && JSON.stringify(form.value) !== opened.value);
+
+function leave() {
+	if (single.value && isChanged()) asksToLeave.value = true;
+	else handleClose();
+}
+
+// A form that lacks something stays open, with what it lacks said beside the field
+async function saveBeforeLeaving() {
+	await saveProduct();
+	asksToLeave.value = false;
+}
+
+function onEscape(event) {
+	if (event.key !== "Escape" || event.defaultPrevented || !single.value || !show.value) return;
+	// The question and the picture search take the key first
+	if (asksToLeave.value || showPictureSearch.value) return;
+	event.stopPropagation();
+	leave();
+}
+onMounted(() => document.addEventListener("keydown", onEscape));
+onBeforeUnmount(() => document.removeEventListener("keydown", onEscape));
 
 function returnToList() {
 	selectedProduct.value = null;
@@ -952,9 +1128,12 @@ function resetForm() {
 	form.value = {
 		item_code: "",
 		item_name: "",
-		item_group: getDefaultItemGroup(),
-		stock_uom: "Nos",
+		//// Neoffice — opened by another screen, the group is the one that screen proposes, or it is asked for: the first of the list says nothing of the article (asked on 23.12.2026)
+		item_group: single.value ? "" : getDefaultItemGroup(),
+		stock_uom: defaults.value.stock_uom || "Nos",
 		price: 0,
+		//// Neoffice — the buying price, beside the selling one (asked on 23.12.2026)
+		buying_price: 0,
 		image: "",
 		disabled: false,
 		is_stock_item: true,
@@ -964,6 +1143,7 @@ function resetForm() {
 	};
 	//// Neoffice — the texts the screen read, to send only what changes (asked on 19.12.2026)
 	textsOriginal.value = textsOf();
+	buyingPriceOriginal.value = 0;
 	selectedFile.value = null;
 	validationErrors.value = {};
 	if (fileInput.value) fileInput.value.value = "";
@@ -980,6 +1160,8 @@ async function loadTexts(itemCode) {
 		if ((form.value.item_code || "") !== (itemCode || "")) return;
 		textsOriginal.value = textsOf(data);
 		Object.assign(form.value, textsOf(data));
+		//// Neoffice — the texts come after the rest: they are part of what the form held when it was opened (see `leave`)
+		if (opened.value) opened.value = JSON.stringify({ ...JSON.parse(opened.value), ...textsOf(data) });
 	} catch (error) {
 		console.error(
 			"[ProductManagement] The description of the product could not be read:",
@@ -997,6 +1179,8 @@ function selectProduct(product) {
 		item_group: product.item_group,
 		stock_uom: product.stock_uom,
 		price: product.price,
+		//// Neoffice — the buying price, beside the selling one (asked on 23.12.2026)
+		buying_price: product.buying_price || 0,
 		image: product.image || "",
 		disabled: Boolean(product.disabled),
 		is_stock_item: Boolean(product.is_stock_item),
@@ -1009,10 +1193,13 @@ function selectProduct(product) {
 	};
 	//// Neoffice — the texts the screen read, to send only what changes (asked on 19.12.2026)
 	textsOriginal.value = textsOf();
+	buyingPriceOriginal.value = product.buying_price || 0;
+	savedPrice.value = Number(product.price || 0);
 	selectedFile.value = null;
 	validationErrors.value = {};
 	if (fileInput.value) fileInput.value.value = "";
 	//// Neoffice — the texts of the item opened are read from the item itself, not from the list (asked on 19.12.2026)
+	opened.value = JSON.stringify(form.value);
 	loadTexts(product.name);
 }
 
@@ -1020,8 +1207,7 @@ function handleCreateNew() {
 	selectedProduct.value = null;
 	isCreating.value = true;
 	resetForm();
-	//// Neoffice — a new item has no stored texts to read (asked on 19.12.2026)
-	loadTexts(null);
+//// Neoffice — `resetForm` empties the texts too
 }
 
 function getDefaultItemGroup() {
@@ -1092,6 +1278,8 @@ function buildSavedProduct(itemCode) {
 		item_group: form.value.item_group,
 		stock_uom: form.value.stock_uom,
 		price: Number(form.value.price || 0),
+		//// Neoffice — the buying price, beside the selling one (asked on 23.12.2026)
+		buying_price: Number(form.value.buying_price || 0),
 		image: form.value.image || "",
 		disabled: form.value.disabled ? 1 : 0,
 		is_stock_item: form.value.is_stock_item ? 1 : 0,
@@ -1262,6 +1450,8 @@ async function saveProduct() {
 			...withoutTexts(form.value),
 			...changedTexts(form.value, textsOriginal.value),
 		};
+		//// Neoffice — the purchase price, only when it changed: a save of something else needs no right on it
+		if (Number(form.value.buying_price || 0) === Number(buyingPriceOriginal.value || 0)) delete payload.buying_price;
 
 		// 1. Save product
 		const result = await call("pos_next.api.product_management.save_product", {
@@ -1286,8 +1476,19 @@ async function saveProduct() {
 		}
 
 		showSuccess(__("Product saved successfully"));
+		//// Neoffice — opened on one article by another screen: it is told what was saved, and the page closes (the till's own list of products is refreshed below)
+		if (single.value) {
+			const product = { ...buildSavedProduct(itemCode), description: form.value.description || "", created: isCreating.value };
+			itemStore.invalidateCache();
+			itemStore.refreshItem(itemCode, props.posProfile);
+			emit("saved", product);
+			handleClose();
+			return;
+		}
 		//// Neoffice — what the saved form said of the item's texts becomes the reference for the next change (asked on 19.12.2026)
 		textsOriginal.value = textsOf(form.value);
+		buyingPriceOriginal.value = Number(form.value.buying_price || 0);
+		savedPrice.value = Number(form.value.price || 0);
 		await loadProducts();
 		syncSavedProductToList(itemCode);
 		selectedProduct.value = buildSavedProduct(itemCode);
@@ -1373,7 +1574,8 @@ async function loadItemGroups() {
 			pos_profile: props.posProfile,
 		});
 		itemGroups.value = data || [];
-		if (isCreating.value && !form.value.item_group) {
+		//// Neoffice — opened by another screen, the group is the one that screen proposes, or it is asked for (23.12.2026)
+		if (isCreating.value && !form.value.item_group && !single.value) {
 			form.value.item_group = getDefaultItemGroup();
 		}
 	} catch (error) {
@@ -1410,5 +1612,49 @@ async function loadUOMs() {
 <style scoped>
 .z-\[300\] {
 	z-index: 300;
+}
+/* //// Neoffice — the columns of the form follow its own width: the list of the products may stand beside it, and the drawer has a width of its own (asked on 23.12.2026) */
+.product-form {
+	container-type: inline-size;
+}
+.product-form-head,
+.product-form-pair {
+	display: grid;
+	gap: 1rem 1.25rem;
+	align-items: start;
+}
+.product-form-picture {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	gap: 0 0.75rem;
+	align-items: start;
+}
+.product-form-picture > p {
+	grid-column: 1 / -1;
+}
+@container (min-width: 560px) {
+	.product-form-gestures {
+		margin-top: 0.5rem;
+	}
+}
+/* The currency stands in the field: frappe-ui keeps room for an icon there, not for three letters */
+.product-form-price :deep(input) {
+	padding-inline-start: 2.75rem;
+}
+/* A tick box is square: the theme's `rounded` makes a circle of it, which reads as a choice between the two */
+.product-form-tick {
+	border-radius: 4px;
+}
+@container (min-width: 560px) {
+	.product-form-picture {
+		display: block;
+		max-width: 226px;
+	}
+	.product-form-head {
+		grid-template-columns: 226px minmax(0, 1fr);
+	}
+	.product-form-pair {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 </style>

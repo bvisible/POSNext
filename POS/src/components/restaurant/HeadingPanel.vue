@@ -2,13 +2,13 @@
 	<!-- //// Neoffice — added file (no upstream equivalent). The panel of a heading of a restaurant card (a category or a sub-category), a drawer docked at the right like the dish's
 	     //// (design system §6.18; asked on 20.12.2026: « il faut faire ça beaucoup plus grand, beaucoup plus visuel, qu'on sache où on est », « faire plutôt sur le tiroir »). It says where
 	     //// the heading stands (the category above a sub-category, in its head), shows the structure of the card (every category, its sub-categories and how many items each holds,
-	     //// the heading shown marked, a click going to another one), and edits the heading: name, level, the category it sits under, colour, and the items it holds. What is changed here
+	     //// the heading shown marked, a click going to another one), and edits the heading: name, where it stands, colour, and the items it holds. What is changed here
 	     //// is made to the card's list at once and saved by the card's « Save », as everywhere in the editor. -->
 	<div class="bg-white" style="display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden;" data-heading-panel>
 		<div class="px-5 pt-4 pb-3 border-b border-gray-200" style="flex-shrink: 0;" data-test="drawer-head">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<p class="text-xs uppercase tracking-widest text-gray-500" data-heading-eyebrow>{{ isSub ? __("Sub-category") : __("Category") }} · {{ cardLabel }}</p>
+					<p class="text-xs uppercase tracking-widest text-gray-500" data-heading-eyebrow>{{ __("Category") }} · {{ cardLabel }}</p>
 					<!-- Where it stands: the category above a sub-category, said before its name and a way to it -->
 					<h3 class="text-2xl text-gray-900 flex flex-wrap items-baseline gap-x-2" style="font-family: Forum, Georgia, serif; font-weight: 400;" data-heading-trail>
 						<template v-if="parent">
@@ -30,17 +30,14 @@
 				<section data-heading-tree>
 					<h4 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __("Structure of the card") }}</h4>
 					<ul class="flex flex-col gap-1">
-						<li v-for="entry in tree" :key="entry.at">
+						<li v-for="entry in tree" :key="entry.at" :class="entry.isSub ? 'ps-5' : ''">
 							<button
 								type="button"
 								data-tree-row
 								:data-tree-current="entry.at === at ? '' : undefined"
 								:aria-current="entry.at === at ? 'true' : undefined"
 								class="w-full flex items-center gap-2 rounded-lg border px-2.5 py-2 text-start transition-colors"
-								:class="[
-									entry.isSub ? 'ms-5 w-[calc(100%-1.25rem)]' : '',
-									entry.at === at ? 'border-amber-400 bg-amber-50 text-amber-900 font-semibold' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50',
-								]"
+								:class="entry.at === at ? 'border-amber-400 bg-amber-50 text-amber-900 font-semibold' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'"
 								@click="emit('select', entry.at)"
 							>
 								<span class="h-2.5 w-2.5 flex-shrink-0 rounded-full" :class="entry.color ? '' : 'border border-gray-300'" :style="entry.color ? { backgroundColor: entry.color } : null" />
@@ -65,18 +62,12 @@
 							/>
 							<p v-if="problem" class="mt-1 text-start text-sm text-red-600" data-heading-problem>{{ problem }}</p>
 						</div>
+						<!-- //// Neoffice — where it stands is one choice (asked on 23.12.2026), in place of a level and a category to go under: the heading goes there with everything it holds -->
 						<div>
-							<label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __("Level") }}</label>
-							<div class="inline-flex overflow-hidden rounded-lg border border-gray-300" role="group" data-heading-level>
-								<button type="button" :aria-pressed="!isSub" data-level-category class="px-3 py-1.5 text-sm transition-colors" :class="!isSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'" @click="emit('level', false)">{{ __("Category") }}</button>
-								<button type="button" :aria-pressed="isSub" data-level-subcategory class="border-s border-gray-300 px-3 py-1.5 text-sm transition-colors" :class="isSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'" @click="emit('level', true)">{{ __("Sub-category") }}</button>
-							</div>
-						</div>
-						<!-- The category a sub-category sits under: changing it moves the sub-category, with its items, to the end of the other one -->
-						<div v-if="isSub && categories.length" data-heading-under>
-							<label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{{ __("Under the category") }}</label>
-							<select :value="parent ? parent.at : -1" data-heading-under-select class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-400" @change="emit('under', Number($event.target.value))">
-								<option v-for="category in categories" :key="category.at" :value="category.at">{{ category.label }}</option>
+							<label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1" for="heading-place">{{ __("Where does it go?") }}</label>
+							<select id="heading-place" :value="parent ? parent.at : -1" data-heading-place class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-400" @change="emit('place', Number($event.target.value))">
+								<option :value="-1">{{ __("Directly on the card") }}</option>
+								<option v-for="category in categories" :key="category.at" :value="category.at">{{ __("In {0}", [category.label]) }}</option>
 							</select>
 						</div>
 						<div data-heading-color>
@@ -99,7 +90,7 @@
 							</li>
 						</ul>
 						<div v-if="subs.length" class="mt-3" data-heading-subs>
-							<h4 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __("Sub-categories") }} ({{ subs.length }})</h4>
+							<h4 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __("Categories inside") }} ({{ subs.length }})</h4>
 							<ul class="flex flex-col gap-1">
 								<li v-for="sub in subs" :key="sub.at">
 									<button type="button" class="w-full flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-start text-sm text-gray-700 hover:bg-gray-50" data-heading-sub @click="emit('select', sub.at)">
@@ -125,8 +116,9 @@
 					{{ __("Remove this heading and its {0} items", [held]) }}
 				</button>
 			</div>
-			<button type="button" data-test="drawer-save" data-heading-done class="px-5 py-2 text-sm font-semibold text-white rounded-lg" style="background-color: #141414;" @click="emit('close')">
-				{{ __("Done") }} <kbd class="ml-1 px-1.5 py-0.5 text-[11px] rounded border border-gray-500 text-gray-300">Esc</kbd>
+			<button type="button" data-test="drawer-save" data-heading-done class="px-5 py-2 text-sm font-semibold text-white rounded-lg" style="background-color: #141414;" :disabled="saving" @click="emit(unsaved ? 'save' : 'close')">
+				<template v-if="unsaved">{{ saving ? "..." : __("Save") }}</template>
+				<template v-else>{{ __("Done") }} <kbd class="ml-1 px-1.5 py-0.5 text-[11px] rounded border border-gray-500 text-gray-300">Esc</kbd></template>
 			</button>
 		</div>
 	</div>
@@ -151,8 +143,11 @@ const props = defineProps({
 	dishName: { type: Function, default: (row) => row.label || row.item || "" },
 	dishColor: { type: Function, default: () => null },
 	dishPrice: { type: Function, default: () => "" },
+	// The card holds changes that are not saved: the way out of this sheet saves them (« Done » left them to the card's own button, unsaid, 23.12.2026)
+	unsaved: { type: Boolean, default: false },
+	saving: { type: Boolean, default: false },
 })
-const emit = defineEmits(["close", "select", "rename", "level", "under", "color", "remove", "open-dish", "move-dish"])
+const emit = defineEmits(["close", "save", "select", "rename", "place", "color", "remove", "open-dish", "move-dish"])
 
 const heading = computed(() => props.rows[props.at])
 const isSub = computed(() => Boolean(heading.value?.is_subcategory))
@@ -166,7 +161,7 @@ const tree = computed(() => {
 	})
 	return out
 })
-const categories = computed(() => tree.value.filter((entry) => !entry.isSub))
+const categories = computed(() => tree.value.filter((entry) => !entry.isSub && entry.at !== props.at))
 // The category above a sub-category (null for a category, and for a sub-category with none above it)
 const parent = computed(() => {
 	if (!isSub.value) return null

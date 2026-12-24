@@ -55,7 +55,6 @@ from pos_next.api.restaurant import (
 	get_card_items_stock,
 	get_card_items_with_badges,
 	get_item_badges,
-	get_item_creation_defaults,
 	get_item_edit_data,
 	get_menu_badges,
 	get_next_step,
@@ -128,7 +127,6 @@ NORA_CARD_ON = {"neoresto_card_with_nora_active": 1}
 MANAGER_IS_TOLD = {
 	**dict.fromkeys(EVERY_RIGHT, True),
 	"edit_items": False,
-	"edit_families": False,
 	"edit_prices": False,
 	"create_items": False,
 	"manage_till_settings": False,
@@ -387,7 +385,7 @@ class TestTheServerDecides(RestaurantRights):
 
 	def test_a_cashier_cannot_use_the_card_editor(self):
 		with as_user(self.cashier), self.no_pdf_engine_and_no_image_provider() as engine:
-			for fn, kwargs in [*self.card_editor_reads(), (get_item_creation_defaults, {})]:
+			for fn, kwargs in self.card_editor_reads():
 				with self.subTest(fn=fn.__name__, kwargs=kwargs), self.assertRaises(frappe.PermissionError):
 					fn(**kwargs)
 		engine.assert_not_called()
@@ -506,12 +504,10 @@ class TestTheServerDecides(RestaurantRights):
 		)
 
 	def every_read(self):
-		"""Every read this task gates: the service's, the card editor's, the item creation dialog's, the permanent
-		card's."""
+		"""Every read this task gates: the service's, the card editor's, the permanent card's."""
 		return [
 			*self.reads(),
 			*self.card_editor_reads(),
-			(get_item_creation_defaults, {}),
 			(get_or_create_permanent_card, {"restaurant": self.restaurant}),
 			(get_reservations, {"restaurant": self.restaurant}),
 			(
@@ -916,7 +912,8 @@ class TestTheMenuDesigner(RestaurantRights):
 	def test_what_the_menu_prints_is_escaped(self):
 		script = "<script>alert(1)</script>"
 		frappe.db.set_value("Restaurant Card", self.card, "description", f"<i>{script}</i>")
-		frappe.db.set_value("Restaurant Card Item", {"parent": self.card}, "label", "<u>Dish</u>")
+		# The name printed is the article's (asked on 23.12.2026)
+		frappe.db.set_value("Item", self.item, "item_name", "<u>Dish</u>", update_modified=False)
 		overrides = {
 			"header_text": "<b>Chef</b>",
 			"footer_text": script,

@@ -210,6 +210,21 @@ describe("the till works an appointment", () => {
 		})
 	})
 
+	it("keeps what the customer chose to pay with online, for the page to apply, and nothing when she chose nothing", async () => {
+		answerTheTill()
+		await useAppointment().takeAppointment(row)
+		expect(cart.appointment.pay_with).toBeNull()
+
+		cart.clearCart()
+		call.mockImplementation(async (method, args) =>
+			method.endsWith("take_appointment")
+				? { message: { ...draft, pay_with: { kind: "Code", code: "RENTREE" } } }
+				: { message: { price_list_rate: DAY[args.item_code] } },
+		)
+		await useAppointment().takeAppointment(row)
+		expect(cart.appointment.pay_with).toEqual({ kind: "Code", code: "RENTREE" })
+	})
+
 	it("names the appointment as the agenda did when its draft is on the walk-in customer", async () => {
 		call.mockImplementation(async (method, args) => {
 			if (method.endsWith("take_appointment")) return { message: { ...draft, customer: "Passage", customer_name: "Passage" } }
@@ -641,6 +656,52 @@ describe("the gestures of the salon", () => {
 		call.mockRejectedValue(new Error("gone"))
 
 		expect(await useAppointment().services()).toEqual([])
+	})
+})
+
+describe("a service whose price of the day the price list does not know (long hair, a person's own price)", () => {
+	let cart
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		useAppointmentsStore().day = "2026-11-10"
+		forgetItemKinds()
+		call.mockReset()
+		network.isOffline = false
+		cached.items = {}
+		Object.assign(settings, { enableSalesPersons: true, trackProductSalesByPerson: false, appointmentsAtTheAnnouncedPrice: false })
+		cart = usePOSCartStore()
+		cart.setPosProfile("Till A")
+	})
+	const rung = () => cart.invoiceItems.filter((item) => !item.is_free_item).map((item) => [item.item_name, item.rate])
+	const longHair = { ...draft, items: [line("COULEUR", "Couleur — Cheveux longs", 180, "Luc", { day_rate: 180 }), line("SOIN", "Soin", 30, null, { day_rate: null })] }
+
+	it("is rung at the price the reservation says for the day, and the other lines at the price list's", async () => {
+		call.mockImplementation(async (method, args) => {
+			if (method.endsWith("take_appointment")) return { message: longHair }
+			if (method.endsWith("get_item_details")) return { message: { price_list_rate: DAY[args.item_code] } }
+			return { message: {} }
+		})
+
+		await useAppointment().takeAppointment(row)
+
+		expect(rung()).toEqual([
+			["Couleur — Cheveux longs", 180],
+			["Soin", 32],
+		])
+		expect(asked("get_item_details").map(([, args]) => args.item_code)).toEqual(["SOIN"])
+	})
+
+	it("is rung at that price without the network too, from the agenda the till kept", async () => {
+		network.isOffline = true
+		cached.items = { COUPE: { price_list_rate: 70 }, COULEUR: { price_list_rate: 80 } }
+		const steps = [row.steps[0], { ...row.steps[1], label: "Couleur — Cheveux longs", options: null, day_rate: 180 }]
+
+		await useAppointment().takeAppointment({ ...row, steps })
+
+		expect(rung()).toEqual([
+			["Coupe femme", 70],
+			["Couleur — Cheveux longs", 180],
+		])
 	})
 })
 

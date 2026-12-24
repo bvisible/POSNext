@@ -56,6 +56,8 @@ import {
 //// ours reads it as a refusal with its status (maintenance#1975, utils/frappeRequest.js)
 import { frappeRequest } from "./utils/frappeRequest";
 import { isAVisitorWithoutSession } from "./utils/visitorPage";
+//// Neoffice — the till's own page kept for a cut or slow network, in a form a browser opens (utils/keepTheTillPage.js)
+import { keepTheTillPage } from "./utils/keepTheTillPage";
 
 import "./index.css";
 
@@ -102,8 +104,8 @@ if ("serviceWorker" in navigator) {
 					}
 					// Cache the POS page now so the first visit already works offline
 					await navigator.serviceWorker.ready;
-					const shell = await caches.open("pos-page-cache");
-					if (!(await shell.match("/pos/"))) await shell.add("/pos/");
+					//// Neoffice — was `shell.add("/pos/")`, which kept a redirected copy no browser opens: see utils/keepTheTillPage.js (24.12.2026).
+					await keepTheTillPage();
 				})
 				.catch((err) => log.error("Service Worker registration error", err));
 		},

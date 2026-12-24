@@ -1,5 +1,7 @@
 import Dexie from "dexie";
 import { logger } from "../logger";
+//// Neoffice — each training has its own database: the shop's sales waiting for the network, its articles and its prices are not touched (utils/trainingBorder.js).
+import { databaseName } from "../trainingBorder";
 
 /** @type {import('../logger').Logger} */
 const log = logger.create("OfflineDB");
@@ -21,7 +23,8 @@ const log = logger.create("OfflineDB");
  */
 
 /** @type {Dexie} Main database instance */
-export const db = new Dexie("pos_next_offline");
+//// Neoffice — see the import marker above: per-training database name.
+export const db = new Dexie(databaseName("pos_next_offline"));
 
 /**
  * Database schema definition.
@@ -213,7 +216,8 @@ export const checkDBHealth = async () => {
 			if (reopenError.name === "VersionError" || reopenError.name === "InvalidStateError") {
 				log.warn("Database appears corrupted, recreating...");
 				try {
-					await Dexie.delete("pos_next_offline");
+					//// Neoffice — see the import marker above: per-training database name.
+					await Dexie.delete(databaseName("pos_next_offline"));
 					await db.open();
 					log.success("Database recreated successfully");
 					return true;
@@ -387,7 +391,8 @@ export const nukeDatabase = async () => {
 		}
 
 		// Delete entire database
-		await Dexie.delete("pos_next_offline");
+		//// Neoffice — see the import marker above: per-training database name.
+		await Dexie.delete(databaseName("pos_next_offline"));
 
 		// Clear localStorage schema tracking
 		localStorage.removeItem("pos_next_schema_hash");

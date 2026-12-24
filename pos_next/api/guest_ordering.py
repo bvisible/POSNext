@@ -23,6 +23,7 @@ from frappe.utils.synchronization import filelock
 from pos_next.rate_limits import rate_limit_by_peer
 from pos_next.restaurant import (
 	guest_account,
+	item_texts,
 	permissions,
 	portions,
 	removal,
@@ -36,7 +37,6 @@ from pos_next.restaurant import (
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant.mode import require_neoresto
 from pos_next.restaurant.settings import get_restaurant_settings_for_profile
-from pos_next.restaurant.text import plain_text
 
 # //// Neoffice — the amount the till takes for a sale, its total rounded as it rounds (maintenance#2254): one rule for the shop scan and the QR
 from pos_next.shop_scan.cart import amount_due
@@ -251,20 +251,19 @@ def _tile_colors_on(pos_profile):
 	return value is None or bool(cint(value))
 
 
-def _sub_category_field():
-	"""The `is_subcategory` column of the card rows, as a list to spread into a field list: empty until the migration has made it."""
-	return ["is_subcategory"] if frappe.db.has_column("Restaurant Card Item", "is_subcategory") else []
+def _heading_fields():
+	"""The columns a heading of the card has of its own (its level, its colour), as a list to spread into a field list: without one the migration has not made yet."""
+	return [name for name in ("is_subcategory", "color") if frappe.db.has_column("Restaurant Card Item", name)]
 
 
 def _build_menu_from_card(card_name, warehouse=None, colors=None):
-	"""Build menu structure (categories + items) from a Restaurant Card. `colors` maps an Item Group to its colour (`service_families.group_colors`): each dish carries
-	its group's as `service_color`, for the guest's page to tint it."""
-	colors = colors or {}
+	"""Build menu structure (categories + items) from a Restaurant Card. `colors` maps an Item Group to its colour (`service_families.group_colors`), None for a till that
+	shows no colours: each dish carries as `service_color` the colour the till's tile has, its own, else its heading's on the card, else its group's, for the guest's page to tint it."""
 	card = frappe.get_doc("Restaurant Card", card_name)
 	card_items = frappe.get_all(
 		"Restaurant Card Item",
 		filters={"parent": card_name},
-		fields=["item_type", "label", "item", "price", "sort_order", "disabled", *_sub_category_field()],
+		fields=["item_type", "label", "item", "price", "sort_order", "disabled", *_heading_fields()],
 		order_by="sort_order asc, idx asc",
 	)
 
@@ -273,6 +272,8 @@ def _build_menu_from_card(card_name, warehouse=None, colors=None):
 	counted_items = []
 	# //// Neoffice — the heading a sub-category stands under (a second level, product owner, 03.11.2026): the last category that is not a sub-category
 	top_label = ""
+	# //// Neoffice — the colour the dishes under the heading take: the heading's, else the one of the category it stands under (asked on 23.12.2026)
+	top_color = heading_color = ""
 
 	for ci in card_items:
 		if ci.get("disabled"):
@@ -283,9 +284,11 @@ def _build_menu_from_card(card_name, warehouse=None, colors=None):
 				categories.append(current_category)
 			if cint(ci.get("is_subcategory")) and top_label:
 				current_category = {"label": ci.label or "", "parent": top_label, "menu_items": []}
+				heading_color = service_families.valid_color(ci.get("color")) or top_color
 			else:
 				top_label = ci.label or ""
 				current_category = {"label": top_label, "menu_items": []}
+				heading_color = top_color = service_families.valid_color(ci.get("color"))
 			continue
 
 		if ci.item_type != "Item" or not ci.item:
@@ -294,18 +297,17 @@ def _build_menu_from_card(card_name, warehouse=None, colors=None):
 		item_doc = frappe.get_cached_doc("Item", ci.item)
 		price = ci.price or item_doc.get("standard_rate") or 0
 
-		raw_desc = item_doc.get("description") or ""
-		clean_desc = plain_text(raw_desc)
-
 		item_data = {
 			"item_code": ci.item,
-			"item_name": ci.label or item_doc.item_name,
-			"description": clean_desc,
+			# //// Neoffice — the article's name and description, never a copy the card kept (asked on 23.12.2026)
+			**item_texts.for_guests(item_doc),
 			"price": float(price),
 			"image": item_doc.get("image") or "",
 			"product_options": _get_item_product_options(ci.item),
 			# //// Neoffice — the colour of the dish's item group, as the till's tiles and the waiter's phone show it (product owner, 03.11.2026: « la même chose pour la page du client »)
-			"service_color": colors.get(item_doc.get("item_group"), ""),
+			"service_color": ""
+			if colors is None
+			else service_families.valid_color(item_doc.get("custom_color")) or heading_color or colors.get(item_doc.get("item_group"), ""),
 		}
 
 		# Add stock info for stock items
@@ -772,7 +774,7 @@ def _guest_menu_categories(token_doc, settings, offers=True):
 		frappe.throw(_("No guest menu is configured. Please contact staff."))
 
 	# //// Neoffice — the families' colours, unless the till of this table switched the colours of its tiles off
-	colors = service_families.group_colors() if _tile_colors_on(token_doc.pos_profile) else {}
+	colors = service_families.group_colors() if _tile_colors_on(token_doc.pos_profile) else None
 
 	# Build menu from all matching cards (merge if multiple)
 	all_categories = []

@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). Where a dish goes on a card, and what is done to a heading (asked on 20.12.2026: « quand j'ajoute un article, il me le plante tout au fond », « on peut pas
 //// modifier une catégorie, une sous-catégorie »): a dish goes into the category chosen, after its dishes; a heading is renamed, changes level, or is taken off with or without its dishes.
 import { describe, expect, it } from "vitest"
-import { HEADING_MAX, categoryOf, defaultHeading, endOfOwnDishes, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "../cardPlacement"
+import { HEADING_MAX, categoryOf, defaultHeading, endOfOwnDishes, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, placeHeading, removeHeading, renameHeading } from "../cardPlacement"
 
 const cat = (label, sub = false) => ({ item_type: "Category", label, is_subcategory: sub })
 const dish = (item) => ({ item_type: "Item", item, label: item })
@@ -129,27 +129,6 @@ describe("a heading renamed", () => {
 	})
 })
 
-describe("a heading changing level", () => {
-	it("turns a category into a sub-category of the category above it, and the opening category is given up", () => {
-		const c = { items: card(), default_category: "Food" }
-		expect(setHeadingLevel(c, 5, true)).toBe(true)
-		expect(c.items[5].is_subcategory).toBe(true)
-		expect(c.default_category).toBe("")
-	})
-
-	it("turns a sub-category into a category", () => {
-		const c = { items: card(), default_category: "" }
-		expect(setHeadingLevel(c, 3, false)).toBe(true)
-		expect(headingsOf(c.items).map((h) => h.text)).toEqual(["Drinks", "Wines", "Food"])
-	})
-
-	it("keeps the first category a category: nothing is above it", () => {
-		const c = { items: card(), default_category: "" }
-		expect(setHeadingLevel(c, 0, true)).toBe(false)
-		expect(c.items[0].is_subcategory).toBe(false)
-	})
-})
-
 describe("a heading taken off the card", () => {
 	it("leaves its dishes under the heading above, and the sub-categories of a category stand alone", () => {
 		const c = { items: card(), default_category: "" }
@@ -197,37 +176,38 @@ describe("the category of a sub-category", () => {
 	})
 })
 
-describe("moving a sub-category under another category", () => {
-	it("takes it, with its dishes, to the end of the other category", () => {
-		const rows = card()
+//// Neoffice — one choice says where a heading stands (asked on 23.12.2026: « on choisit où c'est qu'on veut », « est-ce que tu as besoin de cette notion de sous-catégorie ? »): on the card, or in a category
+describe("the place of a heading", () => {
+	const place = (rows, at, parent, default_category = "") => {
+		const c = { items: rows, default_category }
+		return { at: placeHeading(c, at, parent), said: names(c.items), opens: c.default_category }
+	}
 
-		expect(moveUnder(rows, 3, 5)).toBe(5)
-		expect(names(rows)).toBe("[Drinks] water juice [Food] soup [-Wines] red")
+	it("goes into another category with its dishes, at its end", () => {
+		expect(place(card(), 3, 5)).toMatchObject({ at: 5, said: "[Drinks] water juice [Food] soup [-Wines] red" })
 	})
 
-	it("works upwards too, and counts the other category as it was before the move", () => {
-		const rows = [cat("Food"), dish("soup"), cat("Drinks"), dish("water"), cat("Wines", true), dish("red")]
-
-		expect(moveUnder(rows, 4, 0)).toBe(2)
-		expect(names(rows)).toBe("[Food] soup [-Wines] red [Drinks] water")
-	})
-
-	it("puts it after the sub-categories the other category already holds", () => {
+	it("goes upwards too, after the categories the other one already holds", () => {
 		const rows = [cat("Food"), cat("Hot", true), dish("soup"), cat("Drinks"), cat("Wines", true), dish("red")]
-
-		moveUnder(rows, 4, 0)
-
-		expect(names(rows)).toBe("[Food] [-Hot] soup [-Wines] red [Drinks]")
+		expect(place(rows, 4, 0)).toMatchObject({ at: 3, said: "[Food] [-Hot] soup [-Wines] red [Drinks]" })
 	})
 
-	it("leaves a sub-category already under that category where it is, and refuses what is not a sub-category or a category", () => {
-		const rows = card()
+	it("comes out of a category onto the card, right after that category and all it holds", () => {
+		const rows = [cat("Drinks"), cat("Wines", true), dish("red"), cat("Beers", true), dish("lager"), cat("Food"), dish("soup")]
+		expect(place(rows, 1, -1)).toMatchObject({ at: 3, said: "[Drinks] [-Beers] lager [Wines] red [Food] soup" })
+	})
 
-		expect(moveUnder(rows, 3, 0)).toBe(-1)
-		expect(moveUnder(rows, 0, 5)).toBe(-1)
-		expect(moveUnder(rows, 3, 4)).toBe(-1)
-		expect(moveUnder(rows, 3, 1)).toBe(-1)
-		expect(names(rows)).toBe(names(card()))
+	it("takes along the categories it held, which stand beside it: a card has two levels", () => {
+		expect(place(card(), 0, 5, "Drinks")).toEqual({ at: 2, said: "[Food] soup [-Drinks] water juice [-Wines] red", opens: "" })
+	})
+
+	it("stays where it is when it is there already, and refuses what is no category to go into", () => {
+		for (const [at, parent] of [[3, 0], [0, -1], [0, 0], [3, 1], [0, 3], [1, 5]])
+			expect(place(card(), at, parent), `${at} into ${parent}`).toMatchObject({ at: -1, said: names(card()) })
+	})
+
+	it("is the card for a heading said to be in a category that is not there", () => {
+		expect(place([cat("Alone", true), dish("a")], 0, -1)).toMatchObject({ at: 0, said: "[Alone] a" })
 	})
 })
 

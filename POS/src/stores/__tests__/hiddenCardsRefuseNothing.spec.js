@@ -20,7 +20,7 @@ const read = (path) => readFileSync(join(SRC, path), "utf8")
 // What reads which cards the till holds: the store's lists, its way of fetching and opening them, the server's
 // endpoints, and the column of the opening hours that assigns a card to a slot.
 const CARD_AVAILABILITY =
-	/\b(shownCards|activeCards|hiddenCards|openedCards|pickableCards|fetchActiveCards|fetchHiddenCards|openCardByHand|closeCardOpenedByHand|get_active_cards|get_other_cards|open_card_outside_hours|restaurant_card|has_active_cards|hasActiveCards)\b/
+	/\b(shownCards|activeCards|hiddenCards|openedCards|pickableCards|fetchActiveCards|fetchWhatTheCardsOffer|fetchHiddenCards|openCardByHand|closeCardOpenedByHand|get_active_cards|get_other_cards|open_card_outside_hours|restaurant_card|has_active_cards|hasActiveCards)\b/
 
 // The body of a function of a source file, by name, the braces counted from its first one
 function bodyOf(path, name) {

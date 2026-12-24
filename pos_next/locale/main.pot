@@ -32146,6 +32146,10 @@ msgid "Close with this gap"
 msgstr ""
 
 #: POS/src/components/ClosedDay.vue
+msgid "Closed by mistake?"
+msgstr ""
+
+#: POS/src/components/ClosedDay.vue
 msgid "Closed by mistake? The day opens again with its ticket."
 msgstr ""
 
@@ -32399,11 +32403,6 @@ msgstr ""
 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
 #, python-brace-format
-msgid "{0} by {1} ({2})"
-msgstr ""
-
-#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
-#, python-brace-format
 msgid "{0} finds the session again when opening the till."
 msgstr ""
 
@@ -32526,4 +32525,155 @@ msgstr ""
 #, python-brace-format
 msgctxt "Free hours"
 msgid "Without a gap: {0}."
+msgstr ""
+
+#: pos_next/till_settings/registry.py
+msgid "Notes and coins"
+msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "Use this account"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Why?"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Cash differences"
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Also create its {0} sub-groups inside it"
+msgstr ""
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Directly on the card, it has its own button in the first row at the till. In another category, its button shows once that one is chosen. It takes the last place there: drag it to move it."
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "In {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Where does it go?"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Directly on the card"
+msgstr ""
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Categories inside"
+msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "On the card"
+msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Edit the article"
+msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Same as {0}"
+msgstr ""
+
+#: POS/src/components/sale/ProductManagement.vue
+msgid "Was {0}"
+msgstr ""
+
+#: pos_next/api/product_management.py
+msgid "Item {0} not found"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Added afterwards"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Offer when ordering"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Ticked, the till opens the options as soon as the dish is touched. Unticked, the dish goes to the order as it is, and the option is added afterwards with the pencil of its line."
+msgstr ""
+
+#: POS/src/components/sale/OptionUnitsStepper.vue
+msgid "For how many?"
+msgstr ""
+
+#: POS/src/components/sale/OptionUnitsStepper.vue
+msgctxt "Units of a line"
+msgid "of {0}"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "To give back in euros"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in francs"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in euros"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Give back in {0}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+msgid "Change is given in"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+msgid "notes and coins"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py
+msgid "Francs"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py
+msgid "Euros"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Tap the notes and coins received."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+#, python-brace-format
+msgid "With the change in {0}, the till takes its coins too. The sales already made stay as they are."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "What is given back in {0} cannot be less than zero."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "The change is given in this currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "Its coins are then taken too. Otherwise the change is given in the company's currency, and only notes are taken."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Given Back in this Currency"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The change given back in that currency. Empty: it was given in the company's currency."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "What it left in its drawer, in that currency: what was handed over, less what was given back in it. The amount of the row is its worth in the company's currency."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The till is offline. This goes on the sale as soon as it is back."
 msgstr ""

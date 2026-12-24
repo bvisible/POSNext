@@ -1113,6 +1113,8 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 			# //// Neoffice — the drawers in another currency, how each is written, and the rates of the session, to read (asked on 2026-12-21).
 			"company_currency": company_currency,
 			"drawer_currencies": currency_drawers.shown_at_the_closing(opening_shift, session_rates),
+			# //// Neoffice — those the till gives change from (24.12.2026): they hold coins, and keep a float.
+			"change_in_currency": currency_drawers.modes_that_give_change(opening_shift.get("pos_profile")),
 		}
 	)
 	# //// Neoffice — what the shift offered (« Offert », NeoResto lot 1, task 24): the units and their value at list

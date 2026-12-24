@@ -56,6 +56,8 @@ export const useCustomerPackagesStore = defineStore("customerPackages", () => {
 			clear();
 			return;
 		}
+		//// Neoffice — the packages of the customer before are gone at once: until the answer came, what the loyalty programme gives to one was asked for on the ticket of the next (24.12.2026)
+		if (customer.value !== who) clear();
 		customer.value = who;
 		loading.value = true;
 		try {

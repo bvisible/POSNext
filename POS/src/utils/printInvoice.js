@@ -1,3 +1,5 @@
+//// Neoffice — the tickets of a training (utils/trainingBorder.js)
+import { trainingLine } from "@/utils/trainingBorder";
 import { call } from "@/utils/apiWrapper";
 //// Neoffice — formatCurrencyNumber: receipt amounts in the site's number format (see formatCurrency below).
 import { formatCurrencyNumber, formatDate, formatDateTime } from "@/utils/currency";
@@ -419,6 +421,7 @@ function buildReceiptDocumentHTML(invoiceData, { includeControls = false } = {})
 			<style>${RECEIPT_STYLES}</style>
 		</head>
 		<body>
+			${trainingLine() /* //// Neoffice — a ticket made during a training says so (utils/trainingBorder.js) */}
 			${buildReceiptHTML(invoiceData)}
 			${controls}
 		</body>
@@ -770,6 +773,7 @@ export function printProvisionalTicket(ticketData) {
 			</style>
 		</head>
 		<body>
+			${trainingLine() /* //// Neoffice — a ticket made during a training says so (utils/trainingBorder.js) */}
 			<div class="receipt">
 				<div class="header">
 					<div class="company-name">${escapeHtml(ticketData.company || "Neopos") /* //// Neoffice — escaped: see the import */}</div>

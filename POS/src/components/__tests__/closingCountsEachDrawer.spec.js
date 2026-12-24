@@ -260,6 +260,16 @@ describe("the closing of one session", () => {
 			expect(left()).toEqual(["290.00", "0.00 €"]);
 		});
 
+		it("keeps a float in the euros of a till that gives its change in euros (24.12.2026)", async () => {
+			server.closing.change_in_currency = ["Espèces en euros"];
+			await open();
+			await count("440", "70");
+			expect(wrapper.find("[data-withdraw-all]").exists()).toBe(false);
+			expect(drawers().map((row) => said(row).includes("Leave it empty if you take nothing out"))).toEqual([true, true]);
+			await take(1, "20");
+			expect(left()).toEqual(["440.00", "50.00 €"]);
+		});
+
 		it("sends each amount in its currency, then says what left and what stays", async () => {
 			// A till that counts blind is the one that keeps its window once closed
 			hidden.value = true;
@@ -403,6 +413,12 @@ describe("the closing of every session", () => {
 			others: [{ currency: "EUR", expected: 140, actual: 138, difference: -2 }],
 		});
 		expect(said(wrapper)).toContain("Net variance +1.00 · -2.00 €");
+	});
+
+	it("keeps a float in the euros of a till that gives its change in euros (24.12.2026)", async () => {
+		await open({ closing_withdrawal_template: "Takings to the bank", change_in_currency: ["Espèces en euros"] });
+		await count("440", "60", "441", "20");
+		expect(wrapper.find("[data-withdraw-all]").exists()).toBe(false);
 	});
 
 	it("takes one amount out of each drawer of the till, counted over every session (23.12.2026)", async () => {

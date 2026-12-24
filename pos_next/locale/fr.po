@@ -29754,12 +29754,12 @@ msgstr "Ajouter un article à cette catégorie"
 #: POS/src/components/restaurant/CardEditor.vue:534
 #, python-brace-format
 msgid "Add its {0} items under this heading"
-msgstr "Ajoutez ses {0} articles sous ce titre"
+msgstr "Ajoutez ses {0} articles dans cette catégorie"
 
 #: POS/src/components/restaurant/CardEditor.vue:534
 #, python-brace-format
 msgid "Add its {0} items under this heading ({1} already on the card)"
-msgstr "Ajoutez ses {0} articles sous ce titre ({1} déjà sur la carte)"
+msgstr "Ajoutez ses {0} articles dans cette catégorie ({1} déjà sur la carte)"
 
 #: POS/src/components/sale/CashPartChoice.vue:9
 #: pos_next/public/pos/assets/POSSale-CGQrjly1.js:36
@@ -29881,7 +29881,7 @@ msgstr "Couleur de ce plat"
 #: POS/src/components/restaurant/CardEditor.vue:529
 #: POS/src/components/restaurant/HeadingPanel.vue:84
 msgid "Colour of this heading"
-msgstr "Couleur de ce titre"
+msgstr "Couleur de cette catégorie"
 
 #: POS/src/components/sale/EmailVerificationPanel.vue:289
 #: POS/src/components/sale/EmailVerificationPanel.vue:333
@@ -30055,7 +30055,7 @@ msgstr "Article {0} : pricing_rules doit être un texte (noms des règles de pr
 
 #: POS/src/components/restaurant/HeadingPanel.vue:90
 msgid "Items under this heading"
-msgstr "Articles sous ce titre"
+msgstr "Articles de cette catégorie"
 
 #: POS/src/components/restaurant/CardEditor.vue:538
 #, python-brace-format
@@ -30124,7 +30124,7 @@ msgstr "Aucun plat sur cette carte pour l'instant"
 
 #: POS/src/components/restaurant/HeadingPanel.vue:91
 msgid "No item yet. Drag one here from the card, or use « Item » on the heading."
-msgstr "Aucun article pour l'instant. Glissez-en un ici depuis la carte, ou utilisez « Article » sur le titre."
+msgstr "Aucun article pour l'instant. Glissez-en un ici depuis la carte, ou utilisez « Article » sur la catégorie."
 
 #: pos_next/api/email_verification.py:73
 msgid "No Magento account was found for this customer's phone number."
@@ -30295,17 +30295,17 @@ msgstr "Reçoit {0}, le prépare : {1}."
 
 #: POS/src/components/restaurant/HeadingPanel.vue:122
 msgid "Remove this heading"
-msgstr "Supprimer ce titre"
+msgstr "Supprimer cette catégorie"
 
 #: POS/src/components/restaurant/HeadingPanel.vue:125
 #, python-brace-format
 msgid "Remove this heading and its {0} items"
-msgstr "Supprimer ce titre et ses {0} articles"
+msgstr "Supprimer cette catégorie et ses {0} articles"
 
 #: POS/src/components/restaurant/HeadingPanel.vue:122
 #, python-brace-format
 msgid "Remove this heading and keep its {0} items"
-msgstr "Supprimer ce titre et garder ses {0} articles"
+msgstr "Supprimer cette catégorie et garder ses {0} articles"
 
 #: POS/src/components/sale/EmailVerificationPanel.vue:116
 #, python-brace-format
@@ -33558,6 +33558,10 @@ msgid "Close with this gap"
 msgstr "Clôturer avec cet écart"
 
 #: POS/src/components/ClosedDay.vue
+msgid "Closed by mistake?"
+msgstr "Fermée par erreur ?"
+
+#: POS/src/components/ClosedDay.vue
 msgid "Closed by mistake? The day opens again with its ticket."
 msgstr "Fermée par erreur ? La journée se rouvre avec son ticket."
 
@@ -33573,7 +33577,7 @@ msgstr "Close le {0} par {1}"
 
 #: POS/src/components/ReopenQuestion.vue
 msgid "Closed too early"
-msgstr "Close trop tôt"
+msgstr "Clôturée trop tôt"
 
 #: POS/src/components/ShiftOpeningDialog.vue
 #, python-brace-format
@@ -33679,7 +33683,7 @@ msgstr "Seul un responsable de caisse rouvre une journée."
 
 #: POS/src/components/ShiftOpeningDialog.vue
 msgid "Reopen the closed day?"
-msgstr "Rouvrir la journée close ?"
+msgstr "Rouvrir la journée clôturée ?"
 
 #: POS/src/components/ClosedDay.vue
 msgid "Reopen the day"
@@ -33773,7 +33777,7 @@ msgstr "La journée de {0} est de nouveau ouverte."
 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
 msgid "The day stays closed"
-msgstr "La journée reste close"
+msgstr "La journée reste clôturée"
 
 #: pos_next/cash_gap.py
 #, python-brace-format
@@ -33836,11 +33840,6 @@ msgstr "Écrivez en quelques mots pourquoi la journée est rouverte."
 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
 #, python-brace-format
-msgid "{0} by {1} ({2})"
-msgstr "{0} par {1} ({2})"
-
-#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
-#, python-brace-format
 msgid "{0} finds the session again when opening the till."
 msgstr "{0} retrouve la session à l'ouverture de la caisse."
 
@@ -33852,7 +33851,7 @@ msgstr "{0} a une session ouverte à {1} : clôturez-la d'abord."
 #: pos_next/reopening.py
 #, python-brace-format
 msgid "{0} opened this till again on {1}: the day stays closed. Correct it with a new sale or a return."
-msgstr "{0} a rouvert cette caisse le {1} : la journée reste close. Corrigez-la avec une nouvelle vente ou un retour."
+msgstr "{0} a rouvert cette caisse le {1} : la journée reste clôturée. Corrigez-la avec une nouvelle vente ou un retour."
 
 #: pos_next/cash_gap.py
 #, python-brace-format
@@ -33886,7 +33885,7 @@ msgstr "Offrir tout de suite"
 #: POS/src/components/sale/NewAppointmentDialog.vue:219
 #, python-brace-format
 msgid "Choose first: {0}."
-msgstr "Choisissez d'abord : {0}."
+msgstr "Choisissez d'abord : {0}."
 
 #: POS/src/utils/freeHours.js:21
 msgctxt "Free hours"
@@ -33923,7 +33922,7 @@ msgstr "Aucun trou dans la journée."
 #, python-brace-format
 msgctxt "Free hours"
 msgid "Without a gap: {0}."
-msgstr "Sans trou : {0}."
+msgstr "Sans trou : {0}."
 
 #: POS/src/components/sale/NewAppointmentDialog.vue:229
 #, python-brace-format, python-format
@@ -33938,4 +33937,162 @@ msgstr "{0} min de plus pour cette personne"
 #: POS/src/components/sale/NewAppointmentDialog.vue:219
 #, python-brace-format
 msgid "« {0} » is no longer offered: choose another one."
-msgstr "« {0} » n'est plus proposé : choisissez une autre option."
+msgstr "« {0} » n'est plus proposé : choisissez une autre option."
+
+#: pos_next/till_settings/registry.py
+msgid "Notes and coins"
+msgstr "Billets et pièces"
+
+#: POS/src/components/CashGapReason.vue
+msgid "Use this account"
+msgstr "Utiliser ce compte"
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Why?"
+msgstr "Pourquoi ?"
+
+#: pos_next/cash_gap.py
+msgid "Cash differences"
+msgstr "Différences de caisse"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Added afterwards"
+msgstr "Ajouté après coup"
+
+#: POS/src/components/restaurant/CardEditor.vue
+#, python-brace-format
+msgid "Also create its {0} sub-groups inside it"
+msgstr "Créer aussi ses {0} sous-groupes à l'intérieur"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Categories inside"
+msgstr "Catégories à l'intérieur"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Directly on the card"
+msgstr "Directement sur la carte"
+
+#: POS/src/components/restaurant/CardEditor.vue
+msgid "Directly on the card, it has its own button in the first row at the till. In another category, its button shows once that one is chosen. It takes the last place there: drag it to move it."
+msgstr "Directement sur la carte, elle a son propre bouton dans la première rangée à la caisse. Dans une autre catégorie, son bouton apparaît une fois celle-ci choisie. Elle prend la dernière place : glissez-la pour la déplacer."
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "Edit the article"
+msgstr "Modifier l'article"
+
+#: POS/src/components/sale/OptionUnitsStepper.vue
+msgid "For how many?"
+msgstr "Pour combien ?"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+#, python-brace-format
+msgid "In {0}"
+msgstr "Dans {0}"
+
+#: pos_next/api/product_management.py
+#, python-brace-format
+msgid "Item {0} not found"
+msgstr "Article {0} introuvable"
+
+#: POS/src/components/sale/OptionUnitsStepper.vue
+#, python-brace-format
+msgctxt "Units of a line"
+msgid "of {0}"
+msgstr "sur {0}"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Offer when ordering"
+msgstr "Proposer à la commande"
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "On the card"
+msgstr "Sur la carte"
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+#, python-brace-format
+msgid "Same as {0}"
+msgstr "Comme {0}"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "Ticked, the till opens the options as soon as the dish is touched. Unticked, the dish goes to the order as it is, and the option is added afterwards with the pencil of its line."
+msgstr "Coché, la caisse ouvre les options dès que le plat est touché. Non coché, le plat part dans la commande tel quel, et l'option s'ajoute ensuite avec le crayon de sa ligne."
+
+#: POS/src/components/sale/ProductManagement.vue
+#, python-brace-format
+msgid "Was {0}"
+msgstr "Était {0}"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Where does it go?"
+msgstr "Où la placer ?"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "To give back in euros"
+msgstr "À rendre en euros"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in francs"
+msgstr "Rendre en francs"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in euros"
+msgstr "Rendre en euros"
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Give back in {0}"
+msgstr "Rendre en {0}"
+
+#: pos_next/public/js/till_currencies.js
+msgid "Change is given in"
+msgstr "La monnaie se rend en"
+
+#: pos_next/public/js/till_currencies.js
+msgid "notes and coins"
+msgstr "billets et pièces"
+
+#: pos_next/till_settings/currencies.py
+msgid "Francs"
+msgstr "Francs"
+
+#: pos_next/till_settings/currencies.py
+msgid "Euros"
+msgstr "Euros"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Tap the notes and coins received."
+msgstr "Touchez les billets et les pièces reçus."
+
+#: pos_next/public/js/till_currencies.js
+#, python-brace-format
+msgid "With the change in {0}, the till takes its coins too. The sales already made stay as they are."
+msgstr "Avec la monnaie en {0}, la caisse prend aussi les pièces. Les ventes déjà faites ne bougent pas."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "What is given back in {0} cannot be less than zero."
+msgstr "Ce qui est rendu en {0} ne peut pas être inférieur à zéro."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "The change is given in this currency"
+msgstr "La monnaie se rend dans cette devise"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "Its coins are then taken too. Otherwise the change is given in the company's currency, and only notes are taken."
+msgstr "Ses pièces sont alors prises aussi. Sinon, la monnaie se rend dans la devise de l'entreprise, et seuls les billets sont pris."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Given Back in this Currency"
+msgstr "Rendu dans cette devise"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The change given back in that currency. Empty: it was given in the company's currency."
+msgstr "La monnaie rendue dans cette devise. Vide : elle a été rendue dans la devise de l'entreprise."
+
+#: pos_next/fixtures/custom_field.json
+msgid "What it left in its drawer, in that currency: what was handed over, less what was given back in it. The amount of the row is its worth in the company's currency."
+msgstr "Ce qui reste dans le tiroir, dans cette devise : ce qui a été remis, moins ce qui y a été rendu. Le montant de la ligne est sa valeur dans la devise de l'entreprise."
+
+#: POS/src/pages/POSSale.vue
+msgid "The till is offline. This goes on the sale as soon as it is back."
+msgstr "La caisse est hors ligne. Cela sera ajouté à la vente dès qu'elle sera de nouveau en ligne."

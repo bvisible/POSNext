@@ -120,7 +120,7 @@ async function editor() {
 		props: { modelValue: true },
 		global: {
 			stubs: {
-				CreateItemDialog: true,
+				ProductManagement: true,
 				ItemEditPanel: true,
 				MenuDesignerDialog: true,
 				MenuEditorDialog: MenusStub,

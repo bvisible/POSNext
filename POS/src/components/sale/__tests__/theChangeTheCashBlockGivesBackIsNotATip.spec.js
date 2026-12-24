@@ -26,9 +26,9 @@ describe("the payment window and the change the cash block says to give back", (
 		//// Neoffice — and not for a part paid in another currency, whose change goes back whole (asked on 2026-12-21)
 		expect(dialogSource).toContain(':tips="cashBlockTakesTips"')
 		expect(dialogSource).toContain("() => tipsAvailable.value && !(foreignCash.value && (cashPartIsAPart.value || booksNoSurplus.value))")
-		expect(dialogSource).toContain("async function cashTenderAdd(receivedCents, tipCents = 0) {")
-		expect(dialogSource).toContain("async function cashTenderEnter(receivedCents, tipCents = 0) {")
-		expect(dialogSource).toContain("await cashTenderAdd(receivedCents, tipCents);")
+		expect(dialogSource).toContain("async function cashTenderAdd(receivedCents, tipCents = 0, back = null) {")
+		expect(dialogSource).toContain("async function cashTenderEnter(receivedCents, tipCents = 0, back = null) {")
+		expect(dialogSource).toContain("await cashTenderAdd(receivedCents, tipCents, back);")
 	})
 
 	it("starts every opening of the window without anything said, and forgets it when the change is gone", () => {

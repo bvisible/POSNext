@@ -83,7 +83,7 @@ async function editor(view = "list") {
 	const wrapper = mount(CardEditor, {
 		props: { modelValue: true },
 		global: {
-			stubs: { CreateItemDialog: true, ItemEditPanel: true, MenuDesignerDialog: true },
+			stubs: { ProductManagement: true, ItemEditPanel: true, MenuDesignerDialog: true },
 			mocks: { __: globalThis.__ },
 		},
 	});

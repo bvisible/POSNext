@@ -209,6 +209,7 @@ _custom_field_names = [
 	# //// the fixture file; listed so that an export does not drop them.
 	"Sales Invoice Payment-drawer_currency",
 	"Sales Invoice Payment-drawer_amount",
+	"Sales Invoice Payment-drawer_change",
 	"Sales Invoice Payment-drawer_rate",
 	# //// Neoffice — the entry that moved those notes to their drawer at the closing (23.12.2026, pos_next.currency_conversion).
 	"Sales Invoice Payment-drawer_entry",
@@ -329,6 +330,8 @@ doc_events = {
 		"on_submit": [
 			"pos_next.api.eod_report.enqueue_after_close",
 			"pos_next.restaurant.figures.figures_changed",
+			# //// Neoffice — the dishes renamed during the service take their new name for a reference once no till is open (asked on 23.12.2026)
+			"pos_next.restaurant.item_references.after_a_session",
 		],
 	},
 	# //// Neoffice — added entry (no upstream equivalent): the restaurant's overview counts the sessions open and the bookings of the day, and is told
@@ -349,7 +352,16 @@ doc_events = {
 	# //// Neoffice — added entry (no upstream equivalent): a dish renamed is renamed in the menus and option groups that copy its name, and its
 	# //// description follows when it only repeated the old name (asked on 19.12.2026: a text changed in one place did not reach the others).
 	"Item": {
-		"on_update": "pos_next.restaurant.item_texts.follow_the_name",
+		"on_update": [
+			"pos_next.restaurant.item_texts.follow_the_name",
+			# //// Neoffice — the colour, the picture or the name of a dish reaches the open tills at once (asked on 23.12.2026)
+			"pos_next.realtime_events.emit_dish_updated_event",
+		],
+	},
+	# //// Neoffice — so do its options: a till read them when it opened, and never after (asked on 23.12.2026)
+	"Product Option Group": {
+		"on_update": "pos_next.realtime_events.emit_card_updated_event",
+		"on_trash": "pos_next.realtime_events.emit_card_updated_event",
 	},
 	# //// Neoffice — added entry (no upstream equivalent): a supplier's order made from the shopping list gives its lines back when it is
 	# //// deleted or cancelled, before Frappe refuses to delete an order the list still names (22.12.2026)
@@ -565,6 +577,8 @@ scheduler_events = {
 		"pos_next.shop_scan.purge.purge_abandoned_carts",
 		# //// Neoffice — a till's draft left after its shift was closed, or by a disabled cashier, is deleted after the days its till sets (maintenance#1980)
 		"pos_next.tasks.purge_abandoned_drafts.purge_abandoned_drafts",
+		# //// Neoffice — the safety net of the references that follow a dish's name (see POS Closing Shift above)
+		"pos_next.restaurant.item_references.rename_waiting",
 	],
 	# //// Neoffice — an online booking whose guest has not confirmed it from the e-mail by its deadline expires
 	# //// (NeoResto lot 1, task 18). It frees its tables at the deadline itself; this job writes it down soon after,
@@ -762,6 +776,8 @@ pos_next_bootstrap_settings += [
 	"pos_next.till_welcome.extend_bootstrap_settings",
 	"pos_next.restaurant.scope.extend_bootstrap_settings",
 	"pos_next.restaurant.bootstrap.extend_bootstrap_settings",
+	# //// Neoffice — when a reference last moved: the till empties the articles it keeps under the old ones (asked on 23.12.2026)
+	"pos_next.restaurant.item_references.extend_bootstrap_settings",
 	"pos_next.restaurant.mode.extend_bootstrap_settings",
 ]
 pos_next_customer_validators = []

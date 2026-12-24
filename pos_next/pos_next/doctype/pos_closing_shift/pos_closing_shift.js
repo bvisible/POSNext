@@ -454,18 +454,16 @@ function reopening_window(frm, day) {
 function reopening_row(frm) {
 	const { reopened_on, reopened_by, reopened_reason, reopened_note, replaces_closing } = frm.doc;
 	if (reopened_on) {
-		const why = [__(reopened_reason || ""), reopened_note].filter(Boolean).join(": ");
 		return {
 			label: __("Reopened Day"),
+			//// Neoffice — three short facts: a pill holds about thirty characters, and the section « Reopened Day » below has the note in full.
 			items: [
-				{
-					text: __("{0} by {1} ({2})", [
-						frappe.datetime.str_to_user(reopened_on),
-						frappe.user.full_name(reopened_by),
-						why,
-					]),
-				},
-			],
+				frappe.datetime.str_to_user(reopened_on),
+				frappe.user_info(reopened_by).fullname,
+				reopened_reason === "Other" ? reopened_note : __(reopened_reason || ""),
+			]
+				.filter(Boolean)
+				.map((text) => ({ text })),
 		};
 	}
 	if (!replaces_closing) return null;
@@ -475,7 +473,7 @@ function reopening_row(frm) {
 			{
 				text: replaces_closing,
 				action: {
-					label: __("Open"),
+					label: __("Show"), //// Neoffice — « Open » is the status of a session in our catalogues (« Ouvert »)
 					run: () => frappe.set_route("Form", "POS Closing Shift", replaces_closing),
 				},
 			},

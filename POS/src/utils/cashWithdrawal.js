@@ -10,12 +10,12 @@ export const NEGATIVE = "negative";
 
 /**
  * One row per drawer, the company's money first.
- * @param {{mode: string, symbol?: string, counted: number|null, tips?: number}[]} held what was counted in each drawer (null until it is) and
- *   the tips handed out of it first
+ * @param {{mode: string, symbol?: string, counted: number|null, tips?: number, givesChange?: boolean}[]} held what was counted in each drawer
+ *   (null until it is), the tips handed out of it first, and whether the till gives change from it: some of it is needed the next day
  * @param {Record<string, string|number>} typed the amount to take out of each drawer, as it was typed
  */
 export function withdrawalRows(held, typed) {
-	return held.map(({ mode, symbol = "", counted, tips = 0 }) => {
+	return held.map(({ mode, symbol = "", counted, tips = 0, givesChange = !symbol }) => {
 		const amount = roundCents(typed[mode]);
 		const available = roundCents((counted || 0) - tips);
 		return {
@@ -23,6 +23,7 @@ export function withdrawalRows(held, typed) {
 			symbol,
 			counted,
 			tips,
+			givesChange,
 			typed: typed[mode] ?? "",
 			amount,
 			available,

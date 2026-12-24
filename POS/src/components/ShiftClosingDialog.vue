@@ -108,7 +108,8 @@
 						class="grid grid-cols-[repeat(auto-fit,minmax(min(26rem,100%),1fr))] items-start gap-2 md:gap-4"
 						data-closing-columns
 					>
-					<div class="order-2 flex min-w-0 flex-col gap-2 md:gap-4" data-closing-facts>
+					<!-- //// Neoffice — written before the count and shown after it: the browser held this column still when the question of the gap came in, and the note one was about to touch slid away (24.12.2026). -->
+					<div class="order-2 flex min-w-0 flex-col gap-2 [overflow-anchor:none] md:gap-4" data-closing-facts>
 					<!-- //// Neoffice — the sales, the taxes and the cash in and out are always shown (20.12.2026): they sat behind a chevron for one day, and the person closing did not find them there. They fill the column at the side of the count, which had nothing else in it. -->
 					<div
 						class="flex min-w-0 flex-col gap-2 md:gap-4 [&:not(:has(>*))]:hidden"
@@ -1165,9 +1166,11 @@
 								</div>
 								<!-- //// Neoffice — one variance per currency, each with its sign and never their sum (a drawer in euros beside the one in francs, 22.12.2026); upstream wrote one total and no minus. -->
 								<!-- //// Neoffice — only once everything is counted: before, what is not typed yet read as missing, in red (22.12.2026). -->
+								<!-- //// Neoffice — on a phone, not while counting: this line came with the first coin and moved the tray under the finger; the row and the foot say the gap (24.12.2026). -->
 								<div
 									v-if="shouldShowSummary && countGaps.length && !(missingAmounts && !showSuccessReport)"
 									class="text-start sm:text-end"
+									:class="showSuccessReport ? '' : 'hidden sm:block'"
 									data-test="closing-variance"
 								>
 									<div class="text-xs mb-1 text-gray-500 uppercase">
@@ -1318,9 +1321,11 @@
 
 					<!-- //// Neoffice — the cash is not what was expected: where the gap comes from, and its account (asked on 23.12.2026, pos_next/cash_gap.py). -->
 					<!-- //// Asked before the closing; a till that counts blind learns its gap after it, and says it then. -->
+					<!-- //// Neoffice — where the gap comes from; « over » (24.12.2026): too much cash is not an expense nobody wrote down. -->
 					<CashGapReason
 						v-if="cashGaps.length && !gapSaid"
 						:gap="cashGapText"
+						:over="cashGaps.every((gap) => gap.difference > 0)"
 						:reason="gapReason"
 						:note="gapNote"
 						:booking="closingData.gap_booking"
@@ -2485,6 +2490,8 @@ const withdrawals = computed(() =>
 				.map((payment) => ({
 					mode: payment.mode_of_payment,
 					symbol: payment.symbol || payment.currency,
+					//// Neoffice — some of it stays for the next day's change (2026-12-24)
+					givesChange: (closingData.value.change_in_currency || []).includes(payment.mode_of_payment),
 					counted: isEntered(payment) ? Number(countOf(payment)) : null,
 				})),
 		],

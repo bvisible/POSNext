@@ -313,6 +313,7 @@ export function useAllShiftsClosing(posProfile) {
 				...[...symbols].map(([mode, symbol]) => ({
 					mode,
 					symbol,
+					givesChange: (recap.value?.change_in_currency || []).includes(mode),
 					counted: countedIn(mode),
 				})),
 			],

@@ -21,6 +21,8 @@
  * - Customer creation from display
  */
 
+//// Neoffice — the pairing of a display outlives a training (utils/trainingBorder.js)
+import { ownWorld } from "@/utils/trainingBorder"
 import { createResource } from "frappe-ui"
 import { defineStore } from "pinia"
 import { computed, ref, watch } from "vue"
@@ -291,7 +293,8 @@ export const useCustomerDisplayStore = defineStore("customerDisplay", () => {
 			throw new Error("Authentication failed")
 		} catch (error) {
 			// A key the server refused is dropped; a server that did not answer (offline, restarting) keeps it
-			if (error?.excType === "AuthenticationError") {
+			//// Neoffice — during a training the server has put every key away: the display's own is right again at the end, so it is kept (utils/trainingBorder.js).
+			if (error?.excType === "AuthenticationError" && !ownWorld()) {
 				localStorage.removeItem(STORAGE_KEY_API_KEY)
 				apiKey.value = ""
 			}

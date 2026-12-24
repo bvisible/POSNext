@@ -276,11 +276,11 @@ function isText(item) {
 	return !showsImage(item) && item.item_type !== "Menu"
 }
 
-// The colour of a tile: its item's own, else its item group's (the server hands it as `service_color`), else the one of the heading it stands under (`heading_color`, asked on 20.12.2026);
-// none for a menu, or when the till shows no colours
+// The colour of a tile: its item's own, else the one of the heading it stands under (`heading_color`), else its item group's (the server hands it as `service_color`): one order everywhere
+// since 23.12.2026 (« pourquoi on a deux couleurs à choisir ? »). None for a menu, or when the till shows no colours
 function tileColor(item) {
 	if (!props.colors || item.item_type === "Menu") return null
-	return cardColor(item.custom_color) || cardColor(item.service_color) || cardColor(item.heading_color) || null
+	return cardColor(item.custom_color) || cardColor(item.heading_color) || cardColor(item.service_color) || null
 }
 
 // The three shades of a tile's colour, as variables of the tile: the edge, the pale face of the light screen, the dim face of the dark one (see the style below)

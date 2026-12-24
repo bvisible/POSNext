@@ -16,7 +16,7 @@
 		<!-- //// Neoffice — header height: upstream pads the bar (py-2 sm:py-3), the Neoffice header -->
 		<!-- //// is flush so a 10 inch tablet keeps that vertical space for the cart (87f168fe, -->
 		<!-- //// 2026-03-20 "align POS design with Neoffice theme"). -->
-		<div class="flex py-0">
+		<div class="header-row flex py-0">
 			<!-- POS Icon - Aligned with Management Sidebar (64px) -->
 			<!-- //// Neoffice — upstream shows a blue gradient button labelled "POS Next" that does -->
 			<!-- //// nothing. The fork puts the Neoffice logo there and makes it the way back to the -->
@@ -46,6 +46,9 @@
 				/>
 				<!-- //// Neoffice — on the phone of a waiter the logo is a picture, not the way out to the back office (the product owner, 08.11.2026) -->
 			</div>
+
+			<!-- //// Neoffice — the place of « FORMATION » and of the time left: neoffice_theme's training_sign.js fills it during a training, and it is empty otherwise -->
+			<div data-neo-training-slot class="me-2 flex flex-shrink-0 items-center empty:hidden sm:me-3" />
 
 			<!-- //// Neoffice — added: a "Leave POS?" confirmation before returning to the back-office. -->
 			<!-- //// Upstream has no exit path at all (you close the tab); adding one without a -->
@@ -111,7 +114,8 @@
 			<!-- //// (upstream: px-2 sm:px-4 md:px-6): it has to line up with the 64px management -->
 			<!-- //// sidebar, which that padding pushed out of alignment (82265c45, 2026-04-02 "remove -->
 			<!-- //// horizontal padding from POS header container"). -->
-			<div class="flex-1 flex justify-between items-center gap-1 sm:gap-2">
+			<!-- //// Neoffice — min-w-0: without it the left side never gives way, and the pill of a training pushed the user's menu off a 10 inch tablet -->
+			<div class="flex-1 min-w-0 flex justify-between items-center gap-1 sm:gap-2">
 				<!-- Left Side: Brand Info -->
 				<div class="flex items-center gap-1 sm:gap-4 min-w-0 flex-1 overflow-hidden">
 					<div class="min-w-0 flex-shrink overflow-hidden flex items-baseline gap-2">
@@ -119,7 +123,7 @@
 						<!-- //// title is gone: the logo already says whose product this is (87f168fe, 2026-03-20 -->
 						<!-- //// "align POS design with Neoffice theme and improve customer display"). -->
 						<span
-							class="hidden sm:inline text-xs font-medium text-gray-500 tabular-nums flex-shrink-0"
+							class="gives-way hidden sm:inline text-xs font-medium text-gray-500 tabular-nums flex-shrink-0"
 							dir="ltr"
 							>v{{ appVersion }}</span
 						>
@@ -133,7 +137,8 @@
 					</div>
 
 					<!-- Time and Shift Duration - Compact on mobile -->
-					<div class="hidden lg:flex items-center gap-4 ms-6 flex-shrink-0">
+					<!-- //// Neoffice — "gives-way" lets the training banner's slot (see scoped <style> below) hide this block on a narrow screen while a training is running (69aa2a65c "feat(till): during a training the till has its own databases, and no sale crosses to the other side"). -->
+					<div class="gives-way hidden lg:flex items-center gap-4 ms-6 flex-shrink-0">
 						<!-- Current Time -->
 						<StatusBadge
 							variant="blue"
@@ -154,8 +159,9 @@
 					</div>
 
 					<!-- Mobile Time Display - Very compact -->
+					<!-- //// Neoffice — same "gives-way" slot as above, for the compact mobile time display (69aa2a65c "feat(till): during a training the till has its own databases, and no sale crosses to the other side"). -->
 					<div
-						class="flex lg:hidden items-center text-xs text-gray-600 font-medium flex-shrink-0 ms-1 tabular-nums"
+						class="gives-way flex lg:hidden items-center text-xs text-gray-600 font-medium flex-shrink-0 ms-1 tabular-nums"
 						dir="ltr"
 					>
 						<span class="hidden sm:inline whitespace-nowrap">{{ currentTime }}</span>
@@ -908,3 +914,27 @@ const refreshIcon =
 //// Neoffice — a cash drawer: a box with an open tray and a handle (maintenance#1935).
 const drawerIcon = "M3 10h18v9a1 1 0 01-1 1H4a1 1 0 01-1-1v-9zm2-5h14l2 5H3l2-5zm5 9h4";
 </script>
+
+<style scoped>
+/* //// Neoffice — on a tablet held wide the version, the clock and the length of the session leave their place to « FORMATION » and the time left of a training. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+	[data-neo-training-slot]:not(:empty) ~ * .gives-way {
+		display: none;
+	}
+}
+/* //// Neoffice — on a phone and a tablet held upright they are a line under the header, as under the bar of the desk */
+@media (max-width: 1023px) {
+	.header-row:has(> [data-neo-training-slot]:not(:empty)) {
+		flex-wrap: wrap;
+	}
+	[data-neo-training-slot] {
+		order: 1;
+		width: 100%;
+		margin: 0;
+		padding: 0 8px 6px;
+	}
+	[data-neo-training-slot] > :deep(*) {
+		flex: 1;
+	}
+}
+</style>

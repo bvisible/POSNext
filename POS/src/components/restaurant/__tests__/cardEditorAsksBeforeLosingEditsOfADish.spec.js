@@ -121,7 +121,7 @@ async function editor() {
 			},
 		},
 		global: {
-			stubs: { CreateItemDialog: true, ItemEditPanel: PanelStub, MenuDesignerDialog: true },
+			stubs: { ProductManagement: true, ItemEditPanel: PanelStub, MenuDesignerDialog: true },
 			mocks: { __: globalThis.__ },
 		},
 	});

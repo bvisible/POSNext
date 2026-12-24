@@ -21,6 +21,9 @@ class RestaurantCard(Document):
 				item.price = 0
 				item.item = None
 				item.menu = None
+			# //// Neoffice — a dish has one name, its article's: a copy kept here stayed the old one once the article was renamed (asked on 23.12.2026)
+			elif item.item_type == "Item":
+				item.label = None
 		# //// Neoffice — the colour of a heading is written `#RRGGBB` or not at all, and only a heading has one: the screens put it in a style (asked on 20.12.2026)
 		for item in self.items:
 			colour = item.get("color")

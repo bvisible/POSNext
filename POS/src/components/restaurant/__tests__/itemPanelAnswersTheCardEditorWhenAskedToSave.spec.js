@@ -22,7 +22,7 @@ vi.mock("frappe-ui", () => ({
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call }));
 vi.mock("@/composables/useToast", () => ({
-	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
+	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), handleError: vi.fn() }),
 }));
 vi.mock("@/composables/useBadges", () => ({
 	useBadges: () => ({
@@ -69,7 +69,7 @@ async function panel(portions = COUNTED) {
 	const wrapper = mount(ItemEditPanel, {
 		props: { itemCode: "Soup", itemName: "Soup", localPrice: 10, cardName: "Lunch" },
 		global: {
-			stubs: { ImageSearchDialog: true, ItemSaveConfirmDialog: true },
+			stubs: { ItemSaveConfirmDialog: true },
 			mocks: { __: globalThis.__ },
 		},
 	});
@@ -107,7 +107,7 @@ describe("the item panel, asked to save by the card editor", () => {
 
 	it("answers no when the save fails, and keeps what was typed", async () => {
 		const wrapper = await panel();
-		wrapper.vm.editData.description = "A new description";
+		wrapper.vm.editData.color = "#EF4444";
 		await flushPromises();
 		call.mockImplementation(async (method) => {
 			if (method === "pos_next.api.restaurant.update_item_details")
@@ -118,22 +118,6 @@ describe("the item panel, asked to save by the card editor", () => {
 		expect(await wrapper.vm.save()).toBe(false);
 		expect(wrapper.emitted("saved")).toBeUndefined();
 		expect(wrapper.vm.hasChanges).toBe(true);
-	});
-
-	it("saves a changed price at once, without a question: the buttons that followed the old price follow it", async () => {
-		const wrapper = await panel();
-		wrapper.vm.editData.globalPrice = 12;
-		await flushPromises();
-
-		expect(await wrapper.vm.save()).toBe(true);
-
-		const sent = updateCalls("pos_next.api.restaurant.update_item_price");
-		expect(sent).toHaveLength(1);
-		expect(sent[0][1]).toMatchObject({ item_code: "Soup", price: 12, scope: "global" });
-		expect(wrapper.findComponent({ name: "ItemSaveConfirmDialog" }).props("modelValue")).toBe(
-			false
-		);
-		expect(wrapper.emitted("saved")).toHaveLength(1);
 	});
 
 	it("answers no, and saves nothing, when the availability question is closed without an answer", async () => {

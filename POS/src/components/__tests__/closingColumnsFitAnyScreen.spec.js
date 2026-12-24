@@ -33,6 +33,13 @@ describe("the closing of a session on a narrow screen", () => {
 		}
 	});
 
+	// Seen at 390 px on 24.12.2026: the first coin touched moved the tray by 296 px, the height of the question of the gap
+	it("never holds the page still on the facts, written before the count and shown under it", () => {
+		const facts = source.match(/<div class="[^"]*" data-closing-facts>/)?.[0] ?? "";
+		expect(facts).toContain("order-2");
+		expect(facts).toContain("[overflow-anchor:none]");
+	});
+
 	it("shows the details of the session at once, behind no chevron and no fold", () => {
 		const details = source.match(/<div\s+class="[^"]*"\s+data-closing-details\s*>/)?.[0] ?? "";
 		expect(details).not.toBe("");

@@ -16,6 +16,8 @@ import { forgetItemKinds } from "@/utils/itemKinds";
 import { clearSalesPersonsSessionCache } from "@/utils/salesPersonsList";
 import { useSessionLock } from "@/composables/useSessionLock";
 import { shiftState } from "@/composables/useShift";
+//// Neoffice — signing out during a training also forgets what the browser put aside of the shop for this person (utils/trainingBorder.js).
+import { forgetAside } from "@/utils/trainingBorder";
 
 // All user-specific localStorage keys that must be cleared on logout.
 // Device-level settings (pos_qz_printer_name, pos_stock_sync_settings,
@@ -47,6 +49,7 @@ export async function cleanupUserSession() {
 	for (const key of USER_KEYS) {
 		localStorage.removeItem(key);
 	}
+	forgetAside(USER_KEYS); //// Neoffice
 
 	// Clear cashier-specific sessionStorage (offline receipt cache) so the next
 	// user on the same tab can't read the previous user's receipts.

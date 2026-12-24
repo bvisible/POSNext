@@ -141,26 +141,6 @@ export function removeHeading(card, at, withDishes = false) {
 }
 
 /**
- * Turn a category into a sub-category of the category above it, or a sub-category into a category. A card whose first heading is asked to be a sub-category has no category above it:
- * it stays as it is. The sub-categories of a category that becomes one follow it under the category above.
- *
- * @param {{ items: object[], default_category?: string }} card - Changed in place
- * @param {number} at
- * @param {boolean} sub
- * @returns {boolean} Whether the heading changed level
- */
-export function setHeadingLevel(card, at, sub) {
-	const row = card.items[at];
-	if (!isHeading(row) || Boolean(row.is_subcategory) === Boolean(sub)) return false;
-	if (sub) {
-		if (!card.items.slice(0, at).some((other) => isHeading(other) && !other.is_subcategory)) return false;
-		if (card.default_category === row.label) card.default_category = "";
-	}
-	row.is_subcategory = Boolean(sub);
-	return true;
-}
-
-/**
  * The category a sub-category sits under: the nearest category above it, -1 for a heading that is not a sub-category or that has none above it.
  *
  * @param {object[]} rows
@@ -175,25 +155,30 @@ export function categoryOf(rows, at) {
 }
 
 /**
- * Move a sub-category, with the dishes it holds, to the end of another category (asked on 20.12.2026: « changer de catégorie facilement »). A sub-category already under that category stays.
+ * Put a heading, with everything it holds, where one choice says (asked on 23.12.2026: « on choisit où c'est qu'on veut »): on the card itself, or in a category. In a category it goes to the end of
+ * it, and the categories it held stand beside it, a card having two levels; out of a category it goes right after that category.
  *
- * @param {object[]} rows - Changed in place
- * @param {number} from - The index of the sub-category
- * @param {number} category - The index of the category that takes it, counted in the list as it is before the move
- * @returns {number} The index the sub-category has now, -1 when it did not move (not a sub-category, not a category to go under, or already there)
+ * @param {{ items: object[], default_category?: string }} card - Changed in place
+ * @param {number} at - The index of the heading
+ * @param {number} parent - The index of the category that takes it, counted in the list as it is before the move; -1 for the card itself
+ * @returns {number} The index the heading has now, -1 when it did not move (no heading, no category to go into, or already there)
  */
-export function moveUnder(rows, from, category) {
-	const row = rows[from];
-	const target = rows[category];
-	if (!isHeading(row) || !row.is_subcategory || !isHeading(target) || target.is_subcategory) return -1;
-	if (categoryOf(rows, from) === category) return -1;
-	const end = groupEnd(rows, from);
-	const group = rows.splice(from, end - from);
-	// The category lost the rows of the group when the group came from above it
-	const shifted = category > from ? category - group.length : category;
-	const at = groupEnd(rows, shifted);
-	rows.splice(at, 0, ...group);
-	return at;
+export function placeHeading(card, at, parent) {
+	const rows = card.items;
+	const heading = rows[at];
+	if (!isHeading(heading) || parent === at) return -1;
+	const from = categoryOf(rows, at);
+	const target = parent < 0 ? null : rows[parent];
+	if (target ? !isHeading(target) || target.is_subcategory || from === parent : !heading.is_subcategory || parent >= 0) return -1;
+	const group = rows.splice(at, groupEnd(rows, at) - at);
+	if (target) for (const row of group) if (isHeading(row)) row.is_subcategory = true;
+	if (!target) heading.is_subcategory = false;
+	if (target && card.default_category === heading.label) card.default_category = "";
+	// Where it goes: the end of the category that takes it, else the end of the one it leaves (none: a heading said to be in a category that is not there stays in its place)
+	const beside = target || rows[from];
+	const place = beside ? groupEnd(rows, rows.indexOf(beside)) : at;
+	rows.splice(place, 0, ...group);
+	return place;
 }
 
 //// Neoffice — a heading is at most as long as the column that stores it (Data, 140): a longer one was refused by the save, with the whole card left unsaved (found by the independent test, 20.12.2026)

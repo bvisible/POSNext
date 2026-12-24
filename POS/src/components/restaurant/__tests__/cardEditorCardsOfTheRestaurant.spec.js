@@ -47,7 +47,7 @@ async function cardEditor(cards, permanentAnswer) {
 	const wrapper = mount(CardEditor, {
 		props: { modelValue: true },
 		global: {
-			stubs: { CreateItemDialog: true, ItemEditPanel: true, MenuDesignerDialog: true },
+			stubs: { ProductManagement: true, ItemEditPanel: true, MenuDesignerDialog: true },
 			mocks: { __: globalThis.__ },
 		},
 	})
@@ -106,7 +106,7 @@ describe("the card editor works for one restaurant", () => {
 		const wrapper = mount(CardEditor, {
 			props: { modelValue: true },
 			global: {
-				stubs: { CreateItemDialog: true, ItemEditPanel: true, MenuDesignerDialog: true },
+				stubs: { ProductManagement: true, ItemEditPanel: true, MenuDesignerDialog: true },
 				mocks: { __: globalThis.__ },
 			},
 		})

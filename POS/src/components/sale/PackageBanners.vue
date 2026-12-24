@@ -42,7 +42,7 @@
 					data-test="package-banner-use"
 					:disabled="!banner.row || busy === banner.pack.package"
 					:title="banner.row ? '' : __('No line of the cart is paid by this package.')"
-					@click="emit('use', { pack: banner.pack, row: banner.row })"
+					@click="emit('use', { pack: banner.pack, row: banner.row, units: banner.units })"
 				>
 					{{ banner.pack.free ? __("Give it now") : __("Use package") }}
 				</button>
@@ -65,7 +65,7 @@
  * //// it would pay (utils/packageTarget) to the cart, which asks the site and applies the agreement.
  */
 import { computed } from "vue";
-import { dateOf, expired, takenByOtherLines, targetLine } from "@/utils/packageTarget";
+import { dateOf, expired, freePlace, takenByOtherLines, targetLine } from "@/utils/packageTarget";
 
 const props = defineProps({
 	// The packages of the customer, the first to end first (the site's order: the till shows what the site gives and sorts nothing)
@@ -96,13 +96,20 @@ const untilPieces = (date) => {
 	return [` · ${before}`, date, after ?? ""];
 };
 
+// The line « Use » is about; what the loyalty programme gives may be some of the units of a line only
+const placeOf = (pack) =>
+	(pack.free
+		? freePlace(pack, props.rows, props.chosen, props.isOffered)
+		: { row: targetLine(pack, props.rows, props.chosen, props.isOffered) }) || {};
+
 // A package with nothing left is no banner (nothing to use), nor one past its last day
 const banners = computed(() =>
 	props.packages
 		.filter((pack) => pack.remaining > 0 && !expired(pack))
 		.map((pack) => ({
 			pack,
-			row: targetLine(pack, props.rows, props.chosen, props.isOffered),
+			row: placeOf(pack).row || null,
+			units: placeOf(pack).units || null,
 			left: left(pack),
 			// The line a free session is already on
 			given: pack.free ? props.rows.find((row) => row?.customer_package === pack.package) || null : null,

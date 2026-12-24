@@ -49,8 +49,6 @@ export const RESTAURANT_RIGHTS = [
 	"manage_settings",
 	"view_tips",
 	"edit_items",
-	//// Neoffice — the colour of a family of dishes (an Item Group), set from the card editor (asked on 20.12.2026)
-	"edit_families",
 	"edit_prices",
 	"create_items",
 	// Who opens the till's settings, for THIS till: its own (its managers', product owner, 30.10.2026), its restaurant's
@@ -277,6 +275,12 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		await fetchActiveMenus()
 		await fetchActiveCards()
 		await fetchRestaurantSettings()
+	}
+
+	//// Neoffice — the cards and the options of their dishes, read again together once either was changed: the options were read when the till opened and never again, so that an option just given to a
+	//// dish was saved and not asked for (asked on 23.12.2026)
+	async function fetchWhatTheCardsOffer() {
+		await Promise.all([fetchActiveCards(), fetchModifierGroups()])
 	}
 
 	async function fetchActiveCards() {
@@ -818,7 +822,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			clearTimeout(debounce)
 			debounce = setTimeout(() => {
 				log.info("Realtime card update → refreshing active cards")
-				fetchActiveCards()
+				fetchWhatTheCardsOffer()
 			}, 500)
 		}
 		rt.on("pos_card_updated", refresh)
@@ -1075,6 +1079,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		getStationForItem,
 		routeItem,
 		fetchModifierGroups,
+		fetchWhatTheCardsOffer,
+		startRealtimeCardListeners,
 		getModifiersForItem,
 		fetchActiveMenus,
 		fetchActiveCards,

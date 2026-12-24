@@ -189,11 +189,12 @@ describe("the colour of a heading on the grid", () => {
 		expect(tile.attributes("style")).toContain("--tile-edge: #2F7D6D")
 	})
 
-	it("comes after the colour of the item and the one of its group", () => {
+	// One order everywhere since 23.12.2026 (« pourquoi on a deux couleurs à choisir ? »): the item's own, the heading's, the item group's
+	it("comes after the colour of the item and before the one of its group", () => {
 		const [own, group] = grid({}, [{ ...OWN, heading_color: "#2F7D6D" }, { ...WATER, heading_color: "#2F7D6D" }])
 
 		expect(own.attributes("style")).toContain("--tile-edge: #EF4444")
-		expect(group.attributes("style")).toContain("--tile-edge: #5B9BD5")
+		expect(group.attributes("style")).toContain("--tile-edge: #2F7D6D")
 	})
 
 	it("leaves the tile neutral where the till shows no colours", () => {

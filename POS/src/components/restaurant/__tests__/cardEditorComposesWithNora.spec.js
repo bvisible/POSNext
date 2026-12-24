@@ -46,7 +46,7 @@ async function editor(can) {
 	})
 	const wrapper = mount(CardEditor, {
 		props: { modelValue: true },
-		global: { stubs: { CreateItemDialog: true, ItemEditPanel: true, MenuDesignerDialog: true }, mocks: { __: globalThis.__ } },
+		global: { stubs: { ProductManagement: true, ItemEditPanel: true, MenuDesignerDialog: true }, mocks: { __: globalThis.__ } },
 	})
 	await flushPromises()
 	return wrapper

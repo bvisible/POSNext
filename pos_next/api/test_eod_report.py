@@ -27,11 +27,12 @@ class TestEodReport(unittest.TestCase):
 		get_value.return_value = None
 		self.assertEqual(eod_report._configured_recipients("Till"), ([], False))
 
+	@patch("pos_next.api.eod_report.frappe.set_user_lang")
 	@patch("pos_next.api.eod_report._send")
 	@patch("pos_next.api.eod_report.attach_pdf")
 	@patch("pos_next.api.eod_report._configured_recipients")
 	@patch("pos_next.api.eod_report.frappe.db.get_value", return_value="Till")
-	def test_after_close_sends_only_when_the_profile_asks(self, _gv, configured, attach, send):
+	def test_after_close_sends_only_when_the_profile_asks(self, _gv, configured, attach, send, _lang):
 		configured.return_value = (["a@example.com"], False)
 		eod_report.after_close("CLOSE-1")
 		attach.assert_called_once_with("CLOSE-1")
@@ -40,14 +41,30 @@ class TestEodReport(unittest.TestCase):
 		eod_report.after_close("CLOSE-1")
 		send.assert_called_once_with("CLOSE-1", ["a@example.com"])
 
+	@patch("pos_next.api.eod_report.frappe.set_user_lang")
 	@patch("pos_next.api.eod_report._send", side_effect=RuntimeError("smtp down"))
 	@patch("pos_next.api.eod_report.attach_pdf")
 	@patch("pos_next.api.eod_report._configured_recipients", return_value=(["a@example.com"], True))
 	@patch("pos_next.api.eod_report.frappe.log_error")
 	@patch("pos_next.api.eod_report.frappe.db.get_value", return_value="Till")
-	def test_a_mail_failure_never_reaches_the_cashier(self, _gv, log_error, _cfg, _attach, _send):
+	def test_a_mail_failure_never_reaches_the_cashier(self, _gv, log_error, _cfg, _attach, _send, _lang):
 		eod_report.after_close("CLOSE-1")
 		log_error.assert_called_once()
+
+	def test_the_kept_z_is_written_in_the_language_of_who_closed(self):
+		"""A background job starts in English: the Z of a French till was kept in English."""
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "en"
+		said = []
+		with (
+			patch("frappe.translate.get_user_lang", return_value="fr"),
+			patch(
+				"pos_next.api.eod_report.attach_pdf", side_effect=lambda _name: said.append(frappe.local.lang)
+			),
+			patch("pos_next.api.eod_report._configured_recipients", return_value=([], False)),
+		):
+			eod_report.after_close("CLOSE-1")
+		self.assertEqual(said, ["fr"])
 
 
 def _closing_doc(**overrides):

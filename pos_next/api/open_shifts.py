@@ -198,6 +198,8 @@ def get_open_shifts_recap(pos_profile: str):
 		# The tax summary of the whole till, and the cash withdrawal the closing of one session offers (20.12.2026)
 		"taxes": _taxes_of(rows),
 		"cash_mode_of_payment": _get_cash_mode_of_payment(pos_profile),
+		# The drawers in another currency the till gives change from (24.12.2026): they hold coins, and keep a float
+		"change_in_currency": currency_drawers.modes_that_give_change(pos_profile),
 		"closing_withdrawal_template": template,
 		"closing_withdrawal_problem": problem,
 		# How this till counts its cash, and where a gap is booked (23.12.2026, pos_next.cash_gap)

@@ -253,6 +253,16 @@ def emit_card_updated_event(doc, method=None):
 		pass
 
 
+# //// Neoffice — added (no upstream equivalent): a dish changed is a card changed, for a till that shows it (asked on 23.12.2026).
+def emit_dish_updated_event(doc, method=None):
+	"""Tell the tills to read their cards again when an article one of them shows is saved (its colour, picture, name, badges)."""
+	try:
+		if frappe.db.exists("Restaurant Card Item", {"item": doc.name}):
+			frappe.publish_realtime("pos_card_updated", {"item": doc.name}, after_commit=True)
+	except Exception:
+		pass
+
+
 # //// Neoffice — added (no upstream equivalent): an opening-hours change pushed like a card change.
 def emit_restaurant_settings_updated_event(doc, method=None):
 	"""Emit realtime event when a Restaurant is saved (its settings, opening hours included)."""

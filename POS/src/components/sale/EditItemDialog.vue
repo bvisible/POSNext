@@ -610,7 +610,8 @@
 													@click="emit('release-package')"
 												>
 													<FeatherIcon name="rotate-ccw" class="w-4 h-4" />
-													{{ __("Give the session back") }}
+													<!-- //// Neoffice — two words for the same way out, see freeWithTheProgramme below -->
+													{{ freeWithTheProgramme ? __("Keep for later") : __("Give the session back") }}
 												</button>
 											</div>
 
@@ -895,6 +896,8 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	//// Neoffice — the package is what the loyalty programme gives (« the 10th cut is free »): it is kept for later, not given back (24.12.2026)
+	freeWithTheProgramme: { type: Boolean, default: false },
 	paidByPackage: {
 		type: Boolean,
 		default: false,

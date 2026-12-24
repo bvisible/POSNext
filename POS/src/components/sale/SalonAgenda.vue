@@ -20,7 +20,7 @@
 			<!-- //// Neoffice — any date, beyond the band of the week (NeoSalon B', 16.11.2026); on a phone the field lies unseen over the day's name: a touch on the name opens the phone's calendar -->
 			<div class="relative order-2 min-w-0 flex-1 sm:contents">
 				<input type="date" data-test="agenda-date" class="peer absolute inset-0 h-full w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 opacity-0 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 sm:static sm:h-11 sm:w-auto sm:cursor-auto sm:opacity-100" :value="store.date" :aria-label="__('Choose a date')" @change="chooseDate" @blur="applyTypedDate" @keydown.enter="applyTypedDate" />
-				<h2 class="min-w-0 flex-1 truncate text-center text-xl leading-[44px] text-gray-900 peer-focus:underline dark:text-gray-100 sm:text-start sm:text-2xl sm:leading-tight sm:peer-focus:no-underline" style="font-family: Forum, Georgia, serif" data-test="agenda-title">{{ dayTitle }}</h2>
+				<h2 class="min-w-0 flex-1 truncate text-center text-xl leading-[44px] max-[379px]:text-[17px] text-gray-900 peer-focus:underline dark:text-gray-100 sm:text-start sm:text-2xl sm:leading-tight sm:peer-focus:no-underline" style="font-family: Forum, Georgia, serif" data-test="agenda-title">{{ dayTitle }}</h2>
 			</div>
 			<div v-if="store.mine.length" class="order-7 rounded-lg bg-gray-100 p-0.5 text-sm dark:bg-gray-800 sm:order-none lg:inline-flex" :class="store.onlyMine ? 'inline-flex' : 'hidden'" role="group" :aria-label="__('Columns')">
 				<button type="button" data-test="agenda-all" class="min-h-[40px] rounded-md px-3" :class="!store.onlyMine ? 'bg-white font-semibold shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'" @click="store.onlyMine = false">{{ __("All") }}</button>
@@ -263,7 +263,15 @@ watch(
 	{ immediate: true },
 )
 let stopListening = null
-const letGo = (event) => event.key === "Escape" && aside.armed && aside.arm(aside.armed)
+//// Neoffice — Escape lets go of what is dragged, which stays where it was, else of the card one holds (24.12.2026)
+const letGo = (event) => {
+	if (event.key !== "Escape") return
+	if (!drag.value) return aside.armed && aside.arm(aside.armed)
+	stopDrag()
+	// the click that ends the press opens nothing
+	draggedAt = Infinity
+	window.addEventListener("pointerup", () => (draggedAt = Date.now()), { once: true })
+}
 onMounted(() => {
 	stopListening = aside.listen()
 	window.addEventListener("keydown", letGo)
@@ -336,7 +344,9 @@ const weekDays = computed(() =>
 		//// Neoffice — the same day in the 46 px a phone gives it: its name, its number, and the free time without its word (24.12.2026)
 		const name = broken ? "" : when.toLocaleDateString(undefined, { weekday: "short" })
 		const number = broken ? d.date : when.getDate()
-		const brief = !d.closed && !d.working ? "—" : !d.closed && d.free_minutes > 0 ? lengthOf(d.free_minutes) : free
+		// from a hundred hours, a large team's week, the minutes do not hold and say nothing any more
+		const spare = d.free_minutes >= 6000 ? d.free_minutes - (d.free_minutes % 60) : d.free_minutes
+		const brief = !d.closed && !d.working ? "—" : !d.closed && d.free_minutes > 0 ? lengthOf(spare) : free
 		return { date: d.date, label, free, tone, name, number, brief, selected: d.date === store.date }
 	}),
 )
@@ -511,6 +521,7 @@ function startDrag(event, row, held = null) {
 	if (row.busy || !store.capabilities.move || row.can?.move === false || event.button !== 0) return
 	const rect = event.currentTarget.getBoundingClientRect()
 	const touch = event.pointerType === "touch"
+	draggedAt = 0
 	drag.value = { row, held, x: event.clientX, y: event.clientY, grab: held ? 12 : event.clientY - rect.top, moved: false, mark: null, aside: false, touch, armed: !touch, fits: {} }
 	window.addEventListener("pointermove", onDrag)
 	window.addEventListener("pointerup", endDrag)

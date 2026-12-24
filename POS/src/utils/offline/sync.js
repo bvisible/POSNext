@@ -5,6 +5,8 @@ import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
 import { removeOfflineReceiptPayload } from "./offlineReceiptCache";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
+//// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
+import { crossed } from "../trainingBorder";
 
 // Re-export for backwards compatibility
 export { generateOfflineExpenseId, generateOfflineId };
@@ -52,7 +54,8 @@ export const pingServer = async () => {
 		});
 
 		clearTimeout(timeoutId);
-		const isOnline = response.ok;
+		//// Neoffice — on the other side of a training the page is leaving: it is not online, so nothing is sent.
+		const isOnline = response.ok && !crossed(response);
 		// Update centralized state (handles window sync automatically)
 		offlineState.setServerOnline(isOnline);
 		return isOnline;

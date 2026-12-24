@@ -198,6 +198,83 @@ describe("a line paid by a session of a package", () => {
 		expect(cart.grandTotal).toBe(19);
 	});
 
+	//// Neoffice — the four defects a tester met at a real till (24.12.2026)
+	const payWithTheLast = (row = cart.invoiceItems[0]) =>
+		cart.updateItemDetails(
+			row.item_code,
+			{
+				customer_package: "CPK-F",
+				package_label: "Free with the loyalty programme",
+				package_remaining: 0,
+				discount_percentage: 100,
+			},
+			null,
+			row
+		);
+	const linesOf = () =>
+		cart.invoiceItems.map((row) => [row.quantity, row.customer_package || null, row.discount_percentage || 0]);
+
+	it("keeps the last session when units are added: they are paid, on a line beside it", async () => {
+		await payWithTheLast();
+		cart.updateItemQuantity("TIRAMISU", 3, null, cart.invoiceItems[0]);
+
+		expect(linesOf()).toEqual([
+			[1, "CPK-F", 100],
+			[2, null, 0],
+		]);
+		expect(cart.invoiceItems[1].package_label).toBeFalsy();
+		expect(cart.grandTotal).toBe(19);
+
+		cart.updateItemQuantity("TIRAMISU", 2, null, cart.invoiceItems.find((row) => row.customer_package));
+		expect(linesOf()).toEqual([
+			[1, "CPK-F", 100],
+			[3, null, 0],
+		]);
+	});
+
+	it("gives its package back when the ticket goes to another customer, or to nobody", async () => {
+		for (const next of [{ name: "M. Rochat" }, null]) {
+			cart.customer = "Mme Dupont";
+			await payWithTheLast();
+			expect(cart.grandTotal).toBe(0);
+			await cart.setCustomer(next);
+
+			expect(linesOf()).toEqual([[1, null, 0]]);
+			expect(cart.invoiceItems[0].package_customer).toBeNull();
+			expect(cart.grandTotal).toBe(9.5);
+		}
+	});
+
+	it("keeps its package when a held cart comes back and names its customer after its lines", async () => {
+		await payWithTheLast();
+		const held = JSON.parse(JSON.stringify(cart.invoiceItems));
+		setActivePinia(createPinia());
+		cart = usePOSCartStore();
+		cart.setPosProfile("Till");
+		for (const row of held) cart.addItem(row, row.quantity);
+		await cart.setCustomer({ name: "Mme Dupont" });
+
+		expect(linesOf()).toEqual([[1, "CPK-F", 100]]);
+
+		// A cart held before the lines said whose package it is: the site has the last word
+		cart.invoiceItems[0].package_customer = null;
+		await cart.setCustomer({ name: "M. Rochat" });
+		expect(linesOf()).toEqual([[1, "CPK-F", 100]]);
+	});
+
+	it("sets some units of a line apart, the total unchanged, and answers the line itself when they are all of it", () => {
+		cart.updateItemQuantity("TIRAMISU", 3, null, cart.invoiceItems[0]);
+		const [row] = cart.invoiceItems;
+		const apart = cart.setUnitsApart(row, 1);
+
+		expect(cart.invoiceItems.map((line) => line.quantity)).toEqual([2, 1]);
+		expect(apart).toBe(cart.invoiceItems[1]);
+		expect(cart.grandTotal).toBe(28.5);
+		expect(cart.setUnitsApart(apart, 1)).toBe(apart);
+		expect(cart.setUnitsApart(row, 0)).toBe(row);
+		expect(cart.invoiceItems).toHaveLength(2);
+	});
+
 	it("never takes a unit added to the cart: it is a paid line of its own", async () => {
 		await pay();
 		cart.addItem(tiramisu, 1);

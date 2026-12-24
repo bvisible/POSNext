@@ -17,6 +17,7 @@
 				</p>
 				<p class="mt-0.5 text-xs leading-snug text-gray-600">
 					<template v-if="day.refused">{{ day.refused }}</template>
+					<template v-else-if="!day.tickets">{{ __("Closed by mistake?") }}</template>
 					<template v-else-if="day.tickets === 1">
 						{{ __("Closed by mistake? The day opens again with its ticket.") }}
 					</template>

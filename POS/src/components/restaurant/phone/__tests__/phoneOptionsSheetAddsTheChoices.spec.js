@@ -66,9 +66,19 @@ const BREAD = {
 	selection_type: "Single",
 	options: ["Sourdough loaf", "Rye", "Spelt", "None"].map((option_name) => ({ option_name })),
 }
+//// Neoffice — a group that waits to be asked for: offered from the line's pencil and a long press, not when the drink is ordered (asked on 23.12.2026)
+const SYRUP = {
+	group_name: "Syrup",
+	required: 0,
+	ask_when_ordering: 0,
+	selection_type: "Single",
+	options: [{ option_name: "Grenadine", price_adjustment: 0.5, is_default: 1 }, { option_name: "Mint", price_adjustment: 0.5 }],
+}
+const SIZE = { group_name: "Size", required: 1, selection_type: "Single", options: [{ option_name: "Small" }, { option_name: "Large" }] }
+const GROUPS = { STEAK: [COOKING, SIDE, SAUCE], SALAD: [DRESSING, BREAD], BEER: [SYRUP], TEA: [SIZE, SYRUP] }
 vi.mock("@/stores/restaurant", () => ({
 	useRestaurantStore: () => ({
-		getModifiersForItem: (code) => (code === "STEAK" ? [COOKING, SIDE, SAUCE] : code === "SALAD" ? [DRESSING, BREAD] : []),
+		getModifiersForItem: (code) => GROUPS[code] || [],
 		getStationForItem: () => ({ station: "Kitchen" }),
 	}),
 }))
@@ -448,5 +458,73 @@ describe("on a line of the order (the dialog's contract)", () => {
 		await confirm().trigger("click")
 		expect(cart.invoiceItems).toHaveLength(1)
 		expect(JSON.parse(cart.invoiceItems[0].posa_item_modifiers)[0].options[0].name).toBe("Rare")
+	})
+})
+
+describe("an option that waits to be asked for", () => {
+	const BEER = { item_code: "BEER", item_name: "Beer", item_group: "Drinks", rate: 6 }
+	const units = () => wrapper.find("[data-option-units]")
+	const openLine = async (row, how) => {
+		await sheet()
+		wrapper.vm.open(row, how)
+		await nextTick()
+	}
+	const lines = () =>
+		cart.invoiceItems.map((line) => {
+			const chosen = line.posa_item_modifiers ? JSON.parse(line.posa_item_modifiers) : []
+			return `${line.quantity}× ${chosen.flatMap((group) => group.options.map((one) => one.name)).join("+") || "plain"} @${line.rate}`
+		})
+
+	it("is not shown when the drink is ordered, and is shown from its line", async () => {
+		cart.addItem({ ...BEER, item_code: "TEA" }, 1)
+		await openLine(cart.invoiceItems[0], { atOrder: true })
+		expect(option("Small")).toBeTruthy()
+		expect(option("Grenadine")).toBeUndefined()
+
+		wrapper.vm.open(cart.invoiceItems[0])
+		await nextTick()
+		expect(option("Grenadine").attributes("aria-pressed")).toBe("false")
+	})
+
+	it("is shown by a long press on the card, and chosen by nobody but the waiter", async () => {
+		await openFor({ item_type: "Item", item: "BEER", item_name: "Beer", price: 6 })
+
+		expect(option("Grenadine").attributes("aria-pressed")).toBe("false")
+	})
+
+	it("goes to one of the two beers of a line, on a line of its own, priced as one", async () => {
+		cart.addItem(BEER, 2)
+		await openLine(cart.invoiceItems[0])
+		expect(units().exists()).toBe(false)
+		await option("Grenadine").trigger("click")
+
+		expect(units().find("[data-units]").text()).toBe("1")
+		// The portions of the line are not what is asked now: one stepper on the sheet, not two
+		expect(wrapper.find("[data-portions]").exists()).toBe(false)
+		expect(confirm().text()).toBe("Add · 6.50")
+		await confirm().trigger("click")
+
+		expect(lines()).toEqual(["1× plain @6", "1× Grenadine @6.5"])
+		expect(wrapper.emitted("saved")).toEqual([[cart.invoiceItems[1]]])
+	})
+
+	it("goes to both when the waiter says two, and the line stays one", async () => {
+		cart.addItem(BEER, 2)
+		await openLine(cart.invoiceItems[0])
+		await option("Mint").trigger("click")
+		await units().find("[data-units-more]").trigger("click")
+		expect(confirm().text()).toBe("Add · 13.00")
+		await confirm().trigger("click")
+
+		expect(lines()).toEqual(["2× Mint @6.5"])
+	})
+
+	it("lets the portions of the line be changed as before when no option is chosen", async () => {
+		cart.addItem(BEER, 2)
+		await openLine(cart.invoiceItems[0])
+		await wrapper.find("[data-more]").trigger("click")
+		await confirm().trigger("click")
+
+		expect(lines()).toEqual(["3× plain @6"])
 	})
 })

@@ -84,10 +84,13 @@ const reasons = computed(() => [
 const noteLabel = computed(() =>
 	props.reason === "Other" ? __("In a few words, why") : __("A note, if it helps")
 );
-const facts = computed(() => [
+const kept = computed(() =>
 	props.day.tickets === 1
 		? __("The ticket and what was collected stay.")
-		: __("The {0} tickets and what was collected stay.", [props.day.tickets]),
+		: __("The {0} tickets and what was collected stay.", [props.day.tickets])
+);
+const facts = computed(() => [
+	...(props.day.tickets ? [kept.value] : []),
 	__("The closing of {0} is cancelled, not deleted. Its count can still be read.", [
 		formatDateTime(props.day.closed_on),
 	]),

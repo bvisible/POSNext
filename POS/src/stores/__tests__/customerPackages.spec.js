@@ -87,6 +87,17 @@ describe("the packages of the customer of the cart", () => {
 		expect([store.available, store.usable]).toEqual([true, false]);
 	});
 
+	it("are gone as soon as another customer is asked for, before the site answers; kept while the same one is read again", async () => {
+		site.call.mockResolvedValue({ message: { available: true, packages: [brushing] } });
+		await store.load("Till", "CUST-1");
+		site.call.mockReturnValue(new Promise(() => {}));
+
+		store.load("Till", "CUST-1");
+		expect(store.packages).toHaveLength(1);
+		store.load("Till", "CUST-2");
+		expect([store.customer, store.usable, store.packages]).toEqual(["CUST-2", false, []]);
+	});
+
 	it("drops an answer for a customer the cashier has left", async () => {
 		let late;
 		site.call.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));

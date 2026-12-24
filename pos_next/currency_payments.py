@@ -8,6 +8,10 @@ company's currency, everything that was handed over (20 € at 0.93 is 18.60 for
 drawer of the company's money as for any sale. Beside that amount the row keeps the notes themselves: the currency, how much of it,
 and the rate, so that the closing counts the drawer with what really entered it, whatever the rate became since.
 
+A till may give the change in that currency instead (2026-12-24): 13.45 € are asked for a sale of 12.50, 20 € are handed over and 6.55 € go
+back. The row is then worth what is owed (12.50), and keeps what STAYS in the drawer (13.45) beside what went back (6.55): nothing leaves
+the drawer of the company's money, and everything that reads the row counts what is really there.
+
 The till says how much was handed over and at which rate; the server believes neither. The rate is one the session had, and the
 amount is what the notes are worth at it, to the 5 centimes the change is given in.
 """
@@ -18,10 +22,11 @@ from frappe.utils import cint, flt
 
 from pos_next.currency_drawers import CENTS, accepted, session_rates, symbol_of
 from pos_next.pos_next.doctype.pos_till_currency.pos_till_currency import RATE_DECIMALS
+from pos_next.till_settings import currencies
 
 # The fields of a payment row (Custom Field). Never named « currency »: Frappe fills such a field with the site's default one
-CURRENCY, AMOUNT, RATE = "drawer_currency", "drawer_amount", "drawer_rate"
-FIELDS = (CURRENCY, AMOUNT, RATE)
+CURRENCY, AMOUNT, CHANGE, RATE = "drawer_currency", "drawer_amount", "drawer_change", "drawer_rate"
+FIELDS = (CURRENCY, AMOUNT, CHANGE, RATE)
 # The entry that moved these notes to their drawer once the session was closed (pos_next.currency_conversion): never what the till says
 ENTRY = "drawer_entry"
 # The change is given to the 5 centimes: what the notes are worth and the amount of the row differ by less than that
@@ -34,7 +39,7 @@ def carried(row):
 
 
 def taken_in_currency(row):
-	"""How much of its own currency a payment row brought to its drawer; None for the company's money, or for a row that does not say."""
+	"""How much of its own currency a payment row left in its drawer; None for the company's money, or for a row that does not say."""
 	return flt(row.get(AMOUNT), CENTS) if row.get(CURRENCY) else None
 
 
@@ -60,6 +65,7 @@ def tell_the_methods(methods, pos_profile):
 					"currency": drawer.currency,
 					"symbol": symbol_of(drawer.currency),
 					"rate": said[-1]["rate"] if said else 0,
+					currencies.CHANGE: cint(drawer.get(currencies.CHANGE)),
 				}
 			)
 	return methods
@@ -86,7 +92,7 @@ def write_the_payments(invoice, method=None):
 			row.update(dict.fromkeys(FIELDS))
 			continue
 		if not flt(row.amount):
-			row.update({CURRENCY: None, AMOUNT: 0, RATE: 0})
+			row.update({CURRENCY: None, AMOUNT: 0, CHANGE: 0, RATE: 0})
 			continue
 		_check_a_payment(invoice, row, opening, detail, drawer)
 
@@ -129,13 +135,18 @@ def _check_a_payment(invoice, row, opening, detail, drawer):
 		frappe.throw(
 			_("The rate of the {0} changed. Close the payment window and open it again.").format(currency)
 		)
-	if abs(flt(row.amount) - handed * rate) >= GRID:
+	back = flt(row.get(CHANGE), CENTS)
+	# How the till gives its change is not asked again: the till manager may have changed it since a sale made offline
+	if back < 0:
+		frappe.throw(_("What is given back in {0} cannot be less than zero.").format(currency))
+	# What is asked is rounded up to 5 cents of the currency, which are worth more than 5 centimes when it is the dearer one
+	if abs(flt(row.amount) - handed * rate) >= GRID * max(1, rate):
 		frappe.throw(
 			_("{0} {1} are worth {2} {3}, not {4}.").format(
 				f"{handed:.2f}", currency, f"{handed * rate:.2f}", _home(invoice), f"{flt(row.amount):.2f}"
 			)
 		)
-	row.update({CURRENCY: currency, AMOUNT: handed, RATE: rate, ENTRY: None})
+	row.update({CURRENCY: currency, AMOUNT: handed, CHANGE: back, RATE: rate, ENTRY: None})
 
 
 def _home(invoice):

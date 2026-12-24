@@ -818,37 +818,32 @@ Structured modifier system for products (sizes, extras, sauces, cooking preferen
 
 ### 7.4 Item Creation from POS
 
-**Component:** `POS/src/components/restaurant/CreateItemDialog.vue` (483 lines)
+**Component:** `POS/src/components/sale/ProductManagement.vue`, the page of « Product Management », opened from the card editor on one new article.
 
-Create an ERPNext item directly from the card editor.
+An article is created and changed in this one place (23.12.2026). The page starts with the name searched and the item group the category suggests (`utils/dishGroup.js`); its description follows its name until somebody writes one. Once created, the article goes on the card and its sheet opens (7.5). Its reference is its name on a restaurant till, a number of the `POS-ITEM-` series in a shop or when the name is taken.
 
-**Fields:**
-- Item code (auto-generated or manual)
-- Name, description
-- Item group (pre-filled from Stock Settings)
-- Price
-- Image (upload or Pexels search)
-- Badges
-- Status
+Opened from the card editor, the page is a drawer: same place and same width as the sheet of a dish. It holds on one screen: the picture beside the name, the item group and the unit on one line, the two prices on the next (read to the centime, `utils/priceText.js`), the explanations behind a bulb. Esc closes the open list first, then the page, which asks before it drops what was typed (`components/common/UnsavedQuestion.vue`).
 
-**API:**
-- `create_item(...)` — full creation
-- `get_item_creation_defaults(pos_profile)` — default values
+**API:** `pos_next.api.product_management` — `get_product`, `get_product_defaults`, `save_product`
 
 ---
 
 ### 7.5 Item Editing (Side Panel)
 
-**Component:** `POS/src/components/restaurant/ItemEditPanel.vue` (593 lines)
+**Component:** `POS/src/components/restaurant/ItemEditPanel.vue`
 
-Side panel in the POS for editing an item without leaving the interface.
+Sheet of a dish on a card: how it is sold there. The article (name, description, picture, group, unit, price) is shown, and changed on its own page (7.4, « Edit the article »).
 
 **Editable:**
-- Description, image, color
-- Price (global or per card)
+- Category on the card, colour
+- Price on this card
 - Active/inactive status (global or per card)
 - Product option groups
 - Badges and spice level
+
+**What « Save » saves (23.12.2026):** everything chosen on the sheet. A category changed on it, or a dish just put on the card, saves the card with it. The sheet of a category does the same: « Done » becomes « Save » once something of the card waits (its colour, its name, its place), and « Unsaved changes » stands beside the card's own « Save » as long as something waits. A swatch touched twice keeps the colour; it is given up by « Same as… » or « None ». Options given to the whole item group are shown as such and are changed in the options.
+
+**What the tills show:** the till reads its cards and its options again as soon as a sheet, an article page or the options' screen has saved (`fetchWhatTheCardsOffer`), and the other tills when the server says so (`pos_card_updated`, sent for a card, for an article that is on a card, and for a group of options).
 
 **API:**
 - `get_item_edit_data(item_code, pos_profile)` — full data

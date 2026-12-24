@@ -1734,7 +1734,7 @@
 									<!-- //// Neoffice — a line paid by a session of a package (NeoSalon lots G11, voie 1): the words the site gave it; the line is worth 0.00, its price struck through. -->
 									<span
 										v-if="item.customer_package"
-										class="font-semibold text-emerald-700 dark:text-emerald-300 truncate max-w-[14rem]"
+										class="min-w-0 break-words font-semibold text-emerald-700 dark:text-emerald-300"
 										:title="item.package_label || __('Settled by the package')"
 										data-test="line-package"
 									>
@@ -2002,7 +2002,7 @@
 									<!-- //// Neoffice — compact cart line, the note button has its own column (NeoResto lot 1, product owner, 05.11.2026) -->
 									<button
 										@click="$emit('open-modifiers', cartRowOf(item))"
-										v-if="cartStore.restaurantTable"
+										v-if="showsThePencil(item)"
 										data-cart-notes
 										type="button"
 										:class="[
@@ -2028,7 +2028,7 @@
 										@click="$emit('remove-item', cartRowOf(item))"
 										:class="[
 											'w-10 h-10 max-[1100px]:w-11 max-[1100px]:h-11 flex items-center justify-center rounded-md text-gray-500 hover:text-red-700 hover:bg-red-50 touch-manipulation',
-											cartStore.restaurantTable ? '' : 'ms-auto',
+											showsThePencil(item) ? '' : 'ms-auto',
 										]"
 										:aria-label="__('Remove {0}', [item.item_name])"
 										:title="__('Remove item')"
@@ -2675,6 +2675,7 @@
 			:can-offer="canOfferSelected"
 			:can-use-package="canUsePackageSelected"
 			:paid-by-package="paidByPackageSelected"
+			:free-with-the-programme="freeSelected"
 			@update-item="handleUpdateItem"
 			@offer-item="handleOfferItem"
 			@use-package="handleUsePackage"
@@ -2731,7 +2732,7 @@ import { useCustomerPackagesStore } from "@/stores/customerPackages";
 import UsePackageDialog from "@/components/sale/UsePackageDialog.vue";
 //// Neoffice — the banners of the packages, and the line a banner's package pays (NeoSalon lots G11, voie 1).
 import PackageBanners from "@/components/sale/PackageBanners.vue";
-import { freeToGive, takenByOtherLines } from "@/utils/packageTarget";
+import { freeToGive, takenByOtherLines, targetLine } from "@/utils/packageTarget";
 import { useItemSearchStore } from "@/stores/itemSearch";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
@@ -2845,6 +2846,11 @@ const cartPictures = computed(() => cartShowsPictures(settingsStore.settings));
 //// Neoffice — a line that carries a circle (paying a part of the ticket) leaves room for it at the left of a compact card: the circle sat over the first letters of the name (asked on 2026-12-21)
 const cartLineClassesOf = (item) => cartLineClasses(item, { compact: cartCompact.value, pictures: cartPictures.value, picking: lineCanBeTicked(item) });
 const lineShowsThumbOf = (item) => lineShowsThumb(item, { compact: cartCompact.value, pictures: cartPictures.value });
+//// Neoffice — the pencil of a line opens its note and its options: at a table on every line, and at the counter or on a takeaway order on a dish that has options, or an
+//// option that waits to be asked for could never be added there (asked on 23.12.2026).
+const showsThePencil = (item) =>
+	Boolean(cartStore.restaurantTable) ||
+	(restaurantStore.isEnabled && restaurantStore.getModifiersForItem(item.item_code, item.item_group).length > 0);
 //// Neoffice — whether the table shows the kitchen's state on a line: not for a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
 const lineShowsKitchenState = (item) => showsKitchenState(item, restaurantStore.isPaperOnly);
 const { formatQuantity, formatDate } = useFormatters(); // Quantity and date formatting utilities
@@ -3937,6 +3943,8 @@ function getLineSourceTitle(item) {
 function getLineBreakdownView(item) {
 	if (!item || item.is_free_item || item._isStandaloneFreeRow) return null;
 	if (isGwpItem(item) || hasBundledSameItemFree(item)) return null;
+	//// Neoffice — a line a package pays says so in its own words, never « Manual discount » (24.12.2026)
+	if (item.customer_package) return null;
 	const view = lineBreakdown(item);
 	if (
 		view.discount <= 0 ||
@@ -4318,6 +4326,10 @@ const canUsePackageSelected = computed(
 		packagesStore.anyCovers(selectedCartRow.value),
 );
 const paidByPackageSelected = computed(() => Boolean(selectedCartRow.value?.customer_package));
+//// Neoffice — what the loyalty programme gives is kept for later, a session bought is given back: two words for the same way out
+const freeSelected = computed(() =>
+	packagesStore.packages.some((pack) => pack.free && pack.package === selectedCartRow.value?.customer_package),
+);
 
 function handleUsePackage() {
 	showEditDialog.value = false;
@@ -4352,11 +4364,21 @@ watch(
 		bannerRefusals.value = {};
 	},
 );
-async function useFromBanner({ pack, row }) {
+//// Neoffice — `units`: only so many units of the line are given (one free cut on a line of two): the site is asked about those, which then leave the line (24.12.2026).
+async function useFromBanner({ pack, row, units = null }) {
 	if (!row || bannerBusy.value) return;
 	bannerBusy.value = pack.package;
+	//// Neoffice — what the question is about: an answer for another customer or another quantity is dropped below
+	const [who, quantity] = [packagesStore.customer, row.quantity];
 	try {
-		const answer = await packagesStore.check(props.posProfile, pack, row, takenByOtherLines(pack, props.items, row));
+		const answer = await packagesStore.check(
+			props.posProfile,
+			pack,
+			units ? { ...row, quantity: units, qty: units } : row,
+			takenByOtherLines(pack, props.items, row),
+		);
+		// The ticket moved while the site answered (another customer, another quantity): that answer is about something else, and the cart is read again
+		if (packagesStore.customer !== who || row.quantity !== quantity) return;
 		if (!answer.ok) {
 			bannerRefusals.value = {
 				...bannerRefusals.value,
@@ -4365,20 +4387,36 @@ async function useFromBanner({ pack, row }) {
 			return;
 		}
 		bannerRefusals.value = { ...bannerRefusals.value, [pack.package]: "" };
+		//// Neoffice — the line the package goes on: the units given, on a line of their own, or the line itself
+		const line = units ? cartStore.setUnitsApart(cartRowOf(row), units) : row;
 		await cartStore.updateItemDetails(
-			row.item_code,
+			line.item_code,
 			{
 				customer_package: pack.package,
 				package_label: answer.label,
 				package_remaining: answer.remaining_after,
 				discount_percentage: 100,
 			},
-			row.uom || row.stock_uom,
-			row,
+			//// Neoffice — see `line` above
+			line.uom || line.stock_uom,
+			line,
 		);
 	} finally {
 		bannerBusy.value = "";
 	}
+}
+
+//// Neoffice — the package a customer chose when she booked online (24.12.2026) pays its line as if the cashier had pressed « Use » on its banner. The packages are read first: the
+//// customer has just come in the cart. Answers why it was refused, "" when the line is paid.
+async function usePackage(name) {
+	await packagesStore.load(props.posProfile, props.customer?.name);
+	//// Neoffice — a site that did not answer is not a package that refuses
+	if (!packagesStore.available) return __("The till did not get an answer in time.");
+	const pack = packagesStore.packages.find((one) => one.package === name);
+	const row = pack && targetLine(pack, props.items, null, isOfferedRow);
+	if (!row) return __("This package cannot pay this line.");
+	await useFromBanner({ pack, row });
+	return bannerRefusals.value[name] || "";
 }
 
 //// Neoffice — what the loyalty programme gives (« the 10th cut is free », 23.12.2026) goes on the line by itself, once: the cashier has nothing to remember. « Keep for later » takes it back and
@@ -4542,6 +4580,7 @@ onBeforeUnmount(() => {
  */
 defineExpose({
 	openEditDialog, //// Neoffice — the page opens a zero-price line (gift card) for editing (5dddc528).
+	usePackage, //// Neoffice — the page pays an appointment with the package chosen online.
 	commitTypedQuantity, //// Neoffice — the page commits the quantity typed in a field before it pays, validates or prints (task 22, fix round 3).
 	focusCustomerSearch() {
 		if (props.customer) {

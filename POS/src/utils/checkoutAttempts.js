@@ -11,10 +11,13 @@
  * IndexedDB (or it is blocked), a per-page in-memory list is used, and the checkout carries on.
  */
 import { logger } from "@/utils/logger";
+//// Neoffice — each training has its own database (utils/trainingBorder.js).
+import { databaseName } from "@/utils/trainingBorder";
 
 const log = logger.create("CheckoutAttempts");
 
-const DB_NAME = "pos_next_checkout_attempts";
+//// Neoffice — see the import marker above: per-training database name.
+const DB_NAME = databaseName("pos_next_checkout_attempts");
 const DB_VERSION = 1;
 const STORE = "attempts";
 

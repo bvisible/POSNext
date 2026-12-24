@@ -1420,7 +1420,9 @@
 			<!-- //// Neoffice — :due-before-discount: what a card may cover is what the customer owes WITH the VAT; capped on -->
 			<!-- //// the total without it, a card worth more than the sale left the VAT of the sale to pay (5.75 on a 76.60 -->
 			<!-- //// sale). The cart's amount due before the coupon, in the POS Profile's discount base. -->
+			<!-- //// Neoffice — ref: the code an appointment was booked with online is applied through this window (payAsChosenOnline) -->
 			<CouponDialog
+				ref="couponDialogRef"
 				v-model="uiStore.showCouponDialog"
 				:subtotal="cartStore.subtotal"
 				:net-total="cartStore.netTotalBeforeAdditionalDiscount"
@@ -1640,13 +1642,15 @@
 			<ProductOptionsEditor
 				v-if="showProductOptionsEditor"
 				v-model="showProductOptionsEditor"
+				@options-updated="restaurantStore.fetchModifierGroups()"
 			/>
 			<!-- //// Neoffice — initial-card: the card the till's settings asked for (NeoResto lot 1, task 13). -->
 			<CardEditor
 				v-if="showCardEditor"
 				v-model="showCardEditor"
+				:may-leave="waiterLock.mayLeave.value"
 				:initial-card="cardEditorCard"
-				@cards-updated="restaurantStore.fetchActiveCards()"
+				@cards-updated="restaurantStore.fetchWhatTheCardsOffer()"
 				@open-settings="openSettingsTab"
 			/>
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
@@ -2055,11 +2059,12 @@
 						</p>
 						<!-- //// Neoffice — the change handed back, below what the customer paid (neoffice-maintenance#2163). -->
 						<p
-							v-if="uiStore.lastChangeAmount > 0"
+							v-if="lastChangeSaid"
 							data-test="success-change"
 							class="mt-1 text-sm font-medium text-gray-700"
 						>
-							{{ __("Change given: {0}", [formatCurrency(uiStore.lastChangeAmount)]) }}
+							<!-- //// Neoffice — in francs, in euros, or both (2026-12-24) -->
+							{{ __("Change given: {0}", [lastChangeSaid]) }}
 						</p>
 						<!-- //// Neoffice — what became of what the customer had paid online beyond the sale: said where the cashier reads what she tells her, not in a toast the next one replaces (voie 4, 19.11.2026). -->
 						<p
@@ -2524,6 +2529,7 @@ import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 //// Neoffice — modifiers, the zero-price numpad and course selection: what a dish needs
 //// and an article does not (4df0caf1 + 9f4e85df 2026-03-21, 1ff2fba2 2026-03-27).
 import ItemModifiersDialog from "@/components/sale/ItemModifiersDialog.vue";
+import { groupsAskedWhenOrdering } from "@/utils/optionGroups";
 import PriceEntryDialog from "@/components/sale/PriceEntryDialog.vue";
 import MenuSelectionDialog from "@/components/sale/MenuSelectionDialog.vue";
 //// Neoffice — the dishes a menu's guest may have instead (layer 3b)
@@ -2779,6 +2785,10 @@ const uiStore = usePOSUIStore();
 const selectionStore = usePOSSelectionStore();
 //// Neoffice — what became of what the customer had paid online beyond her sale, for the dialog of the sale just booked ({ type, text } or null; voie 4, 19.11.2026)
 const lastOnlineSurplusSaid = ref(null);
+//// Neoffice — the change of the last sale, each money as it was handed back: « 6.10 », « 6.55 € » (2026-12-24)
+const lastChangeSaid = computed(() =>
+	[uiStore.lastChangeAmount > 0 ? formatCurrency(uiStore.lastChangeAmount) : "", uiStore.lastChangeInCurrency].filter(Boolean).join(" · ")
+);
 const offlineStore = usePOSSyncStore();
 const draftsStore = usePOSDraftsStore();
 const posSettingsStore = usePOSSettingsStore();
@@ -2865,6 +2875,7 @@ const { isRTL } = useLocale();
 // Component refs
 const itemsSelectorRef = ref(null);
 const invoiceCartRef = ref(null);
+const couponDialogRef = ref(null); //// Neoffice — the code an appointment was booked with goes through the coupon window (payAsChosenOnline).
 //// Neoffice — the quantity typed in a field of the cart that is still focused is not in the cart yet (it is applied when the field is left):
 //// everything that pays, sends or prints from the cart commits it first. F9 and Ctrl/Cmd+Enter run from that field, and a tap on a
 //// phone does not always leave it (NeoResto lot 1, task 22, fix round 3).
@@ -3112,19 +3123,11 @@ function handleCardItemClick(cardItem) {
 	const itemRate = item.rate || 0;
 	if (itemRate === 0) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
-		const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-		if (modGroups.length > 0) {
+		//// Neoffice — only a group that is asked for opens the options here; one kept for later waits on the line (asked on 23.12.2026)
+		if (asksItsOptions(item)) {
 			//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
 			cartStore.addItem(item, 1, false, null, { asksOptions: true });
-			nextTick(() => {
-				// Use findLast to get the NEWEST item (just added), not the first match
-				const cartItem = cartStore.invoiceItems.findLast(
-					(i) => i.item_code === item.item_code
-				);
-				if (cartItem && itemModifiersRef.value) {
-					itemModifiersRef.value.open(cartItem);
-				}
-			});
+			openTheOptionsOf(item);
 			return;
 		}
 		// No modifiers: show price entry dialog
@@ -3135,22 +3138,9 @@ function handleCardItemClick(cardItem) {
 	}
 
 	//// Neoffice — a dish that gets its options dialog is a line of its own (asked on 18.12.2026)
-	const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-	cartStore.addItem(item, 1, false, null, { asksOptions: modGroups.length > 0 });
-
-	//// Neoffice — modGroups is read above, before the line is added: it decides whether that line is its own (asked on 18.12.2026)
-	// Auto-open modifiers dialog if item has required modifier groups
-	if (modGroups.length > 0) {
-		nextTick(() => {
-			// Use findLast to get the NEWEST item (just added), not the first match
-			const cartItem = cartStore.invoiceItems.findLast(
-				(i) => i.item_code === item.item_code
-			);
-			if (cartItem && itemModifiersRef.value) {
-				itemModifiersRef.value.open(cartItem);
-			}
-		});
-	}
+	const asks = asksItsOptions(item);
+	cartStore.addItem(item, 1, false, null, { asksOptions: asks });
+	if (asks) openTheOptionsOf(item);
 }
 
 //// Neoffice — the days, the hours and the fewest guests a menu says about itself, in one line under its price (gastro menus, layer 2, 13.12.2026)
@@ -3359,7 +3349,42 @@ async function collectAppointment(appointment) {
 	showAppointments.value = false;
 	appointmentsStore.refresh();
 	handleTabSwitch("cart");
+	await payAsChosenOnline(cartStore.appointment?.pay_with);
 }
+
+//// Neoffice — what the customer chose to pay with when she booked on the site (a code, a gift card, a session of her package; 24.12.2026) goes on the sale by itself, through the same
+//// doors as the cashier's: the cashier has nothing to ask nor to type. What no longer counts (a code that ended, a package used since) is said, and the sale stays as it was.
+async function payAsChosenOnline(choice) {
+	waitsForTheSite.value = null;
+	if (!choice) return;
+	// The windows read the cart by their props: they get it at the next drawing
+	await nextTick();
+	//// Neoffice — cut off from the site: nothing can be checked, the choice waits (waitsForTheSite)
+	const named = choice.title || choice.code || choice.package;
+	const cut = offlineStore.isOffline;
+	if (cut) {
+		waitsForTheSite.value = { choice, booking: cartStore.appointment?.name };
+		showWarning(`${named}: ${__("The till is offline. This goes on the sale as soon as it is back.")}`);
+		return;
+	}
+	const why =
+		choice.kind === "Package of sessions"
+			? await invoiceCartRef.value?.usePackage(choice.package)
+			: await couponDialogRef.value?.applyCode(choice.code);
+	//// Neoffice — the reason, said under the name of what she chose
+	if (why) showWarning(`${named}: ${why}`);
+}
+
+//// Neoffice — the till cut off from the site for a moment (it restarts, the network drops) cannot check a code nor read a package: the choice waits, and goes on the same appointment, still in the
+//// cart, once the till is back. It was said to be refused, and the cashier collected the full price of a session already paid (24.12.2026).
+const waitsForTheSite = ref(null);
+watch(
+	() => offlineStore.isOffline,
+	(offline) => {
+		const waiting = waitsForTheSite.value;
+		if (!offline && waiting && cartStore.appointment?.name === waiting.booking) payAsChosenOnline(waiting.choice);
+	},
+);
 
 function openMoveAppointment(appointment) {
 	gestureTarget.value = appointment;
@@ -4892,36 +4917,23 @@ function handleItemSelected(item, autoAdd = false) {
 	const itemRate = item.price_list_rate || item.rate || 0;
 	if (itemRate === 0) {
 		// Restaurant mode with modifiers: show options first, price entry after if still 0
-		if (restaurantStore.isEnabled) {
-			const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-			if (modGroups.length > 0) {
-				// Add item at price 0, then open modifiers dialog
-				try {
-					//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
-					cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: true });
-				} catch (error) {
-					uiStore.showError(
-						__("Insufficient Stock"),
-						error.message,
-						__("Item: {0}", [item.item_code])
-					);
-					return;
-				}
-				nextTick(() => {
-					//// Neoffice — findLast, not find: the line to configure is the one addItem() just
-					//// appended. With find() the modifiers dialog opened on the FIRST line carrying
-					//// that item_code, so a second identical dish got its options written onto the
-					//// first one. Same rule as 7e1376a3, which only reached two of the eight call
-					//// sites that resolve a cart line by item code.
-					const cartItem = cartStore.invoiceItems.findLast(
-						(i) => i.item_code === item.item_code
-					);
-					if (cartItem && itemModifiersRef.value) {
-						itemModifiersRef.value.open(cartItem);
-					}
-				});
+		//// Neoffice — only a group that is asked for opens the options here; one kept for later waits on the line (asked on 23.12.2026)
+		if (asksItsOptions(item)) {
+			// Add item at price 0, then open modifiers dialog
+			try {
+				//// Neoffice — a dish whose options dialog opens next is a line of its own (asked on 18.12.2026)
+				cartStore.addItem(item, 1, false, shiftStore.currentProfile, { asksOptions: true });
+			} catch (error) {
+				uiStore.showError(
+					__("Insufficient Stock"),
+					error.message,
+					__("Item: {0}", [item.item_code])
+				);
 				return;
 			}
+			//// Neoffice — the options asked for, through the one function that opens them (asked on 23.12.2026)
+			openTheOptionsOf(item);
+			return;
 		}
 		// No modifiers or not restaurant: show price entry dialog directly
 		if (priceEntryRef.value) {
@@ -4946,24 +4958,8 @@ function handleItemSelected(item, autoAdd = false) {
 	//// a kitchen ticket, so the dialog opens by itself. It opens for ANY group, not only a
 	//// required one: an optional cooking temperature was being skipped silently (4df0caf1
 	//// 2026-03-21; eabe35e7 + 5982e48e, 2026-03-25 "auto-open modifiers dialog for any
-	//// modifier group, not just required").
-	// Auto-open modifiers dialog if item has required modifier groups
-	if (restaurantStore.isEnabled) {
-		const modGroups = restaurantStore.getModifiersForItem(item.item_code, item.item_group);
-		if (modGroups.length > 0) {
-			nextTick(() => {
-				// Find the item in cart and open modifiers
-				//// Neoffice — findLast, not find: the line to configure is the one addItem() just
-				//// appended, not the first line that happens to share the item_code (7e1376a3).
-				const cartItem = cartStore.invoiceItems.findLast(
-					(i) => i.item_code === item.item_code
-				);
-				if (cartItem && itemModifiersRef.value) {
-					itemModifiersRef.value.open(cartItem);
-				}
-			});
-		}
-	}
+	//// modifier group, not just required"). Any group but one its manager leaves to the pencil of the line (23.12.2026, groupsToAsk).
+	if (asksItsOptions(item)) openTheOptionsOf(item);
 }
 
 //// Neoffice — the cart hands over the row it edited: the update is applied to THAT line (NeoResto lot 1, task 22, fix round 1).
@@ -5016,11 +5012,27 @@ function handlePriceConfirmed({ item, price }) {
 	}
 }
 
+//// Neoffice — the option groups the till asks as soon as the dish is ordered: all of them, but those their manager leaves to the pencil of the line (a grenadine in a beer, asked on 23.12.2026)
+function groupsToAsk(item) {
+	return restaurantStore.isEnabled
+		? groupsAskedWhenOrdering(restaurantStore.getModifiersForItem(item.item_code, item.item_group))
+		: [];
+}
+
 //// Neoffice — whether the till opens the options dialog on a dish it adds: the line is then its own (asked on 18.12.2026)
 function asksItsOptions(item) {
-	return Boolean(
-		restaurantStore.isEnabled && restaurantStore.getModifiersForItem(item.item_code, item.item_group).length > 0
-	);
+	return groupsToAsk(item).length > 0;
+}
+
+//// Neoffice — the options dialog on the line addItem() has just appended. findLast, not find: with find() it opened on the FIRST line of that dish, so a second identical dish got its
+//// options written onto the first one (7e1376a3). One function for the six paths that add a dish, each of which carried its own copy (23.12.2026).
+function openTheOptionsOf(item) {
+	nextTick(() => {
+		const cartItem = cartStore.invoiceItems.findLast((i) => i.item_code === item.item_code);
+		if (cartItem && itemModifiersRef.value) {
+			itemModifiersRef.value.open(cartItem, { atOrder: true });
+		}
+	});
 }
 
 //// Neoffice — `how` says the phone's options sheet added this dish by a long press (NeoResto lot 1, task 27, fix
@@ -5341,9 +5353,8 @@ async function processPayment(paymentData) {
 		}
 
 		// Set loyalty redemption data if provided
-		if (paymentData.loyalty) {
-			cartStore.setLoyaltyData(paymentData.loyalty);
-		}
+		//// Neoffice — or taken off again: the points of a payment that had failed, or of a sale kept offline, stayed on the cart and went with the next one (24.12.2026)
+		cartStore.setLoyaltyData(paymentData.loyalty || null);
 
 		// Capture restaurant table before clearCart resets it
 		const restaurantTableName = cartStore.restaurantTable?.name || null;
@@ -5410,6 +5421,9 @@ async function processPayment(paymentData) {
 				receivable_account: paymentData.receivable_account || null,
 				//// Neoffice — the cashier keeps what was paid online beyond the sale as the customer's credit when she asks; it goes back on her card otherwise (voie 4, 19.11.2026)
 				keep_online_surplus_as_credit: paymentData.keep_online_surplus_as_credit ? 1 : 0,
+				//// Neoffice — the points the payment window took off: without them the queue booked the whole price, the points stayed and the invoice was « Partly Paid » by
+				//// what the customer had been told she did not owe (24.12.2026). The site checks the balance when it books; submit_invoice reads them on the invoice.
+				loyalty: paymentData.loyalty || null,
 				edited_from: editingOfflineContext?.originalOfflineId || null,
 				//// Neoffice — the appointment of a salon this sale collects: when the queue replays it, the server tells the reservation, which replaces the appointment's draft (NeoSalon, lot G4)
 				appointment: cartStore.appointment?.booking || null,
@@ -5439,6 +5453,8 @@ async function processPayment(paymentData) {
 
 			const paidAmount = paymentData.paid_amount ?? cartStore.grandTotal ?? 0;
 			const grandTotal = cartStore.grandTotal || 0;
+			//// Neoffice — what the payment leaves to pay, the points taken off counted: the paper of a sale paid with points said « Unpaid »
+			const stillDue = Math.max(0, grandTotal - paidAmount - (paymentData.loyalty?.loyalty_amount || 0));
 			const customerLabel =
 				cartStore.customer?.customer_name ||
 				cartStore.customer?.name ||
@@ -5462,8 +5478,9 @@ async function processPayment(paymentData) {
 				payments: invoiceData.payments,
 				paid_amount: paidAmount,
 				change_amount: paymentData.change_amount || 0,
-				outstanding_amount: Math.max(0, grandTotal - paidAmount),
-				status: Math.max(0, grandTotal - paidAmount) < 0.01 ? "Paid" : "Unpaid",
+				//// Neoffice — see stillDue above: the points count as paid
+				outstanding_amount: stillDue,
+				status: stillDue < 0.01 ? "Paid" : "Unpaid",
 				docstatus: 0,
 			};
 			uiStore.setLastOfflinePrintDoc(offlinePrintDoc);
@@ -5527,7 +5544,9 @@ async function processPayment(paymentData) {
 						grandTotal,
 						paymentData.paid_amount,
 						0,
-						paymentData.change_amount
+						paymentData.change_amount,
+						//// Neoffice — and what went back in another currency (2026-12-24)
+						paymentData.change_in_currency
 					);
 					showWarning(
 						__(
@@ -5543,7 +5562,9 @@ async function processPayment(paymentData) {
 					grandTotal,
 					paymentData.paid_amount,
 					0,
-					paymentData.change_amount
+					paymentData.change_amount,
+					//// Neoffice — and what went back in another currency (2026-12-24)
+					paymentData.change_in_currency
 				);
 				showSuccess(__("Invoice saved offline. Will sync when online"));
 			}
@@ -5771,7 +5792,9 @@ async function processPayment(paymentData) {
 						invoiceTotal,
 						paidAmount,
 						dueAmount,
-						paymentData.change_amount
+						paymentData.change_amount,
+						//// Neoffice — and what went back in another currency (2026-12-24)
+						paymentData.change_in_currency
 					);
 					showSuccess(__("Invoice {0} created successfully", [invoiceName]));
 				}
@@ -5919,25 +5942,7 @@ async function handleOptionSelected(option) {
 					//// Neoffice — same auto-open of the modifiers dialog on the VARIANT path: a variant is
 					//// still a dish and still needs its options (4df0caf1 2026-03-21; eabe35e7 + 5982e48e,
 					//// 2026-03-25).
-					// Auto-open modifiers dialog if item has required modifier groups
-					if (restaurantStore.isEnabled) {
-						const modGroups = restaurantStore.getModifiersForItem(
-							variant.item_code,
-							variant.item_group
-						);
-						if (modGroups.length > 0) {
-							nextTick(() => {
-								//// Neoffice — findLast, not find: the line to configure is the variant addItem()
-								//// just appended, not the first line sharing its item_code (7e1376a3).
-								const cartItem = cartStore.invoiceItems.findLast(
-									(i) => i.item_code === variant.item_code
-								);
-								if (cartItem && itemModifiersRef.value) {
-									itemModifiersRef.value.open(cartItem);
-								}
-							});
-						}
-					}
+					if (asksItsOptions(variant)) openTheOptionsOf(variant);
 				} catch (error) {
 					showError(error.message);
 				}
@@ -5973,26 +5978,7 @@ async function handleOptionSelected(option) {
 					cartStore.clearPendingItem();
 					//// Neoffice — and on the UOM path, for the same reason (4df0caf1 2026-03-21; eabe35e7 +
 					//// 5982e48e, 2026-03-25).
-					// Auto-open modifiers dialog if item has required modifier groups
-					if (restaurantStore.isEnabled) {
-						const modGroups = restaurantStore.getModifiersForItem(
-							itemToAdd.item_code,
-							itemToAdd.item_group
-						);
-						if (modGroups.length > 0) {
-							nextTick(() => {
-								//// Neoffice — findLast, not find. This path matters twice over: the lookup drops
-								//// the UOM, so find() could return a line of the same item in another unit
-								//// entirely. The line to configure is the one addItem() just appended (7e1376a3).
-								const cartItem = cartStore.invoiceItems.findLast(
-									(i) => i.item_code === itemToAdd.item_code
-								);
-								if (cartItem && itemModifiersRef.value) {
-									itemModifiersRef.value.open(cartItem);
-								}
-							});
-						}
-					}
+					if (asksItsOptions(itemToAdd)) openTheOptionsOf(itemToAdd);
 				} catch (error) {
 					showError(error.message);
 				}

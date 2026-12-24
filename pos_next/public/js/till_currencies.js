@@ -20,6 +20,12 @@ frappe.provide("pos_next.till_currencies");
 .ntc-said { margin: 2px 0 9px; font-size: 12.5px; color: var(--nw-ink-soft, #524B41); }
 .ntc-said.late { color: var(--nw-clay-deep, #AA3700); }
 .ntc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+/* « Change is given in » (2026-12-24): two choices joined, the one in use in ink */
+.ntc-turn { margin: 0 0 12px; }
+.ntc-seg { display: inline-flex; border: 1px solid var(--nw-line, #BFB5A4); border-radius: 10px; overflow: hidden; }
+.ntc-seg button { min-width: 92px; min-height: 36px; padding: 0 16px; border: 0; background: var(--nw-bg-raised, #fff); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.ntc-seg button[aria-checked="true"] { background: var(--nw-ink, #141414); color: var(--nw-bg-raised, #fff); }
+.ntc-seg button:focus-visible { outline: 2px solid var(--nw-signal, #F55D1A); outline-offset: -2px; }
 .ntc-form { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
 .ntc-label { display: flex; align-items: center; gap: 7px; margin: 0 0 5px; font-size: 13px; font-weight: 400; color: var(--nw-ink-soft, #524B41); }
 .ntc-pick { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; padding: 10px 12px; border: 1px solid var(--nw-line, #DCD4C7); border-radius: 10px; background: var(--nw-bg-raised, #fff); font-weight: 600; cursor: pointer; }
@@ -89,6 +95,19 @@ frappe.provide("pos_next.till_currencies");
 		return one.read
 			? __("Rate of the day, read when the session opens")
 			: __("The rate of the day cannot be read: the last one known, {0} at {1}", [at.day, at.time]);
+	};
+
+	// ── The money the change is given in: the currency's, its coins taken then too, or the company's ──
+	const change_of = (one, company_money) => {
+		const choice = (value, label) =>
+			`<button type="button" role="radio" data-act="change" data-currency="${esc(one.currency)}" data-value="${value}" aria-checked="${
+				Boolean(one.change_in_currency) === Boolean(value)
+			}">${esc(label)}</button>`;
+		const label = __("Change is given in");
+		return `<div class="ntc-turn"><p class="ntc-label">${esc(label)}${hint(
+			__("With the change in {0}, the till takes its coins too. The sales already made stay as they are.", [one.words.money.toLowerCase()])
+		)}</p>
+			<div class="ntc-seg" role="radiogroup" aria-label="${esc(label)}">${choice(0, company_money)}${choice(1, one.words.money)}</div></div>`;
 	};
 
 	// ── The two ways a rate is set, the same in the window that accepts a currency and in the one that changes its rate ──
@@ -405,7 +424,8 @@ frappe.provide("pos_next.till_currencies");
 				.map(
 					(one) => `<div class="ntc-one" data-accepted="${esc(one.currency)}">
 				<div class="ntc-head"><span class="ntc-big">${esc(one.words.name)}</span><span class="ntc-big">1 ${esc(one.symbol)} = ${esc(rate_text(one.rate))} ${esc(home)}</span></div>
-				<p class="ntc-said${one.read ? "" : " late"}">${esc(said_of(one))} · ${esc(__("notes only"))}</p>
+				<p class="ntc-said${one.read ? "" : " late"}">${esc(said_of(one))} · ${esc(one.change_in_currency ? __("notes and coins") : __("notes only"))}</p>
+				${can.rate ? change_of(one, this.answer.company_money) : ""}
 				<div class="ntc-acts">${can.rate ? button("rate", __("Change the rate"), one.currency) : ""}${button("rates", __("Every rate"), one.currency)}${
 					can.set_up ? button("stop", __("Stop accepting"), one.currency) : ""
 				}</div></div>`
@@ -422,10 +442,18 @@ frappe.provide("pos_next.till_currencies");
 			const { act, currency } = button.dataset;
 			const one = this.answer.accepted.find((row) => row.currency === currency);
 			if (act === "rate") change_the_rate(this, one);
+			else if (act === "change") this.turn_the_change(one, Number(button.dataset.value));
 			else if (act === "rates") show_every_rate(this, one);
 			else if (!this.free()) return;
 			else if (act === "accept") new Acceptance(this);
 			else if (act === "stop") this.stop(one);
+		}
+
+		turn_the_change(one, in_currency) {
+			if (Boolean(one.change_in_currency) === Boolean(in_currency)) return null;
+			return call("set_till_currency_change", { pos_profile: this.pos_profile, currency: one.currency, in_currency }, true).then((answer) => {
+				if (answer) this.take(answer);
+			});
 		}
 
 		stop(one) {

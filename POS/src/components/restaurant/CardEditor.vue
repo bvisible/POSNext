@@ -132,6 +132,8 @@
 									</template>
 									</div>
 									<div class="flex items-center gap-2">
+										<!-- //// Neoffice — a colour of a category, a move: said while it waits for this button (23.12.2026) -->
+										<span v-if="cardIsUnsaved" data-card-unsaved class="text-xs font-medium text-amber-700">{{ __("Unsaved changes") }}</span>
 										<Button variant="solid" size="sm" @click="saveCard" :loading="saving">{{ __("Save") }}</Button>
 										<!-- //// Neoffice — ordering what the card sells and what its dishes are made of (22.12.2026) -->
 										<button v-if="restaurantStore.can?.manage_shopping" @click="showOrder = true" data-order-from-card :title="__('Order from the card')"
@@ -199,15 +201,11 @@
 										{{ __("Always visible in POS, regardless of time slots") }}
 									</span>
 								</div>
-								<!-- Add: a category, a sub-category under it, a dish -->
+								<!-- //// Neoffice — one button for a category, whose window asks first where it goes (asked on 23.12.2026: « on n'a pas besoin de deux manières de créer au sommet ») -->
 								<div class="flex flex-wrap items-center gap-2 mt-3" data-card-toolbar>
-									<button @click="openCategoryDialog(false)" data-add-category class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
+									<button @click="openCategoryDialog()" data-add-category class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
 										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
 										{{ __("Category") }}
-									</button>
-									<button data-add-subcategory @click="openCategoryDialog(true)" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
-										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-										{{ __("Sub-category") }}
 									</button>
 									<button @click="openItemSearch()" data-add-item class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
 										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
@@ -282,7 +280,7 @@
 											<span v-if="cardColor(item.color)" data-heading-dot class="h-2.5 w-2.5 flex-shrink-0 rounded-full" :style="{ backgroundColor: cardColor(item.color) }" />
 											<span class="truncate" :title="item.label">{{ item.label || __("Category") }}</span>
 										</span>
-										<span v-if="item.is_subcategory" class="text-xs font-medium normal-case text-amber-600 bg-amber-50 rounded px-1.5 py-0.5">{{ __("Sub-category") }}</span>
+										<span v-if="holderOf(idx)" class="text-xs font-medium normal-case text-amber-600 bg-amber-50 rounded px-1.5 py-0.5" data-row-in>{{ __("In {0}", [holderOf(idx)]) }}</span>
 										<!-- //// Neoffice — the group the till shows first when a table is opened (asked on 18.12.2026): one per card, on a category only; a second press gives it up -->
 										<button v-if="!item.is_subcategory" type="button" data-opening-group
 											:aria-pressed="cardDetail.default_category === item.label"
@@ -299,7 +297,7 @@
 											<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
 											{{ __("Item") }}
 										</button>
-										<button type="button" data-heading-edit :title="item.is_subcategory ? __('Edit the sub-category') : __('Edit the category')" :aria-label="item.is_subcategory ? __('Edit the sub-category') : __('Edit the category')" @click.stop="openHeadingDrawer(idx)"
+										<button type="button" data-heading-edit :title="__('Edit the category')" :aria-label="__('Edit the category')" @click.stop="openHeadingDrawer(idx)"
 											class="flex-shrink-0 p-1 rounded text-amber-700 hover:bg-amber-100 transition-colors">
 											<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2 2 0 112.828 2.828L11.828 15.83a2 2 0 01-.89.514L7 17l.656-3.938a2 2 0 01.514-.89L9 13z" /></svg>
 										</button>
@@ -348,16 +346,16 @@
 												</div>
 											</div>
 											<!-- Description (1 line, truncated) -->
-											<div v-if="extraOf(item)?.description" class="text-xs text-gray-400 mt-0.5 truncate max-w-[420px]">
+											<div v-if="extraOf(item)?.description" data-row-description class="text-xs text-gray-400 mt-0.5 truncate max-w-[420px]">
 												{{ extraOf(item).description }}
 											</div>
-											<!-- //// Neoffice — a dish with no description says where to write it (asked 18.12.2026): the button opens the dish's panel on its Description field, which is the article's description, printed under the dish on the card -->
+											<!-- //// Neoffice — a dish with no description says where to write it (asked 18.12.2026): the button opens the article's page, where its description is written (asked on 23.12.2026: one place to change an article) -->
 											<button
-												v-else-if="item.item_type === 'Item' && item.item && restaurantStore.can?.edit_items"
+												v-else-if="item.item_type === 'Item' && item.item && canEditArticles"
 												type="button"
 												class="text-xs text-blue-600 hover:underline mt-0.5"
 												data-test="add-description"
-												@click.stop="writeDescription(item, idx)"
+												@click.stop="openArticle(item.item)"
 											>
 												+ {{ __("Add a description") }}
 											</button>
@@ -406,11 +404,13 @@
 								:dish-name="nameOf"
 								:dish-color="colorOf"
 								:dish-price="dishPriceText"
+								:unsaved="cardIsUnsaved"
+								:saving="saving"
 								@close="closeHeadingDrawer"
+								@save="saveOpenHeading"
 								@select="selectHeading"
 								@rename="renameOpenHeading"
-								@level="setOpenHeadingLevel"
-								@under="moveOpenHeadingUnder"
+								@place="placeOpenHeading"
 								@color="colourOpenHeading"
 								@remove="removeOpenHeading"
 								@open-dish="openDishOfHeading"
@@ -428,14 +428,19 @@
 						<ItemEditPanel
 							ref="itemPanel"
 							:item-code="selectedBadgeItem.item"
-							:item-name="selectedBadgeItem.label || selectedBadgeItem.item_name || selectedBadgeItem.item"
+							:item-name="nameOf(selectedBadgeItem)"
 							:local-price="selectedBadgeItem.price || 0"
 							:card-name="cardDetail.name"
 							:card-display-name="cardLabel(cardDetail)"
 							:is-disabled="!!selectedBadgeItem.disabled"
 							:categories="categories"
 							:category-at="categoryOfOpenDish"
+							:heading-color="colourGivenToOpenDish.color"
+							:heading-name="colourGivenToOpenDish.name"
+							:pos-profile="till.profile"
+							:place-changed="openDishWaits"
 							@move-to="moveOpenDishTo"
+							@edit-article="openArticle"
 							@saved="onItemEditSaved"
 							@close="leaveItem(closeItemPanel)"
 						/>
@@ -477,30 +482,35 @@
 	/>
 
 	<!-- //// Neoffice — the dish panel holds edits that are not saved, or the card holds moves that are not (asked on 18.12.2026) -->
-	<Dialog v-model="showUnsaved" :options="{ title: __('Unsaved changes'), size: 'sm' }">
-		<template #body-content>
-			<p data-unsaved-question class="text-start text-base text-gray-700">
-				{{ asking === "card" ? __("This card has changes that are not saved yet.") : __("This item has changes that are not saved yet.") }}
-			</p>
-		</template>
-		<template #actions>
-			<div class="flex flex-wrap gap-2">
-				<Button variant="solid" data-unsaved-save :loading="savingBeforeLeaving" @click="saveThenGoOn">{{ __("Save and continue") }}</Button>
-				<Button variant="subtle" data-unsaved-drop :disabled="savingBeforeLeaving" @click="goOn">{{ __("Discard changes") }}</Button>
-				<Button variant="subtle" data-unsaved-stay :disabled="savingBeforeLeaving" @click="stayOnItem">{{ __("Stay here") }}</Button>
-			</div>
-		</template>
-	</Dialog>
+	<UnsavedQuestion
+		v-if="showUnsaved"
+		:text="asking === 'card' ? __('This card has changes that are not saved yet.') : __('This item has changes that are not saved yet.')"
+		:saving="savingBeforeLeaving"
+		@save="saveThenGoOn"
+		@drop="goOn"
+		@stay="stayOnItem"
+	/>
 
 	<!-- Add Category Dialog -->
-	<Dialog v-model="showCategoryDialog" :options="{ title: newCategoryIsSub ? __('Add Sub-category') : __('Add Category'), size: 'sm' }">
+	<Dialog v-model="showCategoryDialog" :options="{ title: __('Add Category'), size: 'sm' }">
 		<template #body-content>
+			<!-- //// Neoffice — first where it goes (asked on 23.12.2026: « on choisit où c'est qu'on veut, puis on crée la catégorie »): one choice, in place of a level and a category to go under -->
+			<div class="mb-3" data-new-heading-place>
+				<label class="flex items-center gap-1 text-start text-base font-medium text-gray-700 mb-1" for="new-category-place">
+					{{ __("Where does it go?") }}
+					<HelpBulb v-model:open="placeHelpOpen" :text="placeHelp" />
+				</label>
+				<select id="new-category-place" :value="newCategoryParent" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" @change="choosePlace(Number($event.target.value))">
+					<option v-for="place in placesOfNewCategory" :key="place.at" :value="place.at">{{ place.text }}</option>
+				</select>
+				<p v-if="placeHelpOpen" class="mt-1 text-start text-sm text-gray-600">{{ placeHelp }}</p>
+			</div>
 			<!-- //// Neoffice — a heading can start from an item group of the ERP (asked on 20.12.2026: « il faut proposer le max »): its name, its colour and its items. The heading stays a text of the card, free of the group afterwards. -->
 			<div v-if="familyOptions.length" class="mb-3" data-new-heading-family>
 				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Start from an item group") }}</label>
 				<select v-model="newCategoryFamily" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
 					<option value="">{{ __("None, I type the name") }}</option>
-					<option v-for="family in familyOptions" :key="family.name" :value="family.name">{{ family.indent }}{{ family.name }} ({{ family.total }})</option>
+					<option v-for="family in familyOptions" :key="family.name" :value="family.name">{{ family.indent }}{{ family.name }}</option>
 				</select>
 			</div>
 			<div>
@@ -518,23 +528,6 @@
 				<!-- //// Neoffice — a name the card already has, where this heading would stand, is said before « Add » (found by the independent test, 20.12.2026) -->
 				<p v-if="newCategoryProblem" class="mt-1 text-start text-sm text-red-600" data-new-heading-problem>{{ newCategoryProblem }}</p>
 			</div>
-			<!-- //// Neoffice — the level is chosen here, not only by the button that opened the window, and the window says where the heading will stand (asked on 20.12.2026: « on ne sait pas où va cette catégorie, sous-catégorie ») -->
-			<div class="mt-3" data-new-heading-level>
-				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Level") }}</label>
-				<div class="inline-flex overflow-hidden rounded-lg border border-gray-300" role="group">
-					<button type="button" :aria-pressed="!newCategoryIsSub" data-level-category @click="newCategoryIsSub = false"
-						class="px-3 py-1.5 text-sm transition-colors" :class="!newCategoryIsSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Category") }}</button>
-					<button type="button" :aria-pressed="newCategoryIsSub" data-level-subcategory @click="newCategoryIsSub = true"
-						class="border-s border-gray-300 px-3 py-1.5 text-sm transition-colors" :class="newCategoryIsSub ? 'bg-amber-100 font-semibold text-amber-800' : 'bg-white text-gray-600 hover:bg-gray-50'">{{ __("Sub-category") }}</button>
-				</div>
-			</div>
-			<!-- //// Neoffice — a sub-category goes under a category of the card, at the end of it, not at the end of the card (asked on 20.12.2026) -->
-			<div v-if="newCategoryIsSub && topCategories.length" class="mt-3" data-sub-parent>
-				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Under the category") }}</label>
-				<select v-model="newCategoryParent" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-					<option v-for="heading in topCategories" :key="heading.at" :value="heading.at">{{ heading.label }}</option>
-				</select>
-			</div>
 			<!-- //// Neoffice — the colour of the heading (asked on 20.12.2026): the dishes under it that have no colour of their own, and none from their group, take it -->
 			<div class="mt-3" data-new-heading-color>
 				<label class="block text-start text-base font-medium text-gray-700 mb-1">{{ __("Colour") }}</label>
@@ -547,10 +540,9 @@
 				</label>
 				<label v-if="canMakeSubs" class="flex items-start gap-2">
 					<input v-model="makeSubs" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300" data-bring-subs />
-					<span>{{ __("Keep its {0} sub-groups as sub-categories", [familyChildren.length]) }}</span>
+					<span>{{ __("Also create its {0} sub-groups inside it", [familyChildren.length]) }}</span>
 				</label>
 			</div>
-			<p class="mt-3 text-start text-sm text-gray-600" data-new-heading-where>{{ whereTheNewCategoryGoes }}</p>
 		</template>
 		<template #actions>
 			<div class="flex gap-2">
@@ -614,16 +606,20 @@
 		</template>
 	</Dialog>
 
-	<!-- Create Item Dialog -->
-	<CreateItemDialog
-		v-model="showCreateItemDialog"
-		v-model:heading="addHeading"
-		:categories="categories"
-		:initial-name="itemSearchQuery"
-		@item-created="handleItemCreated"
+	<!-- //// Neoffice — an article is made and changed on the page of « Product Management », opened on that article alone (asked on 23.12.2026: « on a une page exprès pour la création de l'article,
+	     //// on reprend cette présentation »): the card editor had a window of its own, with other fields in other places -->
+	<ProductManagement
+		v-if="articlePage"
+		:model-value="true"
+		:article="articlePage.article"
+		:draft="articlePage.draft"
+		:pos-profile="till.profile"
+		:company="till.company"
+		:currency="till.currency"
+		:may-leave="mayLeave"
+		@saved="onArticleSaved"
+		@update:model-value="articlePage = null"
 	/>
-
-	
 </template>
 
 <script setup>
@@ -633,7 +629,10 @@ import { call } from "@/utils/apiWrapper"
 import { useToast } from "@/composables/useToast"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSShiftStore } from "@/stores/posShift"
-import CreateItemDialog from "@/components/restaurant/CreateItemDialog.vue"
+//// Neoffice — the article page (asked on 23.12.2026)
+import ProductManagement from "@/components/sale/ProductManagement.vue"
+import UnsavedQuestion from "@/components/common/UnsavedQuestion.vue"
+import { groupForHeading } from "@/utils/dishGroup"
 import ItemEditPanel from "@/components/restaurant/ItemEditPanel.vue"
 //// Neoffice — the panel of a heading, a drawer like the dish's (asked on 20.12.2026)
 import HeadingPanel from "@/components/restaurant/HeadingPanel.vue"
@@ -649,16 +648,20 @@ import { cardColor } from "@/utils/phoneCard"
 import { dishesIn, groupEnd, hiddenRows, landing, moveGroup, moveInto } from "@/utils/cardGroupMoves"
 import { headingColorsOf, openingCategory } from "@/utils/cardGroups"
 //// Neoffice — the colour choice, wider (asked on 20.12.2026)
+import HelpBulb from "@/components/settings/HelpBulb.vue"
 import ColorSwatches from "@/components/restaurant/ColorSwatches.vue"
 //// Neoffice — where a dish goes on a card: into the category chosen, not at the end (asked on 20.12.2026)
-import { HEADING_MAX, defaultHeading, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, moveUnder, removeHeading, renameHeading, setHeadingLevel } from "@/utils/cardPlacement"
+import { HEADING_MAX, categoryOf, defaultHeading, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, placeHeading, removeHeading, renameHeading } from "@/utils/cardPlacement"
 import CardPreview from "@/components/restaurant/CardPreview.vue"
 import { rowsAsTheTillGetsThem } from "@/utils/cardPreview"
 import { spellingsOf } from "@/utils/spellings"
 import { tintOf } from "@/utils/ticketFamilies"
 
 // initialCard: the card the editor opens on (the till's settings' « Edit » of a card, NeoResto lot 1, task 13)
-const props = defineProps({ modelValue: Boolean, initialCard: { type: String, default: "" } })
+//// Neoffice — mayLeave: false on the phone of a waiter, whose article page opens no document of the desk
+const props = defineProps({ modelValue: Boolean, initialCard: { type: String, default: "" }, mayLeave: { type: Boolean, default: true },
+	//// Neoffice — the till the editor works for when no shift is open: the management screen of the desk names it, and until 23.12.2026 the editor read there the prices of no till
+	posProfile: { type: String, default: "" }, company: { type: String, default: "" }, currency: { type: String, default: "" } })
 const emit = defineEmits([
 	"update:modelValue",
 	"cards-updated",
@@ -679,6 +682,7 @@ function handleClose() {
 const { showSuccess, showError } = useToast()
 const restaurantStore = useRestaurantStore()
 const shiftStore = usePOSShiftStore()
+const till = computed(() => ({ profile: props.posProfile || shiftStore.profileName || "", company: props.company || shiftStore.profileCompany, currency: props.currency || shiftStore.profileCurrency }))
 const cards = ref([])
 const cardDetail = ref(null)
 const selectedCard = ref(null)
@@ -702,7 +706,6 @@ const isPermanentCard = computed(
 
 // Category dialog
 const showCategoryDialog = ref(false)
-const newCategoryIsSub = ref(false)
 const newCategoryName = ref("")
 //// Neoffice — the colour of the heading being made, and the item group of the ERP it may start from, with the items that come with it (asked on 20.12.2026)
 const newCategoryColor = ref("")
@@ -717,11 +720,16 @@ const showItemSearchDialog = ref(false)
 //// Neoffice — the heading (its place in the list) a dish added goes into, and the category a sub-category goes under (asked on 20.12.2026)
 const addHeading = ref(-1)
 const newCategoryParent = ref(-1)
+//// Neoffice — where the category being made goes is one choice (asked on 23.12.2026): -1 is the card itself, else the category that takes it; a choice made by hand is kept when a group is chosen
+const newCategoryIsSub = computed(() => newCategoryParent.value >= 0)
+const placeChosen = ref(false)
+const placeHelpOpen = ref(false)
 const itemSearchQuery = ref("")
 const searchResults = ref([])
 
-// Create item dialog
-const showCreateItemDialog = ref(false)
+//// Neoffice — the article page: `{ article }` on an article, by its code, `{ draft }` on a new one, null while it is closed
+const articlePage = ref(null)
+const canEditArticles = computed(() => Boolean(restaurantStore.can?.edit_items && restaurantStore.can?.edit_prices))
 
 // Drag state: the row held, where its group ends (exclusive), and the row it is over
 const dragIdx = ref(null)
@@ -780,11 +788,17 @@ const categoryOfOpenDish = computed(() =>
 	selectedBadgeItemIdx.value === null || !cardDetail.value ? -1 : headingOf(cardDetail.value.items, selectedBadgeItemIdx.value),
 )
 
-// The dish open is moved to the end of another category, in the list as it stands: saved by the card's « Save », like any move
+// The dish open is moved to the end of another category, in the list as it stands
+//// Neoffice — saved with the sheet the category was chosen on (`onItemEditSaved`): its « Save » left the move to the card's own, and nothing said so (23.12.2026).
+//// So is a dish just put on the card, which has no row of the server's yet: its colour was saved and the dish was not on the card
+const openDishMoved = ref(false)
+const openDishWaits = computed(() => openDishMoved.value || (!!selectedBadgeItem.value && !selectedBadgeItem.value.name))
+watch(selectedBadgeItem, () => (openDishMoved.value = false))
 function moveOpenDishTo(heading) {
 	const from = selectedBadgeItemIdx.value
 	if (from === null || !cardDetail.value) return
 	moveToHeading(cardDetail.value.items, from, Number(heading))
+	openDishMoved.value = true
 	keepOpenDishSelected()
 }
 
@@ -923,6 +937,8 @@ async function loadCardDetail(name) {
 				// //// Neoffice — the group the till opens on (asked on 18.12.2026), kept only when it is a category the card has
 				default_category: openingCategory({ default_category: doc.default_category, items: doc.items }) || "",
 				items: (doc.items || []).map((i) => ({
+					//// Neoffice — which row of the card it is: the save finds it again (see saveCard)
+					name: i.name,
 					item_type: i.item_type,
 					label: i.label,
 					item: i.item,
@@ -935,7 +951,7 @@ async function loadCardDetail(name) {
 					color: cardColor(i.color) || "",
 				})),
 			}
-			loadedStructure = structureOf(cardDetail.value.items)
+			loadedStructure.value = structureOf(cardDetail.value.items)
 			// Load stock data and extra data (description, badges)
 			loadStockData(name)
 			loadItemExtraData(name)
@@ -947,10 +963,12 @@ async function loadCardDetail(name) {
 
 //// Neoffice — what the card's rows are and in which order, as the server last gave them (or the editor saved them): what the manager has moved or added since is not saved yet, and a dish saved in
 //// its panel must not read the card again over it (asked on 18.12.2026: the card view makes moving easy, and the reading dropped the moves without a word)
-let loadedStructure = ""
+const loadedStructure = ref("")
 const structureOf = (items) =>
 	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.menu, row.is_subcategory ? 1 : 0, cardColor(row.color) || ""]))
-const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure
+const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure.value
+//// Neoffice — the same, for the screen: what waits for the save of the card is said beside its button (23.12.2026)
+const cardIsUnsaved = computed(() => !!cardDetail.value && rowsAreUnsaved())
 
 async function loadStockData(cardName) {
 	try {
@@ -967,6 +985,8 @@ async function loadItemExtraData(cardName) {
 	try {
 		const res = await call("pos_next.api.restaurant.get_card_items_extra", {
 			card_name: cardName,
+			//// Neoffice — the articles on screen, those added since the last save too: the list said « Add a description » of an article just made, which had one (asked on 23.12.2026)
+			items: JSON.stringify([...new Set((cardDetail.value?.items || []).filter((row) => row.item_type === "Item" && row.item).map((row) => row.item))]),
 		})
 		itemExtraData.value = res || {}
 	} catch {
@@ -993,6 +1013,7 @@ function onItemEditSaved(changes) {
 			if (selectedBadgeItem.value && changes?.disabled !== undefined)
 				for (const row of cardDetail.value.items)
 					if (row.item_type === "Item" && row.item === selectedBadgeItem.value.item) row.disabled = !!changes.disabled
+			if (openDishWaits.value) saveCard()
 		} else {
 			// Reload card detail to get fresh data
 			cardReading = loadCardDetail(cardDetail.value.name)
@@ -1000,6 +1021,8 @@ function onItemEditSaved(changes) {
 	}
 	selectedBadgeItemIdx.value = null
 	selectedBadgeItem.value = null
+	//// Neoffice — the till behind shows it at once: it kept the old colour and the old options until the editor was closed (asked on 23.12.2026)
+	emit("cards-updated")
 }
 
 async function saveCard() {
@@ -1009,7 +1032,11 @@ async function saveCard() {
 			doctype: "Restaurant Card",
 			name: cardDetail.value.name,
 		})
+		//// Neoffice — a row the card already has keeps what the editor does not show (the text printed in place of a price, typed at the desk): the save wrote it anew without it (23.12.2026)
+		const held = new Map((doc.items || []).filter((row) => row.name).map((row) => [row.name, row]))
 		doc.items = cardDetail.value.items.map((item, idx) => ({
+			...held.get(item.name),
+			idx: idx + 1,
 			item_type: item.item_type,
 			label: item.label,
 			item: item.item,
@@ -1023,8 +1050,10 @@ async function saveCard() {
 		}))
 		// //// Neoffice — the group the till opens on: a group taken off the card is forgotten (asked on 18.12.2026)
 		doc.default_category = openingCategory(cardDetail.value) || ""
-		await call("frappe.client.save", { doc })
-		loadedStructure = structureOf(cardDetail.value.items)
+		const kept = await call("frappe.client.save", { doc })
+		//// Neoffice — a row just made has its name now: the next save finds it again
+		cardDetail.value.items.forEach((row, at) => (row.name = kept?.items?.[at]?.name || row.name))
+		loadedStructure.value = structureOf(cardDetail.value.items)
 		showSuccess(__("Card saved"))
 		loadCards()
 		emit("cards-updated")
@@ -1165,20 +1194,6 @@ function selectItemForBadges(item, idx) {
 	}
 }
 
-//// Neoffice — opens the dish's panel and puts the cursor in its Description field
-async function writeDescription(item, idx) {
-	if (selectedBadgeItemIdx.value !== idx) selectItemForBadges(item, idx)
-	for (let tries = 0; tries < 20; tries++) {
-		await nextTick()
-		const field = document.querySelector('[data-test="item-description"]')
-		if (field) {
-			field.focus()
-			return
-		}
-		await new Promise((resolve) => setTimeout(resolve, 100))
-	}
-}
-
 function openDesigner() {
 	showDesigner.value = true
 }
@@ -1261,14 +1276,30 @@ function toggleOpeningGroup(row) {
 	cardDetail.value.default_category = cardDetail.value.default_category === row.label ? "" : row.label
 }
 
-//// Neoffice — where the heading being added will stand, said in words under the choices (asked on 20.12.2026)
-const whereTheNewCategoryGoes = computed(() => {
-	if (newCategoryIsSub.value && topCategories.value.length) {
-		const parent = topCategories.value.find((heading) => heading.at === newCategoryParent.value)
-		if (parent) return __("It goes at the end of « {0} ».", [parent.label])
+//// Neoffice — the places a category may go (asked on 23.12.2026), as the options of one choice: the card itself, then each category of the card
+const placesFor = (headings) => [{ at: -1, text: __("Directly on the card") }, ...headings.map((heading) => ({ at: heading.at, text: __("In {0}", [heading.label]) }))]
+const placesOfNewCategory = computed(() => placesFor(topCategories.value))
+const placeHelp = computed(() => __("Directly on the card, it has its own button in the first row at the till. In another category, its button shows once that one is chosen. It takes the last place there: drag it to move it."))
+
+function choosePlace(at) {
+	newCategoryParent.value = at
+	placeChosen.value = true
+}
+
+// The category of the card that bears the name of a group above the one chosen, the nearest first: « Digestives », a group of « Drinks », goes into « Drinks »
+function placeOfFamily(name) {
+	const byName = new Map(cardFamilies.value.map((family) => [family.name, family]))
+	const seen = new Set()
+	for (let parent = byName.get(name)?.parent; parent && !seen.has(parent); parent = byName.get(parent)?.parent) {
+		seen.add(parent)
+		const held = topCategories.value.find((heading) => heading.label.trim().toLowerCase() === parent.trim().toLowerCase())
+		if (held) return held.at
 	}
-	return __("It goes at the end of the card. Drag it to move it.")
-})
+	return -1
+}
+
+// The name of the category a heading of the list is in, "" for one that stands on the card itself
+const holderOf = (idx) => cardDetail.value?.items[categoryOf(cardDetail.value.items, idx)]?.label || ""
 
 //// Neoffice — the item groups of the ERP that hold articles for sale, as the options of the window, in the order of their tree (a group under its parent, indented), each with the number of its articles
 const familyOptions = computed(() => {
@@ -1302,7 +1333,7 @@ const familyPlan = computed(() => {
 
 async function loadFamilies() {
 	try {
-		cardFamilies.value = (await call("pos_next.api.restaurant.get_card_families", { pos_profile: shiftStore.profileName })) || []
+		cardFamilies.value = (await call("pos_next.api.restaurant.get_card_families", { pos_profile: till.value.profile })) || []
 	} catch {
 		cardFamilies.value = []
 	}
@@ -1311,19 +1342,20 @@ async function loadFamilies() {
 // Choosing a group fills the name and the colour, and reads its articles
 watch(newCategoryFamily, async (name) => {
 	familyItems.value = { own: [], children: [] }
+	if (!placeChosen.value) newCategoryParent.value = placeOfFamily(name)
 	if (!name) return
 	newCategoryName.value = name
 	const family = cardFamilies.value.find((f) => f.name === name)
 	if (family?.color) newCategoryColor.value = family.color
 	try {
-		const answer = await call("pos_next.api.restaurant.get_family_items", { item_group: name, pos_profile: shiftStore.profileName })
+		const answer = await call("pos_next.api.restaurant.get_family_items", { item_group: name, pos_profile: till.value.profile })
 		if (newCategoryFamily.value === name) familyItems.value = { own: answer?.own || [], children: answer?.children || [] }
 	} catch {
 		/* the heading is made without the articles */
 	}
 })
 
-const dishRowOf = (dish) => ({ item_type: "Item", label: dish.item_name, item: dish.name, menu: null, price: dish.standard_rate || 0, disabled: false })
+const dishRowOf = (dish) => ({ item_type: "Item", item_name: dish.item_name, item: dish.name, menu: null, price: dish.standard_rate || 0, disabled: false })
 
 //// Neoffice — the name asked for, cut to the length the card stores, and refused when the card already has it there
 const newCategoryProblem = computed(() => {
@@ -1368,12 +1400,15 @@ function addCategory() {
 		}
 		newCategoryName.value = ""
 		showCategoryDialog.value = false
+		if (plan.own.length || plan.subs.length) loadItemExtraData(cardDetail.value.name)
 	}
 }
 
 // //// Neoffice — what a row of the card says without a click (see the template): the colour, the name, the initial, the price, and the level of a row under a category or a sub-category
-function openCategoryDialog(sub) {
-	newCategoryIsSub.value = Boolean(sub)
+function openCategoryDialog() {
+	newCategoryParent.value = -1
+	placeChosen.value = false
+	placeHelpOpen.value = false
 	//// Neoffice — a fresh window each time: no colour, no group chosen, the groups of the ERP read again (asked on 20.12.2026)
 	newCategoryColor.value = ""
 	newCategoryName.value = ""
@@ -1381,10 +1416,6 @@ function openCategoryDialog(sub) {
 	takeFamilyDishes.value = true
 	makeSubs.value = true
 	loadFamilies()
-	//// Neoffice — the category a sub-category goes under: the one the dish selected sits in, else the last one of the card
-	const here = defaultHeading(cardDetail.value?.items || [], selectedBadgeItemIdx.value)
-	const tops = topCategories.value.filter((heading) => here < 0 || heading.at <= here)
-	newCategoryParent.value = (tops.length ? tops[tops.length - 1] : topCategories.value[topCategories.value.length - 1])?.at ?? -1
 	showCategoryDialog.value = true
 }
 
@@ -1408,6 +1439,11 @@ function openHeadingDrawer(idx) {
 	headingProblem.value = ""
 }
 
+//// Neoffice — the sheet of a category saves the card it is on, as the sheet of a dish saves the dish (23.12.2026): refused, the sheet stays, the toast says why
+async function saveOpenHeading() {
+	if (await saveCard()) closeHeadingDrawer()
+}
+
 function closeHeadingDrawer() {
 	headingRow.value = null
 	headingProblem.value = ""
@@ -1425,9 +1461,8 @@ function headingChangeProblem(change) {
 	if (!card || at < 0) return ""
 	const copy = { items: card.items.map((row) => ({ ...row })), default_category: card.default_category }
 	const moved = change(copy, at)
-	if (moved === false) return __("A sub-category needs a category above it")
 	const headings = headingsOf(copy.items)
-	const mine = headings.find((heading) => heading.at === (typeof moved === "number" ? moved : at))?.text
+	const mine = headings.find((heading) => heading.at === (moved >= 0 ? moved : at))?.text
 	if (headings.filter((heading) => String(heading.text).trim().toLowerCase() === String(mine).trim().toLowerCase()).length > 1) return __("This card already has a category with this name")
 	return ""
 }
@@ -1445,16 +1480,10 @@ function renameOpenHeading(value) {
 	if (!headingProblem.value) renameHeading(cardDetail.value, headingAt.value, name)
 }
 
-function setOpenHeadingLevel(sub) {
-	if (Boolean(headingRow.value?.is_subcategory) === sub) return
-	headingProblem.value = headingChangeProblem((copy, at) => setHeadingLevel(copy, at, sub))
-	if (!headingProblem.value) setHeadingLevel(cardDetail.value, headingAt.value, sub)
-}
-
-// A sub-category goes, with its items, to the end of another category
-function moveOpenHeadingUnder(category) {
-	headingProblem.value = headingChangeProblem((copy, at) => moveUnder(copy.items, at, category))
-	if (!headingProblem.value) moveUnder(cardDetail.value.items, headingAt.value, category)
+//// Neoffice — the heading goes, with everything it holds, where the one choice of its drawer says (asked on 23.12.2026)
+function placeOpenHeading(parent) {
+	headingProblem.value = headingChangeProblem((copy, at) => placeHeading(copy, at, parent))
+	if (!headingProblem.value) placeHeading(cardDetail.value, headingAt.value, parent)
 }
 
 function colourOpenHeading(value) {
@@ -1513,12 +1542,20 @@ function extraOf(item) {
 	return itemExtraData.value[item.item_type === "Menu" ? item.menu : item.item]
 }
 
-//// Neoffice — a dish with no colour of its own, and none from its group, takes the colour of its heading (asked on 20.12.2026)
+//// Neoffice — a dish with no colour of its own takes the one of its heading, else its item group's (asked on 20.12.2026; the heading first since 23.12.2026: the category's colour is the one chosen on the card)
 const rowColors = computed(() => headingColorsOf(cardDetail.value?.items || []))
 function colorOf(item, idx) {
 	const extra = extraOf(item) || {}
-	return cardColor(extra.custom_color) || cardColor(extra.service_color) || (idx === undefined ? null : rowColors.value[idx]) || null
+	return cardColor(extra.custom_color) || (idx === undefined ? null : rowColors.value[idx]) || cardColor(extra.service_color) || null
 }
+
+//// Neoffice — the colour the open dish has from the card, and the heading that gives it: the one it stands under, else the category above that one
+const colourGivenToOpenDish = computed(() => {
+	const rows = cardDetail.value?.items || []
+	const own = categoryOfOpenDish.value
+	const giver = own < 0 ? null : [rows[own], rows[categoryOf(rows, own)]].find((row) => cardColor(row?.color))
+	return giver ? { color: cardColor(giver.color), name: giver.label } : { color: "", name: "" }
+})
 
 // The coloured edge of a row of the list: a dish's colour, or the colour a heading was given
 function rowEdge(item, idx) {
@@ -1526,8 +1563,9 @@ function rowEdge(item, idx) {
 	return color ? { borderLeft: `4px solid ${color}` } : null
 }
 
+//// Neoffice — a dish is said by its article's name, never by one the card kept (asked on 23.12.2026); the card's text is the last resort, for an article that can no longer be read
 function nameOf(item) {
-	return item.label || extraOf(item)?.item_name || item.item_name || item.item || item.menu
+	return extraOf(item)?.item_name || item.item_name || item.label || item.item || item.menu
 }
 
 function initialOf(item) {
@@ -1559,7 +1597,7 @@ function openItemSearch(heading = null) {
 function addItem(item) {
 	const row = {
 		item_type: "Item",
-		label: item.item_name,
+		item_name: item.item_name,
 		item: item.name,
 		menu: null,
 		price: item.standard_rate || 0,
@@ -1567,6 +1605,7 @@ function addItem(item) {
 	}
 	insertInto(cardDetail.value.items, addHeading.value, row)
 	closeItemSearch()
+	loadItemExtraData(cardDetail.value.name)
 	return row
 }
 
@@ -1576,17 +1615,48 @@ function closeItemSearch() {
 	searchResults.value = []
 }
 
+//// Neoffice — the article page on a new article: the name searched, and the item group the category suggests (asked on 23.12.2026: « j'ai créé des bières […] j'ai tout laissé dans produits »)
 async function openCreateItemFromSearch() {
 	showItemSearchDialog.value = false
-	await nextTick()
-	showCreateItemDialog.value = true
+	const draft = { item_name: itemSearchQuery.value.trim(), item_group: "", is_stock_item: false }
+	try {
+		const [groups, defaults] = await Promise.all([
+			call("pos_next.api.product_management.get_item_groups", { pos_profile: till.value.profile }),
+			call("pos_next.api.product_management.get_product_defaults"),
+		])
+		draft.item_group = groupForHeading(cardDetail.value.items, addHeading.value, {
+			names: (groups || []).map((group) => group.name),
+			groupOf: (row) => extraOf(row)?.item_group || "",
+			usual: defaults?.item_group || "",
+		})
+	} catch (error) {
+		// The page asks for the group
+		console.warn("[CardEditor] No item group could be proposed", error)
+	}
+	articlePage.value = { article: "", draft }
 }
 
-function handleItemCreated(item) {
-	const row = addItem(item)
-	showCreateItemDialog.value = false
-	//// Neoffice — a dish just made opens in its drawer, with all the options (portions, spice, badges, the colour of its family): asked on 20.12.2026
-	nextTick(() => leaveItem(() => selectItemForBadges(row, cardDetail.value.items.indexOf(row))))
+function openArticle(code) {
+	articlePage.value = { article: code, draft: null }
+}
+
+function onArticleSaved(article) {
+	if (article.created) {
+		const row = addItem({ name: article.name, item_name: article.item_name, standard_rate: article.price })
+		//// Neoffice — a dish just made opens on its sheet, with how it is sold on the card (portions, spice, badges, colour): asked on 20.12.2026
+		nextTick(() => leaveItem(() => selectItemForBadges(row, cardDetail.value.items.indexOf(row))))
+		return
+	}
+	//// Neoffice — the buttons that had the article's price follow it, as they do on the server (item_prices.follow); a price of the card's own stays
+	const rows = cardDetail.value.items.filter((row) => row.item_type === "Item" && row.item === article.name)
+	const before = Number(itemExtraData.value[article.name]?.default_price) || 0
+	for (const row of rows) {
+		row.item_name = article.item_name
+		if (before && Number(row.price) === before) row.price = article.price
+	}
+	loadItemExtraData(cardDetail.value.name)
+	itemPanel.value?.readArticle?.()
+	emit("cards-updated")
 }
 
 let searchTimeout = null
@@ -1602,7 +1672,7 @@ function searchItems() {
 			//// (the list read the standard rate alone and showed « 0 » beside a dish that has a price, asked on 20.12.2026)
 			const res = await call("pos_next.api.restaurant.search_items_for_card", {
 				forms: JSON.stringify(spellingsOf(itemSearchQuery.value)),
-				pos_profile: shiftStore.profileName,
+				pos_profile: till.value.profile,
 			})
 			searchResults.value = res || []
 		} catch {

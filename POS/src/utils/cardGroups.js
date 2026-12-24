@@ -101,7 +101,8 @@ export function colorOfGroup(group) {
 	if (group.color) return group.color
 	const counts = new Map()
 	for (const item of group.items) {
-		const color = item.item_type === "Menu" ? null : cardColor(item.custom_color) || cardColor(item.service_color)
+		//// Neoffice — the order the tiles follow (23.12.2026): the dish's own, its heading's, its item group's
+		const color = item.item_type === "Menu" ? null : cardColor(item.custom_color) || item.heading_color || cardColor(item.service_color)
 		if (color) counts.set(color, (counts.get(color) || 0) + 1)
 	}
 	let best = null

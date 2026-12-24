@@ -201,6 +201,13 @@ export default defineConfig({
 					},
 					// No /api rule: API calls must reach the server (a cached ping hides being offline);
 					// offline data lives in IndexedDB
+					//// Neoffice — around a training the till asks the server for its page, however long it takes: the browser's copy is the shop's,
+					//// without the frame, and a slow answer would have let a cashier sell in a training without knowing it (utils/trainingBorder.js).
+					{
+						urlPattern: ({ request, url }) =>
+							request.mode === "navigate" && url.pathname.startsWith("/pos") && url.searchParams.has("training"),
+						handler: "NetworkOnly",
+					},
 					{
 						urlPattern: ({ request, url }) =>
 							request.mode === "navigate" && url.pathname.startsWith("/pos"),
@@ -208,9 +215,23 @@ export default defineConfig({
 						options: {
 							cacheName: "pos-page-cache",
 							networkTimeoutSeconds: 3,
+							//// Neoffice — a page only: workbox also keeps an answer of status 0, here the redirect /pos/ → /pos that every reload of
+							//// the till goes through, and it took the place of the page until the next answer came (24.12.2026).
+							cacheableResponse: { statuses: [200] },
 							// One entry for every /pos route (offline there is no server to redirect),
 							// kept until the next online load replaces it
-							plugins: [{ cacheKeyWillBeUsed: async () => "/pos/" }],
+							plugins: [
+								{
+									cacheKeyWillBeUsed: async () => "/pos/",
+									//// Neoffice — the page of a training is never kept: offline, it would show the frame of a training that is over
+									//// (utils/trainingBorder.js). With a check of its own Workbox drops its default one, so the status is asked too.
+									cacheWillUpdate: async ({ response }) =>
+										response.status === 200 &&
+										!response.headers.get("X-Neoffice-Training")
+											? response
+											: null,
+								},
+							],
 						},
 					},
 				],
@@ -304,5 +325,8 @@ export default defineConfig({
 			: [],
 		//// Neoffice — a run puts POS/components.d.ts back as it found it (see vitest.globalSetup.js)
 		globalSetup: ["./vitest.globalSetup.js"],
+		//// Neoffice — a line written after the last test of a file (an answer nobody waits for) failed the whole run, every test green:
+		//// « Closing rpc while "onUserConsoleLog" was pending » (24.12.2026). The workers write their lines themselves instead.
+		disableConsoleIntercept: true,
 	},
 });

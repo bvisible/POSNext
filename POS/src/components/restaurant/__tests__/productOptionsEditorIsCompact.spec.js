@@ -113,6 +113,33 @@ describe("an option group's card", () => {
 	})
 })
 
+//// Neoffice — the till read its options when it opened and never again: a group changed here was saved and not asked for (asked on 23.12.2026)
+describe("an option group changed, made or deleted", () => {
+	const told = () => wrapper.emitted("options-updated")?.length || 0
+
+	it("is told to the till once it is saved, and not when the server refuses it", async () => {
+		await open()
+		await cardOf("Sauce").findAll("button").find((b) => b.text() === "Edit").trigger("click")
+		const refuse = call.getMockImplementation()
+		call.mockImplementation(async (method) => {
+			if (method.endsWith("save_product_option_group")) throw new Error("no")
+			return refuse(method)
+		})
+		await wrapper.vm.saveGroup(groups[1])
+		expect(told()).toBe(0)
+
+		call.mockImplementation(refuse)
+		await wrapper.vm.saveGroup(groups[1])
+		expect(told()).toBe(1)
+
+		await wrapper.vm.createGroup()
+		expect(told()).toBe(2)
+
+		await wrapper.vm.deleteGroup(groups[1])
+		expect(told()).toBe(3)
+	})
+})
+
 describe("deleting an option group", () => {
 	it("asks to be confirmed first: nothing is sent by the first press, « Cancel » takes it back", async () => {
 		await open()
@@ -176,5 +203,62 @@ describe("a new option group", () => {
 		await flushPromises()
 
 		expect(toast.showError).toHaveBeenCalledWith("Not allowed.")
+	})
+})
+
+//// Neoffice — asked on 23.12.2026: a group such as « Grenadine » on a beer is not offered at every beer, it is added from the pencil of the line
+describe("whether a group is offered when the dish is ordered", () => {
+	const edit = async (title) => {
+		await cardOf(title).findAll("button").find((b) => b.text() === "Edit").trigger("click")
+		return cardOf(title).find("[data-ask-when-ordering]")
+	}
+	const saved = () => call.mock.calls.find(([method]) => method.endsWith("save_product_option_group"))?.[1]
+	const save = async (title) => {
+		await cardOf(title).findAll("button").find((b) => b.text() === "Save").trigger("click")
+		await flushPromises()
+	}
+
+	it("is ticked for a group that does not say, and is sent as ticked", async () => {
+		await open()
+		const box = await edit("Sauce")
+
+		expect(box.element.checked).toBe(true)
+		await save("Sauce")
+		expect(saved().ask_when_ordering).toBe(1)
+	})
+
+	it("is sent unticked once unticked", async () => {
+		await open()
+		const box = await edit("Sauce")
+		await box.setValue(false)
+		await save("Sauce")
+
+		expect(saved()).toMatchObject({ name: "Sauce", ask_when_ordering: 0 })
+	})
+
+	it("is ticked and locked for a required group, whatever the group held", async () => {
+		groups[0].ask_when_ordering = 0
+		await open()
+		const box = await edit("Meat cooking")
+
+		expect(box.element.checked).toBe(true)
+		expect(box.element.disabled).toBe(true)
+	})
+
+	it("says on the card of a group that it waits to be asked for, and nothing on the others", async () => {
+		groups[1].ask_when_ordering = 0
+		await open()
+
+		expect(cardOf("Sauce").find("[data-added-afterwards]").text()).toBe("Added afterwards")
+		expect(cardOf("Meat cooking").find("[data-added-afterwards]").exists()).toBe(false)
+	})
+
+	it("explains itself behind the lightbulb, never with a sentence on the form", async () => {
+		await open()
+		await edit("Sauce")
+
+		const bulb = cardOf("Sauce").find(".help-bulb")
+		expect(bulb.attributes("title")).toContain("pencil")
+		expect(cardOf("Sauce").text()).not.toContain("pencil")
 	})
 })

@@ -115,6 +115,14 @@ describe("a day closed by mistake", () => {
 		expect(wrapper.find("[data-test=closed-day]").exists()).toBe(false);
 	});
 
+	it("says nothing of the tickets of a day that sold nothing", async () => {
+		await open(day({ tickets: 0 }));
+		expect(wrapper.find("[data-test=closed-day]").text()).toContain("Closed by mistake?");
+		expect(wrapper.find("[data-test=closed-day]").text()).not.toContain("ticket");
+		await ask();
+		expect(wrapper.find("[data-test=reopen-question]").text()).not.toContain("0 tickets");
+	});
+
 	it("says why it stays closed, without a button", async () => {
 		await open(day({ refused: "Marc has a session open at another till: close it first." }));
 		expect(wrapper.find("[data-closing]").text()).toContain("close it first");

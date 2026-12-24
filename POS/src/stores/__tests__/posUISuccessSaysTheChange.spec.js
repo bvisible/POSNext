@@ -41,6 +41,13 @@ describe("the receipt window after a payment (neoffice-maintenance#2163)", () =>
 		expect(ui.lastChangeAmount).toBe(0)
 	})
 
+	it("says the change handed back in another currency, and forgets it with the next sale (24.12.2026)", () => {
+		ui.showSuccess("FA-0006", 12.5, 12.5, 0, 0, "6.55 €")
+		expect([ui.lastPaidAmount, ui.lastChangeAmount, ui.lastChangeInCurrency]).toEqual([12.5, 0, "6.55 €"])
+		ui.showSuccess("FA-0007", 20, 20)
+		expect(ui.lastChangeInCurrency).toBe("")
+	})
+
 	it("keeps the amount paid of a sale put on the customer's account, and what he still owes", () => {
 		ui.showSuccess("FA-0005", 14.9, 0, 14.9)
 

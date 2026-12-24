@@ -311,6 +311,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"sales_person",
 				"sales_person_name",
 				"price",
+				# the day's price of a service the till's price list does not know: long hair, a person's own price (24.12.2026)
+				"day_rate",
 				# the cabin of the step and whether it is still to be placed (51944267, 16.11.2026)
 				"cabin",
 				"needs_cabin",
@@ -322,6 +324,7 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		)
 		# The price a step announced is kept with it (the till holds it offline); none when the reservation does not say
 		self.assertIsNone(first["steps"][0]["price"])
+		self.assertIsNone(first["steps"][0]["day_rate"])
 		# a step that asks for no cabin has none and none to place (51944267, 16.11.2026)
 		self.assertEqual((first["steps"][0]["cabin"], first["steps"][0]["needs_cabin"]), (None, False))
 		self.assertEqual(answer["appointments"][1]["invoice"], None)
@@ -555,6 +558,39 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		self.assertEqual(draft["grand_total"], doc.grand_total)
 		self.assertEqual(SITE["calls"], [("the_draft", "BKG-1", self.fx.profile)])
 
+	def test_what_the_customer_chose_to_pay_with_online_reaches_the_till_cut_to_what_it_knows(self):
+		self.site_has(draft=["the_draft"])
+		invoice = self.a_draft_of_the_till()
+		told = {
+			None: None,
+			"a code": None,
+			("Code", "RENTREE"): {"kind": "Code", "code": "RENTREE", "title": None},
+			("Gift card", "GC-1"): {"kind": "Gift card", "code": "GC-1", "title": None},
+			("Package of sessions", "CPK-1"): {
+				"kind": "Package of sessions",
+				"package": "CPK-1",
+				"title": "5 cuts",
+			},
+			("Package of sessions", ""): None,
+			("Cheque", "1"): None,
+		}
+		for given, expected in told.items():
+			answer = self.a_draft_answer(invoice)
+			if isinstance(given, tuple):
+				kind, named = given
+				answer["pay_with"] = {
+					"kind": kind,
+					"package" if kind == "Package of sessions" else "code": named,
+					"secret": "kept",
+					**({"title": "5 cuts"} if kind == "Package of sessions" else {}),
+				}
+			else:
+				answer["pay_with"] = given
+			SITE["draft"] = answer
+			with self.subTest(given=given):
+				draft = self.as_the_cashier(appointments.take_appointment, "BKG-1", self.fx.profile)
+				self.assertEqual(draft["pay_with"], expected)
+
 	# What was paid ahead online (voie 4, 19.11.2026): the reservation holds it as an advance on the draft, not as a payment line of the till
 	def test_a_down_payment_the_site_holds_for_the_appointment_is_what_the_customer_has_already_paid(self):
 		self.site_has(draft=["the_draft"])
@@ -668,6 +704,26 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		self.assertEqual(
 			(draft["starts_at"], draft["ends_at"]), ("2026-11-10 09:30:00", "2026-11-10 12:15:00")
 		)
+
+	# //// Neoffice — long hair was rung at the price of short hair, on a till that collects the price of the day (24.12.2026)
+	def test_the_price_of_the_day_the_price_list_does_not_know_comes_with_its_line(self):
+		self.site_has(draft=["the_draft"], of_the_day=["the_list"])
+		invoice = self.a_draft_of_the_till()
+		doc = frappe.get_doc("Sales Invoice", invoice)
+		SITE["draft"] = self.a_draft_answer(
+			invoice,
+			items=[
+				{"line": doc.items[0].name, "step": 1, "day_rate": 220},
+				{"line": doc.items[1].name, "step": 1, "day_rate": None},
+			],
+		)
+		draft = self.as_the_cashier(appointments.take_appointment, "BKG-1", self.fx.profile)
+		self.assertEqual([line["day_rate"] for line in draft["items"]], [220.0, None])
+
+		SITE["list"] = [self.an_appointment(booking="BKG-1")]
+		SITE["list"][0]["steps"][0]["day_rate"] = 220
+		answer = self.as_the_cashier(appointments.get_appointments, self.fx.profile, "2026-11-10")
+		self.assertEqual(answer["appointments"][0]["steps"][0]["day_rate"], 220.0)
 
 	def test_the_options_of_a_line_come_with_it_and_what_has_no_option_says_none(self):
 		if not frappe.db.has_column("Sales Invoice Item", "posa_item_modifiers"):

@@ -637,6 +637,16 @@ describe("the agenda of the salon", () => {
 			expect(days[3].get("[data-test='week-name']").text()).not.toContain("12")
 		})
 
+		//// Neoffice — « 122 h 30 » was cut on a phone 360 px wide (24.12.2026): from a hundred hours, the hours alone; who listens hears it whole
+		it("says a hundred hours and more without their minutes", () => {
+			store.week = week.map((d, at) => (at < 2 ? { ...d, free_minutes: at ? 5970 : 7350 } : d))
+			const days = mountIt().findAll("[data-test='agenda-week'] button")
+			const brief = (at) => days[at].get("[data-test='week-brief']").text()
+
+			expect([brief(0), brief(1)]).toEqual(["122 h", "99 h 30"])
+			expect(days[0].attributes("aria-label")).toContain("122 h 30")
+		})
+
 		it("has one line of commands on a phone: « Today » on another day, the reading again on today", async () => {
 			store.day = "" // the day the till is in
 			const wrapper = mountIt()

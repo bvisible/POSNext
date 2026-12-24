@@ -64,6 +64,10 @@
 									<span v-if="group.required" class="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-red-100 text-red-700">
 										{{ __('Required') }}
 									</span>
+									<!-- //// Neoffice — the group is not offered when the dish is ordered: it is added from the pencil of the line (asked on 23.12.2026) -->
+									<span v-if="!asksWhenOrdering(group)" data-added-afterwards class="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-[#EFE9DD] text-[#6F665A]">
+										{{ __('Added afterwards') }}
+									</span>
 								</div>
 							</div>
 							<div class="flex gap-1">
@@ -126,6 +130,16 @@
 								<input type="checkbox" v-model="group.required" class="rounded" />
 								{{ __("Required (must choose)") }}
 							</label>
+							<!-- //// Neoffice — offered when the dish is ordered, or added afterwards from the pencil of its line; a required group is always asked (asked on 23.12.2026) -->
+							<div class="flex items-center gap-2 text-sm">
+								<label class="flex items-center gap-2" :class="group.required ? 'text-gray-400' : 'cursor-pointer'">
+									<input type="checkbox" data-ask-when-ordering class="rounded" :checked="asksWhenOrdering(group)" :disabled="Boolean(group.required)"
+										@change="group.ask_when_ordering = $event.target.checked ? 1 : 0" />
+									{{ __("Offer when ordering") }}
+								</label>
+								<HelpBulb v-model:open="offerHelpOpen" :text="offerHelp" />
+							</div>
+							<p v-if="offerHelpOpen" class="text-xs text-gray-500">{{ offerHelp }}</p>
 
 							<!-- Options editing -->
 							<div>
@@ -232,9 +246,16 @@ import { ref, computed, onMounted } from "vue"
 import { Button } from "frappe-ui"
 import { call } from "@/utils/apiWrapper"
 import { useToast } from "@/composables/useToast"
+import HelpBulb from "@/components/settings/HelpBulb.vue"
+import { asksWhenOrdering } from "@/utils/optionGroups"
+
+//// Neoffice — what « Offer when ordering » does, behind its lightbulb (asked on 23.12.2026)
+const offerHelp = __("Ticked, the till opens the options as soon as the dish is touched. Unticked, the dish goes to the order as it is, and the option is added afterwards with the pencil of its line.")
+const offerHelpOpen = ref(false)
 
 const props = defineProps({ modelValue: Boolean })
-const emit = defineEmits(["update:modelValue"])
+//// Neoffice — `options-updated`: the till reads its options again at once, it read them when it opened and never after (asked on 23.12.2026)
+const emit = defineEmits(["update:modelValue", "options-updated"])
 
 const show = computed({
 	get: () => props.modelValue,
@@ -355,6 +376,8 @@ async function saveGroup(group) {
 			group_name: group.group_name,
 			selection_type: group.selection_type,
 			required: group.required ? 1 : 0,
+			//// Neoffice — see « Offer when ordering » in the form (asked on 23.12.2026)
+			ask_when_ordering: asksWhenOrdering(group) ? 1 : 0,
 			options: JSON.stringify(group.options.filter((o) => o.option_name)),
 			applicable_items: JSON.stringify(group.applicable_items || []),
 			applicable_item_groups: JSON.stringify(
@@ -362,6 +385,7 @@ async function saveGroup(group) {
 			),
 		})
 		showSuccess(__("Options saved"))
+		emit("options-updated")
 		editingGroup.value = null
 		loadGroups()
 	} catch (error) {
@@ -379,6 +403,7 @@ async function createGroup() {
 			group_name: newGroupName.value,
 		})
 		showSuccess(__("Option group created"))
+		emit("options-updated")
 		await loadGroups()
 		showNewForm.value = false
 		newGroupName.value = ""
@@ -399,6 +424,7 @@ async function deleteGroup(group) {
 			name: group.name,
 		})
 		showSuccess(__("Option group deleted"))
+		emit("options-updated")
 		loadGroups()
 	} catch (error) {
 		showError(toldBy(error, __("Failed to delete option group")))

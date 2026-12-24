@@ -123,8 +123,13 @@
 						<!-- Lot 2 (the families of service) puts « Served with the mains · Change » here -->
 					</div>
 
+					<!-- An option chosen for a line of several: for how many of them? (asked on 23.12.2026) -->
+					<div v-if="asksForHowMany" class="px-4 pt-3">
+						<OptionUnitsStepper v-model="units" :of="line.quantity" />
+					</div>
+
 					<div class="flex items-center gap-2.5 px-4 pt-3 pb-[max(18px,env(safe-area-inset-bottom))]">
-						<div class="flex items-center rounded-[12px] border border-[#DCD4C7]">
+						<div v-if="!asksForHowMany" class="flex items-center rounded-[12px] border border-[#DCD4C7]">
 							<button
 								type="button"
 								data-less
@@ -166,11 +171,13 @@
 
 <script setup>
 import { computed, nextTick, onUnmounted, ref } from "vue"
+import OptionUnitsStepper from "@/components/sale/OptionUnitsStepper.vue"
 import { useDictation } from "@/composables/useDictation"
 import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { cartRowOf } from "@/utils/cartRow"
 import { formatCurrencyNumber } from "@/utils/currency"
+import { asksWhenOrdering, canTakeOptionsForSome, groupsAskedWhenOrdering } from "@/utils/optionGroups"
 import { cardItemLine, groupRule, pricedChoice } from "@/utils/phoneCard"
 
 const emit = defineEmits(["saved"])
@@ -188,6 +195,10 @@ const portions = ref(1)
 // What the line held when it was opened: its options, and its portions and their quantity
 const lineHadOptions = ref(false)
 let openedWith = { portions: 1, quantityValue: 0 }
+// Opened by the till on a dish just ordered: only the groups asked at the order are shown (asked on 23.12.2026)
+const atOrder = ref(false)
+// The units of the line the options chosen are for
+const units = ref(1)
 const panel = ref(null)
 
 const dictation = useDictation({
@@ -200,9 +211,10 @@ const dictation = useDictation({
 const editing = computed(() => line.value !== null)
 const itemCode = computed(() => (editing.value ? line.value.item_code : entry.value?.item))
 const itemGroup = computed(() => (editing.value ? line.value.item_group : entry.value?.item_group))
-const groups = computed(() =>
-	itemCode.value ? restaurantStore.getModifiersForItem(itemCode.value, itemGroup.value) || [] : [],
-)
+const groups = computed(() => {
+	const all = itemCode.value ? restaurantStore.getModifiersForItem(itemCode.value, itemGroup.value) || [] : []
+	return atOrder.value ? groupsAskedWhenOrdering(all) : all
+})
 const name = computed(() =>
 	editing.value ? line.value.item_name || line.value.item_code : entry.value?.item_name || entry.value?.label || "",
 )
@@ -212,7 +224,18 @@ const basePrice = computed(() =>
 		? (Number(line.value.rate) || 0) - (Number(line.value._modifiers_applied) || 0)
 		: Number(entry.value?.price || entry.value?.default_price || 0),
 )
-const choice = computed(() => pricedChoice(basePrice.value, groups.value, selections.value, portions.value))
+// An option chosen for a plain line of several goes to the number of units said on the sheet; a line whose portions were changed first is taken whole
+const asksForHowMany = computed(
+	() =>
+		editing.value &&
+		!atOrder.value &&
+		portions.value === openedWith.portions &&
+		canTakeOptionsForSome(line.value) &&
+		Object.values(selections.value).some((names) => names.length > 0),
+)
+const choice = computed(() =>
+	pricedChoice(basePrice.value, groups.value, selections.value, asksForHowMany.value ? units.value : portions.value),
+)
 // Every required group has its choice
 const complete = computed(() =>
 	groups.value.every((group) => !group.required || (selections.value[group.group_name] || []).length > 0),
@@ -267,7 +290,8 @@ function choose(group, option) {
 function withDefaults(chosen) {
 	const next = { ...chosen }
 	for (const group of groups.value) {
-		if (next[group.group_name]?.length) continue
+		// An option that waits to be asked for is never chosen by itself (asked on 23.12.2026)
+		if (next[group.group_name]?.length || !asksWhenOrdering(group)) continue
 		const defaults = (group.options || []).filter((option) => option.is_default).map((option) => option.option_name)
 		if (defaults.length) next[group.group_name] = defaults
 	}
@@ -297,6 +321,8 @@ function openSheet() {
  * @param {Object} cardItem - An Item row of a card
  */
 function openForCardItem(cardItem) {
+	atOrder.value = false
+	units.value = 1
 	line.value = null
 	entry.value = cardItem
 	lineHadOptions.value = false
@@ -310,10 +336,13 @@ function openForCardItem(cardItem) {
 /**
  * The options of a line of the order, as the options dialog opens them (ItemModifiersDialog.vue, open).
  * @param {Object} cartLine - The line, or a copy the cart shows of it
+ * @param {{atOrder?: boolean}} how - `atOrder`: the till opens it on the dish it has just added
  */
-function open(cartLine) {
+function open(cartLine, { atOrder: justOrdered = false } = {}) {
 	const row = cartRowOf(cartLine)
 	if (!row) return
+	atOrder.value = justOrdered
+	units.value = 1
 	entry.value = null
 	line.value = row
 	let saved = []
@@ -368,11 +397,14 @@ function commit() {
 	// A dish added here (a long press), not a line opened from the order
 	let added = false
 	if (editing.value) {
-		const row = line.value
+		// The units the options are for leave the line first, when they are not for all of it
+		const forSome = asksForHowMany.value
+		const row = forSome ? cartStore.takeUnitsForOptions(line.value, units.value) || line.value : line.value
 		const index = cartStore.invoiceItems.indexOf(row)
 		// The line's quantity is left as it is unless the portions or the quantity an option sets were changed here
-		const untouched =
-			portions.value === openedWith.portions && priced.quantityValue === openedWith.quantityValue
+		const untouched = forSome
+			? !priced.quantityValue
+			: portions.value === openedWith.portions && priced.quantityValue === openedWith.quantityValue
 		cartStore.updateItemModifiers(
 			row.item_code,
 			row.uom,

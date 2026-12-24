@@ -1,8 +1,8 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). The money taken out of the drawers at the closing, the same card for the closing of one
   //// session and of every session (they had each their own copy of it until 23.12.2026). A till that takes euros has a row per drawer, each in
-  //// its currency: what was counted, what is taken out, what stays and is proposed at the next opening. The euros have « Take it all out »:
-  //// the change is given in francs, so none of them is needed the next day.
+  //// its currency: what was counted, what is taken out, what stays and is proposed at the next opening. The euros have « Take it all out »
+  //// while the change is given in francs, so none of them is needed the next day; a till that gives change in euros keeps some (24.12.2026).
 -->
 <template>
 	<div
@@ -67,7 +67,7 @@
 							}}</span>
 						</div>
 						<button
-							v-if="row.symbol && row.available > 0"
+							v-if="!row.givesChange && row.available > 0"
 							type="button"
 							data-withdraw-all
 							class="mt-1 min-h-[28px] text-xs font-semibold text-gray-900 underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-amber-300 disabled:opacity-50"

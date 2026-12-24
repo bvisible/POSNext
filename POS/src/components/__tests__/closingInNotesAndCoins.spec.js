@@ -91,7 +91,9 @@ vi.mock("../NeoDrawer.vue", () => ({
 }));
 vi.mock("frappe-ui", () => ({ Button: nothing.default, FeatherIcon: nothing.default }));
 
-const { piecesFor, piecesOf, withPiece, worthOfPieces } = await import("../../utils/cashPieces");
+const { holdsCoins, piecesFor, piecesOf, withPiece, worthOfPieces } = await import(
+	"../../utils/cashPieces"
+);
 const { useCountWay } = await import("../../composables/useCountWay");
 const { useAllShiftsClosing } = await import("../../composables/useAllShiftsClosing");
 const { default: ShiftClosingDialog } = await import("../ShiftClosingDialog.vue");
@@ -130,8 +132,31 @@ describe("the notes and coins of a drawer", () => {
 		expect(francs.coins).toEqual([500, 200, 100, 50, 20, 10, 5]);
 		expect(piecesOf("EUR", "CHF")).toMatchObject({ coins: [] });
 		expect(piecesOf("EUR", "CHF").notes).toContain(5000);
+		expect(piecesOf("EUR", "CHF", true)).toMatchObject({ coins: [200, 100, 50, 20, 10, 5] });
 		expect(piecesOf("JPY", "CHF")).toBeNull();
 		expect(piecesOf("", "XOF")).toBeNull();
+	});
+
+	it("count the coins of a drawer in euros that gives change, or gave some earlier in the day (24.12.2026)", () => {
+		const euros = (expected) => ({
+			mode_of_payment: "Espèces en euros",
+			currency: "EUR",
+			expected_in_currency: expected,
+		});
+		expect(holdsCoins(euros(70), ["Espèces en euros"])).toBe(true);
+		expect(holdsCoins(euros(70), [])).toBe(false);
+		expect(holdsCoins(euros(63.45), undefined)).toBe(true);
+		expect(holdsCoins(euros(0), undefined)).toBe(false);
+		const { kindsOf, choose } = useCountWay(
+			() => ({
+				company_currency: "CHF",
+				cash_mode_of_payment: "Espèces",
+				change_in_currency: ["Espèces en euros"],
+			}),
+			() => [euros(70)]
+		);
+		choose("pieces");
+		expect(kindsOf(euros(70)).coins).toHaveLength(6);
 	});
 
 	it("tell a counted zero from a drawer nobody counted", () => {
@@ -270,6 +295,30 @@ describe("the closing of one session", () => {
 		await primary(wrapper).trigger("click");
 		await flushPromises();
 		expect(sent()).toMatchObject({ gap_reason: "Not known", gap_note: "A busy evening" });
+	});
+
+	it("keeps the notes and coins where they are on a phone once the first one is tapped", async () => {
+		const wrapper = await open();
+		await inPieces(wrapper);
+		await card(wrapper);
+		await tap(wrapper, 5000);
+		// The total of the gaps comes over the drawer with the last amount: a phone leaves it out while counting
+		const total = wrapper.find('[data-test="closing-variance"]');
+		expect(total.classes()).toEqual(expect.arrayContaining(["hidden", "sm:block"]));
+	});
+
+	it("offers no unwritten expense for too much cash, and forgets it once the count is corrected", async () => {
+		const wrapper = await open();
+		await row(wrapper).find("input").setValue("100");
+		await card(wrapper);
+		await wrapper.find('[data-reason="Expense not written down"]').trigger("click");
+		expect(primary(wrapper).text()).toBe("Close with this gap");
+
+		await row(wrapper).find("input").setValue("110");
+		await flushPromises();
+		expect(wrapper.find('[data-reason="Expense not written down"]').exists()).toBe(false);
+		expect(wrapper.findAll("[data-reason]")).toHaveLength(2);
+		expect(primary(wrapper).text()).toBe("Say where the gap comes from");
 	});
 
 	it("asks nothing for a gap of the card terminal, which is the bank's to explain", async () => {
