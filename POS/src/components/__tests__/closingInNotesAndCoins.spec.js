@@ -282,6 +282,20 @@ describe("the closing of one session", () => {
 		expect(total.classes()).toEqual(expect.arrayContaining(["hidden", "sm:block"]));
 	});
 
+	it("offers no unwritten expense for too much cash, and forgets it once the count is corrected", async () => {
+		const wrapper = await open();
+		await row(wrapper).find("input").setValue("100");
+		await card(wrapper);
+		await wrapper.find('[data-reason="Expense not written down"]').trigger("click");
+		expect(primary(wrapper).text()).toBe("Close with this gap");
+
+		await row(wrapper).find("input").setValue("110");
+		await flushPromises();
+		expect(wrapper.find('[data-reason="Expense not written down"]').exists()).toBe(false);
+		expect(wrapper.findAll("[data-reason]")).toHaveLength(2);
+		expect(primary(wrapper).text()).toBe("Say where the gap comes from");
+	});
+
 	it("asks nothing for a gap of the card terminal, which is the bank's to explain", async () => {
 		const wrapper = await open();
 		await row(wrapper).find("input").setValue("102.90");

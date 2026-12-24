@@ -1321,9 +1321,11 @@
 
 					<!-- //// Neoffice — the cash is not what was expected: where the gap comes from, and its account (asked on 23.12.2026, pos_next/cash_gap.py). -->
 					<!-- //// Asked before the closing; a till that counts blind learns its gap after it, and says it then. -->
+					<!-- //// Neoffice — where the gap comes from; « over » (24.12.2026): too much cash is not an expense nobody wrote down. -->
 					<CashGapReason
 						v-if="cashGaps.length && !gapSaid"
 						:gap="cashGapText"
+						:over="cashGaps.every((gap) => gap.difference > 0)"
 						:reason="gapReason"
 						:note="gapNote"
 						:booking="closingData.gap_booking"

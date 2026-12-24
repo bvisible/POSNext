@@ -96,7 +96,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useToast } from "../composables/useToast";
 import { call } from "../utils/apiWrapper";
 import { failureSentence } from "../utils/ticketCorrection";
@@ -104,6 +104,8 @@ import { failureSentence } from "../utils/ticketCorrection";
 const props = defineProps({
 	// « -2.90 »: what misses, as it is written in the window
 	gap: { type: String, required: true },
+	// More cash than expected, in every currency: money that went out unwritten explains nothing then
+	over: { type: Boolean, default: false },
 	reason: { type: String, default: "" },
 	note: { type: String, default: "" },
 	// { account, proposal, may_choose }: pos_next.cash_gap.offer
@@ -115,11 +117,19 @@ const props = defineProps({
 const emit = defineEmits(["reason", "note", "booking"]);
 
 const { showError } = useToast();
-const reasons = computed(() => [
-	{ value: "Change given wrong", label: __("Change given wrong") },
-	{ value: "Expense not written down", label: __("Expense not written down") },
-	{ value: "Not known", label: __("I do not know") },
-]);
+const EXPENSE = "Expense not written down";
+const reasons = computed(() =>
+	[
+		{ value: "Change given wrong", label: __("Change given wrong") },
+		{ value: EXPENSE, label: __("Expense not written down") },
+		{ value: "Not known", label: __("I do not know") },
+	].filter((choice) => !props.over || choice.value !== EXPENSE)
+);
+// A count corrected from too little to too much: the reason said before is not offered any more
+watch(
+	() => props.over && props.reason === EXPENSE,
+	(gone) => gone && emit("reason", "")
+);
 
 const choosing = ref(false);
 async function chooseTheAccount() {

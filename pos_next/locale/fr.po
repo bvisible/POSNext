@@ -33577,7 +33577,7 @@ msgstr "Close le {0} par {1}"
 
 #: POS/src/components/ReopenQuestion.vue
 msgid "Closed too early"
-msgstr "Close trop tôt"
+msgstr "Clôturée trop tôt"
 
 #: POS/src/components/ShiftOpeningDialog.vue
 #, python-brace-format
@@ -33683,7 +33683,7 @@ msgstr "Seul un responsable de caisse rouvre une journée."
 
 #: POS/src/components/ShiftOpeningDialog.vue
 msgid "Reopen the closed day?"
-msgstr "Rouvrir la journée close ?"
+msgstr "Rouvrir la journée clôturée ?"
 
 #: POS/src/components/ClosedDay.vue
 msgid "Reopen the day"
@@ -33777,7 +33777,7 @@ msgstr "La journée de {0} est de nouveau ouverte."
 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.js
 msgid "The day stays closed"
-msgstr "La journée reste close"
+msgstr "La journée reste clôturée"
 
 #: pos_next/cash_gap.py
 #, python-brace-format
@@ -33851,7 +33851,7 @@ msgstr "{0} a une session ouverte à {1} : clôturez-la d'abord."
 #: pos_next/reopening.py
 #, python-brace-format
 msgid "{0} opened this till again on {1}: the day stays closed. Correct it with a new sale or a return."
-msgstr "{0} a rouvert cette caisse le {1} : la journée reste close. Corrigez-la avec une nouvelle vente ou un retour."
+msgstr "{0} a rouvert cette caisse le {1} : la journée reste clôturée. Corrigez-la avec une nouvelle vente ou un retour."
 
 #: pos_next/cash_gap.py
 #, python-brace-format

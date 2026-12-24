@@ -177,6 +177,7 @@
 						v-if="cashGapsOf(shift).length"
 						class="mt-1.5"
 						:gap="sayGaps(cashGapsOf(shift), formatCurrency)"
+						:over="cashGapsOf(shift).every((gap) => gap.difference > 0)"
 						:reason="reasonOf(shift).reason"
 						:note="reasonOf(shift).note"
 						:booking="shift === shiftsWithAGap[0] ? recap.gap_booking : null"
