@@ -4502,7 +4502,10 @@ function closeTable(options) {
 
 //// Neoffice — the order saved without the dishes taken off, which is how the kitchen is told (a printer that had the dish cancels it on paper; the screen drops it). Only the lines the saved order has go with it: a line not sent yet
 //// is not sent by a cancellation, and a course held back stays (the order is rebuilt from the lines it is handed). The order's own kitchen status is left as the cart has it.
-const sendCancellationToKitchen = () => saveTheSentLines(__("Cancellation sent to the kitchen"));
+//// Neoffice — a function, not a constant: `useLeaveTable`, above, is handed it as the page opens, and a constant does not exist yet there (the page then opens on nothing, 24.12.2026)
+function sendCancellationToKitchen() {
+	return saveTheSentLines(__("Cancellation sent to the kitchen"));
+}
 //// Neoffice — the same save for the lines changed since they were sent (an option given afterwards, 24.12.2026): the kitchen's screen shows the change and says it, its printer cancels the dish and prints it as it is now.
 //// A dish that is already out of the kitchen is on no screen any more: the waiter is told to say it.
 async function saveChangedLines() {
