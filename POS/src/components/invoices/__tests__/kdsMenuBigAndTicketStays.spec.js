@@ -205,6 +205,13 @@ describe("a ticket the kitchen view keeps with no dish left to cook (Daniel, 01.
 		expect(wrapper.get('[data-test="ticket-no-dish"]').text()).toBe("Au passe")
 	})
 
+	it("says the same of a ticket the bar handed over in one tap, when the completed ones are shown (24.12.2026)", () => {
+		const wrapper = show(ticket(["Delivered"], { view_state: "handed-over" }))
+
+		expect(wrapper.find('[data-test="ticket-main"]').exists()).toBe(false)
+		expect(wrapper.get('[data-test="ticket-no-dish"]').text()).toBe("Au passe")
+	})
+
 	it("says « À remettre » on a takeaway, where nothing goes to a runner", () => {
 		const wrapper = show(
 			ticket(["Delivered"], { view_state: "at-the-pass", is_takeaway: 1 }),

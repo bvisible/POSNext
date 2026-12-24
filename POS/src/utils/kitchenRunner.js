@@ -238,15 +238,18 @@ export function kitchenView(
 		const live = lines.some(
 			(line) => !atThePass(line) && LIVE.has(line?.kds_status),
 		)
+		//// Neoffice — but a bar in one tap has said its last word with that tap: its ticket goes, and the drinks wait in the list « to deliver » (asked on 24.12.2026)
+		const handedOver = !live && lines.filter(atThePass).every((line) => stationInOneTap(stationOf(line, stations)))
 		const held = lines.some((line) => line?.kds_status === "Waiting")
 		const done = lines.some((line) => line?.kds_status === "Delivered")
 		if (!lines.some((line) => atThePass(line) || isCookedInPart(line))) {
 			if (!live && held && done) view.push({ ...order, view_state: "next-course" })
 			else view.push(order)
 		} else {
+			const viewState = handedOver ? (held ? "next-course" : "handed-over") : "at-the-pass"
 			view.push({
 				...order,
-				...(live ? {} : { view_state: "at-the-pass" }),
+				...(live ? {} : { view_state: viewState }),
 				items: lines.map((line) => {
 					if (atThePass(line))
 						return { ...line, kds_status: "Delivered", at_the_pass: true }

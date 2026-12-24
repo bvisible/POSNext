@@ -687,7 +687,7 @@ const mainLabel = computed(() =>
 //// Neoffice — what the pill of a ticket with no dish to cook says (Daniel, 01.11: « ça part chez le runner », « il reste la suite »): its dishes are with the runner (« to hand over » for a takeaway), or its next course is held back
 const noDishLabel = computed(() => {
 	if (props.mode === "ready-list") return ""
-	if (props.order.view_state === "at-the-pass")
+	if (["at-the-pass", "handed-over"].includes(props.order.view_state))
 		return isTakeaway.value
 			? kitchenStatusLabel("Ready", { takeaway: true })
 			: __("With the runner", null, "Kitchen order status")
