@@ -448,6 +448,8 @@ def _offers_on(pos_profile, customer, lines, posting_date=None):
 			or "Guest",
 			"currency": profile.currency or frappe.defaults.get_global_default("currency"),
 			"is_pos": 1,
+			# only the lines are read below: her own discount stays on them, whatever the house takes off the whole sale (her_discount_or_the_houses.py)
+			"lines_alone": 1,
 			"items": [
 				{
 					"item_code": line["item_code"],

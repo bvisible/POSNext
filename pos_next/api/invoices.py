@@ -17,7 +17,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
 # //// Neoffice — the till's door to the shop's discounts (see the file)
-from pos_next import shop_discounts
+from pos_next import her_discount_or_the_houses, shop_discounts
 
 # //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
 from pos_next.currency_payments import carried, in_the_company_s_money, of_the_refund
@@ -47,6 +47,8 @@ DOCTYPE_COMMENT = "Comment"
 from erpnext.accounts.doctype.pricing_rule.pricing_rule import (
 	apply_pricing_rule as erpnext_apply_pricing_rule,
 )
+# //// Neoffice — two offers ERPNext cannot choose between: see its use in _apply_the_erp_offers
+from erpnext.accounts.doctype.pricing_rule.utils import MultiplePricingRuleConflict
 from erpnext.accounts.doctype.pricing_rule.utils import (
 	apply_pricing_rule_on_transaction as erpnext_apply_pricing_rule_on_transaction,
 )
@@ -5452,11 +5454,14 @@ def apply_offers(invoice_data: str | dict, selected_offers: str | list | None = 
 
 
 # //// Neoffice — the body of upstream's apply_offers, under another name so that the answer is completed above whatever way it returns.
-def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list | None = None):
+def _apply_the_erp_offers(
+	invoice_data: str | dict, selected_offers: str | list | None = None, for_everybody: bool = False
+):
 	"""Calculate promotional offers for a cart with ERPNext's Pricing Rule engine. Nothing is saved.
 
 	``invoice_data``: the cart (JSON). ``selected_offers``: optional Pricing Rule names (a JSON list, or a
 	single name); when given, only those rules are considered. ERPNext resolves conflicts by priority.
+	``for_everybody``: without the rules made to this customer alone.
 	"""
 	# //// Neoffice — the till's reads answer to their caller (neoffice-maintenance#1971): a refusal comes before anything is read. The till is
 	# //// named by the payload when it names one; otherwise a desk account that works at some till. The guest's and the shop's pricing call this as the system.
@@ -5580,6 +5585,9 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 	if territory and not frappe.db.exists("Territory", territory):
 		territory = None
 
+	# //// Neoffice — her group and her territory stay hers: what everybody of her kind has (her_discount_or_the_houses.py)
+	priced_for = None if for_everybody else customer
+
 	pricing_args = frappe._dict(
 		{
 			"doctype": invoice.get("doctype") or "Sales Invoice",
@@ -5592,7 +5600,7 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 			"conversion_rate": flt(invoice.get("conversion_rate") or 1) or 1,
 			"plc_conversion_rate": flt(invoice.get("plc_conversion_rate") or 1) or 1,
 			"price_list": invoice.get("price_list") or profile.get("selling_price_list"),
-			"customer": customer,
+			"customer": priced_for,  # //// Neoffice
 			"customer_group": customer_group,
 			"territory": territory,
 			"items": pricing_items,
@@ -5835,7 +5843,7 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 		invoice,
 		profile,
 		pricing_items,
-		customer,
+		priced_for,  # //// Neoffice
 		customer_group,
 		territory,
 		invoice.get("posting_date") or nowdate(),
@@ -5844,6 +5852,56 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 		rule_map,
 		selected_offer_names,
 	)
+
+	# //// Neoffice — a discount of the customer's own and what the house takes off the whole sale are never added up: the stronger counts (25.12.2026, her_discount_or_the_houses.py). A caller that
+	# //// reads the lines alone (`lines_alone`, a guest's phone) is not told that a line left her discount for an offer it does not read.
+	if not for_everybody and not cint(invoice.get("lines_alone")):
+
+		def sold_as(lines):
+			costs = {}
+			for prep, item_index in zip(pricing_items, index_map, strict=True):
+				prep.rate = prep.base_rate = _what_a_unit_costs(lines[item_index], items[item_index])
+				costs[item_index] = prep.rate * flt(prep.qty)
+			offer = _evaluate_transaction_offers(
+				invoice,
+				profile,
+				pricing_items,
+				customer,
+				customer_group,
+				territory,
+				pricing_args.posting_date,
+				pricing_args.currency,
+				pricing_args.price_list,
+				rule_map,
+				selected_offer_names,
+			)
+			return offer, costs
+
+		gifts = []
+
+		def everybodys():
+			try:
+				answer = _apply_the_erp_offers(invoice_data, selected_offers, for_everybody=True)
+			except MultiplePricingRuleConflict:  # two offers of the house ERPNext cannot choose between: hers counts
+				frappe.clear_last_message()
+				return None
+			gifts.extend(answer.get("free_items") or [])
+			return [frappe._dict(row) for row in answer["items"]]
+
+		prices = [
+			rule.name
+			for rule in txn_rule_records
+			if rule.price_or_product_discount == "Price" and rule.name in rule_map
+		]
+		way = her_discount_or_the_houses.the_stronger(prepared_items, customer, prices, everybodys, sold_as)
+		if way:
+			prepared_items, txn_result = way.lines, way.off_the_sale(prices)
+			held = {name for line in prepared_items for name in her_discount_or_the_houses.rules_of(line)}
+			for gift in gifts:  # of an offer a line has taken in place of hers
+				if gift.get("pricing_rules") in held:
+					free_items_map.setdefault((gift["item_code"], gift["pricing_rules"]), frappe._dict(gift))
+			applied_rules = held | {rule for _item, rule in free_items_map}
+
 	# Per-item results win on collisions because they already carry full
 	# discount metadata from the per-item engine result.
 	for key, free_item_doc in txn_result.get("free_items", {}).items():

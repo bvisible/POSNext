@@ -126,6 +126,51 @@ describe("her discount, or the offer of the house, without the network", () => {
 		expect([paid(), applied()]).toEqual([[["CUT", 180]], ["THREE"]])
 	})
 
+	// ------------------------- what the house takes off the whole sale: the cases of the server (test_a_discount_of_ones_own_and_an_offer_on_the_whole_sale_are_never_added_up.py), at its prices
+	const hers = (percentage, code = "CUT") => offer(`HERS ${code}`, { customer: "CUST-1", discount_percentage: percentage, eligible_items: [code] })
+	const sale = (percentage, extra = {}) => offer("SALE", { apply_on: "Transaction", eligible_items: [], discount_percentage: percentage, ...extra })
+	const amount = (off) => sale(0, { discount_type: "Discount Amount", discount_amount: off })
+	const sells = async (list, who, codes) => {
+		offers(...list)
+		await cart.clearCart()
+		await cart.setCustomer(who)
+		for (const code of codes) cart.addItem(line(code, code === "CUT" ? 50 : 80))
+		await settle()
+		return [cart.grandTotal, applied().sort()]
+	}
+
+	it.each([
+		["the same", [hers(10), sale(10)], ["CUT"], 45, ["HERS CUT"], 45],
+		["a weaker one", [hers(10), sale(5)], ["CUT"], 45, ["HERS CUT"], 47.5],
+		["a stronger one", [hers(10), sale(20)], ["CUT"], 40, ["SALE"], 40],
+		["for the lines without a discount of hers", [hers(10), sale(10)], ["CUT", "CARE"], 117, ["HERS CUT", "SALE"], 117],
+		["line by line", [hers(15), hers(5, "CARE"), sale(10)], ["CUT", "CARE"], 114.5, ["HERS CUT", "SALE"], 117],
+		["with what the house takes off the line", [hers(10), offer("THE DAY'S", { eligible_items: ["CUT"], discount_percentage: 5 }), sale(6)], ["CUT"], 44.65, ["SALE", "THE DAY'S"], 44.65],
+		["earned without her discount only", [hers(10), sale(20, { min_amt: 50 })], ["CUT"], 40, ["SALE"], 40],
+		["the same, for the line of another article", [hers(15), sale(10, { min_amt: 130 })], ["CUT", "CARE"], 117, ["SALE"], 117],
+		["not earned", [hers(10), sale(20, { min_amt: 60 })], ["CUT"], 45, ["HERS CUT"], 50],
+		["an amount, weaker", [hers(10), amount(3)], ["CUT"], 45, ["HERS CUT"], 47],
+		["an amount, stronger", [hers(10), amount(8)], ["CUT"], 42, ["SALE"], 42],
+	])("the two are never added up, and she never pays more than everybody: %s", async (_what, list, codes, total, held, everybodys) => {
+		for (const order of [list, [...list].reverse()]) {
+			expect(await sells(order, SHE, codes)).toEqual([total, held])
+			// asked again, a cart keeps its price
+			cart.updateItemQuantity(codes[0], 2)
+			await settle()
+			cart.updateItemQuantity(codes[0], 1)
+			await settle()
+			expect([cart.grandTotal, applied().sort()]).toEqual([total, held])
+			expect((await sells(order, OTHER, codes))[0]).toBe(everybodys)
+		}
+	})
+
+	it("the offer the cashier takes off the sale is not weighed any more, and hers is back", async () => {
+		expect(await sells([hers(10), sale(20)], SHE, ["CUT"])).toEqual([40, ["SALE"]])
+		await cart.removeOffer({ name: "SALE", code: "SALE" })
+		await settle()
+		expect([cart.grandTotal, applied()]).toEqual([45, ["HERS CUT"]])
+	})
+
 	it("does as upstream does for a customer without a discount of her own: the first offer that comes", async () => {
 		offers(offer("ONE", { discount_percentage: 5 }), offer("TWO", { discount_percentage: 30 }))
 		await cart.setCustomer(SHE)
