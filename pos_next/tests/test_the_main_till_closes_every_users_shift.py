@@ -210,7 +210,12 @@ class TestTheMainTillClosesEveryUsersShift(FrappeTestCase):
 		again = self._close_all(counted={})
 
 		# The closing of every session also answers what it took out of the till in cash: nothing, when nothing was closed
-		self.assertEqual(again, {"closed": [], "failed": [], "cash_withdrawn": 0.0, "tips_paid": 0.0})
+		# nor from any drawer, and each of them is said (23.12.2026: a till has one drawer per currency)
+		drawer = {"mode_of_payment": self.cash, "symbol": "", "withdrawn": 0.0, "left": 0.0}
+		self.assertEqual(
+			again,
+			{"closed": [], "failed": [], "cash_withdrawn": 0.0, "drawers": [drawer], "tips_paid": 0.0},
+		)
 
 
 class TestTheMainTillRecapIsOneSheetForTheWholeTill(FrappeTestCase):
