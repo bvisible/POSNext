@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.tests.utils import FrappeTestCase
 
 from pos_next import currency_payments
@@ -141,7 +142,15 @@ class TestTheTicketOfARealSale(TillThatGivesChangeInTheOtherCurrency):
 			with self.subTest(name):
 				self.assertIn(f"{MODE}: 20.00 {self.other}", text)
 				self.assertIn(f": 18.60 {self.home}", text)
-				self.assertIn(f": 6.10 {self.home} 1 {self.other} = 0.93 {self.home}", text)
+				self.assertIn(
+					f"{_('Change given back')}: 6.10 {self.home} 1 {self.other} = 0.93 {self.home}", text
+				)
+
+	# « Change » alone is « Modifier » in the French of another application: the change of every sale read so (2026-12-24)
+	def test_the_change_is_never_the_word_change_alone(self):
+		for name, path in FORMATS.items():
+			with self.subTest(name):
+				self.assertNotIn('_(\\"Change\\")', path.read_text(encoding="utf-8"))
 
 	def test_a_sale_in_the_company_s_money_says_no_currency_and_no_rate(self):
 		cash = {"mode_of_payment": self.cash, "amount": 12.5, "type": "Cash"}

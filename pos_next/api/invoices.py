@@ -20,7 +20,7 @@ from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 from pos_next import shop_discounts
 
 # //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
-from pos_next.currency_payments import carried, in_the_company_s_money
+from pos_next.currency_payments import carried, in_the_company_s_money, of_the_refund
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
 from pos_next.diagnostics import log_lock_failure
 from pos_next.perf import StepTimer
@@ -4828,6 +4828,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 			si.customer_name,
 			si.net_total,
 			si.total_taxes_and_charges,
+			si.change_amount,  # //// Neoffice — taken off a payment in another currency, below (asked on 2026-12-24)
 		)
 		.where(si.name == invoice_name)
 	).run(as_dict=True)
@@ -4937,6 +4938,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		payments_data,
 		(pos_opening_shift and frappe.db.get_value("POS Opening Shift", pos_opening_shift, "pos_profile"))
 		or invoice_info.pos_profile,
+		change=invoice_info.change_amount,  # //// Neoffice — given back in francs already (asked on 2026-12-24)
 	)
 
 	# Include original invoice data for reference (payments, amounts, etc.)
@@ -4949,6 +4951,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		"customer_name": invoice_info.customer_name,
 		"posting_date": invoice_info.posting_date,
 		"payments": payments_data,
+		# //// Neoffice — or in the currency it was paid in: what of it may go back, and whether the till starts from it (asked on 2026-12-24)
+		"in_currency": of_the_refund(invoice_name, pos_opening_shift),
 		"net_total": invoice_info.net_total,
 		"total_taxes_and_charges": invoice_info.total_taxes_and_charges,
 	}
@@ -4966,10 +4970,17 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 
 	precision = cint(frappe.get_cached_value("System Settings", None, "currency_precision")) or 2
 
+	# //// Neoffice — ERPNext gives the return what is LEFT of each line, and upstream takes the earlier returns off it a second time: of 2 sold and 1
+	# //// returned nothing was left, of 3 only 1 (2026-12-24). The quantity sold is read on the sale; the tax of the line is the one of the return.
+	sold = dict(
+		frappe.get_all("Sales Invoice Item", {"parent": invoice_name}, ["name", "qty"], as_list=True, limit=0)
+	)
+
 	def process_return_item(item):
 		"""Process single item for return, returns None if not returnable."""
 		item_ref = item.get("sales_invoice_item") or item.get("item_code")
-		original_qty = abs(flt(item.get("qty", 0)))
+		left_qty = abs(flt(item.get("qty", 0)))  # //// Neoffice — see `sold`
+		original_qty = abs(flt(sold.get(item_ref, left_qty)))
 		remaining_qty = original_qty - returned_qty_map.get(item_ref, 0)
 
 		if remaining_qty <= 0:
@@ -4979,7 +4990,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		price_list_rate = flt(item.get("price_list_rate") or item.get("rate"), precision)
 		net_rate = flt(item.get("net_rate") or item.get("rate"), precision)
 		tax_per_unit = (
-			flt(item_tax_map.get(item.get("item_code"), 0) / original_qty, precision) if original_qty else 0
+			# //// Neoffice — see `sold`
+			flt(item_tax_map.get(item.get("item_code"), 0) / left_qty, precision) if left_qty else 0
 		)
 
 		# For inclusive taxes, use the original rate (already includes tax) to prevent

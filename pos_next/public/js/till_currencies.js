@@ -13,6 +13,11 @@ frappe.provide("pos_next.till_currencies");
 	// The example of the first step: a small sale, paid with one note
 	const SALE = 1250;
 	const NOTES = [500, 1000, 2000, 5000, 10000, 20000, 50000];
+	// The two choices of money of a currency: the button that turns each, its field, and the method that writes it
+	const TURNED = {
+		change: { field: "change_in_currency", method: "set_till_currency_change" },
+		refund: { field: "refund_in_currency", method: "set_till_currency_refund" },
+	};
 	const CSS = `
 .ntc-one { padding: 2px 0 12px; }
 .ntc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
@@ -97,18 +102,31 @@ frappe.provide("pos_next.till_currencies");
 			: __("The rate of the day cannot be read: the last one known, {0} at {1}", [at.day, at.time]);
 	};
 
-	// ── The money the change is given in: the currency's, its coins taken then too, or the company's ──
-	const change_of = (one, company_money) => {
-		const choice = (value, label) =>
-			`<button type="button" role="radio" data-act="change" data-currency="${esc(one.currency)}" data-value="${value}" aria-checked="${
-				Boolean(one.change_in_currency) === Boolean(value)
-			}">${esc(label)}</button>`;
-		const label = __("Change is given in");
-		return `<div class="ntc-turn"><p class="ntc-label">${esc(label)}${hint(
-			__("With the change in {0}, the till takes its coins too. The sales already made stay as they are.", [one.words.money.toLowerCase()])
-		)}</p>
+	// ── The company's money or the currency's: for the change (its coins are taken then too), and for a refund ──
+	const choice_of = (one, company_money, act, label, help) => {
+		const choice = (value, words) =>
+			`<button type="button" role="radio" data-act="${act}" data-currency="${esc(one.currency)}" data-value="${value}" aria-checked="${
+				Boolean(one[TURNED[act].field]) === Boolean(value)
+			}">${esc(words)}</button>`;
+		return `<div class="ntc-turn"><p class="ntc-label">${esc(label)}${hint(help)}</p>
 			<div class="ntc-seg" role="radiogroup" aria-label="${esc(label)}">${choice(0, company_money)}${choice(1, one.words.money)}</div></div>`;
 	};
+	const change_of = (one, company_money) =>
+		choice_of(
+			one,
+			company_money,
+			"change",
+			__("Change is given in"),
+			__("With the change in {0}, the till takes its coins too. The sales already made stay as they are.", [one.words.money.toLowerCase()])
+		);
+	const refund_of = (one, company_money) =>
+		choice_of(
+			one,
+			company_money,
+			"refund",
+			one.words.refund,
+			__("At the rate of the ticket: the customer gets back what was paid. The cashier may take the other money for one refund.")
+		);
 
 	// ── The two ways a rate is set, the same in the window that accepts a currency and in the one that changes its rate ──
 	const rate_form = (state, words, home, note) => {
@@ -425,7 +443,7 @@ frappe.provide("pos_next.till_currencies");
 					(one) => `<div class="ntc-one" data-accepted="${esc(one.currency)}">
 				<div class="ntc-head"><span class="ntc-big">${esc(one.words.name)}</span><span class="ntc-big">1 ${esc(one.symbol)} = ${esc(rate_text(one.rate))} ${esc(home)}</span></div>
 				<p class="ntc-said${one.read ? "" : " late"}">${esc(said_of(one))} · ${esc(one.change_in_currency ? __("notes and coins") : __("notes only"))}</p>
-				${can.rate ? change_of(one, this.answer.company_money) : ""}
+				${can.rate ? change_of(one, this.answer.company_money) + refund_of(one, this.answer.company_money) : ""}
 				<div class="ntc-acts">${can.rate ? button("rate", __("Change the rate"), one.currency) : ""}${button("rates", __("Every rate"), one.currency)}${
 					can.set_up ? button("stop", __("Stop accepting"), one.currency) : ""
 				}</div></div>`
@@ -442,16 +460,17 @@ frappe.provide("pos_next.till_currencies");
 			const { act, currency } = button.dataset;
 			const one = this.answer.accepted.find((row) => row.currency === currency);
 			if (act === "rate") change_the_rate(this, one);
-			else if (act === "change") this.turn_the_change(one, Number(button.dataset.value));
+			else if (TURNED[act]) this.turn(act, one, Number(button.dataset.value));
 			else if (act === "rates") show_every_rate(this, one);
 			else if (!this.free()) return;
 			else if (act === "accept") new Acceptance(this);
 			else if (act === "stop") this.stop(one);
 		}
 
-		turn_the_change(one, in_currency) {
-			if (Boolean(one.change_in_currency) === Boolean(in_currency)) return null;
-			return call("set_till_currency_change", { pos_profile: this.pos_profile, currency: one.currency, in_currency }, true).then((answer) => {
+		turn(act, one, in_currency) {
+			const { field, method } = TURNED[act];
+			if (Boolean(one[field]) === Boolean(in_currency)) return null;
+			return call(method, { pos_profile: this.pos_profile, currency: one.currency, in_currency }, true).then((answer) => {
 				if (answer) this.take(answer);
 			});
 		}

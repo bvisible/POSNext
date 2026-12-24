@@ -228,7 +228,8 @@ export function buildReceiptHTML(invoiceData) {
 			const isFnf =
 				item.discount_source === "friends_and_family" ||
 				item.posnext_discount_source === "friends_and_family";
-			const discountLabel = isFnf ? __("Friends & Family discount") : "Discount";
+			//// Neoffice — « Discount » and « Additional Discount » were bare English words on the paper (read on 2026-12-24)
+			const discountLabel = isFnf ? __("Friends & Family discount") : __("Discount");
 			const qty = item.quantity || item.qty || 0;
 			const displayRate = item.price_list_rate || item.rate || 0;
 			//// Neoffice — an offered row charges nothing (task 24).
@@ -347,7 +348,7 @@ export function buildReceiptHTML(invoiceData) {
 					${
 						invoiceData.discount_amount
 							? `
-					<div class="total-row" style="color: #28a745;"><span>Additional Discount${
+					<div class="total-row" style="color: #28a745;"><span>${__("Additional Discount") /* //// Neoffice — see `discountLabel` */}${
 						invoiceData.additional_discount_percentage
 							? ` (${Number(invoiceData.additional_discount_percentage).toFixed(
 									1
@@ -838,7 +839,7 @@ export function printProvisionalTicket(ticketData) {
 							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name, at) => escapeHtml(name) + (item.dish_supplements?.[at] > 0 ? ` (+${formatCurrency(item.dish_supplements[at])})` : "")).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, with what a dish costs more than the menu (gastro menus, layers 1 and 3) */}
 							${
 								hasDiscount
-									? `<div class="item-discount"><span>Discount ${
+									? `<div class="item-discount"><span>${__("Discount") /* //// Neoffice — see `discountLabel` */} ${
 											item.discount_percentage
 												? `(${Number(item.discount_percentage).toFixed(
 														2

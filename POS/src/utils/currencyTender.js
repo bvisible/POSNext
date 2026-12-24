@@ -203,6 +203,10 @@ function rateAsRead(rate) {
 	return `${whole}.${decimals.replace(/0+$/, "").padEnd(2, "0")}`;
 }
 
+/** « 1 € = 0.93 CHF » */
+export const rateSentence = (foreign, home) =>
+	`1\u00a0${foreign.symbol} = ${rateAsRead(foreign.rate)}\u00a0${home}`;
+
 /**
  * What the customer's ticket says of a sale paid in another currency (2026-12-24), for a ticket this device writes by itself (a sale made with
  * no network): the same lines as the server's (pos_next/currency_payments.py, on_the_ticket). null when it was all paid in the company's money.

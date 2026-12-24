@@ -289,29 +289,6 @@ class TestASaleIsPaidInAnotherCurrency(TillPaidInAnotherCurrency):
 		self.assertEqual((row["mode_of_payment"], flt(row["amount"], 2)), (self.cash, PRICE))
 		self.assertEqual(row["account"], invoice.account_for_change_amount)
 
-	def test_a_refund_in_the_other_currency_is_refused(self):
-		shift = self.open()
-		invoice = self.pay(shift, self.notes())
-		back = self.sale(
-			shift,
-			[self.notes(amount=PRICE)],
-			is_return=1,
-			return_against=invoice.name,
-			update_outstanding_for_self=0,
-			items=[
-				{
-					"item_code": self.item,
-					"qty": -1,
-					"rate": PRICE,
-					"price_list_rate": PRICE,
-					"sales_invoice_item": invoice.items[0].name,
-				}
-			],
-		)
-		with self.assertRaises(frappe.ValidationError) as error:
-			_as(TILL, invoices.submit_invoice, json.dumps(back), "{}")
-		self.assertIn(MODE, str(error.exception))
-
 	def test_an_expense_and_the_rest_of_an_old_sale_are_in_the_company_s_money(self):
 		self.open()
 		self.assertEqual(

@@ -145,12 +145,23 @@ class CustomSalesInvoice(SalesInvoice):
 		if cint(self.is_pos) and cint(self.is_return):
 			refund_asked = sum(abs(flt(payment.amount)) for payment in self.get("payments") or [])
 		super().calculate_taxes_and_totals()
-		if refund_asked:
+		if refund_asked and not self.flags.made_from_its_sale:  # //// Neoffice — see before_mapping
 			invoice_total = abs(flt(self.rounded_total or self.grand_total))
 			if refund_asked + abs(flt(self.write_off_amount)) - invoice_total > 1.0 / (
 				10.0 ** (self.precision("grand_total") + 1.0)
 			):
 				frappe.throw(_("Paid amount + Write Off Amount can not be greater than Grand Total"))
+
+	# //// Neoffice — added methods. ERPNext makes a return from its sale with what is left of its lines and the payments of the WHOLE sale, and works the totals out on the
+	# //// way (make_return_doc): on a ticket partly returned already, the check above refused that document, and the second return of a ticket could not be opened, at the till
+	# //// nor at the desk (2026-12-24). Nobody has asked for a refund yet at that point; the one that is asked is checked, before and at the save.
+	def before_mapping(self, source_doc, table_maps):
+		super().before_mapping(source_doc, table_maps)
+		self.flags.made_from_its_sale = True
+
+	def after_mapping(self, source_doc):
+		super().after_mapping(source_doc)
+		self.flags.made_from_its_sale = False
 
 	def before_save(self):
 		super().before_save()  # ERPNext sets each payment row's account here

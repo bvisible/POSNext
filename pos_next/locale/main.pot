@@ -31818,11 +31818,6 @@ msgstr ""
 msgid "{0} is taken when a sale is paid, not here."
 msgstr ""
 
-#: pos_next/currency_payments.py
-#, python-brace-format
-msgid "{0} is not used for a refund: give the money back in {1}."
-msgstr ""
-
 #: pos_next/api/ticket_correction.py
 msgid "This ticket was paid in another currency: refund it with a return, then sell it again."
 msgstr ""
@@ -33174,6 +33169,109 @@ msgstr ""
 msgid "Change given back"
 msgstr ""
 
+#: POS/src/utils/currencyRefund.js
+msgid "Refund in euros"
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Refund in francs"
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Refund in {0}"
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Paid in euros."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Paid in francs."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Paid in {0}."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: the rest is given back in francs."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: the rest is given back in euros."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: the rest is given back in {0}."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: less than {0} is given back in francs."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: less than {0} is given back in euros."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: less than {0} is given back in {1}."
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "Rate of the ticket: {0}"
+msgstr ""
+
+#: POS/src/utils/currencyRefund.js
+msgid "{0} at the rate of the ticket: {1}"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py
+msgid "An item paid in euros is refunded in"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py
+#, python-brace-format
+msgid "An item paid in {0} is refunded in"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+msgid "At the rate of the ticket: the customer gets back what was paid. The cashier may take the other money for one refund."
+msgstr ""
+
+#. Label of a Check field in DocType 'POS Till Currency'
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "A sale paid in this currency is refunded in it"
+msgstr ""
+
+#. Description of the 'A sale paid in this currency is refunded in it' (Check) field in
+#. DocType 'POS Till Currency'
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "At the rate of its ticket. Otherwise it is refunded in the company's currency. The cashier may take the other money for one refund."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "Say how much is given back in {0}, or give the money back in {1}."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "The ticket {0} was not paid at this rate."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} {1} of the ticket {2} can still be given back, not {3}."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "The ticket {0} was not paid in {1}: give the money back in {2}."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} is not used for a refund without its ticket: give the money back in {1}."
 #: POS/index.html
 msgid "The network is slow or cut off. One moment..."
 msgstr ""

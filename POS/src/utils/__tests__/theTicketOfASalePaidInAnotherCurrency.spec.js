@@ -153,6 +153,30 @@ describe("the ticket itself", () => {
 		expect(html).toContain("1 EUR = 0.93 GBP");
 	});
 
+	it("says its discounts in the language of the shop", () => {
+		vi.stubGlobal("__", (text) => `<${text}>`);
+		const html = buildReceiptHTML({
+			name: "pos_offline_1",
+			items: [
+				{
+					item_name: "Dish",
+					qty: 1,
+					rate: 9,
+					discount_percentage: 10,
+					discount_amount: 1,
+				},
+			],
+			grand_total: 8,
+			discount_amount: 1,
+			payments: [{ mode_of_payment: "Cash", amount: 8 }],
+		});
+		vi.stubGlobal("__", (text, values = []) =>
+			text.replace(/\{(\d)\}/g, (_, at) => values[at])
+		);
+		expect(html).toContain("<Discount> (10.00%)");
+		expect(html).toContain("<Additional Discount>");
+	});
+
 	it("writes a mode of payment as text", () => {
 		const row = { ...euros(12.5, 13.45), mode_of_payment: "<img src=x>" };
 		expect(paper([row])[0]).toBe("<img src=x>:13.45 EUR");

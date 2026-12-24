@@ -42,7 +42,7 @@ def accepted(pos_profile):
 	rows = frappe.get_all(
 		RECORD,
 		filters={"pos_profile": pos_profile, "enabled": 1},
-		fields=[*fields, *currencies.change_field()],
+		fields=[*fields, *currencies.choice_fields()],
 		order_by="currency asc",
 	)
 	return {row.mode_of_payment: row for row in rows}
