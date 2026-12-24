@@ -485,6 +485,25 @@ describe("the gestures of the salon", () => {
 		expect(toast.showError).toHaveBeenCalled()
 	})
 
+	//// Neoffice — another variant for an appointment already taken (24.12.2026)
+	it("asks what a service could be instead, keeps the refusal for the window, and gives the variant chosen", async () => {
+		useAppointmentsStore().day = "2026-11-10"
+		call.mockResolvedValue({ message: { title: "Length of the hair", variants: [{ name: "long" }] } })
+		expect((await useAppointment().variantsOf("BKG-1")).variants).toHaveLength(1)
+		expect(asked("get_appointment_variants")[0][1]).toMatchObject({ booking: "BKG-1", date: "2026-11-10" })
+
+		call.mockResolvedValue({ message: { booking: "BKG-1", label: "Long hair" } })
+		await useAppointment().changeVariant("BKG-1", "long")
+		expect(asked("change_appointment_variant")[0][1]).toMatchObject({ booking: "BKG-1", variant: "long" })
+		expect(toast.showSuccess).toHaveBeenCalledWith("The appointment is now « Long hair ».")
+
+		call.mockRejectedValue(new Error("This appointment has been billed at the till."))
+		const lane = useAppointment()
+		expect(await lane.variantsOf("BKG-1")).toBeNull()
+		expect(lane.refusal.value).toContain("billed at the till")
+		expect(toast.showError).not.toHaveBeenCalled()
+	})
+
 	it("cancels, or marks absent, with the reason asked", async () => {
 		call.mockResolvedValue({
 			message: {

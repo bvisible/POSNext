@@ -34096,3 +34096,32 @@ msgstr "Ce qui reste dans le tiroir, dans cette devise : ce qui a été remis, 
 #: POS/src/pages/POSSale.vue
 msgid "The till is offline. This goes on the sale as soon as it is back."
 msgstr "La caisse est hors ligne. Cela sera ajouté à la vente dès qu'elle sera de nouveau en ligne."
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "This appointment is in the cart. Empty the cart, make the change here, then take the appointment again."
+msgstr "Ce rendez-vous est dans le panier. Videz le panier, faites la modification ici, puis reprenez le rendez-vous."
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "This appointment cannot be changed."
+msgstr "Ce rendez-vous ne peut pas être modifié."
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgctxt "Variant"
+msgid "Now"
+msgstr "Actuel"
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "{0}, until {1}"
+msgstr "{0}, jusqu'à {1}"
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "Change the appointment"
+msgstr "Modifier le rendez-vous"
+
+#: POS/src/composables/useAppointment.js
+msgid "The appointment is now « {0} »."
+msgstr "Le rendez-vous est maintenant « {0} »."
+
+#: POS/src/components/sale/AppointmentSheet.vue
+msgid "{0}: change"
+msgstr "{0} : modifier"

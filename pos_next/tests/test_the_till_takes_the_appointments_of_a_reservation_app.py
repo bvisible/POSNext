@@ -316,6 +316,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				# the cabin of the step and whether it is still to be placed (51944267, 16.11.2026)
 				"cabin",
 				"needs_cabin",
+				# which variant of the service it is, short or long hair (24.12.2026)
+				"variant",
 				# the booking of the step, its own clock and whether this cashier may time it (voie 4, 19.11.2026)
 				"booking",
 				"clock",
