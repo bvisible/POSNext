@@ -3355,15 +3355,36 @@ async function collectAppointment(appointment) {
 //// Neoffice — what the customer chose to pay with when she booked on the site (a code, a gift card, a session of her package; 24.12.2026) goes on the sale by itself, through the same
 //// doors as the cashier's: the cashier has nothing to ask nor to type. What no longer counts (a code that ended, a package used since) is said, and the sale stays as it was.
 async function payAsChosenOnline(choice) {
+	waitsForTheSite.value = null;
 	if (!choice) return;
 	// The windows read the cart by their props: they get it at the next drawing
 	await nextTick();
+	//// Neoffice — cut off from the site: nothing can be checked, the choice waits (waitsForTheSite)
+	const named = choice.title || choice.code || choice.package;
+	const cut = offlineStore.isOffline;
+	if (cut) {
+		waitsForTheSite.value = { choice, booking: cartStore.appointment?.name };
+		showWarning(`${named}: ${__("The till is offline. This goes on the sale as soon as it is back.")}`);
+		return;
+	}
 	const why =
 		choice.kind === "Package of sessions"
 			? await invoiceCartRef.value?.usePackage(choice.package)
 			: await couponDialogRef.value?.applyCode(choice.code);
-	if (why) showWarning(`${choice.title || choice.code || choice.package}: ${why}`);
+	//// Neoffice — the reason, said under the name of what she chose
+	if (why) showWarning(`${named}: ${why}`);
 }
+
+//// Neoffice — the till cut off from the site for a moment (it restarts, the network drops) cannot check a code nor read a package: the choice waits, and goes on the same appointment, still in the
+//// cart, once the till is back. It was said to be refused, and the cashier collected the full price of a session already paid (24.12.2026).
+const waitsForTheSite = ref(null);
+watch(
+	() => offlineStore.isOffline,
+	(offline) => {
+		const waiting = waitsForTheSite.value;
+		if (!offline && waiting && cartStore.appointment?.name === waiting.booking) payAsChosenOnline(waiting.choice);
+	},
+);
 
 function openMoveAppointment(appointment) {
 	gestureTarget.value = appointment;

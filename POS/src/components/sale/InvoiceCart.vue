@@ -4410,6 +4410,8 @@ async function useFromBanner({ pack, row, units = null }) {
 //// customer has just come in the cart. Answers why it was refused, "" when the line is paid.
 async function usePackage(name) {
 	await packagesStore.load(props.posProfile, props.customer?.name);
+	//// Neoffice — a site that did not answer is not a package that refuses
+	if (!packagesStore.available) return __("The till did not get an answer in time.");
 	const pack = packagesStore.packages.find((one) => one.package === name);
 	const row = pack && targetLine(pack, props.items, null, isOfferedRow);
 	if (!row) return __("This package cannot pay this line.");

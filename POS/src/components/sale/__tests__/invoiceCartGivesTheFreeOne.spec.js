@@ -250,4 +250,13 @@ describe("the package chosen online", () => {
 		expect(await wrapper.vm.usePackage("CPK-GONE")).toBe("This package cannot pay this line.");
 		expect(rows[0].customer_package).toBeUndefined();
 	});
+
+	it("says that the site did not answer, and not that the package refuses", async () => {
+		const { wrapper, rows } = openCart([cut()], YES);
+		Object.assign(site.store, { available: false, packages: [] });
+		await flushPromises();
+
+		expect(await wrapper.vm.usePackage("CPK-M")).toBe("The till did not get an answer in time.");
+		expect(rows[0].customer_package).toBeUndefined();
+	});
 });

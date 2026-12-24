@@ -32673,3 +32673,7 @@ msgstr ""
 #: pos_next/fixtures/custom_field.json
 msgid "What it left in its drawer, in that currency: what was handed over, less what was given back in it. The amount of the row is its worth in the company's currency."
 msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The till is offline. This goes on the sale as soon as it is back."
+msgstr ""

@@ -7,6 +7,7 @@ import { mount } from "@vue/test-utils"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { nextTick, reactive, ref, watch } from "vue"
 import CouponDialog from "../CouponDialog.vue"
 
 const server = vi.hoisted(() => {
@@ -81,20 +82,31 @@ describe("a code chosen online", () => {
 describe("the page of the till", () => {
 	const page = readFileSync(resolve(__dirname, "../../../pages/POSSale.vue"), "utf8")
 	const body = page.match(/async function payAsChosenOnline\(choice\) \{[\s\S]*?\n\}/)[0]
-	const play = async (choice, { coupon = "", pack = "" } = {}) => {
+	const wait = page.match(/const waitsForTheSite = ref\(null\);\nwatch\([\s\S]*?\n\);/)[0]
+	const till = ({ coupon = "", pack = "", isOffline = false } = {}) => {
 		const doors = {
 			applyCode: vi.fn(async () => coupon),
 			usePackage: vi.fn(async () => pack),
 			warned: vi.fn(),
+			offline: reactive({ isOffline }),
+			cart: { appointment: { name: "BK-1" } },
 		}
-		const pay = new Function(
+		doors.pay = new Function(
 			"nextTick",
 			"invoiceCartRef",
 			"couponDialogRef",
 			"showWarning",
-			`${body}; return payAsChosenOnline`,
-		)(async () => {}, { value: doors }, { value: doors }, doors.warned)
-		await pay(choice)
+			"ref",
+			"watch",
+			"offlineStore",
+			"cartStore",
+			`${body}; ${wait}; return payAsChosenOnline`,
+		)(async () => {}, { value: doors }, { value: doors }, doors.warned, ref, watch, doors.offline, doors.cart)
+		return doors
+	}
+	const play = async (choice, answers) => {
+		const doors = till(answers)
+		await doors.pay(choice)
 		return doors
 	}
 
@@ -116,5 +128,31 @@ describe("the page of the till", () => {
 		const nothing = await play(null)
 		expect(nothing.applyCode).not.toHaveBeenCalled()
 		expect(nothing.usePackage).not.toHaveBeenCalled()
+	})
+
+	it("waits for the site while the till is cut off from it, then goes on the same appointment, once", async () => {
+		const doors = await play({ kind: "Package of sessions", package: "CPK-1", title: "5 cuts" }, { isOffline: true })
+		expect(doors.usePackage).not.toHaveBeenCalled()
+		expect(doors.warned.mock.calls[0][0]).toMatch(/^5 cuts: The till is offline/)
+
+		doors.offline.isOffline = false
+		await nextTick()
+		await nextTick()
+		expect(doors.usePackage).toHaveBeenCalledTimes(1)
+		doors.offline.isOffline = true
+		await nextTick()
+		doors.offline.isOffline = false
+		await nextTick()
+		await nextTick()
+		expect(doors.usePackage).toHaveBeenCalledTimes(1)
+	})
+
+	it("is forgotten once another appointment is in the cart, or none", async () => {
+		const doors = await play({ kind: "Promotional", code: "RENTREE" }, { isOffline: true })
+		doors.cart.appointment = { name: "BK-2" }
+		doors.offline.isOffline = false
+		await nextTick()
+		await nextTick()
+		expect(doors.applyCode).not.toHaveBeenCalled()
 	})
 })

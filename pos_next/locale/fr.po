@@ -34092,3 +34092,7 @@ msgstr "La monnaie rendue dans cette devise. Vide : elle a été rendue dans la
 #: pos_next/fixtures/custom_field.json
 msgid "What it left in its drawer, in that currency: what was handed over, less what was given back in it. The amount of the row is its worth in the company's currency."
 msgstr "Ce qui reste dans le tiroir, dans cette devise : ce qui a été remis, moins ce qui y a été rendu. Le montant de la ligne est sa valeur dans la devise de l'entreprise."
+
+#: POS/src/pages/POSSale.vue
+msgid "The till is offline. This goes on the sale as soon as it is back."
+msgstr "La caisse est hors ligne. Cela sera ajouté à la vente dès qu'elle sera de nouveau en ligne."
