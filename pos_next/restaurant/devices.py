@@ -94,6 +94,9 @@ TABLET_METHODS = frozenset(
 		"pos_next.api.kitchen_events.kitchen_copy_stations",
 		# //// Neoffice — the « to do » of a blinking ticket is shared with the other screens of the kitchen (Daniel, 01.11); it checks the tablet's screen, restaurant and station itself
 		"pos_next.api.kitchen_events.acknowledge_kitchen_call",
+		# //// Neoffice — the lines the tablet has displayed: refused, the till said « Not received » of orders the cook was looking at (24.12.2026). Checked in the same way.
+		# //// aTabletMayCallWhatItsScreensCall.spec.js holds this list to what the screens call.
+		"pos_next.api.kitchen_events.acknowledge_kitchen_screen",
 		"pos_next.api.restaurant_devices.redeem_pairing_code",
 		# Where its own screen is: asked by a tablet started from its home-screen icon (task 48)
 		"pos_next.api.restaurant_devices.my_screen",
