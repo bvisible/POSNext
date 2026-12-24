@@ -954,6 +954,7 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 			answer["capabilities"],
 			# `cabin` (51944267, 16.11.2026): the cabins listed, checked and changed, a gesture like the others
 			# `claim` (20.11.2026): taking an appointment nobody has, the site's own gesture like the others
+			# `variant` (916acc35, 24.12.2026): another variant for an appointment, the site's own gesture too
 			dict.fromkeys(
 				(
 					"check_move",
@@ -967,6 +968,7 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 					"file",
 					"book",
 					"claim",
+					"variant",
 				),
 				False,
 			),
@@ -995,6 +997,8 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 				"book": True,
 				# the site declares no hook to take an appointment nobody has (20.11.2026)
 				"claim": False,
+				# nor one to give an appointment another variant (916acc35, 24.12.2026)
+				"variant": False,
 			},
 		)
 

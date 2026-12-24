@@ -43,6 +43,9 @@ RECORDS = {
 	},
 	"Restaurant Tip": {"amount": 3},
 }
+# The flows of a restaurant name its stations: deleted straight in the tables, a station does not leave them by itself, and the flow
+# left behind would refuse the first station of the next restaurant of the same name (« The station … does not exist »)
+FLOWS = ("Service Flow", "Service Flow Till", "Service Flow Area", "Service Flow Station")
 LUNCH = {"day_of_week": "Monday", "from_time": "09:00:00", "to_time": "14:00:00", "label": "Lunch"}
 # A few of the stored values a migrate writes into the single on every site, and a customised one
 DEFAULTS_OF_THE_SINGLE = {
@@ -64,7 +67,7 @@ def clear_the_signs_of_use():
 	ticked = frappe.get_all("POS Settings", filters={"enable_restaurant_mode": 1}, pluck="name")
 	if ticked:
 		frappe.db.sql("UPDATE `tabPOS Settings` SET enable_restaurant_mode = 0 WHERE name IN %s", (ticked,))
-	for doctype in RECORDS:
+	for doctype in (*RECORDS, *FLOWS):
 		frappe.db.delete(doctype)
 	frappe.db.delete("Restaurant Opening Hours")
 	for fieldname, value in DEFAULTS_OF_THE_SINGLE.items():
