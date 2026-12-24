@@ -7,6 +7,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import invoiceManagementSource from "@/components/invoices/InvoiceManagement.vue?raw";
+import { usePOSSettingsStore } from "@/stores/posSettings";
 import partialPaymentsSource from "@/components/partials/PartialPayments.vue?raw";
 
 const server = vi.hoisted(() => ({ methods: [], reads: 0 }));
@@ -208,6 +209,110 @@ describe("a sale paid with euros", () => {
 		wrapper.vm.payTheRestOnAPhone();
 		await flushPromises();
 		expect(paid()).toMatchObject({ change_amount: 6.1, paid_amount: 18.6 });
+	});
+});
+
+describe("a sale paid with euros at a till that gives its change in euros", () => {
+	const GIVING = { ...EUROS, change_in_currency: 1 };
+	beforeEach(() => {
+		server.methods = [CASH, GIVING, CARD];
+	});
+
+	it("takes 20 € for 12.50, gives 6.55 € back and nothing in francs", async () => {
+		await open();
+		await pick("Cash in euros");
+		await hand(20);
+		expect(flat(at("cash-collect"))).toContain("Collect 20.00 €");
+		await collect();
+
+		expect(paid()).toMatchObject({ change_amount: 0, paid_amount: 12.5, is_partial_payment: false, tip_amount: 0 });
+		expect(paid().change_in_currency).toBe("6.55\u00a0€");
+		expect(paid().payments).toHaveLength(1);
+		expect(paid().payments[0]).toMatchObject({ amount: 12.5, drawer_amount: 13.45, drawer_change: 6.55, drawer_rate: 0.93 });
+	});
+
+	it("gives francs for this sale when the cashier says so, and euros again for the next one", async () => {
+		await open();
+		await pick("Cash in euros");
+		await hand(20);
+		await at("cash-turn-change").trigger("click");
+		await collect();
+		expect(paid()).toMatchObject({ change_amount: 6.1, paid_amount: 18.6, change_in_currency: "" });
+		expect(paid().payments[0]).toMatchObject({ amount: 18.6, drawer_amount: 20 });
+
+		await wrapper.setProps({ modelValue: false });
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+		await pick("Cash in euros");
+		await hand(20);
+		expect(flat(at("cash-well"))).toContain("To give back in euros");
+	});
+
+	it("forgets the francs of a window that was closed without a payment", async () => {
+		await open();
+		await pick("Cash in euros");
+		await hand(20);
+		await at("cash-turn-change").trigger("click");
+		await wrapper.setProps({ modelValue: false });
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+		await pick("Cash in euros");
+		await hand(20);
+		expect(flat(at("cash-well"))).toContain("To give back in euros");
+	});
+
+	it("pays a part in euros and the rest by card, the change of the part in euros", async () => {
+		await open({ grandTotal: 25, subtotal: 25, allowPartialPayment: true });
+		await pick("Cash in euros");
+		await wrapper.findAll('[data-test="cash-part-share"]')[0].trigger("click");
+		await hand(20);
+		await collect();
+		expect(paid()).toBeUndefined();
+		expect(entered()[0]).toContain("Cash in euros · 20.00 €");
+		// Nothing went back in francs: the rest may stay owed, as for any part
+		await pick("Cash");
+		expect(at("cash-partial-payment").attributes("disabled")).toBeUndefined();
+		await pick("Card");
+		await wrapper.vm.addCustomPayment(wrapper.vm.lastSelectedMethod, 12.5);
+		await flushPromises();
+		if (!paid()) wrapper.vm.completePayment();
+		await flushPromises();
+		expect(paid()).toMatchObject({ change_amount: 0, paid_amount: 25, change_in_currency: "6.55\u00a0€" });
+		expect(paid().payments.map((one) => one.amount)).toEqual([12.5, 12.5]);
+	});
+
+	it("asks before giving back more than the sale is worth", async () => {
+		await open();
+		await pick("Cash in euros");
+		await hand(200);
+		await collect();
+		expect(paid()).toBeUndefined();
+		expect(wrapper.vm.overpayConfirmMessage).toBe("Change due would be 186.55\u00a0€. Continue?");
+		wrapper.vm.resolveOverpayConfirm(true);
+		await flushPromises();
+		expect(paid()).toMatchObject({ change_amount: 0, change_in_currency: "186.55\u00a0€" });
+	});
+
+	it("keeps in euros the tip the customer leaves, booked in francs", async () => {
+		usePOSSettingsStore().settings.enable_till_tips = 1;
+		await open();
+		await pick("Cash in euros");
+		await hand(20);
+		await at("cash-give-back").setValue("5");
+		await collect();
+		expect(paid()).toMatchObject({ change_amount: 0, paid_amount: 13.95, tip_amount: 1.45, change_in_currency: "5.00\u00a0€" });
+		expect(paid().payments[0]).toMatchObject({ amount: 13.95, drawer_amount: 15, drawer_change: 5 });
+	});
+
+	it("follows the till manager's choice each time it opens", async () => {
+		await open();
+		await wrapper.setProps({ modelValue: false });
+		server.methods = [CASH, EUROS, CARD];
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+		await pick("Cash in euros");
+		await hand(20);
+		expect(flat(at("cash-well"))).toContain("To give back in francs");
 	});
 });
 

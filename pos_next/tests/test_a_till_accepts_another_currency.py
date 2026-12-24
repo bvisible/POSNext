@@ -285,6 +285,7 @@ class TestATillAcceptsAnotherCurrency(TillSettingsCase):
 			lambda till: get_till_currency_day_rate(till, self.other),
 			lambda till: accept_till_currency(till, self.other, currencies.FIXED, 0.5),
 			lambda till: set_till_currency_rate(till, self.other, currencies.FIXED, 0.5),
+			lambda till: currencies.set_till_currency_change(till, self.other, 1),
 			lambda till: stop_till_currency(till, self.other),
 		)
 		for user in (TILL, RESTAURANT_MANAGER, PORTAL, "Guest"):

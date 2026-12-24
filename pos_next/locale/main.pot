@@ -32606,3 +32606,70 @@ msgstr ""
 msgctxt "Units of a line"
 msgid "of {0}"
 msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "To give back in euros"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in francs"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in euros"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Give back in {0}"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+msgid "Change is given in"
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+msgid "notes and coins"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py
+msgid "Francs"
+msgstr ""
+
+#: pos_next/till_settings/currencies.py
+msgid "Euros"
+msgstr ""
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Tap the notes and coins received."
+msgstr ""
+
+#: pos_next/public/js/till_currencies.js
+#, python-brace-format
+msgid "With the change in {0}, the till takes its coins too. The sales already made stay as they are."
+msgstr ""
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "What is given back in {0} cannot be less than zero."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "The change is given in this currency"
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "Its coins are then taken too. Otherwise the change is given in the company's currency, and only notes are taken."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "Given Back in this Currency"
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "The change given back in that currency. Empty: it was given in the company's currency."
+msgstr ""
+
+#: pos_next/fixtures/custom_field.json
+msgid "What it left in its drawer, in that currency: what was handed over, less what was given back in it. The amount of the row is its worth in the company's currency."
+msgstr ""

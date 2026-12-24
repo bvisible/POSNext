@@ -95,6 +95,82 @@ describe("cash in euros", () => {
 	});
 });
 
+describe("cash in euros, with the change in euros", () => {
+	const GIVING = { ...EUROS, givesChange: true };
+	const giving = (props = {}) => block({ foreign: GIVING, ...props });
+	const well = (wrapper) => flat(at(wrapper, "cash-well").text());
+
+	it("opens on what is asked, with the coins, and no word about notes only", () => {
+		const wrapper = giving();
+		expect(at(wrapper, "cash-received").element.value).toBe("13.45");
+		expect(wrapper.findAll(".till-cash__piece--coin").map((one) => one.attributes("data-piece"))).toEqual(["200", "100", "50", "20", "10", "5"]);
+		expect(wrapper.findAll(".till-cash__quick button").map((one) => one.text())).toEqual(["13.45", "15"]);
+		expect(at(wrapper, "cash-why-notes").exists()).toBe(false);
+		expect(at(wrapper, "cash-turn-change").exists()).toBe(false);
+		wrapper.vm.enter();
+		expect(wrapper.emitted("enter")).toEqual([[1345, 0, 0]]);
+	});
+
+	it("gives 6.55 € back on 20 €", async () => {
+		const wrapper = giving();
+		await note(wrapper, 2000).trigger("click");
+		expect(well(wrapper)).toBe("To give back in euros6.55€Give back in francs");
+		expect(wrapper.vm.said()).toBe("20.00\u00a0€");
+		wrapper.vm.enter();
+		expect(wrapper.emitted("enter")).toEqual([[2000, 0, 655]]);
+	});
+
+	it("turns to francs for this sale only, and back", async () => {
+		const wrapper = giving();
+		await note(wrapper, 2000).trigger("click");
+		await at(wrapper, "cash-turn-change").trigger("click");
+		expect(well(wrapper)).toBe("To give back in francs6.10CHFGive back in euros");
+		wrapper.vm.enter();
+		// As a till that always gives francs: nothing said to go back in euros
+		expect(wrapper.emitted("enter")).toEqual([[2000, 0]]);
+		await at(wrapper, "cash-turn-change").trigger("click");
+		expect(well(wrapper)).toContain("6.55€");
+		await at(wrapper, "cash-turn-change").trigger("click");
+
+		wrapper.vm.restart();
+		await note(wrapper, 2000).trigger("click");
+		expect(well(wrapper)).toContain("To give back in euros");
+	});
+
+	it("adds coins to notes", async () => {
+		const wrapper = giving();
+		for (const piece of [1000, 200, 100, 20, 20, 5]) await note(wrapper, piece).trigger("click");
+		expect(at(wrapper, "cash-received").element.value).toBe("13.45");
+		expect(well(wrapper)).toBe("To give back in euros0.00€");
+	});
+
+	it("takes less than what is asked, and says what is left to pay", async () => {
+		const wrapper = giving();
+		await note(wrapper, 1000).trigger("click");
+		expect(flat(at(wrapper, "cash-worth").text())).toBe("10.00 € are worth 9.30 CHFstill to pay3.20CHF");
+		wrapper.vm.enter();
+		expect(wrapper.emitted("enter")).toEqual([[1000, 0, 0]]);
+	});
+
+	it("keeps a tip in euros, said in francs", async () => {
+		const wrapper = giving({ tips: true });
+		await note(wrapper, 2000).trigger("click");
+		expect(at(wrapper, "cash-give-back").element.value).toBe("6.55");
+		await at(wrapper, "cash-give-back").setValue("5");
+		expect(flat(at(wrapper, "cash-tip").text())).toBe("Tip 1.45 CHF");
+		wrapper.vm.enter();
+		expect(wrapper.emitted("enter")).toEqual([[2000, 145, 500]]);
+	});
+
+	it("takes the keypad for the coins it knows no picture of", async () => {
+		const wrapper = giving({ foreign: { ...GIVING, currency: "SEK", symbol: "kr", rate: 0.08 }, due: 1000 });
+		expect(at(wrapper, "cash-received").element.value).toBe("125.00");
+		expect(wrapper.findAll(".till-cash__piece--coin")).toHaveLength(0);
+		await at(wrapper, "cash-received").setValue("130");
+		expect(well(wrapper)).toContain("To give back in SEK5.00kr");
+	});
+});
+
 describe("the « To collect » line in euros", () => {
 	const line = (props = {}) =>
 		mount(CashPartChoice, {

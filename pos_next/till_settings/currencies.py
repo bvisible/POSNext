@@ -29,6 +29,8 @@ RECORD = "POS Till Currency"
 FIXED = "Fixed"
 DAY = "Rate of the day"
 SOURCES = (FIXED, DAY)
+# Whether the till gives the change in the currency; else in the company's, and it takes notes only (asked on 2026-12-22 and 2026-12-24)
+CHANGE = "change_in_currency"
 
 # The rate service that does not answer is left alone for five minutes: ERPNext waits ten seconds for it, at each question
 UNREAD_KEY = "pos_next_rate_unread:{0}:{1}"
@@ -160,6 +162,16 @@ def set_till_currency_rate(
 
 
 @frappe.whitelist(methods=["POST"])
+def set_till_currency_change(pos_profile: str, currency: str, in_currency: int | str):
+	"""Give the change in the currency, or in the company's, from now on: the sales already made stay as they are. The till manager's alone."""
+	till = _open(pos_profile)
+	record = _record(pos_profile, currency, accepted=True)
+	record.set(CHANGE, 1 if cint(in_currency) else 0)
+	_write(record)
+	return _answer(till)
+
+
+@frappe.whitelist(methods=["POST"])
 def stop_till_currency(pos_profile: str, currency: str):
 	"""Stop accepting a currency at this till: its mode of payment leaves the till, its accounts and its rates stay."""
 	till = _open(pos_profile)
@@ -233,7 +245,7 @@ def follow_the_payments(doc, method=None):
 		other = frappe.db.get_value(
 			RECORD,
 			{"company": doc.company, "mode_of_payment": mode, "pos_profile": ["!=", doc.name]},
-			["currency", "rate_source", "rate", "cash_account", "transit_account"],
+			["currency", "rate_source", "rate", "cash_account", "transit_account", *change_field()],
 			as_dict=True,
 			order_by="enabled desc, modified desc",
 		)
@@ -259,6 +271,11 @@ def follow_the_payments(doc, method=None):
 				change
 			)
 		)
+
+
+def change_field():
+	"""The field that says how the change is given, on a site that has it: none while the code is updated and the site is not migrated yet."""
+	return [CHANGE] if frappe.get_meta(RECORD).has_field(CHANGE) else []
 
 
 def remove_with_the_till(pos_profile):
@@ -370,6 +387,7 @@ def _answer(till):
 				"read": record.rate_source != DAY or bool(today),
 				"since": get_datetime_str(last.valid_from),
 				"set_by_name": _person(last.set_by),
+				CHANGE: cint(record.get(CHANGE)),
 				"mode_of_payment": record.mode_of_payment,
 				"cash_account": _account_label(record.cash_account),
 				"transit_account": _account_label(record.transit_account),
@@ -386,6 +404,8 @@ def _answer(till):
 	return {
 		"pos_profile": till.name,
 		"company_currency": till.home,
+		# « Change is given in »: francs or euros
+		"company_money": _("Francs") if till.home == "CHF" else till.home,
 		"accepted": accepted,
 		"offered": offered,
 		"can": {"rate": True, "set_up": _may_set_up()},
@@ -400,6 +420,7 @@ def _words(currency):
 		return {
 			"name": _("Euro"),
 			"label": _("Euro (EUR)"),
+			"money": _("Euros"),
 			"worth": _("1 euro is worth"),
 			"accept": _("Accept the euro"),
 			"where": _("Where do the euros go in the books?"),
@@ -411,6 +432,7 @@ def _words(currency):
 	return {
 		"name": currency,
 		"label": currency,
+		"money": currency,
 		"worth": _("1 {0} is worth").format(currency),
 		"accept": _("Accept {0}").format(currency),
 		"where": _("Where do the {0} go in the books?").format(currency),

@@ -34025,3 +34025,70 @@ msgstr "Était {0}"
 #: POS/src/components/restaurant/HeadingPanel.vue
 msgid "Where does it go?"
 msgstr "Où la placer ?"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "To give back in euros"
+msgstr "À rendre en euros"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in francs"
+msgstr "Rendre en francs"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Give back in euros"
+msgstr "Rendre en euros"
+
+#: POS/src/components/sale/CashTender.vue
+#, python-brace-format
+msgid "Give back in {0}"
+msgstr "Rendre en {0}"
+
+#: pos_next/public/js/till_currencies.js
+msgid "Change is given in"
+msgstr "La monnaie se rend en"
+
+#: pos_next/public/js/till_currencies.js
+msgid "notes and coins"
+msgstr "billets et pièces"
+
+#: pos_next/till_settings/currencies.py
+msgid "Francs"
+msgstr "Francs"
+
+#: pos_next/till_settings/currencies.py
+msgid "Euros"
+msgstr "Euros"
+
+#: POS/src/components/sale/CashTender.vue
+msgid "Tap the notes and coins received."
+msgstr "Touchez les billets et les pièces reçus."
+
+#: pos_next/public/js/till_currencies.js
+#, python-brace-format
+msgid "With the change in {0}, the till takes its coins too. The sales already made stay as they are."
+msgstr "Avec la monnaie en {0}, la caisse prend aussi les pièces. Les ventes déjà faites ne bougent pas."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "What is given back in {0} cannot be less than zero."
+msgstr "Ce qui est rendu en {0} ne peut pas être inférieur à zéro."
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "The change is given in this currency"
+msgstr "La monnaie se rend dans cette devise"
+
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "Its coins are then taken too. Otherwise the change is given in the company's currency, and only notes are taken."
+msgstr "Ses pièces sont alors prises aussi. Sinon, la monnaie se rend dans la devise de l'entreprise, et seuls les billets sont pris."
+
+#: pos_next/fixtures/custom_field.json
+msgid "Given Back in this Currency"
+msgstr "Rendu dans cette devise"
+
+#: pos_next/fixtures/custom_field.json
+msgid "The change given back in that currency. Empty: it was given in the company's currency."
+msgstr "La monnaie rendue dans cette devise. Vide : elle a été rendue dans la devise de l'entreprise."
+
+#: pos_next/fixtures/custom_field.json
+msgid "What it left in its drawer, in that currency: what was handed over, less what was given back in it. The amount of the row is its worth in the company's currency."
+msgstr "Ce qui reste dans le tiroir, dans cette devise : ce qui a été remis, moins ce qui y a été rendu. Le montant de la ligne est sa valeur dans la devise de l'entreprise."

@@ -2490,6 +2490,8 @@ const withdrawals = computed(() =>
 				.map((payment) => ({
 					mode: payment.mode_of_payment,
 					symbol: payment.symbol || payment.currency,
+					//// Neoffice — some of it stays for the next day's change (2026-12-24)
+					givesChange: (closingData.value.change_in_currency || []).includes(payment.mode_of_payment),
 					counted: isEntered(payment) ? Number(countOf(payment)) : null,
 				})),
 		],

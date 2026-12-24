@@ -3,7 +3,7 @@
 //// of its settings, told by the server with the figures of the closing).
 import { computed, ref } from "vue";
 import { holdsCash } from "@/utils/cashDrawers";
-import { piecesOf } from "@/utils/cashPieces";
+import { holdsCoins, piecesOf } from "@/utils/cashPieces";
 
 const KEPT_AS = "pos_next_closing_count";
 const WAYS = ["total", "pieces"];
@@ -21,7 +21,8 @@ function kept() {
 const chosen = ref(kept());
 
 /**
- * @param {() => object|null} figures what the server gave of the closing: `cash_count_way`, `cash_mode_of_payment`, `company_currency`
+ * @param {() => object|null} figures what the server gave of the closing: `cash_count_way`, `cash_mode_of_payment`, `company_currency`,
+ *   `change_in_currency` (the drawers in another currency the till gives change from)
  * @param {() => object[]} payments the lines this window counts
  */
 export function useCountWay(figures, payments) {
@@ -31,7 +32,12 @@ export function useCountWay(figures, payments) {
 	function piecesIn(payment) {
 		const home = figures()?.company_currency || "";
 		const isCash = payment.mode_of_payment === figures()?.cash_mode_of_payment;
-		return holdsCash(payment, isCash) ? piecesOf(payment.currency, home) : null;
+		if (!holdsCash(payment, isCash)) return null;
+		return piecesOf(
+			payment.currency,
+			home,
+			holdsCoins(payment, figures()?.change_in_currency)
+		);
 	}
 	// Offered where a drawer has pieces the till knows; a till whose money it does not know is counted as a total
 	const hasPieces = computed(() => payments().some((payment) => piecesIn(payment)));

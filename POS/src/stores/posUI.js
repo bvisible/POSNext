@@ -94,6 +94,8 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	//// Neoffice — the change handed back to the customer, shown under "Paid" by the success dialog
 	//// (neoffice-maintenance#2163: 100 paid for 88 read « Paid: 100.00 » with 12 handed back).
 	const lastChangeAmount = ref(0);
+	//// Neoffice — the change handed back in another currency, as it is read: « 6.55 € » (2026-12-24)
+	const lastChangeInCurrency = ref("");
 	/** Full receipt payload for invoices not yet on the server (offline queue) */
 	const lastOfflinePrintDoc = ref(null);
 
@@ -150,12 +152,20 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	//// Neoffice — dueAmount added (the amount still owed, 0 for a paid or offline sale), and
 	//// changeAmount (the change handed back): "Paid" is what the customer left, the tendered amount
 	//// minus the change, never the note he handed over (neoffice-maintenance#2163).
-	function showSuccess(invoiceName, total, paidAmount = null, dueAmount = 0, changeAmount = 0) {
+	function showSuccess(
+		invoiceName,
+		total,
+		paidAmount = null,
+		dueAmount = 0,
+		changeAmount = 0,
+		changeInCurrency = ""
+	) {
 		lastInvoiceName.value = invoiceName;
 		lastInvoiceTotal.value = total;
 		//// Neoffice — see lastChangeAmount above.
 		lastChangeAmount.value = Number(changeAmount) > 0 ? Number(changeAmount) : 0;
 		lastPaidAmount.value = (paidAmount !== null ? paidAmount : total) - lastChangeAmount.value;
+		lastChangeInCurrency.value = changeInCurrency || "";
 		//// Neoffice — see lastDueAmount above.
 		lastDueAmount.value = Number(dueAmount) > 0 ? Number(dueAmount) : 0;
 		showSuccessDialog.value = true;
@@ -299,6 +309,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		lastDueAmount,
 		//// Neoffice — see lastChangeAmount above.
 		lastChangeAmount,
+		lastChangeInCurrency,
 		lastOfflinePrintDoc,
 		initialCustomerName,
 		//// Neoffice — the customer record created on the display, exported for the acknowledgement

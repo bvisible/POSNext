@@ -2,13 +2,18 @@
 //// figures as the server's tests (pos_next/tests/test_a_sale_is_paid_in_another_currency.py).
 import { describe, expect, it } from "vitest";
 import {
+	changeInCurrency,
 	changeOfTheParts,
+	coinsOf,
 	dueInCurrency,
 	isInNotes,
+	isTaken,
 	notesFields,
 	notesPayment,
 	roundsInNotes,
+	sayChangeInCurrency,
 	sayNotes,
+	tipInCurrency,
 	worthOf,
 } from "../currencyTender";
 import { entryRows } from "../paymentEntries";
@@ -101,5 +106,83 @@ describe("the payments entered", () => {
 	it("carry their notes to the server, and francs carry nothing", () => {
 		expect(notesFields(part)).toEqual({ drawer_currency: "EUR", drawer_amount: 30, drawer_rate: 0.93 });
 		expect(notesFields(francs)).toEqual({});
+	});
+});
+
+describe("the change in euros", () => {
+	const GIVING = { ...EUROS, givesChange: true };
+	const pay = (handed, back, more = {}) => notesPayment({ handed, due: 1250, remaining: 1250, foreign: GIVING, back, ...more });
+
+	it("takes the coins too, which a till that gives francs refuses", () => {
+		expect([isTaken(1345, GIVING), isTaken(1345, EUROS), isTaken(0, GIVING)]).toEqual([true, false, false]);
+		expect(coinsOf("EUR")).toEqual([200, 100, 50, 20, 10, 5]);
+		expect(coinsOf("SEK")).toEqual([]);
+	});
+
+	it("is what was handed over beyond what is asked", () => {
+		expect(changeInCurrency(2000, 1250, 0.93)).toBe(655);
+		expect(changeInCurrency(1000, 1250, 0.93)).toBe(0);
+	});
+
+	it("leaves in the drawer what pays the sale, nothing in francs", () => {
+		expect(pay(2000, 655)).toEqual({
+			amount: 12.5,
+			change: 0,
+			drawer_currency: "EUR",
+			drawer_amount: 13.45,
+			drawer_change: 6.55,
+			drawer_rate: 0.93,
+			symbol: "€",
+		});
+		expect(pay(1345, 0)).toMatchObject({ amount: 12.5, drawer_amount: 13.45, drawer_change: 0 });
+		// A part of the ticket, or beside a card: the same, no change to say on the payment
+		expect(pay(2000, 655, { remaining: 5000 })).toMatchObject({ amount: 12.5, change: 0, drawer_amount: 13.45 });
+		expect(pay(2000, 655, { keepsNoSurplus: true })).toMatchObject({ amount: 12.5, change: 0 });
+	});
+
+	it("never gives back more than the change", () => {
+		expect(pay(2000, 1500)).toMatchObject({ drawer_amount: 13.45, drawer_change: 6.55 });
+	});
+
+	it("is the francs of before when the cashier says so, coins included", () => {
+		expect(pay(2000, null)).toMatchObject({ amount: 18.6, drawer_amount: 20 });
+		expect(pay(2000, null)).not.toHaveProperty("drawer_change");
+		expect(pay(1450, null)).toMatchObject({ amount: 13.5, drawer_amount: 14.5 });
+	});
+
+	it("covers a part of what is owed when it is not enough", () => {
+		expect(pay(1000, 0)).toMatchObject({ amount: 9.3, change: 0, drawer_amount: 10 });
+	});
+
+	it("leaves a tip when less goes back, and none for the rounding of what was asked", () => {
+		expect(tipInCurrency(2000, 1250, 0.93, 500)).toBe(145);
+		expect(pay(2000, 500)).toMatchObject({ amount: 13.95, drawer_amount: 15, drawer_change: 5 });
+		// 11.05 £ asked for 12.43 are worth 12.50: the 7 centimes are nobody's tip
+		expect(tipInCurrency(2000, 1243, 1.13, changeInCurrency(2000, 1243, 1.13))).toBe(0);
+	});
+
+	it("is worth what the server finds, whatever is owed, handed over and kept", () => {
+		for (const rate of [0.51, 0.93, 0.9312, 1.13]) {
+			for (let due = 5; due < 12000; due += 35) {
+				const asked = dueInCurrency(due, rate);
+				for (const [handed, back] of [[asked, 0], [asked + 655, 655], [asked + 655, 300]]) {
+					const one = notesPayment({ handed, due, remaining: due, foreign: { ...GIVING, rate }, back });
+					expect(Math.abs(one.amount - one.drawer_amount * rate)).toBeLessThan(0.05 * Math.max(1, rate));
+					// The whole change went back: what is owed is paid, and the rounding of what was asked is nobody's tip
+					if (handed - back === asked) expect(one.amount).toBe(due / 100);
+				}
+			}
+		}
+	});
+
+	it("travels with the payment and is named by what was handed over", () => {
+		const entry = { mode_of_payment: "Cash in euros", ...pay(2000, 655) };
+		expect(notesFields(entry)).toEqual({ drawer_currency: "EUR", drawer_amount: 13.45, drawer_change: 6.55, drawer_rate: 0.93 });
+		expect(entryRows([entry])[0]).toMatchObject({ mode: "Cash in euros · 20.00\u00a0€", amount: 12.5 });
+	});
+
+	it("is said once for the whole sale", () => {
+		expect(sayChangeInCurrency([pay(2000, 655), { amount: 5 }, pay(1400, 55)])).toBe("7.10\u00a0€");
+		expect(sayChangeInCurrency([pay(1345, 0), { amount: 5 }])).toBe("");
 	});
 });

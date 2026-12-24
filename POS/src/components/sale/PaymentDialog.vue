@@ -2871,7 +2871,7 @@ import CashTender from "@/components/sale/CashTender.vue";
 import CashPartChoice from "@/components/sale/CashPartChoice.vue";
 import { cashEntryOf, parseCashAmount } from "@/utils/cashTender";
 //// Neoffice — a payment in the notes of another currency (asked on 2026-12-21)
-import { changeOfTheParts, dueInCurrency, notesPayment } from "@/utils/currencyTender";
+import { changeOfTheParts, dueInCurrency, notesPayment, sayChangeInCurrency } from "@/utils/currencyTender";
 import { sayExchange } from "@/utils/cashDrawers";
 //// Neoffice — entryToAddTo added to this import: only cash is added to the line of its mode (see _upsertPaymentEntry)
 import { entryToAddTo, lockedEntries, withoutEntry } from "@/utils/paymentEntries";
@@ -4012,7 +4012,8 @@ async function refreshCurrencyRates() {
 	const read = await cachePaymentMethodsFromServer(props.posProfile).catch(() => null);
 	for (const method of paymentMethods.value) {
 		const now = method.currency && read?.payment_methods?.find((one) => one.mode_of_payment === method.mode_of_payment);
-		if (now) method.rate = now.rate;
+		//// Neoffice — and how the change is given, which the till manager may turn during the day (2026-12-24)
+		if (now) Object.assign(method, { rate: now.rate, change_in_currency: now.change_in_currency });
 	}
 }
 watch(() => cartStore.posOpeningShift, refreshCurrencyRates);
@@ -4436,7 +4437,14 @@ const homeCurrency = computed(() => props.currency || "CHF");
 const foreignCash = computed(() => {
 	const method = lastSelectedMethod.value;
 	if (!method?.currency) return null;
-	return { currency: method.currency, symbol: method.symbol || method.currency, rate: Number(method.rate) || 0, home: homeCurrency.value };
+	return {
+		currency: method.currency,
+		symbol: method.symbol || method.currency,
+		rate: Number(method.rate) || 0,
+		home: homeCurrency.value,
+		//// Neoffice — the change in that currency, its coins taken then too (asked on 2026-12-22 and 2026-12-24)
+		givesChange: Boolean(method.change_in_currency),
+	};
 });
 const showNotesOnAPhone = computed(() => Boolean(foreignCash.value) && cashRemainingCents.value > 0 && isMobileView.value);
 const foreignAsked = computed(
@@ -4462,7 +4470,9 @@ function payTheRestOnAPhone() {
 	else addCustomPayment(lastSelectedMethod.value, remainingAmount.value);
 }
 // The notes received go in as one payment, worth all of them; for a part of the ticket the change is said on it
-async function takeNotes(method, handed, tipCents) {
+//// Neoffice — with the change in the same currency (`back`, in its cents, 2026-12-24) the payment is what is owed: nothing goes back in the
+//// company's money
+async function takeNotes(method, handed, tipCents, back = null) {
 	const apart = cashPartIsAPart.value || booksNoSurplus.value;
 	const payment = notesPayment({
 		handed,
@@ -4470,6 +4480,7 @@ async function takeNotes(method, handed, tipCents) {
 		remaining: cashRemainingCents.value,
 		foreign: foreignCash.value,
 		keepsNoSurplus: booksNoSurplus.value,
+		back, //// Neoffice — see above
 	});
 	if (!payment) return;
 	resetCashPart();
@@ -4489,10 +4500,11 @@ function resetCashPart() {
 // What was handed over is added as the payment: the part when it is smaller than what is left (the rest stays owed),
 // else what was received (the till's overpayment path: the change follows in the window).
 //// Neoffice — it also takes the tip the cashier kept in the block (tipCents), so the change that goes back is never a tip by itself (asked on 2026-12-21).
-async function cashTenderAdd(receivedCents, tipCents = 0) {
+//// Neoffice — `back`: what goes back in the other currency, in its cents (2026-12-24)
+async function cashTenderAdd(receivedCents, tipCents = 0, back = null) {
 	const method = lastSelectedMethod.value;
 	//// Neoffice — the notes of another currency, on every screen (asked on 2026-12-21)
-	if (method && foreignCash.value && (showCashBlock.value || showNotesOnAPhone.value)) return takeNotes(method, receivedCents, tipCents);
+	if (method && foreignCash.value && (showCashBlock.value || showNotesOnAPhone.value)) return takeNotes(method, receivedCents, tipCents, back);
 	if (!method || !showCashBlock.value) return;
 	const entry = cashEntryOf(receivedCents, cashDueCents.value, cashRemainingCents.value);
 	if (!entry) return;
@@ -4521,7 +4533,8 @@ function settleCashBlock(paidBefore) {
 //// same gesture, as « Exact cash » did for the exact amount (the cashier has read the change in the block). Two cases keep the window open:
 //// a part (the rest is still to collect) and a tip proposed on an overpayment nobody commented (the cashier answers « No tip » or not first): when
 //// the block said what goes back and what stays as a tip, the cashier has answered already.
-async function cashTenderEnter(receivedCents, tipCents = 0) {
+//// Neoffice — `back`: see cashTenderAdd
+async function cashTenderEnter(receivedCents, tipCents = 0, back = null) {
 	if (
 		isTerminalPaymentActive({
 			terminalDialogShown: terminalDialogOnScreen.value,
@@ -4535,7 +4548,7 @@ async function cashTenderEnter(receivedCents, tipCents = 0) {
 	//// Neoffice — the notes of another currency are not in francs: what they covered is read once they are in (asked on 2026-12-21).
 	const coversTheRest = !cashPartIsAPart.value && (foreignCash.value || receivedCents >= cashDueCents.value);
 	const paidBefore = totalPaid.value;
-	await cashTenderAdd(receivedCents, tipCents);
+	await cashTenderAdd(receivedCents, tipCents, back);
 	if (!coversTheRest || totalPaid.value <= paidBefore) return;
 	await nextTick();
 	//// Neoffice — a tip is proposed (the window waits for the answer) only when nobody said anything of the surplus: the block did (cashStatedTip).
@@ -5511,10 +5524,15 @@ async function addCustomPayment(method, amount, notes = null) {
 		const newTotal = roundCurrency(totalPaid.value + amt);
 		//// Neoffice — the change a customer would be given back in cash: what was paid online beyond the sale is no change (voie 4, 19.11.2026; the tester saw « change CHF 26 » for 16 online + 10 cash)
 		const overpay = cashChangeOf(newTotal, grandTotal, onlineSurplus.value);
-		if (grandTotal > 0 && overpay > 0 && overpay > grandTotal) {
+		//// Neoffice — and what goes back in the notes' own currency, which the payment does not count (2026-12-24)
+		const backInCurrency = (notes?.drawer_change || 0) * (notes?.drawer_rate || 0);
+		if (grandTotal > 0 && overpay + backInCurrency > grandTotal) {
 			const confirmed = await showOverpayConfirm({
 				title: __("Large Overpayment"),
-				message: __("Change due would be {0}. Continue?", [formatCurrency(overpay)]),
+				//// Neoffice — said in the money it goes back in
+				message: __("Change due would be {0}. Continue?", [
+					backInCurrency > 0 ? sayChangeInCurrency([notes]) : formatCurrency(overpay),
+				]),
 			});
 			if (!confirmed) return;
 		}
@@ -5867,6 +5885,8 @@ function finalizePayment(isPartial) {
 		//// Neoffice — and what went back at once for the parts paid in the notes of another currency, which are paid for all their worth, as ERPNext
 		//// counts them (asked on 2026-12-21).
 		change_amount: roundCurrency(Math.max(0, changeAmount.value - (tipAmount.value || 0)) + changeGivenOnParts.value),
+		//// Neoffice — what went back in another currency, as the cashier reads it once the sale is made: « 6.55 € » (2026-12-24)
+		change_in_currency: sayChangeInCurrency(paymentEntries.value),
 		is_partial_payment: isPartial,
 		paid_amount: roundCurrency(totalPaid.value + changeGivenOnParts.value),
 		outstanding_amount: outstanding,

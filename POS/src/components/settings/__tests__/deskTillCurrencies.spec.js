@@ -15,6 +15,7 @@ const YEAR = new Date().getFullYear();
 
 const WORDS = {
 	name: "Euro",
+	money: "Euros",
 	label: "Euro (EUR)",
 	worth: "1 euro is worth",
 	accept: "Accept the euro",
@@ -35,6 +36,7 @@ const EURO = {
 const screen = (more) => ({
 	pos_profile: "Till",
 	company_currency: "CHF",
+	company_money: "Francs",
 	accepted: [],
 	offered: [
 		{ value: "EUR", label: "Euro (EUR)" },
@@ -220,7 +222,30 @@ describe("the card", () => {
 		answers.get_till_currencies = screen({ accepted: [EURO], can: { rate: true, set_up: false } });
 		await mount();
 		const acts = [...parent.querySelectorAll("[data-act]")].map((button) => button.dataset.act);
-		expect(acts).toEqual(["rate", "rates"]);
+		expect(acts).toEqual(["change", "change", "rate", "rates"]);
+	});
+
+	it("gives the change in francs or in euros, turned at any time (24.12.2026)", async () => {
+		answers.get_till_currencies = screen({ accepted: [EURO] });
+		answers.set_till_currency_change = screen({ accepted: [{ ...EURO, change_in_currency: 1 }] });
+		await mount();
+		const choices = () => [...parent.querySelectorAll('[data-act="change"]')];
+		const chosen = () => choices().map((one) => [one.textContent, one.getAttribute("aria-checked")]);
+		expect(parent.textContent).toContain("Change is given in");
+		expect(chosen()).toEqual([["Francs", "true"], ["Euros", "false"]]);
+		expect(parent.querySelector(".ntc-said").textContent).toContain("notes only");
+
+		choices()[0].click();
+		await flushPromises();
+		expect(called("set_till_currency_change")).toHaveLength(0);
+
+		choices()[1].click();
+		await flushPromises();
+		expect(called("set_till_currency_change")).toEqual([
+			{ method: `${API}set_till_currency_change`, verb: "POST", args: { pos_profile: "Till", currency: "EUR", in_currency: 1 } },
+		]);
+		expect(chosen()).toEqual([["Francs", "false"], ["Euros", "true"]]);
+		expect(parent.querySelector(".ntc-said").textContent).toContain("notes and coins");
 	});
 });
 

@@ -91,7 +91,9 @@ vi.mock("../NeoDrawer.vue", () => ({
 }));
 vi.mock("frappe-ui", () => ({ Button: nothing.default, FeatherIcon: nothing.default }));
 
-const { piecesFor, piecesOf, withPiece, worthOfPieces } = await import("../../utils/cashPieces");
+const { holdsCoins, piecesFor, piecesOf, withPiece, worthOfPieces } = await import(
+	"../../utils/cashPieces"
+);
 const { useCountWay } = await import("../../composables/useCountWay");
 const { useAllShiftsClosing } = await import("../../composables/useAllShiftsClosing");
 const { default: ShiftClosingDialog } = await import("../ShiftClosingDialog.vue");
@@ -130,8 +132,31 @@ describe("the notes and coins of a drawer", () => {
 		expect(francs.coins).toEqual([500, 200, 100, 50, 20, 10, 5]);
 		expect(piecesOf("EUR", "CHF")).toMatchObject({ coins: [] });
 		expect(piecesOf("EUR", "CHF").notes).toContain(5000);
+		expect(piecesOf("EUR", "CHF", true)).toMatchObject({ coins: [200, 100, 50, 20, 10, 5] });
 		expect(piecesOf("JPY", "CHF")).toBeNull();
 		expect(piecesOf("", "XOF")).toBeNull();
+	});
+
+	it("count the coins of a drawer in euros that gives change, or gave some earlier in the day (24.12.2026)", () => {
+		const euros = (expected) => ({
+			mode_of_payment: "Espèces en euros",
+			currency: "EUR",
+			expected_in_currency: expected,
+		});
+		expect(holdsCoins(euros(70), ["Espèces en euros"])).toBe(true);
+		expect(holdsCoins(euros(70), [])).toBe(false);
+		expect(holdsCoins(euros(63.45), undefined)).toBe(true);
+		expect(holdsCoins(euros(0), undefined)).toBe(false);
+		const { kindsOf, choose } = useCountWay(
+			() => ({
+				company_currency: "CHF",
+				cash_mode_of_payment: "Espèces",
+				change_in_currency: ["Espèces en euros"],
+			}),
+			() => [euros(70)]
+		);
+		choose("pieces");
+		expect(kindsOf(euros(70)).coins).toHaveLength(6);
 	});
 
 	it("tell a counted zero from a drawer nobody counted", () => {

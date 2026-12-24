@@ -2059,11 +2059,12 @@
 						</p>
 						<!-- //// Neoffice — the change handed back, below what the customer paid (neoffice-maintenance#2163). -->
 						<p
-							v-if="uiStore.lastChangeAmount > 0"
+							v-if="lastChangeSaid"
 							data-test="success-change"
 							class="mt-1 text-sm font-medium text-gray-700"
 						>
-							{{ __("Change given: {0}", [formatCurrency(uiStore.lastChangeAmount)]) }}
+							<!-- //// Neoffice — in francs, in euros, or both (2026-12-24) -->
+							{{ __("Change given: {0}", [lastChangeSaid]) }}
 						</p>
 						<!-- //// Neoffice — what became of what the customer had paid online beyond the sale: said where the cashier reads what she tells her, not in a toast the next one replaces (voie 4, 19.11.2026). -->
 						<p
@@ -2784,6 +2785,10 @@ const uiStore = usePOSUIStore();
 const selectionStore = usePOSSelectionStore();
 //// Neoffice — what became of what the customer had paid online beyond her sale, for the dialog of the sale just booked ({ type, text } or null; voie 4, 19.11.2026)
 const lastOnlineSurplusSaid = ref(null);
+//// Neoffice — the change of the last sale, each money as it was handed back: « 6.10 », « 6.55 € » (2026-12-24)
+const lastChangeSaid = computed(() =>
+	[uiStore.lastChangeAmount > 0 ? formatCurrency(uiStore.lastChangeAmount) : "", uiStore.lastChangeInCurrency].filter(Boolean).join(" · ")
+);
 const offlineStore = usePOSSyncStore();
 const draftsStore = usePOSDraftsStore();
 const posSettingsStore = usePOSSettingsStore();
@@ -5518,7 +5523,9 @@ async function processPayment(paymentData) {
 						grandTotal,
 						paymentData.paid_amount,
 						0,
-						paymentData.change_amount
+						paymentData.change_amount,
+						//// Neoffice — and what went back in another currency (2026-12-24)
+						paymentData.change_in_currency
 					);
 					showWarning(
 						__(
@@ -5534,7 +5541,9 @@ async function processPayment(paymentData) {
 					grandTotal,
 					paymentData.paid_amount,
 					0,
-					paymentData.change_amount
+					paymentData.change_amount,
+					//// Neoffice — and what went back in another currency (2026-12-24)
+					paymentData.change_in_currency
 				);
 				showSuccess(__("Invoice saved offline. Will sync when online"));
 			}
@@ -5762,7 +5771,9 @@ async function processPayment(paymentData) {
 						invoiceTotal,
 						paidAmount,
 						dueAmount,
-						paymentData.change_amount
+						paymentData.change_amount,
+						//// Neoffice — and what went back in another currency (2026-12-24)
+						paymentData.change_in_currency
 					);
 					showSuccess(__("Invoice {0} created successfully", [invoiceName]));
 				}

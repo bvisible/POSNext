@@ -209,6 +209,7 @@ _custom_field_names = [
 	# //// the fixture file; listed so that an export does not drop them.
 	"Sales Invoice Payment-drawer_currency",
 	"Sales Invoice Payment-drawer_amount",
+	"Sales Invoice Payment-drawer_change",
 	"Sales Invoice Payment-drawer_rate",
 	# //// Neoffice — the entry that moved those notes to their drawer at the closing (23.12.2026, pos_next.currency_conversion).
 	"Sales Invoice Payment-drawer_entry",
