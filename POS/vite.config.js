@@ -325,5 +325,8 @@ export default defineConfig({
 			: [],
 		//// Neoffice — a run puts POS/components.d.ts back as it found it (see vitest.globalSetup.js)
 		globalSetup: ["./vitest.globalSetup.js"],
+		//// Neoffice — a line written after the last test of a file (an answer nobody waits for) failed the whole run, every test green:
+		//// « Closing rpc while "onUserConsoleLog" was pending » (24.12.2026). The workers write their lines themselves instead.
+		disableConsoleIntercept: true,
 	},
 });
