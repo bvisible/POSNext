@@ -224,6 +224,7 @@ class EligibilityFetcher:
 		under = {name: _it_and_those_under_it("Item Group", name) for name in {row["item_group"] for row in results}}
 		groups_map = {}
 		for row in results:
+			# //// Neoffice — see the marker above: groups now include those under each one
 			groups = groups_map.setdefault(row["parent"], [])
 			groups.extend(name for name in under[row["item_group"]] if name not in groups)
 		return groups_map

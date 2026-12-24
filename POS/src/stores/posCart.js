@@ -2670,6 +2670,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		}
 
 		// Verify we're actually offline
+		//// Neoffice — see the function marker above: also runs for withoutAnswer (f9c7fde9 "fix(offers): a cart the server did not price is asked about again, and four prices are the server's own")
 		if (!offlineState.isOffline && !withoutAnswer) {
 			return; // Use online mode instead
 		}
@@ -2735,6 +2736,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				return;
 			}
 
+			//// Neoffice — removed newlyAppliedOffers (f9c7fde9 "fix(offers): a cart the server did not price is asked about again, and four prices are the server's own"): the offers applied are now read off the cart once in applyOffersOffline, not tracked here
 			const orderedOffers = [...newOffers].sort(
 				(a, b) => offerStrategyOrder(b) - offerStrategyOrder(a)
 			);
@@ -2812,6 +2814,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				}
 			}
 
+			//// Neoffice — see the block marker above: closes the merge-aligned block
 		}
 	}
 
@@ -2843,6 +2846,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				sale = theOfferOfTheSale();
 				leaveTheOffersNoLineHolds(herOwnOffers());
 			}
+			//// Neoffice — removed the function-wide "} catch (error) { console.error(...) }" (f9c7fde9 "fix(offers): a cart the server did not price is asked about again, and four prices are the server's own"): the try/catch now wraps only applyOffersOffline's call site, not this extracted logic
 		}
 
 		const amount = sale ? whatItTakesOffTheSale(sale) : 0;
@@ -3004,6 +3008,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			item.pricing_rules = [];
 			recalculateItem(item);
 		}
+		//// Neoffice — see leaveTheOffersNoLineHolds above: extracted so applyTheOfferOfTheSale can reuse it
 		if (dropped.size > 0) leaveTheOffersNoLineHolds(dropped);
 		return { of, again };
 	}
