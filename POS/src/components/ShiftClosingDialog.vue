@@ -1166,9 +1166,11 @@
 								</div>
 								<!-- //// Neoffice — one variance per currency, each with its sign and never their sum (a drawer in euros beside the one in francs, 22.12.2026); upstream wrote one total and no minus. -->
 								<!-- //// Neoffice — only once everything is counted: before, what is not typed yet read as missing, in red (22.12.2026). -->
+								<!-- //// Neoffice — on a phone, not while counting: this line came with the first coin and moved the tray under the finger; the row and the foot say the gap (24.12.2026). -->
 								<div
 									v-if="shouldShowSummary && countGaps.length && !(missingAmounts && !showSuccessReport)"
 									class="text-start sm:text-end"
+									:class="showSuccessReport ? '' : 'hidden sm:block'"
 									data-test="closing-variance"
 								>
 									<div class="text-xs mb-1 text-gray-500 uppercase">

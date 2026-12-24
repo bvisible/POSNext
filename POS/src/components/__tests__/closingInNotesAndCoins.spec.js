@@ -272,6 +272,16 @@ describe("the closing of one session", () => {
 		expect(sent()).toMatchObject({ gap_reason: "Not known", gap_note: "A busy evening" });
 	});
 
+	it("keeps the notes and coins where they are on a phone once the first one is tapped", async () => {
+		const wrapper = await open();
+		await inPieces(wrapper);
+		await card(wrapper);
+		await tap(wrapper, 5000);
+		// The total of the gaps comes over the drawer with the last amount: a phone leaves it out while counting
+		const total = wrapper.find('[data-test="closing-variance"]');
+		expect(total.classes()).toEqual(expect.arrayContaining(["hidden", "sm:block"]));
+	});
+
 	it("asks nothing for a gap of the card terminal, which is the bank's to explain", async () => {
 		const wrapper = await open();
 		await row(wrapper).find("input").setValue("102.90");

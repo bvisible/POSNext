@@ -32530,3 +32530,15 @@ msgstr ""
 #: pos_next/till_settings/registry.py
 msgid "Notes and coins"
 msgstr ""
+
+#: POS/src/components/CashGapReason.vue
+msgid "Use this account"
+msgstr ""
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Why?"
+msgstr ""
+
+#: pos_next/cash_gap.py
+msgid "Cash differences"
+msgstr ""

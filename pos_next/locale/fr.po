@@ -33942,3 +33942,15 @@ msgstr "« {0} » n'est plus proposé : choisissez une autre option."
 #: pos_next/till_settings/registry.py
 msgid "Notes and coins"
 msgstr "Billets et pièces"
+
+#: POS/src/components/CashGapReason.vue
+msgid "Use this account"
+msgstr "Utiliser ce compte"
+
+#: POS/src/components/ReopenQuestion.vue
+msgid "Why?"
+msgstr "Pourquoi ?"
+
+#: pos_next/cash_gap.py
+msgid "Cash differences"
+msgstr "Différences de caisse"
