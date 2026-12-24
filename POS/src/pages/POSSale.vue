@@ -5265,6 +5265,7 @@ async function openThePaymentWindow() {
 		if (!(await tableSelection.cutTheTicket())) return;
 		previousCartHash = computeCartHash();
 	}
+	cartStore.settleThePrice(); //// Neoffice — a cart whose price was asked for and never came (24.12.2026)
 	uiStore.showPaymentDialog = true;
 }
 

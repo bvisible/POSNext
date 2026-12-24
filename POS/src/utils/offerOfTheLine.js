@@ -7,9 +7,24 @@ import { getStrategyForOffer } from "@/utils/offerStrategies"
 
 const number = (value) => Number.parseFloat(value) || 0
 
-/** Whether an offer takes an amount off the whole sale, once, whatever its lines (« 10.00 off from 100.00 »): the server holds it apart from the lines, which keep their prices. */
+/** Whether an offer is a percentage off the whole sale (« 10 % from 100.00 »); one an application adds up or works out itself is not read here. */
+const isAPercentageOffTheSale = (offer) =>
+	(offer.discount_type || offer.rate_or_discount) === "Discount Percentage" && number(offer.discount_percentage) > 0 && offer.promotion_type !== "Auto Discount" && !getStrategyForOffer(offer)
+
+/** Whether an offer takes an amount or a percentage off the whole sale, once, whatever its lines: the server holds it apart from the lines, which keep their prices. */
 export const isOffTheWholeSale = (offer) =>
-	offer.offer !== "Give Product" && offer.apply_on === "Transaction" && (offer.discount_type || offer.rate_or_discount) === "Discount Amount" && number(offer.discount_amount) > 0
+	offer.offer !== "Give Product" &&
+	offer.apply_on === "Transaction" &&
+	(((offer.discount_type || offer.rate_or_discount) === "Discount Amount" && number(offer.discount_amount) > 0) || isAPercentageOffTheSale(offer))
+
+/**
+ * The one offer a sale has off its whole, among those it earns: a percentage before an amount, and the last by its name. ERPNext takes them one after the other, in the order of their names; each
+ * writes over the one before, and a percentage is what counts when the sale has both.
+ */
+export function theOneOffTheSale(offers) {
+	const inOrder = [...offers].sort((a, b) => (a.name < b.name ? -1 : 1))
+	return inOrder.filter(isAPercentageOffTheSale).at(-1) || inOrder.at(-1) || null
+}
 
 /** Whether an offer simply lowers the price of the lines it covers: a gift, an offer that adds up with others, one off the whole sale or one an application works out itself is not compared. */
 const lowersThePrice = (offer) => offer.offer !== "Give Product" && !isOffTheWholeSale(offer) && offer.promotion_type !== "Auto Discount" && !getStrategyForOffer(offer)
@@ -58,4 +73,21 @@ export function strongerOfferOf(offers, item) {
 		.map((offer) => ({ offer, cost: costWith(offer, item) }))
 		.sort((a, b) => a.cost - b.cost || Number(Boolean(b.offer.customer)) - Number(Boolean(a.offer.customer)))
 	return { offer: best.offer, others: others.map((row) => row.offer.name) }
+}
+
+/**
+ * Whether a line costs less with what the house gives everybody (the best of its offers on this line, then its percentage off the whole sale) than with the discount this customer has of her
+ * own: the two are never added up, and the stronger counts.
+ *
+ * @param {object[]} offers - the offers this line may have now
+ * @param {object} sale - the percentage everybody has off the whole sale
+ * @param {object} item - a line of the cart
+ */
+export function isCheaperWithTheHouses(offers, sale, item) {
+	const compared = offers.filter((offer) => lowersThePrice(offer) && coversTheLine(offer, item))
+	const hers = compared.filter((offer) => offer.customer)
+	if (hers.length === 0) return false
+	const cheapest = (some) => Math.min(costWith({}, item), ...some.map((offer) => costWith(offer, item)))
+	const house = cheapest(compared.filter((offer) => !offer.customer))
+	return house * (1 - number(sale.discount_percentage) / 100) < cheapest(hers)
 }
