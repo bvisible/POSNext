@@ -174,6 +174,9 @@ jinja = {
 # if ERPNext already has it natively (v16+)
 _custom_field_names = [
 	"Sales Invoice-posa_pos_opening_shift",
+	# //// Neoffice — the open session that counts money another application takes at the counter (24.12.2026, pos_next.counter_payments).
+	# //// Shipped by the fixture file; listed so that an export does not drop it.
+	"Payment Entry-posa_pos_opening_shift",
 	"Sales Invoice-posa_is_printed",
 	"Sales Invoice-posa_coupon_code",
 	"POS Profile-posa_cash_mode_of_payment",

@@ -991,6 +991,16 @@ describe("the new appointment dialog", () => {
 			expect(wrapper.get("[data-test='new-why']").text()).toBe("15 min more for this customer · 10 % off, as always")
 			expect(wrapper.get("[data-test='new-recap']").text()).toContain("15:30 → 16:45")
 
+			//// Neoffice — a stronger offer of the house, or her discount on an option: the reservation says what her invoice will ask, and why (24.12.2026)
+			lane.slots.mockResolvedValue([
+				{ starts_at: "2026-11-10 15:30:00", ends_at: "2026-11-10 16:45:00", sales_person: "Luc", more_minutes: 15, costs: { total: 36, why: "Autumn: more than the usual 10 % off" } },
+			])
+			await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+			await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+			await flushPromises()
+			expect(wrapper.get("[data-test='new-total']").text()).toBe("CHF 36.00")
+			expect(wrapper.get("[data-test='new-why']").text()).toBe("15 min more for this customer · Autumn: more than the usual 10 % off")
+
 			lane.slots.mockResolvedValue([{ starts_at: "2026-11-10 15:30:00", sales_person: "Luc", more_minutes: 0 }])
 			await wrapper.get("[data-test='new-customer-change']").trigger("click")
 			await flushPromises()

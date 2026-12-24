@@ -4,6 +4,8 @@ import {
 	getStrategyForOffer,
 	offerStrategyOrder,
 } from "@/utils/offerStrategies";
+//// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
+import { strongerOfferOf } from "@/utils/offerOfTheLine";
 import { useInvoice } from "@/composables/useInvoice";
 import {
 	COUPON_DISCOUNT_SOURCE,
@@ -2548,7 +2550,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			// Find new offers to apply (both price and product discounts)
 			//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 			const appliedOfferCodes = new Set(appliedOffers.value.map((o) => o.code));
-			const newOffers = eligibleOffers.filter((offer) => !appliedOfferCodes.has(offer.name));
+			//// Neoffice — a customer with a discount of her own: each line takes it or what the house offers everybody, whichever leaves it cheaper (utils/offerOfTheLine.js). Upstream
+			//// gives a line the first offer that comes, and keeps it when a better one joins (the customer chosen after the articles).
+			const leftOut = leaveTheWeakerOffers(eligibleOffers);
+			const newOffers = eligibleOffers.filter(
+				(offer) => !appliedOfferCodes.has(offer.name) || leftOut.again.has(offer.name)
+			);
 
 			if (newOffers.length === 0) {
 				return;
@@ -2594,6 +2601,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				}
 				//// Neoffice — an offered row is never discounted nor counted by an offer (task 24), nor a line a package pays (G11).
 				eligibleItems = eligibleItems.filter((item) => !isFixedRow(item));
+				//// Neoffice — nor a line that takes a stronger offer (above)
+				eligibleItems = eligibleItems.filter(
+					(item) => !leftOut.of.get(item)?.includes(offer.name)
+				);
 
 				if (eligibleItems.length === 0) continue;
 
@@ -2611,7 +2622,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					offerApplied = applyOfflinePriceDiscount(offer, eligibleItems);
 				}
 
-				if (offerApplied) {
+				//// Neoffice — one already on the cart is given to one more line (above): it is not listed twice
+				if (offerApplied && !appliedOfferCodes.has(offer.name)) {
 					// Mark offer as applied
 					appliedOffers.value.push({
 						name: offer.title || offer.name,
@@ -2639,6 +2651,40 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		} catch (error) {
 			console.error("Error applying offers offline:", error);
 		}
+	}
+
+	/**
+	 * //// Neoffice — for a customer with a discount of her own: the offers each line leaves out (`of`: line → names) because another one makes it cheaper, and those already on the cart that a
+	 * //// line takes now (`again`). A line that held a weaker one is put back at its price first, and an offer that no line holds any more leaves the cart.
+	 */
+	function leaveTheWeakerOffers(eligibleOffers) {
+		const of = new Map();
+		const again = new Set();
+		const dropped = new Set();
+		for (const item of invoiceItems.value) {
+			if (isFixedRow(item) || item.is_free_item) continue;
+			const stronger = strongerOfferOf(eligibleOffers, item);
+			if (!stronger) continue;
+			of.set(item, stronger.others);
+			const held = Array.isArray(item.pricing_rules) ? item.pricing_rules : [];
+			const weaker = held.length > 0 && held.every((name) => stronger.others.includes(name));
+			if (!weaker || isCouponLine(item) || item.discount_source === "manual_discount") continue;
+			held.forEach((name) => dropped.add(name));
+			again.add(stronger.offer.name);
+			item.rate = item.price_list_rate || item.rate;
+			item.discount_percentage = 0;
+			item.discount_amount = 0;
+			item.pricing_rules = [];
+			recalculateItem(item);
+		}
+		if (dropped.size > 0) {
+			const holds = (code) =>
+				invoiceItems.value.some((item) => [].concat(item.pricing_rules || []).includes(code));
+			appliedOffers.value = appliedOffers.value.filter(
+				(entry) => !dropped.has(entry.code) || holds(entry.code)
+			);
+		}
+		return { of, again };
 	}
 
 	/**

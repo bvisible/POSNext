@@ -2109,12 +2109,20 @@ def get_services(pos_profile: str) -> list[dict]:
 	return [s for s in (_service(r) for r in answer[:MOST_SERVICES]) if s]
 
 
+def _what_she_pays(value) -> dict | None:
+	"""`{"total", "why"}` of the site for a customer with a discount of her own (her discount, or a stronger offer of the house); None for everybody else."""
+	if not isinstance(value, dict):
+		return None
+	return {"total": flt(value.get("total")), "why": _text(value.get("why")) or ""}
+
+
 @frappe.whitelist()
 def get_slots(
 	pos_profile: str, date: str, items, sales_person: str | None = None, customer: str | None = None
 ) -> list[dict]:
 	"""The free slots of the day for a chain of services, with the person of its first step (none named: whoever the reservation puts there).
-	`customer`, once she is chosen: what she takes on top at every appointment is counted, and said (`more_minutes`)."""
+	`customer`, once she is chosen: what she takes on top at every appointment is counted, and said (`more_minutes`), and what she pays for it
+	when she has a discount of her own (`costs`)."""
 	_gate(pos_profile)
 	answer = _first_answer(
 		SLOTS_HOOK,
@@ -2138,6 +2146,7 @@ def get_slots(
 					"sales_person": _text(row.get("sales_person")),
 					"sales_person_name": _text(row.get("sales_person_name")),
 					"more_minutes": max(cint(row.get("more_minutes")), 0),
+					"costs": _what_she_pays(row.get("costs")),
 					**_fit(row),
 				}
 			)

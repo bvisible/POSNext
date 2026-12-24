@@ -240,10 +240,20 @@ def get_invoice_collections(filters, group_by_field):
 	conditions.append("pe.posting_date >= %(from_date)s")
 	conditions.append("pe.posting_date <= %(to_date)s")
 	conditions.append("pe.company = %(company)s")
-	conditions.append("(pe.reference_no LIKE 'POS-%%' OR pe.reference_no LIKE 'POSA-%%')")
+	# //// Neoffice — and what another application took or gave back at the counter names its session apart (24.12.2026, pos_next.counter_payments):
+	# //// it is the application that wrote it, and the session says whose drawer and which till it is. The field comes with the fixture: between a
+	# //// pull and the migrate that creates it, the register shows the rest.
+	has_session = frappe.db.has_column("Payment Entry", "posa_pos_opening_shift")
+	of_a_session = " OR shift.name IS NOT NULL" if has_session else ""
+	session_join = (
+		"LEFT JOIN `tabPOS Opening Shift` shift ON shift.name = pe.posa_pos_opening_shift" if has_session else ""
+	)
+	cashier = "IFNULL(shift.user, pe.owner)" if has_session else "pe.owner"
+	till = "shift.pos_profile" if has_session else "NULL"
+	conditions.append(f"(pe.reference_no LIKE 'POS-%%' OR pe.reference_no LIKE 'POSA-%%'{of_a_session})")
 
 	if filters.get("cashier"):
-		conditions.append("pe.owner = %(cashier)s")
+		conditions.append(f"{cashier} = %(cashier)s")
 
 	if filters.get("customer"):
 		conditions.append("pe.party = %(customer)s")
@@ -257,35 +267,38 @@ def get_invoice_collections(filters, group_by_field):
 	conditions += user_permission_scope.company_conditions("pe", filters)
 
 	if filters.get("pos_profile"):
-		conditions.append("""
-			EXISTS(
+		conditions.append(f"""
+			({till} = %(pos_profile)s OR EXISTS(
 				SELECT 1 FROM `tabPOS Payment Entry Reference` pper
 				JOIN `tabPOS Closing Shift` pcs ON pcs.name = pper.parent
 				WHERE pper.payment_entry = pe.name
 				AND pcs.pos_profile = %(pos_profile)s
-			)
+			))
 		""")
 
 	where = " AND ".join(conditions)
 
+	# //// Neoffice — what was given back at the counter is below zero, as the closing counts it (see the condition above).
 	entries = frappe.db.sql(
 		"""
 		SELECT
 			pe.posting_date,
 			pe.name as reference,
 			pe.party as customer,
-			pe.paid_amount as grand_total,
-			pe.paid_amount as paid_amount,
+			IF(pe.payment_type = 'Pay', -pe.paid_amount, pe.paid_amount) as grand_total,
+			IF(pe.payment_type = 'Pay', -pe.paid_amount, pe.paid_amount) as paid_amount,
 			pe.mode_of_payment,
 			pe.company,
-			pe.owner
+			{cashier} as owner,
+			{till} as till
 		FROM
 			`tabPayment Entry` pe
+			{session_join}
 		WHERE
 			{where}
 		ORDER BY
 			pe.posting_date
-		""".format(where=where),
+		""".format(where=where, cashier=cashier, till=till, session_join=session_join),
 		filters,
 		as_dict=1,
 	)
@@ -294,6 +307,11 @@ def get_invoice_collections(filters, group_by_field):
 		e["transaction_type"] = _("Invoice Collection")
 		e["sales_invoice"] = e.pop("reference", "")
 		e["is_return"] = 0
+		# //// Neoffice — the session said it already, before its closing too.
+		till = e.pop("till", None)
+		if till:
+			e["pos_profile"] = till
+			continue
 		# Try to get pos_profile from POS Payment Entry Reference
 		shift = frappe.db.get_value(
 			"POS Payment Entry Reference",

@@ -33293,3 +33293,27 @@ msgstr ""
 #, python-brace-format
 msgid "See what waits ({0})"
 msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "The till {0} does not count the money of this order."
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "The till {0} was closed meanwhile. Open the window again to choose where this money goes."
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "Till Closed Meanwhile"
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "The till {0} does not take {1}."
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "A payment was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "Payment Recorded Meanwhile"
+msgstr ""

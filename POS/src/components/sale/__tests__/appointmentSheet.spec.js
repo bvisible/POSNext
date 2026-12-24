@@ -718,6 +718,26 @@ describe("the variant of a service on the sheet", () => {
 		expect(wrapper.find("[data-test='variants']").exists()).toBe(false)
 	})
 
+	it("leaves the length readable: the button is not beside her name, and the name of the service is never cut", () => {
+		const wrapper = mountIt(withVariant())
+		const row = wrapper.get("[data-test='sheet-step-0']")
+		const name = wrapper.get("[data-test='sheet-name-0']")
+		// on a phone, beside a first name and a family name, two lines still cut « Cheveux mi-longs » off
+		expect(name.classes().filter((c) => c === "truncate" || c.startsWith("line-clamp"))).toEqual([])
+		expect(name.classes()).toContain("break-words")
+		// and it keeps a width to be read in: beside a long name of a person, that name goes under it, at the end of the row
+		expect(name.element.parentElement.className).toContain("min-w-[7.5rem]")
+		expect(wrapper.get("[data-test='sheet-person-0']").classes()).toContain("ms-auto")
+		// the row wraps, and what holds the button is a child of the row as wide as the row
+		expect(row.classes()).toContain("flex-wrap")
+		const holder = wrapper.get("[data-test='sheet-variant-0']").element.parentElement
+		expect(holder.parentElement).toBe(row.element)
+		expect([...holder.classList]).toContain("w-full")
+		// a service without variants keeps its one line
+		expect(mountIt().get("[data-test='sheet-name-0']").classes()).toContain("truncate")
+		expect(mountIt().get("[data-test='sheet-name-0']").element.parentElement.className).toContain("min-w-0")
+	})
+
 	it("offers nothing where the reservation does not, or the service has no variant", () => {
 		expect(mountIt(withVariant(false)).find("[data-test='sheet-variant-0']").exists()).toBe(false)
 		expect(mountIt().find("[data-test='sheet-variant-0']").exists()).toBe(false)

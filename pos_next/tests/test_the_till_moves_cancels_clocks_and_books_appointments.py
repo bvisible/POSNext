@@ -783,6 +783,7 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					"sales_person": "Maya",
 					"sales_person_name": "Maya",
 					"more_minutes": 0,
+					"costs": None,
 				},
 				{
 					"starts_at": "2026-11-10 17:00:00",
@@ -790,6 +791,7 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					"sales_person": None,
 					"sales_person_name": None,
 					"more_minutes": 0,
+					"costs": None,
 				},
 			],
 		)
@@ -816,8 +818,16 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				"fit": "lost",
 				"lost_minutes": 15,
 				"more_minutes": 15,
+				# //// Neoffice — what she pays, and why (24.12.2026)
+				"costs": {"total": 68, "why": "Autumn: more than the usual 10 % off", "rule": "PRLE-1"},
 			},
-			{"starts_at": "2026-11-10 17:00:00", "fit": "perfect", "lost_minutes": 5, "more_minutes": "x"},
+			{
+				"starts_at": "2026-11-10 17:00:00",
+				"fit": "perfect",
+				"lost_minutes": 5,
+				"more_minutes": "x",
+				"costs": "68",
+			},
 		]
 
 		answer = self.as_the_cashier(
@@ -835,6 +845,10 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				for row in answer
 			],
 			[("2026-11-10 16:45:00", "lost", 15, 15), (None, None, None, 0)],
+		)
+		self.assertEqual(
+			[row["costs"] for row in answer],
+			[{"total": 68.0, "why": "Autumn: more than the usual 10 % off"}, None],
 		)
 
 	def test_a_chain_that_is_empty_too_long_or_made_of_unknown_services_is_refused_before_the_lane_sees_it(

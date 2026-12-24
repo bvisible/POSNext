@@ -24,20 +24,24 @@ const API = "pos_next.api.appointments"
 /** What the site answered, whether the wrapper hands it as `{ message }` or as it is. */
 const answerOf = (answer) => answer?.message ?? answer
 
+//// Neoffice — the price a line of the draft starts from, the offers not taken off yet: the cart takes them off its lines itself, and from the draft's own rate they were taken off twice
+//// (a service at 65 with 20 % off was rung at 41.60 instead of 52, 24.12.2026). Offline, what the agenda kept of the announcement.
+const announcedValueOf = (line) => line.price_list_rate || (line.rate ?? line.announced_rate)
+
 /**
  * One line of a draft (or one step of an appointment, offline) as the cart takes it, at the day's price.
  * The person is the line's own and a line with none is NOT given the person who serves (the work was somebody else's): the payment asks.
  *
  * @param {object} line - `{ item_code, item_name, qty, uom, stock_uom, conversion_factor, image, sales_person, sales_person_name, posa_item_modifiers, price_list_rate }`
  * @param {number|null} dayRate - the unit price of the day, without the options (the till's price list); null: the line's own price
- * @param {boolean} announced - the till collects at the price the booking announced (setting « Price collected »): the line keeps the rate of the draft as
+ * @param {boolean} announced - the till collects at the price the booking announced (setting « Price collected »): the line keeps the price of the draft as
  *   it is, the options already part of it (a line offline holds what the agenda kept of the announcement, `announced_rate`); a line with no announced price falls back
  *   to the day's price AND says so (`price_note`)
  * @returns {{ item: object, qty: number }}
  */
 export function cartLineOfAppointment(line, dayRate = null, announced = false) {
 	const adjustment = modifiersPriceAdjustment(line.posa_item_modifiers)
-	const announcedValue = line.rate ?? line.announced_rate
+	const announcedValue = announcedValueOf(line)
 	const announcedRate = announced && announcedValue != null ? Number(announcedValue) : Number.NaN
 	const base = Number(dayRate ?? line.price_list_rate ?? line.rate) || 0
 	const rate = Number.isFinite(announcedRate)
@@ -180,7 +184,7 @@ export function useAppointment() {
 		for (const line of lines) {
 			const { item, qty } = cartLineOfAppointment(
 				line,
-				announced && (line.rate ?? line.announced_rate) != null
+				announced && announcedValueOf(line) != null
 					? null
 					: await dayRateOf(line, customer),
 				announced,

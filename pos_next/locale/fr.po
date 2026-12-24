@@ -34712,3 +34712,27 @@ msgstr "Les ventes restent sur cet appareil. Elles partent toutes seules dès qu
 #, python-brace-format
 msgid "See what waits ({0})"
 msgstr "Voir ce qui attend ({0})"
+
+#: pos_next/counter_payments.py
+msgid "The till {0} does not count the money of this order."
+msgstr "La caisse {0} ne compte pas l'argent de cette commande."
+
+#: pos_next/counter_payments.py
+msgid "The till {0} was closed meanwhile. Open the window again to choose where this money goes."
+msgstr "La caisse {0} a été clôturée entre-temps. Rouvrez la fenêtre pour choisir où va cet argent."
+
+#: pos_next/counter_payments.py
+msgid "Till Closed Meanwhile"
+msgstr "Caisse clôturée entre-temps"
+
+#: pos_next/counter_payments.py
+msgid "The till {0} does not take {1}."
+msgstr "La caisse {0} n'accepte pas {1}."
+
+#: pos_next/counter_payments.py
+msgid "A payment was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+msgstr "Un paiement a été enregistré ou annulé pendant la clôture de cette session de caisse. Rouvrez la clôture : elle le comptera."
+
+#: pos_next/counter_payments.py
+msgid "Payment Recorded Meanwhile"
+msgstr "Paiement enregistré entre-temps"

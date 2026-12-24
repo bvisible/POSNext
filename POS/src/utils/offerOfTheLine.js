@@ -1,0 +1,46 @@
+// //// Neoffice — added file (no upstream equivalent). A customer with a discount of her own (« always 10 % » on her file) while the house offers something to everybody:
+// //// the one that makes her line cheaper counts, never both, never a price above everybody's (24.12.2026). Online, ERPNext decides it (its hook `choose_pricing_rules`); without
+// //// the network the cart applies the offers itself, first come first served, and has to make the same choice.
+
+import { getStrategyForOffer } from "@/utils/offerStrategies"
+
+const number = (value) => Number.parseFloat(value) || 0
+
+/** Whether an offer simply lowers the price of the lines it covers: a gift, an offer that adds up with others or one an application works out itself is not compared. */
+const lowersThePrice = (offer) => offer.offer !== "Give Product" && offer.promotion_type !== "Auto Discount" && !getStrategyForOffer(offer)
+
+/** Whether an offer covers a line, as the cart reads it without the network. */
+export function coversTheLine(offer, item) {
+	if (offer.apply_on === "Item Code") return (offer.eligible_items || []).includes(item.item_code)
+	if (offer.apply_on === "Item Group") return ["All Item Groups", item.item_group].some((group) => (offer.eligible_item_groups || []).includes(group))
+	if (offer.apply_on === "Brand") return (offer.eligible_brands || []).includes(item.brand)
+	return offer.apply_on === "Transaction"
+}
+
+/** What a line costs with an offer, as the cart applies it without the network: an amount is taken once off the whole line, and a fixed price is not taken at all (upstream's cart prices the
+ * line again from its list price): it is never the stronger one, or she would pay the full price. */
+function costWith(offer, item) {
+	const quantity = number(item.quantity ?? item.qty) || 1
+	const price = quantity * (number(item.price_list_rate) || number(item.rate))
+	const type = offer.discount_type || offer.rate_or_discount
+	if (type === "Discount Percentage") return price * (1 - number(offer.discount_percentage) / 100)
+	if (type === "Discount Amount") return price - number(offer.discount_amount)
+	return price
+}
+
+/**
+ * The offer a line takes when one of those that cover it is made to this customer alone; null when none is (the cart then does as it always did).
+ *
+ * @param {object[]} offers - the offers this cart may have now
+ * @param {object} item - a line of the cart
+ * @returns {{ offer: object, others: string[] } | null} the offer, and the names of those it leaves out
+ */
+export function strongerOfferOf(offers, item) {
+	const compared = offers.filter((offer) => lowersThePrice(offer) && coversTheLine(offer, item))
+	if (!compared.some((offer) => offer.customer)) return null
+	// Her own first, so that it is hers that stays when both leave the same price
+	const [best, ...others] = compared
+		.map((offer) => ({ offer, cost: costWith(offer, item) }))
+		.sort((a, b) => a.cost - b.cost || Number(Boolean(b.offer.customer)) - Number(Boolean(a.offer.customer)))
+	return { offer: best.offer, others: others.map((row) => row.offer.name) }
+}
