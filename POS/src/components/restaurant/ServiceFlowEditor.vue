@@ -194,7 +194,9 @@
 								<span class="h-3 w-3 shrink-0 rounded-full" :style="{ background: station.active ? station.color : '#d1d5db' }" aria-hidden="true" />
 								<span class="text-[14px] font-bold" :class="station.active ? '' : 'opacity-60'">{{ station.label }}</span>
 								<button type="button" data-station-screen :class="LINK" @click="openScreen(station)">{{ __("Screen") }}</button>
-								<label class="flex items-center gap-1 text-[12px]" :class="MUTED"><input type="checkbox" data-station-active :checked="Boolean(station.active)" :disabled="busy" @change="switchStation(station)" />{{ __("In service") }}</label>
+								<label class="flex items-center gap-1 text-[12px]" :class="MUTED"><input type="checkbox" data-station-active :checked="Boolean(station.active)" :disabled="busy" @change="setStation(station, { active: station.active ? 0 : 1 })" />{{ __("In service") }}</label>
+								<!-- One tap (asked on 24.12.2026 for the bar): the ticket is handed over at once, "in preparation" is not asked first. A pass and a paper station have no ticket on a screen -->
+								<label v-if="station.type !== 'Pass' && !station.paper_only" class="flex items-center gap-1 text-[12px]" :class="MUTED" :title="__('Its tickets leave the screen in one tap, without « in preparation » first.')"><input type="checkbox" data-station-one-tap :checked="Boolean(station.one_tap)" :disabled="busy" @change="setStation(station, { one_tap: station.one_tap ? 0 : 1 })" />{{ __("One tap") }}</label>
 								<button type="button" data-station-delete :aria-label="__('Delete {0}', [station.label])" :title="changed ? __('Save or cancel your changes first') : __('Delete {0}', [station.label])" :disabled="busy || changed" :class="ICON" @click="deleteStation(station)">×</button>
 							</div>
 							<form data-station-form class="flex items-center gap-2" @submit.prevent="addStation">
@@ -354,8 +356,8 @@ async function addStation() {
 	select(again(draft.value.name));
 	tellTheTill();
 }
-async function switchStation(station) {
-	if (await ask("set_service_flow_station", { name: station.name, active: station.active ? 0 : 1 }, __("The change was not saved."))) tellTheTill();
+async function setStation(station, change) {
+	if (await ask("set_service_flow_station", { name: station.name, ...change }, __("The change was not saved."))) tellTheTill();
 }
 async function deleteStation(station) {
 	if (!window.confirm(__("Delete {0}? A station sales already used is put out of service instead.", [station.label]))) return;

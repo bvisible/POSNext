@@ -1,0 +1,17 @@
+//// Neoffice — added file (no upstream equivalent). A ticket that leaves in one tap gives its place to the next one in the same instant (24.12.2026, the bar in one tap). Whoever taps twice out of
+//// habit, as two steps asked until then, would hand over that next ticket too, and nobody would pour its drinks: for a moment, the tickets take no tap.
+
+/** Longer than a double tap, shorter than the time it takes to read the ticket that has come up. */
+export const STILL_FOR_MS = 600
+
+let leftAt = Number.NEGATIVE_INFINITY
+
+/** A ticket has just left under the finger. */
+export function aTicketLeft() {
+	leftAt = performance.now()
+}
+
+/** Whether a tap is too soon to be meant for the ticket it falls on. */
+export function fallsOnTheNextTicket() {
+	return performance.now() - leftAt < STILL_FOR_MS
+}

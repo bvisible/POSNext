@@ -33317,3 +33317,15 @@ msgstr ""
 #: pos_next/counter_payments.py
 msgid "Payment Recorded Meanwhile"
 msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "One tap"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Its tickets leave the screen in one tap, without « in preparation » first."
+msgstr ""
+
+#: pos_next/restaurant/station_steps.py
+msgid "With a preparation step"
+msgstr ""

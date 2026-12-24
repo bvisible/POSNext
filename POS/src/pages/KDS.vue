@@ -563,13 +563,27 @@ async function loadOrders() {
 	}
 }
 
+//// Neoffice — the stations are asked for again while the screen stays open, once a minute at most: one whose tickets now leave in one tap, or that takes a runner, is followed without reloading the tablet (24.12.2026)
+const STATIONS_REFRESH_MS = 60_000
+let stationsAskedAt = 0
+function askForStations() {
+	stationsAskedAt = Date.now()
+	return call("pos_next.api.restaurant.get_preparation_stations", { ...ofTheRestaurant(), ...(urlStation ? { station: urlStation } : {}) })
+}
+async function refreshStations() {
+	if (Date.now() - stationsAskedAt < STATIONS_REFRESH_MS) return
+	try {
+		const read = await askForStations()
+		if (read?.length) stations.value = read
+	} catch {
+		// They could not be read: the tickets stand as they were
+	}
+}
+
 onMounted(async () => {
 	try {
 		// Load preparation stations (those of the restaurant of the station in the address, when only it is named)
-		const stationsRes = await call(
-			"pos_next.api.restaurant.get_preparation_stations",
-			{ ...ofTheRestaurant(), ...(urlStation ? { station: urlStation } : {}) },
-		)
+		const stationsRes = await askForStations()
 		if (stationsRes) {
 			stations.value = stationsRes
 			// The server answered for the station's restaurant: the orders of this screen are that restaurant's too
@@ -604,6 +618,7 @@ onMounted(async () => {
 			loadOrders()
 			// Asked again once a minute at most (a printer is plugged in or out while the screen is open)
 			printCopy.refreshPrinters()
+			refreshStations()
 		},
 		everyMs: 15000,
 	})

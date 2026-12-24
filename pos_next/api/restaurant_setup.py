@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime, time_diff_in_seconds
 
-from pos_next.restaurant import permissions, removal, scope, setup_steps
+from pos_next.restaurant import permissions, removal, scope, setup_steps, station_steps
 from pos_next.restaurant.mode import require_neoresto
 from pos_next.restaurant.setup_steps import TRIAL_DONE, TRIAL_KEY, stored, trial_key
 
@@ -28,8 +28,7 @@ DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 STATION_TYPES = ("Kitchen", "Bar", "Other")
 OUTPUTS = ("screen", "paper", "both", "none")
 COLORS = {"Kitchen": "#F97316", "Bar": "#3B82F6", "Other": "#8B5CF6"}
-DEFAULT_STEPS = ("Pending", "Preparing", "Ready")
-STEP_COLORS = {"Pending": "#EAB308", "Preparing": "#3B82F6", "Ready": "#22C55E"}
+DEFAULT_STEPS = station_steps.USUAL
 
 
 def _list(value) -> list:
@@ -242,28 +241,12 @@ def _workflow(station_name, steps) -> str | None:
 	steps = [step for step in steps or [] if step in DEFAULT_STEPS]
 	if not steps or tuple(steps) == DEFAULT_STEPS:
 		return None
-	for name in frappe.get_all("Preparation Workflow", pluck="name"):
-		held = frappe.get_all(
-			"Preparation Workflow Step", filters={"parent": name}, pluck="step_name", order_by="idx asc"
-		)
-		if held == steps:
-			return name
+	held = station_steps.workflow_through(steps)
+	if held:
+		return held
 	permissions.require("Preparation Workflow", "create")
-	title = station_name
-	if frappe.db.exists("Preparation Workflow", title):
-		title = f"{station_name} {len(steps)}"
-	doc = frappe.get_doc(
-		{
-			"doctype": "Preparation Workflow",
-			"workflow_name": title,
-			"steps": [
-				{"step_name": step, "color": STEP_COLORS[step], "allow_edit": 1 if index == 0 else 0}
-				for index, step in enumerate(steps)
-			],
-		}
-	)
-	doc.insert()
-	return doc.name
+	in_one_tap = tuple(steps) == station_steps.ONE_TAP
+	return station_steps.make_workflow(steps, station_steps.name_in_one_tap() if in_one_tap else station_name)
 
 
 @frappe.whitelist(methods=["POST"])

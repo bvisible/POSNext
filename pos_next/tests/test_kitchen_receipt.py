@@ -13,7 +13,7 @@ import frappe
 from frappe.utils import add_to_date, now_datetime
 
 from pos_next.api import restaurant
-from pos_next.restaurant import kitchen_receipt
+from pos_next.restaurant import devices, kitchen_receipt
 from pos_next.tests.test_kitchen_copy import CopyCase, call
 from pos_next.tests.test_restaurant_devices import CASHIER, MANAGER, PORTAL, as_user
 from pos_next.tests.test_service_families import ServiceCase
@@ -50,6 +50,10 @@ class ReceiptCase(CopyCase):
 
 
 class TestAScreenSaysWhatItDisplayed(ReceiptCase):
+	def test_a_tablets_session_may_reach_it(self):
+		# `call`, below, does not pass the gate of a tablet's session: it was closed, and every order read « Not received » (24.12.2026)
+		self.assertIn(ACKNOWLEDGE, devices.TABLET_METHODS)
+
 	def test_a_tablet_stamps_the_lines_it_names_and_only_those(self):
 		with as_user(self.grill_tablet):
 			answer = call(ACKNOWLEDGE, [self.grill_line])

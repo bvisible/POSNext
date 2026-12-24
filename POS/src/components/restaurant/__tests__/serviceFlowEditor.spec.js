@@ -222,6 +222,32 @@ describe("the stations of the restaurant", () => {
 		expect(sent("delete_service_flow_station")[0]).toMatchObject({ name: "Kitchen" });
 	});
 
+	//// The bar hands a drink over in one tap: the choice is the station's, on its card, and what the till's screens ask follows (asked on 24.12.2026)
+	it("one hands its dishes over in one tap, or with the 'in preparation' tap between", async () => {
+		screen.stations[0].one_tap = 0;
+		screen.stations[1].one_tap = 1;
+		await open();
+		const box = (name) => at(`[data-station-card][data-station="${name}"] [data-station-one-tap]`);
+		expect(box("Kitchen").element.checked).toBe(false);
+		expect(box("Bar").element.checked).toBe(true);
+
+		await box("Kitchen").setValue(true);
+		await flushPromises();
+		await box("Bar").setValue(false);
+		await flushPromises();
+		expect(sent("set_service_flow_station")).toEqual([
+			{ restaurant: "Chez Test", name: "Kitchen", one_tap: 1 },
+			{ restaurant: "Chez Test", name: "Bar", one_tap: 0 },
+		]);
+	});
+
+	it("no tap is asked of a pass, nor of a station that works on paper: neither has tickets on a screen", async () => {
+		screen.stations[1].paper_only = 1;
+		await open();
+		expect(all("[data-station-one-tap]")).toHaveLength(1);
+		expect(at('[data-station-card][data-station="Kitchen"] [data-station-one-tap]').exists()).toBe(true);
+	});
+
 	it("opens the kitchen's screen of a station, the runner's of a pass", async () => {
 		await open();
 		await all("[data-station-screen]")[2].trigger("click");

@@ -97,3 +97,5 @@ pos_next.patches.neorestau.the_menus_leave_the_cards
 # //// Neoffice — the restaurants that had no station start with a kitchen, a bar and a pass (21.12.2026). It runs after the doctype sync.
 pos_next.patches.the_restaurants_start_with_their_stations
 pos_next.patches.the_restaurants_get_their_service_flow
+# //// Neoffice — the bars already in service hand their tickets over in one tap, as a new bar does (24.12.2026). It runs after the doctype sync.
+pos_next.patches.neorestau.the_bars_hand_over_in_one_tap

@@ -455,7 +455,8 @@ import TicketDishNotes from "@/components/invoices/TicketDishNotes.vue"
 import { offerUndo } from "@/composables/useUndoToast"
 import { dishesToPutBack, dishState, linesToMove, moveParams, putBack, UNDOABLE_STATUSES } from "@/utils/kitchenUndo"
 //// Neoffice — a line of several units can be marked ready for some of them: the units still to cook, and what already left (kitchen test of 01.11)
-import { isCookedInPart, orderedQty, unitsLeftToCookOfItem, unitsToCook } from "@/utils/kitchenRunner"
+import { isCookedInPart, orderedQty, orderInOneTap, stationInOneTap, unitsLeftToCookOfItem, unitsToCook } from "@/utils/kitchenRunner"
+import { aTicketLeft, fallsOnTheNextTicket } from "@/utils/tapOnTheNextTicket"
 //// Neoffice — what to write on a station's colour in dark mode (task 46)
 import { inkOn } from "@/utils/stationColors"
 //// Neoffice — the long ticket's hint and the status menu's place (task 23)
@@ -644,6 +645,9 @@ function offerBack(message, entries) {
 	})
 }
 
+//// Neoffice — a station that prepares nothing hands its ticket over in ONE tap and the ticket goes (asked on 24.12.2026 for the bar): its steps say so (utils/kitchenRunner)
+const inOneTap = computed(() => orderInOneTap(props.order, props.stations))
+
 //// Neoffice — the action of the main button (task 38a-1, ruling 112). It follows the dishes the ticket shows and their station: Start; on a
 //// ticket being cooked, Ready when a runner carries the dishes on, Deliver when the cook does; Deliver on a ticket that is ready; from
 //// the list of what waits at the pass, a call-back to preparation. A delivered ticket has no button.
@@ -653,11 +657,12 @@ const mainAction = computed(() => {
 	if (props.order.view_state) return null
 	//// Neoffice — a ticket whose only live dishes were sent ahead and not called has no main button either: it waits for the room's call, and the cook starts or finishes a dish by its own menu (the service rhythm)
 	if (aheadOnly.value) return null
+	const lastAction = props.useRunner ? "ready" : "deliver"
 	switch (status.value) {
 		case "Pending":
-			return "start"
+			return inOneTap.value ? lastAction : "start"
 		case "Preparing":
-			return props.useRunner ? "ready" : "deliver"
+			return lastAction
 		case "Ready":
 			return "deliver"
 		default:
@@ -669,12 +674,12 @@ const inkAction = computed(
 	() =>
 		mainAction.value === "start" ||
 		mainAction.value === "ready" ||
-		(mainAction.value === "deliver" && status.value === "Preparing"),
+		(mainAction.value === "deliver" && status.value !== "Ready"),
 )
 const outlineAction = computed(
 	() =>
 		mainAction.value === "recall" ||
-		(mainAction.value === "deliver" && status.value !== "Preparing"),
+		(mainAction.value === "deliver" && status.value === "Ready"),
 )
 const mainLabel = computed(() =>
 	kitchenActionLabel(mainAction.value, { takeaway: isTakeaway.value }),
@@ -834,6 +839,8 @@ const menuStyle = computed(() => {
 	}
 })
 
+const madeInOneTap = (item) => stationInOneTap(props.stations.find((station) => station.name === item.preparation_station))
+
 //// Neoffice — which statuses a dish's menu offers (task 38a-1, ruling 112). Never the one it is at.
 function offers(item, status) {
 	if (item.kds_status === status) return false
@@ -841,6 +848,8 @@ function offers(item, status) {
 	//// Neoffice — a dish that waits for the course before it can be STARTED ahead, or have its start taken back, and nothing more (Daniel, 03.11: « on est en train de faire l'entrée, mais on pourrait imaginer que je
 	//// démarre aussi l'escalope […] il faudrait qu'on puisse démarrer la suite sans avoir livré le premier truc »): finishing or delivering it before its turn is not the cook's to do. It stays greyed, whatever its state.
 	if (isHeld(item)) return (status === "Preparing" && item.kds_status === "Pending") || (status === "Pending" && item.kds_status === "Preparing")
+	//// Neoffice — a dish still to do is not « put in preparation » at a station that has no such step (a bar in one tap)
+	if (status === "Preparing" && item.kds_status === "Pending" && madeInOneTap(item)) return false
 	//// Neoffice — only a dish being prepared can be put back to « to start » (a Ready one has the toast, a Pending one has nothing to take back)
 	if (status === "Pending") return item.kds_status === "Preparing"
 	// A dish that is Ready already, or one the cook delivers himself, has no "ready" to press for a station without a runner
@@ -921,7 +930,7 @@ function sectionOffers(section, status) {
 	//// Neoffice — a course that waits for the one before it can only be started ahead, as its dishes' own menus (see offers())
 	if ((section?.idxs || []).some((index) => heldIdx.value.has(index)))
 		return status === "Preparing" && dishes.some((dish) => dish.kds_status === "Pending")
-	if (status === "Preparing") return dishes.some((dish) => dish.kds_status === "Pending")
+	if (status === "Preparing") return dishes.some((dish) => dish.kds_status === "Pending" && !madeInOneTap(dish))
 	//// Neoffice — as a dish's menu: a dish sent ahead and not called is finished with "ready" and never delivered (the service rhythm)
 	if (status === "Ready")
 		return dishes.some((dish) => (dish.kds_status === "Pending" || dish.kds_status === "Preparing") && (props.useRunner || isUncalled(dish)))
@@ -1288,6 +1297,9 @@ async function confirmDelivered() {
 }
 
 function onMainPress() {
+	//// Neoffice — the second tap of a habit, when the ticket under it has just taken the place of the one that left (utils/tapOnTheNextTicket)
+	if (fallsOnTheNextTicket()) return
+	if (inOneTap.value && status.value === "Pending") aTicketLeft()
 	switch (mainAction.value) {
 		case "start":
 			return updateStatus("Preparing")
