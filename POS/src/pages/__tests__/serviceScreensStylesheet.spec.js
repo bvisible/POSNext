@@ -102,10 +102,11 @@ describe("the phone classes of the kitchen and runner screens compile (smoke-tes
 
 	//// Neoffice — the tablets between a phone and a desk (24.12.2026): at 1180 px the last buttons of the pass were off the screen
 	it("the words about the sound stand only from 1536 px on: on a screen of 1366 px they alone sent the bar to a second line, until somebody touched the page", () => {
-		for (const name of ["max-2xl:w-11", "max-2xl:px-0", "max-2xl:sr-only"]) {
+		// The till's Tailwind declares no `2xl` screen: `max-2xl:` compiles to nothing, without a word
+		for (const name of ["max-[1535px]:w-11", "max-[1535px]:px-0", "max-[1535px]:sr-only"]) {
 			const r = rule(`.${escaped(name)}`)
 			expect(r, name).toBeTruthy()
-			expect(r.parent.params, name).toMatch(/not all and \(min-width: ?1536px\)/)
+			expect(r.parent.params, name).toMatch(/^\(max-width: ?1535px\)$/)
 		}
 	})
 
