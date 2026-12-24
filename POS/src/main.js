@@ -60,13 +60,19 @@ import { isAVisitorWithoutSession } from "./utils/visitorPage";
 import { keepTheTillPage } from "./utils/keepTheTillPage";
 //// Neoffice — a server that stays silent is a cut (utils/serverSilence.js)
 import { heedTheSilence } from "./utils/serverSilence";
+//// Neoffice — a person signed out while he works is told so (utils/sessionEnded.js)
+import { heedTheEndOfTheSession } from "./utils/sessionEnded";
 //// Neoffice — what makes the till a restaurant's, kept on the device for a cut (utils/keptAnswers.js)
 import { keepTheAnswers } from "./utils/keptAnswers";
+//// Neoffice — a page that fails is said, never left white (utils/neverAWhitePage.js)
+import { lookForAWhitePage, neverAWhitePage } from "./utils/neverAWhitePage";
 
 import "./index.css";
 
 //// Neoffice — before the first request of the page: a till that opened while its server stayed silent waited for its token and its user, white, as long as the browser waited (24.12.2026)
 heedTheSilence();
+//// Neoffice — a refusal that leaves the browser signed out: the page asks for the password again (components/common/SignInAgain.vue)
+heedTheEndOfTheSession();
 //// Neoffice — and after it, for a silent server is a failure by then: the last answer the device kept is given in its place
 keepTheAnswers({ who: sessionUser });
 
@@ -315,7 +321,16 @@ async function initializeApp() {
 
 	log.debug("Registering router, auth state:", session.isLoggedIn);
 	app.use(router);
-	app.mount("#app");
+	//// Neoffice — upstream mounts at once: the waiting page (index.html) was gone before the files of the first screen were there, and the page stayed white meanwhile. And a screen
+	//// that fails while it is drawn is said, with a way out (utils/neverAWhitePage.js, 24.12.2026).
+	const root = document.querySelector("#app");
+	const opened = await router.isReady().then(
+		() => true,
+		(error) => log.error("The first screen did not open", error)
+	);
+	neverAWhitePage(app, root);
+	app.mount(root);
+	if (!opened) lookForAWhitePage(root);
 
 	//// Neoffice — a till tab stays open for days and would otherwise keep
 	//// serving the build it was opened with (one till ran 14→18 Aug on stale

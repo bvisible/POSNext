@@ -2,7 +2,11 @@
 //// whole order and « Validate » saves the whole cart: two waiters with the same table open wiped each other's dishes, a waiter wiped what a guest had just ordered from his phone, and a pad
 //// back from a cut would do it with an older cart. The till now says, with each save of a table's order, what it had read of it (`read_order`) and which stored row each line stands for
 //// (`order_rows`; a line born here names itself), and the server joins this waiter's changes to what the others did (pos_next/restaurant/shared_orders.py).
+////
+//// A save may never be answered: nobody here knows whether it arrived. The next ones name it (`tries`, in `read_order`), and the server, who knows, goes on from it or makes it void. Without
+//// that a quantity changed twice in a cut was changed three times.
 
+import { randomUuid } from "@/utils/submitRequestId"
 import { rankLabel } from "@/utils/tableNotes"
 
 const NAME_LENGTH = 12
@@ -45,20 +49,34 @@ export function rowsRead(order) {
 	return rows
 }
 
-/**
- * What the cart has read of the order once it was saved and the cart goes on (a payment that follows a send): the order as this cart wrote it. What another device changed meanwhile is
- * not in it on purpose: the payment that follows is refused, and the table is read again.
- *
- * @param {Object} payload - The payload that was saved, with its `read_order` and the `order_rows` of its lines
- */
-export function readingOfTheSaved(payload) {
+/** The name of a save: the server writes it once, however often it comes. */
+export const newSend = () => `${randomUuid()}:s1`
+
+/** The order as a save makes it: its rows, and what the cart shows of it. */
+function asItWrites(payload) {
+	const { tries: _tries, charged: _charged, ...read } = payload.read_order || {}
 	const rows = {}
 	for (const line of payload.items || []) {
 		// Several rows on one line were joined into the first of them
 		for (const [at, name] of (line.order_rows || []).entries()) rows[name] = at === 0 ? Number(line.qty) || 0 : 0
 	}
 	const shown = Object.fromEntries(HEADER.filter((field) => payload[field] !== undefined).map((field) => [field, payload[field]]))
-	return { ...payload.read_order, ...shown, rows }
+	return { ...read, ...shown, rows }
+}
+
+/** A save that may never be answered, as the next ones name it. @param {Object} payload - What is saved, with its `send_id` */
+export const asATry = (payload) => ({ send_id: payload.send_id, ...asItWrites(payload) })
+
+/**
+ * What the cart has read of the order once it was saved and the cart goes on (a payment that follows a send): the order as this cart wrote it. What another device changed meanwhile is
+ * not in it on purpose: the payment that follows is refused, and the table is read again.
+ *
+ * @param {Object} payload - The payload that was saved, with its `read_order` and the `order_rows` of its lines
+ * @param {Array<{ send_id: string }>} [tries] - The saves this cart had made that nobody had answered (`asATry`): those made after this one are still to be named
+ */
+export function readingOfTheSaved(payload, tries = []) {
+	const since = payload.send_id ? tries.slice(tries.findIndex((one) => one.send_id === payload.send_id) + 1) : []
+	return { ...asItWrites(payload), ...(since.length ? { tries: since } : {}) }
 }
 
 /**
@@ -96,6 +114,11 @@ export function isOrderClosedError(error) {
 /** The order was changed at another device, and the bill this till is about to take is no longer the right one. */
 export function isOrderChangedError(error) {
 	return error?.exc_type === "OrderChangedError"
+}
+
+/** The order of this cart is paid already, by a payment whose answer was lost: nothing is to be sent, nor paid a second time. */
+export function isCheckoutCompletedError(error) {
+	return error?.exc_type === "CheckoutAlreadyCompletedError"
 }
 
 /**

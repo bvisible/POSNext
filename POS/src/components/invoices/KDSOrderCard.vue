@@ -454,6 +454,9 @@ import TicketDishNotes from "@/components/invoices/TicketDishNotes.vue"
 //// Neoffice — five seconds to take back a « Ready » or a « Deliver » (task 38a-2, ruling 112)
 import { offerUndo } from "@/composables/useUndoToast"
 import { dishesToPutBack, dishState, linesToMove, moveParams, putBack, UNDOABLE_STATUSES } from "@/utils/kitchenUndo"
+//// Neoffice — a press nobody answered stays, and leaves by itself (24.12.2026)
+import { useKeptPresses } from "@/composables/useKeptPresses"
+import { isNoAnswer } from "@/utils/noAnswer"
 //// Neoffice — a line of several units can be marked ready for some of them: the units still to cook, and what already left (kitchen test of 01.11)
 import { isCookedInPart, orderedQty, orderInOneTap, stationInOneTap, unitsLeftToCookOfItem, unitsToCook } from "@/utils/kitchenRunner"
 import { aTicketLeft, fallsOnTheNextTicket } from "@/utils/tapOnTheNextTicket"
@@ -630,10 +633,15 @@ const tableLabel = computed(() =>
 		? __("Takeaway")
 		: orderTableLabel(props.order),
 )
-function offerBack(message, entries) {
+//// Neoffice — `takeBack`: of a press the cut has kept on the tablet (staysPressed below). It has not left: nobody is asked, the dishes go back on the screen.
+function offerBack(message, entries, takeBack = () => false) {
 	offerUndo({
 		message,
 		undo: async () => {
+			if (takeBack()) {
+				for (const { row, status } of entries) for (const line of props.order.items) if (line.name === row) line.kds_status = status
+				return true
+			}
 			try {
 				await putBack(call, entries)
 				return true
@@ -643,6 +651,17 @@ function offerBack(message, entries) {
 			}
 		},
 	})
+}
+
+//// Neoffice — nobody answered: the lines stay where the cook put them, and the press leaves by itself with the next reading (composables/useKeptPresses.js, 24.12.2026). They were put back with
+//// « Failed to update », ticket after ticket, for the whole of a cut. A dish moved in part, moved back or without its id is still put back and said: late, or twice, it would say something else.
+const keptPresses = useKeptPresses("kitchen")
+function staysPressed(error, entries, newStatus, message) {
+	if (!isNoAnswer(error) || !entries.length || !entries.every((entry) => entry.row && RANK[entry.status] < RANK[newStatus])) return false
+	const takeBack = keptPresses.keep({ order: props.order.name, rows: entries.map((entry) => entry.row), status: newStatus })
+	if (UNDOABLE_STATUSES.includes(newStatus)) offerBack(message, entries, takeBack)
+	changed()
+	return true
 }
 
 //// Neoffice — a station that prepares nothing hands its ticket over in ONE tap and the ticket goes (asked on 24.12.2026 for the bar): its steps say so (utils/kitchenRunner)
@@ -1079,30 +1098,28 @@ async function updateItemStatus(item, newStatus, units) {
 		rows.forEach((i) => {
 			i.kds_status = newStatus
 		})
+	//// Neoffice — a dish made ready or delivered by a tap can be taken back for five seconds (task 38a-2, ruling 112); a line made ready in part goes back to the counters it had
+	//// Neoffice — worked out before the call: a press nobody answers is offered back too (24.12.2026)
+	const after = partial
+		? {
+				name: item.name,
+				item_code: item.item_code,
+				kds_status: "Preparing",
+				kds_ready_qty: (Number(before.kds_ready_qty) || 0) + units,
+			}
+		: { name: item.name, item_code: item.item_code, kds_status: newStatus }
+	const entries = dishesToPutBack([{ invoice: props.order.name, dishes: [after], before: [before] }])
+	const message = `${tableLabel.value} · ${item.item_name} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}${partial ? ` · ${__("{0} of {1}", [units, unitsLeftOf(item)])}` : ""}`
 	try {
 		await call("pos_next.api.restaurant.update_item_kds_status", {
 			...moveParams(props.order.name, { item_code: item.item_code, row: item.name }, newStatus),
 			...(partial ? { qty: units } : {}),
 		})
-		//// Neoffice — a dish made ready or delivered by a tap can be taken back for five seconds (task 38a-2, ruling 112); a line made ready in part goes back to the counters it had
-		const after = partial
-			? {
-					name: item.name,
-					item_code: item.item_code,
-					kds_status: "Preparing",
-					kds_ready_qty: (Number(before.kds_ready_qty) || 0) + units,
-				}
-			: { name: item.name, item_code: item.item_code, kds_status: newStatus }
-		const entries = dishesToPutBack([
-			{ invoice: props.order.name, dishes: [after], before: [before] },
-		])
-		if (UNDOABLE_STATUSES.includes(newStatus) && entries.length)
-			offerBack(
-				`${tableLabel.value} · ${item.item_name} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}${partial ? ` · ${__("{0} of {1}", [units, unitsLeftOf(item)])}` : ""}`,
-				entries,
-			)
+		if (UNDOABLE_STATUSES.includes(newStatus) && entries.length) offerBack(message, entries)
 		changed()
 	} catch (error) {
+		//// Neoffice — see staysPressed
+		if (!partial && staysPressed(error, entries, newStatus, message)) return
 		// Rollback on error
 		rows.forEach((i, index) => {
 			i.kds_status = oldStatuses[index]
@@ -1368,16 +1385,21 @@ async function moveDishes(dishes, newStatus, message, { closeAfter = false } = {
 	closeMenu()
 	const before = targets.map((dish) => dishState(dish))
 	for (const dish of targets) dish.kds_status = newStatus
+	const entries = dishesToPutBack([{ invoice: props.order.name, dishes: targets, before }])
 	try {
 		//// Neoffice — one call per line, by its id (maintenance#2075)
 		for (const target of linesToMove(targets)) {
 			await call("pos_next.api.restaurant.update_item_kds_status", moveParams(props.order.name, target, newStatus))
 		}
-		const entries = dishesToPutBack([{ invoice: props.order.name, dishes: targets, before }])
 		if (UNDOABLE_STATUSES.includes(newStatus) && entries.length) offerBack(message, entries)
 		changed()
 		if (closeAfter && props.fullscreen) emit("close")
 	} catch (error) {
+		//// Neoffice — see staysPressed
+		if (staysPressed(error, entries, newStatus, message)) {
+			if (closeAfter && props.fullscreen) emit("close")
+			return
+		}
 		targets.forEach((dish, index) => {
 			dish.kds_status = before[index].kds_status
 		})
@@ -1424,21 +1446,23 @@ async function doUpdateStatus(newStatus) {
 	// With every station the server gives the order the status asked. With a station it makes the order follow its dishes,
 	// those of every station, which this screen does not see: the order is left to the server, the look follows the dishes
 	if (!props.station) props.order.kds_status = newStatus
+	const message = `${tableLabel.value} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}`
 	try {
 		await call("pos_next.api.restaurant.update_kds_status", {
 			invoice_name: props.order.name,
 			status: newStatus,
 			...(props.station ? { station: props.station } : {}),
 		})
-		if (UNDOABLE_STATUSES.includes(newStatus) && toPutBack.length)
-			offerBack(
-				`${tableLabel.value} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}`,
-				toPutBack,
-			)
+		if (UNDOABLE_STATUSES.includes(newStatus) && toPutBack.length) offerBack(message, toPutBack)
 		changed()
 		//// Neoffice — a main action pressed in the panel is the cook's last word on the ticket: the panel closes (task 38a-3)
 		if (props.fullscreen) emit("close")
 	} catch (error) {
+		//// Neoffice — see staysPressed
+		if (staysPressed(error, toPutBack, newStatus, message)) {
+			if (props.fullscreen) emit("close")
+			return
+		}
 		// Rollback on error
 		;(props.order.items || []).forEach((dish, index) => {
 			dish.kds_status = before.dishes[index]

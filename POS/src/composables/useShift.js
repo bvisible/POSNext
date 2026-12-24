@@ -7,6 +7,8 @@ export const shiftState = ref({
 	pos_opening_shift: null,
 	pos_profile: null,
 	company: null,
+	//// Neoffice — what proves that this device had the session open, for a sale made without the network that a colleague sends (pos_next/api/shifts.py, 24.12.2026)
+	offline_proof: null,
 	isOpen: false,
 	/** Initial elapsed ms at the moment shift data was received from server */
 	_initialElapsedMs: 0,
@@ -35,6 +37,8 @@ export function useShift() {
 					pos_opening_shift: data.pos_opening_shift,
 					pos_profile: data.pos_profile,
 					company: data.company,
+					//// Neoffice — see offline_proof above
+					offline_proof: data.offline_proof || null,
 					isOpen: true,
 					_initialElapsedMs: initialElapsedMs,
 					_receivedAt: Date.now(),
@@ -71,6 +75,8 @@ export function useShift() {
 						pos_opening_shift: data.pos_opening_shift,
 						pos_profile: data.pos_profile,
 						company: data.company,
+						//// Neoffice — see offline_proof above
+						offline_proof: data.offline_proof || null,
 						isOpen: true,
 						_initialElapsedMs: data._initialElapsedMs || 0,
 						_receivedAt: data._receivedAt || Date.now(),
@@ -107,6 +113,8 @@ export function useShift() {
 				pos_opening_shift: data.pos_opening_shift,
 				pos_profile: data.pos_profile,
 				company: data.company,
+				//// Neoffice — see offline_proof above
+				offline_proof: data.offline_proof || null,
 				isOpen: true,
 				_initialElapsedMs: 0,
 				_receivedAt: Date.now(),

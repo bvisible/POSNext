@@ -9,6 +9,8 @@
 //// lines of the room's rhythm that are held by hand, in a restaurant that changed its rhythm while the table was open.
 
 import { isUncalled } from "@/utils/courseCall"
+import { isNoAnswer } from "@/utils/noAnswer"
+import { heldLines, nextRelease } from "@/utils/serviceFamilies"
 
 /** What the server is told of a line: its course and its state, and, for a line sent ahead, that it was and when it was called. A line of the ordinary way is told as it always was. */
 const asTheServerIsTold = (row) => ({
@@ -16,6 +18,21 @@ const asTheServerIsTold = (row) => ({
 	kds_status: row.kds_status || "",
 	...(row.kds_ahead ? { kds_ahead: 1, kds_called_at: row.kds_called_at || "" } : {}),
 })
+
+//// Neoffice — nobody answers: the till's own copy of the rule says which lines, and the release waits on the device with the order. The gesture failed for the whole of a cut (24.12.2026).
+async function whatWaits({ call, cartStore, rhythm }) {
+	const rows = cartStore.invoiceItems
+	try {
+		return await call("pos_next.api.service_families.plan_kitchen_send", {
+			lines: JSON.stringify(rows.map(asTheServerIsTold)),
+			restaurant_table: cartStore.restaurantTable?.name || "",
+			is_takeaway: cartStore.isTakeaway ? 1 : 0,
+		})
+	} catch (error) {
+		if (!isNoAnswer(error)) throw error
+		return { next: nextRelease(rows, rhythm), held: heldLines(rows, rhythm) }
+	}
+}
 
 /**
  * Releases the next course held back, or everything held, or calls the next course sent ahead (or every course).
@@ -26,6 +43,7 @@ const asTheServerIsTold = (row) => ({
  * @param {(method: string, args: Object) => Promise<any>} options.call - The API call
  * @param {() => Promise<boolean>} options.send - Sends the order to the kitchen; answers whether it went
  * @param {(row: Object) => void} [options.prepare] - Gives a released line what the kitchen needs before it is sent (its station)
+ * @param {string} [options.rhythm] - The restaurant's service rhythm, for the till's own copy of the rule
  * @param {() => (void|Promise<void>)} [options.finish] - What the page does once a course is called and nothing else is sent (the send ends on the floor plan; a call does not end anywhere by itself)
  * @returns {Promise<{ sent: number, called?: number, family?: string, failed?: boolean }>}
  */
@@ -36,13 +54,10 @@ export async function orderHeldLines({
 	send,
 	prepare,
 	finish,
+	rhythm,
 }) {
 	const rows = cartStore.invoiceItems
-	const answer = await call("pos_next.api.service_families.plan_kitchen_send", {
-		lines: JSON.stringify(rows.map(asTheServerIsTold)),
-		restaurant_table: cartStore.restaurantTable?.name || "",
-		is_takeaway: cartStore.isTakeaway ? 1 : 0,
-	})
+	const answer = await whatWaits({ call, cartStore, rhythm })
 	const indexes = (which === "all" ? answer?.held : answer?.next?.indexes) || []
 	const targets = indexes.map((index) => rows[index]).filter(Boolean)
 	// The lines sent ahead are CALLED; the lines held back are released and sent

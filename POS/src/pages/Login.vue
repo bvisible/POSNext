@@ -63,7 +63,8 @@
 									{{ __("Login Failed") }}
 								</h3>
 								<div class="mt-2 text-sm text-red-700">
-									<p>{{ session.login.error.messages.join("\n") }}</p>
+									<!-- //// Neoffice — a cut has no word of the site: reading them left the whole page white (24.12.2026) -->
+									<p>{{ whyNotSignedIn(session.login.error) }}</p>
 								</div>
 							</div>
 						</div>
@@ -150,6 +151,8 @@ import ShiftOpeningDialog from "../components/ShiftOpeningDialog.vue";
 import { session } from "../data/session";
 import { useSessionLock } from "../composables/useSessionLock";
 import { cleanupUserSession } from "../utils/sessionCleanup";
+//// Neoffice — why the sign-in did not go through
+import { whyNotSignedIn } from "../utils/noAnswer";
 import { ensureCSRFToken } from "../utils/csrf";
 import { offlineWorker } from "../utils/offline/workerClient";
 import { logger } from "@/utils/logger";

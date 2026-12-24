@@ -11,6 +11,10 @@
 //// 373880ee, 82ff46c3 — 2026-03-28 → 2026-04-01)
 import { defineStore } from "pinia"
 import { ref, computed } from "vue"
+//// Neoffice — an order whose answer never came is sent again, and cooked once (24.12.2026, see submitOrder)
+import { givenUpWhenCut } from "@/utils/giveUpWhenCut"
+import { isNoAnswer } from "@/utils/noAnswer"
+import { newRowName } from "@/utils/sharedOrder"
 
 // Helper to make API calls to guest endpoints (no Frappe session required)
 // Guest API calls: no CSRF header needed for allow_guest=True endpoints
@@ -34,7 +38,11 @@ export function holdsASession() {
 	return Boolean(match) && decodeURIComponent(match[1]) !== "Guest"
 }
 
-async function guestFetch(method, args = {}, { session = false, csrf = "", keepCookies = false } = {}) {
+//// Neoffice — nobody answered: said in the guest's language, was the browser's « Failed to fetch » (24.12.2026)
+const nobodyAnswered = () => Object.assign(new Error(__("Network error. Please try again.")), { noAnswer: true })
+
+//// Neoffice — `giveUpWhenCut`: a call that can be sent again without being done twice (utils/giveUpWhenCut.js, 24.12.2026)
+async function guestFetch(method, args = {}, { session = false, csrf = "", keepCookies = false, giveUpWhenCut = false } = {}) {
 	//// Neoffice — no session at all: `credentials: "omit"`. A browser that is signed in at the till (a waiter or the owner scanning the code of a table with their own phone, a test)
 	//// sent its session cookie, and Frappe then asks a CSRF token of the call, which a guest page never has: « Invalid request » on every call, shown as « Link invalid or expired »
 	//// (product owner, 03.11.2026). A guest call is the table's token and nothing else, so it is sent as the guest's, whoever holds the phone.
@@ -42,15 +50,19 @@ async function guestFetch(method, args = {}, { session = false, csrf = "", keepC
 	//// customer to the table do; `keepCookies` lets the browser keep the cookie the sign-in engine sets when a code is asked for, which the link of the mail needs to find
 	//// again the browser that asked (`frappe.passwordless`: a link signs in only where the code was asked for). The latter is sent only by a browser that holds no
 	//// session, so that a phone signed in at the till keeps being the guest's.
+	const headers = { "Content-Type": "application/json", ...(csrf ? { "X-Frappe-CSRF-Token": csrf } : {}) }
 	const response = await fetch(`/api/method/${method}`, {
 		method: "POST",
 		credentials: session || keepCookies ? "include" : "omit",
-		headers: { "Content-Type": "application/json", ...(csrf ? { "X-Frappe-CSRF-Token": csrf } : {}) },
+		headers: giveUpWhenCut ? givenUpWhenCut(headers) : headers,
 		body: JSON.stringify(args),
+	}).catch((failed) => {
+		throw isNoAnswer(failed) ? nobodyAnswered() : failed
 	})
 
 	if (!response.ok) {
 		const err = await response.json().catch(() => ({}))
+		if (isNoAnswer({ status: response.status, exc_type: err?.exc_type })) throw nobodyAnswered()
 		// //// Neoffice — what the server said (« Wrong code. », « Mozzarella is sold out ») and not the name of its exception class: the guest reads it on the page
 		throw new Error(serverMessage(err) || err?.exc_type || err?.message || `HTTP ${response.status}`)
 	}
@@ -194,13 +206,16 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		// Check if same item + same modifiers already in cart
 		const existingIndex = cart.value.findIndex(
 			(entry) =>
+				//// Neoffice — never onto a line sent without an answer: the order may have it as it was (see submitOrder)
+				!entry.tried &&
 				entry.item.item_code === item.item_code &&
 				JSON.stringify(entry.modifiers) === JSON.stringify(modifiers),
 		)
 		if (existingIndex >= 0) {
 			cart.value[existingIndex].qty += qty
 		} else {
-			cart.value.push({ item, qty, modifiers, price })
+			//// Neoffice — `row`: the name its line takes in the order
+			cart.value.push({ item, qty, modifiers, price, row: newRowName() })
 		}
 	}
 
@@ -211,15 +226,21 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 	function updateCartQty(index, qty) {
 		if (qty <= 0) {
 			removeFromCart(index)
-		} else {
-			cart.value[index].qty = qty
+			return
 		}
+		//// Neoffice — more of a line sent without an answer goes on a line of its own (see submitOrder)
+		const entry = cart.value[index]
+		const kept = Math.min(qty, entry.tried || qty)
+		entry.qty = kept
+		if (qty > kept) addToCart(entry.item, qty - kept, entry.modifiers)
 	}
 
 	function clearCart() {
 		cart.value = []
 	}
 
+	//// Neoffice — the answer of an order may never come (the Wi-Fi of a full room, a cut), and the guest presses again: his dishes were cooked twice when the first press had been written.
+	//// Each line goes with its name, and the server does not write again one the order has (pos_next/api/guest_ordering.py, 24.12.2026).
 	async function submitOrder() {
 		if (!token.value || cart.value.length === 0) return
 		isLoading.value = true
@@ -230,15 +251,19 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 				qty: entry.qty,
 				rate: entry.price,
 				modifiers: entry.modifiers,
+				row: entry.row, //// Neoffice — see above
 			}))
 			const result = await guestFetch(
 				"pos_next.api.guest_ordering.submit_guest_order",
 				{ token: token.value, items: JSON.stringify(items) },
+				{ giveUpWhenCut: true },
 			)
 			clearCart()
 			await refreshOrderStatus()
 			return result
 		} catch (err) {
+			//// Neoffice — written or not, nobody knows: these lines stay as they were sent
+			if (err.noAnswer) for (const entry of cart.value) entry.tried = Math.max(entry.tried || 0, entry.qty)
 			error.value = err.message
 			throw err
 		} finally {

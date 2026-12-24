@@ -3,34 +3,32 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("../serviceStore", () => ({ toSendShelf: null }))
+vi.mock("dexie", () => import("./inMemoryDexie"))
 vi.mock("frappe-ui", () => ({ call: vi.fn(), createResource: vi.fn() }))
 
 const { isTooOld, keyOf, ordersToSend } = await import("../ordersToSend")
 const { BY_ITSELF_FOR_MS } = await import("../saleOfAnOrder")
+const { serviceDb, toSendShelf } = await import("../serviceStore")
 
 const CUT = () => new TypeError("Failed to fetch")
 const NEVER_LEFT = () => Object.assign(new TypeError("Failed to fetch"), { notSent: true })
 const REFUSED = (exc_type, message) => Object.assign(new Error(message), { status: 417, exc_type, messages: [message] })
-const A_SEND = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:s\d+$/
 
-/** The device's memory, as serviceStore keeps it: rows are copies, as IndexedDB makes them. */
+/** The device's memory, by the rules of serviceStore; each test may break one of its gestures. `kept`: what is in it. */
 function aShelf(rows = []) {
-	const kept = new Map(rows.map((row) => [row.key, structuredClone(row)]))
-	return {
-		kept,
-		all: async () => [...kept.values()].map((row) => structuredClone(row)),
-		put: async (row) => void kept.set(row.key, structuredClone(row)),
-		take: async (key) => void kept.delete(key),
-	}
+	serviceDb.to_send.rows.clear()
+	for (const row of rows) serviceDb.to_send.put(row)
+	return { ...toSendShelf, kept: serviceDb.to_send.rows }
 }
 
 const line = (name, more = {}) => ({ item_code: name, item_name: name, qty: 1, order_rows: [`row-${name}`], ...more })
+let sends = 0
+/** What the waiter validates: every time a send of its own (composables/useOrdersToSend.js gives it its name). */
 const order = (table, items, more = {}) => ({
 	table,
 	note: 1,
 	label: table.toUpperCase(),
-	payload: { restaurant_table: table, items, read_order: { rows: {} }, ...more },
+	payload: { restaurant_table: table, items, send_id: `send-${++sends}:s1`, read_order: { rows: {} }, ...more },
 	cart: { lines: items },
 })
 
@@ -49,6 +47,7 @@ describe("the orders that wait on the device", () => {
 		return orders.load()
 	}
 	const waiting = () => orders.list.value.map((entry) => entry.key)
+	const dishesOf = (entry) => entry.payload.items.map((item) => item.item_code)
 
 	beforeEach(async () => {
 		vi.useFakeTimers({ now: new Date("2026-12-24T12:41:00") })
@@ -98,8 +97,7 @@ describe("the orders that wait on the device", () => {
 			await orders.send(order("t4", [line("soup")]))
 			await orders.sendWhatWaits()
 
-			expect(posted[0].send_id).toMatch(A_SEND)
-			expect(posted[1].send_id).toBe(posted[0].send_id)
+			expect(posted.map((payload) => payload.send_id)).toEqual([`send-${sends}:s1`, `send-${sends}:s1`])
 		})
 
 		it("is not kept when the server refuses it: the cart is still in front of the waiter", async () => {
@@ -130,6 +128,15 @@ describe("the orders that wait on the device", () => {
 	})
 
 	describe("an order validated again before it could leave", () => {
+		it("may have arrived in the form it had before, though this one never left", async () => {
+			answers = [CUT(), NEVER_LEFT()]
+			await orders.send(order("t4", [line("soup")]))
+
+			await orders.send(order("t4", [line("soup"), line("cola")]))
+
+			expect(orders.find("t4").tried).toBe(true)
+		})
+
 		it("takes the place of the one before it, for this group of this table only", async () => {
 			answers = [NEVER_LEFT(), NEVER_LEFT(), NEVER_LEFT(), NEVER_LEFT()]
 			await orders.send(order("t4", [line("soup")]))
@@ -143,7 +150,7 @@ describe("the orders that wait on the device", () => {
 			expect(orders.find("t4").note).toBe(1)
 			expect(orders.find("t4", 2).payload.items.map((item) => item.item_code)).toEqual(["tart"])
 			expect(orders.find("t9")).toBeUndefined()
-			expect(orders.find("t4", 1).payload.send_id).not.toBe(posted[0].send_id)
+			expect([...shelf.kept.values()].map((entry) => entry.payload.send_id).sort()).toEqual(orders.list.value.map((entry) => entry.payload.send_id).sort())
 		})
 
 		it("tells the cook all he has not received: what he had is what he had before the first of them", async () => {
@@ -156,24 +163,18 @@ describe("the orders that wait on the device", () => {
 			expect(orders.find("t4").kitchenHas).toEqual(soup)
 		})
 
-		it("says as read the dishes taken off since a try that may have reached the server: they go", async () => {
-			answers = [CUT(), NEVER_LEFT(), NEVER_LEFT()]
-			await orders.send(order("t4", [line("soup"), line("penne", { qty: 2 })]))
-			await orders.send(order("t4", [line("soup")]))
-			expect(orders.find("t4").payload.read_order.rows).toEqual({ "row-penne": 2 })
+		it("after the one before it has left, tells the cook what that one had not brought him", async () => {
+			answers = [NEVER_LEFT()]
+			await orders.send(order("t4", [line("soup", { kds_status: "Pending" })]))
+			let answerTheFirst
+			answers = [new Promise((resolve) => (answerTheFirst = () => resolve({ name: "SINV-1" }))), CUT()]
+			const byItself = orders.sendWhatWaits()
+			await vi.advanceTimersByTimeAsync(0)
+			const byHand = orders.send(order("t4", [line("soup", { kds_status: "Pending" }), line("tart", { kds_status: "Pending" })]))
+			answerTheFirst()
+			await Promise.all([byItself, byHand])
 
-			// And so does the one after, though the second never left
-			await orders.send(order("t4", [line("soup"), line("cola")]))
-			expect(orders.find("t4").payload.read_order.rows).toEqual({ "row-penne": 2 })
-			expect(orders.find("t4").tried).toBe(false)
-		})
-
-		it("says nothing of a dish taken off an order that never left", async () => {
-			answers = [NEVER_LEFT(), NEVER_LEFT()]
-			await orders.send(order("t4", [line("soup"), line("penne")]))
-			await orders.send(order("t4", [line("soup")]))
-
-			expect(orders.find("t4").payload.read_order.rows).toEqual({})
+			expect(Object.keys(orders.find("t4").kitchenHas)).toEqual(["row-soup"])
 		})
 
 		it("refused, leaves the one before it as it was: the waiter may walk away from the change", async () => {
@@ -184,20 +185,6 @@ describe("the orders that wait on the device", () => {
 
 			expect(orders.find("t4").payload.items.map((item) => item.item_code)).toEqual(["soup"])
 			expect(shelf.kept.get("t4:1").payload.items.map((item) => item.item_code)).toEqual(["soup"])
-		})
-
-		it("says as read the dish taken off while the one before it was on its way", async () => {
-			answers = [NEVER_LEFT()]
-			await orders.send(order("t4", [line("soup"), line("penne")]))
-			let answerTheFirst
-			answers = [new Promise((resolve) => (answerTheFirst = () => resolve({ name: "SINV-1" })))]
-			const byItself = orders.sendWhatWaits()
-			await vi.advanceTimersByTimeAsync(0)
-			const byHand = orders.send(order("t4", [line("soup")]))
-			answerTheFirst()
-			await Promise.all([byItself, byHand])
-
-			expect(posted.at(-1).read_order.rows).toEqual({ "row-penne": 1 })
 		})
 
 		it("waits for the one before it to be answered when that one is on its way", async () => {
@@ -310,6 +297,45 @@ describe("the orders that wait on the device", () => {
 			expect(waiting()).toEqual([])
 		})
 
+		it("one that stays for a reason of its own does not hold the others; without the network nothing else is tried", async () => {
+			await threeWait()
+			answers = [Object.assign(new Error("Internal Server Error"), { status: 500 }), { name: "SINV-1" }, CUT()]
+
+			const done = await orders.sendWhatWaits()
+
+			expect(posted.map((payload) => payload.restaurant_table)).toEqual(["t4", "t5", "t6"])
+			expect(done.sent.map(({ order: { label } }) => label)).toEqual(["T5"])
+			expect(waiting()).toEqual(["t4:1", "t6:1"])
+		})
+
+		it("one is known to have been tried before it leaves: the page may be closed on the answer", async () => {
+			await threeWait()
+			let known
+			orders = ordersToSend({
+				shelf,
+				post: async (payload) => {
+					known ??= shelf.kept.get(`${payload.restaurant_table}:1`).tried
+					return { name: "SINV-1" }
+				},
+			})
+			await orders.load()
+
+			await orders.sendWhatWaits()
+
+			expect(known).toBe(true)
+		})
+
+		it("one the server refuses was not written; whether an earlier send of it was is still for the server to say", async () => {
+			answers = [NEVER_LEFT(), CUT(), REFUSED("ValidationError", "Soup is sold out"), REFUSED("ValidationError", "Soup is sold out")]
+			await orders.send(order("t4", [line("soup")]))
+			await orders.send(order("t5", [line("soup")]))
+
+			await orders.sendWhatWaits()
+
+			expect(orders.find("t4")).toMatchObject({ refused: "Soup is sold out", tried: false })
+			expect(orders.find("t5")).toMatchObject({ refused: "Soup is sold out", tried: true })
+		})
+
 		it("one the waiter has in front of him is left to him", async () => {
 			await threeWait()
 
@@ -327,6 +353,96 @@ describe("the orders that wait on the device", () => {
 
 		expect(await orders.sendOne("t4:1")).toEqual({ refused: orders.find("t4") })
 		expect(orders.find("t4").refused).toBe("Still sold out")
+	})
+
+	describe("kept by two pages of the same till", () => {
+		let other
+		beforeEach(async () => {
+			answers = [NEVER_LEFT(), NEVER_LEFT()]
+			await orders.send(order("t4", [line("soup")]))
+			other = orders
+			orders = ordersToSend({
+				shelf,
+				post: async (payload) => {
+					posted.push(structuredClone(payload))
+					const answer = answers.length ? answers.shift() : { name: "SINV-2" }
+					if (answer instanceof Error) throw answer
+					return answer
+				},
+			})
+		})
+
+		it("both stay, whatever the second page knew of the first: they leave one after the other", async () => {
+			// The device was slow to say what it held: this page has not heard of the soup
+			await orders.send(order("t4", [line("beer")]))
+
+			expect([...shelf.kept.values()].map(dishesOf).sort()).toEqual([["beer"], ["soup"]])
+			expect(orders.list.value.map(dishesOf).sort()).toEqual([["beer"], ["soup"]])
+			posted = []
+			await orders.sendWhatWaits()
+			expect(posted.map((payload) => payload.items[0].item_code).sort()).toEqual(["beer", "soup"])
+			expect(shelf.kept.size).toBe(0)
+		})
+
+		it("the one the waiter has opened is the one he validates again: the other stays as it is", async () => {
+			await orders.send(order("t4", [line("beer")]))
+			const soup = orders.list.value.find((entry) => dishesOf(entry)[0] === "soup")
+
+			answers = [NEVER_LEFT()]
+			await orders.send({ ...order("t4", [line("soup"), line("tart")]), key: soup.key })
+
+			expect(orders.list.value.map(dishesOf).sort()).toEqual([["beer"], ["soup", "tart"]])
+			expect([...shelf.kept.values()].map(dishesOf).sort()).toEqual([["beer"], ["soup", "tart"]])
+		})
+
+		it("the table opens with the last one of them", async () => {
+			vi.advanceTimersByTime(1000)
+			await orders.send(order("t4", [line("beer")]))
+
+			expect(dishesOf(orders.find("t4"))).toEqual(["beer"])
+		})
+
+		it("each page follows what the other did when it reads the device again: kept, sent, given up", async () => {
+			await orders.load()
+			expect(orders.list.value.map(dishesOf)).toEqual([["soup"]])
+
+			answers = [NEVER_LEFT()]
+			await orders.send(order("t5", [line("tart")]))
+			await other.load()
+			expect(other.list.value.map((entry) => entry.key).sort()).toEqual(["t4:1", "t5:1"])
+
+			await orders.drop("t4:1")
+			await orders.sendOne("t5:1")
+			await other.load()
+			expect(other.list.value).toEqual([])
+			posted = []
+			await other.sendWhatWaits()
+			expect(posted).toEqual([])
+		})
+
+		it("an order the device could not write is not taken for one another page has sent", async () => {
+			answers = [NEVER_LEFT()]
+			await orders.send(order("t5", [line("tart")]))
+			shelf.put = async () => Promise.reject(new Error("QuotaExceededError"))
+			answers = [REFUSED("ValidationError", "Tart is sold out")]
+			await orders.sendWhatWaits()
+			await orders.load()
+
+			expect(waiting()).toContain("t5:1")
+		})
+
+		it("a bill paid at the one is known as paid at the other, until its sale has left", async () => {
+			await orders.load()
+			await orders.isPaid(orders.toPay(order("t4", [line("soup")])), "pos_offline_1")
+
+			await other.load()
+			expect(other.list.value).toEqual([])
+			expect(other.paid.value.map((entry) => entry.sale)).toEqual(["pos_offline_1"])
+
+			await orders.forgetThePaid(async () => [])
+			await other.load()
+			expect(other.paid.value).toEqual([])
+		})
 	})
 
 	describe("an order that is paid without the network", () => {
@@ -354,14 +470,6 @@ describe("the orders that wait on the device", () => {
 			await orders.sendWhatWaits()
 			expect(posted).toEqual([])
 			expect([...shelf.kept.keys()]).toEqual([`paid:${SALE}`])
-		})
-
-		it("says as read the dish taken off since a try that may have reached the server: it is not on the bill", async () => {
-			await anOrderWaits(line("soup"), line("cola", { qty: 2 }))
-
-			const { payload } = await pay(order("t4", [line("soup")]))
-
-			expect(payload.read_order.rows).toEqual({ "row-cola": 2 })
 		})
 
 		it("is asked for since it was validated, or since now when dishes are added as it is paid", async () => {
@@ -419,13 +527,25 @@ describe("the orders that wait on the device", () => {
 			expect(await orders.isNotPaid(SALE)).toBeNull()
 		})
 
-		it("paid again after its dishes were changed, is known by its new sale alone, with what the one before may have written", async () => {
+		it("leaves under a new name then, which says the one of its sale: the site may have written its draft, with the dishes held back", async () => {
+			const paidAs = order("t4", [line("soup")])
+			paidAs.cart.orderRead = { rows: {}, tries: [{ send_id: paidAs.payload.send_id }] }
+			await pay(paidAs)
+
+			const { payload, cart } = await orders.isNotPaid(SALE)
+
+			expect(payload.send_id).toMatch(/^[0-9a-f-]{36}:s1$/)
+			const ofTheSale = { send_id: paidAs.payload.send_id, restaurant_table: "t4", rows: { "row-soup": 1 } }
+			expect(payload.read_order).toEqual({ rows: {}, tries: [ofTheSale] })
+			expect(cart.orderRead.tries.map((one) => one.send_id)).toEqual([paidAs.payload.send_id, payload.send_id])
+		})
+
+		it("paid again after its dishes were changed, is known by its new sale alone", async () => {
 			await anOrderWaits(line("soup"), line("cola"))
 			await pay(order("t4", [line("soup"), line("cola")]))
 
-			const { payload } = await pay(order("t4", [line("soup")]), "pos_offline_2")
+			await pay(order("t4", [line("soup")]), "pos_offline_2")
 
-			expect(payload.read_order.rows).toEqual({ "row-cola": 1 })
 			expect(paidOnes()).toEqual(["pos_offline_2"])
 			expect([...shelf.kept.keys()]).toEqual(["paid:pos_offline_2"])
 		})
@@ -458,8 +578,8 @@ describe("the orders that wait on the device", () => {
 
 	it("are found again when the page is loaded again, the oldest first", async () => {
 		shelf = aShelf([
-			{ key: "t9:1", table: "t9", note: 1, at: 200, payload: {} },
-			{ key: "t2:1", table: "t2", note: 1, at: 100, payload: {} },
+			{ key: "t9:1", table: "t9", note: 1, at: 200, payload: { send_id: "a:s1" } },
+			{ key: "t2:1", table: "t2", note: 1, at: 100, payload: { send_id: "b:s1" } },
 		])
 		await start()
 
@@ -475,6 +595,89 @@ describe("the orders that wait on the device", () => {
 
 		expect(waiting()).toEqual(["t5:1"])
 		expect([...shelf.kept.keys()]).toEqual(["t5:1"])
+	})
+
+	it("the table waits for the device to say what it holds, not for one that never says it", async () => {
+		shelf.all = () => new Promise(() => {})
+		orders = ordersToSend({ shelf, post: vi.fn() })
+		orders.load()
+		let ready = false
+		orders.ready().then(() => (ready = true))
+		await vi.advanceTimersByTimeAsync(1000)
+		expect(ready).toBe(false)
+
+		await vi.advanceTimersByTimeAsync(2000)
+		expect(ready).toBe(true)
+	})
+
+	describe("given up", () => {
+		let asked, says
+		beforeEach(async () => {
+			asked = []
+			says = { written: false }
+			orders = ordersToSend({
+				shelf,
+				post: async () => Promise.reject(NEVER_LEFT()),
+				takeBack: async (payload) => {
+					asked.push(payload.send_id)
+					if (says instanceof Error) throw says
+					return says
+				},
+			})
+			await orders.send(order("t4", [line("soup")]))
+		})
+		const wasTried = async () => {
+			shelf.kept.get("t4:1").tried = true
+			orders.list.value = [{ ...orders.list.value[0], tried: true }]
+		}
+
+		it("one that never left is gone, and nobody is asked", async () => {
+			expect(await orders.giveUp("t4:1")).toMatchObject({ given: { key: "t4:1" } })
+			expect([asked, waiting(), shelf.kept.size]).toEqual([[], [], 0])
+		})
+
+		it("one that may have arrived is gone once the server says that it never will", async () => {
+			await wasTried()
+			expect(await orders.giveUp("t4:1")).toMatchObject({ given: { key: "t4:1" } })
+			expect(asked).toHaveLength(1)
+			expect([waiting(), shelf.kept.size]).toEqual([[], 0])
+		})
+
+		it("one the server had is gone too, and said as such with its name", async () => {
+			await wasTried()
+			says = { written: true, name: "SINV-7" }
+			expect(await orders.giveUp("t4:1")).toMatchObject({ written: { key: "t4:1" }, name: "SINV-7" })
+			expect([waiting(), shelf.kept.size]).toEqual([[], 0])
+		})
+
+		it("stays as it was as long as the server does not say", async () => {
+			await wasTried()
+			says = CUT()
+			expect(await orders.giveUp("t4:1")).toMatchObject({ kept: { key: "t4:1" }, why: null })
+			says = REFUSED("PermissionError", "Not permitted")
+			expect(await orders.giveUp("t4:1")).toMatchObject({ kept: { key: "t4:1" }, why: "Not permitted" })
+			expect([waiting(), shelf.kept.size]).toEqual([["t4:1"], 1])
+		})
+
+		it("one that has just left, or that another page gave up, is not there any more", async () => {
+			expect(await orders.giveUp("t9:1")).toEqual({})
+		})
+	})
+
+	it("one given up while it was on its way has left all the same", async () => {
+		answers = [NEVER_LEFT()]
+		await orders.send(order("t4", [line("soup")]))
+		let answerIt
+		answers = [new Promise((resolve) => (answerIt = () => resolve({ name: "SINV-1" })))]
+		const byItself = orders.sendWhatWaits()
+		await vi.advanceTimersByTimeAsync(0)
+
+		const dropped = orders.drop("t4:1")
+		answerIt()
+
+		expect((await byItself).sent).toHaveLength(1)
+		await dropped
+		expect(waiting()).toEqual([])
 	})
 
 	it("are told apart by table and group, and a takeaway by its own name", () => {

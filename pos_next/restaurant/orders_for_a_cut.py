@@ -4,6 +4,9 @@
 
 After each reading of its floor the till says which orders it has, each with its stamp, and is answered those that changed since. Each comes exactly as `open_table`
 gives it: with or without the network, a table opens by one path. The answer names every open order, so that the till forgets the ones paid or cancelled.
+
+What the till itself has just saved goes to its device with the answer of that save (`with_the_answer`): the next reading is up to ten seconds away, and a cut meanwhile
+opened the table without the dish the waiter had just sent.
 """
 
 import hashlib
@@ -46,6 +49,26 @@ def changed_since(pos_profile: str, known) -> dict:
 		if answer:
 			orders[order] = {"table": table, "answer": answer}
 	return {"open": stamps, "orders": orders, "more": len(changed) > ORDERS_PER_ANSWER}
+
+
+def read_as_written(order: str, table: str, pos_profile: str) -> dict | None:
+	"""One open order of a table, as `changed_since` answers it: `{"name", "stamp", "table", "answer"}`; None when it is not open there."""
+	from pos_next.api import restaurant as restaurant_api
+
+	open_notes = notes_module.read_open([table])
+	stamp = _stamps(open_notes).get(order)
+	answer = stamp and restaurant_api.the_order_as_opened(order, table, open_notes[table], pos_profile)
+	return {"name": order, "stamp": stamp, "table": table, "answer": answer} if answer else None
+
+
+def with_the_answer(order: str | None, table: str | None, pos_profile: str) -> dict:
+	"""`{"order": the order just saved, for the device}`, to go with the answer of the save. The save is written: whatever happens here, it is answered as such."""
+	try:
+		written = read_as_written(order, table, pos_profile) if order and table else None
+	except Exception:
+		frappe.log_error("Order of a table not read again after its save", frappe.get_traceback())
+		written = None
+	return {"order": written} if written else {}
 
 
 def _stamps_said(known) -> dict:

@@ -16,9 +16,13 @@ vi.hoisted(() => {
 
 vi.mock("frappe-ui", () => ({ Button: { template: "<button @click=\"$emit('click')\"><slot /></button>" } }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
-vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }) }))
+const showError = vi.hoisted(() => vi.fn())
+vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError }) }))
+const keep = vi.hoisted(() => vi.fn())
+vi.mock("@/composables/useKeptPresses", () => ({ useKeptPresses: () => ({ keep }) }))
 
 const { default: RunnerOrderCard } = await import("../RunnerOrderCard.vue")
+const { undoNow } = (await import("@/composables/useUndoToast")).useUndoToast()
 
 // A kitchen station's card: table T1 holds two orders, table T2 one
 const STATION_CARD = {
@@ -98,5 +102,31 @@ describe("the pass delivers each order with its own lines", () => {
 		await flushPromises()
 
 		expect(delivered()).toEqual([["SINV-9", ["line-9"]]])
+	})
+
+	//// Neoffice — nobody answers (24.12.2026; composables/useKeptPresses.js)
+	it("keeps each order's delivery on the tablet in a cut, and takes them all back together", async () => {
+		const takeBack = vi.fn(() => true)
+		keep.mockReturnValue(takeBack)
+		call.mockRejectedValue(new TypeError("Failed to fetch"))
+		const group = { ...STATION_CARD.tableGroups[0], items: STATION_CARD.tableGroups[0].items.map((item) => ({ ...item, item_code: item.item_name, kds_status: "Ready" })) }
+		const wrapper = mount(RunnerOrderCard, {
+			props: { card: { ...STATION_CARD, tableGroups: [group] }, viewMode: "station" },
+			global: { mocks: { __: globalThis.__ } },
+		})
+		await wrapper.get('[data-test="group-deliver"]').trigger("click")
+		await flushPromises()
+
+		expect(keep.mock.calls.map(([press]) => press)).toEqual([
+			{ order: "SINV-1", rows: ["line-1a", "line-1b"], status: "Delivered", carried: { "line-1a": 1, "line-1b": 1, "line-2a": 1 } },
+			{ order: "SINV-2", rows: ["line-2a"], status: "Delivered", carried: { "line-1a": 1, "line-1b": 1, "line-2a": 1 } },
+		])
+		expect(wrapper.emitted("delivered")).toHaveLength(1)
+		expect(showError).not.toHaveBeenCalled()
+
+		call.mockClear()
+		expect(await undoNow()).toBe(true)
+		expect(takeBack).toHaveBeenCalledTimes(2)
+		expect(call).not.toHaveBeenCalled()
 	})
 })

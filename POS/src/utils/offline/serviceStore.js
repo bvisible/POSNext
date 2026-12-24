@@ -25,19 +25,32 @@ export const answersShelf = {
 };
 
 const ORDERS_HEARD = "open orders last heard of";
+/** The orders this page has seen paid or cancelled, and when. */
+const closedAt = new Map();
 
 /** The open orders of the tables, kept for a cut. */
 export const ordersShelf = {
 	/** What the device has: `{order: stamp}`. */
 	stamps: async () => Object.fromEntries((await serviceDb.orders.toArray()).map(({ name, stamp }) => [name, stamp])),
-	/** What the server answered: the stamp of every open order, and the orders that changed. The others were paid, or cancelled. */
-	keep: (open, orders) =>
+	/**
+	 * What the server answered: the stamp of every open order, and the orders that changed. The others were paid, or cancelled. What this till has saved, or closed, since it asked
+	 * (`askedAt`) is newer than the answer, which leaves it alone.
+	 */
+	keep: (open, orders, askedAt) =>
 		serviceDb.transaction("rw", serviceDb.orders, async () => {
-			const names = await serviceDb.orders.toCollection().primaryKeys();
-			await serviceDb.orders.bulkDelete(names.filter((name) => !(name in open)));
-			const at = Date.now();
-			await serviceDb.orders.bulkPut(Object.entries(orders).map(([name, { table, answer }]) => ({ name, table, answer, stamp: open[name], at })));
+			const kept = await serviceDb.orders.toArray();
+			const newer = new Set(kept.filter((row) => row.at > askedAt).map(({ name }) => name));
+			await serviceDb.orders.bulkDelete(kept.map(({ name }) => name).filter((name) => !(name in open) && !newer.has(name)));
+			const told = Object.entries(orders).filter(([name]) => !newer.has(name) && !(closedAt.get(name) > askedAt));
+			await serviceDb.orders.bulkPut(told.map(([name, { table, answer }]) => ({ name, table, answer, stamp: open[name], at: askedAt })));
 		}),
+	/** An order this till has just saved, as the server gave it back. */
+	written: ({ name, table, answer, stamp }) => serviceDb.orders.put({ name, table, answer, stamp, at: Date.now() }),
+	/** An order that was just paid here, or cancelled. */
+	closed: (name) => {
+		closedAt.set(name, Date.now());
+		return serviceDb.orders.delete(name);
+	},
 	/** The server has just told all the open orders: those that did not change are the last ones too. */
 	heard: (at) => serviceDb.answers.put({ key: ORDERS_HEARD, at }),
 	/** The orders of a table; `at`: when they were last known to be so. */
@@ -50,9 +63,33 @@ export const ordersShelf = {
 /** What was read of the server and kept for a cut goes with the person who leaves, and with the cache emptied by hand. */
 export const forgetWhatIsKept = () => Promise.all([serviceDb.answers.clear(), serviceDb.orders.clear()]);
 
+/** Where an order goes that another page of this till had kept in the place of a newer one. */
+const beside = (key, send) => `${key}|${send}`;
+
 /** The orders that wait to be sent. They outlive a sign-out: a dish the waiter took is still to be cooked. */
 export const toSendShelf = {
 	all: () => serviceDb.to_send.toArray(),
-	put: (order) => serviceDb.to_send.put(order),
-	take: (key) => serviceDb.to_send.delete(key),
+	/**
+	 * Keeps an order in the place of the one it goes on from.
+	 *
+	 * @param {{ key: string, payload: { send_id: string } }} order
+	 * @param {string} [replaces] - The `send_id` of the one it goes on from. Another one found there was kept by another page of this till, which nobody has heard of here: it is moved beside
+	 * @returns {Promise<Object|null>} The one that was moved beside
+	 */
+	put: (order, replaces) =>
+		serviceDb.transaction("rw", serviceDb.to_send, async () => {
+			const there = await serviceDb.to_send.get(order.key);
+			const send = there?.payload.send_id;
+			const moved = there && send !== order.payload.send_id && send !== replaces ? { ...there, key: beside(order.key, send) } : null;
+			if (moved) await serviceDb.to_send.put(moved);
+			await serviceDb.to_send.put(order);
+			return moved;
+		}),
+	/** Takes off one that has left, or was given up, wherever it was moved: never the one that took its place. */
+	take: (key, send) =>
+		serviceDb.transaction("rw", serviceDb.to_send, async () => {
+			const there = await serviceDb.to_send.get(key);
+			if (there?.payload.send_id === send) await serviceDb.to_send.delete(key);
+			await serviceDb.to_send.delete(beside(key, send));
+		}),
 };

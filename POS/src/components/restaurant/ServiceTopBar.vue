@@ -7,11 +7,12 @@
 	<!-- //// page's filters, drawn only when there is something to choose. The bar carries no state: the page holds it and hears the presses. -->
 	<header class="flex-shrink-0 bg-white shadow-sm z-10 dark:bg-gray-800" data-test="top-bar">
 		<!-- //// Neoffice — the phone (NeoResto lot 1, smoke-test fix). Below 768 px the bar is no longer ONE line: the kitchen's measured 657 px and the runner's 797 px at 390 px, so « To deliver », the size of the text, the theme, the refresh, the way back, and the runner's display modes were off the screen, and the page scrolled sideways. It is three lines there: the title, then the screens (the switch, and the runner's display modes), then the actions (the chip, « show completed », the size of the text, the theme, the refresh, the way back). The title and each of the other two lines are a box of their own (`top-bar-screens`, `top-bar-actions`) so that they can wrap; from 768 px they are `contents` and take no part in the layout, so that the bar is the line it was (the buttons of 44 px stay 44 px: from 40 px below 768 px, the touch minimum, so that the actions fit one line at 360 px). -->
+		<!-- //// Neoffice — a bar too long goes to a second line, its actions together at the right: on a tablet of 1180 px the theme, the refresh and the way back of the runner's screen were off the screen (24.12.2026) -->
 		<div
 			data-test="top-bar-row1"
-			class="flex h-12 items-center gap-2 pl-3.5 pr-2.5 max-[1024px]:gap-1.5 max-[1024px]:pr-1.5 max-md:h-auto max-md:flex-wrap max-md:gap-y-1 max-md:py-1.5 max-md:pl-3 max-md:pr-2"
+			class="flex min-h-12 items-center gap-x-2 pl-3.5 pr-2.5 max-xl:gap-x-1.5 max-xl:pr-1.5 md:flex-wrap md:gap-y-1 md:py-0.5 max-md:h-auto max-md:flex-wrap max-md:gap-y-1 max-md:py-1.5 max-md:pl-3 max-md:pr-2"
 		>
-			<div data-test="page-title" class="flex min-w-0 flex-shrink items-baseline gap-2 whitespace-nowrap max-[1024px]:gap-1.5 max-md:h-9 max-md:w-full max-md:items-center">
+			<div data-test="page-title" class="flex min-w-0 flex-shrink items-baseline gap-2 whitespace-nowrap max-xl:gap-1.5 max-md:h-9 max-md:w-full max-md:items-center">
 				<!-- //// Neoffice — dark mode (task 46): the colour of a station is lightened for a dark ground through a variable the class reads, as everywhere on these screens -->
 				<span
 					v-if="dotColor"
@@ -20,7 +21,7 @@
 					:style="{ '--dot-color': dotColor, '--dot-on-dark': dotColorOnDark || dotColor }"
 				></span>
 				<span v-else data-test="title-dot" class="h-[11px] w-[11px] flex-none self-center rounded-full bg-gray-900 dark:bg-white"></span>
-				<h1 data-test="page-heading" class="font-display min-w-0 truncate text-[24px] font-normal leading-none text-gray-900 max-[1024px]:text-[21px] dark:text-white">{{ title }}</h1>
+				<h1 data-test="page-heading" class="font-display min-w-0 truncate text-[24px] font-normal leading-none text-gray-900 max-xl:text-[21px] dark:text-white">{{ title }}</h1>
 				<!-- //// Neoffice — dark mode (task 46): the till's dark remap of `.text-gray-500` is `!important` (index.css) and reads 4.35:1 on the ground, so `[&&]` doubles the selector for this variant to outrank it -->
 				<span data-test="page-count" class="flex-none text-sm font-medium text-gray-500 dark:[&&]:!text-gray-400">· {{ count }}</span>
 			</div>
@@ -31,12 +32,10 @@
 				<slot name="view" />
 			</div>
 
-			<div data-test="top-bar-actions" class="md:contents max-md:flex max-md:w-full max-md:flex-wrap max-md:items-center max-md:justify-end max-md:gap-1.5">
-				<div class="min-w-0 flex-1"></div>
-
+			<div data-test="top-bar-actions" class="md:ml-auto md:flex md:flex-none md:items-center md:gap-1.5 xl:gap-2 max-md:flex max-md:w-full max-md:flex-wrap max-md:items-center max-md:justify-end max-md:gap-1.5">
 				<slot name="chip" />
 
-				<!-- //// Neoffice — « show completed » is a toggle BUTTON, not a box (Daniel, 20.12.2026): off it is an outline, on it is filled in ink with the eye lit, and a screen reader reads it as pressed. Above 1024 px the eye carries the words; at 1024 px and below the words give way to the eye alone (44 px) so that the row keeps its room. -->
+				<!-- //// Neoffice — « show completed » is a toggle BUTTON, not a box (asked on 20.12.2026): off it is an outline, on it is filled in ink with the eye lit, and a screen reader reads it as pressed. Above 1280 px (it was 1024 px, 24.12.2026) the eye carries the words; below it the words give way to the eye alone (44 px) so that the row keeps its room. -->
 				<button
 					type="button"
 					data-test="completed-toggle"
@@ -44,7 +43,7 @@
 					:aria-checked="completed ? 'true' : 'false'"
 					:aria-pressed="completed ? 'true' : 'false'"
 					:class="[
-						'flex h-11 flex-none max-md:h-10 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-[1024px]:w-11 max-[1024px]:px-0 max-md:w-10',
+						'flex h-11 flex-none max-md:h-10 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-xl:w-11 max-xl:px-0 max-md:w-10',
 						completed
 							? 'border-gray-800 bg-gray-800 text-white dark:border-white dark:bg-white dark:text-gray-900'
 							: 'border-gray-300 bg-transparent text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800',
@@ -54,7 +53,7 @@
 					<span data-test="completed-eye" aria-hidden="true" class="inline-flex h-5 w-5 items-center justify-center">
 						<LucideEye class="h-5 w-5" />
 					</span>
-					<span data-test="completed-label" class="max-[1024px]:sr-only">{{ __("Show completed") }}</span>
+					<span data-test="completed-label" class="max-xl:sr-only">{{ __("Show completed") }}</span>
 				</button>
 
 				<!-- //// Neoffice — the text size, one tap, kept on the device (task 38a-1, ruling 109), now in the bar: Aa and one pip more lit at each size -->

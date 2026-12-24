@@ -123,6 +123,18 @@ describe("a writing that may be given up in a cut", () => {
 		]);
 	});
 
+	it("goes without saying for the state of a dish, moved once or twice; units added to it would count twice", async () => {
+		fetch.mockImplementation(async () => answer(200, JSON.stringify({ message: "done" }), "application/json"));
+		const DISH = "pos_next.api.restaurant.update_item_kds_status";
+
+		await call("pos_next.api.restaurant.update_kds_status", { status: "Ready" });
+		await call("pos_next.api.restaurant.mark_items_delivered", { item_names: "[]" });
+		await call(DISH, { row: "a", status: "Ready" });
+		await call(DISH, { row: "a", status: "Ready", qty: 4 });
+
+		expect(saidSo().map(([, said]) => said)).toEqual([true, true, true, false]);
+	});
+
 	it("says so from a resource too, though frappe-ui hands only its headers to the fetch", async () => {
 		fetch.mockImplementation(async () => answer(200, JSON.stringify({ message: "done" }), "application/json"));
 

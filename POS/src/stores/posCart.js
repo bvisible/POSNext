@@ -83,7 +83,7 @@ import { hasLeftForTheKitchen } from "@/utils/lineKitchenState";
 //// Neoffice — the dishes taken off an order after they had left for the kitchen (NeoResto lot 1, product owner, 03.11.2026: « Back » after the removal of a sent dish lost it without a word).
 import { removedSentLines as removedSentLinesOf, sentLinesOf } from "@/utils/removedSentLines";
 //// Neoffice — what the till read of a table's order, said with each save of it (24.12.2026)
-import { nameTheLines, readingOfTheSaved, rowsRead } from "@/utils/sharedOrder";
+import { asATry, nameTheLines, readingOfTheSaved, rowsRead } from "@/utils/sharedOrder";
 import { atTheKitchen } from "@/utils/atTheKitchen";
 //// Neoffice — the service family of a cart line (NeoResto lot 1): the group's family given to a line when it is added, and the waiter's own choice for one line.
 import { SERVICE_FAMILIES, canChangeFamily, familyOfGroup } from "@/utils/serviceFamilies";
@@ -841,7 +841,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// un-awaited cleanup (2f0b4b8f, 2026-03-21 "table draft loading fails silently due to async
 	//// clearCart race"). Upstream develop's returnSerials option is kept.
 	//// table draft loading fails silently due to async clearCart race — 2f0b4b8
-	async function clearCart({ returnSerials = !currentDraftId.value } = {}) {
+	//// Neoffice — `stillCorrects`: the order is only read again, and the sale it corrects is still the one (see correctedSale)
+	async function clearCart({ returnSerials = !currentDraftId.value, stillCorrects = false } = {}) {
 		// Cancel any pending offer processing
 		debouncedProcessOffers.cancel();
 		offerQueue.cancel();
@@ -898,6 +899,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		orderRead.value = null;
 		readFromTheDevice.value = null;
 		keptOrder.value = null;
+		if (!stillCorrects) corrects(null); //// Neoffice — see correctedSale
 		//// Neoffice — idem for the courses held back (24.12.2026)
 		heldLinesAtOpen.value = [];
 		guestPaidAmount.value = 0;
@@ -946,6 +948,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	const readFromTheDevice = ref(null);
 	//// Neoffice — this cart is an order validated without the network, which waits on the device and was given back to the waiter (utils/offline/ordersToSend.js, 24.12.2026)
 	const keptOrder = shallowRef(null);
+	//// Neoffice — the sale made without the network that this cart corrects, `{ queueId, offlineId, letGo }`: it stays on the device until the cart is paid or left (utils/offline/saleInHand.js,
+	//// 24.12.2026). The page of the till held it, and leaving the cart did not end it: the next bill, of another table, took the place of that sale, which was never booked
+	const correctedSale = shallowRef(null);
+	function corrects(sale) {
+		correctedSale.value?.letGo();
+		correctedSale.value = sale;
+	}
 	//// Neoffice — the question about a note of the table (NeoResto lot 1, notes; composables/useTableNotes): { kind: "move", to, count } asks whether the lines not sent follow the waiter to another note, { kind: "name", rank }
 	//// asks the name of a note, null is no question. It lives with the table so that clearing the cart closes it.
 	const noteAsk = ref(null);
@@ -1073,7 +1082,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	/** The order as this cart has just written it, for the save that follows on the same cart (a payment after a send). `payload` is what was saved. */
 	function rememberTheOrderSaved(payload) {
-		if (orderRead.value && payload?.read_order) orderRead.value = readingOfTheSaved(payload);
+		//// Neoffice — with the saves made since, which nobody has answered yet (24.12.2026)
+		if (orderRead.value && payload?.read_order) orderRead.value = readingOfTheSaved(payload, orderRead.value.tries);
+	}
+
+	//// Neoffice — added. The site reads two hundred of them at the most (MAX_TRIES)
+	const TRIES_NAMED = 100;
+	/** This cart is about to be saved, and nobody may ever say whether it was: the next save of it names this one. `payload` is what is saved, with its `send_id`. */
+	function rememberTheSend(payload) {
+		if (orderRead.value && payload.read_order) orderRead.value = { ...orderRead.value, tries: [...(orderRead.value.tries || []), asATry(payload)].slice(-TRIES_NAMED) };
 	}
 
 	//// Neoffice — the whole order in front of the waiter, to keep it on the device when nobody answers (utils/offline/ordersToSend.js) and to give it back as he validated it: its lines are not
@@ -1128,7 +1145,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	/** The order in front of the waiter is one the server has now: it has left by itself while he went on typing, or with his payment. What he did since is still to be validated. */
 	function theKeptOrderHasLeft(payload, answer) {
 		keptOrder.value = null;
-		if (!currentDraftId.value && answer.name) currentDraftId.value = answer.name;
+		//// Neoffice — emptied, it was cancelled: what he orders from here on is a new one (24.12.2026)
+		if (answer.cancelled) currentDraftId.value = null;
+		else if (!currentDraftId.value && answer.name) currentDraftId.value = answer.name;
 		rememberTheOrderSaved(payload);
 	}
 
@@ -4669,9 +4688,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		orderRead,
 		rememberTheOrderRead,
 		rememberTheOrderSaved,
+		rememberTheSend, //// Neoffice — see there
 		readFromTheDevice,
 		//// Neoffice — an order kept on the device, and given back (utils/offline/ordersToSend.js)
 		keptOrder,
+		correctedSale,
+		corrects,
 		copyOfTheOrder,
 		giveTheOrderBack,
 		theKeptOrderHasLeft,

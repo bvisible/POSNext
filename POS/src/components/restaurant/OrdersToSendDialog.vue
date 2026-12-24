@@ -21,8 +21,8 @@
 
 				<template v-if="!order.sale">
 					<div v-if="dropping === order.key" class="mt-4 flex flex-wrap items-center gap-2">
-						<p class="basis-full text-[15px] text-gray-900">{{ __("Remove this order? The kitchen will never receive it.") }}</p>
-						<button type="button" data-test="drop-order-for-good" :class="[BUTTON, 'border-red-700 bg-red-700 text-white']" @click="drop(order)">{{ __("Remove") }}</button>
+						<p class="basis-full text-[15px] text-gray-900">{{ askedOf(order) }}</p>
+						<button v-if="!mustStay(order)" type="button" data-test="drop-order-for-good" :class="[BUTTON, 'border-red-700 bg-red-700 text-white']" @click="drop(order)">{{ __("Remove") }}</button>
 						<button type="button" data-test="keep-order" :class="[BUTTON, OUTLINED]" @click="dropping = ''">{{ __("Keep it") }}</button>
 					</div>
 					<div v-else class="mt-4 flex items-center gap-2">
@@ -63,7 +63,7 @@
 <script setup>
 import { computed, ref, watch } from "vue"
 import NeoDrawer from "@/components/NeoDrawer.vue"
-import { nameOf } from "@/composables/useOrdersToSend"
+import { nameOf, whyItCannotGo } from "@/composables/useOrdersToSend"
 import { toTellTheCook } from "@/utils/atTheKitchen"
 import { formatTime } from "@/utils/currency"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
@@ -102,6 +102,13 @@ function tagOf(dish) {
 function whyItStays(order) {
 	if (order.refused || order.why) return order.refused || order.why
 	return isTooOld(order) ? __("More than half an hour old: send it only if it is still to be done.") : ""
+}
+
+// Sent once without an answer, the kitchen may have it: only the site can say, when it is back
+const mustStay = (order) => order.tried && props.offline
+function askedOf(order) {
+	if (mustStay(order)) return whyItCannotGo()
+	return order.tried ? __("Remove this order?") : __("Remove this order? The kitchen will never receive it.")
 }
 
 // Asked for the order whose bin was tapped, in its own card

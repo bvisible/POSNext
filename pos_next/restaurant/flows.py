@@ -234,3 +234,11 @@ def let_go(station) -> None:
 			flow.default_station = None
 		flow.flags.ignore_permissions = True
 		flow.save()
+
+
+def leave_with(restaurant) -> None:
+	"""A restaurant deleted takes its flows along: its default one is deleted by nobody while it stands, and held it back for ever."""
+	for name in frappe.get_all(DOCTYPE, filters={"restaurant": restaurant}, pluck="name", order_by="name asc"):
+		frappe.delete_doc(
+			DOCTYPE, name, force=True, ignore_permissions=True, flags={"with_its_restaurant": True}
+		)

@@ -334,6 +334,8 @@ def _strip_server_managed_fields(payload):
 	# //// Neoffice — it writes off whatever a sale leaves unpaid, whatever the till's limit: the till never
 	# //// sends it (maintenance#2296).
 	cleaned.pop("write_off_outstanding_amount_automatically", None)
+	# //// Neoffice — asked at the gate (_made_in_this_shift), and no field of the sale (24.12.2026)
+	cleaned.pop("shift_proof", None)
 	return cleaned
 
 
@@ -1452,17 +1454,40 @@ def _require_till_document(payload, a_vanished_draft_is_not_found=False):
 	if shift:
 		from pos_next.api.cash_entry import is_till_manager
 
-		if not is_till_manager() and (
-			not isinstance(shift, str)
-			or frappe.db.get_value("POS Opening Shift", shift, "user") != frappe.session.user
+		if (
+			not is_till_manager()
+			# //// Neoffice — one made without the network was rung up by him, and stayed on a tablet a colleague has signed in on since: he only sends it (24.12.2026, shifts.proves_a_sale_of_the_shift)
+			and not _made_in_this_shift(payload, shift, pos_profile)
+			and (
+				not isinstance(shift, str)
+				or frappe.db.get_value("POS Opening Shift", shift, "user") != frappe.session.user
+			)
 		):
+			# //// Neoffice — the till shows the reason beside the sale it keeps
+			if payload.get("offline_id"):
+				frappe.throw(
+					_("This sale was made in a colleague's session. Sign in with that account, or have a till manager send it."),
+					frappe.PermissionError,
+				)
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+# //// Neoffice — added (no upstream equivalent), see the check above
+def _made_in_this_shift(payload, shift, pos_profile) -> bool:
+	from pos_next.api.shifts import proves_a_sale_of_the_shift
+
+	return bool(payload.get("offline_id")) and proves_a_sale_of_the_shift(payload.get("shift_proof"), shift, pos_profile)
 
 
 # //// Neoffice — added (no upstream equivalent), 14.12.2026. Cash in and out, expenses and payments on an invoice were refused on
 # //// a closed session; a sale was not: a screen left open after « close all sessions » kept selling into a session that no closing
 # //// and no recap would ever count. The till reads the error's name and takes the cashier to a new session.
 class ShiftClosedError(frappe.ValidationError):
+	pass
+
+
+# //// Neoffice — added (no upstream equivalent), see _reusable_draft (24.12.2026)
+class CheckoutAlreadyCompletedError(frappe.ValidationError):
 	pass
 
 
@@ -1541,16 +1566,43 @@ def update_invoice(data: str | dict):
 	_require_till_document(cart)
 	# //// Neoffice — a send of a table's order that was written before, whose answer the till never had (the network was cut), is not written a second time (24.12.2026). Asked before
 	# //// the session: what is written already asks for no open session.
-	from pos_next.restaurant import shared_orders
+	from pos_next.restaurant import orders_for_a_cut, shared_orders
 
+	table, pos_profile = cart.get("restaurant_table"), cart.get("pos_profile")
+	# //// Neoffice — a till that joins what it saves also keeps the orders of its tables on its device: the one it saves goes back with the answer. A payment closes it (24.12.2026)
+	keeps_the_order = shared_orders.READ in cart and "payments" not in cart
 	send = shared_orders.clean_send(cart.pop(shared_orders.SEND, None))
-	if send and shared_orders.already_written(send, cart.get("pos_profile")):
-		return {"already_written": True}
+	if send and shared_orders.already_written(send, pos_profile):
+		order = shared_orders.order_of_the_send(cart)
+		return {
+			"already_written": True,
+			**({"name": order} if order else {}),
+			**(orders_for_a_cut.with_the_answer(order, table, pos_profile) if keeps_the_order else {}),
+		}
 	# //// Neoffice — and no order is saved on a closed session (_refuse_a_sale_on_a_closed_session, above)
 	_refuse_a_sale_on_a_closed_session(cart.get("posa_pos_opening_shift"))
 	saved = _save_draft(cart)
 	# //// Neoffice — nothing is left of an order whose last dish was taken off (see `shared_orders.join` in _save_draft)
-	return _draft_summary(saved) if saved else {"cancelled": True}
+	if not saved:
+		return {"cancelled": True}
+	return {
+		**_draft_summary(saved),
+		**(orders_for_a_cut.with_the_answer(saved.name, saved.get("restaurant_table"), pos_profile) if keeps_the_order else {}),
+	}
+
+
+# //// Neoffice — added (no upstream equivalent). An order validated without the network waits on the device, and the waiter may give it up (24.12.2026). When it was sent and nobody answered, the
+# //// till cannot tell him that the kitchen will never have it: the site says whether it does, and never writes it otherwise.
+@frappe.whitelist(methods=["POST"])
+def give_up_order(data: str | dict):
+	"""Give up an order that waits on a till: ``{"written": bool, "name"?}``, whether one of its sends had been written, and the order it went to."""
+	cart = _json_arg(data)
+	if not isinstance(cart, dict):
+		frappe.throw(_("Invalid invoice format"))
+	_require_till_document(cart)
+	from pos_next.restaurant import shared_orders
+
+	return shared_orders.given_up(cart)
 
 
 def _draft_summary(invoice_doc) -> dict:
@@ -1630,9 +1682,13 @@ def _save_draft(data: dict):
 				reused_draft = True
 		# //// Neoffice — the order this payment settles, named by the till that had it open (24.12.2026): found by its table alone, an order moved since was not found, and a sale made while
 		# //// the network was cut was booked beside the open order, which stayed to be paid a second time
+		# //// Neoffice — unless it is the second try of a sale whose draft was already written: that draft is its order (24.12.2026)
 		pays_order = data.pop("pays_order", None)
-		if pays_order and doctype == "Sales Invoice" and not data.get("name"):
-			data["name"] = shared_orders.still_open(pays_order)
+		if doctype == "Sales Invoice" and not data.get("name"):
+			if reading and reading.own_draft:
+				data["name"] = reading.own_draft
+			elif pays_order:
+				data["name"] = shared_orders.still_open(pays_order)
 
 		# //// Neoffice — our callers may still send `pricing_rules` as a list (the restaurant settlement, a sale queued offline before the upgrade): it is put in the text
 		# //// ERPNext stores before the check below. Upstream v3.0.0 deleted standardize_pricing_rules and refuses a list.
@@ -1691,6 +1747,10 @@ def _save_draft(data: dict):
 		# //// only repeats (the covers, the beeper, the group) is not written over theirs. A payment of an order that changed is refused: the guest was shown another bill.
 		if reading:
 			stored_order, changed_elsewhere = shared_orders.join(data, reading)
+			# //// Neoffice — a bill already paid, none of whose dishes is left on its order: a sale of its own, on a free group of the table
+			if changed_elsewhere and not stored_order:
+				open_notes = notes_module.ranks_of_open_notes([data["restaurant_table"]]).get(data["restaurant_table"], [])
+				note_asked = notes_module.next_free_rank([rank for _name, rank in open_notes])
 			shared_orders.refuse_a_payment_of_a_changed_order(data, changed_elsewhere, reading)
 			if not data.get("items"):
 				# //// Neoffice — the waiter took off the last dish and nobody added one: the order is cancelled, with the checks of the till's own « cancel » (one that holds money stays).
@@ -2859,7 +2919,8 @@ def _reusable_draft(draft_name, pos_profile=None, of_a_cut=False):
 	if row.docstatus == 1:
 		frappe.throw(
 			_("This checkout was already completed as invoice {0}.").format(draft_name),
-			exc=frappe.ValidationError,
+			# //// Neoffice — a name of its own, for the till to tell it from a send that failed: the order is paid, and the payment that follows is not to be made (24.12.2026)
+			exc=CheckoutAlreadyCompletedError,
 			title="DRAFT_ALREADY_COMPLETED",
 		)
 	# //// Neoffice — see `of_a_cut` above
@@ -3738,6 +3799,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — what the site did with what the customer had paid online beyond the sale, for the till to say (see _keeps_the_online_surplus_as_a_credit above).
 		if invoice_doc.flags.get("pos_next_online_surplus"):
 			result["online_surplus"] = invoice_doc.flags.pos_next_online_surplus
+		# //// Neoffice — a bill paid without the network: what others had ordered since is still to be paid on its table, and the waiter is told (24.12.2026)
+		if invoice_doc.flags.get("changed_elsewhere"):
+			result["changed_elsewhere"] = invoice_doc.flags.changed_elsewhere
 
 		# Include offline_id in response for client-side tracking
 		if offline_id:

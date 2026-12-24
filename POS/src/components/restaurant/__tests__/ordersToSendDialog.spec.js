@@ -9,7 +9,7 @@ vi.hoisted(() => {
 	globalThis.__ = (s, args) => (Array.isArray(args) ? s.replace(/\{(\d+)\}/g, (_, i) => args[i]) : s)
 })
 vi.mock("@/components/NeoDrawer.vue", () => ({ default: { props: ["title"], template: "<div><h2>{{ title }}</h2><slot /><slot name='foot' /></div>" } }))
-vi.mock("@/composables/useOrdersToSend", () => ({ nameOf: (order) => order.label }))
+vi.mock("@/composables/useOrdersToSend", () => ({ nameOf: (order) => order.label, whyItCannotGo: () => "The kitchen may have it." }))
 vi.mock("@/utils/offline/ordersToSend", () => ({ isTooOld: (order) => Boolean(order.old) }))
 
 const { default: OrdersToSendDialog } = await import("../OrdersToSendDialog.vue")
@@ -89,6 +89,21 @@ describe("the orders the kitchen has not received", () => {
 		await at("drop-order").trigger("click")
 		await at("drop-order-for-good").trigger("click")
 		expect(wrapper.emitted("drop")).toEqual([[order()]])
+	})
+
+	it("are not said to be unknown to the kitchen when one was sent and nobody answered: in the cut it stays, afterwards the site is asked", async () => {
+		show({ offline: true, orders: [order({ tried: true })] })
+		await at("drop-order").trigger("click")
+		expect(at("order-to-send").text()).toContain("The kitchen may have it.")
+		expect(at("order-to-send").text()).not.toContain("will never receive")
+		expect(at("drop-order-for-good").exists()).toBe(false)
+		expect(at("keep-order").exists()).toBe(true)
+
+		await wrapper.setProps({ offline: false })
+		expect(at("order-to-send").text()).toContain("Remove this order?")
+		expect(at("order-to-send").text()).not.toContain("will never receive")
+		await at("drop-order-for-good").trigger("click")
+		expect(wrapper.emitted("drop")).toEqual([[order({ tried: true })]])
 	})
 
 	it("hold nothing back of an order that is paid: paying asks for every dish of it", () => {

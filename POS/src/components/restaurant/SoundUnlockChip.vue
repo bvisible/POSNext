@@ -1,18 +1,18 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The discreet chip of the kitchen and runner screens (NeoResto lot 1, Daniel, 01.11): a sound is enabled in the till's settings, but a browser lets no page make a sound -->
 	<!-- //// before somebody has touched it, and a tablet in a kitchen is left alone for hours. Until the page is touched the chip says so; any touch unlocks the audio (utils/alertSoundPlayer), the chip itself included. Ink on paper, -->
-	<!-- //// a quiet outline: it is a reminder, not an alarm. Below 1024 px only its icon is drawn, as the bar's other buttons, and its words stay for a screen reader. -->
+	<!-- //// a quiet outline: it is a reminder, not an alarm. Below 1536 px only its icon is drawn: its words alone sent the bar of a 1366 px screen to a second line until the first touch; they stay for a screen reader and in the tooltip. -->
 	<button
 		v-if="visible"
 		type="button"
 		data-test="sound-unlock"
-		class="inline-flex h-11 flex-none touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-gray-300 bg-white px-3 text-xs font-medium text-gray-900 active:bg-gray-100 max-[1024px]:px-0 max-[1024px]:w-11 max-[1024px]:justify-center dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:active:bg-gray-700"
+		class="inline-flex h-11 flex-none touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-gray-300 bg-white px-3 text-xs font-medium text-gray-900 active:bg-gray-100 max-2xl:px-0 max-2xl:w-11 max-2xl:justify-center dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:active:bg-gray-700"
 		:aria-label="label"
 		:title="label"
 		@click="unlockAlertSounds()"
 	>
 		<LucideVolumeX class="h-5 w-5 flex-none" aria-hidden="true" />
-		<span class="max-[1024px]:sr-only">{{ label }}</span>
+		<span class="max-2xl:sr-only">{{ label }}</span>
 	</button>
 </template>
 

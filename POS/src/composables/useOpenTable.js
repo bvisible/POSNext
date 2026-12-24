@@ -65,9 +65,9 @@ export function useOpenTable() {
 	const ordersToSend = useOrdersToSend()
 
 	/** The order of a table: the server's, or the one this device kept when nobody answers. A refusal of the server stays one. */
-	async function orderOf(table, note) {
+	async function orderOf(table, note, corrected) {
 		//// Neoffice — its bill was paid here without the network and the sale has not left: the server still has the order open, for guests who are gone (24.12.2026)
-		const paidHere = await ordersToSend.paidAt(table.name)
+		const paidHere = await ordersToSend.paidAt(table.name, { except: corrected })
 		if (paidHere.length) return openedFromTheDevice(table, note, { paidHere })
 		try {
 			return await call("pos_next.api.restaurant.open_table", {
@@ -88,10 +88,12 @@ export function useOpenTable() {
 	 * Opens a table: its order is read from the server and put in the cart.
 	 *
 	 * @param {{ name: string }} table - A table of the floor
-	 * @param {{ note?: number }} [options] - `note`: the note of the table to open (its draft, or a new empty note); the lowest open note when none is given (NeoResto lot 1, notes)
+	 * @param {{ note?: number, unless?: () => boolean }} [options] - `note`: the note of the table to open (its draft, or a new empty note); the lowest open note when none is given (NeoResto lot 1, notes);
+	 *   `unless`: asked once the order was read, for a table the till opens by itself: true leaves the cart to the waiter, who went on with it meanwhile (24.12.2026);
+	 *   `stillCorrects`: the order in front of the waiter is only read again: the sale made without the network that he corrects is still the one, and pays this order (24.12.2026)
 	 * @returns {Promise<boolean>} Whether the table was opened; false when its order could not be read (the cart is then as it was)
 	 */
-	async function openTable(table, { note = null } = {}) {
+	async function openTable(table, { note = null, unless = () => false, stillCorrects = false } = {}) {
 		try {
 			//// Neoffice — the last order of this table was validated without the network and is still here: it is the one the waiter knows (24.12.2026)
 			const waiting = await ordersToSend.stillWaiting(table.name, note)
@@ -100,10 +102,11 @@ export function useOpenTable() {
 				return true
 			}
 			// Fetch table data FIRST (while keeping old cart visible to avoid jolt)
-			const res = await orderOf(table, note)
+			const res = await orderOf(table, note, stillCorrects ? cartStore.correctedSale?.offlineId : null)
+			if (unless()) return false //// Neoffice — see `unless`
 
 			// Now clear and rebuild in one batch — no visual gap
-			await cartStore.clearCart()
+			await cartStore.clearCart({ stillCorrects })
 			cartStore.setRestaurantTable(table)
 			//// Neoffice — read without the network: since when, or that this device never had it (24.12.2026)
 			if (res?.kept_at || res?.unknown_order) cartStore.$patch({ readFromTheDevice: { at: res.kept_at || null } })

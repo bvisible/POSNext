@@ -241,6 +241,18 @@ class TestWhatAFlowRefuses(FlowsOnTheSite):
 		second = self.make("_Test Away", order_type="Takeaway", is_default=1)
 		self.assertEqual(second.is_default, 0)
 
+	def test_a_restaurant_deleted_takes_its_flows_along(self):
+		"""One made by mistake stayed for ever (24.12.2026): its default flow is deleted by nobody, and a flow holds its restaurant back."""
+		self.make("_Test Away", [self.bar], order_type="Takeaway")
+		for doctype, names in (
+			("Preparation Station", (self.kitchen, self.bar, self.passe)),
+			("Restaurant Area", (self.hall, self.terrace)),
+			("Restaurant", (self.restaurant,)),
+		):
+			for name in names:
+				frappe.delete_doc(doctype, name)
+		self.assertFalse(frappe.get_all("Service Flow", {"restaurant": self.restaurant}))
+
 
 class TestTheMigration(FlowsOnTheSite):
 	def start_again(self):

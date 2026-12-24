@@ -5,9 +5,13 @@ import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
 import { removeOfflineReceiptPayload } from "./offlineReceiptCache";
 //// Neoffice — a request nobody answered, told from a refusal, and the server's words of a refusal (24.12.2026)
-import { isNoAnswer, reasonOf } from "@/utils/noAnswer";
+import { isNoAnswer, isRefusal, reasonOf } from "@/utils/noAnswer";
+//// Neoffice — see its use in syncOfflineInvoices
+import { sessionEnded } from "@/utils/sessionEnded";
 //// Neoffice — what the sale of a table's order says of it (24.12.2026)
 import { asItLeaves } from "./saleOfAnOrder";
+//// Neoffice — one hand at a time on a sale of the queue (24.12.2026)
+import { takeInHand } from "./saleInHand";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
@@ -196,13 +200,17 @@ export const checkOfflineIdSynced = async (offlineId) => {
 	}
 };
 
+//// Neoffice — added function (no upstream equivalent). The server's words are in `messages`, upstream looked for them in `message`, which only names the method and the exception: it waited for no
+//// sale that was still being booked, and three tries of it made a « refused » sale (24.12.2026).
+const wordsOf = (error) => [error?.message, error?.exc, error?.title, ...(error?.messages || [])].filter(Boolean).join(" ") || String(error);
+
 /**
  * Check if an error message indicates a duplicate invoice
  * @param {Error|string} error - Error to check
  * @returns {{isDuplicate: boolean, invoiceName: string|null}}
  */
 const checkDuplicateError = (error) => {
-	const errorMessage = error?.message || error?.exc || error?.title || String(error);
+	const errorMessage = wordsOf(error); //// Neoffice — see above
 	const isDuplicate = DUPLICATE_ERROR_PATTERNS.some((pattern) => errorMessage.includes(pattern));
 
 	if (!isDuplicate) return { isDuplicate: false, invoiceName: null };
@@ -217,7 +225,7 @@ const checkDuplicateError = (error) => {
  * @returns {boolean}
  */
 const isSyncInProgressError = (error) => {
-	const errorMessage = error?.message || error?.exc || error?.title || String(error);
+	const errorMessage = wordsOf(error); //// Neoffice — see above
 	return SYNC_IN_PROGRESS_PATTERNS.some((pattern) => errorMessage.includes(pattern));
 };
 
@@ -258,7 +266,8 @@ const markInvoiceSynced = async (id, serverInvoice, offlineId) => {
 const handleSyncFailure = async (invoice, errorMessage) => {
 	const newRetryCount = (invoice.retry_count || 0) + 1;
 	//// Neoffice — the reason is kept from the first refusal on: the window of the sales says it (upstream kept it with the last one only, and showed it nowhere) (24.12.2026)
-	const updates = { retry_count: newRetryCount, error: errorMessage };
+	//// `tried`: a sale the site refused is not booked there
+	const updates = { retry_count: newRetryCount, error: errorMessage, tried: false };
 
 	//// Neoffice — given up at that very refusal, or long before it
 	const givenUp = newRetryCount >= SYNC_CONFIG.MAX_RETRY_COUNT && !invoice.sync_failed;
@@ -339,6 +348,8 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 	);
 
 	try {
+		//// Neoffice — from here on the site may book it, and the page may be closed before the answer comes: until the site has said, the sale is neither changed nor deleted here (24.12.2026)
+		await db.invoice_queue.update(invoice.id, { tried: true });
 		// Pass cashier sales_team in ``data`` so the server does not treat a
 		// rebuilt draft aggregate as the invoice-level fallback. Offline
 		// invoices also keep sales_team on the invoice payload (offline_id).
@@ -411,7 +422,16 @@ export const syncOfflineInvoices = async () => {
 		const toTell = [];
 		const ofTheSale = (invoice) => ({ sale: invoice.offline_id, customer: invoice.data?.customer });
 
-		for (const invoice of pendingInvoices) {
+		//// Neoffice — `listed`, where upstream has the sale itself: see just below
+		for (const listed of pendingInvoices) {
+			//// Neoffice — one the waiter is correcting waits for him; and as he, or another tab of this device, may have settled it since the list was read, it is read again once in hand (24.12.2026)
+			const letGo = await takeInHand(listed.offline_id);
+			if (!letGo) continue;
+			const invoice = await db.invoice_queue.get(listed.id);
+			if (!invoice || invoice.synced || invoice.superseded) {
+				letGo();
+				continue;
+			}
 			try {
 				const syncResult = await syncInvoiceToServer(invoice);
 
@@ -448,10 +468,22 @@ export const syncOfflineInvoices = async () => {
 
 				result.failed++;
 				//// Neoffice — nobody answered: the cut goes on, the server refused nothing. Upstream counted it as a refusal, and three of them gave the sale up (24.12.2026)
-				if (isNoAnswer(error)) continue;
+				if (isNoAnswer(error)) {
+					if (error.notSent) await db.invoice_queue.update(invoice.id, { tried: Boolean(invoice.tried) });
+					continue;
+				}
+				//// Neoffice — a cashier who was signed out meanwhile is refused as a visitor is: the sale waits for him to sign in again (24.12.2026)
+				if (sessionEnded.value) continue;
 				//// Neoffice — the server's own words: `message` only names the method and the exception
 				const refused = reasonOf(error);
+				//// Neoffice — an error that passes (a deadlock, a person who may not send this sale) refuses nothing: it is said in the window of the sales, and the sale is sent again (24.12.2026)
+				if (!isRefusal(error)) {
+					await db.invoice_queue.update(invoice.id, { error: refused });
+					continue;
+				}
 				if (await handleSyncFailure(invoice, refused)) toTell.push({ ...ofTheSale(invoice), refused });
+			} finally {
+				letGo(); //// Neoffice — see above
 			}
 		}
 		//// Neoffice — see above

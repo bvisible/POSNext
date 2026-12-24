@@ -266,10 +266,10 @@ describe.each([
 		expect(toggle.classes()).not.toContain("bg-gray-800")
 		// Under 1024 px the words are read by a screen reader only, and the eye is what is drawn
 		expect(toggle.get('[data-test="completed-label"]').classes()).toContain(
-			"max-[1024px]:sr-only",
+			"max-xl:sr-only",
 		)
 		expect(toggle.classes()).toEqual(
-			expect.arrayContaining(["h-11", "max-md:h-10", "max-[1024px]:w-11"]),
+			expect.arrayContaining(["h-11", "max-md:h-10", "max-xl:w-11"]),
 		)
 		// The words of the control stay in the page for whoever cannot see the eye
 		expect(toggle.text()).toContain("Show completed")

@@ -120,7 +120,8 @@ const bar = (props = {}, slots = {}) =>
 	)
 
 describe("the top bar below 768 px: three lines that wrap, and a line from 768 px", () => {
-	it("row 1 wraps below 768 px and keeps its 48 px line from 768 px", () => {
+	//// Neoffice — from 768 px too, a bar too long goes to a second line: at 1180 px the theme, the refresh and the way back of the pass were off the screen (24.12.2026)
+	it("row 1 wraps below 768 px, and from 768 px it is a line of 48 px that goes to a second one rather than out of the screen", () => {
 		const row = bar().get('[data-test="top-bar-row1"]')
 
 		expect(row.classes()).toEqual(
@@ -130,15 +131,18 @@ describe("the top bar below 768 px: three lines that wrap, and a line from 768 p
 				"max-md:flex-wrap",
 				"max-md:gap-y-1",
 				"max-md:py-1.5",
-				// From 768 px, and the 1024 px step, as they were
+				//// Neoffice — from 768 px, and closer together below 1280 px (it was 1024 px: a tablet of 1024, 1180 or 1194 px had the spaces of a desk)
 				"flex",
-				"h-12",
+				"min-h-12",
+				"md:flex-wrap",
+				"md:gap-y-1",
+				"md:py-0.5",
 				"items-center",
-				"gap-2",
+				"gap-x-2",
 				"pl-3.5",
 				"pr-2.5",
-				"max-[1024px]:gap-1.5",
-				"max-[1024px]:pr-1.5",
+				"max-xl:gap-x-1.5",
+				"max-xl:pr-1.5",
 			]),
 		)
 	})
@@ -188,7 +192,8 @@ describe("the top bar below 768 px: three lines that wrap, and a line from 768 p
 		])
 	})
 
-	it("the actions are one line below 768 px that wraps instead of overflowing, and `contents` from 768 px", () => {
+	//// Neoffice — from 768 px the actions go to the second line together, at the right: they were loose in the line, and the last ones were off the screen (24.12.2026)
+	it("the actions are one line below 768 px that wraps instead of overflowing, and one group at the right from 768 px", () => {
 		const wrapper = bar(
 			{},
 			{
@@ -200,7 +205,10 @@ describe("the top bar below 768 px: three lines that wrap, and a line from 768 p
 		const actions = wrapper.get('[data-test="top-bar-actions"]')
 		expect(actions.classes()).toEqual(
 			expect.arrayContaining([
-				"md:contents",
+				//// Neoffice — it was `md:contents`
+				"md:flex",
+				"md:ml-auto",
+				"md:flex-none",
 				"max-md:flex",
 				"max-md:w-full",
 				"max-md:flex-wrap",
@@ -235,7 +243,7 @@ describe("the top bar below 768 px: three lines that wrap, and a line from 768 p
 			)
 		const toggle = wrapper.get('[data-test="completed-toggle"]')
 		expect(toggle.classes()).toEqual(
-			expect.arrayContaining(["h-11", "max-md:h-10", "max-[1024px]:w-11", "max-md:w-10"]),
+			expect.arrayContaining(["h-11", "max-md:h-10", "max-xl:w-11", "max-md:w-10"]),
 		)
 	})
 

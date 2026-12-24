@@ -27,8 +27,9 @@ export function keepTheOrders({ ask, shelf = ordersShelf }) {
 	async function readThem() {
 		const known = await shelf.stamps()
 		for (let turn = 0; turn < TURNS; turn++) {
+			const at = Date.now()
 			const { open, orders, more } = await ask({ ...known })
-			await shelf.keep(open, orders)
+			await shelf.keep(open, orders, at)
 			for (const order of Object.keys(orders)) known[order] = open[order]
 			if (!more) return shelf.heard(Date.now())
 			if (!Object.keys(orders).length) return
@@ -63,6 +64,17 @@ export function keepTheOrders({ ask, shelf = ordersShelf }) {
 	}
 
 	return { askNow, askSoon, stop }
+}
+
+/** The order this till has just saved, as the server gave it back, or the one it emptied: a cut may come before the next reading. The save does not wait for the memory of the device. */
+export function keepWhatWasSaved(payload, answer, shelf = ordersShelf) {
+	if (answer?.order) shelf.written(answer.order).catch(() => {})
+	else if (answer?.cancelled && payload.name) orderIsClosed(payload.name, shelf)
+}
+
+/** An order that was just paid at this till. */
+export function orderIsClosed(name, shelf = ordersShelf) {
+	shelf.closed(name).catch(() => {})
 }
 
 /**

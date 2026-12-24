@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { createPinia, setActivePinia } from "pinia"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ref } from "vue"
 
 const shelf = vi.hoisted(() => new Map())
@@ -34,24 +34,32 @@ vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showError: vi.fn()
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ shouldEnforceStockValidation: () => false }) }))
 vi.mock("@/utils/offline", () => ({ isOffline: () => true, getCachedItem: vi.fn() }))
 
+const { call } = await import("@/utils/apiWrapper")
 const { usePOSCartStore } = await import("@/stores/posCart")
-const { useOpenTable } = await import("@/composables/useOpenTable")
+const { customerOfTheOrder, keepTheNotesOfTheOrder, noteToReadAgain, useOpenTable } = await import("@/composables/useOpenTable")
 const { useOrdersToSend } = await import("@/composables/useOrdersToSend")
 const { saleOf } = await import("@/utils/offline/saleOfAnOrder")
 const { keyOf } = await import("@/utils/offline/ordersToSend")
 const { toTellTheCook } = await import("@/utils/atTheKitchen")
-const { takeUnsentLines } = await import("@/utils/keepUnsentLines")
+const { putUnsentLinesBack, takeUnsentLines } = await import("@/utils/keepUnsentLines")
+const { isTheLowestNote } = await import("@/utils/tableNotes")
 const { holdUnsentMarks } = await import("@/utils/closedSession")
 const { begunOnline } = await import("@/utils/submitRequestId")
+const { isCheckoutCompletedError, isOrderChangedError } = await import("@/utils/sharedOrder")
+const { linesOfTheSavedOrder } = await import("@/utils/removedSentLines")
+const { whyItCannotGo } = await import("@/composables/useOrdersToSend")
+const { takeInHand } = await import("@/utils/offline/saleInHand")
 
 const page = readFileSync(path.resolve(__dirname, "../POSSale.vue"), "utf8")
 
 /** A function of the page, as it is written there. What it names and `given` does not have does nothing. */
 function ofThePage(name, given) {
-	const start = page.search(new RegExp(`(async )?function ${name}\\(`))
-	expect(start, `${name} is in the page`).toBeGreaterThanOrEqual(0)
+	const declared = page.search(new RegExp(`(async )?function ${name}\\(`))
+	const given_to = `const ${name} = `
+	const start = declared >= 0 ? declared : page.indexOf(given_to) + given_to.length
+	expect(declared >= 0 || page.includes(given_to), `${name} is in the page`).toBe(true)
 	let depth = 0
-	let end = page.indexOf(") {", start) + 2
+	let end = page.indexOf(" {", page.indexOf(")", start)) + 1
 	do {
 		if (page[end] === "{") depth++
 		else if (page[end] === "}") depth--
@@ -65,6 +73,17 @@ function ofThePage(name, given) {
 }
 
 const T4 = { name: "t4", table_name: "T4", direct_service: 0 }
+/** The order of T4 as the site answers it once somebody else has added fries. */
+const withTheFries = () => ({
+	name: "SINV-1",
+	note: 1,
+	notes: [{ note: 1, name: "SINV-1" }],
+	joined_by_row: 1,
+	items: [
+		{ name: "r1", item_code: "soup", item_name: "soup", qty: 1, rate: 10, uom: "Unit", kds_status: "Pending" },
+		{ name: "r2", item_code: "fries", item_name: "fries", qty: 1, rate: 5, uom: "Unit", kds_status: "Pending" },
+	],
+})
 const CASH = { payments: [{ mode_of_payment: "Cash", amount: 50, type: "Cash" }], paid_amount: 50, change_amount: 30 }
 
 let cart, orders, till, queue, papers, waiting
@@ -87,6 +106,8 @@ const run = (name, ...args) => ofThePage(name, till)(...args)
 const pay = () => run("processPayment", CASH)
 
 beforeEach(async () => {
+	// The cart of the test before may still hold a sale
+	cart?.corrects(null)
 	setActivePinia(createPinia())
 	cart = usePOSCartStore()
 	cart.posProfile = "Till"
@@ -124,7 +145,7 @@ beforeEach(async () => {
 		restaurantStore: { isEnabled: true, tables: [T4], fetchFromNetwork: vi.fn() },
 		selectionStore: { hasAPart: false, hasStash: false, tableSplit: null },
 		offeredItems: { authorizationFields: () => ({}) },
-		uiStore: { showPaymentDialog: true, setLastOfflinePrintDoc: (paper) => papers.push(paper), showSuccess: vi.fn(), showError: vi.fn(), clearError: vi.fn(), errorRetryActionData: null },
+		uiStore: { showPaymentDialog: true, setLastOfflinePrintDoc: (paper) => papers.push(paper), clearLastOfflinePrintDoc: vi.fn(), showSuccess: vi.fn(), showError: vi.fn(), clearError: vi.fn(), errorRetryActionData: null },
 		stockStore: { server: new Map(), update: vi.fn() },
 		posSettingsStore: {},
 		draftsStore: { deleteDraft: vi.fn() },
@@ -141,7 +162,8 @@ beforeEach(async () => {
 		withKnownUnits: async (rows) => rows,
 		storedRowTerms: (row) => row,
 		computeCartHash: () => "hash",
-		editingOfflineContext: null,
+		takeInHand,
+		call: vi.fn(async () => ({ synced: false })),
 		previousCartHash: "",
 		parseError: (error) => ({ title: "", message: error.message }),
 		isClosedSessionError: () => false,
@@ -222,6 +244,17 @@ describe("the bill of a table", () => {
 		await pay()
 
 		expect(till.draftsStore.deleteDraft).not.toHaveBeenCalled()
+	})
+})
+
+describe("a sale made without the network", () => {
+	it("says which session it was made in, for a colleague who signs in on this device to send it", async () => {
+		await openT4()
+		till.shiftStore.offlineProof = "proof-of-the-session"
+
+		await pay()
+
+		expect(queue[0].data.shift_proof).toBe("proof-of-the-session")
 	})
 })
 
@@ -384,6 +417,44 @@ describe("a sale of a shop", () => {
 	})
 })
 
+describe("the closing of the session", () => {
+	beforeEach(() => {
+		Object.assign(till, {
+			canAccessShiftActions: ref(true),
+			canCloseShiftWithPendingExpenses: () => true,
+			canCloseShiftWithPendingCashMovements: () => true,
+			sendTheKeptSales: () => run("sendTheKeptSales"),
+			logoutAfterClose: ref(false),
+		})
+		Object.assign(till.offlineStore, { hasPendingInvoices: true, isOffline: false, syncAllPending: vi.fn(async () => ({ success: 1 })) })
+	})
+
+	it("counts the sales made without the network: they leave before the figures are read", async () => {
+		till.offlineStore.syncAllPending.mockImplementation(async () => {
+			expect(till.uiStore.showCloseShiftDialog).toBeFalsy()
+		})
+
+		await run("handleCloseShift")
+		expect(till.offlineStore.syncAllPending).toHaveBeenCalledTimes(1)
+		expect(till.uiStore.showCloseShiftDialog).toBe(true)
+
+		till.uiStore.showCloseShiftDialog = false
+		await run("logoutWithCloseShift")
+		expect(till.offlineStore.syncAllPending).toHaveBeenCalledTimes(2)
+		expect(till.uiStore.showCloseShiftDialog).toBe(true)
+	})
+
+	it("opens all the same when they do not leave, and asks nothing when none waits", async () => {
+		till.offlineStore.syncAllPending.mockRejectedValue(new Error("down"))
+		await run("handleCloseShift")
+		expect(till.uiStore.showCloseShiftDialog).toBe(true)
+
+		Object.assign(till.offlineStore, { hasPendingInvoices: false, syncAllPending: vi.fn() })
+		await run("handleCloseShift")
+		expect(till.offlineStore.syncAllPending).not.toHaveBeenCalled()
+	})
+})
+
 describe("a sale of the queue", () => {
 	const paidT4 = async () => {
 		await openT4()
@@ -466,6 +537,167 @@ describe("a sale of the queue", () => {
 		expect(waiting).toBe(1)
 	})
 
+	describe("taken back, then left alone", () => {
+		const T5 = { name: "t5", table_name: "T5", direct_service: 0 }
+		const anotherTable = async () => {
+			cart.setRestaurantTable(T5)
+			cart.rememberTheOrderRead({ joined_by_row: 1, items: [] })
+			cart.rememberSentLines()
+			aRow("coffee", { kds_status: "" })
+		}
+		/** Whether the sale may leave: nobody holds it. */
+		const mayLeave = async (sale) => {
+			const letGo = await takeInHand(sale)
+			letGo?.()
+			return Boolean(letGo)
+		}
+
+		it("does not leave while he has it in front of him, and stays as it was once he left it: the next bill does not take its place", async () => {
+			await paidT4()
+			await run("handleEditOfflineInvoice", queue[0])
+			expect(await mayLeave("pos_offline_1")).toBe(false)
+
+			await cart.clearCart()
+			expect(await mayLeave("pos_offline_1")).toBe(true)
+			await anotherTable()
+			await pay()
+
+			expect(queue.map((row) => [row.offline_id, row.data.restaurant_table, row.data.edited_from])).toEqual([
+				["pos_offline_1", "t4", null],
+				["pos_offline_2", "t5", null],
+			])
+			expect(orders.paid.value).toMatchObject([{ table: "t4" }, { table: "t5" }])
+		})
+
+		it("nor does a bill paid with the network", async () => {
+			await paidT4()
+			await run("handleEditOfflineInvoice", queue[0])
+			await cart.clearCart()
+			await anotherTable()
+			till.offlineStore.isOffline = false
+			till.ordersToSend = { ...orders, send: async () => ({ answer: { name: "SINV-5" } }) }
+			cart.submitInvoice = vi.fn(async () => ({ name: "SINV-5", grand_total: 10 }))
+
+			await pay()
+
+			expect(cart.submitInvoice).toHaveBeenCalledTimes(1)
+			expect(till.offlineWorker.supersedeOfflineInvoice).not.toHaveBeenCalled()
+			expect(queue.map((row) => row.offline_id)).toEqual(["pos_offline_1"])
+		})
+	})
+
+	it("is still the one he corrects when the site refused the first payment of its correction", async () => {
+		await paidT4()
+		await run("handleEditOfflineInvoice", queue[0])
+		till.offlineStore.isOffline = false
+		cart.submitInvoice = vi.fn(async () => Promise.reject(Object.assign(new Error("refused"), { exc_type: "ValidationError" })))
+		await pay()
+		cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 10 }))
+
+		await pay()
+
+		expect(till.offlineWorker.supersedeOfflineInvoice).toHaveBeenCalledWith(1, "SINV-1")
+		expect(queue).toEqual([])
+	})
+
+	describe("being corrected, with the network, on a table that is read again meanwhile", () => {
+		beforeEach(async () => {
+			await paidT4()
+			await run("handleEditOfflineInvoice", queue[0])
+			till.offlineStore.isOffline = false
+			// A colleague has added the fries; what is sent of the correction reaches the site
+			call.mockImplementation(async (method) => (method.endsWith("open_table") ? withTheFries() : { name: "SINV-1" }))
+			Object.assign(till, {
+				isOrderChangedError,
+				takeUnsentLines,
+				putUnsentLinesBack,
+				noteToReadAgain,
+				linesOfTheSavedOrder,
+				isSendingToKitchen: ref(false),
+				openTable: useOpenTable().openTable,
+				putTheTableBack: (options) => run("putTheTableBack", options),
+			})
+		})
+		afterEach(() => call.mockImplementation(async () => Promise.reject(new TypeError("Failed to fetch"))))
+
+		/** He still has the sale in hand, on the order as it is now, and the payment that follows takes its place. */
+		const stillCorrectsIt = async () => {
+			expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup", "fries"])
+			expect(cart.correctedSale).toMatchObject({ offlineId: "pos_offline_1" })
+			expect(await takeInHand("pos_offline_1")).toBeNull()
+			cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 15 }))
+			await pay()
+			expect(till.offlineWorker.supersedeOfflineInvoice).toHaveBeenCalledWith(1, "SINV-1")
+		}
+
+		it("because the site refused the payment: his correction goes on, with the dish the colleague added", async () => {
+			cart.submitInvoice = vi.fn(async () => Promise.reject(Object.assign(new Error("changed"), { exc_type: "OrderChangedError" })))
+			await pay()
+			await stillCorrectsIt()
+		})
+
+		it("because he puts the order back as it was", async () => {
+			cart.removeItem(cart.invoiceItems[0])
+			await run("putTheTableBack")
+			await stillCorrectsIt()
+		})
+
+		it("because Pay found the bill changed", async () => {
+			const { useBillCheck } = await import("@/composables/useBillCheck")
+			call.mockImplementation(async (method) => (/open_table|get_table_order/.test(method) ? withTheFries() : { name: "SINV-1" }))
+			const { checkTheBill } = useBillCheck({ cartStore: cart, openTable: till.openTable, say: vi.fn(), orderGone: vi.fn(), saveChanges: () => run("saveTheSentLines", "said", { stillCorrects: true }) })
+			expect(await checkTheBill()).toBe("changed")
+			await stillCorrectsIt()
+		})
+
+		it("but once a colleague has closed the order it is not the one he corrects any more: the sale leaves as it is, for the site to say", async () => {
+			await run("keepTheDishesOfAClosedOrder")
+
+			expect(cart.correctedSale).toBeNull()
+		})
+	})
+
+	it("that is leaving at that moment, or has left since the list was drawn, is not taken back", async () => {
+		await paidT4()
+		const shown = queue[0]
+		const letGo = await takeInHand("pos_offline_1")
+		await run("handleEditOfflineInvoice", shown)
+		letGo()
+		expect(cart.invoiceItems).toEqual([])
+
+		queue = []
+		await run("handleEditOfflineInvoice", shown)
+
+		expect(cart.invoiceItems).toEqual([])
+		expect(till.showWarning).toHaveBeenCalledTimes(2)
+	})
+
+	it("whose answer was lost is asked about first: one the site has booked is neither changed nor deleted here", async () => {
+		await paidT4()
+		Object.assign(queue[0], { tried: true })
+
+		// Still cut off: nobody can say
+		await run("handleEditOfflineInvoice", queue[0])
+		till.offlineStore.isOffline = false
+		till.call = vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")))
+		await run("handleDeleteOfflineInvoice", 1)
+		till.offlineStore.syncAllPending = vi.fn(async () => ({ success: 1 }))
+		till.call = vi.fn(async () => ({ synced: true, sales_invoice: "SINV-1" }))
+		await run("handleEditOfflineInvoice", queue[0])
+		await run("handleDeleteOfflineInvoice", 1)
+
+		// The queue, which finds it booked, takes it off the list of what waits
+		expect(till.offlineStore.syncAllPending).toHaveBeenCalledTimes(2)
+		expect(queue).toHaveLength(1)
+		expect(cart.invoiceItems).toEqual([])
+		expect(till.showWarning).toHaveBeenCalledTimes(4)
+		expect(till.showWarning.mock.calls.at(-1)[0]).toContain("SINV-1")
+
+		till.call = vi.fn(async () => ({ synced: false }))
+		await run("handleEditOfflineInvoice", queue[0])
+		expect(cart.invoiceItems).toHaveLength(1)
+	})
+
 	it("of a shop is corrected as it always was", async () => {
 		till.restaurantStore.isEnabled = false
 		aRow("pen", { kds_status: "" })
@@ -475,5 +707,157 @@ describe("a sale of the queue", () => {
 
 		expect(cart.restaurantTable).toBeNull()
 		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["pen"])
+	})
+})
+
+describe("an order that waits on the device", () => {
+	const kept = async (more) => {
+		await orders.send({ ...cart.buildOfferEvaluationPayload({ name: "Till" }, { sharedOrder: true }), ...more })
+		const [order] = orders.list.value
+		await cart.giveTheOrderBack(order, order.table ? T4 : null)
+		return order
+	}
+	const aTakeaway = async () => {
+		await cart.clearCart()
+		cart.$patch({ isTakeaway: true, takeawayNumber: "T-1" })
+		aRow("soup")
+		return kept()
+	}
+	const emptied = async () => {
+		cart.removeItem(cart.invoiceItems[0])
+		return run("saveTheSentLines", "said")
+	}
+	beforeEach(() => Object.assign(till, { isSendingToKitchen: ref(false), linesOfTheSavedOrder, whyItCannotGo, showSuccess: vi.fn() }))
+
+	it("leaves the waiter's screen when he gives it up, and not when it has to stay", async () => {
+		await openT4()
+		const order = await kept()
+		till.giveUp = vi.fn(async () => false)
+		await run("dropAWaitingOrder", order)
+		expect(cart.invoiceItems).toHaveLength(1)
+
+		till.giveUp = vi.fn(async () => true)
+		await run("dropAWaitingOrder", order)
+		expect(till.giveUp).toHaveBeenCalledWith(order)
+		expect(cart.invoiceItems).toEqual([])
+	})
+
+	it("a takeaway emptied before anybody had it is only forgotten", async () => {
+		await aTakeaway()
+		till.ordersToSend = { ...orders, giveUp: vi.fn(async () => ({ given: {} })) }
+
+		expect(await emptied()).toBe(true)
+
+		expect(till.call).not.toHaveBeenCalled()
+		expect(till.showSuccess).toHaveBeenCalledWith("Order cancelled")
+		expect(cart.keptOrder).toBeNull()
+	})
+
+	it("one the site had after all is cancelled there", async () => {
+		await aTakeaway()
+		till.ordersToSend = { ...orders, giveUp: vi.fn(async () => ({ written: {}, name: "SINV-7" })) }
+
+		expect(await emptied()).toBe(true)
+
+		expect(till.call.mock.calls).toEqual([["pos_next.api.restaurant.cancel_table_order", { invoice: "SINV-7" }]])
+		expect(till.showSuccess).toHaveBeenCalledWith("Order cancelled")
+	})
+
+	it("one nobody can tell of yet stays, and the waiter is told why", async () => {
+		await aTakeaway()
+		till.ordersToSend = { ...orders, giveUp: vi.fn(async () => ({ kept: {}, why: null })) }
+
+		expect(await emptied()).toBe(false)
+
+		expect(till.showSuccess).not.toHaveBeenCalled()
+		expect(till.showWarning).toHaveBeenCalledWith(expect.stringContaining("nobody answered when it was sent"))
+		expect(cart.keptOrder).not.toBeNull()
+	})
+
+	it("one the site knew before is not forgotten here before it is cancelled there", async () => {
+		await aTakeaway()
+		cart.$patch({ currentDraftId: "SINV-3" })
+		till.ordersToSend = { ...orders, giveUp: vi.fn(async () => ({ given: {} })) }
+		till.call = vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")))
+
+		expect(await emptied()).toBe(false)
+		expect(till.ordersToSend.giveUp).not.toHaveBeenCalled()
+
+		till.call = vi.fn(async () => ({}))
+		expect(await run("saveTheSentLines", "said")).toBe(true)
+		expect(till.call).toHaveBeenCalledTimes(1)
+		expect(till.ordersToSend.giveUp).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe("a guest orders from his phone at the table in front of the waiter", () => {
+	beforeEach(() => {
+		vi.useFakeTimers()
+		Object.assign(till, { _guestUpdateTimer: null, _guestUpdateRunning: false, noteToReadAgain, isTheLowestNote, keepTheNotesOfTheOrder, takeUnsentLines, putUnsentLinesBack, customerOfTheOrder })
+	})
+	afterEach(() => vi.useRealTimers())
+	/** The page hears of it, asks, and gets the answer once `meanwhile` is done. */
+	const heard = async (meanwhile = () => {}, more = {}) => {
+		till.call = vi.fn(async () => {
+			await meanwhile()
+			return { ...withTheFries(), ...more }
+		})
+		run("handleGuestUpdate", { detail: { table: "t4" } })
+		await vi.advanceTimersByTimeAsync(600)
+	}
+
+	it("the dish is in the cart", async () => {
+		await openT4()
+		await heard()
+		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup", "fries"])
+	})
+
+	it("nothing of it comes to another table the waiter has opened meanwhile, nor to another group of this one", async () => {
+		await openT4()
+		await heard(async () => {
+			await cart.clearCart()
+			cart.setRestaurantTable({ name: "t5", table_name: "T5" })
+			aRow("coffee", { kds_status: "" })
+		})
+		expect([cart.restaurantTable.name, cart.invoiceItems.map((line) => line.item_code)]).toEqual(["t5", ["coffee"]])
+
+		// The lowest group of the table, which is the one a guest orders on, opened while the other one was asked for
+		await openT4()
+		cart.$patch({ restaurantNote: 2 })
+		await heard(() => cart.$patch({ restaurantNote: 1 }), { note: 2, notes: [{ note: 1, name: "SINV-0" }, { note: 2, name: "SINV-1" }] })
+		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup"])
+	})
+})
+
+describe("a bill paid with the network", () => {
+	beforeEach(() => {
+		till.offlineStore.isOffline = false
+		Object.assign(till, { holdUnsentMarks, orderIsClosed: vi.fn(), isCheckoutCompletedError })
+		cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 10 }))
+	})
+
+	it("closes the order on the device too: the next cut may come before the floor is read again", async () => {
+		await openT4()
+		await pay()
+		expect(till.orderIsClosed).toHaveBeenCalledWith("SINV-1")
+
+		till.orderIsClosed.mockClear()
+		till.restaurantStore.isEnabled = false
+		aRow("pen")
+		await pay()
+		expect(till.orderIsClosed).not.toHaveBeenCalled()
+	})
+
+	it("is not taken a second time when its order turns out to be paid: the site says so as the dishes are sent", async () => {
+		await openT4()
+		aRow("wine", { kds_status: "" })
+		const paid = Object.assign(new Error("Already completed as invoice SINV-1."), { exc_type: "CheckoutAlreadyCompletedError" })
+		till.ordersToSend = { ...orders, send: vi.fn(async () => Promise.reject(paid)) }
+
+		await pay()
+
+		expect(cart.submitInvoice).not.toHaveBeenCalled()
+		expect(till.uiStore.showError).toHaveBeenCalledWith(expect.any(String), "Already completed as invoice SINV-1.", null, null)
+		expect(cart.invoiceItems.map((line) => line.kds_status)).toEqual(["Pending", ""])
 	})
 })

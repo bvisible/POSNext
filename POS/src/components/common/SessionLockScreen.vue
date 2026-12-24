@@ -270,6 +270,8 @@ import { useTillCode } from "@/composables/useTillCode";
 import { useOfflineStatus } from "@/composables/useOfflineStatus";
 import { session } from "@/data/session";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
+//// Neoffice — see submitCode and handleUnlock
+import { sessionEnded } from "@/utils/sessionEnded";
 
 //// Neoffice — formatting only, no behaviour change: Biome 80-column wrap from the
 //// whole-source formatter pass (458d81a9, 2026-03-20 "remove BrainWise branding, add
@@ -380,6 +382,8 @@ function handleKeydown(event) {
 async function submitCode() {
 	const result = await unlockWithCode(entry.value);
 
+	//// Neoffice — the password is asked over this screen, and the order in front of the waiter stays (SignInAgain.vue, 24.12.2026)
+	if (result.sessionExpired && sessionEnded.value) return;
 	if (result.sessionExpired) {
 		await cleanupUserSession();
 		session.logout.submit();
@@ -399,6 +403,8 @@ async function handleUnlock() {
 
 	const result = await unlock(password.value);
 
+	//// Neoffice — as for the code, above
+	if (result.sessionExpired && sessionEnded.value) return;
 	if (result.sessionExpired) {
 		// Session expired — full logout
 		await cleanupUserSession();

@@ -288,6 +288,42 @@ describe("ordering what the table's order holds back", () => {
 	})
 })
 
+//// Neoffice — nobody answers (24.12.2026): the waiter at the far end of the garden orders the mains, and the release waits on his device with the order. It used to fail, while « Validate » was kept.
+describe("ordering the next course while the network is cut", () => {
+	const cut = () => vi.fn(() => Promise.reject(new TypeError("Failed to fetch")))
+	const rows = (...lines) => lines.map(([service_family, kds_status, more]) => ({ service_family, kds_status, ...more }))
+	const states = (cartStore) => cartStore.invoiceItems.map((line) => line.kds_status)
+
+	it("releases the course the till itself knows to be the next one, and sends the order", async () => {
+		const cartStore = { invoiceItems: rows(["Drink", "Pending"], ["Dessert", "Waiting"], ["Main", "Waiting"], ["Drink", "Waiting"]), restaurantTable: { name: "T1" } }
+		const send = vi.fn(async () => true)
+
+		expect(await orderHeldLines({ which: "next", cartStore, call: cut(), send })).toEqual({ sent: 1, family: "Main" })
+
+		expect(states(cartStore)).toEqual(["Pending", "Waiting", "Pending", "Waiting"])
+		expect(send).toHaveBeenCalledTimes(1)
+	})
+
+	it("releases everything held, for a table in a hurry", async () => {
+		const cartStore = { invoiceItems: rows(["Main", "Waiting"], ["Dessert", "Waiting"], ["Drink", "Waiting"]), restaurantTable: { name: "T1" } }
+		const result = await orderHeldLines({ which: "all", cartStore, call: cut(), send: async () => true })
+		expect(result.sent).toBe(3)
+		expect(states(cartStore)).toEqual(["Pending", "Pending", "Pending"])
+	})
+
+	it("does not say called a course the kitchen has ahead: that call is the site's to write", async () => {
+		const cartStore = {
+			invoiceItems: rows(["Main", "Pending", { kds_ahead: 1 }]),
+			restaurantTable: { name: "T1" },
+			currentDraftId: "SINV-0001",
+		}
+		const send = vi.fn(async () => true)
+		await expect(orderHeldLines({ which: "next", cartStore, call: cut(), send, rhythm: "Prepared ahead" })).rejects.toThrow("Failed to fetch")
+		expect(cartStore.invoiceItems[0].kds_called_at).toBeUndefined()
+		expect(send).not.toHaveBeenCalled()
+	})
+})
+
 //// Neoffice — where the kitchen prepares ahead (NeoResto lot 1, the service rhythm, Daniel, 01.11): « Commander la suite » does not release anything, the course is already at the kitchen. It CALLS it: one atomic call of
 //// the server, no second send of the order. A restaurant called by the room keeps releasing, byte for byte as above.
 describe("calling the next course where the kitchen prepares ahead", () => {

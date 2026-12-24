@@ -45,6 +45,16 @@ describe("what the sale of an order says of it", () => {
 		expect(takeaway).not.toHaveProperty("restaurant_table")
 	})
 
+	it("names itself the last of the saves nobody answered, with the lines as they are sold: its draft is written before it is booked, and may be left by a sale that failed", () => {
+		const earlier = { send_id: "a:s1", rows: { "row-soup": 2 } }
+		const order = anOrder({ payload: { read_order: { rows: { "row-soup": 1 }, customer: "Guest", tries: [earlier] }, items: [line("soup", { qty: 9 })] } })
+
+		const { read_order: read } = saleOf(order, [line("soup", { qty: 3 }), line("cola")])
+
+		expect(read).toMatchObject({ rows: { "row-soup": 1 }, charged: 1 })
+		expect(read.tries).toEqual([earlier, { send_id: "x:s1", rows: { "row-soup": 3, "row-cola": 1 }, customer: "Guest", restaurant_table: "t4" }])
+	})
+
 	it("carries nothing of the order that is said of a send alone", () => {
 		const sale = saleOf(anOrder(), [line("soup")])
 

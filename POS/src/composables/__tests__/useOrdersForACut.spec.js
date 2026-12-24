@@ -49,7 +49,8 @@ describe("the open orders kept for a cut", () => {
 		await vi.advanceTimersByTimeAsync(3000)
 
 		expect(asked).toEqual([["pos_next.api.restaurant.get_orders_for_a_cut", { pos_profile: "Till", known: { A: "s1" } }]])
-		expect(shelf.keep).toHaveBeenCalledWith({}, {})
+		// With the moment it was asked: what this till saved since then is newer
+		expect(shelf.keep).toHaveBeenCalledWith({}, {}, expect.any(Number))
 		till.unmount()
 	})
 
