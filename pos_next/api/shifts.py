@@ -63,6 +63,12 @@ def get_opening_dialog_data():
 
 	pos_profiles_data = of_the_bound_companies(pos_profiles_data)
 
+	# //// Neoffice — the window asks no amount of a person the till lists without a cash float (24.12.2026, pos_next.cash_float).
+	from pos_next.cash_float import holds_no_float
+
+	for profile in pos_profiles_data:
+		profile["no_cash_float"] = int(holds_no_float(profile.name, frappe.session.user))
+
 	data["pos_profiles_data"] = pos_profiles_data
 
 	# Derive companies from accessible POS Profiles
@@ -173,6 +179,12 @@ def get_suggested_opening_balance(pos_profile: str | None):
 
 	require_till_user(pos_profile)
 	from frappe.utils import flt
+
+	# //// Neoffice — nothing is proposed to a person without a cash float (24.12.2026, pos_next.cash_float).
+	from pos_next.cash_float import holds_no_float
+
+	if holds_no_float(pos_profile, frappe.session.user):
+		return None
 
 	last_closing = frappe.db.get_value(
 		"POS Closing Shift",

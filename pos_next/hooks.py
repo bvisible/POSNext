@@ -184,6 +184,8 @@ _custom_field_names = [
 	"Sales Invoice-posa_is_printed",
 	"Sales Invoice-posa_coupon_code",
 	"POS Profile-posa_cash_mode_of_payment",
+	# //// Neoffice — the person of a till who is asked for no cash float (24.12.2026, pos_next.cash_float). Shipped by the fixture file.
+	"POS Profile User-posa_no_cash_float",
 	"POS Profile-posa_allow_delete",
 	"POS Profile-posa_cash_entry_templates",
 	"POS Profile-posa_block_sale_beyond_available_qty",
