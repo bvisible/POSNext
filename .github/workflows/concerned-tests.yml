@@ -1,0 +1,32 @@
+# //// Neoffice — added file (no upstream equivalent): the tests a push concerns, in minutes. The whole server suite takes 80 to
+# 200, so it plays at night only, and a push had no server test at all. Here each push plays only the test files that what changed
+# since the last verdict of this workflow can break (neoffice-ci, scripts/ci_concerned_tests.py says how they are chosen; the
+# summary of the run names each one with its reason). One run plays and is never cut, one waits: a replaced one is covered by the
+# next, whose range starts at the last verdict. A red test is played again until it is mended.
+# Its green never stands for the suite's (tests.yml: at night and by hand). Its red opens an issue of its own.
+name: Concerned tests
+on:
+  push:
+    branches: [version-15]
+permissions:
+  contents: read
+  # reads the last verdict of this workflow
+  actions: read
+concurrency:
+  group: concerned-tests
+  cancel-in-progress: false
+jobs:
+  ci:
+    uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
+    with:
+      # app, install_apps, skip_build and node_version: those of tests.yml, which says why
+      app: pos_next
+      install_apps: erpnext,payments
+      skip_build: true
+      node_version: "20"
+      concerned_only: true
+      # tests that need a site: some seven minutes of them on GitHub's runner
+      concerned_budget: 300
+      tests_timeout_minutes: 60
+      lane: concerned
+    secrets: inherit
