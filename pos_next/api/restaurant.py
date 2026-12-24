@@ -1864,7 +1864,10 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 		_order_area = routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table"))
 		for item in items:
 			if not item.get("preparation_station"):
-				resolved_station = routing.station_for(item.item_code, _order_area, restaurant)
+				# //// Neoffice — the till that took the order is part of the rule (21.12.2026)
+				resolved_station = routing.station_for(
+					item.item_code, _order_area, restaurant, till=frappe.db.get_value("Sales Invoice", order.name, "pos_profile")
+				)
 				if resolved_station:
 					item["preparation_station"] = resolved_station
 					# Persist to DB so counts and filters work everywhere
@@ -4146,6 +4149,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 					item.item_code,
 					routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table")),
 					restaurant,
+					# //// Neoffice — the till that took the order is part of the rule (21.12.2026)
+					till=frappe.db.get_value("Sales Invoice", order.name, "pos_profile"),
 				) or ""
 			# Persist resolved station to DB
 			if station_id and not item.get("preparation_station"):
@@ -4196,6 +4201,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 					try:
 						station_doc = frappe.get_cached_doc("Preparation Station", station_id)
 						item["station_color"] = station_doc.color
+						# //// Neoffice — where the runner picks the dish up: the pass it goes through, else its own station (a runner screen is one place's, 21.12.2026)
+						item["pickup_place"] = station_doc.get("via_pass") or station_id
 					except Exception:
 						item["station_color"] = "#6B7280"
 				else:

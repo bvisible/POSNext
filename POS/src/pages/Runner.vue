@@ -474,7 +474,8 @@ const filteredOrders = computed(() => {
 			.map((o) => ({
 				...o,
 				items: (o.items || []).filter(
-					(i) => i.preparation_station === selectedStation.value,
+					// //// Neoffice — a runner screen is a place's: the dishes picked up at the pass, else at their own station (21.12.2026)
+					(i) => (i.pickup_place || i.preparation_station) === selectedStation.value,
 				),
 			}))
 			.filter((o) => o.items.length > 0)

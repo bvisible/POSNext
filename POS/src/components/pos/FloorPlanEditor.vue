@@ -990,6 +990,7 @@
 		</Dialog>
 
 		<!-- Edit Station Dialog -->
+		<ServiceFlowEditor v-if="showFlowEditor" v-model="showFlowEditor" />
 		<Dialog v-model="showEditStationDialog" :options="{ title: __('Edit Station'), size: 'xl' }">
 			<template #body-content>
 				<div class="space-y-5 p-4 max-h-[70vh] overflow-y-auto">
@@ -1017,12 +1018,12 @@
 							<label class="block text-sm font-medium text-gray-700 mb-1">{{ __("Color") }}</label>
 							<input v-model="editStation.color" type="color" class="w-full h-10 rounded-lg border cursor-pointer" />
 						</div>
-						<div>
-							<label class="block text-sm font-medium text-gray-700 mb-1">{{ __("Workflow") }}</label>
-							<select v-model="editStation.workflow" class="w-full px-3 py-2 border rounded-lg text-sm">
-								<option value="">{{ __("Default") }}</option>
-								<option v-for="wf in availableWorkflows" :key="wf.name" :value="wf.name">{{ wf.workflow_name }}</option>
-							</select>
+						<!-- //// Neoffice — the steps and the runner of a station are the flow, set in one place only: « Stations and flow » (21.12.2026) -->
+						<div class="flex items-end">
+							<button type="button" data-test="station-open-flow" @click="openFlowFromStation"
+								class="w-full px-3 py-2 border-2 border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
+								{{ __("Stations and flow") }}
+							</button>
 						</div>
 					</div>
 
@@ -1032,11 +1033,6 @@
 							<input type="checkbox" v-model="editStation.is_active" :true-value="1" :false-value="0"
 								class="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500" />
 							<span class="text-sm font-medium text-gray-700">{{ __("Active") }}</span>
-						</label>
-						<label class="flex items-center gap-2 cursor-pointer">
-							<input type="checkbox" v-model="editStation.use_runner" :true-value="1" :false-value="0"
-								class="w-4 h-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500" />
-							<span class="text-sm font-medium text-gray-700">{{ __("Use Runner") }}</span>
 						</label>
 					</div>
 
@@ -1212,6 +1208,7 @@ import FloorPlanWalls from "@/components/pos/FloorPlanWalls.vue"
 import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue"
 import OpenPhoneDialog from "@/components/restaurant/OpenPhoneDialog.vue"
 import TablesList from "@/components/restaurant/TablesList.vue"
+import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue"
 import { openScreen } from "@/utils/openScreen"
 //// Neoffice — the screen of a station as a panel over the till (Daniel, 17.12.2026): the page hosts the panel (it opens from its strip too), the plan only asks for it
 import { blinksWhenSomethingWaits, screenOpensHere } from "@/utils/stationScreen"
@@ -1423,6 +1420,7 @@ const menuItems = computed(() =>
 			label: __("Edit the floor plan"),
 			icon: ICON_PENCIL,
 			// Laying out the floor is for whoever the server lets manage it (the server checks it again)
+			//// Neoffice — on the management page the edit is a button of the line, so it leaves this menu (asked on 21.12.2026)
 			visible: canManageFloor.value && !props.editButton,
 			run: toggleEditMode,
 		},
@@ -1656,13 +1654,16 @@ const editStation = ref({
 	station_name: "",
 	station_type: "Kitchen",
 	color: "#F97316",
-	workflow: "",
 	is_active: 1,
-	use_runner: 1,
 	items: [],
 	item_groups: [],
 })
-const availableWorkflows = ref([])
+//// Neoffice — the flow of a station (its steps, its runner, where it arrives) is edited in « Stations and flow », not here (21.12.2026)
+const showFlowEditor = ref(false)
+function openFlowFromStation() {
+	showEditStationDialog.value = false
+	showFlowEditor.value = true
+}
 const itemSearchInput = ref("")
 const itemSearchResults = ref([])
 const groupSearchInput = ref("")
@@ -2565,9 +2566,7 @@ async function openEditStationDialog(station) {
 			station_name: details.station_name,
 			station_type: details.station_type || "Kitchen",
 			color: details.color || "#F97316",
-			workflow: details.workflow || "",
 			is_active: details.is_active ?? 1,
-			use_runner: details.use_runner ?? 1,
 			items: details.items || [],
 			item_groups: details.item_groups || [],
 		}
@@ -2583,9 +2582,7 @@ async function openEditStationDialog(station) {
 			station_name: station.station_name,
 			station_type: station.station_type || "Kitchen",
 			color: station.color || "#F97316",
-			workflow: station.workflow || "",
 			is_active: 1,
-			use_runner: 1,
 			items: [],
 			item_groups: [],
 		}
@@ -2595,13 +2592,6 @@ async function openEditStationDialog(station) {
 	itemSearchResults.value = []
 	groupSearchInput.value = ""
 	groupSearchResults.value = []
-	// Load available workflows
-	try {
-		const res = await call("pos_next.api.restaurant.get_preparation_workflows")
-		availableWorkflows.value = res || []
-	} catch {
-		availableWorkflows.value = []
-	}
 	showEditStationDialog.value = true
 }
 
@@ -2614,9 +2604,7 @@ async function handleSaveStation() {
 			station_name: editStation.value.station_name,
 			station_type: editStation.value.station_type,
 			color: editStation.value.color,
-			workflow: editStation.value.workflow,
 			is_active: editStation.value.is_active,
-			use_runner: editStation.value.use_runner,
 			items: JSON.stringify(editStation.value.items),
 			item_groups: JSON.stringify(editStation.value.item_groups),
 		})

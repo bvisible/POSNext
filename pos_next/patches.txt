@@ -94,3 +94,5 @@ pos_next.patches.the_admin_may_delete_an_opening_shift
 # //// Neoffice — NeoResto: the menus leave the cards (22.12.2026): a menu is its restaurant's own, on a tab beside the cards and on a printed sheet of its own. Each menu keeps being sold when it was: the days and hours of the slots
 # //// of its card are written on it, and one that stood on no active card is switched off. It runs after the doctype sync and reads the `menu` column of the card rows, which the sync leaves in the table.
 pos_next.patches.neorestau.the_menus_leave_the_cards
+# //// Neoffice — the restaurants that had no station start with a kitchen, a bar and a pass (21.12.2026). It runs after the doctype sync.
+pos_next.patches.the_restaurants_start_with_their_stations
