@@ -10,11 +10,12 @@ The suite builds its own restaurant, till, menu and orders and rolls everything 
 import json
 
 import frappe
+from frappe.tests.roles import as_role
 from frappe.utils import flt
 
 from pos_next.api import invoices
 from pos_next.tests.test_the_notes_of_a_table import NotesCase
-from pos_next.tests.test_till_writes_need_the_till import _sale
+from pos_next.tests.test_till_writes_need_the_till import TILL, _sale
 
 
 class TestAGuestsPaymentIsKeptOnce(NotesCase):
@@ -33,7 +34,7 @@ class TestAGuestsPaymentIsKeptOnce(NotesCase):
 		payload.pop("payments", None)
 		if name:
 			payload["name"] = name
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			return invoices.update_invoice(json.dumps(payload))["name"]
 
 	def paid(self):
@@ -77,7 +78,7 @@ class TestAGuestsPaymentIsKeptOnce(NotesCase):
 			payments=[{"mode_of_payment": other.name, "amount": 12}],
 			name=self.order,
 		)
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			invoices.update_invoice(json.dumps(payload))
 
 		self.assertCountEqual(self.paid(), [8, 12])

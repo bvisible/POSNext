@@ -16,7 +16,7 @@ from frappe.tests.roles import as_role
 from pos_next.api import restaurant as restaurant_api
 from pos_next.restaurant import orders_for_a_cut
 from pos_next.tests.test_a_tables_order_has_several_hands import SeveralHandsCase
-from pos_next.tests.test_till_writes_need_the_till import _user
+from pos_next.tests.test_till_writes_need_the_till import TILL, _user
 
 # Somebody of the house, with a desk account and no role of the till
 OFFICE_ONLY = "essais+tests-office-only@neoemail.ch"
@@ -24,7 +24,7 @@ OFFICE_ONLY = "essais+tests-office-only@neoemail.ch"
 
 class TestATableOpensWithoutTheNetwork(SeveralHandsCase):
 	def kept(self, known=None):
-		with self.waiter():
+		with as_role("cashier", email=TILL):
 			return restaurant_api.get_orders_for_a_cut(self.fx.profile, known=known)
 
 	def test_each_order_comes_as_the_table_opens(self):
@@ -132,6 +132,16 @@ class TestAnOrderValidatedWithoutTheNetwork(SeveralHandsCase):
 		self.assertEqual(self.validate(cart), {"cancelled": True})
 
 		self.assertEqual(self.orders_of_the_table(), [])
+
+	def test_an_order_changed_before_it_ever_reached_the_site_is_made_as_it_is_now(self):
+		"""The first try died on the way with a soup; the waiter then made it a cola. The device says the soup was taken off, in case that try had arrived."""
+		cart = {**self.cart(), "items": [self.new_line(self.cola, name="newrow00002")]}
+		cart["read_order"]["rows"] = {"newrow00001": 1}
+
+		order = self.validate(cart)["name"]
+
+		self.assertEqual(self.orders_of_the_table(), [order])
+		self.assertEqual(self.dishes(order), [("Cola", 1)])
 
 	def test_one_emptied_after_a_send_that_had_been_written_is_cancelled(self):
 		cart = self.cart()
