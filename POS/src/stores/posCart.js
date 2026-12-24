@@ -2537,8 +2537,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * - Free Items (e.g., Buy 2 Get 1 Free)
 	 */
 	function applyOffersOffline() {
-		// Skip if cart is empty or no offers available
-		if (invoiceItems.value.length === 0 || !offersStore.hasFetched) {
+		//// Neoffice — upstream left here on an empty cart too, with the offers of the sale still listed: they leave with it (takeBackTheOffersItLost)
+		if (!offersStore.hasFetched) {
 			return;
 		}
 
@@ -2552,10 +2552,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			const cartSnapshot = buildCartSnapshot();
 			offersStore.updateCartSnapshot(cartSnapshot);
 
-			takeBackTheOffersOfAnother(); //// Neoffice
+			takeBackTheOffersItLost(); //// Neoffice
+			//// Neoffice — a percentage the server took off the whole sale stays there, and is not taken off its lines as well
+			const offTheSale = followThePercentageOffTheSale();
 
 			// Get eligible auto offers
-			const eligibleOffers = offersStore.autoEligibleOffers;
+			//// Neoffice — but for those the server has off the whole sale already (above)
+			const eligibleOffers = offersStore.autoEligibleOffers.filter((offer) => !offTheSale.has(offer.name));
 
 			if (eligibleOffers.length === 0) {
 				return;
@@ -2574,6 +2577,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					leftOut.again.has(offer.name) ||
 					//// Neoffice — nor is an amount off the whole sale lost with the customer who was taken off it (setCustomer clears it)
 					(isOffTheWholeSale(offer) && !(ruleHeaderDiscount.value > 0)) ||
+					//// Neoffice — and a gift follows the quantity bought: upstream kept the number given the first time (« 2 bought, 1 offered »: still 2 offered when 4 become 2)
+					countsItsGifts(offer) ||
 					invoiceItems.value.some((item) => !isFixedRow(item) && waitsForTheOffer(offer, item))
 			);
 
@@ -2629,7 +2634,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				if (
 					appliedOfferCodes.has(offer.name) &&
 					!leftOut.again.has(offer.name) &&
-					!isOffTheWholeSale(offer)
+					!isOffTheWholeSale(offer) &&
+					!countsItsGifts(offer) //// Neoffice — a gift is counted on every line it covers
 				)
 					eligibleItems = eligibleItems.filter((item) => waitsForTheOffer(offer, item));
 
@@ -2644,6 +2650,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 						offer,
 						eligibleItems.filter((item) => !item.is_free_item)
 					);
+					//// Neoffice — nothing left to offer: the gift leaves, and its offer with it
+					if (!offerApplied) takeBackTheOffers(appliedOffers.value.filter((entry) => entry.code === offer.name));
 				} else {
 					// === PRICE DISCOUNT ===
 					offerApplied = applyOfflinePriceDiscount(offer, eligibleItems);
@@ -2669,11 +2677,19 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				}
 			}
 
+			//// Neoffice — an offer on the whole sale is earned by what the lines cost once their own offers are taken off (the server's order): upstream looked before, and gave both
+			offersStore.updateCartSnapshot(buildCartSnapshot());
+			takeBackTheOffersItLost();
+			const kept = newlyAppliedOffers.filter((title) =>
+				appliedOffers.value.some((entry) => entry.name === title)
+			);
+
 			// Rebuild cache after bulk changes
-			if (newlyAppliedOffers.length > 0) {
-				rebuildIncrementalCache();
+			//// Neoffice — and say the offers that stayed alone (above)
+			if (newlyAppliedOffers.length > 0) rebuildIncrementalCache();
+			if (kept.length > 0) {
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-				showSuccess(__("Offline: {0} applied", [newlyAppliedOffers.join(", ")]));
+				showSuccess(__("Offline: {0} applied", [kept.join(", ")]));
 			}
 		} catch (error) {
 			console.error("Error applying offers offline:", error);
@@ -2681,33 +2697,72 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	}
 
 	/**
-	 * //// Neoffice — the customer changed without the network: a discount reserved for the one before leaves the cart, and its free article with it. Upstream only ever adds offers offline, so a
-	 * //// passer-by named after a reseller kept the reseller's price (24.12.2026). For a customer whose group the till does not know, what the server gave while the network was there stays.
+	 * //// Neoffice — the offers a cart no longer earns leave it, without the network as with it: the quantity, the amount or the article they ask for is gone, or the customer they were reserved
+	 * //// for. Upstream only ever adds offers offline: « 20 % from two pieces » stayed on the one that was left, and a passer-by named after a reseller kept the reseller's price (24.12.2026).
+	 * //// For a customer whose group the till does not know, what the server gave while the network was there stays.
 	 */
-	function takeBackTheOffersOfAnother() {
+	function takeBackTheOffersItLost() {
 		const name = currentCustomerName();
-		if (name && !whatTheTillKnowsOf(name).customer_group) return;
-		const gone = appliedOffers.value.filter((entry) => offersStore.isReservedForAnother(entry.offer));
+		const knowsWhoPays = !name || Boolean(whatTheTillKnowsOf(name).customer_group);
+		takeBackTheOffers(
+			appliedOffers.value.filter(
+				({ offer }) =>
+					offer &&
+					((knowsWhoPays && offersStore.isReservedForAnother(offer)) ||
+						!offersStore.isStillEarned(offer))
+			)
+		);
+	}
+
+	/** //// Neoffice — takes offers off the cart: their gifts go, and each line they lowered is back at its price, a discount given by hand or by a coupon left in place. */
+	function takeBackTheOffers(gone) {
 		if (gone.length === 0) return;
 
 		const codes = new Set(gone.map((entry) => entry.code));
 		const holds = (item) => normalizePricingRules(item.pricing_rules).some((code) => codes.has(code));
 		invoiceItems.value = invoiceItems.value.filter((item) => !(item.is_free_item && holds(item)));
 		for (const item of invoiceItems.value) {
-			if (!holds(item) || isFixedRow(item)) continue;
-			item.pricing_rules = normalizePricingRules(item.pricing_rules).filter((code) => !codes.has(code));
-			if (isCouponLine(item) || item.discount_source === "manual_discount") continue;
-			item.rate = item.price_list_rate || item.rate;
-			item.discount_percentage = 0;
-			item.discount_amount = 0;
-			item.free_qty = 0;
-			item.pricing_rules = [];
+			//// Neoffice — a coupon keeps its line, without the offer that was under it; a price typed by the cashier stays the price of the line
+			if (!holds(item) || isFixedRow(item) || dropPromotionUnderCoupon(item)) continue;
+			const others = normalizePricingRules(item.pricing_rules).filter((code) => !codes.has(code));
+			Object.assign(item, { free_qty: 0, gwp_free_qty: 0, is_accumulative_discount: 0 });
+			if (item.discount_source === "manual_discount" || isFnfLine(item)) {
+				item.pricing_rules = others;
+				continue;
+			}
+			if (item.is_rate_manually_edited !== 1) item.rate = item.price_list_rate || item.rate;
+			Object.assign(item, { discount_percentage: 0, discount_amount: 0, discount_source: "", is_already_discounted: 0, pricing_rules: [] });
 			recalculateItem(item);
 		}
 		if (gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
 		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code));
 		rebuildIncrementalCache();
+		offersStore.updateCartSnapshot(buildCartSnapshot());
 	}
+
+	/**
+	 * //// Neoffice — the offers the server took off the whole sale while the network was there, by name: they stay off the sale. A percentage follows the lines there are now; upstream kept the
+	 * //// amount of the first ones.
+	 */
+	function followThePercentageOffTheSale() {
+		const given = appliedOffers.value.filter(
+			({ offer, source }) =>
+				source !== "offline" &&
+				offer?.apply_on === "Transaction" &&
+				offer.offer !== "Give Product" &&
+				!isOffTheWholeSale(offer) &&
+				(ruleHeaderDiscount.value > 0 || bypassRuleDiscount.value) &&
+				!invoiceItems.value.some((item) => normalizePricingRules(item.pricing_rules).includes(offer.name))
+		);
+		const percentage = Number.parseFloat(given[0]?.offer.discount_percentage) || 0;
+		const alone = appliedOffers.value.filter(({ offer }) => offer?.apply_on === "Transaction").length === 1;
+		if (percentage > 0 && alone)
+			applyHeaderDiscountFromServer({ discountAmount: (buildCartSnapshot().netSubtotal * percentage) / 100 });
+		return new Set(given.map((entry) => entry.code));
+	}
+
+	/** //// Neoffice — whether the till counts the gifts of an offer itself, for the quantity bought (an application may count those of its own offers). */
+	const countsItsGifts = (offer) => offer.offer === "Give Product" && !getProductStrategyForOffer(offer);
 
 	/**
 	 * //// Neoffice — for a customer with a discount of her own: the offers each line leaves out (`of`: line → names) because another one makes it cheaper, and those already on the cart that a
@@ -2946,7 +3001,14 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		} else if (freeItemCode) {
 			// Free item is a specific different item
 			// Find if the free item is already in the cart
-			const freeItemInCart = invoiceItems.value.find(
+			//// Neoffice — the row the server offered first, when there is one, and never one that is paid beside it
+			const offeredRow = invoiceItems.value.find(
+				(item) =>
+					item.is_free_item &&
+					item.item_code === freeItemCode &&
+					normalizePricingRules(item.pricing_rules).includes(offer.name)
+			);
+			const freeItemInCart = offeredRow || invoiceItems.value.find(
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 				(item) => item.item_code === freeItemCode
 			);
@@ -2974,11 +3036,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 				// Mark existing cart item as having free quantity
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
+				//// Neoffice — or the number this offer gave before the quantity changed
 				if (
 					freeItemsToGive > 0 &&
-					(!freeItemInCart.free_qty || freeItemInCart.free_qty === 0)
+					(!freeItemInCart.free_qty ||
+						freeItemInCart.free_qty === 0 ||
+						normalizePricingRules(freeItemInCart.pricing_rules).includes(offer.name))
 				) {
 					freeItemInCart.free_qty = freeItemsToGive;
+					if (offeredRow) offeredRow.quantity = freeItemsToGive; //// Neoffice
 					freeItemInCart.pricing_rules = freeItemInCart.pricing_rules || [];
 					if (!freeItemInCart.pricing_rules.includes(offer.name)) {
 						freeItemInCart.pricing_rules.push(offer.name);
@@ -3007,7 +3073,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const qty = item.quantity || 0;
 		const listRate = Number.parseFloat(item.price_list_rate || item.rate) || 0;
 		const gross = qty * listRate;
-		const discountPct = Number.parseFloat(item.discount_percentage) || 0;
+		//// Neoffice — what an offer on the whole sale takes off a line (the till puts it there without the network) is no part of the total that earns it: 20 % « from 100.00 » left a sale of
+		//// 110.00 at 88.00, too little for its own offer
+		const rules = normalizePricingRules(item.pricing_rules);
+		const offTheSale = appliedOffers.value.some(
+			({ code, offer }) => offer?.apply_on === "Transaction" && rules.length === 1 && rules[0] === code
+		);
+		const discountPct = offTheSale ? 0 : Number.parseFloat(item.discount_percentage) || 0;
 		return { gross, net: gross * (1 - discountPct / 100) };
 	}
 

@@ -448,6 +448,11 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		return { eligible: true, reason: null };
 	}
 
+	//// Neoffice — whether the cart still meets what an offer it holds asks for (its articles, their quantity, an amount), whoever the customer is: the till without the network takes it back
+	//// when it does not (posCart.js, takeBackTheOffersItLost)
+	const isStillEarned = (offer) =>
+		checkOfferEligibility({ ...offer, customer: null, customer_groups: null, territories: null, only_online: 0 }).eligible;
+
 	const allEligibleOffers = computed(() => {
 		return availableOffers.value.filter((offer) => {
 			if (offer?.coupon_based) {
@@ -588,6 +593,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		setAvailableOffers,
 		clearOffers,
 		checkOfferEligibility,
+		isStillEarned, //// Neoffice
 		getEligibleItemQuantity,
 		getEligibleItemAmount,
 		getUnlockAmount,
