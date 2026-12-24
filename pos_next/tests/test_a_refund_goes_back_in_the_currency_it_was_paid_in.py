@@ -193,6 +193,9 @@ class TestWhatTheRefundWindowIsTold(TillThatRefunds):
 		_as(OFFICE, currencies.stop_till_currency, PROFILE, self.other)
 		later = self.open_with([{"mode_of_payment": self.cash, "opening_amount": 200}])
 		self.assertIsNone(self.offered(invoice, later))
+		# Accepted again since: the session under way still has no drawer to take the notes from
+		self.accept()
+		self.assertIsNone(self.offered(invoice, later))
 
 
 class TestARefundGoesBackInTheCurrency(TillThatRefunds):
