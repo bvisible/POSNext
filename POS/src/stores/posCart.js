@@ -5,7 +5,7 @@ import {
 	offerStrategyOrder,
 } from "@/utils/offerStrategies";
 //// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
-import { strongerOfferOf } from "@/utils/offerOfTheLine";
+import { strongerOfferOf, waitsForTheOffer } from "@/utils/offerOfTheLine";
 //// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
 import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
 import { useInvoice } from "@/composables/useInvoice";
@@ -2558,7 +2558,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			//// gives a line the first offer that comes, and keeps it when a better one joins (the customer chosen after the articles).
 			const leftOut = leaveTheWeakerOffers(eligibleOffers);
 			const newOffers = eligibleOffers.filter(
-				(offer) => !appliedOfferCodes.has(offer.name) || leftOut.again.has(offer.name)
+				//// Neoffice — one already on the cart is given to a line added since, which upstream left at its full price while the offer was listed (24.12.2026)
+				(offer) =>
+					!appliedOfferCodes.has(offer.name) ||
+					leftOut.again.has(offer.name) ||
+					invoiceItems.value.some((item) => !isFixedRow(item) && waitsForTheOffer(offer, item))
 			);
 
 			if (newOffers.length === 0) {
@@ -2609,6 +2613,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				eligibleItems = eligibleItems.filter(
 					(item) => !leftOut.of.get(item)?.includes(offer.name)
 				);
+				//// Neoffice — and one already on the cart touches the lines that wait for it alone
+				if (appliedOfferCodes.has(offer.name) && !leftOut.again.has(offer.name))
+					eligibleItems = eligibleItems.filter((item) => waitsForTheOffer(offer, item));
 
 				if (eligibleItems.length === 0) continue;
 

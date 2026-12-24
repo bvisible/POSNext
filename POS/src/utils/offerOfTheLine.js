@@ -18,6 +18,16 @@ export function coversTheLine(offer, item) {
 	return offer.apply_on === "Transaction"
 }
 
+/** Whether a line still waits for an offer that covers it: nothing was taken off it, by an offer, a coupon or the cashier's hand. */
+export const waitsForTheOffer = (offer, item) =>
+	lowersThePrice(offer) &&
+	coversTheLine(offer, item) &&
+	!item.is_free_item &&
+	item.is_rate_manually_edited !== 1 &&
+	!item.discount_source &&
+	![].concat(item.pricing_rules || []).some(Boolean) &&
+	!(number(item.discount_percentage) > 0 || number(item.discount_amount) > 0)
+
 /** What a line costs with an offer, as the cart applies it without the network: an amount is taken once off the whole line, a fixed price is the price of each unit. */
 function costWith(offer, item) {
 	const quantity = number(item.quantity ?? item.qty) || 1
