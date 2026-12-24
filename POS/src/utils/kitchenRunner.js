@@ -142,6 +142,33 @@ export function stationUsesRunner(station) {
 const stationOf = (line, stations) =>
 	(stations || []).find((station) => station.name === line?.preparation_station)
 
+//// Neoffice — the two ends of a dish's way at a station; whatever a station names between them is a step somebody taps (the server's own rule, pos_next/restaurant/station_steps.py)
+const ENDS_OF_THE_WAY = new Set(["Pending", "Ready", "Delivered"])
+
+/**
+ * Whether the tickets of a station leave in ONE tap: its steps go from "to do" to "ready" with nothing between. A bar pours a drink and hands it over (asked on 24.12.2026), so its main button says
+ * the last word at once. The first steps of a restaurant already gave its bar these two steps, and no screen read them.
+ *
+ * @param {{ steps?: string[] }|null|undefined} station - A station of `get_preparation_stations`; one that does not say its steps (an older server) keeps the usual two taps
+ * @returns {boolean}
+ */
+export function stationInOneTap(station) {
+	const steps = station?.steps
+	return Array.isArray(steps) && steps.length > 0 && steps.every((step) => ENDS_OF_THE_WAY.has(step))
+}
+
+/**
+ * Whether one tap takes the whole ticket: every dish of it still to do sits at such a station. A ticket that mixes the bar and the kitchen, on a screen that shows every station, keeps its two taps.
+ *
+ * @param {object} order
+ * @param {object[]} stations - The stations the screen knows
+ * @returns {boolean}
+ */
+export function orderInOneTap(order, stations) {
+	const live = (order?.items || []).filter((line) => LIVE.has(line?.kds_status))
+	return live.length > 0 && live.every((line) => stationInOneTap(stationOf(line, stations)))
+}
+
 /** Whether the dish's own station sends it through a runner, when the restaurant has one. */
 function dishUsesRunner(line, stations, runnerEnabled) {
 	return runnerEnabled !== false && stationUsesRunner(stationOf(line, stations))

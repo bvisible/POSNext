@@ -67,10 +67,13 @@ def create_service_flow_station(station_name: str | None, station_type="Kitchen"
 
 
 @frappe.whitelist(methods=["POST"])
-def set_service_flow_station(name: str | None, active=1):
-	"""Put a station in service or out of it; returns the screen read again."""
+def set_service_flow_station(name: str | None, active=1, one_tap=None):
+	"""Put a station in service or out of it or, when `one_tap` is given, say whether its tickets leave its screen in one tap;
+	returns the screen read again."""
 	permissions.require("Preparation Station", "write", name)
 	permissions.require_right("manage_workflows")
+	if one_tap is not None:
+		return service_flow.set_station_one_tap(name, cint(one_tap))
 	return service_flow.set_station_active(name, cint(active))
 
 

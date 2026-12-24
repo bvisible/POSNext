@@ -11,16 +11,10 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from pos_next.restaurant import flows, routing, scope
+from pos_next.restaurant import flows, routing, scope, station_steps
 
 STATION_TYPES = ("Kitchen", "Bar", "Pass", "Other")
 STATION_COLORS = {"Kitchen": "#F97316", "Bar": "#3B82F6", "Pass": "#8B5CF6", "Other": "#16A34A"}
-
-
-def _steps(station_name):
-	from pos_next.api.restaurant import _resolve_workflow
-
-	return [row["step_name"] for row in _resolve_workflow(station_name=station_name)]
 
 
 def restaurant_tills(restaurant):
@@ -45,7 +39,7 @@ def read(restaurant=None):
 			"color": row.color,
 			"active": cint(row.is_active),
 			"paper_only": cint(row.get("paper_only")),
-			"steps": _steps(row.name),
+			"steps": station_steps.of(row.name),
 			"dishes": frappe.db.count("Preparation Station Item", {"parent": row.name}),
 			"families": frappe.get_all(
 				"Preparation Station Item Group",
@@ -67,6 +61,8 @@ def read(restaurant=None):
 		fields=["name", "area_name"],
 		order_by="sort_order asc, area_name asc",
 	)
+	for station in stations:
+		station["one_tap"] = cint(station_steps.in_one_tap(station["steps"]))
 	drawn = flows.load(restaurant)
 	return {
 		"flows": [_shape(flow) for flow in drawn],
@@ -209,6 +205,12 @@ def set_station_active(name, active):
 	return read(doc.restaurant)
 
 
+def set_station_one_tap(name, one_tap):
+	"""Have the tickets of a station leave its screen in one tap, or with the "in preparation" tap between."""
+	station_steps.set_one_tap(name, cint(one_tap))
+	return read(frappe.db.get_value("Preparation Station", name, "restaurant"))
+
+
 def create_station(station_name, station_type="Kitchen", restaurant=None):
 	"""A new station, in service, on the plan; returns the screen read again with the new station's name (`created`)."""
 	restaurant = restaurant or scope.current_restaurant()
@@ -227,6 +229,7 @@ def create_station(station_name, station_type="Kitchen", restaurant=None):
 			"station_type": station_type,
 			"color": STATION_COLORS[station_type],
 			"is_active": 1,
+			"workflow": station_steps.first_workflow(station_type),
 			"show_on_floor_plan": 1,
 		}
 	).insert()
@@ -262,6 +265,7 @@ def ensure_defaults(restaurant):
 					"station_type": kind,
 					"color": STATION_COLORS[kind],
 					"is_active": active,
+					"workflow": station_steps.first_workflow(kind),
 					"show_on_floor_plan": 1,
 				}
 			)
@@ -306,7 +310,7 @@ def trial(item, area=None, restaurant=None, till=None, takeaway=None, flow=None)
 		{
 			"title": labels.get(found["station"]) or found["station"],
 			"text": _("Receives {0}, prepares it: {1}.").format(
-				item_name, " → ".join(_steps(found["station"]))
+				item_name, " → ".join(station_steps.said(step) for step in station_steps.of(found["station"]))
 			),
 		}
 	)

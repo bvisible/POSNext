@@ -34736,3 +34736,15 @@ msgstr "Un paiement a été enregistré ou annulé pendant la clôture de cette 
 #: pos_next/counter_payments.py
 msgid "Payment Recorded Meanwhile"
 msgstr "Paiement enregistré entre-temps"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "One tap"
+msgstr "Un seul appui"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Its tickets leave the screen in one tap, without « in preparation » first."
+msgstr "Ses tickets quittent l'écran d'un seul appui, sans passer par « En préparation »."
+
+#: pos_next/restaurant/station_steps.py
+msgid "With a preparation step"
+msgstr "Avec une étape de préparation"

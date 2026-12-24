@@ -16,8 +16,10 @@ import {
 	isCookedInPart,
 	kitchenView,
 	orderedQty,
+	orderInOneTap,
 	orderUsesRunner,
 	readyForTheRunner,
+	stationInOneTap,
 	stationUsesRunner,
 	unitsAtThePass,
 	unitsLeftToCookOfItem,
@@ -55,6 +57,36 @@ describe("a station", () => {
 		expect(stationUsesRunner({ use_runner: "0" })).toBe(false)
 		expect(stationUsesRunner({ use_runner: false })).toBe(false)
 		expect(stationUsesRunner({ use_runner: "1" })).toBe(true)
+	})
+})
+
+//// The bar pours a drink and hands it over: its steps go from "to do" to "ready" with nothing between, so its ticket leaves in one tap (asked on 24.12.2026)
+describe("a station whose tickets leave in one tap", () => {
+	const TAP = { name: "tap", station_name: "Tap", use_runner: 0, steps: ["Pending", "Ready"] }
+	const GRILL = { name: "grill", station_name: "Grill", use_runner: 0, steps: ["Pending", "Preparing", "Ready"] }
+	const WITH_THE_TAP = [...STATIONS, TAP, GRILL]
+
+	it("is one whose steps hold nothing between 'to do' and 'ready'", () => {
+		expect(stationInOneTap(TAP)).toBe(true)
+		expect(stationInOneTap({ steps: ["Pending"] })).toBe(true)
+		expect(stationInOneTap(GRILL)).toBe(false)
+		// A step the restaurant named itself is a step: it is told by the "in preparation" tap
+		expect(stationInOneTap({ steps: ["Pending", "Plating", "Ready"] })).toBe(false)
+	})
+
+	it("is never one that does not say its steps: an older server, a station the screen does not know", () => {
+		expect(stationInOneTap(undefined)).toBe(false)
+		expect(stationInOneTap({ name: "x" })).toBe(false)
+		expect(stationInOneTap({ steps: [] })).toBe(false)
+	})
+
+	it("takes the whole ticket only when every dish still to do is at such a station", () => {
+		expect(orderInOneTap(order("A", [dish("Pending", "tap"), dish("Pending", "tap")]), WITH_THE_TAP)).toBe(true)
+		expect(orderInOneTap(order("B", [dish("Pending", "tap"), dish("Pending", "grill")]), WITH_THE_TAP)).toBe(false)
+		// What is done, or held back by the waiter, is not on the ticket to do
+		expect(orderInOneTap(order("C", [dish("Pending", "tap"), dish("Delivered", "grill"), dish("Waiting", "grill")]), WITH_THE_TAP)).toBe(true)
+		expect(orderInOneTap(order("D", [dish("Pending", null)]), WITH_THE_TAP)).toBe(false)
+		expect(orderInOneTap(order("E", []), WITH_THE_TAP)).toBe(false)
 	})
 })
 
