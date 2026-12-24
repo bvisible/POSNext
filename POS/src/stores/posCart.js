@@ -5,9 +5,9 @@ import {
 	offerStrategyOrder,
 } from "@/utils/offerStrategies";
 //// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
-import { strongerOfferOf, waitsForTheOffer } from "@/utils/offerOfTheLine";
+import { isOffTheWholeSale, strongerOfferOf, waitsForTheOffer } from "@/utils/offerOfTheLine";
 //// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
-import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
+import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, takeOffEachPiece, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
 import { useInvoice } from "@/composables/useInvoice";
 import {
 	COUPON_DISCOUNT_SOURCE,
@@ -2572,6 +2572,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				(offer) =>
 					!appliedOfferCodes.has(offer.name) ||
 					leftOut.again.has(offer.name) ||
+					//// Neoffice — nor is an amount off the whole sale lost with the customer who was taken off it (setCustomer clears it)
+					(isOffTheWholeSale(offer) && !(ruleHeaderDiscount.value > 0)) ||
 					invoiceItems.value.some((item) => !isFixedRow(item) && waitsForTheOffer(offer, item))
 			);
 
@@ -2624,7 +2626,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					(item) => !leftOut.of.get(item)?.includes(offer.name)
 				);
 				//// Neoffice — and one already on the cart touches the lines that wait for it alone
-				if (appliedOfferCodes.has(offer.name) && !leftOut.again.has(offer.name))
+				if (
+					appliedOfferCodes.has(offer.name) &&
+					!leftOut.again.has(offer.name) &&
+					!isOffTheWholeSale(offer)
+				)
 					eligibleItems = eligibleItems.filter((item) => waitsForTheOffer(offer, item));
 
 				if (eligibleItems.length === 0) continue;
@@ -2744,6 +2750,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * @returns {boolean} True if discount was applied
 	 */
 	function applyOfflinePriceDiscount(offer, eligibleItems) {
+		//// Neoffice — an amount off the whole sale is taken once, where the server's answer puts it; upstream took it off each line (24.12.2026)
+		if (isOffTheWholeSale(offer)) {
+			applyHeaderDiscountFromServer({ discountAmount: offer.discount_amount });
+			return !bypassRuleDiscount.value;
+		}
+
 		const strategy = getStrategyForOffer(offer);
 		if (strategy) {
 			return strategy.apply(offer, eligibleItems, { recalculateItem });
@@ -2800,7 +2812,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					item.discount_amount = Math.min(existing + discountAmount, baseAmount);
 					item.pricing_rules = [...(item.pricing_rules || []), offer.name];
 				} else {
-					item.discount_amount = discountAmount;
+					//// Neoffice — off each piece, as the server takes it; upstream took it once off the line, whatever its quantity (utils/fixedOfferPrice.js)
+					takeOffEachPiece(item, discountAmount);
 					item.pricing_rules = [offer.name];
 				}
 				recalculateItem(item);
