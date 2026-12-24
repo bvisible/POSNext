@@ -26,16 +26,16 @@
 				<div class="text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __("Services") }}</div>
 				<div v-for="(step, at) in wholeSteps" :key="at" class="flex flex-wrap items-center gap-x-3 text-[15px]" :data-test="`sheet-step-${at}`">
 					<span class="w-11 flex-none text-xs tabular-nums text-gray-500">{{ hourOf(step.starts_at) }}</span>
-					<span class="min-w-0 flex-1">
-						<!-- //// Neoffice — « Balayage — Cheveux mi-longs »: beside the person's name, the length was the part cut off, on one line and on a phone on two: the name is whole (24.12.2026) -->
+					<span class="flex-1" :class="step.variant ? 'min-w-[7.5rem]' : 'min-w-0'">
+						<!-- //// Neoffice — « Balayage — Cheveux mi-longs »: beside the person's name, the length was the part cut off, on one line and on a phone on two: the name is whole, in a width it can be read in, and a long name of a person goes under it (24.12.2026) -->
 						<span dir="auto" class="text-gray-900 dark:text-gray-100" :class="step.variant ? 'block break-words' : 'block truncate'" :data-test="`sheet-name-${at}`">{{ step.label || step.item_code }}</span>
 						<span v-if="optionsText(step)" class="block truncate text-xs text-gray-500">{{ optionsText(step) }}</span>
 					</span>
-					<span v-if="step.sales_person" class="inline-flex flex-none items-center gap-2 rounded-full bg-gray-100 py-0.5 pe-3 ps-1 text-[13px] font-medium text-gray-900 dark:bg-gray-700 dark:text-gray-100">
+					<span v-if="step.sales_person" :data-test="`sheet-person-${at}`" class="ms-auto inline-flex flex-none items-center gap-2 rounded-full bg-gray-100 py-0.5 pe-3 ps-1 text-[13px] font-medium text-gray-900 dark:bg-gray-700 dark:text-gray-100">
 						<span class="flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-bold text-white" :style="{ background: colorOfStep(step, store.people) }" aria-hidden="true">{{ initialsOf(step.sales_person_name || step.sales_person) }}</span>
 						{{ step.sales_person_name || step.sales_person }}
 					</span>
-					<span v-else class="inline-flex flex-none items-center rounded-full border border-dashed border-gray-400 px-3 py-0.5 text-[13px] text-gray-600 dark:text-gray-300">{{ __("To assign") }}</span>
+					<span v-else class="ms-auto inline-flex flex-none items-center rounded-full border border-dashed border-gray-400 px-3 py-0.5 text-[13px] text-gray-600 dark:text-gray-300">{{ __("To assign") }}</span>
 					<!-- //// Neoffice — the variant of the service, changed where it is read: she booked « short hair » and comes with long hair (24.12.2026); on a row of its own, under the name: beside her name it wrapped on four lines -->
 					<div v-if="store.capabilities.variant && step.variant?.change" class="w-full ps-14">
 						<button type="button" :data-test="`sheet-variant-${at}`" class="-ms-2 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 text-start text-sm font-medium text-gray-700 underline underline-offset-2 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800" :disabled="busy || waitsForTheNetwork('variant')" @click="openTheVariants(step)">{{ __("{0}: change", [step.variant.title]) }}</button>
