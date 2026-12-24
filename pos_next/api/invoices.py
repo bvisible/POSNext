@@ -1717,7 +1717,9 @@ def _save_draft(data: dict):
 			# //// are kept here and put back after the update (8bf46a28, 2026-04-01). Sales Order
 			# //// has no `payments` child table (accessing it would AttributeError).
 			guest_payments = []
-			if doctype == "Sales Invoice":
+			# //// Neoffice — only when the payload names payments, which update() then writes over the rows. « Validate » says nothing of them and
+			# //// leaves them where they are: put back as well, what a guest had paid was counted twice at each round the waiter added (24.12.2026)
+			if doctype == "Sales Invoice" and "payments" in data:
 				# //// Neoffice — kept by _guest_payments_to_keep (a phone's payment under a mode the till also pays with; lot 4)
 				guest_payments = _guest_payments_to_keep(invoice_doc, data.get("payments", []))
 
