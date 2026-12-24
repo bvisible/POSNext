@@ -200,6 +200,19 @@ describe("the closing of one session", () => {
 		expect(wrapper.findAll("[data-test=total-variance]").at(-1).classes()).toContain("text-red-600");
 	});
 
+	it("does not ask for the opening amounts when money came in without a sale", async () => {
+		await open();
+		expect(said(wrapper)).toContain("No Sales During This Shift");
+		wrapper.unmount();
+		// An order of the shop collected at the counter (24.12.2026): cash in the drawer, and no ticket
+		const collected = { sales_invoice: "INV-1", customer: "A buyer", mode_of_payment: "Espèces", paid_amount: 62 };
+		server.closing = closing({ external_payments: [collected] });
+		await open();
+		expect(said(wrapper)).toContain("External Payments");
+		expect(said(wrapper)).not.toContain("No Sales During This Shift");
+		expect(said(wrapper)).not.toContain("Closing amounts should match opening amounts");
+	});
+
 	it("waits for the drawer in euros as for the other", async () => {
 		await open();
 		await count("440");
