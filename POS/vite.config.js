@@ -208,6 +208,9 @@ export default defineConfig({
 						options: {
 							cacheName: "pos-page-cache",
 							networkTimeoutSeconds: 3,
+							//// Neoffice — a page only: workbox also keeps an answer of status 0, here the redirect /pos/ → /pos that every reload of
+							//// the till goes through, and it took the place of the page until the next answer came (24.12.2026).
+							cacheableResponse: { statuses: [200] },
 							// One entry for every /pos route (offline there is no server to redirect),
 							// kept until the next online load replaces it
 							plugins: [{ cacheKeyWillBeUsed: async () => "/pos/" }],
