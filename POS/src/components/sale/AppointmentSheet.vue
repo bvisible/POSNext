@@ -29,6 +29,8 @@
 					<span class="min-w-0 flex-1">
 						<span dir="auto" class="block truncate text-gray-900 dark:text-gray-100">{{ step.label || step.item_code }}</span>
 						<span v-if="optionsText(step)" class="block truncate text-xs text-gray-500">{{ optionsText(step) }}</span>
+						<!-- //// Neoffice — the variant of the service, changed where it is read: she booked « short hair » and comes with long hair (24.12.2026) -->
+						<button v-if="store.capabilities.variant && step.variant?.change" type="button" :data-test="`sheet-variant-${at}`" class="-ms-2 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 text-start text-sm font-medium text-gray-700 underline underline-offset-2 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800" :disabled="busy || waitsForTheNetwork('variant')" @click="openTheVariants(step)">{{ __("{0}: change", [step.variant.title]) }}</button>
 					</span>
 					<span v-if="step.sales_person" class="inline-flex flex-none items-center gap-2 rounded-full bg-gray-100 py-0.5 pe-3 ps-1 text-[13px] font-medium text-gray-900 dark:bg-gray-700 dark:text-gray-100">
 						<span class="flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-bold text-white" :style="{ background: colorOfStep(step, store.people) }" aria-hidden="true">{{ initialsOf(step.sales_person_name || step.sales_person) }}</span>
@@ -118,6 +120,7 @@
 				<button v-for="gesture in secondary" :key="gesture.key" type="button" :data-test="`sheet-${gesture.key}`" class="min-h-[48px] rounded-xl border px-2 text-[15px] font-medium disabled:opacity-50" :class="gesture.danger ? 'border-red-200 text-red-700 dark:border-red-400/40 dark:text-red-300' : 'border-gray-300 text-gray-900 dark:border-gray-500 dark:text-gray-100'" :disabled="busy || gesture.off || waitsForTheNetwork(gesture.key)" @click="gesture.run()">{{ gesture.label }}</button>
 			</div>
 		</div>
+		<AppointmentVariantDialog v-if="variantStep" v-model="variantShown" :appointment="appointment" :step="variantStep" />
 	</aside>
 </template>
 
@@ -137,6 +140,7 @@ import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { activeTimeOf, cabinOf, colorOfStep, dayText, hourOf, initialsOf, lengthOf, minutesLongOf, minutesOf, standsAs, stepsOfTheAppointment, whyNotCabin } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
+import AppointmentVariantDialog from "./AppointmentVariantDialog.vue"
 
 const props = defineProps({
 	appointment: { type: Object, required: true },
@@ -150,7 +154,7 @@ const announcedPrice = computed(() => usePOSSettingsStore().appointmentsAtTheAnn
 const { clock, claim, cabinsOf, changeCabin, fileOf } = useAppointment()
 //// Neoffice — the gestures that ask the site (the time, move, cancel, repeat) wait for the network; collecting does not (voie 4, 19.11.2026)
 const offline = useTheNetwork()
-const NEEDS_THE_NETWORK = ["start", "pause", "finish", "move", "aside", "cancel", "repeat", "claim"]
+const NEEDS_THE_NETWORK = ["start", "pause", "finish", "move", "aside", "cancel", "repeat", "claim", "variant"]
 const waitsForTheNetwork = (key) => offline.value && NEEDS_THE_NETWORK.includes(key)
 const busy = ref(false)
 
@@ -316,6 +320,20 @@ const formulaMeta = computed(() => {
 	if (!formula) return ""
 	return [formula.developer, formula.minutes ? __("{0} min", [formula.minutes]) : ""].filter(Boolean).join(" · ")
 })
+
+//// Neoffice — the window that gives a service another variant (24.12.2026), opened on one step; closed when the sheet moves to another appointment
+const variantStep = ref(null)
+const variantShown = ref(false)
+function openTheVariants(step) {
+	variantStep.value = step
+	variantShown.value = true
+}
+watch(
+	() => props.appointment.booking,
+	() => {
+		variantShown.value = false
+	},
+)
 
 async function changeTheCabin(event) {
 	const chosen = event.target.value

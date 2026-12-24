@@ -19,8 +19,12 @@
 			<div class="p-4 space-y-3">
 				<!-- Toolbar -->
 				<div class="flex justify-between items-center">
-					<p class="text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
-					<div class="flex gap-2">
+					<!-- //// Neoffice — where the kitchen prepares ahead everything goes: no boxes, the order of the meal says when (22.12.2026) -->
+					<p v-if="sendsEverything" class="text-sm text-gray-600" data-sends-everything>
+						{{ __("Everything goes to the stations, in the order of the meal") }}
+					</p>
+					<p v-else class="text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
+					<div v-if="!sendsEverything" class="flex gap-2">
 						<button
 							@click="selectAll"
 							class="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
@@ -36,6 +40,11 @@
 					</div>
 				</div>
 
+				<!-- //// Neoffice — a dish a station prepares, but none of the flow this order takes, would leave with no ticket: said before it is sent, never lost in silence (22.12.2026) -->
+				<p v-if="sentNowhere.length" data-sent-nowhere role="alert" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+					{{ __("No station of this order's flow prepares: {0}. Tell the kitchen, or change the flow in « Stations and flows ».", [sentNowhere.join(", ")]) }}
+				</p>
+
 				<!-- Items List -->
 				<div class="space-y-1.5 max-h-[60vh] overflow-y-auto">
 					<div
@@ -46,7 +55,7 @@
 					>
 						<!-- Checkbox -->
 						<input
-							v-if="isSendable(item)"
+							v-if="isSendable(item) && !sendsEverything"
 							type="checkbox"
 							v-model="item.selected"
 							class="w-5 h-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer flex-shrink-0"
@@ -81,14 +90,26 @@
 									{{ familyLabel(item.service_family) }}
 								</span>
 							</div>
+							<!-- //// Neoffice — two lines of the same drink are told apart by their options (24.12.2026) -->
+							<div v-if="optionNamesOf(item).length" data-line-options class="text-xs text-gray-600 mt-0.5 truncate">
+								{{ optionNamesOf(item).join(", ") }}
+							</div>
 							<div v-if="item.posa_special_instructions" class="text-xs text-blue-600 mt-0.5 truncate">
 								{{ item.posa_special_instructions }}
 							</div>
 						</div>
 
+						<!-- //// Neoffice — a line the kitchen has, changed since: the change goes with this send (24.12.2026) -->
+						<span
+							v-if="changed.has(index)"
+							data-line-changed
+							class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 bg-amber-100 text-amber-800"
+						>
+							{{ __("Changed") }}
+						</span>
 						<!-- Status Badge (for already-sent items) -->
 						<span
-							v-if="!isSendable(item) && item.kds_status"
+							v-else-if="!isSendable(item) && item.kds_status"
 							class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0"
 							:class="statusBadgeClass(item.kds_status)"
 						>
@@ -112,14 +133,14 @@
 					@click="sendSelected"
 					variant="solid"
 					theme="blue"
-					:disabled="selectedCount === 0"
+					:disabled="selectedCount === 0 && !hasChanges"
 				>
 					<template #prefix>
 						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
 						</svg>
 					</template>
-					{{ sendButtonLabel }} ({{ selectedCount }})
+					{{ selectedCount === 0 && hasChanges ? __("Save Changes") : `${sendButtonLabel} (${selectedCount})` }}
 				</Button>
 			</div>
 		</template>
@@ -133,7 +154,12 @@ import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
 //// Neoffice — see sendSelected: the marks of a send the server refuses are put back
 import { holdUnsentMarks } from "@/utils/closedSession"
+//// Neoffice — see the list: the options of a line, and the lines changed since they were sent (24.12.2026)
+import { optionNamesOf } from "@/utils/changedSentLines"
 import { isLightColor } from "@/utils/itemColors"
+import { isPreparedAhead } from "@/utils/serviceRhythm"
+//// Neoffice — what chooses the flow of the order (22.12.2026)
+import { orderPlace } from "@/utils/stationRouting"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
 import {
 	familyLabel,
@@ -148,8 +174,15 @@ const emit = defineEmits(["items-sent"])
 
 const show = ref(false)
 const dialogItems = ref([])
+//// Neoffice — the positions of the lines changed since they were sent
+const changed = ref(new Set())
+// Whether anything of the saved order was changed, a dish held back taken off it included: it can be saved with nothing chosen to send
+const hasChanges = ref(false)
 const cartStore = usePOSCartStore()
 const restaurantStore = useRestaurantStore()
+
+//// Neoffice — the rhythm « Prepared ahead »: every line leaves at once and the courses only order the ticket (asked on 22.12.2026, « tout part »)
+const sendsEverything = computed(() => isPreparedAhead(restaurantStore.serviceRhythm))
 
 const selectedCount = computed(
 	() => dialogItems.value.filter((i) => i.selected).length,
@@ -163,7 +196,7 @@ function getStationName(item) {
 	const stationInfo = restaurantStore.getStationForItem(
 		item.item_code,
 		item.item_group,
-		cartStore.restaurantTable?.area || null,
+		orderPlace(cartStore),
 	)
 	return stationInfo?.station_name || ""
 }
@@ -178,6 +211,20 @@ const selectedStationNames = computed(() => {
 	}
 	return [...names]
 })
+
+//// Neoffice — the dishes ticked that the flow of this order sends nowhere, by name (22.12.2026)
+const sentNowhere = computed(() => [
+	...new Set(
+		dialogItems.value
+			.filter(
+				(item) =>
+					item.selected &&
+					!item.preparation_station &&
+					restaurantStore.routeItem?.(item.item_code, item.item_group, orderPlace(cartStore)).status === "unrouted",
+			)
+			.map((item) => item.item_name || item.item_code),
+	),
+])
 
 const dialogTitle = computed(() => {
 	const stations = selectedStationNames.value
@@ -221,14 +268,19 @@ function open() {
 		[],
 		restaurantStore.serviceRhythm,
 	)
+	const sinceSent = cartStore.changedSentLines || []
+	hasChanges.value = sinceSent.length > 0
+	changed.value = new Set(lines.flatMap((item, index) => (sinceSent.includes(item) ? [index] : [])))
 	dialogItems.value = lines.map((item, index) => ({
 		...item,
 		// The cart row this line is a copy of: the dish can sit twice (the line the kitchen has, the line that waits)
 		_row: item,
 		//// Neoffice — whether the plan sends this line ahead; kept with the line so that sending it marks the cart row
 		_ahead: plan[index] === "ahead",
+		//// Neoffice — where everything goes, a line held by an earlier send goes now too
 		selected: isSendable(item)
-			? shouldDefaultCheck(item) && (plan[index] === "send" || plan[index] === "ahead")
+			? sendsEverything.value ||
+				(shouldDefaultCheck(item) && (plan[index] === "send" || plan[index] === "ahead"))
 			: false,
 	}))
 	show.value = true
@@ -287,7 +339,7 @@ function sendSelected() {
 				const stationInfo = restaurantStore.getStationForItem(
 					cartItem.item_code,
 					cartItem.item_group,
-					cartStore.restaurantTable?.area || null,
+					orderPlace(cartStore),
 				)
 				if (stationInfo) {
 					cartItem.preparation_station = stationInfo.station

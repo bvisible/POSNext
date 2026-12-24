@@ -150,6 +150,8 @@ jinja = {
 		"pos_next.paid_online.get_paid_online",
 		# //// Neoffice — the end-of-day print's average ticket and its tips (total, by mode of payment, by person), 13.12.2026.
 		"pos_next.closing_figures.get_closing_figures",
+		# //// Neoffice — the receipt's lines of a payment in another currency: what was handed over, what went back, the rate (24.12.2026).
+		"pos_next.currency_payments.on_the_ticket",
 		# //// Neoffice — the end-of-day print says « Opening » only where there is a float (pos_next.api.eod_report.has_a_float).
 		"pos_next.api.eod_report.has_a_float",
 		# //// Neoffice — the end-of-day print's notes and coins, the reason of a cash gap and the reopened closing it replaces, 23.12.2026.
@@ -357,6 +359,13 @@ doc_events = {
 			# //// Neoffice — the colour, the picture or the name of a dish reaches the open tills at once (asked on 23.12.2026)
 			"pos_next.realtime_events.emit_dish_updated_event",
 		],
+		# //// Neoffice — an article renamed in the ERP reaches the tills as one they rename themselves (asked on 24.12.2026)
+		"after_rename": "pos_next.restaurant.item_references.after_a_rename",
+	},
+	# //// Neoffice — a menu switched on or off, changed or removed reaches the open tills like a card (asked on 24.12.2026)
+	"Restaurant Menu": {
+		"on_update": "pos_next.realtime_events.emit_card_updated_event",
+		"on_trash": "pos_next.realtime_events.emit_card_updated_event",
 	},
 	# //// Neoffice — so do its options: a till read them when it opened, and never after (asked on 23.12.2026)
 	"Product Option Group": {

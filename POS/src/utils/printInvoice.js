@@ -15,6 +15,10 @@ import { printHTML as qzPrintHTML } from "@/utils/qzTray";
 import { OFFER_CONTEXT, isOfferedRow } from "@/utils/offeredRows";
 //// Neoffice — a guest's menu is one line on the note (gastro menus, layer 1, 13.12.2026)
 import { foldMenuLines } from "@/utils/menuGroups";
+//// Neoffice — the tip of a sale still in the queue (neoffice-maintenance#4252)
+import { paperWithTheTip } from "@/utils/tillTips";
+//// Neoffice — a sale paid in another currency says the notes, the change and the rate (asked on 2026-12-24)
+import { onTheTicket } from "@/utils/currencyTender";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
@@ -97,7 +101,9 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 	const payments = Array.isArray(raw.payments) ? raw.payments : [];
 	const grandTotal = Number.parseFloat(raw.grand_total) || 0;
 	const paidAmount = payments.reduce((sum, p) => sum + (Number.parseFloat(p.amount) || 0), 0);
-	return {
+	//// Neoffice — the points taken off count as paid, as on the paper printed at the sale (POSSale.vue: stillDue); upstream's queue holds neither points nor tip
+	const stillDue = Math.max(0, grandTotal - paidAmount - (Number.parseFloat(raw.loyalty?.loyalty_amount) || 0));
+	const paper = {
 		name: offlineId,
 		doctype: "Sales Invoice",
 		is_offline: true,
@@ -117,10 +123,13 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 		payments,
 		paid_amount: paidAmount,
 		change_amount: Number.parseFloat(raw.change_amount) || 0,
-		outstanding_amount: Math.max(0, grandTotal - paidAmount),
-		status: grandTotal - paidAmount < 0.01 ? "Paid" : "Unpaid",
+		//// Neoffice — what is still due once the points are taken off (stillDue, above), not the whole price less the money
+		outstanding_amount: stillDue,
+		status: stillDue < 0.01 ? "Paid" : "Unpaid",
 		docstatus: 0,
 	};
+	//// Neoffice — and the tip on its line (neoffice-maintenance#4252)
+	return paperWithTheTip(paper, raw.tip_amount, __("Tip"));
 }
 
 /**
@@ -200,6 +209,11 @@ export function buildReceiptHTML(invoiceData) {
 	//// Neoffice — the lines of one guest's menu are printed as ONE line: the menu's name and price, the dishes beneath without a price (gastro menus, layer 1, 13.12.2026)
 	const items = foldMenuLines(invoiceData.items || []);
 	const paidAmount = derivePaidAmount(invoiceData);
+	//// Neoffice — null for a sale paid in the company's money: its ticket stays as it was (2026-12-24). A sale read back from the queue does not carry
+	//// its currency: the franc then, as elsewhere in the till.
+	const abroad = onTheTicket(invoiceData, invoiceData.currency || "CHF", formatCurrency);
+	const paymentLine = (label, value) =>
+		`<div class="payment-row"><span>${escapeHtml(label)}:</span><span>${escapeHtml(value)}</span></div>`;
 	const salesPersonNames = getSalesPersonNames(invoiceData);
 	const itemsHtml = items
 		.map((item) => {
@@ -214,7 +228,8 @@ export function buildReceiptHTML(invoiceData) {
 			const isFnf =
 				item.discount_source === "friends_and_family" ||
 				item.posnext_discount_source === "friends_and_family";
-			const discountLabel = isFnf ? __("Friends & Family discount") : "Discount";
+			//// Neoffice — « Discount » and « Additional Discount » were bare English words on the paper (read on 2026-12-24)
+			const discountLabel = isFnf ? __("Friends & Family discount") : __("Discount");
 			const qty = item.quantity || item.qty || 0;
 			const displayRate = item.price_list_rate || item.rate || 0;
 			//// Neoffice — an offered row charges nothing (task 24).
@@ -333,7 +348,7 @@ export function buildReceiptHTML(invoiceData) {
 					${
 						invoiceData.discount_amount
 							? `
-					<div class="total-row" style="color: #28a745;"><span>Additional Discount${
+					<div class="total-row" style="color: #28a745;"><span>${__("Additional Discount") /* //// Neoffice — see `discountLabel` */}${
 						invoiceData.additional_discount_percentage
 							? ` (${Number(invoiceData.additional_discount_percentage).toFixed(
 									1
@@ -356,8 +371,10 @@ export function buildReceiptHTML(invoiceData) {
 					<div style="font-weight: bold; margin-bottom: 5px; font-size: 12px;">${__("Payments:")}</div>
 					${invoiceData.payments
 						.map(
-							(p) =>
-								`<div class="payment-row"><span>${escapeHtml(p.mode_of_payment) /* //// Neoffice — escaped: see the import */}:</span><span>${formatCurrency(p.amount)}</span></div>`
+							//// Neoffice — the lines of a payment in another currency (onTheTicket); both sides are escaped (see the import)
+							(p, at) =>
+								abroad?.rows[at]?.map((line) => paymentLine(line.label, line.value)).join("") ??
+								paymentLine(p.mode_of_payment, formatCurrency(p.amount))
 						)
 						.join("")}
 					<div class="payment-row total-paid"><span>${__("Total Paid:")}</span><span>${formatCurrency(
@@ -367,11 +384,13 @@ export function buildReceiptHTML(invoiceData) {
 						invoiceData.change_amount && invoiceData.change_amount > 0
 							? `<div class="payment-row" style="font-weight: bold; margin-top: 5px;"><span>${__(
 									"Change:"
-							  )}</span><span>${formatCurrency(
-									invoiceData.change_amount
-							  )}</span></div>`
+							  )}</span><span>${
+									//// Neoffice — with the money it was given in, when the sale was paid in another one
+									abroad ? escapeHtml(abroad.change) : formatCurrency(invoiceData.change_amount)
+							  }</span></div>`
 							: ""
 					}
+					${(abroad?.rates || []).map((rate) => `<div class="payment-row"><span>${escapeHtml(rate)}</span></div>`).join("") /* //// Neoffice — « 1 EUR = 0.93 CHF » */}
 					${
 						invoiceData.outstanding_amount && invoiceData.outstanding_amount > 0
 							? `<div class="outstanding-row"><span>${__(
@@ -820,7 +839,7 @@ export function printProvisionalTicket(ticketData) {
 							${item.dishes?.length ? `<div class="item-dishes">${item.dishes.map((name, at) => escapeHtml(name) + (item.dish_supplements?.[at] > 0 ? ` (+${formatCurrency(item.dish_supplements[at])})` : "")).join("<br>")}</div>` : "" /* //// Neoffice — the dishes of a menu, beneath its line, with what a dish costs more than the menu (gastro menus, layers 1 and 3) */}
 							${
 								hasDiscount
-									? `<div class="item-discount"><span>Discount ${
+									? `<div class="item-discount"><span>${__("Discount") /* //// Neoffice — see `discountLabel` */} ${
 											item.discount_percentage
 												? `(${Number(item.discount_percentage).toFixed(
 														2

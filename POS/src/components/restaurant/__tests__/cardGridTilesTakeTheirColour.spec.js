@@ -21,11 +21,10 @@ const WATER = { item: "W", item_type: "Item", item_name: "Water", price: 4, serv
 const WINE = { item: "V", item_type: "Item", item_name: "Red wine", price: 8, service_color: "#C1372C", image: "/files/wine.png" }
 const OWN = { item: "O", item_type: "Item", item_name: "Own colour", price: 3, service_color: "#5B9BD5", custom_color: "#EF4444" }
 const PLAIN = { item: "P", item_type: "Item", item_name: "Plain", price: 3 }
-const MENU = { item_type: "Menu", menu_name: "Set menu", label: "Set menu", price: 24, service_color: "#5B9BD5" }
 
 let wrapper
 
-function grid(props = {}, items = [WATER, WINE, OWN, PLAIN, MENU]) {
+function grid(props = {}, items = [WATER, WINE, OWN, PLAIN]) {
 	wrapper = mount(RestaurantCardGrid, {
 		props: { groups: [{ category: "Drinks", items }], formatPrice: (amount) => `CHF ${amount}`, ...props },
 		global: { mocks: { __: globalThis.__ } },
@@ -78,12 +77,6 @@ describe("the tiles of the card", () => {
 		expect(plain.classes()).not.toContain("tile--colored")
 		expect(plain.classes()).toContain("bg-white")
 		expect(plain.attributes("style")).toBeUndefined()
-	})
-
-	it("leave a menu as it is", () => {
-		const [, , , , menu] = grid()
-
-		expect(menu.classes()).not.toContain("tile--colored")
 	})
 
 	it("show the pale face round a picture instead of the white frame", () => {

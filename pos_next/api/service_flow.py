@@ -1,0 +1,99 @@
+# //// Neoffice — added file (no upstream equivalent). The endpoints of the « Stations and flows » screen of the management page
+# //// (asked on 21.12.2026); the reading and the writing are `pos_next.restaurant.service_flow`.
+"""« Stations and flows »: read it, save or delete a flow, make, switch or remove a station, try a dish."""
+
+import json
+
+import frappe
+from frappe import _
+from frappe.utils import cint
+
+from pos_next.restaurant import permissions, scope, service_flow
+
+
+def _restaurant(restaurant):
+	restaurant = restaurant if isinstance(restaurant, str) and restaurant else scope.current_restaurant()
+	permissions.require_restaurant(restaurant)
+	return restaurant
+
+
+def _flow(flow):
+	if isinstance(flow, str):
+		try:
+			flow = json.loads(flow)
+		except ValueError:
+			flow = None
+	if not isinstance(flow, dict):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return flow
+
+
+@frappe.whitelist()
+def get_service_flow(restaurant=None):
+	"""The flows of the restaurant, its stations, its rooms, its tills, and what does not hold together."""
+	permissions.require("Service Flow", "read")
+	restaurant = _restaurant(restaurant)
+	# A restaurant made in the desk has no station yet: whoever may make one is given the three it always needs
+	if frappe.has_permission("Preparation Station", "create"):
+		service_flow.ensure_defaults(restaurant)
+	return service_flow.read(restaurant)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_service_flow(flow, restaurant=None):
+	"""Write a flow as it stands on the screen; returns the screen read again (`saved`: its name)."""
+	flow = _flow(flow)
+	name = flow.get("name") if isinstance(flow.get("name"), str) else None
+	permissions.require("Service Flow", "write" if name else "create", name)
+	permissions.require_right("manage_workflows")
+	return service_flow.save({**flow, "name": name}, _restaurant(restaurant))
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_service_flow(name: str | None):
+	"""Remove a flow, never the default one; returns the screen read again."""
+	permissions.require("Service Flow", "delete", name)
+	permissions.require_right("manage_workflows")
+	_restaurant(frappe.db.get_value("Service Flow", name, "restaurant"))
+	return service_flow.delete(name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_service_flow_station(station_name: str | None, station_type="Kitchen", restaurant=None):
+	"""A new station in service; returns the screen read again (`created`: its name)."""
+	permissions.require("Preparation Station", "create")
+	permissions.require_right("manage_workflows")
+	return service_flow.create_station(station_name, station_type, _restaurant(restaurant))
+
+
+@frappe.whitelist(methods=["POST"])
+def set_service_flow_station(name: str | None, active=1):
+	"""Put a station in service or out of it; returns the screen read again."""
+	permissions.require("Preparation Station", "write", name)
+	permissions.require_right("manage_workflows")
+	return service_flow.set_station_active(name, cint(active))
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_service_flow_station(name: str | None):
+	"""Remove a station (put out of service when sales used it); returns the screen read again."""
+	permissions.require("Preparation Station", "delete", name)
+	permissions.require_right("manage_workflows")
+	return service_flow.delete_station(name)
+
+
+@frappe.whitelist()
+def try_service_flow(item: str | None, area=None, restaurant=None, till=None, takeaway=None, flow=None):
+	"""Walk one dish as the till would, over the flow being drawn when one is sent; writes nothing."""
+	permissions.require("Service Flow", "read")
+	restaurant = _restaurant(restaurant)
+	if not item or not frappe.db.exists("Item", item):
+		frappe.throw(_("Pick a dish."))
+	return service_flow.trial(
+		item,
+		area if isinstance(area, str) and area else None,
+		restaurant,
+		till if isinstance(till, str) and till else None,
+		bool(cint(takeaway)),
+		_flow(flow) if flow else None,
+	)

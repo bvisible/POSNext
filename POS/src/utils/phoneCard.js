@@ -152,10 +152,10 @@ export function cardSections(entries, { familyColours = true } = {}) {
 			if (!isSub) currentTop = current
 			return
 		}
-		if (row.item_type !== "Item" && row.item_type !== "Menu") return
+		if (row.item_type !== "Item") return
 		let chip = current
 		if (!byCategory) {
-			chip = row.item_type === "Item" && row.item_group ? `group:${row.item_group}` : null
+			chip = row.item_group ? `group:${row.item_group}` : null
 			if (chip && !sections.has(chip)) sections.set(chip, { key: chip, label: row.item_group, entries: [] })
 		}
 		if (chip) sections.get(chip).entries.push(row)
@@ -324,4 +324,29 @@ export function phoneOrderShown(till) {
 			till.tab === "items" &&
 			!till.qrShown,
 	)
+}
+
+/**
+ * //// Neoffice — the menus of the restaurant ahead of the dishes of the card open, under a chip of their own: a menu is on no card (22.12.2026), so it is there whichever card is.
+ * @param {{ chips: Array<Object>, buttons: Array<Object> }} sections - The card as `cardSections` cuts it
+ * @param {Array<Object>} menus - The menus the till sells now
+ * @param {string} label - The name of their chip
+ */
+export function withMenus(sections, menus, label) {
+	if (!menus?.length) return sections
+	const key = "menus"
+	return {
+		...sections,
+		chips: [{ key, label, parent: null, color: null }, ...sections.chips],
+		buttons: [
+			...menus.map((menu) => ({
+				key: `menu:${menu.name}`,
+				entry: { item_type: "Menu", menu: menu.name, menu_name: menu.menu_name, default_price: menu.price, image: menu.image },
+				chip: key,
+				top: key,
+				color: null,
+			})),
+			...sections.buttons,
+		],
+	}
 }

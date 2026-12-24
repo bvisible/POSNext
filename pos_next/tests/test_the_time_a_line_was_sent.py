@@ -102,3 +102,36 @@ class TheTimeALineWasSent(ServiceCase):
 		self.assertEqual(str(lines["Cola"]["kds_sent_at"]), str(stored["Cola"]))
 		self.assertEqual(str(lines["Penne"]["kds_sent_at"]), str(stored["Penne"]))
 		self.assertFalse(lines["Tart"]["kds_sent_at"], "a held line has not left")
+
+	def test_units_given_an_option_afterwards_stay_in_the_send_they_left_with(self):
+		"""24.12.2026: three beers sent, one of them wants a syrup. It is the same beer, not a second one to draw: its line keeps the time and the
+		send of the line it comes from, whatever follows it on the order, and a line really added is a send of its own."""
+		order = self.save([self.line(self.cola, qty=3), self.line(self.soup)])
+		sent = self.sent_times(order)[0]
+		mint = frappe.as_json([{"group_name": "Syrup", "options": [{"name": "Mint", "price_adjustment": 0}]}])
+		# The till reads the order back with the unit of each line, and sends it
+		unit = frappe.db.get_value("Sales Invoice Item", {"parent": order, "item_code": self.cola}, "uom")
+		cola = {"service_family": "Drink", "uom": unit}
+
+		self.save(
+			[
+				self.line(self.cola, "Pending", qty=2, **cola),
+				self.line(self.cola, "Pending", posa_item_modifiers=mint, split_from_sent=1, **cola),
+				self.line(self.soup, "Pending", service_family="Starter", uom=unit),
+				self.line(self.cola, "Pending", **cola),
+			],
+			name=order,
+		)
+		rows = frappe.get_all(
+			"Sales Invoice Item",
+			filters={"parent": order},
+			fields=["qty", "kds_sent_at", "kds_batch", "posa_item_modifiers"],
+			order_by="idx asc",
+		)
+
+		self.assertEqual([row.qty for row in rows], [2, 1, 1, 1])
+		self.assertIn("Mint", rows[1].posa_item_modifiers)
+		self.assertEqual([row.kds_sent_at for row in rows[:3]], [sent] * 3)
+		self.assertEqual(rows[1].kds_batch, rows[0].kds_batch)
+		self.assertGreater(rows[3].kds_sent_at, sent)
+		self.assertGreater(rows[3].kds_batch or 0, rows[0].kds_batch or 0)

@@ -36,7 +36,6 @@ const ROWS = [
 	{ item_type: "Item", item: "WHITE-1", price: 7.5, disabled: 0 },
 	{ item_type: "Category", label: "Starters" },
 	{ item_type: "Item", item: "SOUP-1", price: 0, disabled: 0 },
-	{ item_type: "Menu", menu: "Daily menu", price: 0, disabled: 0 },
 ]
 const EXTRA = {
 	"RED-1": {
@@ -57,17 +56,6 @@ const EXTRA = {
 		service_color: "#D9B84A",
 		item_group: "White wines",
 		default_price: 6,
-		badges: [],
-		spice_level: 0,
-	},
-	"Daily menu": {
-		item_name: "Daily menu",
-		image: "",
-		custom_color: "",
-		service_color: "",
-		item_group: "",
-		default_price: 36,
-		description: "",
 		badges: [],
 		spice_level: 0,
 	},
@@ -153,17 +141,6 @@ describe("a row of the card editor", () => {
 		expect(rowOf(wrapper, "Soup of the day").attributes("style")).toBeUndefined()
 	})
 })
-
-describe("a menu row of the card editor", () => {
-	it("says the name of the menu and its price, not an empty line", async () => {
-		const wrapper = await editor();
-		const menu = rowOf(wrapper, "Daily menu");
-
-		expect(menu.get("[data-row-name]").text()).toBe("Daily menu");
-		expect(menu.get("[data-row-price]").text()).toContain("36.00");
-		expect(menu.find("[data-row-group]").exists()).toBe(false);
-	});
-});
 
 describe("a sub-category in the card editor", () => {
 	it("is a heading one level under the category above it, with its items one level deeper", async () => {
@@ -294,7 +271,7 @@ describe("a heading made in the card editor", () => {
 		await flushPromises()
 		wrapper.vm.addCategory()
 
-		const rows = wrapper.vm.cardDetail.items.slice(7)
+		const rows = wrapper.vm.cardDetail.items.slice(6)
 		expect(rows.map((row) => (row.item_type === "Category" ? `[${row.is_subcategory ? "-" : ""}${row.label}]${row.color || ""}` : row.item))).toEqual([
 			"[Plats]#C1372C",
 			"BREAD-1",
@@ -314,7 +291,7 @@ describe("a heading made in the card editor", () => {
 		await flushPromises()
 		wrapper.vm.makeSubs = false
 		wrapper.vm.addCategory()
-		expect(wrapper.vm.cardDetail.items.slice(7).map((row) => row.item || row.label)).toEqual(["Plats", "BREAD-1", "STEAK-1", "PIZZA-1"])
+		expect(wrapper.vm.cardDetail.items.slice(6).map((row) => row.item || row.label)).toEqual(["Plats", "BREAD-1", "STEAK-1", "PIZZA-1"])
 
 		const again = await editor(answers)
 		again.vm.openCategoryDialog()
@@ -323,7 +300,7 @@ describe("a heading made in the card editor", () => {
 		await flushPromises()
 		again.vm.takeFamilyDishes = false
 		again.vm.addCategory()
-		expect(again.vm.cardDetail.items.slice(7).map((row) => row.label)).toEqual(["Plats"])
+		expect(again.vm.cardDetail.items.slice(6).map((row) => row.label)).toEqual(["Plats"])
 	})
 
 	it("makes a sub-category without sub-categories of its own: a card has two levels", async () => {
@@ -384,7 +361,7 @@ describe("the drawer of a heading", () => {
 		await rowOf(wrapper, label).get("[data-heading-edit]").trigger("click")
 		await flushPromises()
 	}
-	const labels = (wrapper) => wrapper.vm.cardDetail.items.map((row) => (row.item_type === "Category" ? `[${row.is_subcategory ? "-" : ""}${row.label}]` : row.item || row.menu)).join(" ")
+	const labels = (wrapper) => wrapper.vm.cardDetail.items.map((row) => (row.item_type === "Category" ? `[${row.is_subcategory ? "-" : ""}${row.label}]` : row.item)).join(" ")
 
 	it("opens from the pencil of the heading, docked at the right over a veil", async () => {
 		const wrapper = await editor()
@@ -418,7 +395,7 @@ describe("the drawer of a heading", () => {
 		await open(wrapper, "Wines")
 		const rows = wrapper.findAll("[data-tree-row]")
 
-		expect(rows.map((row) => [row.get(".truncate").text(), row.findAll("span").at(-1).text()])).toEqual([["Drinks", "2"], ["Wines", "2"], ["Starters", "2"]])
+		expect(rows.map((row) => [row.get(".truncate").text(), row.findAll("span").at(-1).text()])).toEqual([["Drinks", "2"], ["Wines", "2"], ["Starters", "1"]])
 		expect(rows.map((row) => row.attributes("data-tree-current") !== undefined)).toEqual([false, true, false])
 		expect(rows[1].element.parentElement.classList.contains("ps-5")).toBe(true)
 
@@ -465,12 +442,12 @@ describe("the drawer of a heading", () => {
 		expect(place().element.value).toBe(at("Drinks"))
 
 		await place().setValue(at("Starters"))
-		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 Daily menu [-Wines] RED-1 WHITE-1")
+		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 [-Wines] RED-1 WHITE-1")
 		expect(wrapper.get("[data-heading-parent]").text()).toBe("Starters")
 		expect(wrapper.get("[data-heading-title]").text()).toBe("Wines")
 
 		await place().setValue("-1")
-		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 Daily menu [Wines] RED-1 WHITE-1")
+		expect(labels(wrapper)).toBe("[Drinks] [Starters] SOUP-1 [Wines] RED-1 WHITE-1")
 		expect(wrapper.find("[data-heading-parent]").exists()).toBe(false)
 
 		// A category goes into another one too, never into itself
@@ -516,7 +493,7 @@ describe("the drawer of a heading", () => {
 
 		await wrapper.findAll("[data-heading-dish-move]")[0].setValue(String(starters))
 
-		expect(labels(wrapper)).toBe("[Drinks] [-Wines] WHITE-1 [Starters] SOUP-1 Daily menu RED-1")
+		expect(labels(wrapper)).toBe("[Drinks] [-Wines] WHITE-1 [Starters] SOUP-1 RED-1")
 		expect(wrapper.findAll("[data-heading-dish]")).toHaveLength(1)
 	})
 
@@ -538,7 +515,7 @@ describe("the drawer of a heading", () => {
 		expect(wrapper.get("[data-heading-remove-all]").text()).toContain("and its 2 items")
 
 		await wrapper.get("[data-heading-remove]").trigger("click")
-		expect(labels(wrapper)).toBe("[Drinks] RED-1 WHITE-1 [Starters] SOUP-1 Daily menu")
+		expect(labels(wrapper)).toBe("[Drinks] RED-1 WHITE-1 [Starters] SOUP-1")
 		expect(wrapper.find("[data-test='heading-drawer']").exists()).toBe(false)
 
 		await open(wrapper, "Starters")

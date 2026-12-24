@@ -22,6 +22,7 @@
 		<div v-else class="flex min-h-0 flex-1 overflow-hidden">
 			<ManagementSlider :can-access-product-management="canAccessProductManagement" manage-only @menu-clicked="handleMenuClick" />
 			<main class="min-w-0 flex-1 overflow-hidden">
+				<!-- //// Neoffice — « Edit the floor plan » is a button of the plan's line here (asked on 21.12.2026) -->
 				<FloorPlanEditor edit-button @table-selected="() => {}" />
 			</main>
 		</div>
@@ -30,7 +31,8 @@
 			<PromotionManagement v-model="showPromotionManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<ProductManagement v-model="showProductManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<POSSettings v-model="showPOSSettings" :pos-profile="profile.pos_profile" :current-warehouse="profile.warehouse" :initial-tab="settingsInitialTab" @open-card="openCardEditor" />
-			<WorkflowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
+			<!-- //// Neoffice — the workflows entry opens « Stations and flows », the one screen of the service's flow (21.12.2026) -->
+			<ServiceFlowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
 			<ProductOptionsEditor v-if="showProductOptionsEditor" v-model="showProductOptionsEditor" @options-updated="restaurantStore.fetchModifierGroups()" />
 			<CardEditor
 				v-if="showCardEditor"
@@ -42,6 +44,8 @@
 				@cards-updated="restaurantStore.fetchWhatTheCardsOffer()"
 				@open-settings="openSettingsTab"
 			/>
+			<!-- //// Neoffice — the menus, an entry of the rail of their own: they are on no card (22.12.2026) -->
+			<MenuEditorDialog v-if="showMenuEditor" @close="showMenuEditor = false" />
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
 			<ReservationDialog :show="showReservationDialog" @close="showReservationDialog = false" />
 		</template>
@@ -54,10 +58,12 @@ import { computed, onMounted, ref } from "vue";
 import ManagementSlider from "@/components/pos/ManagementSlider.vue";
 import FloorPlanEditor from "@/components/pos/FloorPlanEditor.vue";
 import CardEditor from "@/components/restaurant/CardEditor.vue";
+import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
-import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+//// Neoffice — « Stations and flows » replaces the workflows' list on this page (21.12.2026)
+import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
 import ProductManagement from "@/components/sale/ProductManagement.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
@@ -83,6 +89,7 @@ const showWorkflowEditor = ref(false);
 const showProductOptionsEditor = ref(false);
 const showCardEditor = ref(false);
 const cardEditorCard = ref("");
+const showMenuEditor = ref(false);
 const showTipsPanel = ref(false);
 const showReservationDialog = ref(false);
 
@@ -102,6 +109,7 @@ function handleMenuClick(item) {
 	else if (item === "product-management") showProductManagement.value = true;
 	else if (item === "settings") openSettingsTab("");
 	else if (item === "cards") openCardEditor("");
+	else if (item === "menus") showMenuEditor.value = true;
 	else if (item === "options") showProductOptionsEditor.value = true;
 	else if (item === "workflows") showWorkflowEditor.value = true;
 	else if (item === "tips") showTipsPanel.value = true;

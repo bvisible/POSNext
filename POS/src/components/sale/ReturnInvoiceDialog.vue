@@ -886,8 +886,10 @@
 													: "💰"
 											}}
 										</div>
+										<!-- //// Neoffice — v-model upstream: the mode kept in another currency turns the amounts of the rows (asked on 2026-12-24) -->
 										<select
-											v-model="payment.mode_of_payment"
+											:value="payment.mode_of_payment"
+											@change="chooseMode(index, $event.target.value)"
 											:style="paymentSelectStyle"
 											class="payment-select flex-1 py-2.5 border border-gray-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none cursor-pointer hover:border-gray-400 transition-colors ps-3 pe-10"
 										>
@@ -899,36 +901,48 @@
 											>
 												{{ method.mode_of_payment }}
 											</option>
+											<!-- //// Neoffice — the euros a sale was paid with, while this row may give them back (asked on 2026-12-24) -->
+											<option
+												v-if="mayTakeTheCurrency(refundPayments, saleCurrency, index)"
+												:value="saleCurrency.mode_of_payment"
+											>
+												{{ saleCurrency.mode_of_payment }}
+											</option>
 										</select>
 									</div>
 									<!-- Amount with Counter -->
+									<!-- //// Neoffice — the amount of a row is in its own currency: `amountOf` and `setAmount` (asked on 2026-12-24) -->
 									<div class="flex items-center gap-2 flex-1">
 										<button
-											@click="
-												payment.amount = Math.max(
-													0,
-													(payment.amount || 0) - 1
-												)
-											"
+											@click="setAmount(index, Math.max(0, amountOf(payment) - stepOf(payment)))"
 											type="button"
 											class="flex-shrink-0 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-xl transition-colors flex items-center justify-center border border-gray-300"
 										>
 											−
 										</button>
-										<input
-											:value="payment.amount"
-											@input="
-												payment.amount =
-													parseFloat($event.target.value) || 0
-											"
-											@focus="$event.target.select()"
-											type="text"
-											inputmode="decimal"
-											:placeholder="__('Amount')"
-											class="flex-1 min-w-0 px-3 py-2.5 text-base font-bold text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400 transition-colors"
-										/>
+										<!-- //// Neoffice — the unit of the row stands in the field once the sale was paid in another currency (asked on 2026-12-24) -->
+										<div class="relative flex-1 min-w-0">
+											<input
+												:value="typedAmount?.index === index ? typedAmount.text : amountOf(payment).toFixed(2)"
+												@input="typeAmount(index, $event.target.value)"
+												@focus="startTyping(index, $event.target)"
+												@blur="typedAmount = null"
+												type="text"
+												inputmode="decimal"
+												:placeholder="__('Amount')"
+												:aria-label="`${payment.mode_of_payment} ${payment.symbol || currency}`"
+												class="w-full px-3 py-2.5 text-base font-bold text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400 transition-colors"
+											/>
+											<span
+												v-if="saleCurrency"
+												class="absolute inset-y-0 end-3 flex items-center text-sm text-gray-500 pointer-events-none"
+												data-test="refund-unit"
+												>{{ payment.symbol || currency }}</span
+											>
+										</div>
+										<!-- //// Neoffice — idem: + 1 franc, or the smallest note or coin that may go back -->
 										<button
-											@click="payment.amount = (payment.amount || 0) + 1"
+											@click="setAmount(index, amountOf(payment) + stepOf(payment))"
 											type="button"
 											class="flex-shrink-0 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-xl transition-colors flex items-center justify-center border border-gray-300"
 										>
@@ -955,6 +969,25 @@
 									{{ __("Remove") }}
 								</button>
 							</div>
+						</div>
+
+						<!-- //// Neoffice — a sale paid in another currency: at which rate it goes back, and the other money at hand (asked on 2026-12-24) -->
+						<div
+							v-if="refundSaid"
+							class="mt-3 text-sm text-gray-600 text-start"
+							data-test="refund-currency"
+						>
+							<p v-for="(line, at) in refundSaid.lines" :key="line">
+								{{ line }}
+								<button
+									v-if="refundSaid.action && at === refundSaid.lines.length - 1"
+									type="button"
+									class="py-1 font-semibold underline underline-offset-2 text-gray-900"
+									@click="takeTheOtherMoney(refundSaid.wanted)"
+								>
+									{{ refundSaid.action }}
+								</button>
+							</p>
 						</div>
 
 						<!-- Payment Summary -->
@@ -1233,6 +1266,16 @@ import {
 	roundTotal,
 } from "@/utils/currency";
 import { getInvoiceStatusColor } from "@/utils/invoice";
+//// Neoffice — the refund of a sale paid in another currency (asked on 2026-12-24)
+import {
+	inTheCompanysMoney,
+	inTheCurrency,
+	mayTakeTheCurrency,
+	sayTheRefund,
+	withMode,
+	withNotes,
+} from "@/utils/currencyRefund";
+import { notesFields, notesOf } from "@/utils/currencyTender";
 //// Neoffice — every piece highlightSearchMatch writes into v-html is escaped (see there).
 import { escapeHtml } from "@/utils/menuQrSheet";
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
@@ -1284,6 +1327,12 @@ const returnItems = ref([]);
 const returnReason = ref("");
 const paymentMethods = ref([]);
 const refundPayments = ref([]);
+//// Neoffice — what the sale left of another currency, null when it was paid in the company's money, and whether this refund gives it back: the
+//// setting of the till says how it starts, the cashier may take the other money (asked on 2026-12-24)
+const saleCurrency = ref(null);
+const refundInCurrency = ref(false);
+// What is being typed in the amount of a row, kept as it is typed
+const typedAmount = ref(null);
 const invoiceList = ref([]);
 const invoiceListFilter = ref("");
 const itemSearchFilter = ref("");
@@ -1360,8 +1409,8 @@ const searchInvoiceByNumberResource = createResource({
 });
 
 // Resource for loading payment methods from POS Profile
-//// Neoffice — the till's own list of its methods, which says the ones kept in another currency: a refund is given back in the company's money, whatever
-//// the sale was paid with (asked on 2026-12-21). Upstream reads the table of the POS Profile (frappe.client.get), which does not say it.
+//// Neoffice — the till's own list of its methods, which says the ones kept in another currency: a refund is given back in the company's money, or in
+//// the currency of its sale (`saleCurrency`), never in one the sale was not paid in (asked on 2026-12-21 and 2026-12-24). Upstream reads the table of the POS Profile (frappe.client.get), which does not say it.
 const loadPaymentMethodsResource = createResource({
 	url: "pos_next.api.pos_profile.get_payment_methods",
 	makeParams() {
@@ -1433,6 +1482,10 @@ const fetchInvoiceResource = createResource({
 				docstatus: 1, // Already validated by backend
 				is_return: 0,
 			};
+
+			//// Neoffice — see `saleCurrency` (asked on 2026-12-24)
+			saleCurrency.value = origInvoice.in_currency || null;
+			refundInCurrency.value = Boolean(saleCurrency.value?.by_default);
 
 			// Map items for UI display and selection.
 			// - sales_invoice_item: links to original item row for accurate return tracking
@@ -1538,6 +1591,8 @@ const createReturnResource = createResource({
 				: refundPayments.value.map((payment) => ({
 						mode_of_payment: payment.mode_of_payment,
 						amount: Math.abs(payment.amount),
+						//// Neoffice — what leaves the drawer of another currency, and the rate of the ticket (asked on 2026-12-24)
+						...notesFields(payment),
 				  })),
 			remarks: returnReason.value || __("Return against {0}", [originalInvoice.value?.name]),
 			authorization_token: authorizationToken.value,
@@ -1831,12 +1886,68 @@ watch(normalizedSearchTerm, (searchTerm) => {
 // Auto-populate payment amount when return total changes (single payment only)
 watch(returnTotal, (newTotal) => {
 	if (!returnModal.visible || !showDialog.value || isOriginalCreditSale.value) return;
-	if (refundPayments.value.length !== 1 || newTotal <= 0) return;
+	//// Neoffice — the euros and the francs that complete them are one payment: the single row upstream speaks of (asked on 2026-12-24)
+	const rows = inTheCompanysMoney(refundPayments.value, saleCurrency.value);
+	if (rows.length !== 1 || newTotal <= 0) return;
 
-	refundPayments.value[0].amount = isPartiallyPaid.value
-		? roundCurrency(maxRefundableAmount.value)
-		: newTotal;
+	//// Neoffice — a new row, turned into the currency again when this refund gives it back (upstream writes in the row)
+	takeRows([
+		{
+			...rows[0],
+			amount: isPartiallyPaid.value ? roundCurrency(maxRefundableAmount.value) : newTotal,
+		},
+	]);
 });
+
+//// Neoffice — a sale paid in another currency (asked on 2026-12-24): its refund starts as the till's setting says, and the cashier may take the other
+//// money, or another amount of it; the rules are utils/currencyRefund.js.
+function takeRows(rows) {
+	refundPayments.value =
+		saleCurrency.value && refundInCurrency.value ? inTheCurrency(rows, saleCurrency.value) : rows;
+}
+
+function takeTheOtherMoney(wanted) {
+	refundInCurrency.value = wanted;
+	takeRows(inTheCompanysMoney(refundPayments.value, saleCurrency.value));
+}
+
+function chooseMode(index, mode) {
+	refundPayments.value = withMode(refundPayments.value, saleCurrency.value, index, mode);
+	if (saleCurrency.value) refundInCurrency.value = refundPayments.value.some((row) => row.drawer_currency);
+}
+
+const amountOf = (payment) =>
+	Number(payment.drawer_currency ? payment.drawer_amount : payment.amount) || 0;
+
+// A till without coins of that currency goes from note to note
+const stepOf = (payment) =>
+	payment.drawer_currency && !saleCurrency.value.with_coins
+		? notesOf(payment.drawer_currency)[0] / 100
+		: 1;
+
+function setAmount(index, amount) {
+	const payment = refundPayments.value[index];
+	if (!payment.drawer_currency) {
+		payment.amount = amount;
+		return;
+	}
+	const total = isPartiallyPaid.value ? maxRefundableAmount.value : returnTotal.value;
+	refundPayments.value = withNotes(refundPayments.value, saleCurrency.value, amount, total);
+}
+
+function startTyping(index, field) {
+	typedAmount.value = { index, text: field.value };
+	field.select();
+}
+
+function typeAmount(index, text) {
+	typedAmount.value = { index, text };
+	setAmount(index, Number.parseFloat(text.replace(",", ".")) || 0);
+}
+
+const refundSaid = computed(() =>
+	sayTheRefund(refundPayments.value, saleCurrency.value, props.currency)
+);
 
 // Methods
 function extractErrorMessage(error, fallbackMessage = __("Failed to create return invoice")) {
@@ -1939,13 +2050,16 @@ function initializePaymentsFromInvoice() {
 			? new Set(paymentMethods.value.map((m) => m.mode_of_payment))
 			: null;
 
-		refundPayments.value = invoicePayments.map((payment) => ({
+		//// Neoffice — the rows go through takeRows, which puts them in the currency of the sale when the till says so (asked on 2026-12-24)
+		const rows = invoicePayments.map((payment) => ({
 			mode_of_payment:
 				currentModes && !currentModes.has(payment.mode_of_payment)
 					? defaultMode
 					: payment.mode_of_payment,
 			amount: isPartiallyPaid.value ? 0 : Math.abs(payment.amount),
 		}));
+		//// Neoffice — in the currency of the sale when the till refunds in it (asked on 2026-12-24)
+		takeRows(rows);
 	} else {
 		refundPayments.value = [
 			{
@@ -2207,6 +2321,10 @@ function resetForm() {
 	returnItems.value = [];
 	returnReason.value = "";
 	refundPayments.value = [];
+	//// Neoffice — see `saleCurrency`
+	saleCurrency.value = null;
+	refundInCurrency.value = false;
+	typedAmount.value = null;
 
 	// Reset list and search state
 	invoiceList.value = [];

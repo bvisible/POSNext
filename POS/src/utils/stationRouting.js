@@ -1,25 +1,64 @@
-//// Neoffice — added file (no upstream equivalent). Which preparation station prepares a dish for the area of its table
-//// (restaurant flow, layer 1, 20.12.2026). The same rule as `pos_next/restaurant/routing.py`: the stations that prepare the dish (the
-//// item itself, else its group), kept to those that serve the area (a station with no area serves every area); one that names the
-//// area beats one that serves all; then the first in the list (the oldest). A dish with no table has no area: every station is a candidate.
+//// Neoffice — added file (no upstream equivalent). Which preparation station prepares a dish: the till's own copy of `pos_next/restaurant/flows.py`
+//// (22.12.2026), held to the same cases by the two suites (stationRouting.spec.js, test_the_named_service_flows.py). An order takes one flow of the
+//// restaurant (by its till, the room of its table, on site or taken away); the dish goes to the first station of that flow that prepares it.
+
+const ANY = "Any"
+const TAKEAWAY = "Takeaway"
+
+/** What chooses the flow of the order in the cart: the room of its table, and whether it is taken away. */
+export function orderPlace(cart) {
+	return { area: cart?.restaurantTable?.area || null, takeaway: Boolean(cart?.isTakeaway) }
+}
 
 /**
- * @param {Array<{station: string, areas?: string[]}>} candidates - the stations that prepare the dish, oldest first
- * @param {string|null|undefined} areaId - the area of the table, if any
- * @returns {{station: object|null, status: "routed"|"unrouted"|"no_station"}}
+ * The flow an order takes: the one in service that names the most of what the order is, then the oldest; else the default one.
+ * @param {Array<Object>} flows - as `get_station_items_map` gives them: the default one first, then the oldest
+ * @param {{ till?: string|null, area?: string|null, takeaway?: boolean }} order
+ * @returns {Object|null} null only where the restaurant has no flow
  */
-export function routeDish(candidates, areaId) {
-	if (!candidates || !candidates.length) return { station: null, status: "no_station" }
-	let named = null
-	let serving = null
-	for (const info of candidates) {
-		const areas = info.areas || []
-		if (!areas.length || !areaId) {
-			serving = serving || info
-		} else if (areas.includes(areaId)) {
-			named = named || info
+export function chooseFlow(flows, { till = null, area = null, takeaway = false } = {}) {
+	let best = null
+	let most = 0
+	for (const flow of flows || []) {
+		if (Number(flow.is_default) || !Number(flow.is_active)) continue
+		let named = 0
+		if (flow.tills?.length) {
+			if (!flow.tills.includes(till)) continue
+			named += 1
+		}
+		if (flow.areas?.length) {
+			if (!flow.areas.includes(area)) continue
+			named += 1
+		}
+		const kind = flow.order_type || ANY
+		if (kind !== ANY) {
+			if ((kind === TAKEAWAY) !== Boolean(takeaway)) continue
+			named += 1
+		}
+		if (named > most) {
+			best = flow
+			most = named
 		}
 	}
-	const found = named || serving
-	return found ? { station: found, status: "routed" } : { station: null, status: "unrouted" }
+	return best || (flows || []).find((flow) => Number(flow.is_default)) || null
+}
+
+/**
+ * Where a dish goes in a flow. `unrouted`: a station of the restaurant prepares it, none of this flow does; `no_station`: none prepares it, or the flow
+ * prepares nothing (a self-service).
+ * @param {Object|null} flow
+ * @param {{ byItem?: string[], byGroup?: string[], active?: string[] }} stations - the names of the stations that name the dish, that name its item group,
+ *   and those in service, the oldest first
+ * @returns {{ station: string|null, status: "routed"|"unrouted"|"no_station" }}
+ */
+export function placeDish(flow, { byItem = [], byGroup = [], active = [] } = {}) {
+	const first = (names) => names.find((name) => byItem.includes(name)) || names.find((name) => byGroup.includes(name)) || null
+	if (!flow) {
+		const found = first(active)
+		return { station: found, status: found ? "routed" : "no_station" }
+	}
+	const here = (flow.stations || []).map((row) => row.station).filter((name) => active.includes(name))
+	const found = first(here) || (active.includes(flow.default_station) ? flow.default_station : null)
+	if (found) return { station: found, status: "routed" }
+	return { station: null, status: here.length && first(active) ? "unrouted" : "no_station" }
 }

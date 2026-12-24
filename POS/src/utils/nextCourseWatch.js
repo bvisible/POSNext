@@ -12,11 +12,14 @@
 //// - an ADDITION (Daniel, 05.11: « il faut faire un pop-up, parce qu'autrement, en cuisine, ils ne savent pas qu'on a rajouté cette information sur leur ticket »): a later send that brings MORE of a dish than the last reading
 ////   held for that ticket (a starter forgotten, a guest who comes late) is told as an addition, with what was added, whatever its course, and a drink counts on a station's own screen (the bar). A next course
 ////   released by the waiter brings no more dishes than the ticket held (they were there, held back), so it stays a next course.
+//// - a CHANGE (24.12.2026): a dish the kitchen has, given an option or a remark since (« une bière, puis de la grenadine »), or that lost one. No send tells it, the line keeps its own; the ticket held as many of
+////   the dish at the last reading, but not like this. Told as an addition is, with what the dish is now.
 //// - where the kitchen prepares ahead (NeoResto lot 1, the service rhythm, Daniel, 01.11), the next course is not SENT, it is CALLED: its dishes are on the ticket from « Valider », marked ahead, and the room's call stamps
 ////   `kds_called_at` on them. A dish counts from its call (utils/courseCall.goAt, read by utils/courseTimer), so the notice goes off on the call, names the families of the dishes called, and stays quiet when a course merely
 ////   arrives ahead or when the kitchen starts or finishes one that is not called.
 
 import { earliestSendAt, latestSendAt, linesOfLatestSend } from "@/utils/courseTimer"
+import { extrasOf } from "@/utils/changedSentLines"
 import { hasLeftForTheKitchen } from "@/utils/lineKitchenState"
 import { COURSES, familyOf } from "@/utils/serviceFamilies"
 //// Neoffice — the table's label with the group's rank when the table has several (NeoResto lot 1, notes)
@@ -58,6 +61,35 @@ function addedSince(before, now, send) {
 		}
 	}
 	return added
+}
+
+/** The units of each dish by what it carries (its options, its remark): `item_code|extras -> { units, line, extras }`. */
+function dressedOf(lines) {
+	const dressed = new Map()
+	for (const line of lines) {
+		if (!line?.item_code) continue
+		const extras = extrasOf(line)
+		const key = JSON.stringify([line.item_code, extras])
+		const known = dressed.get(key)
+		if (known) known.units += Number(line.qty) || 0
+		else dressed.set(key, { units: Number(line.qty) || 0, line, extras })
+	}
+	return dressed
+}
+
+/**
+ * The dishes that are not as the last reading held them: more units of a dish with these options, where the ticket holds no more of the dish itself (that is an addition, `addedSince`).
+ */
+function changedSince(before, now, lines) {
+	if (!before?.dressed) return []
+	const told = []
+	for (const [key, { units, line, extras }] of dressedOf(lines)) {
+		const more = Math.round((units - (before.dressed.get(key)?.units || 0)) * 10000) / 10000
+		const code = line.item_code
+		if (more <= 0 || !hasLeftForTheKitchen(line) || !before.quantities.has(code) || (now.get(code) || 0) > before.quantities.get(code)) continue
+		told.push({ item_code: code, name: line.item_name || code, qty: more, family: familyOf(line), extras, changed: true })
+	}
+	return told
 }
 
 /** The table a notice names: what the ticket shows, else the table's code. */
@@ -109,6 +141,8 @@ export function readNextCourses(orders, memory, { station = "" } = {}) {
 			left: left || Boolean(before?.left),
 			sentAt: before ? later(before.sentAt, sentAt) : sentAt,
 			quantities,
+			dressed: dressedOf(lines),
+			modified: order.modified || before?.modified || "",
 		})
 		for (const key of memory?.alerted || []) if (key.startsWith(`${order.name}|`)) alerted.add(key)
 
@@ -126,14 +160,21 @@ export function readNextCourses(orders, memory, { station = "" } = {}) {
 			!Number.isNaN(newestBefore) &&
 			earliest <= newestBefore &&
 			sentAt > newestBefore
+		//// Neoffice — what changed on dishes the kitchen has (24.12.2026). An answer older than the last reading says nothing
+		const stale = Boolean(before?.modified && order.modified && order.modified < before.modified)
+		const changed = before?.left && !stale ? changedSince(before, quantities, lines) : []
 		const newer =
 			comesBack || (before && left && !Number.isNaN(sentAt) && (Number.isNaN(before.sentAt) || sentAt > before.sentAt))
-		if (!newer || (before && !before.left) || order.is_takeaway) continue
+		if ((!newer && !changed.length) || (before && !before.left) || order.is_takeaway) continue
 		const table = tableOf(order)
-		const key = `${order.name}|${sentAt}`
 		const send = linesOfLatestSend(lines)
+		if (!newer) {
+			if (table) alerts.push({ key: `${order.name}|${order.modified || sentAt}|changed`, kind: "addition", order: order.name, table, families: [], sentAt, count: changed.length, added: changed })
+			continue
+		}
+		const key = `${order.name}|${sentAt}`
 		//// Neoffice — an addition: more of a dish than the ticket held (Daniel, 05.11). A station's own screen is told of any addition, its drinks included (the bar); the screen of every station is not told of a drink
-		const added = addedSince(before?.quantities, quantities, send).filter((dish) => station || dish.family !== "Drink")
+		const added = [...addedSince(before?.quantities, quantities, send).filter((dish) => station || dish.family !== "Drink"), ...changed]
 		if (!table || alerted.has(key) || !(added.length || isNextCourse(send, lines))) continue
 		alerted.add(key)
 		alerts.push({

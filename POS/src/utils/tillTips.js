@@ -29,3 +29,17 @@ export function tipOfTheChange({ change, available, autoDetect, statedTip = null
 	if (statedTip !== null) return Math.min(Math.max(0, statedTip), change);
 	return autoDetect ? change : 0;
 }
+
+/**
+ * What the paper of a sale the site does not know yet says of its tip: a line of its own, counted in the total, as the invoice booked
+ * later holds it (`pos_next.api.invoices._add_tip_to_invoice`). The paper of a sale with no tip is the one given (neoffice-maintenance#4252).
+ */
+export function paperWithTheTip(paper, tip, label) {
+	const amount = Number.parseFloat(tip) || 0;
+	if (!(amount > 0)) return paper;
+	return {
+		...paper,
+		items: [...(paper.items || []), { item_name: label, qty: 1, quantity: 1, rate: amount, price_list_rate: amount, amount }],
+		grand_total: Math.round(((paper.grand_total || 0) + amount) * 100) / 100,
+	};
+}

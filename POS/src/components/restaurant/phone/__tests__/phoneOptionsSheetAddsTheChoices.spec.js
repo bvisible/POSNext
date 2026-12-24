@@ -450,7 +450,7 @@ describe("on a line of the order (the dialog's contract)", () => {
 	it("reads « Add » on a line a touch just added, which has no option yet", async () => {
 		cart.addItem({ item_code: "STEAK", item_name: "Rib steak", item_group: "Meat", rate: 42 }, 1)
 		await sheet()
-		wrapper.vm.open(cart.invoiceItems[0])
+		wrapper.vm.open(cart.invoiceItems[0], { atOrder: true })
 		await nextTick()
 		await option("Rare").trigger("click")
 
@@ -501,7 +501,7 @@ describe("an option that waits to be asked for", () => {
 		expect(units().find("[data-units]").text()).toBe("1")
 		// The portions of the line are not what is asked now: one stepper on the sheet, not two
 		expect(wrapper.find("[data-portions]").exists()).toBe(false)
-		expect(confirm().text()).toBe("Add · 6.50")
+		expect(confirm().text()).toBe("Save · 6.50")
 		await confirm().trigger("click")
 
 		expect(lines()).toEqual(["1× plain @6", "1× Grenadine @6.5"])
@@ -513,7 +513,7 @@ describe("an option that waits to be asked for", () => {
 		await openLine(cart.invoiceItems[0])
 		await option("Mint").trigger("click")
 		await units().find("[data-units-more]").trigger("click")
-		expect(confirm().text()).toBe("Add · 13.00")
+		expect(confirm().text()).toBe("Save · 13.00")
 		await confirm().trigger("click")
 
 		expect(lines()).toEqual(["2× Mint @6.5"])

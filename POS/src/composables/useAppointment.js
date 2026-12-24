@@ -344,6 +344,24 @@ export function useAppointment() {
 		return done
 	}
 
+	//// Neoffice — another variant for an appointment already taken: she booked « short hair » and comes with long hair (24.12.2026)
+	/**
+	 * What the service of a step could be instead: `{ title, service, person, variants: [{ name, label, current, minutes, ends_at, price, over, notes }] }`, or null: the reservation
+	 * refuses (`refusal` says why) or could not be asked.
+	 */
+	async function variantsOf(booking) {
+		refusal.value = ""
+		const answer = await ask("get_appointment_variants", { booking }, { quiet: true, remember: true, timeout: 15000 })
+		return Array.isArray(answer?.variants) ? answer : null
+	}
+
+	/** Give the service of a step this variant: its length and its price follow. @returns {Promise<object|null>} `{ booking, label, from, to, price, over, notes, invoice }` */
+	async function changeVariant(booking, variant) {
+		const done = await ask("change_appointment_variant", { booking, variant })
+		if (done) showSuccess(__("The appointment is now « {0} ».", [done.label]))
+		return done
+	}
+
 	/** Move an appointment, warning the customer when `notify`. @returns {Promise<object|null>} `{ booking, from, to, provider_changed, notified }` */
 	async function move(
 		booking,
@@ -487,6 +505,8 @@ export function useAppointment() {
 		sentenceOf,
 		calendarOf,
 		changeCabin,
+		variantsOf,
+		changeVariant,
 		cancel,
 		clock,
 		services,

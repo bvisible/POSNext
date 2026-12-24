@@ -25,13 +25,17 @@ export function useLeaveTable({ cartStore, send, putBack, leave }) {
 	const emptied = computed(() => linesOfTheSavedOrder(cartStore.invoiceItems).length === 0)
 	// The lines the question names as lost: counted when the way back is pressed, 0 where the phone has just asked about them
 	const unsentCount = ref(0)
+	// The lines changed since they were sent (an option given afterwards, 24.12.2026): the way back loses the change, a cancellation saves it
+	const changedCount = ref(0)
 	// A takeaway has no table to read again: its order is put back only by leaving it as the kitchen has it, which the till cannot show
 	const canPutBack = computed(() => Boolean(cartStore.restaurantTable) && !cartStore.isTakeaway)
 
 	function requestLeave({ unsentAsked = false } = {}) {
 		const unsent = unsentAsked ? 0 : linesNotSentYet(cartStore.invoiceItems).length
-		if (removed.value.length === 0 && unsent === 0) return leave()
+		const changed = unsentAsked ? 0 : (cartStore.changedSentLines || []).length
+		if (removed.value.length === 0 && unsent === 0 && changed === 0) return leave()
 		unsentCount.value = unsent
+		changedCount.value = changed
 		asking.value = true
 	}
 
@@ -68,5 +72,5 @@ export function useLeaveTable({ cartStore, send, putBack, leave }) {
 		asking.value = false
 	}
 
-	return { asking, busy, removed, emptied, unsentCount, canPutBack, requestLeave, leaveAnyway, sendCancellation, putTheOrderBack, stay }
+	return { asking, busy, removed, emptied, unsentCount, changedCount, canPutBack, requestLeave, leaveAnyway, sendCancellation, putTheOrderBack, stay }
 }

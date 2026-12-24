@@ -16,6 +16,11 @@ the day (the planning lane)
                                       could be in, each with why not when it is not free; None for a service that asks for none;
 - `pos_next_appointment_cabin_check`  `(pos_profile, booking, equipment) -> {"ok", "why"}`  can it be put in this cabin;
 - `pos_next_appointment_cabin_change` `(pos_profile, booking, equipment) -> {"booking", "from", "to"}`  put it there;
+- `pos_next_appointment_variants`     `(pos_profile, booking) -> {"title", "service", "person", "starts_at", "ends_at", "variants": [{"name", "label", "current", "minutes",
+                                      "ends_at", "price", "over", "notes"}]} | None`  the variants a service could be given (« long hair » instead of « short hair »), each
+                                      with what it lasts and costs, what its new end runs into (`over`) and what it does to an invoice already made (`notes`), in sentences;
+- `pos_next_appointment_variant_change` `(pos_profile, booking, variant) -> {"label", "from", "to", "price", "over", "notes", "invoice"}`  give it that variant: its length and
+                                      its price follow, what follows in the same appointment too;
 
 the money (the reservation lane)
 - `pos_next_appointments_of_the_day`  `(pos_profile, date=None, providers=None) -> list | None`  where each stands, what it announces and what was paid;
@@ -92,6 +97,9 @@ CLAIM_HOOK = "pos_next_appointment_claim"
 CABINS_HOOK = "pos_next_appointment_cabins"
 CABIN_CHECK_HOOK = "pos_next_appointment_cabin_check"
 CABIN_CHANGE_HOOK = "pos_next_appointment_cabin_change"
+# //// Neoffice — another variant for an appointment already taken: she booked « short hair » and comes with long hair (24.12.2026)
+VARIANTS_HOOK = "pos_next_appointment_variants"
+VARIANT_CHANGE_HOOK = "pos_next_appointment_variant_change"
 LIST_HOOK = "pos_next_appointments_of_the_day"
 DRAFT_HOOK = "pos_next_appointment_draft"
 SOLD_HOOK = "pos_next_appointment_sold"
@@ -125,6 +133,9 @@ MOST_CHOICES = 30
 MOST_IN_A_CHAIN = 10
 MOST_PERIODS = 6
 MOST_CABINS = 30
+# //// Neoffice — the variants of one service, and the sentences said of each (24.12.2026)
+MOST_VARIANTS = 40
+MOST_SENTENCES = 8
 MOST_CALENDAR_DAYS = 62
 MOST_ABSENCES = 300
 MOST_REPEATS = 12
@@ -315,6 +326,18 @@ def _cabin(value) -> dict | None:
 	}
 
 
+def _asked_variant(value) -> dict | None:
+	"""//// Neoffice — which variant of its service a step is (24.12.2026): `{title, label, change}` (« Length of the hair », « Long hair », whether the reservation lets it be changed now), or
+	None for a service that has none."""
+	if not isinstance(value, dict) or not _text(value.get("title")):
+		return None
+	return {
+		"title": _text(value.get("title")),
+		"label": _text(value.get("label")),
+		"change": bool(cint(value.get("change"))),
+	}
+
+
 def _cabin_move(value) -> dict | None:
 	"""What a move does to the cabin, `{from, to, changed}`, or None when the site says nothing of it (a service that asks for no cabin)."""
 	if not isinstance(value, dict):
@@ -350,6 +373,8 @@ def _step(row) -> dict | None:
 		# //// Neoffice — the cabin of the step and whether it still has to be placed (a care taken before the cabins), as the reservation says it (16.11.2026)
 		"cabin": _cabin(row.get("cabin")),
 		"needs_cabin": bool(cint(row.get("needs_cabin"))),
+		# //// Neoffice — the variant of the service (24.12.2026)
+		"variant": _asked_variant(row.get("variant")),
 	}
 
 
@@ -419,6 +444,8 @@ def _capabilities() -> dict:
 			and frappe.get_hooks(CABIN_CHECK_HOOK)
 			and frappe.get_hooks(CABIN_CHANGE_HOOK)
 		),
+		# //// Neoffice — another variant of the service, listed and given (24.12.2026)
+		"variant": bool(frappe.get_hooks(VARIANTS_HOOK) and frappe.get_hooks(VARIANT_CHANGE_HOOK)),
 		"cancel": bool(frappe.get_hooks(CANCEL_HOOK)),
 		# //// Neoffice — the cashier takes an appointment nobody has (20.11.2026, neoffice-maintenance#3185)
 		"claim": bool(frappe.get_hooks(CLAIM_HOOK)),
@@ -1110,7 +1137,7 @@ def _time_the_steps(rows, clocks, capabilities, visibility, mine, day) -> None:
 	An appointment of one step shares its clock with its step; one of several steps (its own, or those of the whole appointment a card of a later
 	step carries as `chain`) takes each step's from the time lane. A step can be timed while the appointment allows it (not paid, finished or absent)
 	on a till that has a time lane, when the step names its booking, is of the day of the agenda, and is of a person this cashier may work (all of
-	them, or her own).
+	them, or her own). //// Neoffice — the variant of a step is changed under the same condition, less the clock (24.12.2026).
 	"""
 	for row in rows:
 		if row["busy"]:
@@ -1119,12 +1146,19 @@ def _time_the_steps(rows, clocks, capabilities, visibility, mine, day) -> None:
 		allowed = bool(capabilities.get("clock")) and bool(row["can"]["clock"])
 		for step in [*row["steps"], *(row["chain"] or [])]:
 			step["clock"] = _clock(clocks.get(step["booking"])) if several else row["clock"]
-			step["can_time"] = (
-				allowed
-				and bool(step["booking"])
+			hers = (
+				bool(step["booking"])
 				and (step["starts_at"] or "")[:10] == str(day)
 				and (visibility == "all" or step["sales_person"] in mine)
 			)
+			step["can_time"] = allowed and hers
+			if step["variant"]:
+				step["variant"]["change"] = (
+					step["variant"]["change"]
+					and bool(capabilities.get("variant"))
+					and bool(row["may"])
+					and hers
+				)
 
 
 # //// Neoffice — added (maintenance#2798). `paid_at_the_till`: a paid appointment whose sale the till validated (a POS invoice, `is_pos`),
@@ -1650,6 +1684,74 @@ def change_appointment_cabin(booking: str, pos_profile: str, equipment: str, dat
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	return {"booking": booking, "from": _cabin(answer.get("from")), "to": _cabin(answer.get("to"))}
+
+
+# //// Neoffice — another variant for an appointment already taken (24.12.2026): she booked « short hair » online and comes with long hair. The reservation says what each variant lasts, costs and
+# //// runs into, and gives the one chosen: its length and its price follow, and the sale open for it.
+def _sentences(value) -> list[str]:
+	"""The sentences the reservation says, cut; a list only."""
+	if not isinstance(value, list):
+		return []
+	return [text for text in (_text(v, 300) for v in value[:MOST_SENTENCES]) if text]
+
+
+def _hours(value) -> dict:
+	value = value if isinstance(value, dict) else {}
+	return {"starts_at": _moment(value.get("starts_at")), "ends_at": _moment(value.get("ends_at"))}
+
+
+@frappe.whitelist()
+def get_appointment_variants(booking: str, pos_profile: str, date: str | None = None) -> dict | None:
+	"""What the service of a step could be instead: `{"title", "service", "person", "starts_at", "ends_at", "variants": [{"name", "label", "current", "minutes",
+	"ends_at", "price", "over": [...], "notes": [...]}]}`. None on a site whose reservation knows no variant; its refusal (a service that has none, an appointment
+	already billed) reaches the cashier in its own words."""
+	booking = _gate(pos_profile, booking, date)
+	answer = _first_answer(VARIANTS_HOOK, pos_profile, booking)
+	rows = answer.get("variants") if isinstance(answer, dict) else None
+	if not isinstance(rows, list):
+		return None
+	return {
+		"booking": booking,
+		"title": _text(answer.get("title")),
+		"service": _text(answer.get("service")),
+		"person": _text(answer.get("person")),
+		**_hours(answer),
+		"variants": [
+			{
+				"name": _text(row.get("name")),
+				"label": _text(row.get("label")) or _text(row.get("name")),
+				"current": bool(cint(row.get("current"))),
+				"minutes": max(cint(row.get("minutes")), 0),
+				"ends_at": _moment(row.get("ends_at")),
+				"price": _amount_or_none(row.get("price")),
+				"over": _sentences(row.get("over")),
+				"notes": _sentences(row.get("notes")),
+			}
+			for row in rows[:MOST_VARIANTS]
+			if isinstance(row, dict) and _text(row.get("name"))
+		],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def change_appointment_variant(booking: str, pos_profile: str, variant: str, date: str | None = None) -> dict:
+	"""Give the service of a step this variant. The reservation refuses in its own words and writes nothing then; it answers `{"booking", "label", "from", "to", "price",
+	"over", "notes", "invoice"}`: the hours it left and has now, what its new end runs into, what an invoice already made leaves to settle, and the sale open at the till
+	whose line follows."""
+	booking = _gate(pos_profile, booking, date)
+	answer = _first_answer(VARIANT_CHANGE_HOOK, pos_profile, booking, _text(variant))
+	if not isinstance(answer, dict):
+		frappe.throw(_("This till does not take appointments."))
+	return {
+		"booking": booking,
+		"label": _text(answer.get("label")),
+		"from": _hours(answer.get("from")),
+		"to": _hours(answer.get("to")),
+		"price": _amount_or_none(answer.get("price")),
+		"over": _sentences(answer.get("over")),
+		"notes": _sentences(answer.get("notes")),
+		"invoice": _text(answer.get("invoice")),
+	}
 
 
 @frappe.whitelist(methods=["POST"])

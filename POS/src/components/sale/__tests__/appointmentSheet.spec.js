@@ -22,6 +22,10 @@ const till = vi.hoisted(() => ({ appointmentsAtTheAnnouncedPrice: false }))
 
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => till }))
 vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ profileName: "Till A", profileCurrency: "CHF" }) }))
+// The window that gives a service another variant has its own spec: here it only says the step it was opened on
+vi.mock("../AppointmentVariantDialog.vue", () => ({
+	default: { props: ["modelValue", "appointment", "step"], template: '<div v-if="modelValue" data-test="variants">{{ step.booking }}</div>' },
+}))
 vi.mock("@/composables/useAppointment", () => ({
 	useAppointment: () => ({
 		clock: gestures.clock,
@@ -686,6 +690,45 @@ describe("the sheet of an appointment", () => {
 			expect(paid.find("[data-test='sheet-cabin']").exists()).toBe(false)
 			expect(gestures.cabinsOf).not.toHaveBeenCalled()
 		})
+	})
+})
+
+//// Neoffice — another variant for an appointment already taken (24.12.2026): short hair booked, long hair in the chair
+describe("the variant of a service on the sheet", () => {
+	let store
+	const withVariant = (change = true) => ({ steps: [{ ...appointment().steps[0], booking: "BKG-1", variant: { title: "Length of the hair", label: "Short hair", change } }] })
+	const mountIt = (extra = {}) => mount(AppointmentSheet, { props: { appointment: appointment(extra) }, global: { mocks: { __: globalThis.__ } } })
+
+	beforeEach(() => {
+		network.isOffline = false
+		setActivePinia(createPinia())
+		store = useAppointmentsStore()
+		store.capabilities = { variant: true, move: true, cancel: true }
+	})
+
+	it("opens the window on the step whose variant is changed, and closes it when the sheet moves on", async () => {
+		const wrapper = mountIt(withVariant())
+		expect(wrapper.get("[data-test='sheet-variant-0']").text()).toBe("Length of the hair: change")
+		expect(wrapper.find("[data-test='variants']").exists()).toBe(false)
+
+		await wrapper.get("[data-test='sheet-variant-0']").trigger("click")
+		expect(wrapper.get("[data-test='variants']").text()).toBe("BKG-1")
+
+		await wrapper.setProps({ appointment: appointment({ booking: "BKG-2" }) })
+		expect(wrapper.find("[data-test='variants']").exists()).toBe(false)
+	})
+
+	it("offers nothing where the reservation does not, or the service has no variant", () => {
+		expect(mountIt(withVariant(false)).find("[data-test='sheet-variant-0']").exists()).toBe(false)
+		expect(mountIt().find("[data-test='sheet-variant-0']").exists()).toBe(false)
+		store.capabilities = { move: true }
+		expect(mountIt(withVariant()).find("[data-test='sheet-variant-0']").exists()).toBe(false)
+	})
+
+	it("waits for the network", () => {
+		network.isOffline = true
+		expect(mountIt(withVariant()).get("[data-test='sheet-variant-0']").attributes("disabled")).toBeDefined()
+		network.isOffline = false
 	})
 })
 

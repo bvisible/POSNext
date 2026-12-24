@@ -53,7 +53,7 @@ from pos_next.restaurant import (
 # //// Neoffice — and `seat_layout`, aliased: the editor's argument of that name would hide the module (asked on 20.12.2026: the seats of a table, where they stand)
 from pos_next.restaurant import seat_layout as seat_layouts
 from pos_next.restaurant import covers as covers_module
-from pos_next.restaurant import routing  # //// Neoffice — the one rule that says where a dish goes (restaurant flow, layer 1)
+from pos_next.restaurant import flows, routing  # //// Neoffice — the one rule that says where a dish goes, by the flow its order takes (22.12.2026)
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
@@ -1487,17 +1487,16 @@ def get_station_items_map(restaurant=None):
 	)
 	items_map = {}
 	groups_map = {}
-	# //// Neoffice — every station that prepares an item or a group, with the areas it serves: the till picks the one that serves the
-	# //// area of the table (restaurant flow, layer 1, 20.12.2026)
+	# //// Neoffice — every station that prepares an item or a group: the till picks the one the flow of the order places first (22.12.2026)
 	item_candidates = {}
 	group_candidates = {}
 
+	stations_info = {}
 	for station in stations:
-		station_info = {
+		stations_info[station.name] = station_info = {
 			"station": station.name,
 			"station_name": station.station_name,
 			"color": station.color,
-			"areas": [row.area for row in frappe.get_all("Preparation Station Area", filters={"parent": station.name}, fields=["area"])],
 			# //// Neoffice — the cart shows no kitchen state on the lines of a station that works on paper alone (NeoResto lot 1, Daniel, 02.11.2026)
 			"paper_only": station.get("paper_only") or 0,
 		}
@@ -1538,6 +1537,9 @@ def get_station_items_map(restaurant=None):
 		"groups": groups_map,
 		"item_candidates": item_candidates,
 		"group_candidates": group_candidates,
+		# //// Neoffice — the flows of the restaurant and its stations in service, for the till's own copy of the rule (utils/stationRouting.js)
+		"flows": flows.load(restaurant),
+		"stations": stations_info,
 	}
 
 
@@ -1860,11 +1862,11 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 		)
 
 		# Resolve and persist preparation_station for items that don't have one
-		# //// Neoffice — through the one routing rule, which also reads the area of the table (restaurant flow, layer 1, 20.12.2026)
-		_order_area = routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table"))
+		# //// Neoffice — through the one routing rule: the flow the order takes, by its till, the room of its table, on site or takeaway (22.12.2026)
+		_where = routing.where(order.name) if any(not item.get("preparation_station") for item in items) else {}
 		for item in items:
 			if not item.get("preparation_station"):
-				resolved_station = routing.station_for(item.item_code, _order_area, restaurant)
+				resolved_station = routing.station_for(item.item_code, restaurant=restaurant, **_where)
 				if resolved_station:
 					item["preparation_station"] = resolved_station
 					# Persist to DB so counts and filters work everywhere
@@ -2433,7 +2435,7 @@ def get_station_details(name: str | None):
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def update_station(name: str | None, station_name=None, station_type=None, color=None, workflow=None,
-                   is_active=None, use_runner=None, items=None, item_groups=None):
+                   is_active=None, items=None, item_groups=None):
 	"""Update an existing preparation station."""
 	# //// Neoffice — its caller is the till (FloorPlanEditor), so only the till's users pass
 	# //// (cash_entry.require_till_user).
@@ -2457,8 +2459,6 @@ def update_station(name: str | None, station_name=None, station_type=None, color
 		doc.workflow = workflow or None
 	if is_active is not None:
 		doc.is_active = cint(is_active)
-	if use_runner is not None and hasattr(doc, "use_runner"):
-		doc.use_runner = cint(use_runner)
 
 	# Update items child table
 	if items is not None:
@@ -2509,7 +2509,11 @@ def delete_station(name: str | None):
 	if not frappe.db.exists("Preparation Station", name):
 		return {"status": "success"}
 	station = frappe.get_doc("Preparation Station", name)
+	# //// Every station is in a service flow, which lets it go: only what is left after that says it was used (24.12.2026). A refusal puts the flows back
+	frappe.db.savepoint("station_leaves_its_flows")
+	flows.let_go(name)
 	if removal.is_named_elsewhere(station):
+		frappe.db.rollback(save_point="station_leaves_its_flows")
 		frappe.throw(
 			_("The station {0} has already prepared dishes: untick « Active » in its window, it leaves the plan and its history stays").format(
 				frappe.bold(station.station_name)
@@ -3163,7 +3167,7 @@ def _cards_with_items(cards):
 			"Restaurant Card Item",
 			filters={"parent": card.name},
 			# //// Neoffice — a heading may be a sub-category: a second level under the category above it
-			fields=["item_type", "label", "item", "menu", "price", "sort_order", "disabled", *_sub_category_field(), *_heading_color_field()],
+			fields=["item_type", "label", "item", "price", "sort_order", "disabled", *_sub_category_field(), *_heading_color_field()],
 			order_by="sort_order asc, idx asc",
 		)
 		shown.append((card, items))
@@ -3212,14 +3216,6 @@ def _cards_with_items(cards):
 					ci["has_variants"] = item_data.has_variants
 					ci["stock_uom"] = units[ci.item]["stock_uom"]
 					ci["item_uoms"] = units[ci.item]["item_uoms"]
-			elif ci.item_type == "Menu" and ci.menu:
-				menu_data = frappe.db.get_value(
-					"Restaurant Menu", ci.menu, ["menu_name", "price", "image"], as_dict=True
-				)
-				if menu_data:
-					ci["menu_name"] = menu_data.menu_name
-					ci["image"] = menu_data.image
-					ci["default_price"] = menu_data.price or 0
 
 		# Filter out disabled items
 		card["items"] = [ci for ci in items if not ci.get("disabled")]
@@ -3400,7 +3396,9 @@ def get_active_menus(restaurant=None):
 			filters=filters,
 			or_filters=scope.restaurant_or_filters(restaurant),
 			# //// Neoffice — the kind of a menu (of the card or of the day) is read where the site has it (a site not migrated yet has no column: every menu is of the day)
-			fields=menu_edit._menu_fields("name", "menu_name", "price", "description", "image", "available_from", "available_to")
+			fields=menu_edit._menu_fields("name", "menu_name", "price", "description", "image", "available_from", "available_to"),
+			# //// Neoffice — the order of the till's « Menus » tab: by name, the menus of the day before those of the card (below). A menu used to stand where its card row stood (22.12.2026)
+			order_by="menu_name asc",
 		),
 		restaurant,
 	)
@@ -3448,24 +3446,20 @@ def get_active_menus(restaurant=None):
 		menu.pop("served_days", None)
 		result.append(menu)
 
-	return result
+	return sorted(result, key=lambda menu: menu["is_card_menu"])
 
 
 # //// Neoffice — the menus edited at the till (13.12.2026): read with their courses and the days of each dish, written whole, and the
 # //// articles a manager can put in a course. The rules live in pos_next/restaurant/menu_edit.py.
 @frappe.whitelist()
-def get_menus_to_edit(restaurant=None, card=None):
-	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's).
-
-	With the card being edited, each menu says whether that card holds it."""
-	return menu_edit.read_for_edit(restaurant or scope.current_restaurant(), card)
+def get_menus_to_edit(restaurant=None):
+	"""Every menu of the restaurant (on or off) with its courses, the days of each dish, and today's weekday (a menu manager's)."""
+	return menu_edit.read_for_edit(restaurant or scope.current_restaurant())
 
 
 @frappe.whitelist(methods=["POST"])
-def save_menu(menu, restaurant=None, card=None):
-	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's).
-
-	With a card and `on_card` set on the menu, it is also put on that card (whoever may write the card)."""
+def save_menu(menu, restaurant=None):
+	"""Write a menu of the restaurant: a new one, or the one named (`name`), with all its courses as sent (a menu manager's)."""
 	import json
 
 	if isinstance(menu, str):
@@ -3473,7 +3467,13 @@ def save_menu(menu, restaurant=None, card=None):
 			menu = json.loads(menu)
 		except ValueError:
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return menu_edit.save(menu, restaurant or scope.current_restaurant(), card)
+	return menu_edit.save(menu, restaurant or scope.current_restaurant())
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_menu(menu: str, restaurant=None):
+	"""Take a menu of the restaurant away (a menu manager's): deleted when it was never sold, else switched off."""
+	return menu_edit.remove(menu, restaurant or scope.current_restaurant())
 
 
 @frappe.whitelist()
@@ -4119,9 +4119,13 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	station_types = {st.name: st.station_type for st in all_stations}
 
 	workflow_cache = {}
+	# //// Neoffice — the flows say where a dish is prepared and on which pass the runner takes it (22.12.2026): read once for the call
+	_flows = flows.load(restaurant)
 
 	result = []
 	for order in orders:
+		_where = routing.where(order.name)
+		_flow = flows.choose(_flows, **_where)
 		items = frappe.get_all(
 			"Sales Invoice Item",
 			filters={"parent": order.name},
@@ -4144,13 +4148,9 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 
 			# Resolve station (individual item > item group fallback)
 			station_id = item.get("preparation_station") or ""
-			# //// Neoffice — through the one routing rule, which also reads the area of the table (restaurant flow, layer 1, 20.12.2026)
+			# //// Neoffice — through the one routing rule: the flow the order takes (22.12.2026)
 			if not station_id:
-				station_id = routing.station_for(
-					item.item_code,
-					routing.area_of_table(frappe.db.get_value("Sales Invoice", order.name, "restaurant_table")),
-					restaurant,
-				) or ""
+				station_id = routing.station_for(item.item_code, restaurant=restaurant, loaded=_flows, **_where) or ""
 			# Persist resolved station to DB
 			if station_id and not item.get("preparation_station"):
 				frappe.db.set_value("Sales Invoice Item", item.name, "preparation_station", station_id, update_modified=False)
@@ -4200,6 +4200,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 					try:
 						station_doc = frappe.get_cached_doc("Preparation Station", station_id)
 						item["station_color"] = station_doc.color
+						# //// Neoffice — where the runner picks the dish up: the pass it is put on in this flow, else its own station (a runner screen is one place's, 22.12.2026)
+						item["pickup_place"] = flows.pickup_place(_flow, station_id)
 					except Exception:
 						item["station_color"] = "#6B7280"
 				else:
@@ -5174,26 +5176,6 @@ def get_card_items_extra(card_name: str | None, items: str | list | None = None)
 	rates = item_prices.selling_rates([ci.item for ci in [*card.items, *rows] if ci.get("item")])
 
 	for ci in [*card.items, *rows]:
-		# //// Neoffice — a menu row of the card (« Menu du jour ») says its name, its picture and its price too, under the name of the menu
-		if ci.item_type == "Menu" and ci.menu:
-			# //// Neoffice — and when it is served and by how many guests at least (read where the site has them), so that its button says what the till's says
-			menu_data = frappe.db.get_value(
-				"Restaurant Menu", ci.menu, menu_edit._menu_fields("menu_name", "price", "image"), as_dict=True
-			)
-			if menu_data:
-				result[ci.menu] = {
-					"description": "",
-					"badges": [],
-					"spice_level": 0,
-					"item_name": menu_data.menu_name,
-					"image": menu_data.image or "",
-					"custom_color": "",
-					"service_color": "",
-					"item_group": "",
-					"default_price": flt(menu_data.price),
-					**menu_edit.served(menu_data),
-				}
-			continue
 		if ci.item_type != "Item" or not ci.item:
 			continue
 

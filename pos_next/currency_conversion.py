@@ -129,11 +129,12 @@ def _waiting(pos_profile):
 
 
 def _book(closing, payments, posting_date):
-	"""One entry for these payments, two lines for each session and currency, and its name on each payment."""
+	"""One entry for these payments, two lines for each session and currency, and its name on each payment. What its refunds gave back has
+	two lines of its own: added to what the sales brought, 20 taken at 0.93 and 20 given back at 0.95 are no notes worth -0.40, at no rate."""
 	lines = {}
 	for payment in payments:
 		line = lines.setdefault(
-			(payment.closing, payment.currency, payment.account),
+			(payment.closing, payment.currency, payment.account, flt(payment.notes) < 0),
 			frappe._dict(user=payment.user, notes=0, worth=0),
 		)
 		line.notes += flt(payment.notes)
@@ -155,8 +156,9 @@ def _book(closing, payments, posting_date):
 			),
 		}
 	)
-	for (of_closing, currency, transit_account), line in lines.items():
+	for (of_closing, currency, transit_account, given_back), line in lines.items():
 		notes, worth = flt(line.notes, CENTS), flt(line.worth, CENTS)
+		into, out_of = ("credit", "debit") if given_back else ("debit", "credit")
 		said = {
 			"cost_center": cost_center,
 			"user_remark": f"{of_closing} — {name_of(line.user)}: {notes:.2f} {currency} = {worth:.2f}",
@@ -165,12 +167,14 @@ def _book(closing, payments, posting_date):
 			"accounts",
 			{
 				"account": drawer_account(closing.pos_profile, currency),
-				"debit_in_account_currency": notes,
+				f"{into}_in_account_currency": abs(notes),
 				"exchange_rate": worth / notes,
 				**said,
 			},
 		)
-		entry.append("accounts", {"account": transit_account, "credit_in_account_currency": worth, **said})
+		entry.append(
+			"accounts", {"account": transit_account, f"{out_of}_in_account_currency": abs(worth), **said}
+		)
 	# A currency worth exactly one of the company's: ERPNext takes a rate of 1 for « none given » and reads the one of the day
 	entry.flags.ignore_exchange_rate = True
 	entry.flags.ignore_permissions = True

@@ -1,10 +1,10 @@
 import json
-import re  # //// Neoffice — see `_name_for_a_dish`
+import re  # //// Neoffice — see `_name_a_dish`
 
 import frappe
 from frappe import _
 from frappe.core.api.file import get_max_file_size
-from frappe.model.naming import make_autoname
+from frappe.model.naming import append_number_if_name_exists, make_autoname  # //// Neoffice — the first: see `_name_a_dish`
 from frappe.utils import (  # //// Neoffice — getdate: the price in force today (see `_unit_prices`)
 	cint,
 	cstr,
@@ -15,7 +15,7 @@ from frappe.utils import (  # //// Neoffice — getdate: the price in force toda
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
 
 # //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
-from pos_next.restaurant import item_prices, item_texts, permissions
+from pos_next.restaurant import item_prices, item_references, item_texts, permissions
 from pos_next.restaurant.door import restaurants_of_the_restaurant_tills
 from pos_next.spellings import spellings
 
@@ -361,7 +361,10 @@ def save_product(pos_profile: str, data: str) -> dict:
 	if is_new:
 		item = frappe.new_doc("Item")
 		# //// Neoffice — a dish takes its name for its reference (asked on 23.12.2026)
-		item.item_code = _name_for_a_dish(item_name, pos_profile) or _make_item_code()
+		if restaurants_of_the_restaurant_tills([pos_profile]):
+			_name_a_dish(item, item_name)
+		else:
+			item.item_code = _make_item_code()
 		item.item_group = item_group
 		item.stock_uom = stock_uom
 		item.is_sales_item = 1
@@ -511,13 +514,23 @@ def _save_uom_conversions(item, rows: list) -> None:
 
 
 # //// Neoffice — added (no upstream equivalent): on a restaurant till the reference of a new article is its name, as in the window of the card editor this page replaces, and it follows the name
-# //// afterwards (`item_references`). Taken, or with a sign Frappe refuses in a name, it is a number of the series, as in a shop.
-def _name_for_a_dish(item_name: str, pos_profile: str) -> str:
-	if not restaurants_of_the_restaurant_tills([pos_profile]):
-		return ""
-	if re.search(r"[<>]", item_name) or len(item_name) > 140 or frappe.db.exists("Item", item_name):
-		return ""
-	return item_name
+# //// afterwards (`item_references`). Never a number of the series there: a second « Menu du jour » was made as POS-ITEM-00001, which nobody could read (asked on 24.12.2026).
+def _name_a_dish(item, item_name: str) -> None:
+	"""Give a new dish its reference. A name another article has is refused, and the message says where that article is.
+
+	The name may be free and the reference not yet: an article renamed while a till is open keeps its own until the last one closes. The new dish then
+	waits for it under the same name and a number, and takes it at the same moment."""
+	holder = frappe.db.get_value("Item", {"item_name": item_name}, ["name", "item_group"], as_dict=True)
+	if holder:
+		frappe.throw(
+			_("An article is already called {0}, in the group {1}: change that one, or give this one another name.").format(
+				item_name, _(holder.item_group)
+			)
+		)
+	reference = re.sub(r"[<>]", "", item_name).strip()
+	item.item_code = append_number_if_name_exists("Item", reference)
+	if item.item_code != reference:
+		item.set(item_references.WAITING, 1)
 
 
 def _make_item_code() -> str:

@@ -182,6 +182,30 @@
 				</div>
 			</button>
 
+			<!-- Menus -->
+			<!-- //// Neoffice — the menus at a fixed price, an entry of their own beside the cards: they are on no card (22.12.2026) -->
+			<button
+				v-if="restaurantCan.manage_menus"
+				@click="handleMenuClick('menus')"
+				data-test="rail-menus"
+				:class="[
+					'w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group',
+					activeMenu === 'menus'
+						? 'bg-amber-100 text-amber-600'
+						: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+				]"
+				:title="__('Menus')"
+			>
+				<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+				</svg>
+				<div
+					class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
+				>
+					{{ __("Menus") }}
+				</div>
+			</button>
+
 			<!-- Product Options -->
 			<!-- //// Neoffice — for whoever may manage the option groups (restaurant_can.manage_options) -->
 			<button
@@ -204,7 +228,7 @@
 			</button>
 
 			<!-- Workflows -->
-			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows) -->
+			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows); it is named « Stations and flows » since 21.12.2026, the screen it opens on the management page -->
 			<button
 				v-if="restaurantCan.manage_workflows"
 				@click="handleMenuClick('workflows')"
@@ -214,14 +238,14 @@
 						? 'bg-cyan-100 text-cyan-600'
 						: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
 				]"
-				:title="__('Workflows')"
+				:title="__('Stations and flows')"
 			>
 				<FeatherIcon name="git-branch" class="w-5 h-5" />
 				<div
 					class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
 				>
-					<!-- //// Neoffice — see the block marker above: workflows menu tooltip -->
-					{{ __("Workflows") }}
+					<!-- //// Neoffice — the one place where the flow of a station is set (21.12.2026) -->
+					{{ __("Stations and flows") }}
 				</div>
 			</button>
 

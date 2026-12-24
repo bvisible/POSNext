@@ -12,13 +12,17 @@ A till may give the change in that currency instead (2026-12-24): 13.45 € are 
 back. The row is then worth what is owed (12.50), and keeps what STAYS in the drawer (13.45) beside what went back (6.55): nothing leaves
 the drawer of the company's money, and everything that reads the row counts what is really there.
 
+A refund (2026-12-24) goes back in the company's money or in that currency: the till has its setting, the cashier may take the other money.
+In that currency it gives back at the rate of the TICKET, never more than the sale left in the drawer. The row of the credit note then
+says it with the sign of a return (-13.45 for -12.50), and everything that reads a payment takes it off.
+
 The till says how much was handed over and at which rate; the server believes neither. The rate is one the session had, and the
 amount is what the notes are worth at it, to the 5 centimes the change is given in.
 """
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, flt, fmt_money
 
 from pos_next.currency_drawers import CENTS, accepted, session_rates, symbol_of
 from pos_next.pos_next.doctype.pos_till_currency.pos_till_currency import RATE_DECIMALS
@@ -115,18 +119,16 @@ def _drawer_of(opening, mode):
 
 def _check_a_payment(invoice, row, opening, detail, drawer):
 	currency = detail.currency if detail else drawer.currency
-	if cint(invoice.get("is_return")):
-		frappe.throw(
-			_("{0} is not used for a refund: give the money back in {1}.").format(
-				row.mode_of_payment, _home(invoice)
-			)
-		)
+	given_back = _given_back_by_the_ticket(invoice, row, currency) if cint(invoice.get("is_return")) else None
 	if not detail:
 		frappe.throw(
 			_(
 				"This session was opened without a drawer in {0}. Close it and open a new one to take {0}."
 			).format(currency)
 		)
+	if given_back:
+		_check_a_refund(invoice, row, currency, given_back)
+		return
 	handed = flt(row.get(AMOUNT), CENTS)
 	if handed <= 0:
 		frappe.throw(_("Say how much was received in {0}.").format(currency))
@@ -139,14 +141,119 @@ def _check_a_payment(invoice, row, opening, detail, drawer):
 	# How the till gives its change is not asked again: the till manager may have changed it since a sale made offline
 	if back < 0:
 		frappe.throw(_("What is given back in {0} cannot be less than zero.").format(currency))
+	_check_the_worth(invoice, flt(row.amount), handed, rate, currency)
+	row.update({CURRENCY: currency, AMOUNT: handed, CHANGE: back, RATE: rate, ENTRY: None})
+
+
+def _check_the_worth(invoice, amount, notes, rate, currency):
 	# What is asked is rounded up to 5 cents of the currency, which are worth more than 5 centimes when it is the dearer one
-	if abs(flt(row.amount) - handed * rate) >= GRID * max(1, rate):
+	if abs(amount - notes * rate) >= GRID * max(1, rate):
 		frappe.throw(
 			_("{0} {1} are worth {2} {3}, not {4}.").format(
-				f"{handed:.2f}", currency, f"{handed * rate:.2f}", _home(invoice), f"{flt(row.amount):.2f}"
+				f"{notes:.2f}", currency, f"{notes * rate:.2f}", _home(invoice), f"{amount:.2f}"
 			)
 		)
-	row.update({CURRENCY: currency, AMOUNT: handed, CHANGE: back, RATE: rate, ENTRY: None})
+
+
+# ------------------------------------------------------------------------------------------------ the refund
+def _of_the_ticket(ticket, but=None):
+	"""What a sale left of each currency it was paid in, less what its refunds gave back (`but` one, being written): {currency: how much is
+	`left`, the `rates` it was paid at, what that was worth (`paid`), the change gone in the company's money taken off}; {} for a sale paid
+	in the company's money."""
+	rows = frappe.db.sql(
+		f"""select sale.is_return, sale.change_amount, payment.{CURRENCY} as currency, payment.{AMOUNT} as notes,
+			payment.{RATE} as rate, payment.base_amount as worth
+		from `tabSales Invoice Payment` payment
+		join `tabSales Invoice` sale on sale.name = payment.parent and payment.parenttype = 'Sales Invoice'
+		where payment.{CURRENCY} > '' and sale.docstatus = 1 and sale.name != %(but)s
+			and (sale.name = %(ticket)s or (sale.is_return = 1 and sale.return_against = %(ticket)s))
+		order by sale.is_return asc, payment.idx asc""",
+		{"ticket": ticket, "but": but or ""},
+		as_dict=True,
+	)
+	change = next((flt(row.change_amount) for row in rows if not row.is_return), 0)
+	left = {}
+	for row in rows:
+		one = left.setdefault(row.currency, frappe._dict(left=0, paid=0, rates=[]))
+		# What a refund gave back is already below zero
+		one.left = flt(one.left + flt(row.notes), CENTS)
+		one.paid = flt(one.paid + flt(row.worth), CENTS)
+		if not row.is_return:
+			taken_off = min(change, flt(row.worth))
+			one.paid, change = flt(one.paid - taken_off, CENTS), flt(change - taken_off, CENTS)
+			one.rates.append(flt(row.rate, RATE_DECIMALS))
+	return left
+
+
+def of_the_refund(ticket, pos_opening_shift):
+	"""What the refund window is told of a sale paid in another currency; None when it is refunded in the company's money whatever the till
+	wishes: it was paid in it, all of it went back already, or this session has no drawer in that currency.
+
+	- `mode_of_payment`, `currency`, `symbol`: the drawer of the session it leaves from (the sale may come from another till);
+	- `rate`: the one of the ticket; `left`: how much of the currency may still go back; `paid`: what that was worth, change taken off;
+	- `home_mode`: the row of the payments this money is in while the refund is in the company's money;
+	- `by_default`: the setting of the till; `with_coins`: it has coins of it (it gives its change in them), else notes only."""
+	opening = frappe.get_doc("POS Opening Shift", pos_opening_shift) if pos_opening_shift else None
+	drawers = {one.currency: one for one in accepted(opening.pos_profile).values()} if opening else {}
+	if not drawers:
+		return None
+	for currency, one in _of_the_ticket(ticket).items():
+		drawer = drawers.get(currency)
+		if not drawer or one.left <= 0 or not _drawer_of(opening, drawer.mode_of_payment):
+			continue
+		return {
+			"mode_of_payment": drawer.mode_of_payment,
+			"currency": currency,
+			"symbol": symbol_of(currency),
+			"rate": one.rates[-1],
+			"left": one.left,
+			"paid": max(one.paid, 0),
+			"home_mode": _cash_of(opening.pos_profile),
+			"by_default": cint(drawer.get(currencies.REFUND)),
+			"with_coins": cint(drawer.get(currencies.CHANGE)),
+		}
+	return None
+
+
+def _given_back_by_the_ticket(invoice, row, currency):
+	"""What the ticket of a refund left of this currency, refused when there is none of it to give back."""
+	ticket = invoice.get("return_against")
+	if not ticket:
+		frappe.throw(
+			_("{0} is not used for a refund without its ticket: give the money back in {1}.").format(
+				row.mode_of_payment, _home(invoice)
+			)
+		)
+	one = _of_the_ticket(ticket, but=invoice.name).get(currency)
+	if not one:
+		frappe.throw(
+			_("The ticket {0} was not paid in {1}: give the money back in {2}.").format(
+				ticket, currency, _home(invoice)
+			)
+		)
+	return one
+
+
+def _check_a_refund(invoice, row, currency, given_back):
+	"""What leaves the drawer for a refund: at a rate of the ticket, worth the amount of the row, and no more than the sale left."""
+	notes = abs(flt(row.get(AMOUNT), CENTS))
+	if not notes:
+		frappe.throw(
+			_("Say how much is given back in {0}, or give the money back in {1}.").format(
+				currency, _home(invoice)
+			)
+		)
+	rate = flt(row.get(RATE), RATE_DECIMALS)
+	if rate not in given_back.rates:
+		frappe.throw(_("The ticket {0} was not paid at this rate.").format(invoice.return_against))
+	_check_the_worth(invoice, abs(flt(row.amount)), notes, rate, currency)
+	if notes > given_back.left:
+		frappe.throw(
+			_("{0} {1} of the ticket {2} can still be given back, not {3}.").format(
+				f"{max(given_back.left, 0):.2f}", currency, invoice.return_against, f"{notes:.2f}"
+			)
+		)
+	row.update({CURRENCY: currency, AMOUNT: -notes, CHANGE: 0, RATE: rate, ENTRY: None})
 
 
 def _home(invoice):
@@ -164,15 +271,14 @@ def change_has_no_row(invoice):
 
 
 # ------------------------------------------------------------------------------------------------ where it is not taken
-def in_the_company_s_money(payments, pos_profile):
+def in_the_company_s_money(payments, pos_profile, change=0):
 	"""The payments of a sale as its refund starts from them: what was paid in another currency goes back from the cash of the till, in
-	the company's money. Rows of one mode become one."""
+	the company's money, less the `change` that left it. Rows of one mode become one. Refunded in that currency (`of_the_refund`), the
+	window takes it out of that same row."""
 	drawers = accepted(pos_profile)
 	if not any(row.get("mode_of_payment") in drawers for row in payments):
 		return payments
-	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
-
-	cash = _get_cash_mode_of_payment(pos_profile)
+	cash = _cash_of(pos_profile)
 	company = frappe.get_cached_value("POS Profile", pos_profile, "company")
 	account = frappe.db.get_value(
 		"Mode of Payment Account", {"parent": cash, "company": company}, "default_account"
@@ -186,7 +292,15 @@ def in_the_company_s_money(payments, pos_profile):
 			continue
 		for field in ("amount", "base_amount"):
 			kept[mode][field] = flt(flt(kept[mode].get(field)) + flt(row.get(field)), CENTS)
+	for field in ("amount", "base_amount"):
+		kept[cash][field] = flt(flt(kept[cash].get(field)) - flt(change), CENTS)
 	return list(kept.values())
+
+
+def _cash_of(pos_profile):
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
+
+	return _get_cash_mode_of_payment(pos_profile)
 
 
 def refuse_another_currency(mode_of_payment, pos_profile):
@@ -194,3 +308,65 @@ def refuse_another_currency(mode_of_payment, pos_profile):
 	drawer = accepted(pos_profile).get(mode_of_payment)
 	if drawer:
 		frappe.throw(_("{0} is taken when a sale is paid, not here.").format(mode_of_payment))
+
+
+# ------------------------------------------------------------------------------------------------ what the customer's ticket says
+def on_the_ticket(invoice):
+	"""What the customer's ticket says of a sale paid in another currency (asked on 2026-12-24); None when it was all paid in the company's
+	money, and its ticket stays as it is.
+
+	- `rows` follows the payments of the sale one by one: None for one in the company's money, else its lines, each a `label` and a `value`
+	  with the code of its currency (the font of a receipt printer may have no sign for it): what was handed over, what went back in that
+	  currency, and what it is worth;
+	- `change` is what went back in the company's money, with its code; None when nothing did;
+	- `rates` are the last lines, « 1 EUR = 0.93 CHF ».
+	"""
+	payments = invoice.get("payments") or []
+	if not any(row.get(CURRENCY) and flt(row.get("amount")) for row in payments):
+		return None
+	home = _home(invoice)
+	total = flt(invoice.get("rounded_total")) or flt(invoice.get("grand_total"))
+	rows, rates = [], []
+	for row in payments:
+		if not row.get(CURRENCY) or not flt(row.get("amount")):
+			rows.append(None)
+			continue
+		rows.append(_lines_of_the_ticket(row, home, whole=abs(flt(row.amount) - total) < 0.005))
+		rate = f"1 {row.get(CURRENCY)} = {_rate_as_read(row.get(RATE))} {home}"
+		if rate not in rates:
+			rates.append(rate)
+	change = flt(invoice.get("change_amount"))
+	return frappe._dict(rows=rows, change=_with_its_code(change, home) if change else None, rates=rates)
+
+
+def _lines_of_the_ticket(row, home, whole):
+	"""The lines of one payment. One that pays the `whole` sale with its change in the same currency begins with what was asked in it, just
+	under the total; one that is worth another amount than the total ends with that worth."""
+	currency, stays, back = row.get(CURRENCY), flt(row.get(AMOUNT), CENTS), flt(row.get(CHANGE), CENTS)
+	lines = [(row.get("mode_of_payment"), flt(stays + back, CENTS), currency)]
+	if back:
+		lines.append((_("Change given back"), back, currency))
+		if whole:
+			lines.insert(0, (_that_is_in(currency), stays, currency))
+	if not whole:
+		lines.append((_that_is_in(home), row.get("amount"), home))
+	return [frappe._dict(label=label, value=_with_its_code(amount, code)) for label, amount, code in lines]
+
+
+def _with_its_code(amount, code):
+	"""« 13.45 EUR », in the site's number format; never with a symbol, which some sites print too."""
+	return f"{fmt_money(flt(amount), precision=CENTS)} {code}"
+
+
+def _that_is_in(currency):
+	if currency == "EUR":
+		return _("That is in euros")
+	if currency == "CHF":
+		return _("That is in francs")
+	return _("That is in {0}").format(currency)
+
+
+def _rate_as_read(rate):
+	"""« 0.93 », « 0.9312 »: two decimals at least, and no zero for nothing after them."""
+	whole, decimals = f"{flt(rate):.{RATE_DECIMALS}f}".split(".")
+	return f"{whole}.{decimals.rstrip('0').ljust(2, '0')}"

@@ -58,8 +58,17 @@ import { frappeRequest } from "./utils/frappeRequest";
 import { isAVisitorWithoutSession } from "./utils/visitorPage";
 //// Neoffice — the till's own page kept for a cut or slow network, in a form a browser opens (utils/keepTheTillPage.js)
 import { keepTheTillPage } from "./utils/keepTheTillPage";
+//// Neoffice — a server that stays silent is a cut (utils/serverSilence.js)
+import { heedTheSilence } from "./utils/serverSilence";
+//// Neoffice — what makes the till a restaurant's, kept on the device for a cut (utils/keptAnswers.js)
+import { keepTheAnswers } from "./utils/keptAnswers";
 
 import "./index.css";
+
+//// Neoffice — before the first request of the page: a till that opened while its server stayed silent waited for its token and its user, white, as long as the browser waited (24.12.2026)
+heedTheSilence();
+//// Neoffice — and after it, for a silent server is a failure by then: the last answer the device kept is given in its place
+keepTheAnswers({ who: sessionUser });
 
 //// Neoffice — added block, no upstream equivalent. Upstream POSNext is light-only; the
 //// Neoffice desk carries a NeoCockpit colour-mode toggle that writes the localStorage

@@ -372,7 +372,7 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		// OPTIMIZATION: Check if bootstrap has preloaded the settings
 		try {
 			const bootstrapStore = useBootstrapStore();
-			const preloadedSettings = bootstrapStore.getPreloadedPOSSettings();
+			const preloadedSettings = bootstrapStore.getPreloadedPOSSettings(posProfile); //// Neoffice — those of this till only (stores/bootstrap.js)
 			if (preloadedSettings && Object.keys(preloadedSettings).length > 0) {
 				Object.assign(settings.value, preloadedSettings);
 				//// Neoffice — same forgetting on the bootstrap-preloaded path, which returns early: the

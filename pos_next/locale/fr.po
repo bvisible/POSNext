@@ -33234,11 +33234,6 @@ msgstr "{0} {1} valent {2} {3}, pas {4}."
 msgid "{0} is taken when a sale is paid, not here."
 msgstr "{0} est accepté quand une vente est payée, pas ici."
 
-#: pos_next/currency_payments.py
-#, python-brace-format
-msgid "{0} is not used for a refund: give the money back in {1}."
-msgstr "{0} n'est pas utilisé pour un remboursement : rendez l'argent en {1}."
-
 #: pos_next/api/ticket_correction.py
 msgid "This ticket was paid in another currency: refund it with a return, then sell it again."
 msgstr "Ce ticket a été payé dans une autre devise : remboursez-le par un retour, puis revendez-le."
@@ -34096,3 +34091,624 @@ msgstr "Ce qui reste dans le tiroir, dans cette devise : ce qui a été remis, 
 #: POS/src/pages/POSSale.vue
 msgid "The till is offline. This goes on the sale as soon as it is back."
 msgstr "La caisse est hors ligne. Cela sera ajouté à la vente dès qu'elle sera de nouveau en ligne."
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "This appointment is in the cart. Empty the cart, make the change here, then take the appointment again."
+msgstr "Ce rendez-vous est dans le panier. Videz le panier, faites la modification ici, puis reprenez le rendez-vous."
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "This appointment cannot be changed."
+msgstr "Ce rendez-vous ne peut pas être modifié."
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgctxt "Variant"
+msgid "Now"
+msgstr "Actuel"
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "{0}, until {1}"
+msgstr "{0}, jusqu'à {1}"
+
+#: POS/src/components/sale/AppointmentVariantDialog.vue
+msgid "Change the appointment"
+msgstr "Modifier le rendez-vous"
+
+#: POS/src/composables/useAppointment.js
+msgid "The appointment is now « {0} »."
+msgstr "Le rendez-vous est maintenant « {0} »."
+
+#: POS/src/components/sale/AppointmentSheet.vue
+msgid "{0}: change"
+msgstr "{0} : modifier"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Put this menu away"
+msgstr "Ranger ce menu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Delete this menu"
+msgstr "Supprimer ce menu"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Yes, put away"
+msgstr "Oui, ranger"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu deleted"
+msgstr "Menu supprimé"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Menu put away"
+msgstr "Menu rangé"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "Failed to remove the menu"
+msgstr "Impossible de supprimer le menu"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Remove this heading and keep its item"
+msgstr "Supprimer cette catégorie et garder son article"
+
+#: POS/src/components/restaurant/HeadingPanel.vue
+msgid "Remove this heading and its item"
+msgstr "Supprimer cette catégorie et son article"
+
+#: POS/src/components/restaurant/MenuEditorDialog.vue
+msgid "It was sold: the tickets name it. It leaves the till, and can be switched on again."
+msgstr "Il a déjà été vendu : les tickets le mentionnent. Il quitte la caisse. Vous pourrez le réactiver."
+
+#: pos_next/api/product_management.py
+#, python-brace-format
+msgid "An article is already called {0}, in the group {1}: change that one, or give this one another name."
+msgstr "Un article s'appelle déjà « {0} » dans le groupe « {1} » : modifiez celui-là, ou donnez un autre nom à celui-ci."
+
+#: pos_next/till_settings/registry.py:1410
+msgid "The payment methods offered at checkout; the one marked « Default » is selected first. Each is tied to an account."
+msgstr "Les modes de paiement proposés à l'encaissement ; celui marqué « Par défaut » est sélectionné en premier. Chacun est rattaché à un compte."
+
+#: pos_next/api/open_shifts.py
+msgid "Sales and Average ticket leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Expected drawer is the cash the drawer should hold, the opening float included."
+msgstr "Les ventes et le ticket moyen excluent les pourboires. Les colonnes des modes de paiement indiquent les encaissements de chaque mode, pourboires inclus. Le fond de caisse est le montant avec lequel chaque tiroir a été ouvert. Le tiroir attendu est l'argent que le tiroir doit contenir, fond de caisse compris."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "1 dish"
+msgstr "1 plat"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "A dish no station prepares"
+msgstr "Un plat qu'aucun poste ne prépare"
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "A flow is already called {0}."
+msgstr "Un flux porte déjà le nom {0}."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "A green bubble on the till: the waiter takes the dish."
+msgstr "Une bulle verte sur la caisse : le serveur prend le plat."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "A runner"
+msgstr "Un coursier"
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "A station prepares {0}, but it is not in the flow {1}: place it there, or the dish is sent nowhere."
+msgstr "Un poste prépare {0}, mais il n'est pas dans le flux {1} : ajoutez-le à ce flux, sinon le plat n'est envoyé nulle part."
+
+#: pos_next/restaurant/flows.py
+msgid "A station stands once in a flow."
+msgstr "Un poste ne figure qu'une fois dans un flux."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Add a station"
+msgstr "Ajouter un poste"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "After"
+msgstr "Après"
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "All those of the day"
+msgstr "Tous ceux du jour"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Any"
+msgstr "Tous"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Before"
+msgstr "Avant"
+
+#: pos_next/api/menu_pdf.py
+msgid "Choose A4 or A5."
+msgstr "Choisissez A4 ou A5."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Copy this flow"
+msgstr "Copier ce flux"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Default flow"
+msgstr "Flux par défaut"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Delete the flow {0}? Its orders will take the default flow."
+msgstr "Supprimer le flux {0} ? Ses commandes passeront au flux par défaut."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Delete {0}"
+msgstr "Supprimer {0}"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Delete {0}? A station sales already used is put out of service instead."
+msgstr "Supprimer {0} ? Un poste déjà utilisé dans des ventes est mis hors service à la place."
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Empty: such a dish is served as it is, with no ticket."
+msgstr "Vide : un tel plat est servi tel quel, sans ticket."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Every order no other flow takes."
+msgstr "Toute commande qu'aucun autre flux ne prend."
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+msgid "Everything goes to the stations, in the order of the meal"
+msgstr "Tout part aux postes, dans l'ordre du repas"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Flow"
+msgstr "Flux"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Flow saved"
+msgstr "Flux enregistré"
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "For the day"
+msgstr "Pour le jour"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "In service"
+msgstr "En service"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "In their order: the first that prepares a dish takes it."
+msgstr "Dans leur ordre : le premier qui prépare un plat le prend."
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "It takes every order no other flow takes. A restaurant has one, made with its first station."
+msgstr "Il prend toute commande qu'aucun autre flux ne prend. Un restaurant en a un, créé avec son premier poste."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Kind of order"
+msgstr "Type de commande"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Name of the flow"
+msgstr "Nom du flux"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Name the flow."
+msgstr "Nommez le flux."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "New flow"
+msgstr "Nouveau flux"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "New station"
+msgstr "Nouveau poste"
+
+#: pos_next/api/menu_pdf.py
+#, python-brace-format
+msgid "No menu is served on {0}."
+msgstr "Aucun menu n'est servi le {0}."
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+#, python-brace-format
+msgid "No station of this order's flow prepares: {0}. Tell the kitchen, or change the flow in « Stations and flows »."
+msgstr "Aucun poste du flux de cette commande ne prépare : {0}. Prévenez la cuisine, ou changez le flux dans « Postes et flux »."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "No station: the dishes of this flow are served as they are, with no ticket."
+msgstr "Aucun poste : les plats de ce flux sont servis tels quels, sans ticket."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "None chosen: every room."
+msgstr "Aucune salle choisie : toutes les salles."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Nothing yet"
+msgstr "Rien pour l'instant"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgctxt "Kind of order"
+msgid "Both"
+msgstr "Les deux"
+
+#: pos_next/templates/menu/printed_menus.html
+msgctxt "Between two dishes of a menu"
+msgid "or"
+msgstr "ou"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Order type"
+msgstr "Type de commande"
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "Paper"
+msgstr "Papier"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Pass"
+msgstr "Passe"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Save this flow"
+msgstr "Enregistrer ce flux"
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "Say which orders take the flow {0}: a till, a room, or on site or takeaway."
+msgstr "Indiquez quelles commandes prennent le flux {0} : une caisse, une salle, ou sur place ou à emporter."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Say which orders take this flow: a till, a room, or on site or takeaway."
+msgstr "Indiquez quelles commandes prennent ce flux : une caisse, une salle, ou sur place ou à emporter."
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "Say which pass takes the dishes of {0}."
+msgstr "Indiquez quelle passe prend les plats de {0}."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Say which pass takes the dishes."
+msgstr "Indiquez quelle passe prend les plats."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Served as it is, no ticket"
+msgstr "Servi tel quel, sans ticket"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Service Flow"
+msgstr "Flux de service"
+
+#: pos_next/pos_next/doctype/service_flow_area/service_flow_area.json
+msgid "Service Flow Area"
+msgstr "Zone du flux de service"
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Service Flow Station"
+msgstr "Poste du flux de service"
+
+#: pos_next/pos_next/doctype/service_flow_till/service_flow_till.json
+msgid "Service Flow Till"
+msgstr "Caisse du flux de service"
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Station"
+msgstr "Poste"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Station of a dish no station prepares"
+msgstr "Poste d'un plat qu'aucun poste ne prépare"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Stations"
+msgstr "Postes"
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Stations and flows"
+msgstr "Postes et flux"
+
+#: pos_next/patches/neorestau/the_menus_leave_the_cards.py
+msgid "Switched off: this menu stood on no active card, so the till did not offer it. Switch it on to sell it."
+msgstr "Désactivé : ce menu ne figurait sur aucune carte active, la caisse ne le proposait donc pas. Activez-le pour le vendre."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Take out of this flow"
+msgstr "Retirer de ce flux"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Takes the flow {0}"
+msgstr "Prend le flux {0}"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Terrace, Takeaway, Brunch…"
+msgstr "Terrasse, À emporter, Brunch…"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The counter"
+msgstr "Le comptoir"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.py
+msgid "The default flow is not deleted: it takes the orders no other flow takes."
+msgstr "Le flux par défaut n'est pas supprimé : il prend les commandes qu'aucun autre flux ne prend."
+
+#: pos_next/restaurant/flows.py
+msgid "The default flow stays in service: it takes the orders no other flow takes."
+msgstr "Le flux par défaut reste en service : il prend les commandes qu'aucun autre flux ne prend."
+
+#: pos_next/restaurant/service_flow.py
+msgid "The dish arrives."
+msgstr "Le plat arrive."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The dish is put on the pass, the runner takes it from there."
+msgstr "Le plat est posé sur la passe, le coursier le prend à partir de là."
+
+#: pos_next/restaurant/service_flow.py
+msgid "The dish is put on this pass."
+msgstr "Le plat est posé sur cette passe."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The flow was not deleted."
+msgstr "Le flux n'a pas été supprimé."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The flow was not saved."
+msgstr "Le flux n'a pas été enregistré."
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The flow {0} already takes these very orders."
+msgstr "Le flux {0} prend déjà exactement ces commandes."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The flows could not be read."
+msgstr "Les flux n'ont pas pu être lus."
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "The menus could not be printed."
+msgstr "Les menus n'ont pas pu être imprimés."
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The room {0} belongs to another restaurant."
+msgstr "La salle {0} appartient à un autre restaurant."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The runner is told as soon as it is ready."
+msgstr "Le coursier est prévenu dès que c'est prêt."
+
+#: pos_next/restaurant/flows.py
+msgid "The station of a dish no station prepares must be one of the flow."
+msgstr "Le poste d'un plat qu'aucun poste ne prépare doit faire partie du flux."
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The station {0} belongs to another restaurant."
+msgstr "Le poste {0} appartient à un autre restaurant."
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The station {0} does not exist."
+msgstr "Le poste {0} n'existe pas."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The stations of the restaurant"
+msgstr "Les postes du restaurant"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The table, or the counter for a takeaway."
+msgstr "La table, ou le comptoir pour une commande à emporter."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The till"
+msgstr "La caisse"
+
+#: POS/src/components/restaurant/MenuPrintRow.vue
+msgid "This menu"
+msgstr "Ce menu"
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Till: the till shows the dish as ready. Runner: a runner is told and brings it. Pass: the dish is put on a pass, where the runner takes it."
+msgstr "Caisse : la caisse affiche le plat comme prêt. Coursier : un coursier est prévenu et l'apporte. Passe : le plat est posé sur une passe, où le coursier le prend."
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Try a dish"
+msgstr "Essayer un plat"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Where it is eaten"
+msgstr "Lieu de consommation"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Which orders take this flow"
+msgstr "Quelles commandes prennent ce flux"
+
+#: pos_next/pos_next/doctype/service_flow/service_flow.json
+msgid "Who prepares, and how it is told ready"
+msgstr "Qui prépare, et comment on le prévient que c'est prêt"
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "{0} (copy)"
+msgstr "{0} (copie)"
+
+#: pos_next/templates/menu/printed_menus.html
+#, python-brace-format
+msgid "{0} of your choice"
+msgstr "{0} au choix"
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: every station is out of service, its dishes are sent nowhere."
+msgstr "{0} : tous les postes sont hors service, ses plats ne sont envoyés nulle part."
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: the pass {1} is out of service, the runner is told at the station itself."
+msgstr "{0} : la passe {1} est hors service, le coursier est prévenu directement au poste."
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+msgid "Changed"
+msgstr "Modifié"
+
+#: POS/src/components/invoices/KDSOrderCard.vue
+msgid "Changed: {0}"
+msgstr "Modification : {0}"
+
+#: POS/src/components/invoices/KDSOrderCard.vue
+msgid "no option"
+msgstr "sans option"
+
+#: POS/src/components/restaurant/LeaveTableDialog.vue
+msgid "Leave without validating? What you changed on the order will be lost."
+msgstr "Quitter sans valider ? Vos modifications sur la commande seront perdues."
+
+#: POS/src/composables/useTableNotes.js
+msgid "Validate the changes of this group before changing group"
+msgstr "Valider les modifications de ce groupe avant de changer de groupe"
+
+#: POS/src/pages/POSSale.vue
+msgid "{0}: already out of the kitchen. Tell them about the change."
+msgstr "{0} : déjà sorti de la cuisine. Prévenez la cuisine de vive voix."
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "That is in euros"
+msgstr "Soit en euros"
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "That is in francs"
+msgstr "Soit en francs"
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+#, python-brace-format
+msgid "That is in {0}"
+msgstr "Soit en {0}"
+
+#: pos_next/currency_payments.py POS/src/utils/currencyTender.js
+msgid "Change given back"
+msgstr "Monnaie rendue"
+
+#: POS/src/utils/currencyRefund.js
+msgid "Refund in euros"
+msgstr "Rembourser en euros"
+
+#: POS/src/utils/currencyRefund.js
+msgid "Refund in francs"
+msgstr "Rembourser en francs"
+
+#: POS/src/utils/currencyRefund.js
+msgid "Refund in {0}"
+msgstr "Rembourser en {0}"
+
+#: POS/src/utils/currencyRefund.js
+msgid "Paid in euros."
+msgstr "Payé en euros."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Paid in francs."
+msgstr "Payé en francs."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Paid in {0}."
+msgstr "Payé en {0}."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: the rest is given back in francs."
+msgstr "Billets seulement : le reste est rendu en francs."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: the rest is given back in euros."
+msgstr "Billets seulement : le reste est rendu en euros."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: the rest is given back in {0}."
+msgstr "Billets seulement : le reste est rendu en {0}."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: less than {0} is given back in francs."
+msgstr "Billets seulement : moins de {0} est rendu en francs."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: less than {0} is given back in euros."
+msgstr "Billets seulement : moins de {0} est rendu en euros."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Notes only: less than {0} is given back in {1}."
+msgstr "Billets seulement : moins de {0} est rendu en {1}."
+
+#: POS/src/utils/currencyRefund.js
+msgid "Rate of the ticket: {0}"
+msgstr "Taux du ticket : {0}"
+
+#: POS/src/utils/currencyRefund.js
+msgid "{0} at the rate of the ticket: {1}"
+msgstr "{0} au taux du ticket : {1}"
+
+#: pos_next/till_settings/currencies.py
+msgid "An item paid in euros is refunded in"
+msgstr "Un article payé en euros se rembourse en"
+
+#: pos_next/till_settings/currencies.py
+#, python-brace-format
+msgid "An item paid in {0} is refunded in"
+msgstr "Un article payé en {0} se rembourse en"
+
+#: pos_next/public/js/till_currencies.js
+msgid "At the rate of the ticket: the customer gets back what was paid. The cashier may take the other money for one refund."
+msgstr "Au taux du ticket : le client récupère ce qu'il a payé. La personne en caisse peut prendre l'autre monnaie pour un remboursement."
+
+#. Label of a Check field in DocType 'POS Till Currency'
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "A sale paid in this currency is refunded in it"
+msgstr "Une vente payée dans cette monnaie se rembourse dans la même"
+
+#. Description of the 'A sale paid in this currency is refunded in it' (Check) field in
+#. DocType 'POS Till Currency'
+#: pos_next/pos_next/doctype/pos_till_currency/pos_till_currency.json
+msgid "At the rate of its ticket. Otherwise it is refunded in the company's currency. The cashier may take the other money for one refund."
+msgstr "Au taux de son ticket. Sinon, elle se rembourse dans la monnaie de la société. La personne en caisse peut prendre l'autre monnaie pour un remboursement."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "Say how much is given back in {0}, or give the money back in {1}."
+msgstr "Indiquez le montant rendu en {0}, ou rendez l'argent en {1}."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "The ticket {0} was not paid at this rate."
+msgstr "Le ticket {0} n'a pas été payé à ce taux."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} {1} of the ticket {2} can still be given back, not {3}."
+msgstr "{0} {1} du ticket {2} peuvent encore être rendus, pas {3}."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "The ticket {0} was not paid in {1}: give the money back in {2}."
+msgstr "Le ticket {0} n'a pas été payé en {1} : rendez l'argent en {2}."
+
+#: pos_next/currency_payments.py
+#, python-brace-format
+msgid "{0} is not used for a refund without its ticket: give the money back in {1}."
+msgstr "{0} ne sert à un remboursement qu'avec son ticket : rendez l'argent en {1}."
+#: POS/index.html
+msgid "The network is slow or cut off. One moment..."
+msgstr "Le réseau est lent ou coupé. Un instant..."
+
+#: POS/src/components/ShiftOpeningDialog.vue
+msgid "Opening the till needs the network. It goes on by itself when the network is back."
+msgstr "L'ouverture de la caisse demande le réseau. Elle reprend toute seule dès que le réseau est revenu."
+
+#: POS/src/components/pos/OfflinePill.vue
+#, python-brace-format
+msgid "Offline since {0}"
+msgstr "Hors ligne depuis {0}"
+
+#: POS/src/components/pos/OfflinePill.vue
+msgid "The sales stay on this device. They are sent by themselves when the network is back."
+msgstr "Les ventes restent sur cet appareil. Elles partent toutes seules dès que le réseau est revenu."
+
+#: POS/src/components/pos/OfflinePill.vue
+#, python-brace-format
+msgid "See what waits ({0})"
+msgstr "Voir ce qui attend ({0})"

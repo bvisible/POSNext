@@ -20,7 +20,7 @@ from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 from pos_next import shop_discounts
 
 # //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
-from pos_next.currency_payments import carried, in_the_company_s_money
+from pos_next.currency_payments import carried, in_the_company_s_money, of_the_refund
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
 from pos_next.diagnostics import log_lock_failure
 from pos_next.perf import StepTimer
@@ -2270,20 +2270,24 @@ def _save_draft(data: dict):
 							# //// lost with the rest of the payload; one that left before the field existed stays without (the ticket then falls back to
 							# //// the order's last change); a line held back has none.
 							if has_sent_at and item_kds not in ("", "Waiting"):
-								left_before = before and (before.get("kds_status") or "") not in ("", "Waiting")
-								sent_at = before.get("kds_sent_at") if left_before else sent_stamp
+								# //// Neoffice — units split off a line the kitchen has (offered, or given an option afterwards, 24.12.2026) are that dish and no new
+								# //// send: they keep its time, else the kitchen screen told a next course
+								own = before or _line_it_was_split_from(stored_lines, item_data)
+								left_before = own and (own.get("kds_status") or "") not in ("", "Waiting")
+								sent_at = own.get("kds_sent_at") if left_before else sent_stamp
 								if sent_at:
 									frappe.db.set_value(
 										"Sales Invoice Item", doc_item.name, "kds_sent_at", sent_at, update_modified=False
 									)
 								# //// Neoffice — and the time a kitchen screen first displayed it, which the rebuilt row lost too: without it a table the kitchen has
 								# //// shown reads « not received » again at every save, until a screen names its lines anew (the kitchen's receipt, 15.12.2026)
-								if left_before and before.get("kds_seen_at"):
+								if left_before and own.get("kds_seen_at"):
 									frappe.db.set_value(
 										"Sales Invoice Item",
 										doc_item.name,
 										"kds_seen_at",
-										before.get("kds_seen_at"),
+										# //// Neoffice — `own`, see above (24.12.2026)
+										own.get("kds_seen_at"),
 										update_modified=False,
 									)
 							# Assign batch when item is sent to kitchen (Waiting→Pending)
@@ -2291,9 +2295,8 @@ def _save_draft(data: dict):
 								already_sent = before and (before.get("kds_status") or "") not in ("", "Waiting")
 								if already_sent:
 									batch = cint(before.get("kds_batch"))
-								elif cint(item_data.get("posa_is_offered")) and (
-									sibling := _sent_row_of_the_dish(stored_lines, item_data)
-								):
+								# //// Neoffice — idem for units given an option afterwards (24.12.2026)
+								elif sibling := _line_it_was_split_from(stored_lines, item_data):
 									# //// Neoffice — an offered row split off a line the kitchen already has (« Offert », task 24) is that dish,
 									# //// not a new send: it keeps the send of the line it comes from, so that no ticket of its own is drawn.
 									batch = cint(sibling.get("kds_batch"))
@@ -2366,6 +2369,13 @@ def _save_draft(data: dict):
 
 # //// Neoffice — added function (no upstream equivalent). The stored row of the same dish and unit that has already left for the
 # //// kitchen, the first one: where an offered row split off a sent line finds the send it belongs to (task 24).
+def _line_it_was_split_from(stored_lines, line):
+	"""The stored line the kitchen has that units were taken out of, by an offer or for an option given afterwards; None for any other line."""
+	if cint(line.get("posa_is_offered")) or cint(line.get("split_from_sent")):
+		return _sent_row_of_the_dish(stored_lines, line)
+	return None
+
+
 def _sent_row_of_the_dish(stored_lines, line):
 	for row in stored_lines:
 		if (
@@ -3346,7 +3356,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		saved_tip_amount = sum(
 			flt(tip.get("rate", 0)) * flt(tip.get("qty", 1)) for tip in _extract_tip_items(invoice_doc)
 		)
-		pos_tip = flt(data.get("tip_amount") or 0)
+		# //// Neoffice — read on the invoice too: a sale made offline holds its tip there, as its points (the queue sends the sales team only in `data`,
+		# //// POS/src/utils/offline/sync.js). Without it the tip was booked as change given back (neoffice-maintenance#4252).
+		pos_tip = flt(data.get("tip_amount") or invoice.get("tip_amount"))
 		total_tip = pos_tip + saved_tip_amount
 		if total_tip > 0:
 			# Total tip for invoice item, POS-only tip for Restaurant Tip record
@@ -4816,6 +4828,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 			si.customer_name,
 			si.net_total,
 			si.total_taxes_and_charges,
+			si.change_amount,  # //// Neoffice — taken off a payment in another currency, below (asked on 2026-12-24)
 		)
 		.where(si.name == invoice_name)
 	).run(as_dict=True)
@@ -4925,6 +4938,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		payments_data,
 		(pos_opening_shift and frappe.db.get_value("POS Opening Shift", pos_opening_shift, "pos_profile"))
 		or invoice_info.pos_profile,
+		change=invoice_info.change_amount,  # //// Neoffice — given back in francs already (asked on 2026-12-24)
 	)
 
 	# Include original invoice data for reference (payments, amounts, etc.)
@@ -4937,6 +4951,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		"customer_name": invoice_info.customer_name,
 		"posting_date": invoice_info.posting_date,
 		"payments": payments_data,
+		# //// Neoffice — or in the currency it was paid in: what of it may go back, and whether the till starts from it (asked on 2026-12-24)
+		"in_currency": of_the_refund(invoice_name, pos_opening_shift),
 		"net_total": invoice_info.net_total,
 		"total_taxes_and_charges": invoice_info.total_taxes_and_charges,
 	}
@@ -4954,10 +4970,17 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 
 	precision = cint(frappe.get_cached_value("System Settings", None, "currency_precision")) or 2
 
+	# //// Neoffice — ERPNext gives the return what is LEFT of each line, and upstream takes the earlier returns off it a second time: of 2 sold and 1
+	# //// returned nothing was left, of 3 only 1 (2026-12-24). The quantity sold is read on the sale; the tax of the line is the one of the return.
+	sold = dict(
+		frappe.get_all("Sales Invoice Item", {"parent": invoice_name}, ["name", "qty"], as_list=True, limit=0)
+	)
+
 	def process_return_item(item):
 		"""Process single item for return, returns None if not returnable."""
 		item_ref = item.get("sales_invoice_item") or item.get("item_code")
-		original_qty = abs(flt(item.get("qty", 0)))
+		left_qty = abs(flt(item.get("qty", 0)))  # //// Neoffice — see `sold`
+		original_qty = abs(flt(sold.get(item_ref, left_qty)))
 		remaining_qty = original_qty - returned_qty_map.get(item_ref, 0)
 
 		if remaining_qty <= 0:
@@ -4967,7 +4990,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		price_list_rate = flt(item.get("price_list_rate") or item.get("rate"), precision)
 		net_rate = flt(item.get("net_rate") or item.get("rate"), precision)
 		tax_per_unit = (
-			flt(item_tax_map.get(item.get("item_code"), 0) / original_qty, precision) if original_qty else 0
+			# //// Neoffice — see `sold`
+			flt(item_tax_map.get(item.get("item_code"), 0) / left_qty, precision) if left_qty else 0
 		)
 
 		# For inclusive taxes, use the original rate (already includes tax) to prevent

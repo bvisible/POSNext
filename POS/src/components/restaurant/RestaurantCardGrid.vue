@@ -78,7 +78,7 @@
 			>
 				<!-- //// Neoffice — the pencil of the card editor's card view opens the dish's panel with one press, where a double-click is not at hand (a touch screen); the till never shows it -->
 				<button
-					v-if="editable && item.item_type !== 'Menu'"
+					v-if="editable"
 					type="button"
 					data-edit-tile
 					:title="__('Edit')"
@@ -139,25 +139,10 @@
 							'tile-well-name',
 						]"
 					>
-						<svg
-							v-if="item.item_type === 'Menu'"
-							class="w-8 h-8 text-amber-400"
-							fill="currentColor"
-							viewBox="0 0 24 24"
-						>
-							<path
-								d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"
-							/>
-						</svg>
-						<span v-else :class="nameClasses(item)" class="text-center leading-tight" data-well-name>
+						<span :class="nameClasses(item)" class="text-center leading-tight" data-well-name>
 							{{ item.item_name || item.label }}
 						</span>
 					</div>
-					<span
-						v-if="item.item_type === 'Menu'"
-						class="absolute top-1 right-1 text-[8px] font-bold text-white bg-amber-500 px-1.5 py-0.5 rounded-full"
-						>Menu</span
-					>
 				</div>
 				<div class="min-w-0">
 					<p
@@ -167,12 +152,11 @@
 						]"
 						data-tile-name
 					>
-						{{ item.item_name || item.menu_name || item.label }}
+						{{ item.item_name || item.label }}
 					</p>
 					<div :class="['text-[9px] sm:text-[10px] leading-tight', fixed ? 'tile-price' : '']">
 						<span
-							class="font-semibold"
-							:class="item.item_type === 'Menu' ? 'text-amber-600' : 'text-blue-600'"
+							class="font-semibold text-blue-600"
 							data-tile-price
 							>{{ formatPrice(item.price || item.default_price || 0) }}</span
 						>
@@ -259,7 +243,7 @@ function overhangs(item) {
 }
 
 function counted(item) {
-	return item.item_type !== "Menu" && props.countedBy(item)
+	return props.countedBy(item)
 }
 
 function greyedOut(item) {
@@ -273,13 +257,13 @@ function showsImage(item) {
 
 // A dish without a picture to show: its name is its face
 function isText(item) {
-	return !showsImage(item) && item.item_type !== "Menu"
+	return !showsImage(item)
 }
 
 // The colour of a tile: its item's own, else the one of the heading it stands under (`heading_color`), else its item group's (the server hands it as `service_color`): one order everywhere
-// since 23.12.2026 (« pourquoi on a deux couleurs à choisir ? »). None for a menu, or when the till shows no colours
+// since 23.12.2026 (« pourquoi on a deux couleurs à choisir ? »). None when the till shows no colours
 function tileColor(item) {
-	if (!props.colors || item.item_type === "Menu") return null
+	if (!props.colors) return null
 	return cardColor(item.custom_color) || cardColor(item.heading_color) || cardColor(item.service_color) || null
 }
 

@@ -111,6 +111,16 @@ describe("one amount to count at the closing", () => {
 		expect(card.text()).toContain("The total of the terminal");
 	});
 
+	it("names the money of the tips under a drawer held in another one", () => {
+		const euros = { ...CASH, currency: "EUR", symbol: "€" };
+		const line = row({ payment: euros, home: "CHF", tips: 7.55, state: "todo" }).find(
+			"[data-tips]"
+		);
+		expect(line.text().replace(/\u00a0/g, " ")).toBe("of which tips 7.55 CHF");
+		const francs = row({ home: "CHF", tips: 7.55, state: "todo" }).find("[data-tips]");
+		expect(francs.text()).toBe("of which tips 7.55");
+	});
+
 	it("says the tips the amount holds, in the drawer or on the card, without a line more", () => {
 		const said = (wrapper) => wrapper.find("[data-tips]").text();
 		const cash = row({ tips: 12.5, state: "todo" });

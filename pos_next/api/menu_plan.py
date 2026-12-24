@@ -11,7 +11,7 @@ from pos_next.restaurant import menu_plan
 
 @frappe.whitelist()
 def propose_menus(menus):
-	"""What the menus the owner described mean, and nothing written: a JSON list of {name, price, description, courses: [{name, choices}], card}.
+	"""What the menus the owner described mean, and nothing written: a JSON list of {name, price, description, courses: [{name, choices}]}.
 	Nora reads it back to the owner before `apply_menus`."""
 	return menu_plan.propose(json.loads(menus) if isinstance(menus, str) else menus)
 

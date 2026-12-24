@@ -107,8 +107,22 @@ export const useBootstrapStore = defineStore("bootstrap", () => {
 	/**
 	 * Get preloaded POS settings or null if not available
 	 */
-	function getPreloadedPOSSettings() {
+	//// Neoffice — for the till they were read for: a session opened on another till, on the same page or in a cut with what the device had kept, was given the first till's settings (24.12.2026)
+	function getPreloadedPOSSettings(posProfile) {
+		if (posProfile && data.value?.pos_profile && data.value.pos_profile.name !== posProfile) return null;
 		return data.value?.pos_settings || null;
+	}
+
+	//// Neoffice — the first data read again in place, once the server is back after a cut (utils/keptAnswers.js): what is there stays until its answer, and if it does not come
+	async function readAgain() {
+		try {
+			const result = await call("pos_next.api.bootstrap.get_initial_data", {});
+			if (!result?.success) return;
+			data.value = result;
+			loaded.value = true;
+		} catch (err) {
+			log.warn("Could not read the first data again", err);
+		}
 	}
 
 	/**
@@ -168,6 +182,7 @@ export const useBootstrapStore = defineStore("bootstrap", () => {
 		getPreloadedPrecision,
 		hasBootstrapData,
 		reset,
+		readAgain, //// Neoffice
 		getSiteName,
 	};
 });

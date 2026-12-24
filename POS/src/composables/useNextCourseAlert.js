@@ -53,6 +53,9 @@ export function useNextCourseAlert({ settings, accept = () => true, scrollTo = s
 
 	/** Whether the call is still at the kitchen: a dish of its latest send has not been started yet (a started or delivered one is the cook's answer). */
 	const stillToStart = (order, station) => linesOfLatestSend(shownLines(order, station)).some((line) => line?.kds_status === "Pending")
+	//// Neoffice — a dish the kitchen has that was CHANGED (an option given afterwards, 24.12.2026) is told until somebody says « Seen », started or not, as long as the kitchen has a dish of the ticket
+	const tellsAChange = (name, order, station) =>
+		(added.value[name] || []).some((dish) => dish.changed) && shownLines(order, station).some((line) => ["Pending", "Preparing"].includes(line?.kds_status))
 
 	/**
 	 * Whether a dish of the call can be started NOW: a dish that waits behind the course before it (greyed on the ticket) cannot, and does not make the ticket blink (Daniel, 01.11: table 10 went on blinking after the cook
@@ -69,7 +72,7 @@ export function useNextCourseAlert({ settings, accept = () => true, scrollTo = s
 		//// Neoffice — a call another screen of the kitchen took up stops blinking here too (Daniel, 01.11): the reading says which call was taken up for this station (`call_seen`), and a newer send has another key
 		for (const name of [...watched.keys()]) {
 			const order = byName.get(name)
-			if (!stillToStart(order, station) || order?.call_seen === watched.get(name)) watched.delete(name)
+			if (!(stillToStart(order, station) || tellsAChange(name, order, station)) || order?.call_seen === watched.get(name)) watched.delete(name)
 		}
 		//// Neoffice — an addition flashes even when its dish waits behind the course before it (Daniel, 05.11): the kitchen has to know that the ticket changed
 		const next = [...watched.keys()].filter((name) => name in added.value || canStart(byName.get(name), station))

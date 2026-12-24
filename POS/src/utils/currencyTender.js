@@ -4,6 +4,7 @@
 //// own currency; a rate is what one unit of the other currency is worth in the company's.
 //// A till may give the change in that currency (`givesChange`, asked on 2026-12-22): its coins are then taken too (2026-12-24), and what stays in
 //// the drawer pays the sale.
+import { sayMoney } from "@/utils/cashDrawers";
 import { CASH_GRID, cashChange, cashTip } from "@/utils/cashTender";
 
 // Notes only while the change is given in the company's money: a bank takes the notes of another currency back, not its coins (asked on 2026-12-22)
@@ -168,6 +169,15 @@ export function sayChangeInCurrency(entries) {
 	return [...back.values()].map((sum) => inCurrency(sum.drawer_change, sum)).join(" · ");
 }
 
+/**
+ * The change of a whole sale, said once it is paid: « 6.10 », « 6.55 € », and « 3.05 CHF · 3.25 € » when both went back (the company's money
+ * is named beside another one only). `format` writes an amount as the site does.
+ */
+export function sayChangeGiven(change, inTheOther, home, format) {
+	const francs = change > 0 ? sayMoney(change, inTheOther ? home : "", format) : "";
+	return [francs, inTheOther].filter(Boolean).join(" · ");
+}
+
 /** « Cash in euros · 20.00 € »: how a payment made with these notes is named in a list, by what was handed over. */
 export function sayNotes(entry) {
 	if (!entry?.drawer_currency) return entry?.mode_of_payment || "";
@@ -175,4 +185,57 @@ export function sayNotes(entry) {
 		Number(entry.drawer_amount) + (Number(entry.drawer_change) || 0),
 		entry
 	)}`;
+}
+
+/** « That is in euros »: the label of an amount said again in another currency than the one it was written in. */
+const thatIsIn = (code) =>
+	code === "EUR"
+		? __("That is in euros")
+		: code === "CHF"
+		? __("That is in francs")
+		: __("That is in {0}", [code]);
+
+/** « 0.93 », « 0.9312 »: two decimals at least, and no zero for nothing after them. */
+function rateAsRead(rate) {
+	const [whole, decimals] = Number(rate || 0)
+		.toFixed(6)
+		.split(".");
+	return `${whole}.${decimals.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
+/** « 1 € = 0.93 CHF » */
+export const rateSentence = (foreign, home) =>
+	`1\u00a0${foreign.symbol} = ${rateAsRead(foreign.rate)}\u00a0${home}`;
+
+/**
+ * What the customer's ticket says of a sale paid in another currency (2026-12-24), for a ticket this device writes by itself (a sale made with
+ * no network): the same lines as the server's (pos_next/currency_payments.py, on_the_ticket). null when it was all paid in the company's money.
+ * @param {{payments: object[], grand_total: number, rounded_total?: number, change_amount?: number}} invoice
+ * @param {string} home the code of the company's money
+ * @param {(amount: number) => string} written how the ticket writes an amount
+ * @returns {{rows: (null|{label: string, value: string}[])[], change: string|null, rates: string[]}|null} `rows` follows the payments one by one,
+ *   `change` is what went back in the company's money
+ */
+export function onTheTicket(invoice, home, written) {
+	const payments = invoice?.payments || [];
+	const isAbroad = (row) => Boolean(row.drawer_currency && Number(row.amount));
+	if (!payments.some(isAbroad)) return null;
+	const total = Number(invoice.rounded_total) || Number(invoice.grand_total) || 0;
+	const rates = new Set();
+	const rows = payments.map((row) => {
+		if (!isAbroad(row)) return null;
+		const code = row.drawer_currency;
+		const stays = Number(row.drawer_amount) || 0;
+		const back = Number(row.drawer_change) || 0;
+		const whole = Math.abs(cents(row.amount) - cents(total)) < CASH_GRID;
+		rates.add(`1 ${code} = ${rateAsRead(row.drawer_rate)} ${home}`);
+		return [
+			...(whole && back ? [[thatIsIn(code), stays, code]] : []),
+			[row.mode_of_payment, stays + back, code],
+			...(back ? [[__("Change given back"), back, code]] : []),
+			...(whole ? [] : [[thatIsIn(home), Number(row.amount), home]]),
+		].map(([label, amount, of]) => ({ label, value: `${written(amount)} ${of}` }));
+	});
+	const change = Number(invoice.change_amount) || 0;
+	return { rows, change: change ? `${written(change)} ${home}` : null, rates: [...rates] };
 }

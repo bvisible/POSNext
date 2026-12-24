@@ -22,7 +22,7 @@ vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings:
 
 const { default: ManagementSlider } = await import("../ManagementSlider.vue")
 
-const RESTAURANT_ENTRIES = ["Cards", "Product Options", "Workflows", "Tips", "Reservations"]
+const RESTAURANT_ENTRIES = ["Cards", "Product Options", "Stations and flows", "Tips", "Reservations"]
 const NO_RIGHT = {
 	manage_floor: false,
 	manage_cards: false,
@@ -102,7 +102,7 @@ describe("the management rail shows what the user may manage of the restaurant",
 		wrapper.unmount()
 		expect(rail({ can: { ...NO_RIGHT, manage_options: true } })).toEqual(["Product Options", "Reservations"])
 		wrapper.unmount()
-		expect(rail({ can: { ...NO_RIGHT, manage_workflows: true } })).toEqual(["Workflows", "Reservations"])
+		expect(rail({ can: { ...NO_RIGHT, manage_workflows: true } })).toEqual(["Stations and flows", "Reservations"])
 	})
 
 	it("hides the tips when the restaurant takes none, whoever may read them", () => {

@@ -709,14 +709,25 @@
 										<CoverCounter :chips="covers.chips.value" />
 									</template>
 									<!-- //// Neoffice — the buttons of the cards are in the bar itself, beside the name on a wide pane (NeoResto lot 1, product owner, 03.11.2026: « fusionner le bandeau et la ligne des cartes ») -->
-									<template v-if="restaurantStore.shownCards.length > 0" #middle>
+									<template v-if="restaurantStore.shownCards.length > 0 || restaurantStore.servedMenus.length > 0" #middle>
 										<!-- //// Neoffice — the row of card buttons is a component since NeoResto lot 1, task 25: it marks the cards opened by hand and ends with the « ⋯ » that fetches a card the opening hours keep off the till. -->
 										<RestaurantCardTabs
 											:cards="restaurantStore.shownCards"
-											:selected="selectedCard"
+											:selected="menusShown ? null : selectedCard"
 											@select="selectCard($event)"
 											@close-card="restaurantStore.closeCardOpenedByHand($event)"
-										/>
+										>
+											<!-- //// Neoffice — the menus of the restaurant, a tab of their own ahead of the cards: they are on no card any more (22.12.2026) -->
+											<template #leading>
+												<RestaurantMenusTab
+													:menus="restaurantStore.servedMenus"
+													:open="menusShown"
+													:format-price="formatCurrency"
+													@pick="openMenu"
+													@toggle="menusOpen = !menusOpen"
+												/>
+											</template>
+										</RestaurantCardTabs>
 									</template>
 								</TableHeaderBar>
 
@@ -726,11 +737,16 @@
 								<div
 									v-if="
 										restaurantStore.isEnabled &&
-										restaurantStore.shownCards.length > 0 &&
+										(restaurantStore.shownCards.length > 0 || menusShown) &&
 										(cartStore.restaurantTable || cartStore.isTakeaway)
 									"
 									class="flex flex-col flex-1 min-h-0 overflow-hidden"
 								>
+									<!-- //// Neoffice — the list of the menus takes the card's place while their tab is open (22.12.2026) -->
+									<div v-if="menusShown" class="flex-1 overflow-y-auto p-1.5 sm:p-3" style="background-color: var(--neo-bg)">
+										<RestaurantMenuGrid :menus="restaurantStore.servedMenus" :format-price="formatCurrency" @pick="openMenu" />
+									</div>
+									<template v-else>
 									<!-- Category sub-filters -->
 									<!-- //// Neoffice — families sized/shaped like a card button (2d9d148 "feat(restaurant-till): three lines above the dishes instead of four, the families as big as a card button; the editor's menu rows say their name and price") -->
 									<CardFamilyChips
@@ -738,15 +754,7 @@
 										:selected="selectedCardCategory"
 										@select="selectedCardCategory = $event"
 									>
-										<!-- //// Neoffice — the menus to sell now are buttons at the left of the families, not a group of tiles that took a line for one article (product owner, 13.12.2026) -->
-										<template #before>
-											<CardMenuButtons
-												:menus="cardMenuRows"
-												:menu-of="(row) => restaurantStore.servedMenus.find((menu) => menu.name === row.menu)"
-												:format-price="formatCurrency"
-												@pick="handleCardMenuClick"
-											/>
-										</template>
+										<!-- //// Neoffice — no menu button ahead of the families any more: the menus have their own tab (22.12.2026) -->
 										<template #aside>
 											<CardSearchBar v-model:query="cardSearchQuery" v-model:view="cardViewMode" />
 										</template>
@@ -783,12 +791,7 @@
 											:counted-by="isCountedByPortions"
 											:grey-out="greyOutSoldOut"
 											:format-price="formatCurrency"
-											@pick="
-												(item) =>
-													item.item_type === 'Menu'
-														? handleCardMenuClick(item)
-														: handleCardItemClick(item)
-											"
+											@pick="handleCardItemClick"
 											@add-portions="openAddPortions"
 										/>
 
@@ -816,14 +819,11 @@
 												>
 													{{ group.subcategory }}
 												</div>
+												<!-- //// Neoffice — a row is a dish: the menus are on no card (22.12.2026) -->
 												<div
 													v-for="(li_item, li) in group.items"
 													:key="li"
-													@click="
-														li_item.item_type === 'Menu'
-															? handleCardMenuClick(li_item)
-															: handleCardItemClick(li_item)
-													"
+													@click="handleCardItemClick(li_item)"
 													:class="[
 														'flex items-center gap-3 px-2 py-2 border-b border-gray-100 transition-colors',
 														isCardItemOutOfStock(li_item)
@@ -842,18 +842,8 @@
 															class="w-10 h-10 rounded-lg flex items-center justify-center"
 															:style="getCardItemBgStyle(li_item)"
 														>
-															<svg
-																v-if="li_item.item_type === 'Menu'"
-																class="w-5 h-5 text-amber-400"
-																fill="currentColor"
-																viewBox="0 0 24 24"
-															>
-																<path
-																	d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"
-																/>
-															</svg>
+															<!-- //// Neoffice — the dish's name: no menu glyph, no menu here (22.12.2026) -->
 															<span
-																v-else
 																class="text-[7px] font-bold leading-tight text-center px-0.5"
 																:class="
 																	li_item.custom_color &&
@@ -900,25 +890,16 @@
 														<p
 															class="text-xs font-semibold text-gray-900 truncate"
 														>
+															<!-- //// Neoffice — the dish's name, with no « Menu » tag under it (22.12.2026) -->
 															{{
 																li_item.item_name ||
-																li_item.menu_name ||
 																li_item.label
 															}}
 														</p>
-														<span
-															v-if="li_item.item_type === 'Menu'"
-															class="text-[9px] font-semibold text-amber-600 bg-amber-100 px-1 py-0.5 rounded"
-															>Menu</span
-														>
 													</div>
+													<!-- //// Neoffice — one colour of price: no menu among the dishes (22.12.2026) -->
 													<span
-														class="text-xs font-bold flex-shrink-0"
-														:class="
-															li_item.item_type === 'Menu'
-																? 'text-amber-600'
-																: 'text-blue-600'
-														"
+														class="text-xs font-bold flex-shrink-0 text-blue-600"
 														>{{
 															formatCurrency(
 																li_item.price ||
@@ -931,94 +912,8 @@
 											</template>
 										</template>
 									</div>
-								</div>
-
-								<!-- Menu cards (when Menus tab is active, no cards) -->
-								<div
-									v-else-if="showMenus && restaurantStore.isEnabled"
-									class="flex flex-col h-full bg-[var(--neo-bg)] rounded-neo-lg overflow-hidden"
-								>
-									<!-- Menus Tab Navigation -->
-									<div
-										class="px-1.5 sm:px-3 pt-1.5 sm:pt-3 pb-1.5 sm:pb-2 bg-white border-b border-gray-200"
-									>
-										<div
-											class="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-1 scrollbar-hide snap-x snap-mandatory"
-										>
-											<button
-												@click="showMenus = false"
-												class="flex items-center px-2 sm:px-3 py-1.5 sm:py-2 rounded-neo-sm text-[10px] sm:text-xs font-medium whitespace-nowrap transition-[background-color,border-color] duration-75 touch-manipulation snap-start flex-shrink-0 bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 active:bg-gray-100"
-											>
-												<span>{{ __("All Items") }}</span>
-											</button>
-											<!-- //// Neoffice — the Menus button shows while a menu is served now (servedMenus in place of activeMenus; gastro menus, layer 2, 13.12.2026) -->
-											<button
-												v-if="restaurantStore.servedMenus.length > 0"
-												:class="[
-													'flex items-center px-2 sm:px-3 py-1.5 sm:py-2 rounded-neo-sm text-[10px] sm:text-xs font-medium whitespace-nowrap transition-[background-color,border-color] duration-75 touch-manipulation snap-start flex-shrink-0',
-													'bg-blue-50 text-blue-600 border-2 border-blue-500 shadow-neo',
-												]"
-											>
-												<span>{{ __("Menus") }}</span>
-											</button>
-										</div>
-									</div>
-
-									<!-- Menu cards grid -->
-									<div class="flex-1 overflow-y-auto p-3 sm:p-4">
-										<div
-											class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
-										>
-											<!-- //// Neoffice — only the menus served now, on their days and within their hours (servedMenus in place of activeMenus; gastro menus, layer 2, 13.12.2026) -->
-											<div
-												v-for="menu in restaurantStore.servedMenus"
-												:key="menu.name"
-												@click="menuSelectionRef?.open(menu)"
-												class="cursor-pointer rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:shadow-md transition-all p-4 bg-white"
-											>
-												<img
-													v-if="menu.image"
-													:src="menu.image"
-													class="w-full h-32 object-cover rounded-lg mb-3"
-												/>
-												<h3 class="font-bold text-gray-900">
-													{{ menu.menu_name }}
-												</h3>
-												<p
-													v-if="menu.description"
-													class="text-xs text-gray-500 mt-1 line-clamp-2"
-												>
-													{{ menu.description }}
-												</p>
-												<div class="mt-2 text-lg font-bold text-blue-600">
-													{{ formatCurrency(menu.price) }}
-												</div>
-												<div class="mt-1 text-[10px] text-gray-400">
-													{{ menu.courses?.length || 0 }}
-													{{ __("courses") }}
-													<!-- //// Neoffice — a menu of the card is one price for each guest (gastro menus, layer 1, 13.12.2026) -->
-													<template v-if="menu.is_card_menu"> · {{ __("per guest") }}</template>
-												</div>
-												<!-- //// Neoffice — when the menu is served and by how many guests at least (gastro menus, layer 2, 13.12.2026) -->
-												<div
-													v-if="servedLine(menu)"
-													data-test="menu-served-line"
-													class="mt-0.5 text-[10px] text-gray-400"
-												>
-													{{ servedLine(menu) }}
-												</div>
-											</div>
-										</div>
-										<!-- //// Neoffice — « No menus » when no menu is served now, on its days and within its hours (servedMenus in place of activeMenus; gastro menus, layer 2, 13.12.2026) -->
-										<div
-											v-if="restaurantStore.servedMenus.length === 0"
-											class="flex items-center justify-center h-40"
-										>
-											<p class="text-gray-500 text-sm">
-												{{ __("No menus available") }}
-											</p>
-										</div>
-									</div>
+									<!-- //// Neoffice — end of the card, which the list of the menus takes the place of (22.12.2026) -->
+									</template>
 								</div>
 
 								<!-- Items Selector (default view, hidden when card is active) -->
@@ -1026,11 +921,10 @@
 								<!-- //// Neoffice — the day's appointments take the items' place while the rail's entry is open (NeoSalon, lot G4). -->
 								<ItemsSelector
 									v-if="
-										!showMenus &&
 										!appointmentsShown &&
 										!(
 											restaurantStore.isEnabled &&
-											restaurantStore.shownCards.length > 0 &&
+											(restaurantStore.shownCards.length > 0 || menusShown) &&
 											(cartStore.restaurantTable || cartStore.isTakeaway)
 										)
 									"
@@ -1146,6 +1040,7 @@
 								:warehouses="profileWarehouses"
 								@send-to-kitchen="handleSendToKitchen"
 								@open-kitchen-dialog="kitchenDialogRef?.open()"
+								@save-changed-lines="saveChangedLines"
 								@print-provisional-ticket="handlePrintProvisionalTicket"
 								:kitchen-ticket="kitchenTicket"
 								@print-kitchen-ticket="handlePrintKitchenTicket"
@@ -1251,13 +1146,13 @@
 						@pick="
 							(item) =>
 								item.item_type === 'Menu'
-									? handleCardMenuClick(item)
+									? openMenu(item)
 									: handleCardItemClick(item)
 						"
 						@options="
 							(item) =>
 								item.item_type === 'Menu'
-									? handleCardMenuClick(item)
+									? openMenu(item)
 									: itemModifiersRef?.openForCardItem(item)
 						"
 						@back="closeTable"
@@ -1638,7 +1533,8 @@
 			<!-- //// (6c598630, 2026-03-28 "cash in/out from POS using Journal Entry -->
 			<!-- //// Templates"). -->
 			<!-- Restaurant Editors -->
-			<WorkflowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
+			<!-- //// Neoffice — the till opens the same « Stations and flows » screen as the management page: the old list of workflows is gone (21.12.2026) -->
+			<ServiceFlowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
 			<ProductOptionsEditor
 				v-if="showProductOptionsEditor"
 				v-model="showProductOptionsEditor"
@@ -1653,6 +1549,8 @@
 				@cards-updated="restaurantStore.fetchWhatTheCardsOffer()"
 				@open-settings="openSettingsTab"
 			/>
+			<!-- //// Neoffice — the menus of the restaurant, from the rail: they are on no card any more (22.12.2026) -->
+			<MenuEditorDialog v-if="showMenuEditor" @close="showMenuEditor = false" />
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
 			<!-- //// Neoffice — the dialogs of the appointments of a salon (NeoSalon, lot G4). -->
 			<MoveAppointmentDialog v-if="gestureTarget" v-model="showMoveAppointment" :appointment="gestureTarget" :proposal="moveProposal" />
@@ -2237,6 +2135,7 @@
 			:busy="leaveTable.busy.value"
 			:emptied="leaveTable.emptied.value"
 			:unsent="leaveTable.unsentCount.value"
+			:changed="leaveTable.changedCount.value"
 			:is-takeaway="cartStore.isTakeaway"
 			@send="leaveTable.sendCancellation"
 			@put-back="leaveTable.putTheOrderBack"
@@ -2499,9 +2398,14 @@ import CashDrawerDialog from "@/components/pos/CashDrawerDialog.vue";
 //// Neoffice — the sign-out dialog's notice of the held tickets it will erase (NeoResto lot 1, 08.11.2026).
 import HeldTicketsNotice from "@/components/pos/HeldTicketsNotice.vue";
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
-import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+//// Neoffice — « Stations and flows » replaces the workflows' list here too (21.12.2026)
+import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import CardEditor from "@/components/restaurant/CardEditor.vue";
+//// Neoffice — the menus: their tab, their list at the till, and their window (22.12.2026)
+import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue";
+import RestaurantMenuGrid from "@/components/restaurant/RestaurantMenuGrid.vue";
+import RestaurantMenusTab from "@/components/restaurant/RestaurantMenusTab.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
 import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
 import POSHeader from "@/components/pos/POSHeader.vue";
@@ -2534,8 +2438,6 @@ import PriceEntryDialog from "@/components/sale/PriceEntryDialog.vue";
 import MenuSelectionDialog from "@/components/sale/MenuSelectionDialog.vue";
 //// Neoffice — the dishes a menu's guest may have instead (layer 3b)
 import { dishesOfCards } from "@/utils/menuChange";
-//// Neoffice — when a menu is served (gastro menus, layer 2, 13.12.2026)
-import { servedWords } from "@/utils/menuServed";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 //// Neoffice — the day's appointments of a salon, in the middle column where the items are (NeoSalon, step 2, lot G4; added files).
 import SalonAgenda from "@/components/sale/SalonAgenda.vue";
@@ -2575,7 +2477,6 @@ import { useSeeFloorNotice } from "@/composables/useSeeFloorNotice";
 import RestaurantCardTabs from "@/components/restaurant/RestaurantCardTabs.vue";
 //// Neoffice — the families of the open card as buttons, and its search with the grid / list switch (NeoResto lot 1, 03.11.2026).
 import CardFamilyChips from "@/components/restaurant/CardFamilyChips.vue";
-import CardMenuButtons from "@/components/restaurant/CardMenuButtons.vue";
 import CardSearchBar from "@/components/restaurant/CardSearchBar.vue";
 import CardPickerDialog from "@/components/restaurant/CardPickerDialog.vue";
 import AddPortionsDialog from "@/components/restaurant/AddPortionsDialog.vue"; //// Neoffice — adds portions to a counted product (NeoResto lot 1, Daniel, 02.11.2026)
@@ -2618,7 +2519,9 @@ import PhoneOrderScreen from "@/components/restaurant/phone/PhoneOrderScreen.vue
 import PhoneOptionsSheet from "@/components/restaurant/phone/PhoneOptionsSheet.vue";
 import { PHONE_MAX_WIDTH, phoneOrderShown as tillShowsPhoneOrder } from "@/utils/phoneCard";
 //// Neoffice — sub-category grouping helpers for the card's rows (7830619 "feat(restaurant): a card has sub-categories, the editor's rows say what they hold, and the item panel gives its family's colour back").
-import { categoryChipsOf, groupsOfCard, liftMenus, openingCategory, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
+//// Neoffice — what chooses the flow of an order: the room of its table, on site or takeaway (22.12.2026)
+import { orderPlace } from "@/utils/stationRouting";
+import { categoryChipsOf, groupsOfCard, openingCategory, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
 //// Neoffice — what the options of a line loaded from a server draft add to its price (task 27, fix round 1).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
@@ -2656,6 +2559,8 @@ import { startAlwaysOnStockSync } from "@/utils/alwaysOnStockSync";
 //// Neoffice — getItemWithPrice: the units the till keeps of an item, for the rows of an offline invoice taken back (task 22).
 import { deductCachedBatchQty, getItemWithPrice } from "@/utils/offline/items";
 import { cacheOfflineReceiptPayload } from "@/utils/offline/offlineReceiptCache";
+//// Neoffice — the tip of a sale still in the queue, on its paper (neoffice-maintenance#4252)
+import { paperWithTheTip } from "@/utils/tillTips";
 import { cacheInvoiceHistory, getCachedInvoiceHistory } from "@/utils/offline/sync";
 import {
 	hydrateLocalOnlyInvoice,
@@ -2710,6 +2615,8 @@ import CoverCounter from "@/components/restaurant/CoverCounter.vue";
 import { useCovers } from "@/composables/useCovers";
 //// Neoffice — on a phone, an order left brings the waiter back to the tables (product owner, 05.11.2026).
 import { useReturnToTables } from "@/composables/useReturnToTables";
+//// Neoffice — the till that opened in a cut reads everything again when the server is back (24.12.2026).
+import { useReadAgainAfterACut } from "@/composables/useReadAgainAfterACut";
 //// Neoffice — the groups of the table (.1, .2): the pills, the question about the lines not sent, the name of a group (NeoResto lot 1, notes).
 import MoveLinesDialog from "@/components/restaurant/MoveLinesDialog.vue";
 import NoteNameDialog from "@/components/restaurant/NoteNameDialog.vue";
@@ -2718,6 +2625,7 @@ import { useTableNotes } from "@/composables/useTableNotes";
 import { putUnsentLinesBack, takeUnsentLines } from "@/utils/keepUnsentLines";
 //// Neoffice — whether the note in front of the waiter is the lowest one (the QR orders of the table land on it) (NeoResto lot 1, notes).
 import { isTheLowestNote } from "@/utils/tableNotes";
+import { extrasOf } from "@/utils/changedSentLines";
 import { linesOfTheSavedOrder } from "@/utils/removedSentLines";
 import { call } from "@/utils/apiWrapper";
 //// Neoffice — reads the cash rounding step again once a shift is open (see utils/cashRounding.js).
@@ -2726,6 +2634,8 @@ import { ensureCashRounding } from "@/utils/cashRounding";
 import { formatCurrency as formatSiteCurrency, formatCurrencyNumber } from "@/utils/currency";
 //// Neoffice — what became of an online surplus, said after the sale (voie 4, 19.11.2026)
 import { surplusOutcomeMessage } from "@/utils/onlineSurplus";
+//// Neoffice — the change of a sale, each money named when there are two (2026-12-24)
+import { sayChangeGiven } from "@/utils/currencyTender";
 //// Neoffice — nextTick added to the vue import: several of our flows have to wait for
 //// the cart to render before reaching into it — auto-opening the price numpad on a
 //// zero-price item (5dddc528, 2026-01-14) and the modifiers dialog on a dish just added
@@ -2787,7 +2697,7 @@ const selectionStore = usePOSSelectionStore();
 const lastOnlineSurplusSaid = ref(null);
 //// Neoffice — the change of the last sale, each money as it was handed back: « 6.10 », « 6.55 € » (2026-12-24)
 const lastChangeSaid = computed(() =>
-	[uiStore.lastChangeAmount > 0 ? formatCurrency(uiStore.lastChangeAmount) : "", uiStore.lastChangeInCurrency].filter(Boolean).join(" · ")
+	sayChangeGiven(uiStore.lastChangeAmount, uiStore.lastChangeInCurrency, shiftStore.profileCurrency, formatCurrency)
 );
 const offlineStore = usePOSSyncStore();
 const draftsStore = usePOSDraftsStore();
@@ -2812,6 +2722,8 @@ watch(
 	() => restaurantStore.isEnabled,
 	(enabled) => {
 		if (enabled) restaurantStore.startStatusPolling();
+		//// Neoffice — opened in a cut, the preload that reads the rooms, the cards and the options does not run: they are given by the device (utils/keptAnswers.js, 24.12.2026)
+		if (enabled && offlineStore.isOffline) restaurantStore.fetchFromNetwork();
 	},
 	{ immediate: true }
 );
@@ -2921,7 +2833,9 @@ const clearCacheOverlayRef = ref(null);
 //// opened by themselves and resolved with findLast so the dialog edits the line just
 //// added rather than the first one with the same code (7e1376a3, 2026-03-31; b98cca7e,
 //// eabe35e7, 5982e48e 2026-03-25), and menus routed to the course dialog (9f4e85df).
-const showMenus = ref(false);
+//// Neoffice — the tab of the menus (22.12.2026): whether their list is asked for, and whether it shows (several to sell now: a single one opens straight from the tab)
+const menusOpen = ref(false);
+const menusShown = computed(() => menusOpen.value && restaurantStore.servedMenus.length > 1);
 
 // Restaurant card selection
 const selectedCard = ref(null);
@@ -2929,6 +2843,7 @@ const selectedCardCategory = ref(null);
 //// Neoffice — a card opens on the group its manager chose in the card editor, else on every group (asked on 18.12.2026: « un groupe
 //// par défaut d'entrée »): choosing a card shows that group, and so does arriving on a table.
 function selectCard(name) {
+	menusOpen.value = false;
 	selectedCard.value = name;
 	selectedCardCategory.value = openingCategory(restaurantStore.shownCards.find((card) => card.name === name));
 }
@@ -2936,6 +2851,8 @@ watch(
 	() => cartStore.restaurantTable?.name || (cartStore.isTakeaway ? "takeaway" : null),
 	(arrived) => {
 		if (!arrived) return;
+		//// Neoffice — another table opens on its card, not on the list of the menus left open (22.12.2026)
+		menusOpen.value = false;
 		const opening = openingCategory(restaurantStore.shownCards.find((card) => card.name === selectedCard.value));
 		if (opening) selectedCardCategory.value = opening;
 	}
@@ -2954,14 +2871,8 @@ const cardSearchQuery = ref("");
 const cardViewMode = ref("grid");
 //// Neoffice — a card has two levels (NeoResto lot 1, product owner, 03.11.2026): its categories, and under each its sub-categories (utils/cardGroups.js); the chips choose a category,
 //// then one of its sub-categories
-//// Neoffice — the menus of the card to sell now are lifted out of its rows (buttons at the left of the families, utils/cardGroups.js `liftMenus`): the rows left feed the chips and the grid. A menu is on sale
-//// when the till knows it as active (the same list a click on it opens from), so a menu switched off or out of its dates has no button instead of a tile that did nothing (product owner, 13.12.2026)
-const cardMenusLifted = computed(() =>
-	liftMenus(selectedCardItems.value, (row) => restaurantStore.servedMenus.some((menu) => menu.name === row.menu))
-);
-const cardMenuRows = computed(() => cardMenusLifted.value.menus);
 //// Neoffice — the chips of the categories, with the colour each heading was given (asked on 20.12.2026)
-const cardCategoryChips = computed(() => categoryChipsOf(cardMenusLifted.value.rows));
+const cardCategoryChips = computed(() => categoryChipsOf(selectedCardItems.value));
 //// Neoffice — what a guest may have instead of a dish of a menu: the dishes of the cards of the till, with their prices (layer 3b, 14.12.2026)
 const menuCardDishes = computed(() => dishesOfCards(restaurantStore.shownCards));
 const selectedCardSub = ref(null);
@@ -2977,8 +2888,8 @@ const filteredCardGroups = computed(() =>
 		query: cardSearchQuery.value,
 	})
 );
-//// Neoffice — the items of the card come from the card with its menus lifted (the menu buttons at the left of the families, `liftMenus`), not from the raw rows of the selected card.
-const cardItemGroups = computed(() => groupsOfCard(cardMenusLifted.value.rows));
+//// Neoffice — the groups of the card open: dishes only, the menus are on no card (22.12.2026)
+const cardItemGroups = computed(() => groupsOfCard(selectedCardItems.value));
 //// Neoffice — shownCards, not activeCards: a card opened by hand is a card of the row (NeoResto lot 1, task 25).
 const selectedCardItems = computed(() => {
 	if (!selectedCard.value) return [];
@@ -3114,7 +3025,7 @@ function handleCardItemClick(cardItem) {
 	}
 	//// Neoffice — was an inline object that carried no unit at all: see cardItemToCartItem (NeoResto lot 1, task 22).
 	const item = cardItemToCartItem(cardItem);
-	const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, cartStore.restaurantTable?.area || null);
+	const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, orderPlace(cartStore));
 	if (stationInfo) {
 		item.preparation_station = stationInfo.station;
 	}
@@ -3143,21 +3054,10 @@ function handleCardItemClick(cardItem) {
 	if (asks) openTheOptionsOf(item);
 }
 
-//// Neoffice — the days, the hours and the fewest guests a menu says about itself, in one line under its price (gastro menus, layer 2, 13.12.2026)
-function servedLine(menu) {
-	const names = [__("Mon"), __("Tue"), __("Wed"), __("Thu"), __("Fri"), __("Sat"), __("Sun")];
-	const { days, hours } = servedWords(menu, names);
-	return [days, hours, menu.min_guests > 1 ? __("from {0} guests", [menu.min_guests]) : ""]
-		.filter(Boolean)
-		.join(" · ");
-}
-
-function handleCardMenuClick(cardItem) {
-	//// Neoffice — only a menu the till sells now opens, whichever screen the button was on (gastro menus, layer 2, 13.12.2026)
-	const menu = restaurantStore.servedMenus.find((m) => m.name === cardItem.menu);
-	if (menu) {
-		menuSelectionRef.value?.open(menu);
-	}
+//// Neoffice — only a menu the till sells now opens, whichever screen asked for it (gastro menus, layer 2, 13.12.2026)
+function openMenu(asked) {
+	const menu = restaurantStore.servedMenus.find((one) => one.name === (asked.menu || asked.name));
+	if (menu) menuSelectionRef.value?.open(menu);
 }
 
 //// Neoffice — ▲▲▲ end of the restaurant carte / QR state region opened above.
@@ -3271,6 +3171,8 @@ function openSupport() {
 
 // Restaurant editors
 const showCardEditor = ref(false);
+//// Neoffice — the window of the menus (22.12.2026)
+const showMenuEditor = ref(false);
 const showProductOptionsEditor = ref(false);
 const showWorkflowEditor = ref(false);
 const showTipsPanel = ref(false);
@@ -4318,6 +4220,16 @@ watch(
 	}
 );
 
+//// Neoffice — what the till lived on during a cut is read again once the server is back (24.12.2026)
+useReadAgainAfterACut({
+	bootstrap: bootstrapStore,
+	settings: posSettingsStore,
+	shift: shiftStore,
+	offline: offlineStore,
+	cart: cartStore,
+	leaveAClosedSession,
+});
+
 async function handleShiftClosed() {
 	uiStore.showCloseShiftDialog = false;
 	showSuccess(__("Shift closed successfully"));
@@ -4604,7 +4516,20 @@ function closeTable(options) {
 
 //// Neoffice — the order saved without the dishes taken off, which is how the kitchen is told (a printer that had the dish cancels it on paper; the screen drops it). Only the lines the saved order has go with it: a line not sent yet
 //// is not sent by a cancellation, and a course held back stays (the order is rebuilt from the lines it is handed). The order's own kitchen status is left as the cart has it.
-async function sendCancellationToKitchen() {
+//// Neoffice — a function, not a constant: `useLeaveTable`, above, is handed it as the page opens, and a constant does not exist yet there (the page then opens on nothing, 24.12.2026)
+function sendCancellationToKitchen() {
+	return saveTheSentLines(__("Cancellation sent to the kitchen"));
+}
+//// Neoffice — the same save for the lines changed since they were sent (an option given afterwards, 24.12.2026): the kitchen's screen shows the change and says it, its printer cancels the dish and prints it as it is now.
+//// A dish that is already out of the kitchen is on no screen any more: the waiter is told to say it.
+async function saveChangedLines() {
+	const gone = cartStore.changedSentLines
+		.filter((line) => ["Ready", "Delivered"].includes(line.kds_status) && extrasOf(line).length && !restaurantStore.isPaperOnly(line.preparation_station))
+		.map((line) => line.item_name || line.item_code);
+	if (!(await saveTheSentLines(__("Order validated"))) || !gone.length) return;
+	showWarning(__("{0}: already out of the kitchen. Tell them about the change.", [[...new Set(gone)].join(", ")]));
+}
+async function saveTheSentLines(said) {
 	if (isSendingToKitchen) return false;
 	isSendingToKitchen = true;
 	try {
@@ -4625,7 +4550,8 @@ async function sendCancellationToKitchen() {
 		invoiceData.posa_pos_opening_shift = cartStore.posOpeningShift;
 		if (cartStore.currentDraftId) invoiceData.name = cartStore.currentDraftId;
 		await call("pos_next.api.invoices.update_invoice", { data: JSON.stringify(invoiceData) });
-		showSuccess(__("Cancellation sent to the kitchen"));
+		//// Neoffice — a cancellation, or a change (24.12.2026)
+		showSuccess(said);
 		cartStore.markChangesSent();
 		cartStore.clearCart();
 		restaurantStore.fetchFromNetwork();
@@ -4789,8 +4715,8 @@ async function handleOrderHeldLines(which) {
 			// A held line was given its station when it was added; one that has none yet gets it as the dialog gives it
 			prepare: (row) => {
 				if (row.preparation_station) return;
-				//// Neoffice — the station that serves the area of the table (restaurant flow, layer 1)
-				const stationInfo = restaurantStore.getStationForItem(row.item_code, row.item_group, cartStore.restaurantTable?.area || null);
+				//// Neoffice — the station of the flow this order takes (22.12.2026)
+				const stationInfo = restaurantStore.getStationForItem(row.item_code, row.item_group, orderPlace(cartStore));
 				if (stationInfo) row.preparation_station = stationInfo.station;
 			},
 		});
@@ -4812,11 +4738,12 @@ function handleItemSelected(item, autoAdd = false) {
 			//// station-item relation into Preparation Station child table"; 34ee11a8, 2026-03-25).
 			// Assign preparation station from restaurant store map
 			if (restaurantStore.isEnabled && !item.preparation_station) {
-				//// Neoffice — the station that serves the area of the table (restaurant flow, layer 1)
+				//// Neoffice — the station of the flow this order takes (22.12.2026)
 				const stationInfo = restaurantStore.getStationForItem(
 					item.item_code,
 					item.item_group,
-					cartStore.restaurantTable?.area || null,
+					//// Neoffice — the room of its table, on site or takeaway: what chooses the flow (22.12.2026)
+					orderPlace(cartStore),
 				);
 				if (stationInfo) {
 					item.preparation_station = stationInfo.station;
@@ -4881,7 +4808,7 @@ function handleItemSelected(item, autoAdd = false) {
 	//// 2026-03-21; 34ee11a8, 2026-03-25).
 	// Assign preparation station from restaurant store map
 	if (restaurantStore.isEnabled && !item.preparation_station) {
-		const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, cartStore.restaurantTable?.area || null);
+		const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, orderPlace(cartStore));
 		if (stationInfo) {
 			item.preparation_station = stationInfo.station;
 		}
@@ -5424,6 +5351,9 @@ async function processPayment(paymentData) {
 				//// Neoffice — the points the payment window took off: without them the queue booked the whole price, the points stayed and the invoice was « Partly Paid » by
 				//// what the customer had been told she did not owe (24.12.2026). The site checks the balance when it books; submit_invoice reads them on the invoice.
 				loyalty: paymentData.loyalty || null,
+				//// Neoffice — and the tip: without it the site booked as change given back the money the customer had left, and nobody was to be given it
+				//// (neoffice-maintenance#4252, 24.12.2026). submit_invoice reads it on the invoice too.
+				tip_amount: paymentData.tip_amount || 0,
 				edited_from: editingOfflineContext?.originalOfflineId || null,
 				//// Neoffice — the appointment of a salon this sale collects: when the queue replays it, the server tells the reservation, which replaces the appointment's draft (NeoSalon, lot G4)
 				appointment: cartStore.appointment?.booking || null,
@@ -5461,13 +5391,16 @@ async function processPayment(paymentData) {
 				customerValue ||
 				shiftStore.profileCustomer;
 
-			const offlinePrintDoc = {
+			//// Neoffice — the sale as rung up; its paper (offlinePrintDoc, below) adds the tip to it
+			const offlineSale = {
 				name: offlineReceiptName,
 				doctype: "Sales Invoice",
 				is_offline: true,
 				pos_profile: cartStore.posProfile,
 				posting_date: new Date().toISOString().slice(0, 10),
 				company: shiftStore.profileCompany || undefined,
+				//// Neoffice — the ticket of a sale paid in another currency names both (utils/currencyTender.js, onTheTicket)
+				currency: shiftStore.profileCurrency || undefined,
 				customer_name: customerLabel,
 				items: preparedItems.map((item) => ({
 					...item,
@@ -5483,6 +5416,8 @@ async function processPayment(paymentData) {
 				status: stillDue < 0.01 ? "Paid" : "Unpaid",
 				docstatus: 0,
 			};
+			//// Neoffice — the paper says the tip on its line, as the booked invoice will (neoffice-maintenance#4252)
+			const offlinePrintDoc = paperWithTheTip(offlineSale, paymentData.tip_amount, __("Tip"));
 			uiStore.setLastOfflinePrintDoc(offlinePrintDoc);
 			cacheOfflineReceiptPayload(offlineReceiptName, offlinePrintDoc);
 
@@ -5589,7 +5524,8 @@ async function processPayment(paymentData) {
 				const unsentItems = cartStore.invoiceItems.filter(
 					(i) => !i.kds_status || i.kds_status === "Waiting"
 				);
-				if (unsentItems.length > 0) {
+				//// Neoffice — and a line changed since it was sent: the kitchen hears of the option before the bill is paid (24.12.2026)
+				if (unsentItems.length > 0 || cartStore.changedSentLines.length > 0) {
 					//// Neoffice — see handleSendToKitchen: a refused send takes its marks back
 					const putBack = holdUnsentMarks(cartStore.invoiceItems);
 					const orderStatus = cartStore.kdsStatus;
@@ -5598,12 +5534,14 @@ async function processPayment(paymentData) {
 						for (const item of unsentItems) {
 							item.kds_status = "Pending";
 						}
-						cartStore.setKdsStatus("Pending");
+						//// Neoffice — nothing new for the kitchen, only a line changed: the order keeps the state it has (24.12.2026)
+						if (unsentItems.length > 0) cartStore.setKdsStatus("Pending");
 
 						const invoiceData = cartStore.buildOfferEvaluationPayload(
 							shiftStore.currentProfile
 						);
-						invoiceData.kds_status = "Pending";
+						//// Neoffice — idem
+						if (unsentItems.length > 0) invoiceData.kds_status = "Pending";
 						invoiceData.is_pos = 1;
 						invoiceData.docstatus = 0;
 						invoiceData.posa_pos_opening_shift = cartStore.posOpeningShift;
@@ -5620,6 +5558,8 @@ async function processPayment(paymentData) {
 						if (sent?.name && !cartStore.currentDraftId) {
 							cartStore.$patch({ currentDraftId: sent.name });
 						}
+						//// Neoffice — what the lines say now is what the kitchen has (24.12.2026)
+						cartStore.markChangesSent();
 						//// Neoffice — was console.log; the app's logger is silent outside dev.
 						log.debug("Payment: auto-sent unsent items to kitchen");
 					} catch (err) {
@@ -6647,6 +6587,8 @@ function handleManagementMenuClick(menuItem) {
 	} else if (menuItem === "cards") {
 		//// Neoffice — from the rail: no card asked for (see openCardEditor).
 		openCardEditor("");
+	} else if (menuItem === "menus") {
+		showMenuEditor.value = true;
 	} else if (menuItem === "options") {
 		showProductOptionsEditor.value = true;
 	} else if (menuItem === "workflows") {

@@ -167,17 +167,6 @@ describe("the rows of a card as the till gets them", () => {
 		expect(soup.default_price).toBe(5);
 	});
 
-	it("say a menu by its name", () => {
-		const menu = { item_type: "Menu", label: "Set", menu: "SET", price: 0 };
-		const [row] = rowsAsTheTillGetsThem([menu], () => ({
-			item_name: "Set menu",
-			default_price: 24,
-		}));
-
-		expect(row.menu_name).toBe("Set menu");
-		expect(row.default_price).toBe(24);
-	});
-
 	it("leave the rows it is given as they are", () => {
 		const given = rows();
 		const before = JSON.stringify(given);

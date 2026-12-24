@@ -61,6 +61,7 @@ describe("what is typed and tapped", () => {
 		expect(parseCashAmount("1'000.50")).toBe(100050);
 		expect(parseCashAmount("50,10")).toBe(5010);
 		expect(parseCashAmount("50.1")).toBe(5010);
+		expect(parseCashAmount("-20")).toBe(2000);
 		expect(parseCashAmount("")).toBe(0);
 	});
 

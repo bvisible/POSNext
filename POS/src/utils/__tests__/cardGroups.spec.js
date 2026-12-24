@@ -3,7 +3,7 @@
  * //// the groups the till lays out, the two rows of chips (categories, then the sub-categories of the one chosen), and what a choice or a search keeps.
  */
 import { describe, expect, it } from "vitest"
-import { categoriesOfCard, categoryChipsOf, colorOfGroup, groupsOfCard, headingColorsOf, liftMenus, subcategoriesOf, visibleGroups, withoutClosedMenus } from "../cardGroups"
+import { categoriesOfCard, categoryChipsOf, colorOfGroup, groupsOfCard, headingColorsOf, subcategoriesOf, visibleGroups } from "../cardGroups"
 
 const category = (label, extra = {}) => ({ item_type: "Category", label, ...extra })
 const sub = (label) => category(label, { is_subcategory: 1 })
@@ -76,7 +76,7 @@ describe("the two rows of chips", () => {
 
 		expect(colorOfGroup(group)).toBe("#445566")
 		expect(colorOfGroup({ items: [dish("a")] })).toBeNull()
-		expect(colorOfGroup({ items: [{ item_type: "Menu", service_color: "#445566" }] })).toBeNull()
+		expect(colorOfGroup({ items: [{ item_type: "Item" }] })).toBeNull()
 	})
 })
 
@@ -112,115 +112,6 @@ describe("what the till draws", () => {
 	})
 })
 
-const menu = (name, extra = {}) => ({
-	item_type: "Menu",
-	menu: name,
-	menu_name: name,
-	default_price: 36,
-	...extra,
-})
-
-describe("the menus lifted out of a card", () => {
-	it("leave the category that held only them, its chip too, and are listed once each", () => {
-		const rows = [
-			category("Menu of the day"),
-			menu("Lunch"),
-			category("Starters"),
-			dish("Soup"),
-			category("Specials"),
-			menu("Lunch"),
-		]
-
-		const { menus, rows: left } = liftMenus(rows)
-
-		expect(menus.map((m) => m.menu)).toEqual(["Lunch"])
-		expect(categoriesOfCard(left)).toEqual(["Starters"])
-		expect(groupsOfCard(left).map((g) => [g.category, g.items.length])).toEqual([
-			["Starters", 1],
-		])
-	})
-
-	it("keep a category that holds dishes too, without the menu", () => {
-		const rows = [category("Mains"), dish("Burger"), menu("Lunch"), dish("Steak")]
-
-		const { menus, rows: left } = liftMenus(rows)
-
-		expect(menus).toHaveLength(1)
-		expect(groupsOfCard(left).map((g) => [g.category, g.items.map((i) => i.item)])).toEqual([
-			["Mains", ["Burger", "Steak"]],
-		])
-	})
-
-	it("show only the menus the till can sell now, and drop the others with their category", () => {
-		const rows = [
-			category("Menu of the day"),
-			menu("Lunch"),
-			menu("Evening"),
-			category("Starters"),
-			dish("Soup"),
-		]
-
-		const { menus, rows: left } = liftMenus(rows, (row) => row.menu === "Evening")
-
-		expect(menus.map((m) => m.menu)).toEqual(["Evening"])
-		expect(categoriesOfCard(left)).toEqual(["Starters"])
-	})
-
-	it("leave nothing of a card with no menu on sale: no button, the card as it was", () => {
-		const { menus, rows: left } = liftMenus(CARD, () => false)
-
-		expect(menus).toEqual([])
-		expect(left).toEqual(CARD)
-	})
-
-	it("keep an empty category of the card as the editor left it, since no menu was in it", () => {
-		const rows = [category("Empty"), category("Starters"), dish("Soup")]
-
-		expect(categoriesOfCard(liftMenus(rows).rows)).toEqual(["Empty", "Starters"])
-	})
-
-	it("keep the head of a category whose sub-categories follow, so they stay under it", () => {
-		const rows = [category("Menus"), menu("Lunch"), sub("Kids"), dish("Nuggets")]
-
-		const { rows: left } = liftMenus(rows)
-
-		expect(groupsOfCard(left).map((g) => [g.category, g.subcategory ?? null])).toEqual([
-			["Menus", null],
-			["Menus", "Kids"],
-		])
-	})
-
-	it("handle a card without rows", () => {
-		expect(liftMenus(undefined)).toEqual({ menus: [], rows: [] })
-	})
-})
-
-// //// Neoffice — the phone shows the menus of the card as buttons among its dishes: one the till cannot sell now (out of its days or hours) is no button (13.12.2026, tester)
-describe("the card of a phone without the menus that cannot be sold now", () => {
-	const closed = (name) => ({ item_type: "Menu", menu: name, menu_name: name })
-	const open = (row) => row.menu === "Lunch"
-
-	it("keeps a menu the till sells, in place, and drops one it does not", () => {
-		const rows = [category("Menus"), closed("Lunch"), closed("Evening"), category("Starters"), dish("Soup")]
-		const kept = withoutClosedMenus(rows, open)
-		expect(kept.map((row) => row.menu || row.item || row.label)).toEqual(["Menus", "Lunch", "Starters", "Soup"])
-	})
-
-	it("drops the category that held only menus the till does not sell", () => {
-		const rows = [category("Evening menus"), closed("Evening"), category("Starters"), dish("Soup")]
-		const kept = withoutClosedMenus(rows, open)
-		expect(kept.map((row) => row.label || row.item)).toEqual(["Starters", "Soup"])
-	})
-
-	it("is the card as it was when every menu is sold, and when it has none", () => {
-		const rows = [category("Menus"), closed("Lunch"), dish("Soup")]
-		expect(withoutClosedMenus(rows, () => true)).toEqual(rows)
-		expect(withoutClosedMenus([category("A"), dish("Soup")], () => false)).toEqual([category("A"), dish("Soup")])
-		expect(withoutClosedMenus(null)).toEqual([])
-	})
-})
-
-//// Neoffice — the colour of a heading (asked on 20.12.2026: « il manque encore la couleur » in the window that adds a category)
 describe("the colour of a heading", () => {
 	const COLOURED = [
 		category("Drinks", { color: "#2F7D6D" }),

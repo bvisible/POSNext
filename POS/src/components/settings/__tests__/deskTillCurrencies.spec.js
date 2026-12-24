@@ -21,6 +21,7 @@ const WORDS = {
 	accept: "Accept the euro",
 	where: "Where do the euros go in the books?",
 	drawer_label: "The drawer in euros",
+	refund: "An item paid in euros is refunded in",
 };
 const EURO = {
 	currency: "EUR",
@@ -222,7 +223,7 @@ describe("the card", () => {
 		answers.get_till_currencies = screen({ accepted: [EURO], can: { rate: true, set_up: false } });
 		await mount();
 		const acts = [...parent.querySelectorAll("[data-act]")].map((button) => button.dataset.act);
-		expect(acts).toEqual(["change", "change", "rate", "rates"]);
+		expect(acts).toEqual(["change", "change", "refund", "refund", "rate", "rates"]);
 	});
 
 	it("gives the change in francs or in euros, turned at any time (24.12.2026)", async () => {
@@ -246,6 +247,29 @@ describe("the card", () => {
 		]);
 		expect(chosen()).toEqual([["Francs", "false"], ["Euros", "true"]]);
 		expect(parent.querySelector(".ntc-said").textContent).toContain("notes and coins");
+	});
+
+	it("refunds a sale paid in euros in francs or in euros, apart from the change (24.12.2026)", async () => {
+		answers.get_till_currencies = screen({ accepted: [{ ...EURO, change_in_currency: 1 }] });
+		answers.set_till_currency_refund = screen({ accepted: [{ ...EURO, change_in_currency: 1, refund_in_currency: 1 }] });
+		await mount();
+		const chosen = (act) =>
+			[...parent.querySelectorAll(`[data-act="${act}"]`)]
+				.filter((one) => one.getAttribute("aria-checked") === "true")
+				.map((one) => one.textContent);
+		expect(parent.textContent).toContain("An item paid in euros is refunded in");
+		expect([chosen("change"), chosen("refund")]).toEqual([["Euros"], ["Francs"]]);
+
+		parent.querySelector('[data-act="refund"][data-value="0"]').click();
+		await flushPromises();
+		expect(called("set_till_currency_refund")).toHaveLength(0);
+		parent.querySelector('[data-act="refund"][data-value="1"]').click();
+		await flushPromises();
+		expect(called("set_till_currency_refund")).toEqual([
+			{ method: `${API}set_till_currency_refund`, verb: "POST", args: { pos_profile: "Till", currency: "EUR", in_currency: 1 } },
+		]);
+		expect(called("set_till_currency_change")).toHaveLength(0);
+		expect([chosen("change"), chosen("refund")]).toEqual([["Euros"], ["Euros"]]);
 	});
 });
 

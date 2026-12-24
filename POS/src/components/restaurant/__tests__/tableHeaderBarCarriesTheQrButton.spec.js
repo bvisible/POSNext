@@ -215,11 +215,11 @@ describe("the header bar of an open table", () => {
 			expect(classes).toEqual(expect.arrayContaining(["sm:h-[34px]", "sm:min-h-[34px]"]))
 		}
 		// the card button is `py-2` around a 12 px line with a 2 px border from `sm` up: 33.8 px, which 34 px stands for
-		const sale = readFileSync(
-			path.resolve(__dirname, "../../../pages/POSSale.vue"),
+		const tabs = readFileSync(
+			path.resolve(__dirname, "../RestaurantCardTabs.vue"),
 			"utf8",
 		)
-		expect(sale).toMatch(/py-1\.5 sm:py-2 rounded-neo-sm text-\[10px\] sm:text-xs/)
+		expect(tabs).toMatch(/py-1\.5 sm:py-2 rounded-neo-sm text-\[10px\] sm:text-xs/)
 	})
 
 	it("has no QR button when the table cannot show one, and keeps Back", () => {

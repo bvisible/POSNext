@@ -31,6 +31,9 @@ DAY = "Rate of the day"
 SOURCES = (FIXED, DAY)
 # Whether the till gives the change in the currency; else in the company's, and it takes notes only (asked on 2026-12-22 and 2026-12-24)
 CHANGE = "change_in_currency"
+# Whether a sale paid in the currency is refunded in it; else in the company's (asked on 2026-12-24). What the refund window starts from:
+# the cashier may take the other money for one refund
+REFUND = "refund_in_currency"
 
 # The rate service that does not answer is left alone for five minutes: ERPNext waits ten seconds for it, at each question
 UNREAD_KEY = "pos_next_rate_unread:{0}:{1}"
@@ -164,9 +167,19 @@ def set_till_currency_rate(
 @frappe.whitelist(methods=["POST"])
 def set_till_currency_change(pos_profile: str, currency: str, in_currency: int | str):
 	"""Give the change in the currency, or in the company's, from now on: the sales already made stay as they are. The till manager's alone."""
+	return _choose(CHANGE, pos_profile, currency, in_currency)
+
+
+@frappe.whitelist(methods=["POST"])
+def set_till_currency_refund(pos_profile: str, currency: str, in_currency: int | str):
+	"""Refund a sale paid in the currency in it, or in the company's money, from now on. The till manager's alone."""
+	return _choose(REFUND, pos_profile, currency, in_currency)
+
+
+def _choose(field, pos_profile, currency, in_currency):
 	till = _open(pos_profile)
 	record = _record(pos_profile, currency, accepted=True)
-	record.set(CHANGE, 1 if cint(in_currency) else 0)
+	record.set(field, 1 if cint(in_currency) else 0)
 	_write(record)
 	return _answer(till)
 
@@ -245,7 +258,7 @@ def follow_the_payments(doc, method=None):
 		other = frappe.db.get_value(
 			RECORD,
 			{"company": doc.company, "mode_of_payment": mode, "pos_profile": ["!=", doc.name]},
-			["currency", "rate_source", "rate", "cash_account", "transit_account", *change_field()],
+			["currency", "rate_source", "rate", "cash_account", "transit_account", *choice_fields()],
 			as_dict=True,
 			order_by="enabled desc, modified desc",
 		)
@@ -273,9 +286,11 @@ def follow_the_payments(doc, method=None):
 		)
 
 
-def change_field():
-	"""The field that says how the change is given, on a site that has it: none while the code is updated and the site is not migrated yet."""
-	return [CHANGE] if frappe.get_meta(RECORD).has_field(CHANGE) else []
+def choice_fields():
+	"""The fields that say in which money the change and a refund are given, those the site has: none while the code is updated and the site
+	is not migrated yet."""
+	meta = frappe.get_meta(RECORD)
+	return [field for field in (CHANGE, REFUND) if meta.has_field(field)]
 
 
 def remove_with_the_till(pos_profile):
@@ -388,6 +403,7 @@ def _answer(till):
 				"since": get_datetime_str(last.valid_from),
 				"set_by_name": _person(last.set_by),
 				CHANGE: cint(record.get(CHANGE)),
+				REFUND: cint(record.get(REFUND)),
 				"mode_of_payment": record.mode_of_payment,
 				"cash_account": _account_label(record.cash_account),
 				"transit_account": _account_label(record.transit_account),
@@ -428,6 +444,7 @@ def _words(currency):
 			"drawer": _("Cash in euros", context="Name of an account"),
 			"transit": _("Euros collected", context="Name of an account"),
 			"mode": _("Cash in euros", context="Mode of payment"),
+			"refund": _("An item paid in euros is refunded in"),
 		}
 	return {
 		"name": currency,
@@ -440,6 +457,7 @@ def _words(currency):
 		"drawer": _("Cash in {0}", context="Name of an account").format(currency),
 		"transit": _("{0} collected", context="Name of an account").format(currency),
 		"mode": _("Cash in {0}", context="Mode of payment").format(currency),
+		"refund": _("An item paid in {0} is refunded in").format(currency),
 	}
 
 

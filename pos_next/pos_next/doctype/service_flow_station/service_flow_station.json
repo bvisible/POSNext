@@ -1,0 +1,55 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "station",
+  "ready",
+  "via"
+ ],
+ "fields": [
+  {
+   "fieldname": "station",
+   "fieldtype": "Link",
+   "label": "Station",
+   "options": "Preparation Station",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ready",
+   "fieldtype": "Select",
+   "label": "When it is ready",
+   "options": "Till\nRunner\nPass",
+   "default": "Runner",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Till: the till shows the dish as ready. Runner: a runner is told and brings it. Pass: the dish is put on a pass, where the runner takes it."
+  },
+  {
+   "fieldname": "via",
+   "fieldtype": "Link",
+   "label": "Pass",
+   "options": "Preparation Station",
+   "in_list_view": 1,
+   "depends_on": "eval:doc.ready=='Pass'",
+   "mandatory_depends_on": "eval:doc.ready=='Pass'"
+  }
+ ],
+ "index_web_link_preview": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-22 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Next",
+ "name": "Service Flow Station",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

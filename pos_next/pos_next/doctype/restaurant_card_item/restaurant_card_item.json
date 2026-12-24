@@ -8,7 +8,6 @@
   "is_subcategory",
   "color",
   "item",
-  "menu",
   "price",
   "sort_order",
   "disabled"
@@ -20,7 +19,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Type",
-   "options": "Category\nItem\nMenu",
+   "options": "Category\nItem",
    "reqd": 1,
    "columns": 1
   },
@@ -57,13 +56,6 @@
    "columns": 3
   },
   {
-   "depends_on": "eval:doc.item_type=='Menu'",
-   "fieldname": "menu",
-   "fieldtype": "Link",
-   "label": "Menu",
-   "options": "Restaurant Menu"
-  },
-  {
    "depends_on": "eval:doc.item_type!='Category'",
    "description": "Leave blank to use default price",
    "fieldname": "price",
@@ -88,7 +80,7 @@
   }
  ],
  "istable": 1,
- "modified": "2026-12-20T14:00:00.000000",
+ "modified": "2026-12-22T14:00:00.000000",
  "module": "POS Next",
  "name": "Restaurant Card Item",
  "owner": "Administrator",

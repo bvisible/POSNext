@@ -26,7 +26,7 @@ const ASIDE = "pos_training_shop";
 const FROM_THE_SERVER = "training";
 const AGAIN_AFTER = 20000;
 /** The databases of the till: a base missing here would be shared by the two worlds. */
-export const DATABASES = ["pos_next_offline", "pos_next_drafts", "pos_next_checkout_attempts"];
+export const DATABASES = ["pos_next_offline", "pos_next_drafts", "pos_next_checkout_attempts", "pos_next_service"];
 /** What the browser keeps about the shop's data beside the databases: it names records of the world that is left. */
 const ABOUT_THE_DATA = [
 	"pos_shift_data",

@@ -888,7 +888,8 @@ const form = ref({
 	item_name: "",
 	item_group: "",
 	stock_uom: "Nos",
-	price: 0,
+	//// Neoffice — a new article has no price until one is typed: it started at 0.00, which the « required » of the field accepted, and the dish was sold for nothing (24.12.2026). A price of 0 is typed.
+	price: "",
 	//// Neoffice — the purchase price
 	buying_price: 0,
 	image: "",
@@ -1131,7 +1132,7 @@ function resetForm() {
 		//// Neoffice — opened by another screen, the group is the one that screen proposes, or it is asked for: the first of the list says nothing of the article (asked on 23.12.2026)
 		item_group: single.value ? "" : getDefaultItemGroup(),
 		stock_uom: defaults.value.stock_uom || "Nos",
-		price: 0,
+		price: "", //// Neoffice — see `form`
 		//// Neoffice — the buying price, beside the selling one (asked on 23.12.2026)
 		buying_price: 0,
 		image: "",

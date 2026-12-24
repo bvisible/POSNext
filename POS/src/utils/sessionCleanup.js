@@ -14,6 +14,8 @@ import { forgetKeepSignedIn } from "@/utils/keepSignedIn";
 import { useWhoServesStore } from "@/stores/whoServes";
 import { forgetItemKinds } from "@/utils/itemKinds";
 import { clearSalesPersonsSessionCache } from "@/utils/salesPersonsList";
+//// Neoffice — what the device keeps of the till for a cut is the leaving user's as well (utils/keptAnswers.js, 24.12.2026).
+import { answersShelf } from "@/utils/offline/serviceStore";
 import { useSessionLock } from "@/composables/useSessionLock";
 import { shiftState } from "@/composables/useShift";
 //// Neoffice — signing out during a training also forgets what the browser put aside of the shop for this person (utils/trainingBorder.js).
@@ -50,6 +52,7 @@ export async function cleanupUserSession() {
 		localStorage.removeItem(key);
 	}
 	forgetAside(USER_KEYS); //// Neoffice
+	await answersShelf.forget().catch(() => {}); //// Neoffice — see its import
 
 	// Clear cashier-specific sessionStorage (offline receipt cache) so the next
 	// user on the same tab can't read the previous user's receipts.

@@ -22,6 +22,7 @@ from frappe.utils import add_days, flt, today
 
 from pos_next.api import guest_ordering, product_management
 from pos_next.api import restaurant as till
+from pos_next.restaurant import item_references
 from pos_next.restaurant.text import plain_text
 from pos_next.tests.test_the_menus_are_edited_at_the_till import SOUP, MenuEditCase
 from pos_next.tests.test_till_writes_need_the_till import CASHIER_ROLE, OTHER_TILL, TILL, _till_fixture, _user
@@ -363,12 +364,39 @@ class TestTheReferenceOfANewArticle(ArticleCase):
 
 		self.assertEqual(self.a_new_article(), "_Test ME Beer 3 dl")
 
-	def test_it_is_a_number_when_the_name_is_taken_or_cannot_be_one(self):
+	def test_a_name_another_article_has_is_refused_and_says_where_it_is(self):
+		"""Asked on 24.12.2026: the second « Menu du jour » was made under a number of the series, « un peu bizarre comme nom »."""
 		self.on_a_restaurant_till()
 		self.a_new_article()
 
-		self.assertTrue(self.a_new_article().startswith("POS-ITEM-"))
-		self.assertTrue(self.a_new_article(item_name="_Test ME Wine <1 dl>").startswith("POS-ITEM-"))
+		with self.assertRaisesRegex(frappe.ValidationError, self.mains):
+			self.a_new_article(item_name="_Test ME beer 3 DL")
+
+		self.assertEqual(frappe.db.count("Item", {"item_name": "_Test ME Beer 3 dl"}), 1)
+
+	def test_the_name_an_article_gave_up_is_free_and_the_reference_follows_later(self):
+		"""An article renamed while a till is open keeps its reference until the last one closes: its old name is already another's to take."""
+		self.on_a_restaurant_till()
+		first = self.a_new_article()
+		frappe.db.set_value("Item", first, {"item_name": "_Test ME Lager 3 dl", item_references.WAITING: 1})
+
+		second = self.a_new_article()
+
+		self.assertEqual(second, "_Test ME Beer 3 dl-1")
+		with patch.object(item_references, "a_till_is_open", lambda: False):
+			item_references.rename_waiting()
+		self.assertEqual(
+			frappe.db.get_value("Item", "_Test ME Lager 3 dl", "item_name"), "_Test ME Lager 3 dl"
+		)
+		self.assertEqual(
+			frappe.db.get_value("Item", "_Test ME Beer 3 dl", "item_name"), "_Test ME Beer 3 dl"
+		)
+		self.assertFalse(frappe.db.exists("Item", second))
+
+	def test_a_sign_a_reference_cannot_hold_is_left_out_of_it(self):
+		self.on_a_restaurant_till()
+
+		self.assertEqual(self.a_new_article(item_name="_Test ME Wine <1 dl>"), "_Test ME Wine 1 dl")
 
 	def test_it_stays_a_number_in_a_shop(self):
 		self.assertTrue(self.a_new_article().startswith("POS-ITEM-"))

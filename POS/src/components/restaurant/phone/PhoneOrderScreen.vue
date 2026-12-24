@@ -314,9 +314,7 @@ import { usePOSShiftStore } from "@/stores/posShift"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { cardLabel } from "@/utils/cardLabel"
 import { formatCurrency, formatCurrencyNumber } from "@/utils/currency"
-import { articleCount, cardSections, formatCount, orderedByItem, softTint, unsentLines } from "@/utils/phoneCard"
-//// Neoffice — the card of a phone without the menus the till does not sell now (gastro menus, layer 2, 13.12.2026)
-import { withoutClosedMenus } from "@/utils/cardGroups"
+import { articleCount, cardSections, formatCount, orderedByItem, softTint, unsentLines, withMenus } from "@/utils/phoneCard"
 import CardButtonGrid from "./CardButtonGrid.vue"
 //// Neoffice — the people seated at the table and the counter of portions per course (NeoResto lot 1, covers)
 import CoverCounter from "@/components/restaurant/CoverCounter.vue"
@@ -375,10 +373,7 @@ const familyColours = computed(() => {
 //// Neoffice — the menus the till sells now (their days and hours): a phone offers no more than the till does (gastro menus, layer 2, 13.12.2026)
 const servedMenus = computed(() => restaurantStore.servedMenus || restaurantStore.activeMenus || [])
 const sections = computed(() =>
-	cardSections(
-		withoutClosedMenus(card.value?.items || [], (row) => servedMenus.value.some((menu) => menu.name === row.menu)),
-		{ familyColours: familyColours.value },
-	),
+	withMenus(cardSections(card.value?.items || [], { familyColours: familyColours.value }), servedMenus.value, __("Menus")),
 )
 
 // The type chosen (null: all); back to all when the card changes
@@ -498,9 +493,12 @@ const orderTotal = computed(
 // This screen asks first (Ruling 90; the tablet's way back and closeTable itself are left as they are)
 const leaveAsk = ref(false)
 const stayButton = ref(null)
-const unsentCount = computed(() => unsentLines(cartStore.invoiceItems).length)
+//// Neoffice — and the lines changed since they were sent (an option given afterwards, 24.12.2026): the way back would lose them too
+const changedCount = computed(() => (cartStore.changedSentLines || []).length)
+const unsentCount = computed(() => unsentLines(cartStore.invoiceItems).length + changedCount.value)
 const leaveQuestion = computed(() => {
 	const count = unsentCount.value
+	if (changedCount.value > 0 && changedCount.value === count) return __("Leave without validating? What you changed on the order will be lost.")
 	if (cartStore.isTakeaway) {
 		return count === 1
 			? __("Leave this order? 1 line not sent will be lost.")

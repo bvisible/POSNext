@@ -240,61 +240,64 @@ describe("the menus window", () => {
 		expect(wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")).toBeDefined();
 	});
 
-	it("shows no box for a card when no card is being edited", async () => {
+	it("asks whether the menu is offered first of all: the switch stands before its name", async () => {
 		await open();
-		expect(wrapper.find('[data-test="menu-on-card"]').exists()).toBe(false);
-		expect(calls[0].params.card).toBeUndefined();
+		const order = field("menu-active").element.compareDocumentPosition(field("menu-name").element);
+		expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
-	it("says which menus the card being edited holds: the ones it holds are ticked and shut", async () => {
-		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
-			menus: [
-				{ ...WEEK_MENU, on_card: true },
-				{ ...OFF_MENU, on_card: false },
-			],
-			today: 3,
-		};
-		await open({ card: "Carte du soir" });
+	it("deletes a menu never sold, after a second press that says what it does", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = { menus: [{ ...WEEK_MENU, sold: false }, OFF_MENU], today: 3 };
+		answers["pos_next.api.restaurant.remove_menu"] = (params) => ({ name: params.menu, deleted: true, menu: null });
+		await open();
 
-		expect(calls[0].params.card).toBe("Carte du soir");
-		expect(field("menu-on-card").element.checked).toBe(true);
-		expect(field("menu-on-card").attributes("disabled")).toBeDefined();
+		expect(field("menu-remove").text()).toBe("Delete this menu");
+		await field("menu-remove").trigger("click");
+		expect(calls.some((c) => c.method.endsWith("remove_menu"))).toBe(false);
+		expect(field("menu-remove-sure").text()).toBe("Yes, delete");
 
-		await wrapper.findAll('[data-test="menu-chip"]')[1].trigger("click");
-		expect(field("menu-on-card").element.checked).toBe(false);
-		expect(field("menu-on-card").attributes("disabled")).toBeUndefined();
-	});
-
-	it("puts a new menu on the card being edited unless it is unticked, without that being a change", async () => {
-		await open({ card: "Carte du soir" });
-		await field("menu-new").trigger("click");
-
-		expect(field("menu-on-card").element.checked).toBe(true);
-		expect(
-			wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")
-		).toBeUndefined();
-
-		await field("menu-on-card").setValue(false);
-		expect(wrapper.findAll('[data-test="menu-chip"]')[0].attributes("disabled")).toBeDefined();
-	});
-
-	it("sends the card and the tick when a menu is put on the card", async () => {
-		answers["pos_next.api.restaurant.get_menus_to_edit"] = {
-			menus: [
-				{ ...WEEK_MENU, on_card: true },
-				{ ...OFF_MENU, on_card: false },
-			],
-			today: 3,
-		};
-		await open({ card: "Carte du soir" });
-		await wrapper.findAll('[data-test="menu-chip"]')[1].trigger("click");
-		await field("menu-on-card").setValue(true);
-		await field("menu-save").trigger("click");
+		await field("menu-remove-sure").trigger("click");
 		await flushPromises();
 
-		const sent = calls.find((c) => c.method === "pos_next.api.restaurant.save_menu").params;
-		expect(sent.card).toBe("Carte du soir");
-		expect(sent.menu.on_card).toBe(1);
+		expect(calls.find((c) => c.method.endsWith("remove_menu")).params.menu).toBe("MENU-1");
+		expect(wrapper.findAll('[data-test="menu-chip"]').map((chip) => chip.text())).toEqual(["Menu des fêtes"]);
+		expect(field("menu-name").element.value).toBe("Menu des fêtes");
+		expect(store.fetchActiveMenus).toHaveBeenCalled();
+		expect(wrapper.emitted("saved")).toHaveLength(1);
+	});
+
+	it("puts away a menu that was sold: it stays in the list, off", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = { menus: [{ ...WEEK_MENU, sold: true }], today: 3 };
+		answers["pos_next.api.restaurant.remove_menu"] = (params) => ({
+			name: params.menu,
+			deleted: false,
+			menu: { ...WEEK_MENU, sold: true, is_active: 0 },
+		});
+		await open();
+
+		expect(field("menu-remove").text()).toBe("Put this menu away");
+		await field("menu-remove").trigger("click");
+		await field("menu-remove-sure").trigger("click");
+		await flushPromises();
+
+		expect(wrapper.findAll('[data-test="menu-chip"]')).toHaveLength(1);
+		expect(field("menu-active").element.checked).toBe(false);
+		// Already away: nothing more to put away
+		expect(wrapper.find('[data-test="menu-remove"]').exists()).toBe(false);
+	});
+
+	it("offers no removal on a menu still to write or being changed, and none is done when the person thinks better of it", async () => {
+		await open();
+		await field("menu-remove").trigger("click");
+		await field("menu-remove-no").trigger("click");
+		expect(wrapper.find('[data-test="menu-remove-sure"]').exists()).toBe(false);
+
+		await field("menu-price").setValue(30);
+		expect(wrapper.find('[data-test="menu-remove"]').exists()).toBe(false);
+		await field("menu-cancel").trigger("click");
+		await field("menu-new").trigger("click");
+		expect(wrapper.find('[data-test="menu-remove"]').exists()).toBe(false);
+		expect(calls.some((c) => c.method.endsWith("remove_menu"))).toBe(false);
 	});
 
 	it("tells the cashier when the server refuses the menu", async () => {

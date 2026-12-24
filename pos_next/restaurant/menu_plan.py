@@ -3,15 +3,15 @@
 """A menu — « le menu du midi : plat du jour et café, 24 francs » — composed from what the owner says and written once he said yes.
 
 A `Restaurant Menu` is a name, a price and its courses (« Entrée », « Plat », « Dessert »): each course holds one dish or several among
-which the customer chooses. It is shown at the till through a row of type Menu on a card. Two moves, never one:
+which the customer chooses. It is its restaurant's own, on no card (22.12.2026): the till offers it while it is on. Two moves, never one:
 
 - `propose` WRITES NOTHING. For each menu said it answers what it understood: the menu is new or exists (and what would change), each dish
   said is an article the restaurant sells (matched), several it could be (ambiguous: the owner chooses), one to make in a family he named
-  (to_create), or unknown; what is still missing (a price, never guessed); and where it would go on a card.
-- `apply` writes what the owner confirmed: the dishes to make, the menu with its courses, its place on the card. All or none.
+  (to_create), or unknown; and what is still missing (a price, never guessed).
+- `apply` writes what the owner confirmed: the dishes to make, the menu with its courses. All or none.
 
-What it never does: give a menu a price nobody gave (a menu with no price waits), take away a course or a dish the owner did not name, put
-a menu on a card that does not exist, or write a dish that is not in a family. It is a management act, kept to
+What it never does: give a menu a price nobody gave (a menu with no price waits), take away a course or a dish the owner did not name, or
+write a dish that is not in a family. It is a management act, kept to
 whoever may write menus.
 """
 
@@ -25,15 +25,11 @@ from pos_next.restaurant import card_plan, cuisine_knowledge, permissions, spoke
 from pos_next.restaurant.settings import default_restaurant
 
 DOCTYPE = "Restaurant Menu"
-CARD = "Restaurant Card"
 MOST_MENUS = 5
 MOST_COURSES = 8
 MOST_CHOICES = 12
 CANDIDATES = 4
 NAME_LENGTH = 140
-# The heading of a card under which its menus stand: the demo menu of a restaurant calls it « Menu du jour »; any heading with the word « menu »
-# The heading it looks for, and the one it makes (« Menus »): both forms, or a second menu made a second heading
-HEADING_WORDS = ("menu", "menus")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 RESOLVED = ("matched", "present", "to_create", "remove")
 
@@ -103,7 +99,6 @@ def _read(menus) -> list[dict]:
 				"active": None if raw.get("active") in (None, "") else bool(raw.get("active")),
 				"available_from": _date(raw.get("available_from"), name),
 				"available_to": _date(raw.get("available_to"), name),
-				"card": raw.get("card"),
 				"courses": cleaned,
 			}
 		)
@@ -191,19 +186,6 @@ def _choice(entry: dict, pool: list[dict], in_course: list[dict]) -> dict:
 	return answer
 
 
-def _card_placement(restaurant: str, wanted, menu_name: str) -> dict | None:
-	"""Where the menu would go: the card named, else the restaurant's own; None when the owner asked for none."""
-	if wanted in (None, "", False):
-		return None
-	name, exists = card_plan._card_of(restaurant, None if wanted is True else str(wanted))
-	if not exists:
-		return {"name": name, "exists": False, "placed": False, "will_place": False}
-	placed = bool(
-		frappe.db.exists("Restaurant Card Item", {"parent": name, "item_type": "Menu", "menu": menu_name})
-	)
-	return {"name": name, "exists": True, "placed": placed, "will_place": not placed}
-
-
 def _will_hold(held: dict, courses: list[dict]) -> list[dict]:
 	"""The menu as it will stand once written: each course it has or gets, with the dishes it will offer.
 
@@ -227,8 +209,8 @@ def propose(menus) -> dict:
 	"""What the menus said mean, and nothing written.
 
 	Answers {menus, counts}: for each menu, `status` (new, extend or unchanged), the price asked and the one it has, its courses with each dish
-	(matched, present, ambiguous, to_create, remove or unknown), the menu as it will stand once written (`will_hold`), what is still
-	missing (`needs`), and where it would go on a card."""
+	(matched, present, ambiguous, to_create, remove or unknown), the menu as it will stand once written (`will_hold`) and what is still
+	missing (`needs`)."""
 	_manage()
 	restaurant = default_restaurant()
 	if not restaurant:
@@ -262,9 +244,6 @@ def propose(menus) -> dict:
 				else "unchanged"
 			)
 		)
-		card = _card_placement(restaurant, menu["card"], existing["name"] if existing else menu["name"])
-		if card and card["will_place"] and status == "unchanged":
-			status = "extend"
 		answered.append(
 			{
 				"name": existing["name"] if existing else menu["name"],
@@ -279,7 +258,6 @@ def propose(menus) -> dict:
 				"courses": courses,
 				"will_hold": _will_hold(held, courses),
 				"needs": needs,
-				"card": card,
 			}
 		)
 	counts = {s: sum(1 for m in answered if m["status"] == s) for s in ("new", "extend", "unchanged")}
@@ -426,42 +404,8 @@ def _write_menu(checked: dict, made: dict, restaurant: str) -> tuple[str, bool]:
 	return doc.name, existing is None
 
 
-def _place_on_card(menu_name: str, card_name: str) -> bool:
-	"""Put the menu on the card, under the heading of its menus (made when there is none); False when it is there already."""
-	card = frappe.get_doc(CARD, card_name)
-	sequence = sorted(card.get("items") or [], key=lambda row: (cint(row.sort_order), cint(row.idx)))
-	if any(row.item_type == "Menu" and row.menu == menu_name for row in sequence):
-		return False
-	heading = next(
-		(
-			position
-			for position, row in enumerate(sequence)
-			if row.item_type == "Category"
-			and not cint(row.is_subcategory)
-			and any(word in HEADING_WORDS for word in _fold(row.label).split())
-		),
-		None,
-	)
-	if heading is None:
-		sequence.append(
-			card.append(
-				"items", {"item_type": "Category", "label": _("Menus"), "is_subcategory": 0, "disabled": 0}
-			)
-		)
-		heading = len(sequence) - 1
-	row = card.append("items", {"item_type": "Menu", "menu": menu_name, "is_subcategory": 0, "disabled": 0})
-	sequence.insert(card_plan._family_end(sequence, heading), row)
-	for position, line in enumerate(sequence, start=1):
-		line.sort_order = position * 10
-		line.idx = position
-	card.items = sequence
-	card.flags.ignore_permissions = True
-	card.save()
-	return True
-
-
 def apply(menus: list) -> dict:
-	"""Write what the owner confirmed: the dishes to make, the menus with their courses, their place on a card. All or none.
+	"""Write what the owner confirmed: the dishes to make, the menus with their courses. All or none.
 
 	Each menu is a `menu` of the proposal with every dish settled (matched, present, to_create or remove): an ambiguous or unknown one, a
 	menu with no price, a family or an article that does not exist stop everything before the first write. Answers {menus}."""
@@ -473,11 +417,8 @@ def apply(menus: list) -> dict:
 	if any(item["existing"] is None for item in checked):
 		permissions.require(DOCTYPE, "create")
 	needs_items = any(item["to_make"] for item in checked)
-	needs_card = any((item["menu"].get("card") or {}).get("will_place") for item in checked)
 	if needs_items:
 		permissions.require_right("create_items")
-	if needs_card:
-		permissions.require_right("manage_cards")
 	restaurant = default_restaurant()
 	if not restaurant:
 		frappe.throw(_("This site has no restaurant to compose a menu for."))
@@ -485,11 +426,5 @@ def apply(menus: list) -> dict:
 	for item in checked:
 		made = {_name(c["said"]): _make_item(c) for c in item["to_make"]}
 		name, created = _write_menu(item, made, restaurant)
-		card = item["menu"].get("card") or {}
-		placed = None
-		if card.get("will_place") and card.get("exists") and _place_on_card(name, card["name"]):
-			placed = card["name"]
-		report.append(
-			{"name": name, "created": created, "items_made": sorted(made.values()), "placed_on": placed}
-		)
+		report.append({"name": name, "created": created, "items_made": sorted(made.values())})
 	return {"menus": report}

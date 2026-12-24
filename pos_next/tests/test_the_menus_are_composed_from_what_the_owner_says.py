@@ -89,7 +89,6 @@ class MenuPlanCase(FrappeTestCase):
 		return {
 			"name": MENU,
 			"price": 24,
-			"card": CARD,
 			"courses": [
 				{"name": "Plat", "choices": ["plat du jour zurichois"]},
 				{"name": "Boisson", "choices": ["cafe zurichois"]},
@@ -117,7 +116,7 @@ class MenuPlanCase(FrappeTestCase):
 	def card_rows(self):
 		doc = frappe.get_doc("Restaurant Card", CARD)
 		rows = sorted(doc.items, key=lambda r: (r.sort_order, r.idx))
-		return [(r.item_type, r.label or r.item or r.menu) for r in rows]
+		return [(r.item_type, r.label or r.item) for r in rows]
 
 
 class TestAProposalWritesNothing(MenuPlanCase):
@@ -131,7 +130,6 @@ class TestAProposalWritesNothing(MenuPlanCase):
 		self.assertEqual(
 			(boisson["choices"][0]["status"], boisson["choices"][0]["item"]), ("matched", self.coffee)
 		)
-		self.assertEqual(menu["card"], {"name": CARD, "exists": True, "placed": False, "will_place": True})
 
 	def test_a_menu_with_no_price_waits_for_the_owner_to_give_one(self):
 		menu = self.propose(self.menu(price=None))["menus"][0]
@@ -203,19 +201,14 @@ class TestAProposalWritesNothing(MenuPlanCase):
 
 
 class TestWhatAConfirmedProposalWrites(MenuPlanCase):
-	def test_the_menu_is_written_with_its_price_its_courses_and_its_place_on_the_card(self):
+	def test_the_menu_is_written_with_its_price_and_its_courses_and_no_card_is_touched(self):
+		before = self.card_rows()
 		report = self.apply(self.propose(self.menu()))
-		self.assertEqual(
-			report["menus"][0], {"name": MENU, "created": True, "items_made": [], "placed_on": CARD}
-		)
+		self.assertEqual(report["menus"][0], {"name": MENU, "created": True, "items_made": []})
 		doc = frappe.get_doc("Restaurant Menu", MENU)
 		self.assertEqual((doc.price, doc.is_active), (24, 1))
 		self.assertEqual(self.courses(), [("Plat", self.dish), ("Boisson", self.coffee)])
-		rows = self.card_rows()
-		self.assertEqual(rows[-2:], [("Category", "Menus"), ("Menu", MENU)])
-		self.assertEqual(
-			rows[:2], [("Category", "Plats"), ("Item", self.dish)], "what was on the card stays where it was"
-		)
+		self.assertEqual(self.card_rows(), before)
 
 	def test_the_till_reads_the_menu_back_with_its_courses(self):
 		self.apply(self.propose(self.menu()))
@@ -270,10 +263,8 @@ class TestWhatAConfirmedProposalWrites(MenuPlanCase):
 		self.apply(self.propose(self.menu()))
 		again = self.propose(self.menu())["menus"][0]
 		self.assertEqual(again["status"], "unchanged")
-		self.assertEqual(again["card"]["placed"], True)
 		with self.assertRaises(frappe.ValidationError):
 			self.apply({"menus": [again]})
-		self.assertEqual(self.card_rows().count(("Menu", MENU)), 1, "the menu is on the card once")
 
 	def test_a_menu_is_completed_later_without_touching_what_was_not_named(self):
 		self.apply(self.propose(self.menu()))
@@ -291,7 +282,7 @@ class TestWhatAConfirmedProposalWrites(MenuPlanCase):
 			(proposal["menus"][0]["status"], proposal["menus"][0]["price_was"]), ("extend", 24.0)
 		)
 		report = self.apply(proposal)
-		self.assertEqual((report["menus"][0]["created"], report["menus"][0]["placed_on"]), (False, None))
+		self.assertFalse(report["menus"][0]["created"])
 		doc = frappe.get_doc("Restaurant Menu", MENU)
 		self.assertEqual((doc.price, doc.description), (26, "Du lundi au vendredi"))
 		self.assertEqual(self.courses(), [("Plat", self.dish), ("Plat", self.salad), ("Dessert", self.soup)])
@@ -341,16 +332,6 @@ class TestWhatAConfirmedProposalWrites(MenuPlanCase):
 			{"name": MENU.upper(), "courses": [{"name": "Plat", "choices": ["plat du jour zurichois"]}]}
 		)["menus"][0]
 		self.assertEqual((found["name"], found["status"]), (MENU, "unchanged"))
-
-	def test_a_card_that_does_not_exist_is_said_and_gets_nothing(self):
-		menu = self.propose(self.menu(card="_Test MP Nowhere"))["menus"][0]
-		self.assertEqual((menu["card"]["exists"], menu["card"]["will_place"]), (False, False))
-
-	def test_no_card_asked_none_touched(self):
-		before = self.card_rows()
-		self.apply(self.propose(self.menu(card=None)))
-		self.assertEqual(self.card_rows(), before)
-
 
 class TestWhoMayAndWhere(MenuPlanCase):
 	def test_a_cashier_may_neither_propose_nor_apply(self):

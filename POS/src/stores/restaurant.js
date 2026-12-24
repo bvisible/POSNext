@@ -8,7 +8,7 @@
 //// module" → 4fdb5df4 2026-04-04; see 0ebfda03, 4087a695, aae45a6e, 831857f2, 4df0caf1,
 //// 9f4e85df, f2392119, 32f2415d, a750c5e3, 951b53f3, 823cd5d8, a1da8cc0, 34ee11a8,
 //// eabe35e7, 644ad918, 3939a848, 34751a29, 032298a3, 27a85667)
-import { routeDish } from "@/utils/stationRouting"
+import { chooseFlow, placeDish } from "@/utils/stationRouting"
 import { defineStore } from "pinia"
 import { ref, computed, toRaw, watch } from "vue"
 import { usePOSSettingsStore } from "./posSettings"
@@ -99,9 +99,11 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	const layoutOver = (rows, kept) => (rows || []).map((row) => (kept.has(row.name) ? { ...row, ...kept.get(row.name) } : row))
 	const stationItemsMap = ref({})
 	const stationGroupsMap = ref({})
-	//// Neoffice — every station that prepares an item or a group, with its areas (restaurant flow, layer 1)
+	//// Neoffice — every station that prepares an item or a group, the stations in service by name, and the flows that say which of them an order goes to (22.12.2026)
 	const stationItemCandidates = ref({})
 	const stationGroupCandidates = ref({})
+	const stationInfos = ref({})
+	const serviceFlows = ref([])
 	const modifierGroups = ref([])
 	const activeMenus = ref([])
 	//// Neoffice — the clock the menus served on certain days or hours are judged by (the till's own), read again at each fetch and at each
@@ -280,7 +282,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	//// Neoffice — the cards and the options of their dishes, read again together once either was changed: the options were read when the till opened and never again, so that an option just given to a
 	//// dish was saved and not asked for (asked on 23.12.2026)
 	async function fetchWhatTheCardsOffer() {
-		await Promise.all([fetchActiveCards(), fetchModifierGroups()])
+		//// Neoffice — and the menus: one switched on or off at another till changed the buttons here only after a reload (asked on 24.12.2026)
+		await Promise.all([fetchActiveCards(), fetchModifierGroups(), fetchActiveMenus()])
 	}
 
 	async function fetchActiveCards() {
@@ -527,6 +530,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 					stationGroupsMap.value = res.groups
 					stationItemCandidates.value = res.item_candidates || {}
 					stationGroupCandidates.value = res.group_candidates || {}
+					stationInfos.value = res.stations || {}
+					serviceFlows.value = res.flows || []
 				} else {
 					// Backward compat: old flat format
 					stationItemsMap.value = res
@@ -885,6 +890,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	//// Neoffice — a station that works on paper alone: its lines show no kitchen state at the table (NeoResto lot 1, Daniel, 02.11.2026)
 	function isPaperOnly(stationId) {
 		if (!stationId) return false
+		if (stationInfos.value[stationId]) return Boolean(Number(stationInfos.value[stationId].paper_only))
 		for (const info of [
 			...Object.values(stationItemsMap.value),
 			...Object.values(stationGroupsMap.value),
@@ -918,29 +924,21 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		return area?.area_name || areaId || ""
 	}
 
-	//// Neoffice — the station that prepares a dish for the AREA of its table, and whether any does (restaurant flow, layer 1,
-	//// 20.12.2026): the stations that prepare the item (else its group) are narrowed to those that serve the area.
-	function routeItem(itemCode, itemGroup, areaId = null) {
-		const candidates =
-			stationItemCandidates.value[itemCode] ||
-			(itemGroup ? stationGroupCandidates.value[itemGroup] : null)
-		return routeDish(candidates, areaId)
+	//// Neoffice — where a dish of this order goes, by the flow the order takes (22.12.2026, utils/stationRouting.js): `order` is `orderPlace(cart)`, the till is this one.
+	//// Answers { station: its card or null, status: "routed" | "unrouted" | "no_station" }
+	function routeItem(itemCode, itemGroup, order = {}) {
+		const names = (candidates) => (candidates || []).map((info) => info.station)
+		const flow = chooseFlow(serviceFlows.value, { till: posSettingsStore.settings?.pos_profile || null, ...order })
+		const found = placeDish(flow, {
+			byItem: names(stationItemCandidates.value[itemCode]),
+			byGroup: names(itemGroup ? stationGroupCandidates.value[itemGroup] : null),
+			active: Object.keys(stationInfos.value),
+		})
+		return { station: found.station ? stationInfos.value[found.station] : null, status: found.status }
 	}
 
-	function getStationForItem(itemCode, itemGroup, areaId = null) {
-		// A map from a server that does not send the candidates yet reads as it always did
-		if (stationItemCandidates.value[itemCode] || (itemGroup && stationGroupCandidates.value[itemGroup])) {
-			return routeItem(itemCode, itemGroup, areaId).station
-		}
-		// Priority 1: individual item match
-		const itemMatch = stationItemsMap.value[itemCode]
-		if (itemMatch) return itemMatch
-		// Priority 2: item group match
-		if (itemGroup) {
-			const groupMatch = stationGroupsMap.value[itemGroup]
-			if (groupMatch) return groupMatch
-		}
-		return null
+	function getStationForItem(itemCode, itemGroup, order = {}) {
+		return routeItem(itemCode, itemGroup, order).station
 	}
 
 	function getModifiersForItem(itemCode, itemGroup) {
@@ -1018,6 +1016,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		stationGroupsMap,
 		stationItemCandidates,
 		stationGroupCandidates,
+		stationInfos,
+		serviceFlows,
 		modifierGroups,
 		activeMenus,
 		servedMenus,

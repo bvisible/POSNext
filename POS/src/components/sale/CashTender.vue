@@ -150,6 +150,7 @@ import {
 	cashQuickAmounts,
 	cashTip,
 	parseCashAmount,
+	typedFigure,
 } from "@/utils/cashTender";
 
 const props = defineProps({
@@ -264,8 +265,9 @@ const notesReason = computed(() =>
 );
 //// Neoffice — what goes back: the whole change, or the figure the cashier typed (never more than the change). What stays is the tip.
 const backTyped = ref(null);
+//// Neoffice — a field without a figure says nothing: the whole change goes back until one is typed, « 0 » keeps all of it (2026-12-24)
 const givenBack = computed(() =>
-	backTyped.value === null ? change.value : Math.min(change.value, parseCashAmount(backTyped.value))
+	!/\d/.test(backTyped.value || "") ? change.value : Math.min(change.value, parseCashAmount(backTyped.value))
 );
 const tipCents = computed(() => {
 	if (!props.tips || !enough.value) return 0;
@@ -324,8 +326,8 @@ function clear() {
 }
 function onInput(event) {
 	taps.value = {};
-	typed.value = event.target.value;
-	received.value = parseCashAmount(event.target.value);
+	typed.value = typedFigure(event.target);
+	received.value = parseCashAmount(typed.value);
 }
 // What the window is told: what was handed over, the tip, and what goes back in the other currency when the change is in it
 const handed = () => [received.value, tipCents.value, ...(backInCurrency.value ? [givenBack.value] : [])];
@@ -339,7 +341,7 @@ function enter() {
 	emit("enter", ...handed());
 }
 function onBack(event) {
-	backTyped.value = event.target.value;
+	backTyped.value = typedFigure(event.target);
 }
 // Left alone, the figure is said as an amount: « 30.5 » reads « 30.50 », and never more than the change
 function settleBack() {

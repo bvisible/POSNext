@@ -202,6 +202,8 @@
 						}}</span>
 					</div>
 
+					<!-- //// Neoffice — cut off, the till says so in words, in the place of upstream's crossed antenna, which nobody saw (24.12.2026). -->
+					<OfflinePill v-if="isOffline" :waiting="pendingInvoicesCount" @show="$emit('sync-click')" />
 					<!-- WiFi/Offline Status -->
 					<!-- //// Neoffice — Neoffice theme tokens on the sync button below: upstream uses rounded-lg -->
 					<!-- //// and opaque hover greys, the fork uses rounded-neo-sm and the translucent /70 greys -->
@@ -209,6 +211,7 @@
 					<!-- //// theme"). Marker sits above the tag: the changed line is inside the :class binding, -->
 					<!-- //// where no HTML comment may go. -->
 					<button
+						v-if="!isOffline"
 						@click="$emit('sync-click')"
 						:class="[
 							'flex items-center justify-center min-h-target min-w-target hover:bg-gray-100/70 active:bg-gray-200/70 rounded-neo-sm transition-colors relative group touch-manipulation pos-focus',
@@ -595,6 +598,8 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import UserMenu from "@/components/common/UserMenu.vue";
 //// Neoffice — the chip of the floor alerts' sound (the kitchen and runner screens draw the same one).
 import SoundUnlockChip from "@/components/restaurant/SoundUnlockChip.vue";
+//// Neoffice — the till that is cut off says so in words (24.12.2026).
+import OfflinePill from "./OfflinePill.vue";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher.vue";
 import { DEFAULT_LOCALE } from "@/utils/currency";
 //// Neoffice — computed added for the CloudPRNT printer state (maintenance#1935).

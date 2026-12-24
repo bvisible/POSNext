@@ -249,15 +249,14 @@ describe("the cart of a table's order, for the rhythm of the meal", () => {
 		})
 
 		// The two buttons were 48 px for a day (Daniel, 01.11, « plus visibles »), then took the height of « Validate » and « Pay » under them (« aligne les boutons sur la taille Valider / Payer »);
-		// invoiceCartOrderButtons.spec.js holds the look and the height
-		it("gives both the padding and the text of the buttons under them, so that the rows are one height", () => {
+		// invoiceCartOrderButtons.spec.js holds the look and the height. The buttons under them are 48 px since 24.12.2026 (the foot of a table's cart), and so are these two: the rule is the one height.
+		it("gives both the height and the text of the buttons under them, so that the rows are one height", () => {
 			heldTable()
 			mountCart()
 
-			expect(nextCourseButton().classes()).toEqual(expect.arrayContaining(["py-2.5", "text-xs"]))
-			expect(everythingButton().classes()).toEqual(expect.arrayContaining(["py-2", "border-2", "text-xs"]))
-			expect(nextCourseButton().classes()).not.toContain("min-h-[48px]")
-			expect(everythingButton().classes()).not.toContain("min-h-[48px]")
+			expect(nextCourseButton().classes()).toEqual(expect.arrayContaining(["min-h-[48px]", "text-sm"]))
+			expect(everythingButton().classes()).toEqual(expect.arrayContaining(["min-h-[48px]", "border-2", "text-sm"]))
+			expect(wrapper.find("[data-foot-of-a-table]").classes()).toEqual(expect.arrayContaining(["[&>button]:min-h-[48px]", "[&>button]:text-sm"]))
 		})
 	})
 

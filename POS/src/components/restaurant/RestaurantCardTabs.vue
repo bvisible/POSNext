@@ -6,6 +6,8 @@
 	<!-- //// Neoffice — the row sits in the `middle` slot of the header bar of the table (TableHeaderBar.vue, NeoResto lot 1, product owner, 03.11.2026: « fusionner le bandeau et la ligne des cartes »): it has no container of its own any more -->
 	<div data-test="card-tabs" class="min-w-0">
 		<div class="flex items-center gap-1">
+			<!-- //// Neoffice — what stands ahead of the cards and never scrolls away: the tab of the menus (22.12.2026) -->
+			<slot name="leading" />
 			<!-- The buttons scroll; the « ⋯ » stays out of the scroller, whose edge would cut its list off -->
 			<div
 				data-test="card-tabs-scroller"
@@ -117,7 +119,7 @@ import CardPickerMenu from "./CardPickerMenu.vue"
 /**
  * The cards of the row, in the order they are shown ([{ name, card_name, is_permanent?, opened_by_hand? }]) and the one
  * that is selected. It says what was picked (`select`) and what was closed (`close-card`); the screen adds its own
- * buttons at the end of the row through the `trailing` slot.
+ * buttons at the end of the row through the `trailing` slot, and what never scrolls away ahead of it through `leading`.
  */
 defineProps({
 	cards: { type: Array, default: () => [] },

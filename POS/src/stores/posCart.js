@@ -46,6 +46,8 @@ import { offlineState } from "@/utils/offline/offlineState";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered row is never a paid line the cart addresses by item code.
 import { isOfferedRow } from "@/utils/offeredRows";
 import { canTakeOptionsForSome } from "@/utils/optionGroups";
+//// Neoffice — a line the kitchen has, changed since: see utils/changedSentLines (24.12.2026)
+import { changedSentLines as changedSentLinesOf, forgetWhatWasSent, heldLinesOf, holdWhatWasSent } from "@/utils/changedSentLines";
 //// Neoffice — a dish of a menu keeps its quantity (gastro menus, tester, 14.12.2026)
 import { isMenuLine } from "@/utils/menuGroups";
 //// Neoffice — a line a package pays is left alone by the offers engine like an offered row (NeoSalon lots G11, voie 1; the audit of 18.11).
@@ -594,9 +596,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const line = invoiceItems.value[at];
 		const taken = Math.floor(Number(units)) || 0;
 		if (taken < 1 || taken >= line.quantity || !canTakeOptionsForSome(line)) return line;
+		//// Neoffice — units of a line the kitchen has: a change to validate, and no new send (24.12.2026)
+		holdWhatWasSent(line);
 		const own = { ...toRaw(line), quantity: taken, posa_item_modifiers: "" };
 		// A row of its own: nothing of the line's identity nor of a discount it derived (as an offered part, utils/offeredRows.js)
 		for (const key of ["name", "idx", "_derived_discount_percentage", "posa_row_id"]) delete own[key];
+		//// Neoffice — told to the server, which keeps them in the send of their line (24.12.2026)
+		if (hasLeftForTheKitchen(line)) own._split_from_sent = true;
 		line.quantity -= taken;
 		recalculateItem(line);
 		invoiceItems.value.splice(at + 1, 0, own);
@@ -616,6 +622,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			: invoiceItems.value.find((i) => i.item_code === itemCode);
 
 		if (item) {
+			//// Neoffice — a line the kitchen has: a change to validate (24.12.2026)
+			holdWhatWasSent(item);
 			item.posa_special_instructions = instructions;
 			hasUnsentChanges.value = true;
 		}
@@ -631,6 +639,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	function setServiceFamily(row, family) {
 		const line = invoiceItems.value.find((l) => l === row || toRaw(l) === toRaw(row));
 		if (!line || !SERVICE_FAMILIES.includes(family) || !canChangeFamily(line)) return false;
+		//// Neoffice — the course of a dish held back, already in the saved order: a change to validate (24.12.2026)
+		holdWhatWasSent(line);
 		line.service_family = family;
 		hasUnsentChanges.value = true;
 		return true;
@@ -657,6 +667,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				: invoiceItems.value.find((i) => i.item_code === itemCode);
 
 		if (item) {
+			//// Neoffice — a line the kitchen has: a change to validate (24.12.2026)
+			holdWhatWasSent(item);
 			item.posa_item_modifiers = modifiersJson;
 			item.posa_special_instructions = instructions;
 			//// Neoffice — the adjustment the line carries is replaced by the new one, either way: a lowering (« no
@@ -721,6 +733,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			warnMenuLineQuantity();
 			return;
 		}
+		//// Neoffice — the quantity of a dish held back, already in the saved order: a change to validate (24.12.2026). A line the kitchen has is counted by `removedSentLines`.
+		if (item.kds_status === "Waiting") holdWhatWasSent(item);
 		//// Neoffice — a line paid by sessions of a package is paid for the quantity the site agreed to: another quantity gives the package back, and the line is a
 		//// paid one again (the cashier uses the package once more for the new quantity). NeoSalon lots G11, voie 1.
 		//// Neoffice — but a line paid by the LAST session of its package keeps it when units are added: they are paid, on a line beside it. The « + » on a cut the loyalty programme gives
@@ -864,6 +878,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		hasUnsentChanges.value = false;
 		//// Neoffice — a cleared cart holds no dish that had left for the kitchen.
 		sentLinesAtOpen.value = [];
+		//// Neoffice — idem for the courses held back (24.12.2026)
+		heldLinesAtOpen.value = [];
 		guestPaidAmount.value = 0;
 		guestTipAmount.value = 0;
 		//// Neoffice — the check of a phone's paid cart ends with its ticket (scanning in the shop, lot 4)
@@ -917,6 +933,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// the cart with it (`removedSentLines`), and « Back » asks before it drops the removal. See utils/removedSentLines.
 	const sentLinesAtOpen = ref([]);
 	const removedSentLines = computed(() => removedSentLinesOf(sentLinesAtOpen.value, invoiceItems.value));
+	//// Neoffice — and the lines the kitchen has that the waiter changed since (an option, a remark, the price): « Validate » saves them, « Back » asks (24.12.2026)
+	const heldLinesAtOpen = ref([]);
+	const changedSentLines = computed(() => changedSentLinesOf(invoiceItems.value, heldLinesAtOpen.value));
 	const guestPaidAmount = ref(0);
 	const guestTipAmount = ref(0);
 	//// Neoffice — scanning in the shop (lot 4): a cart the customer paid on the phone, taken over, waits for the seller's check
@@ -995,11 +1014,16 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	function markChangesSent() {
 		hasUnsentChanges.value = false;
+		//// Neoffice — saved: what the lines say now is what the kitchen has (24.12.2026)
+		forgetWhatWasSent(invoiceItems.value);
+		heldLinesAtOpen.value = heldLinesOf(invoiceItems.value);
 	}
 
 	//// Neoffice — called once the order of a table has been put in the cart: the lines the kitchen has now are the ones a removal is measured against (see `removedSentLines`).
 	function rememberSentLines() {
 		sentLinesAtOpen.value = sentLinesOf(invoiceItems.value);
+		//// Neoffice — idem for the courses held back (24.12.2026)
+		heldLinesAtOpen.value = heldLinesOf(invoiceItems.value);
 	}
 
 	async function submitInvoice(options = {}) {
@@ -1717,6 +1741,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					posa_item_modifiers: item.posa_item_modifiers || "",
 					preparation_station: item.preparation_station || "",
 					kds_status: item.kds_status || (keepUndecided ? "" : "Pending"),
+					//// Neoffice — units taken out of a line the kitchen has: the server keeps them in that line's send (24.12.2026)
+					split_from_sent: item._split_from_sent ? 1 : 0,
 					//// Neoffice — the course the line belongs to rides with it (NeoResto lot 1, service families).
 					service_family: item.service_family || "",
 					//// Neoffice — the group of the lines of one guest's menu rides with them (gastro menus, layer 1, 13.12.2026)
@@ -3201,6 +3227,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				throw new Error(__("Free promotional items cannot be edited"));
 			}
 
+			//// Neoffice — its price or its discount changed after it was sent: a change to validate (24.12.2026)
+			holdWhatWasSent(cartItem);
+
 			// Handle UOM change with potential merge
 			if (updates.uom && updates.uom !== cartItem.uom) {
 				const existingItem = findItemWithUom(itemCode, updates.uom, cartItem);
@@ -4155,6 +4184,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		hasUnsentChanges,
 		//// Neoffice — the dishes taken off since the table was opened, and the call that remembers what the kitchen had (see above).
 		removedSentLines,
+		changedSentLines,
 		rememberSentLines,
 		guestPaidAmount,
 		guestTipAmount,

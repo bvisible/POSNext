@@ -211,11 +211,6 @@
 										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
 										{{ __("Item") }}
 									</button>
-									<!-- //// Neoffice — a menu is added like a dish, from the buttons above the card; its row opens its drawer (asked on 21.12.2026: « le bouton menu à gauche doit venir comme article ») -->
-									<button v-if="restaurantStore.can?.manage_menus" @click="addMenu" data-add-menu data-test="open-menu-editor" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
-										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-										{{ __("Menu") }}
-									</button>
 									<!-- //// Neoffice — the card as a list to edit, or as the till shows it (asked on 18.12.2026) -->
 									<div class="ms-auto inline-flex overflow-hidden rounded-lg border border-gray-300" data-view-switch role="group" :aria-label="__('View')">
 										<button type="button" data-view="list" :aria-pressed="view === 'list'" @click="view = 'list'"
@@ -244,7 +239,7 @@
 									@dragover.prevent="onDragOver(idx, $event)"
 									@drop="onDrop(idx)"
 									@dragend="endDrag"
-									@click="item.item_type === 'Item' ? leaveItem(() => selectItemForBadges(item, idx)) : item.item_type === 'Menu' && restaurantStore.can?.manage_menus && editMenuFromCard(item.menu)"
+									@click="item.item_type === 'Item' && leaveItem(() => selectItemForBadges(item, idx))"
 									data-card-row
 									:data-landing="landingMark(idx)"
 									:data-spread="landingSpread(idx)"
@@ -386,7 +381,7 @@
 									</button>
 								</div>
 							</div>
-							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" :open-index="selectedBadgeItemIdx" :can-edit-menus="!!restaurantStore.can?.manage_menus" @move="moveInCardView" @edit="editFromCard" @edit-menu="editMenuFromCard" />
+							<CardPreview v-else :rows="previewRows" :format-price="formatPrice" :open-index="selectedBadgeItemIdx" @move="moveInCardView" @edit="editFromCard" />
 							</div>
 						</div>
 					</div>
@@ -453,16 +448,6 @@
 			</div>
 		</div>
 	</Transition>
-
-	<!-- //// Neoffice — the menus of the restaurant, edited at the till (product owner, 13.12.2026) -->
-	<MenuEditorDialog
-		v-if="showMenuEditor"
-		:card="selectedCard || ''"
-		:open-menu="menuToOpen"
-		:start-new="menuIsNew"
-		@close="showMenuEditor = false"
-		@saved="menuSaved"
-	/>
 
 	<!-- //// Neoffice — the articles of the card, ordered: on the shopping list (22.12.2026) -->
 	<CardOrderDialog
@@ -637,8 +622,6 @@ import ItemEditPanel from "@/components/restaurant/ItemEditPanel.vue"
 //// Neoffice — the panel of a heading, a drawer like the dish's (asked on 20.12.2026)
 import HeadingPanel from "@/components/restaurant/HeadingPanel.vue"
 import MenuDesignerDialog from "@/components/restaurant/MenuDesignerDialog.vue"
-//// Neoffice — the menus edited at the till (13.12.2026)
-import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue"
 //// Neoffice — ordering from the card (22.12.2026)
 import CardOrderDialog from "@/components/restaurant/CardOrderDialog.vue"
 import { badgeLabel } from "@/utils/badgeLabel"
@@ -804,14 +787,8 @@ function moveOpenDishTo(heading) {
 
 // Designer dialog state
 const showDesigner = ref(false)
-//// Neoffice — the window of the menus, opened from the card editor's list
-const showMenuEditor = ref(false)
 //// Neoffice — the window that orders from the card (22.12.2026)
 const showOrder = ref(false)
-//// Neoffice — the menu the menus window opens on: the one whose button was clicked in the card view, none from the list's button (the first)
-const menuToOpen = ref("")
-//// Neoffice — the menus window opens on a blank menu when it comes from the « + Menu » button
-const menuIsNew = ref(false)
 
 // Auto-select first card when dialog opens
 watch(show, (val) => {
@@ -836,28 +813,6 @@ const cardSlots = computed(() => {
 				`${slot.day_of_week} ${fmtTime(slot.from_time)}-${fmtTime(slot.to_time)}${slot.label ? " (" + slot.label + ")" : ""}`,
 		)
 })
-
-//// Neoffice — a menu saved from the menu editor may have been put on the card on screen: read the card again, and tell the till
-function menuSaved() {
-	//// Neoffice — rows moved or added and not saved are not read over: the card says of its menus (name, price) what is read again, the rows stay as the manager left them
-	if (selectedCard.value && rowsAreUnsaved()) loadItemExtraData(selectedCard.value)
-	else if (selectedCard.value) loadCardDetail(selectedCard.value)
-	emit("cards-updated")
-}
-
-//// Neoffice — a menu button of the card view sets its menu (asked on 18.12.2026: what is in the button, not its place, which is the till's)
-function editMenuFromCard(menu) {
-	menuToOpen.value = menu || ""
-	menuIsNew.value = false
-	showMenuEditor.value = true
-}
-
-//// Neoffice — « + Menu »: the drawer opens on a menu still to write, put on this card
-function addMenu() {
-	menuToOpen.value = ""
-	menuIsNew.value = true
-	showMenuEditor.value = true
-}
 
 function selectCard(name) {
 	selectedCard.value = name
@@ -943,7 +898,6 @@ async function loadCardDetail(name) {
 					label: i.label,
 					item: i.item,
 					item_name: i.item_name,
-					menu: i.menu,
 					price: i.price,
 					sort_order: i.sort_order,
 					disabled: !!i.disabled,
@@ -965,7 +919,7 @@ async function loadCardDetail(name) {
 //// its panel must not read the card again over it (asked on 18.12.2026: the card view makes moving easy, and the reading dropped the moves without a word)
 const loadedStructure = ref("")
 const structureOf = (items) =>
-	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.menu, row.is_subcategory ? 1 : 0, cardColor(row.color) || ""]))
+	JSON.stringify((items || []).map((row) => [row.item_type, row.label, row.item, row.is_subcategory ? 1 : 0, cardColor(row.color) || ""]))
 const rowsAreUnsaved = () => structureOf(cardDetail.value?.items) !== loadedStructure.value
 //// Neoffice — the same, for the screen: what waits for the save of the card is said beside its button (23.12.2026)
 const cardIsUnsaved = computed(() => !!cardDetail.value && rowsAreUnsaved())
@@ -1040,7 +994,6 @@ async function saveCard() {
 			item_type: item.item_type,
 			label: item.label,
 			item: item.item,
-			menu: item.menu,
 			price: item.price || 0,
 			sort_order: idx,
 			disabled: item.disabled ? 1 : 0,
@@ -1355,7 +1308,7 @@ watch(newCategoryFamily, async (name) => {
 	}
 })
 
-const dishRowOf = (dish) => ({ item_type: "Item", item_name: dish.item_name, item: dish.name, menu: null, price: dish.standard_rate || 0, disabled: false })
+const dishRowOf = (dish) => ({ item_type: "Item", item_name: dish.item_name, item: dish.name, price: dish.standard_rate || 0, disabled: false })
 
 //// Neoffice — the name asked for, cut to the length the card stores, and refused when the card already has it there
 const newCategoryProblem = computed(() => {
@@ -1371,7 +1324,6 @@ function addCategory() {
 			item_type: "Category",
 			label: newCategoryName.value.trim().slice(0, HEADING_MAX),
 			item: null,
-			menu: null,
 			price: 0,
 			disabled: false,
 			// //// Neoffice — a sub-category: a second level under the category above it
@@ -1395,7 +1347,7 @@ function addCategory() {
 		//// Neoffice — the sub-groups of the group, as sub-categories one after the other at the end of the new category
 		for (const sub of plan.subs) {
 			const subAt = groupEnd(items, at)
-			items.splice(subAt, 0, { item_type: "Category", label: sub.label, item: null, menu: null, price: 0, disabled: false, is_subcategory: true, color: cardColor(sub.color) || "" })
+			items.splice(subAt, 0, { item_type: "Category", label: sub.label, item: null, price: 0, disabled: false, is_subcategory: true, color: cardColor(sub.color) || "" })
 			for (const dish of sub.items) insertInto(items, subAt, dishRowOf(dish))
 		}
 		newCategoryName.value = ""
@@ -1532,14 +1484,14 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onHeadingEscape, t
 
 
 
-// What the server says of the dish of a row, or of the menu of a menu row (see get_card_items_extra)
+// What the server says of the dish of a row (see get_card_items_extra)
 //// Neoffice — the card seen as the till draws it (asked on 18.12.2026), layer 1 of the visual editor: the list stays the way to edit, the card is only seen. What it draws is what the list holds now,
 //// not what was saved.
 const view = ref("list")
 const previewRows = computed(() => rowsAsTheTillGetsThem(cardDetail.value?.items || [], extraOf))
 
 function extraOf(item) {
-	return itemExtraData.value[item.item_type === "Menu" ? item.menu : item.item]
+	return itemExtraData.value[item.item]
 }
 
 //// Neoffice — a dish with no colour of its own takes the one of its heading, else its item group's (asked on 20.12.2026; the heading first since 23.12.2026: the category's colour is the one chosen on the card)
@@ -1565,7 +1517,7 @@ function rowEdge(item, idx) {
 
 //// Neoffice — a dish is said by its article's name, never by one the card kept (asked on 23.12.2026); the card's text is the last resort, for an article that can no longer be read
 function nameOf(item) {
-	return extraOf(item)?.item_name || item.item_name || item.label || item.item || item.menu
+	return extraOf(item)?.item_name || item.item_name || item.label || item.item
 }
 
 function initialOf(item) {
@@ -1599,7 +1551,6 @@ function addItem(item) {
 		item_type: "Item",
 		item_name: item.item_name,
 		item: item.name,
-		menu: null,
 		price: item.standard_rate || 0,
 		disabled: false,
 	}

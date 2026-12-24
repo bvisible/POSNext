@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from pos_next.restaurant import scope
+from pos_next.restaurant import flows, scope
 
 
 class PreparationStation(Document):
@@ -20,6 +20,13 @@ class PreparationStation(Document):
 		self._follow_the_room_it_stands_in()
 		scope.attach_to_restaurant(self)
 		scope.validate_label_unique_in_restaurant(self, "station_name")
+
+	# //// Neoffice — a station says nothing of the way of a dish: the flows do, and a new one joins the restaurant's own (22.12.2026)
+	def after_insert(self):
+		flows.take_in(self)
+
+	def on_trash(self):
+		flows.let_go(self.name)
 
 	def _follow_the_room_it_stands_in(self):
 		"""A station drawn on the plan of a room belongs to the restaurant of that room."""

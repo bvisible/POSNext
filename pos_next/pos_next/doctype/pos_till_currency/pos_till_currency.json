@@ -16,6 +16,7 @@
   "column_break_rate",
   "rate_since",
   "change_in_currency",
+  "refund_in_currency",
   "section_break_books",
   "mode_of_payment",
   "column_break_books",
@@ -106,6 +107,13 @@
    "default": "0"
   },
   {
+   "fieldname": "refund_in_currency",
+   "fieldtype": "Check",
+   "label": "A sale paid in this currency is refunded in it",
+   "description": "At the rate of its ticket. Otherwise it is refunded in the company's currency. The cashier may take the other money for one refund.",
+   "default": "0"
+  },
+  {
    "fieldname": "section_break_books",
    "fieldtype": "Section Break",
    "label": "Accounts"
@@ -151,7 +159,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-24 09:00:00.000000",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Pos Next",
  "name": "POS Till Currency",
