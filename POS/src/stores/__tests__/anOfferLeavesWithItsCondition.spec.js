@@ -250,6 +250,34 @@ describe("an offer leaves with what it asked for, without the network", () => {
 		expect(paid()).toEqual([50, []]);
 	});
 
+	it("is still earned by a sale of exactly the amount it asks for, and worked out on the price its lines are sold at", async () => {
+		const sale = offTheSale("SALE", { discount_percentage: 10, min_amt: 60 });
+		offers(offer("AUTUMN", { eligible_items: ["CUT"], discount_type: "Rate", rate: 60 }), sale);
+		givenByTheServer(sale, 6);
+		// 60.00 instead of 85.00 is 29.4117647… %, which gives back 59.99999999999999
+		await add(["CUT", 85]);
+		expect(paid()).toEqual([54, ["SALE", "AUTUMN"]]);
+		await add(["CARE", 40, 2]);
+		expect(cart.grandTotal).toBe(126);
+	});
+
+	it.each([
+		["a percentage, on the lines there are", { discount_percentage: 10 }, 126],
+		["an amount, once", tenOff, 130],
+	])("the server's discount on the sale stays when an offer it only named, for another group, leaves: %s", async (_what, how, price) => {
+		// Seen on the till: with the network, the server names every offer it was asked about, though one alone is off the sale
+		const sale = offTheSale("SALE", { min_amt: 100, ...how });
+		const reserved = offTheSale("RESELLERS", { discount_percentage: 10, customer_groups: ["Resellers"] });
+		offers(offer("AUTUMN", { eligible_items: ["CUT"], discount_type: "Rate", rate: 60 }), reserved, sale);
+		await cart.setCustomer(null);
+		await add(["CUT", 85]);
+		givenByTheServer(reserved);
+		givenByTheServer(sale, 10);
+		await add(["CARE", 40, 2]);
+		expect(cart.grandTotal).toBe(price);
+		expect(applied()).toEqual(["AUTUMN", "SALE"]);
+	});
+
 	it("leaves an empty cart, and stays the server's to judge for a customer the till does not know", async () => {
 		offers(offer("TWO", { min_qty: 2 }));
 		await add(["CUT", 85, 2]);
