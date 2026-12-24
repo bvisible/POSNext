@@ -59,8 +59,8 @@
 					<div v-for="pick in picks" :key="pick.service.item_code" class="space-y-1">
 						<div v-for="group in pick.service.options" :key="group.group" class="flex flex-wrap items-center gap-2">
 							<span class="w-28 text-sm text-gray-600 dark:text-gray-300">{{ pick.service.label }} · {{ group.group }}</span>
-							<button v-for="choice in group.choices" :key="choice.label" type="button" :data-test="`new-option-${pick.service.item_code}-${choice.label}`" class="min-h-[40px] rounded-lg border px-3 text-sm" :class="pick.options[group.group] === choice.label ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 dark:border-gray-600'" @click="pick.options[group.group] = pick.options[group.group] === choice.label && !group.required ? null : choice.label">
-								{{ choice.label }}<span v-if="choice.duration_minutes" class="text-xs text-gray-500 dark:text-gray-400"> {{ lengthOf(choice.duration_minutes) }}</span><span v-if="choice.price_delta"> {{ choice.price_delta > 0 ? "+" : "−" }}{{ Math.abs(choice.price_delta) }}</span>
+							<button v-for="choice in group.choices" :key="choice.label" type="button" :data-test="`new-option-${pick.service.item_code}-${choice.label}`" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-sm" :class="pick.options[group.group] === choice.label ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 dark:border-gray-600'" @click="pick.options[group.group] = pick.options[group.group] === choice.label && !group.required ? null : choice.label">
+								{{ choice.label }}<span v-if="choice.duration_minutes" class="text-xs text-gray-500 dark:text-gray-400">{{ lengthOf(choice.duration_minutes) }}</span><span v-if="choice.price_delta">{{ choice.price_delta > 0 ? "+" : "−" }}{{ Math.abs(choice.price_delta) }}</span>
 							</button>
 						</div>
 					</div>
@@ -88,7 +88,7 @@
 					<p v-else-if="loadingSlots" class="text-sm text-gray-500">{{ __("Loading...") }}</p>
 					<p v-else-if="!slots.length" class="text-sm text-gray-500" data-test="new-no-slots">{{ __("No free slot this day.") }}</p>
 					<template v-else>
-						<FreeHours v-model="slotChosen" :slots="slots" />
+						<FreeHours v-model="slotChosen" :slots="slots" :named="!person" />
 						<!-- //// Neoffice — what the hour chosen does to the day, its place kept so that nothing moves (23.12.2026) -->
 						<p class="min-h-[20px] text-sm text-gray-900 dark:text-gray-100" aria-live="polite" data-test="new-fit">{{ slotChosen ? sentenceOf(slotChosen, slots) : "" }}</p>
 					</template>

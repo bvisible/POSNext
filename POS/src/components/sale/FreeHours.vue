@@ -1,6 +1,6 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The free hours of a day at the till, each with what it does to that day (23.12.2026): a tint, a dot and, under them, the words. An hour that -->
-	<!-- //// loses a gap can be chosen: it is a warning. `slots`: as the site gives them; `modelValue`: the one chosen. -->
+	<!-- //// loses a gap can be chosen: it is a warning. `slots`: as the site gives them; `modelValue`: the one chosen; `named`: whose hour it is, when nobody was chosen yet. -->
 	<div data-test="free-hours">
 		<div class="flex flex-wrap gap-2" role="group" :aria-label="__('Free slots')">
 			<button
@@ -22,7 +22,7 @@
 			>
 				<b class="font-semibold">{{ hourOf(slot.starts_at) }}</b>
 				<FitDot v-if="slot.fit" :fit="slot.fit" />
-				<span v-if="slot.sales_person_name" class="text-xs opacity-80">{{
+				<span v-if="named && slot.sales_person_name" class="text-xs opacity-80">{{
 					slot.sales_person_name
 				}}</span>
 			</button>
@@ -47,6 +47,7 @@ import { FITS, TINTS, meaningOf, saidOf } from "@/utils/freeHours";
 const props = defineProps({
 	slots: { type: Array, required: true },
 	modelValue: { type: Object, default: null },
+	named: { type: Boolean, default: true },
 });
 const emit = defineEmits(["update:modelValue"]);
 

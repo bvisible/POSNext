@@ -1034,6 +1034,21 @@ describe("the new appointment dialog", () => {
 		expect(wrapper.get("[data-test='new-fit']").text()).toBe("No gap in the day.")
 	})
 
+	it("names whose hour it is only while nobody is chosen", async () => {
+		const wrapper = open()
+		await flushPromises()
+		await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+		await flushPromises()
+		await wrapper.get("[data-test='new-person-Maya']").trigger("click")
+		await flushPromises()
+		expect(wrapper.get("[data-test='new-slot-17:00']").text()).toBe("17:00")
+		expect(wrapper.get("[data-test='new-slot-17:00']").attributes("aria-label")).toContain("Maya")
+
+		await wrapper.get("[data-test='new-person-any']").trigger("click")
+		await flushPromises()
+		expect(wrapper.get("[data-test='new-slot-17:00']").text()).toBe("17:00Maya")
+	})
+
 	it("draws plain hours, with no legend, where the site does not say", async () => {
 		const wrapper = open()
 		await flushPromises()
