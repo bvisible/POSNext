@@ -33272,6 +33272,8 @@ msgstr ""
 #: pos_next/currency_payments.py
 #, python-brace-format
 msgid "{0} is not used for a refund without its ticket: give the money back in {1}."
+msgstr ""
+
 #: POS/index.html
 msgid "The network is slow or cut off. One moment..."
 msgstr ""
@@ -33328,4 +33330,62 @@ msgstr ""
 
 #: pos_next/restaurant/station_steps.py
 msgid "With a preparation step"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The order of this table was paid or cancelled at another device. The dishes you added are still here: validate them to start a new order."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The order of this table was paid or cancelled at another device. Nothing was sent."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "Order changed at another device"
+msgstr ""
+
+#: pos_next/restaurant/shared_orders.py
+msgid "The order of this table was paid or cancelled in the meantime: nothing was sent."
+msgstr ""
+
+#: pos_next/restaurant/shared_orders.py
+#, python-brace-format
+msgid "Taken off: {0}"
+msgstr ""
+
+#: pos_next/restaurant/shared_orders.py
+#, python-brace-format
+msgid "This order was changed at another device. {0}. Read the bill again before taking the payment."
+msgstr ""
+
+#: pos_next/restaurant/shared_orders.py
+msgid "This order was changed at another device. Read the bill again before taking the payment."
+msgstr ""
+
+#: POS/src/composables/useBillCheck.js
+msgid "A guest has paid a part of this bill meanwhile."
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Added: {0}."
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Taken off: {0}."
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+msgid "Changed at another device meanwhile."
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Ordered at another device after the card was charged, still to be paid on the table ({0}): {1}."
+msgstr ""
+
+#: POS/src/utils/sharedOrder.js
+#, python-brace-format
+msgid "Taken off at another device after the card was charged, and paid: {0}."
 msgstr ""

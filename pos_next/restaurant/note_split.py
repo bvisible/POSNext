@@ -42,6 +42,14 @@ NOT_COPIED = {
 	"modified_by",
 	"docstatus",
 }
+# What belongs to a ticket as a whole, and what a ticket without it holds
+OF_THE_WHOLE_TICKET = {
+	"discount_amount": 0,
+	"additional_discount_percentage": 0,
+	"coupon_code": None,
+	"posa_coupon_code": None,
+	"posa_gift_card_amount_used": 0,
+}
 MAX_PICKS = 200
 # A quantity is compared and kept to four decimals, as the till's selection does
 QTY_PRECISION = 4
@@ -122,13 +130,16 @@ def _save_as_the_till_does(doc) -> None:
 	doc.save()
 
 
-def move_lines(invoice: str, picks, to_note=None) -> dict:
+def move_lines(invoice: str, picks, to_note=None, while_paying=False) -> dict:
 	"""Move the lines picked from the draft `invoice` of a table to another note of the same table.
 
 	`picks` may be the word « all » when `to_note` is named: every line of the note, in full. `to_note` is the rank of the open note they join; nothing makes a note of the next free rank. Answers `{"invoice": the note they are now on,
 	"note": its rank, "from_note": the rank they left, "deleted": whether the note they left was deleted (it had no line left)}`. The caller has
 	checked who may do it; this checks the ticket: a draft at a table that holds no payment, a lines list that still matches the stored rows,
 	and, when no note is named, that something stays on the ticket (a ticket paid whole is not cut).
+
+	`while_paying`: the ticket is the bill a guest's card was charged for, and the lines are what others ordered since (`shared_orders`, 24.12.2026). Its payment, its discount and
+	its coupon belong to the lines that stay, so they do not stop the move, nor does a line held for a later course, which moves held.
 	"""
 	# « all » is every line of the note, in full: the way a group made for a payment goes back to the group it came from
 	everything = isinstance(picks, str) and picks.strip().lower() == "all"
@@ -149,7 +160,7 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 		frappe.throw(_("Sales Invoice {0} not found").format(invoice), frappe.DoesNotExistError)
 	if order.docstatus != 0 or not order.restaurant_table:
 		frappe.throw(_("Only the open order of a table can be cut"), frappe.ValidationError)
-	if flt(order.paid_amount) > 0:
+	if flt(order.paid_amount) > 0 and not while_paying:
 		frappe.throw(_("This order already holds a payment: it cannot be cut"), frappe.ValidationError)
 	table = order.restaurant_table
 	if not notes_module.has_columns():
@@ -160,7 +171,8 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 	notes_module.lock_table(table)
 	service_families.stored_lines(order.name, lock=True)
 	source = frappe.get_doc("Sales Invoice", order.name)
-	refuse_a_ticket_that_cannot_be_cut(source)
+	if not while_paying:
+		refuse_a_ticket_that_cannot_be_cut(source)
 	rows = rows_of_the_order(source)
 	if everything:
 		picks = [
@@ -180,7 +192,7 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 			or pick["qty"] > round(flt(row.qty), QTY_PRECISION) + 0.00005
 		):
 			frappe.throw(_("The ticket changed: tick the lines again"), frappe.ValidationError)
-		if not everything and row.get("kds_status") == "Waiting":
+		if not everything and not while_paying and row.get("kds_status") == "Waiting":
 			frappe.throw(
 				_("A dish held back has not been ordered yet: order it first"), frappe.ValidationError
 			)
@@ -222,6 +234,10 @@ def move_lines(invoice: str, picks, to_note=None) -> dict:
 			target.posa_pos_opening_shift = source.get("posa_pos_opening_shift")
 			target.set(notes_module.FIELD, rank)
 			target.set(notes_module.NAME_FIELD, "")
+			# What stays with the bill that is being paid (a ticket cut any other way holds none of it, see refuse_a_ticket_that_cannot_be_cut)
+			for field, nothing in OF_THE_WHOLE_TICKET.items():
+				if target.meta.has_field(field):
+					target.set(field, nothing)
 		for row, qty in moved:
 			values = _values_of_a_saved_row(row)
 			whole = abs(flt(row.qty) - qty) < 0.00005

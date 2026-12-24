@@ -1566,6 +1566,9 @@ def _notes_part(open_notes, note, note_name):
 		"note": note,
 		"note_name": note_name,
 		"notes": open_notes,
+		# //// Neoffice — the save of an order joins the changes of several devices by the names of its rows (restaurant/shared_orders.py): said, so that a till served before the server
+		# //// was restarted goes on saving as it did
+		"joined_by_row": 1,
 		"next_note": notes_module.next_free_rank(note_row["note"] for note_row in open_notes),
 	}
 
@@ -1649,7 +1652,8 @@ def get_table_order(table_name: str, note=None):
 
 	# Fetch items
 	# stock_uom and conversion_factor: the unit the line is in and what it is worth in stock units (task 22)
-	item_fields = ["item_code", "item_name", "qty", "rate", "amount", "uom", "stock_uom", "conversion_factor", "image"]
+	# //// Neoffice — `name`, the row of the line (see open_table)
+	item_fields = ["name", "item_code", "item_name", "qty", "rate", "amount", "uom", "stock_uom", "conversion_factor", "image"]
 	# An offered row (« Offert », NeoResto lot 1, task 24) comes back offered: its flag and its list price
 	item_fields += _offered_fields()
 	if frappe.db.has_column("Sales Invoice Item", "posa_special_instructions"):
@@ -2583,7 +2587,8 @@ def open_table(table_name: str, pos_profile, customer=None, note=None):
 	if existing:
 		# Draft already exists — return it
 		order = existing[0]
-		draft_fields = ["item_code", "item_name", "qty", "rate", "uom", "stock_uom", "conversion_factor",
+		# //// Neoffice — `name`, the row of the line: the next save names it, so that what another device changed meanwhile is joined, not wiped (restaurant/shared_orders.py)
+		draft_fields = ["name", "item_code", "item_name", "qty", "rate", "uom", "stock_uom", "conversion_factor",
 			"posa_special_instructions", "preparation_station",
 			"posa_item_modifiers", "kds_status"]
 		# //// Neoffice — the family each line was ordered under (NeoResto lot 1, service families): the till names the next course

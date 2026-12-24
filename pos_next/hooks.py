@@ -597,6 +597,8 @@ scheduler_events = {
 		"pos_next.tasks.purge_abandoned_drafts.purge_abandoned_drafts",
 		# //// Neoffice — the safety net of the references that follow a dish's name (see POS Closing Shift above)
 		"pos_next.restaurant.item_references.rename_waiting",
+		# //// Neoffice — the traces of the tables' orders sent a fortnight ago (what stops the same send being written twice, 24.12.2026)
+		"pos_next.restaurant.shared_orders.purge_old_sends",
 	],
 	# //// Neoffice — an online booking whose guest has not confirmed it from the e-mail by its deadline expires
 	# //// (NeoResto lot 1, task 18). It frees its tables at the deadline itself; this job writes it down soon after,

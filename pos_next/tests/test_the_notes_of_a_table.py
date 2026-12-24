@@ -73,6 +73,8 @@ OPEN_TABLE_BEFORE_THE_NOTES = {
 	"beeper",
 }
 THE_NOTES_KEYS = {"note", "note_name", "notes", "next_note"}
+# Said since the save of an order joins the changes of several devices (restaurant/shared_orders.py, 24.12.2026)
+THE_JOIN_KEY = {"joined_by_row"}
 SUMMARY_KEYS = {"name", "note", "note_name", "covers", "grand_total", "items_count", "kds_status"}
 
 
@@ -1328,7 +1330,7 @@ class TestATableWithOneNoteIsAsBefore(NotesCase):
 		opened = self.opened()
 
 		self.assertTrue(OPEN_TABLE_BEFORE_THE_NOTES <= set(opened))
-		self.assertEqual(set(opened) - OPEN_TABLE_BEFORE_THE_NOTES, THE_NOTES_KEYS)
+		self.assertEqual(set(opened) - OPEN_TABLE_BEFORE_THE_NOTES, THE_NOTES_KEYS | THE_JOIN_KEY)
 		self.assertEqual((opened["name"], opened["note"], opened["note_name"], opened["covers"]), (order, 1, None, 3))
 		self.assertEqual([row["note"] for row in opened["notes"]], [1])
 		self.assertEqual(self.floor()[self.table_a]["order_summary"]["notes_count"], 1)
