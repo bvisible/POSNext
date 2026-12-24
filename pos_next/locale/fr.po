@@ -33885,7 +33885,7 @@ msgstr "Offrir tout de suite"
 #: POS/src/components/sale/NewAppointmentDialog.vue:219
 #, python-brace-format
 msgid "Choose first: {0}."
-msgstr "Choisissez d'abord : {0}."
+msgstr "Choisissez d'abord : {0}."
 
 #: POS/src/utils/freeHours.js:21
 msgctxt "Free hours"
@@ -33922,7 +33922,7 @@ msgstr "Aucun trou dans la journée."
 #, python-brace-format
 msgctxt "Free hours"
 msgid "Without a gap: {0}."
-msgstr "Sans trou : {0}."
+msgstr "Sans trou : {0}."
 
 #: POS/src/components/sale/NewAppointmentDialog.vue:229
 #, python-brace-format, python-format
@@ -33937,7 +33937,7 @@ msgstr "{0} min de plus pour cette personne"
 #: POS/src/components/sale/NewAppointmentDialog.vue:219
 #, python-brace-format
 msgid "« {0} » is no longer offered: choose another one."
-msgstr "« {0} » n'est plus proposé : choisissez une autre option."
+msgstr "« {0} » n'est plus proposé : choisissez une autre option."
 
 #: pos_next/till_settings/registry.py
 msgid "Notes and coins"
