@@ -2,6 +2,7 @@
 // //// the one that makes her line cheaper counts, never both, never a price above everybody's (24.12.2026). Online, ERPNext decides it (its hook `choose_pricing_rules`); without
 // //// the network the cart applies the offers itself, first come first served, and has to make the same choice.
 
+import { fixedPriceOf } from "@/utils/fixedOfferPrice"
 import { getStrategyForOffer } from "@/utils/offerStrategies"
 
 const number = (value) => Number.parseFloat(value) || 0
@@ -17,14 +18,14 @@ export function coversTheLine(offer, item) {
 	return offer.apply_on === "Transaction"
 }
 
-/** What a line costs with an offer, as the cart applies it without the network: an amount is taken once off the whole line, and a fixed price is not taken at all (upstream's cart prices the
- * line again from its list price): it is never the stronger one, or she would pay the full price. */
+/** What a line costs with an offer, as the cart applies it without the network: an amount is taken once off the whole line, a fixed price is the price of each unit. */
 function costWith(offer, item) {
 	const quantity = number(item.quantity ?? item.qty) || 1
 	const price = quantity * (number(item.price_list_rate) || number(item.rate))
 	const type = offer.discount_type || offer.rate_or_discount
 	if (type === "Discount Percentage") return price * (1 - number(offer.discount_percentage) / 100)
 	if (type === "Discount Amount") return price - number(offer.discount_amount)
+	if (type === "Rate" && number(offer.rate) > 0) return quantity * fixedPriceOf(offer, item)
 	return price
 }
 

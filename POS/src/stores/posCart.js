@@ -6,6 +6,8 @@ import {
 } from "@/utils/offerStrategies";
 //// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
 import { strongerOfferOf } from "@/utils/offerOfTheLine";
+//// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
+import { fixedPriceOf, putAtTheFixedPrice } from "@/utils/fixedOfferPrice";
 import { useInvoice } from "@/composables/useInvoice";
 import {
 	COUPON_DISCOUNT_SOURCE,
@@ -2757,16 +2759,14 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				applied = true;
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 			} else if (discountType === "Rate" && rate > 0) {
-				if (stacks) {
-					// Two fixed-rate overrides can't be added together — combining them
-					// means the customer keeps whichever is more favorable (lower).
-					const currentRate = Number.parseFloat(item.rate);
-					item.rate = Number.isFinite(currentRate) ? Math.min(currentRate, rate) : rate;
-					item.pricing_rules = [...(item.pricing_rules || []), offer.name];
-				} else {
-					item.rate = rate;
-					item.pricing_rules = [offer.name];
-				}
+				//// Neoffice — upstream wrote the price in `item.rate`, which recalculateItem puts back to the list price at once: the offer was listed as applied and the line kept its full price.
+				//// The line is put at the price by utils/fixedOfferPrice.js. An offer that leaves it no cheaper than it is (a price above the list price, or above the stacked one) is not taken.
+				const now = item.amount / item.quantity;
+				if (!(fixedPriceOf(offer, item) < now)) continue;
+				putAtTheFixedPrice(item, offer);
+				// Two fixed-rate overrides can't be added together — combining them
+				// means the customer keeps whichever is more favorable (lower).
+				item.pricing_rules = stacks ? [...(item.pricing_rules || []), offer.name] : [offer.name];
 				recalculateItem(item);
 				applied = true;
 			}

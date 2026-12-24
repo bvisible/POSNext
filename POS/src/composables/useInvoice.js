@@ -18,6 +18,8 @@ import { logger } from "@/utils/logger";
 import { formatCurrency, roundCurrency } from "@/utils/currency";
 //// Neoffice — the shop's discounts the server priced, on the cart's lines and in the sale (utils/shopDiscounts.js)
 import { shopLineFields, shopSaleFields } from "@/utils/shopDiscounts";
+//// Neoffice — an offer at a fixed price, taken without the network (utils/fixedOfferPrice.js)
+import { followTheFixedPrice, isAtAFixedPrice } from "@/utils/fixedOfferPrice";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
 //// Neoffice — ERPNext's own computation of the invoice's taxes and totals, which the cart shows (Ruling 70).
@@ -993,6 +995,8 @@ export function useInvoice() {
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			qty: item.quantity || item.qty || 1,
 			item_tax_rate: itemTaxRateOf(item),
+			//// Neoffice — a line at the fixed price of an offer is sent without its percentage (formatItemsForSubmission): the invoice keeps the rate it is given
+			...(isAtAFixedPrice(item) ? { discount_percentage: 0, discount_amount: 0 } : {}),
 		};
 	}
 
@@ -1169,6 +1173,8 @@ export function useInvoice() {
 		//// Neoffice — same Biome pass (458d81a9): reflow only, no behaviour change.
 		const effectiveRate = isManuallyEdited ? item.rate : item.price_list_rate || item.rate;
 		const roundedRate = roundCurrency(effectiveRate);
+		//// Neoffice — an offer at a fixed price taken without the network: its percentage follows the price of the line (utils/fixedOfferPrice.js)
+		followTheFixedPrice(item);
 		const baseAmount = roundCurrency(item.quantity * roundedRate);
 
 		// Calculate discount from either percentage or fixed amount
@@ -1318,7 +1324,8 @@ export function useInvoice() {
 			serial_no: item.serial_no,
 			use_serial_batch_fields: item.batch_no || item.serial_no ? 1 : 0,
 			conversion_factor: item.conversion_factor || 1,
-			discount_percentage: roundCurrency(item.discount_percentage || 0),
+			//// Neoffice — a line at the fixed price of an offer goes without the percentage it makes: read again at two decimals, 60.00 for a 999.00 article (93.99 %) would be billed 60.04
+			discount_percentage: isAtAFixedPrice(item) ? 0 : roundCurrency(item.discount_percentage || 0),
 			discount_amount: roundCurrency(item.discount_amount || 0),
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			// Manual rate edit tracking for audit logging
