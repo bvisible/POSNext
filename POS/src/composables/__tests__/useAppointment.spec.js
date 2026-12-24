@@ -775,6 +775,13 @@ describe("an appointment collected at the price announced at booking (setting «
 		])
 	})
 
+	//// Neoffice — the cart takes the offers off its lines itself: from the draft's own rate they were taken off twice (65 with 20 % off rung at 41.60, 24.12.2026)
+	it("starts from the price of the draft before its offers, which the cart takes off itself", () => {
+		const { item } = cartLineOfAppointment(line("COUPE", "Coupe femme", 52, "Sonia", { price_list_rate: 65 }), null, true)
+
+		expect([item.rate, item.price_list_rate, item.price_note]).toEqual([65, 65, null])
+	})
+
 	it("says so, and keeps the day's price, for a line whose announced price the agenda kept offline does not hold", async () => {
 		network.isOffline = true
 		cached.items = { COUPE: { price_list_rate: 70 }, COULEUR: { price_list_rate: 80 } }

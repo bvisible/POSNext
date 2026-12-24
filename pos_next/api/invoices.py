@@ -5395,6 +5395,12 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 		}
 	)
 
+	# //// Neoffice — the offers left on this cart, for whoever chooses between a customer's own discount and a promotion (ERPNext's hook
+	# //// `choose_pricing_rules`, the theme's booking/particulars.py): a promotion the cashier took off would be chosen, then dropped below
+	# //// (`selected_offer_names`), and the customer would lose both. ERPNext itself does not read it.
+	if selected_offer_names:
+		pricing_args.only_rules = sorted(selected_offer_names)
+
 	# Call ERPNext pricing engine - it handles all conflicts based on priority
 	#
 	# Why we pass pricing_args twice:

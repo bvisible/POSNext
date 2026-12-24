@@ -224,14 +224,16 @@ const namedPick = (pick) => {
 }
 //// Neoffice — what holds for her at every appointment: her minutes are counted in the hours, her discount in the total (the reservation counts both again), and the reason is said (23.12.2026)
 const herDiscount = computed(() => Number(brief.value?.particulars?.discount_percentage) || 0)
+//// Neoffice — what she pays and why, said by the reservation with the hours: her discount or a stronger offer of the house, never both; until they are there, her discount alone (24.12.2026)
+const costs = computed(() => slots.value[0]?.costs || null)
 const whyText = computed(() => {
 	const more = slots.value[0]?.more_minutes || brief.value?.particulars?.more_minutes || 0
-	return [more ? __("{0} min more for this customer", [more]) : "", herDiscount.value && picks.value.length ? __("{0} % off, as always", [herDiscount.value]) : ""].filter(Boolean).join(" · ")
+	return [more ? __("{0} min more for this customer", [more]) : "", costs.value ? costs.value.why : herDiscount.value && picks.value.length ? __("{0} % off, as always", [herDiscount.value]) : ""].filter(Boolean).join(" · ")
 })
 const ready = computed(() => Boolean(customer.value && items.value.length && !unanswered.value.length && slotChosen.value))
 /** The price of what is chosen, options included, as the services announce it, her own discount taken off. */
 const total = computed(() =>
-	(1 - herDiscount.value / 100) * picks.value.reduce((sum, pick) => {
+	costs.value ? costs.value.total : (1 - herDiscount.value / 100) * picks.value.reduce((sum, pick) => {
 		const options = pick.service.options.map((group) => group.choices.find((choice) => choice.label === pick.options[group.group]))
 		return sum + (Number(pick.service.price) || 0) + options.reduce((more, choice) => more + (Number(choice?.price_delta) || 0), 0)
 	}, 0),
