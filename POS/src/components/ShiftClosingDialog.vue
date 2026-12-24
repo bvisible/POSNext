@@ -321,8 +321,10 @@
 					</div>
 
 					<!-- No Sales Warning (hidden in entry mode when hideExpectedAmount is enabled) -->
+					<!-- //// Neoffice — `external_payments`: money taken on an order or an invoice made elsewhere is in the drawer, so the closing -->
+					<!-- //// amounts do not match the opening ones; upstream asked for them whenever there was no ticket (24.12.2026). -->
 					<div
-						v-if="shouldShowSummary && invoiceCount === 0"
+						v-if="shouldShowSummary && invoiceCount === 0 && !closingData.external_payments?.length"
 						class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 md:p-4"
 					>
 						<div class="flex items-start gap-2 md:gap-3">
