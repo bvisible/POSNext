@@ -416,12 +416,15 @@ def _columns(report):
 		return sum(1.6 if mode.get("in_currency") else 1 for mode in modes)
 
 	# The notes and coins of a count take a line of their own under it (23.12.2026)
-	noted = sum(0.6 * -(-len(step.get("note") or "") // 34) for step in sheet["drawer"])
-	left, right = Counter(title=1, row=len(sheet["drawer"]) + noted), Counter(title=1, heads=heads)
+	def noted(steps):
+		return sum(0.6 * -(-len(step.get("note") or "") // 34) for step in steps)
+
+	left, right = (
+		Counter(title=1, row=len(sheet["drawer"]) + noted(sheet["drawer"])),
+		Counter(title=1, heads=heads),
+	)
 	for other in others:
-		left.update(
-			title=1, row=len(other["steps"]) + sum(0.6 for step in other["steps"] if step.get("note"))
-		)
+		left.update(title=1, row=len(other["steps"]) + noted(other["steps"]))
 	if tips:
 		left.update(title=1, heads=1, row=len(tips) + (1 if len(tips) > 1 else 0))
 	for person in people:

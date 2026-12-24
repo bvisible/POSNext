@@ -13,6 +13,7 @@ from frappe.utils.synchronization import filelock
 
 from pos_next import cash_gap, currency_drawers
 from pos_next.closing_figures import tips_paid
+from pos_next.currency_payments import that_is_in
 
 EOD_PRINT_FORMAT = "POS Next EOD Report"
 
@@ -430,7 +431,58 @@ def send_x_report_email(
 
 
 def _figure(value):
-	return f"{flt(value):.2f}"
+	# A sum that balances to a hair under nothing is « 0.00 », not « -0.00 » (24.12.2026)
+	return f"{flt(value, 2):.2f}"
+
+
+# //// Neoffice — a drawer kept in another currency is said in it on the roll, by its code, then what it is worth (asked on 24.12.2026): the
+# //// manager counts 65 euros and read 60.45, their worth, with no word of it. The totals of the paper stay in the company's money.
+def _home_of(doc):
+	return frappe.get_cached_value("Company", doc.get("company"), "default_currency") or ""
+
+
+def rows_of_a_payment(payment, home, counted_label=None, opening=False, tag=True):
+	"""The lines of one mode of payment under its name: what it opened with (`opening`), what was expected and, once it is counted
+	(`counted_label` is how the count is called), the count and what is missing (`tag`: said in a word too)."""
+	currency = payment.get("currency")
+
+	def said(field):
+		amount = _figure(currency_drawers.in_its_money(payment, field))
+		return f"{amount} {currency}" if currency else amount
+
+	rows = [{"label": _("Opening"), "value": said("opening_amount")}] if opening else []
+	rows.append({"label": _("Expected"), "value": said("expected_amount")})
+	if counted_label:
+		missing = currency_drawers.in_its_money(payment, "difference")
+		word = "" if not tag else f" {_('SHORT')}" if missing < 0 else f" {_('OVER')}" if missing > 0 else ""
+		rows += [
+			{"label": counted_label, "value": said("closing_amount")},
+			{"label": _("Difference"), "value": said("difference") + word},
+		]
+	if currency:
+		worth = payment.get("closing_amount" if counted_label else "expected_amount")
+		rows.append({"label": that_is_in(home), "value": f"{_figure(worth)} {home}"})
+	return rows
+
+
+def lines_in_its_money(doc, payment, counted_label=None):
+	"""The lines of a drawer kept in another currency, for the print format; none for the company's money, which it lays out itself."""
+	if not payment.get("currency"):
+		return []
+	home = _home_of(doc)
+	rows = rows_of_a_payment(payment, home, counted_label, opening=True)
+	return rows + _rates_so_far([doc], payment.get("currency"), home)
+
+
+def _rates_so_far(docs, currency, home):
+	"""The rates under a drawer of a session still open; a closing says them with what came in (rows_of_the_cash_taken_out)."""
+	if not any(doc.flags.get("is_x_report") for doc in docs):
+		return []
+	return [{"text": line} for line in currency_drawers.rates_on_paper(docs, currency, home)]
+
+
+def has_another_currency(docs) -> bool:
+	return any(row.get("currency") for doc in docs for row in doc.get("payment_reconciliation") or [])
 
 
 # //// Neoffice — what left the drawer at the closing, on the roll as on the sheet (22.12.2026): the count, less the tips handed out, less the
@@ -451,22 +503,28 @@ def rows_of_the_cash_taken_out(docs):
 	for doc in docs:
 		for row in doc.get("payment_reconciliation") or []:
 			if row.get("currency"):
-				drawer = others.setdefault((row.mode_of_payment, row.currency), [0.0, 0.0])
-				drawer[0] += currency_drawers.taken_out(row)
-				drawer[1] += currency_drawers.left_in(row)
+				others.setdefault((row.mode_of_payment, row.currency), []).append(row)
+
+	def of_the_drawer(mode, currency, rows):
+		"""What left it, what stays, then what the day brought, what the books took that for and at which rate (24.12.2026)."""
+		home = _home_of(docs[0])
+		taken = sum(map(currency_drawers.taken_out, rows))
+		stays = sum(map(currency_drawers.left_in, rows))
+		notes, worth = currency_drawers.came_in(rows)
+		return [
+			{"text": mode, "bold": True},
+			{"label": _("Cash Withdrawal"), "value": f"{_figure(taken)} {currency}", "bold": True},
+			{"label": _("Remaining Cash Balance"), "value": f"{_figure(stays)} {currency}"},
+			{"label": _("Taken during the day"), "value": f"{_figure(notes)} {currency}"},
+			{"label": _("Booked for"), "value": f"{_figure(worth)} {home}"},
+			*({"text": line} for line in currency_drawers.rates_on_paper(docs, currency, home)),
+		]
+
 	return [
 		*(tips if handed_out else []),
 		{"label": _("Cash Withdrawal"), "value": _figure(sign * withdrawn or 0), "bold": True},
 		{"label": _("Remaining Cash Balance"), "value": _figure(left)},
-		*(
-			line
-			for (mode, currency), (taken, stays) in others.items()
-			for line in (
-				{"text": mode, "bold": True},
-				{"label": _("Cash Withdrawal"), "value": f"{_figure(taken)} {currency}", "bold": True},
-				{"label": _("Remaining Cash Balance"), "value": f"{_figure(stays)} {currency}"},
-			)
-		),
+		*(line for (mode, currency), rows in others.items() for line in of_the_drawer(mode, currency, rows)),
 	]
 
 
@@ -560,26 +618,24 @@ def build_ticket_report(doc):
 	counted_label = _("Counted (provisional)") if is_x else _("Counted")
 	payment_rows = []
 	for payment in payments:
-		difference = flt(payment.difference)
-		tag = f" {_('SHORT')}" if difference < 0 else f" {_('OVER')}" if difference > 0 else ""
+		# //// Neoffice — a drawer kept in another currency has its amounts in it, and says what they are worth (24.12.2026)
+		currency = payment.get("currency")
+		home = _home_of(doc) if currency else ""
 		payment_rows.append({"text": payment.mode_of_payment, "bold": True})
 		# //// Neoffice — an opening amount is a drawer's float: said for cash, and for any mode that was given one (13.12.2026).
-		if has_a_float(payment):
-			payment_rows.append({"label": _("Opening"), "value": _figure(payment.opening_amount)})
-		payment_rows.append({"label": _("Expected"), "value": _figure(payment.expected_amount)})
+		payment_rows += rows_of_a_payment(
+			payment, home, counted_label if is_counted(doc, payment) else None, opening=has_a_float(payment)
+		)
 		if is_counted(doc, payment):
-			payment_rows += [
-				{"label": counted_label, "value": _figure(payment.closing_amount)},
-				{"label": _("Difference"), "value": _figure(difference) + tag},
-			]
 			# //// Neoffice — the notes and coins that make the count (23.12.2026)
 			in_pieces = cash_gap.said_in_pieces(payment.get("pieces"))
 			if in_pieces:
 				payment_rows.append({"text": in_pieces})
 		if figures.tips_by_mode.get(payment.mode_of_payment):
-			payment_rows.append(
-				{"label": _("of which tips"), "value": _figure(figures.tips_by_mode[payment.mode_of_payment])}
-			)
+			tips = _figure(figures.tips_by_mode[payment.mode_of_payment])
+			payment_rows.append({"label": _("of which tips"), "value": f"{tips} {home}".strip()})
+		if currency:
+			payment_rows += _rates_so_far([doc], currency, home)
 	paid_online = get_paid_online(doc)
 	if paid_online:
 		payment_rows.append({"label": paid_online["label"], "value": _figure(paid_online["amount"])})
@@ -628,11 +684,8 @@ def build_ticket_report(doc):
 		sections.append({"title": _("Cash Movements"), "rows": movement_rows})
 
 	# //// Neoffice — what left the drawer before this Z (22.12.2026)
-	if not is_x and (
-		tips_paid(doc)
-		or flt(doc.get("cash_withdrawal_amount"))
-		or any(map(currency_drawers.taken_out, doc.get("payment_reconciliation") or []))
-	):
+	# //// Neoffice — and, for a drawer kept in another currency, what the day brought and at which rate: said even when nothing left (24.12.2026)
+	if not is_x and (tips_paid(doc) or flt(doc.get("cash_withdrawal_amount")) or has_another_currency([doc])):
 		sections.append({"title": _("Cash Withdrawal"), "rows": rows_of_the_cash_taken_out([doc])})
 
 	if not is_all_counted(doc):

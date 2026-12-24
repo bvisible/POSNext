@@ -22,6 +22,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt, fmt_money, formatdate, get_fullname
 
+from pos_next.currency_drawers import IN_ITS_MONEY, in_its_money, symbol_of
+
 # The columns of the detail, in the order they print: (field, label, width in %, numeric). The column a sheet is
 # grouped by is left out (its value is the heading of the group).
 COLUMNS = (
@@ -250,11 +252,20 @@ def reconciliation_block(closing, currency):
 		]
 		totals = [total + figure for total, figure in zip(totals, figures, strict=True)]
 		negative = ' class="cr-negative"' if round(figures[3], 2) else ""
+		cells = [money(figure) for figure in figures]
+		# A drawer kept in another currency is said in it and, smaller, for what it is worth, which is what the total adds (24.12.2026)
+		if row.get("currency"):
+			symbol = _esc(symbol_of(row.currency))
+			own = [in_its_money(row, field) for field in IN_ITS_MONEY]
+			cells = [
+				f"{money(amount)} {symbol}" + (f"<br><small>{worth}</small>" if round(amount, 2) else "")
+				for amount, worth in zip(own, cells, strict=True)
+			]
 		html += (
 			f"<tr><td>{_esc(row.mode_of_payment)}</td>"
-			f'<td class="text-right">{money(figures[0])}</td><td class="text-right">{money(figures[1])}</td>'
-			f'<td class="text-right">{money(figures[2])}</td>'
-			f'<td class="text-right"><span{negative}>{money(figures[3])}</span></td></tr>'
+			f'<td class="text-right">{cells[0]}</td><td class="text-right">{cells[1]}</td>'
+			f'<td class="text-right">{cells[2]}</td>'
+			f'<td class="text-right"><span{negative}>{cells[3]}</span></td></tr>'
 		)
 	html += (
 		f'<tr class="cr-sub"><td>{_esc(_("Total"))} ({_esc(currency)})</td>'

@@ -15,12 +15,16 @@ from pos_next import cash_gap, cash_withdrawal, currency_conversion, currency_dr
 from pos_next.api import closing_sheet, eod_report
 from pos_next.api.eod_report import (
 	_figure,
+	_rates_so_far,
 	_the_shift_so_far,
+	has_another_currency,
 	is_all_counted,
 	is_counted,
+	rows_of_a_payment,
 	rows_of_the_cash_taken_out,
 )
 from pos_next.closing_figures import tips_paid
+from pos_next.currency_payments import that_is_in
 from pos_next.db_errors import ER_CHECKREAD, ER_LOCK_DEADLOCK, errno_of
 from pos_next.pos_next.report.neopos_register.cash_report import money
 
@@ -821,14 +825,9 @@ def build_recap_report(docs, is_x, pos_profile):
 			)
 		for payment in filter(_shown, doc.get("payment_reconciliation") or []):
 			rows.append({"text": payment.mode_of_payment, "bold": True})
-			rows.append({"label": _("Expected"), "value": _figure(payment.expected_amount)})
+			# A drawer kept in another currency is said in it, then what it is worth (24.12.2026)
+			rows += rows_of_a_payment(payment, currency, counted_label if is_counted(doc, payment) else None)
 			if is_counted(doc, payment):
-				difference = flt(payment.difference)
-				tag = f" {_('SHORT')}" if difference < 0 else f" {_('OVER')}" if difference > 0 else ""
-				rows += [
-					{"label": counted_label, "value": _figure(payment.closing_amount)},
-					{"label": _("Difference"), "value": _figure(difference) + tag},
-				]
 				# What was counted, piece by piece (23.12.2026)
 				in_pieces = cash_gap.said_in_pieces(payment.get("pieces"))
 				if in_pieces:
@@ -841,14 +840,21 @@ def build_recap_report(docs, is_x, pos_profile):
 	for mode, total in by_mode.items():
 		if not (total["expected"] or total["counted"]):
 			continue
-		difference = total["counted"] - total["expected"]
 		payment_rows.append({"text": mode, "bold": True})
-		payment_rows.append({"label": _("Expected"), "value": _figure(total["expected"])})
-		if total["whole"]:
-			payment_rows += [
-				{"label": counted_label, "value": _figure(total["counted"])},
-				{"label": _("Difference"), "value": _figure(difference)},
-			]
+		together = {
+			"currency": total["currency"],
+			"expected_amount": total["expected"],
+			"closing_amount": total["counted"],
+			"difference": total["counted"] - total["expected"],
+			"expected_in_currency": total["expected_in_currency"],
+			"closing_in_currency": total["counted_in_currency"],
+			"difference_in_currency": total["counted_in_currency"] - total["expected_in_currency"],
+		}
+		payment_rows += rows_of_a_payment(
+			together, currency, counted_label if total["whole"] else None, tag=False
+		)
+		if total["currency"]:
+			payment_rows += _rates_so_far(docs, total["currency"], currency)
 	sections.append({"title": _("Payments"), "rows": payment_rows or [{"text": _("No payment rows")}]})
 
 	if tips_for:
@@ -898,10 +904,8 @@ def build_recap_report(docs, is_x, pos_profile):
 				],
 			}
 		)
-	taken_in_currency = any(
-		currency_drawers.taken_out(row) for doc in docs for row in doc.get("payment_reconciliation") or []
-	)
-	if (withdrawn or paid_at_the_closing or taken_in_currency) and not is_x:
+	# Said for a drawer kept in another currency even when nothing left it: what the day brought and at which rate is there (24.12.2026)
+	if (withdrawn or paid_at_the_closing or has_another_currency(docs)) and not is_x:
 		sections.append(
 			{
 				"title": _("Cash Withdrawal"),
@@ -1106,9 +1110,16 @@ def _drawer_of(docs, is_x, tips=0):
 	]
 
 
-def _drawers_in_currency(docs, is_x):
-	"""The drawers kept in another currency (asked on 2026-12-21), each step by step in that currency, as the one of the company's money."""
+def _drawers_in_currency(docs, is_x, home):
+	"""The drawers kept in another currency (asked on 2026-12-21), each step by step in that currency, as the one of the company's money.
+	What came in says what the books took it for (`home` is the company's currency) and at which rate (24.12.2026)."""
 	drawers = {}
+
+	def of_what_came_in(currency, rows):
+		worth = currency_drawers.came_in(rows)[1]
+		said = f"{that_is_in(home) if is_x else _('Booked for')} {money(worth)} {home}"
+		return " \u00b7 ".join([said, *currency_drawers.rates_on_paper(docs, currency, home)])
+
 	for doc in docs:
 		for payment in doc.get("payment_reconciliation") or []:
 			if not payment.get("currency"):
@@ -1122,8 +1133,10 @@ def _drawers_in_currency(docs, is_x):
 					"taken_out": 0.0,
 					"whole": True,
 					"pieces": Counter(),
+					"rows": [],
 				},
 			)
+			said["rows"].append(payment)
 			said["opening"] += flt(payment.get("opening_in_currency"))
 			said["expected"] += flt(payment.get("expected_in_currency"))
 			said["counted"] += flt(payment.get("closing_in_currency"))
@@ -1136,7 +1149,12 @@ def _drawers_in_currency(docs, is_x):
 			"symbol": currency_drawers.symbol_of(currency),
 			"steps": [
 				{"label": _("Float at the opening"), "amount": said["opening"]},
-				{"sign": "+", "label": _("Received in cash"), "amount": said["expected"] - said["opening"]},
+				{
+					"sign": "+",
+					"label": _("Received in cash"),
+					"amount": flt(said["expected"] - said["opening"], 2),
+					"note": of_what_came_in(currency, said["rows"]),
+				},
 				{
 					"sign": "=",
 					"label": _("Expected in the drawer"),
@@ -1261,7 +1279,7 @@ def _sheet_of(people, by_mode, is_x, currency, header, pos_profile, figures):
 
 	docs = [doc for doc, _closing_figures in people]
 	drawer = _drawer_of(docs, is_x, figures["tips_in_cash"])
-	others = _drawers_in_currency(docs, is_x)
+	others = _drawers_in_currency(docs, is_x, currency)
 	at_home = [total for total in by_mode.values() if not total.get("currency")]
 	expected = sum(total["expected"] for total in at_home)
 	counted = sum(total["counted"] for total in at_home)
