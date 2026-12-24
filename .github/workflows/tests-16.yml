@@ -15,7 +15,8 @@ permissions:
   contents: read
 concurrency:
   group: tests-16
-  cancel-in-progress: true
+  # two hours: the nightly run waits behind the one that runs instead of cutting it
+  cancel-in-progress: false
 jobs:
   ci:
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main

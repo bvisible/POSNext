@@ -24,6 +24,7 @@ from unittest.mock import patch
 import frappe
 
 # Layout only: every other field, a table included, holds a value the list must classify
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.model import display_fieldtypes
 from frappe.tests.utils import FrappeTestCase
 
@@ -372,6 +373,13 @@ class TillSettingsCase(FrappeTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.addClassCleanup(frappe.set_user, "Administrator")
+		# The field that says an item is internal comes to an instance from the hub, never to a fresh CI site: the class adds
+		# it before any write (the schema change commits). Whether another suite had added it depended on their order.
+		if not frappe.db.has_column("Item", "is_internal_item"):
+			create_custom_field(
+				"Item",
+				{"fieldname": "is_internal_item", "label": "Is Internal Item", "fieldtype": "Check", "hidden": 1},
+			)
 		commit = patch.object(frappe.db, "commit")
 		commit.start()
 		cls.addClassCleanup(commit.stop)
