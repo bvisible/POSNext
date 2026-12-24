@@ -3346,7 +3346,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		saved_tip_amount = sum(
 			flt(tip.get("rate", 0)) * flt(tip.get("qty", 1)) for tip in _extract_tip_items(invoice_doc)
 		)
-		pos_tip = flt(data.get("tip_amount") or 0)
+		# //// Neoffice — read on the invoice too: a sale made offline holds its tip there, as its points (the queue sends the sales team only in `data`,
+		# //// POS/src/utils/offline/sync.js). Without it the tip was booked as change given back (neoffice-maintenance#4252).
+		pos_tip = flt(data.get("tip_amount") or invoice.get("tip_amount"))
 		total_tip = pos_tip + saved_tip_amount
 		if total_tip > 0:
 			# Total tip for invoice item, POS-only tip for Restaurant Tip record

@@ -13,6 +13,7 @@ it is. A shop till is the same, with three differences the suite pins:
 - the tip earns no commission and belongs to no restaurant, whatever restaurants the site has.
 """
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -54,6 +55,9 @@ def an_employee(first_name, company, user_id=None):
 
 
 def a_sales_person(person_name, employee):
+	# On a site where a till asks who did the work, the employee saved just before has a Sales Person already (pos_next.sales_staff): the test names its own
+	for made in frappe.get_all("Sales Person", filters={"employee": employee}, pluck="name"):
+		frappe.delete_doc("Sales Person", made, ignore_permissions=True, force=True)
 	root = frappe.get_all(
 		"Sales Person", filters={"is_group": 1, "parent_sales_person": ["is", "not set"]}, pluck="name"
 	)[0]
@@ -387,6 +391,84 @@ class TestTipsAtAShopTill(TillSettingsCase):
 		self.assertEqual(flt(invoice.grand_total), before)
 		self.assertEqual(len(invoice.items), 1)
 		self.assertEqual(self.tips_of(invoice), [])
+
+	# ------------------------------------------------------------------------------------------------ a sale made offline
+	# 24.12.2026 (neoffice-maintenance#4252): the queue kept no word of the tip, so the drawer held 5.00 that no line of the books explained
+	# and that nobody was to be given.
+	def the_sale_as_the_queue_replays_it(self, tip, **data):
+		"""A sale of 10.00 paid 15.00 while the site was away, replayed by the cashier of the till in the shape of POS/src/utils/offline/sync.js:
+		the tip is on the sale, the data hold the sales team."""
+		profile = frappe.get_doc("POS Profile", self.shop_till)
+		if TILL not in [row.user for row in profile.applicable_for_users]:
+			profile.append("applicable_for_users", {"user": TILL})
+			profile.save(ignore_permissions=True)
+			self.addCleanup(frappe.clear_document_cache, "POS Profile", self.shop_till)
+		sale = _sale(
+			self.fx,
+			pos_profile=self.shop_till,
+			payments=[{"mode_of_payment": self.fx.mode, "amount": 15}],
+			offline_id="tip-offline-sale-1",
+			tip_amount=tip,
+		)
+		frappe.set_user(TILL)
+		try:
+			return invoices.submit_invoice(
+				data=json.dumps({"invoice": sale, "data": {"sales_team": [], **data}})
+			)
+		finally:
+			frappe.set_user("Administrator")
+
+	def booked(self, synced):
+		"""What the books hold of a replayed sale: its total, what it was paid, the change given back, what it owes, and its tip lines."""
+		invoice = frappe.get_doc("Sales Invoice", synced["name"])
+		stored = self.stored_settings(self.shop_till, "till_tip_item", "till_tip_account")
+		lines = [
+			(flt(row.amount), row.income_account == stored.till_tip_account)
+			for row in invoice.items
+			if stored.till_tip_item and row.item_code == stored.till_tip_item
+		]
+		self.assertEqual(invoice.docstatus, 1)
+		return (
+			flt(invoice.grand_total),
+			flt(invoice.paid_amount),
+			flt(invoice.change_amount),
+			flt(invoice.outstanding_amount),
+			lines,
+		)
+
+	def test_the_tip_of_a_sale_made_offline_arrives_with_the_sale(self):
+		self.tips_on()
+
+		synced = self.the_sale_as_the_queue_replays_it(5)
+
+		self.assertEqual(self.booked(synced), (15, 15, 0, 0, [(5, True)]))
+		tips = self.tips_of(frappe._dict(name=synced["name"]))
+		self.assertEqual([(t.server, t.amount, t.status) for t in tips], [(TILL, 5, "Collected")])
+
+	def test_a_sale_made_offline_and_sent_twice_has_one_tip(self):
+		self.tips_on()
+
+		first = self.the_sale_as_the_queue_replays_it(5)
+		again = self.the_sale_as_the_queue_replays_it(5)
+
+		self.assertEqual(first["name"], again["name"])
+		self.assertEqual([t.amount for t in self.tips_of(frappe._dict(name=first["name"]))], [5])
+
+	def test_a_tip_said_on_the_sale_and_in_the_data_is_one_tip(self):
+		self.tips_on()
+
+		synced = self.the_sale_as_the_queue_replays_it(5, tip_amount=5)
+
+		self.assertEqual(self.booked(synced), (15, 15, 0, 0, [(5, True)]))
+
+	def test_the_change_of_a_sale_made_offline_with_no_tip_stays_change(self):
+		"""The queue of a till that was not brought up to date says nothing of a tip: its sale is booked as before."""
+		self.tips_on()
+
+		synced = self.the_sale_as_the_queue_replays_it(0)
+
+		self.assertEqual(self.booked(synced), (10, 15, 5, 0, []))
+		self.assertEqual(self.tips_of(frappe._dict(name=synced["name"])), [])
 
 	# ------------------------------------------------------------------------------------------------ whose tip
 	def test_the_tip_is_shared_between_the_people_of_the_sale_each_for_their_part(self):

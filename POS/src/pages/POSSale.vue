@@ -2656,6 +2656,8 @@ import { startAlwaysOnStockSync } from "@/utils/alwaysOnStockSync";
 //// Neoffice — getItemWithPrice: the units the till keeps of an item, for the rows of an offline invoice taken back (task 22).
 import { deductCachedBatchQty, getItemWithPrice } from "@/utils/offline/items";
 import { cacheOfflineReceiptPayload } from "@/utils/offline/offlineReceiptCache";
+//// Neoffice — the tip of a sale still in the queue, on its paper (neoffice-maintenance#4252)
+import { paperWithTheTip } from "@/utils/tillTips";
 import { cacheInvoiceHistory, getCachedInvoiceHistory } from "@/utils/offline/sync";
 import {
 	hydrateLocalOnlyInvoice,
@@ -5424,6 +5426,9 @@ async function processPayment(paymentData) {
 				//// Neoffice — the points the payment window took off: without them the queue booked the whole price, the points stayed and the invoice was « Partly Paid » by
 				//// what the customer had been told she did not owe (24.12.2026). The site checks the balance when it books; submit_invoice reads them on the invoice.
 				loyalty: paymentData.loyalty || null,
+				//// Neoffice — and the tip: without it the site booked as change given back the money the customer had left, and nobody was to be given it
+				//// (neoffice-maintenance#4252, 24.12.2026). submit_invoice reads it on the invoice too.
+				tip_amount: paymentData.tip_amount || 0,
 				edited_from: editingOfflineContext?.originalOfflineId || null,
 				//// Neoffice — the appointment of a salon this sale collects: when the queue replays it, the server tells the reservation, which replaces the appointment's draft (NeoSalon, lot G4)
 				appointment: cartStore.appointment?.booking || null,
@@ -5461,7 +5466,8 @@ async function processPayment(paymentData) {
 				customerValue ||
 				shiftStore.profileCustomer;
 
-			const offlinePrintDoc = {
+			//// Neoffice — the sale as rung up; its paper (offlinePrintDoc, below) adds the tip to it
+			const offlineSale = {
 				name: offlineReceiptName,
 				doctype: "Sales Invoice",
 				is_offline: true,
@@ -5483,6 +5489,8 @@ async function processPayment(paymentData) {
 				status: stillDue < 0.01 ? "Paid" : "Unpaid",
 				docstatus: 0,
 			};
+			//// Neoffice — the paper says the tip on its line, as the booked invoice will (neoffice-maintenance#4252)
+			const offlinePrintDoc = paperWithTheTip(offlineSale, paymentData.tip_amount, __("Tip"));
 			uiStore.setLastOfflinePrintDoc(offlinePrintDoc);
 			cacheOfflineReceiptPayload(offlineReceiptName, offlinePrintDoc);
 

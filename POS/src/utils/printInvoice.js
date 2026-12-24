@@ -15,6 +15,8 @@ import { printHTML as qzPrintHTML } from "@/utils/qzTray";
 import { OFFER_CONTEXT, isOfferedRow } from "@/utils/offeredRows";
 //// Neoffice — a guest's menu is one line on the note (gastro menus, layer 1, 13.12.2026)
 import { foldMenuLines } from "@/utils/menuGroups";
+//// Neoffice — the tip of a sale still in the queue (neoffice-maintenance#4252)
+import { paperWithTheTip } from "@/utils/tillTips";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
@@ -97,7 +99,9 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 	const payments = Array.isArray(raw.payments) ? raw.payments : [];
 	const grandTotal = Number.parseFloat(raw.grand_total) || 0;
 	const paidAmount = payments.reduce((sum, p) => sum + (Number.parseFloat(p.amount) || 0), 0);
-	return {
+	//// Neoffice — the points taken off count as paid, as on the paper printed at the sale (POSSale.vue: stillDue); upstream's queue holds neither points nor tip
+	const stillDue = Math.max(0, grandTotal - paidAmount - (Number.parseFloat(raw.loyalty?.loyalty_amount) || 0));
+	const paper = {
 		name: offlineId,
 		doctype: "Sales Invoice",
 		is_offline: true,
@@ -117,10 +121,13 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 		payments,
 		paid_amount: paidAmount,
 		change_amount: Number.parseFloat(raw.change_amount) || 0,
-		outstanding_amount: Math.max(0, grandTotal - paidAmount),
-		status: grandTotal - paidAmount < 0.01 ? "Paid" : "Unpaid",
+		//// Neoffice — what is still due once the points are taken off (stillDue, above), not the whole price less the money
+		outstanding_amount: stillDue,
+		status: stillDue < 0.01 ? "Paid" : "Unpaid",
 		docstatus: 0,
 	};
+	//// Neoffice — and the tip on its line (neoffice-maintenance#4252)
+	return paperWithTheTip(paper, raw.tip_amount, __("Tip"));
 }
 
 /**
