@@ -32454,3 +32454,19 @@ msgstr ""
 #, python-brace-format
 msgid "Net variance {0}: say where each cash gap comes from"
 msgstr ""
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Free on this sale"
+msgstr ""
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Free with the loyalty programme"
+msgstr ""
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Keep for later"
+msgstr ""
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Give it now"
+msgstr ""

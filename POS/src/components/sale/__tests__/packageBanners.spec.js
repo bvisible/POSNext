@@ -232,4 +232,20 @@ describe("the banner of a package and what the cart already takes", () => {
 			"6 sessions left after this cart · until 10-11-2099"
 		);
 	});
+
+	it("says a free one is free, never « 1 session left », and lets the cashier keep it for later once it is on the sale", async () => {
+		const free = { ...brushing, package: "CPK-F", title: "Brushing", remaining: 1, total: 1, free: 1 };
+		const waiting = mountIt({ packages: [free] });
+		expect(waiting.get('[data-test="package-banner-left"]').text()).toBe(
+			"Free with the loyalty programme · until 10-11-2099"
+		);
+		expect(waiting.get('[data-test="package-banner-use"]').text()).toBe("Give it now");
+
+		const row = { ...line, customer_package: "CPK-F" };
+		const given = mountIt({ packages: [free], rows: [row] });
+		expect(given.get('[data-test="package-banner-left"]').text()).toContain("Free on this sale");
+		expect(given.find('[data-test="package-banner-use"]').exists()).toBe(false);
+		await given.get('[data-test="package-banner-keep"]').trigger("click");
+		expect(given.emitted("keep")).toEqual([[{ pack: free, row }]]);
+	});
 });

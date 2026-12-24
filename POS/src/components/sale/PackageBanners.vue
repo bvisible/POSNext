@@ -22,10 +22,21 @@
 					<span
 						class="block text-[14px] leading-tight text-green-800 dark:text-green-200"
 						data-test="package-banner-left"
-						>{{ banner.left }}<template v-if="banner.until">{{ banner.until[0] }}<span class="whitespace-nowrap">{{ banner.until[1] }}</span>{{ banner.until[2] }}</template></span
+						>{{ banner.pack.free ? (banner.given ? __("Free on this sale") : __("Free with the loyalty programme")) : banner.left }}<template v-if="banner.until">{{ banner.until[0] }}<span class="whitespace-nowrap">{{ banner.until[1] }}</span>{{ banner.until[2] }}</template></span
 					>
 				</div>
+				<!-- //// What the loyalty programme gives is already on the line (the cart gave it by itself): the one gesture left is to keep it for another day (23.12.2026). -->
 				<button
+					v-if="banner.given"
+					type="button"
+					class="min-h-[44px] shrink-0 whitespace-nowrap rounded-lg border border-green-300 bg-white px-3 text-[14px] font-semibold text-gray-900 dark:border-green-700 dark:bg-transparent dark:text-gray-100"
+					data-test="package-banner-keep"
+					@click="emit('keep', { pack: banner.pack, row: banner.given })"
+				>
+					{{ __("Keep for later") }}
+				</button>
+				<button
+					v-else
 					type="button"
 					class="min-h-[44px] shrink-0 whitespace-nowrap rounded-lg bg-gray-900 px-3 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-gray-100 dark:text-gray-900"
 					data-test="package-banner-use"
@@ -33,7 +44,7 @@
 					:title="banner.row ? '' : __('No line of the cart is paid by this package.')"
 					@click="emit('use', { pack: banner.pack, row: banner.row })"
 				>
-					{{ __("Use package") }}
+					{{ banner.pack.free ? __("Give it now") : __("Use package") }}
 				</button>
 			</div>
 			<p
@@ -67,7 +78,7 @@ const props = defineProps({
 	busy: { type: String, default: "" },
 	refusals: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(["use"]);
+const emit = defineEmits(["use", "keep"]);
 
 // What is left, counting what the cart already takes of it (« 6 sessions left after this cart »): the banner never says 7 when the cart has used one
 const left = (pack) => {
@@ -93,6 +104,8 @@ const banners = computed(() =>
 			pack,
 			row: targetLine(pack, props.rows, props.chosen, props.isOffered),
 			left: left(pack),
+			// The line a free session is already on
+			given: pack.free ? props.rows.find((row) => row?.customer_package === pack.package) || null : null,
 			// « · until 28-11-2026 » in three pieces, the date alone in a span that never breaks (a date cut at its hyphen read as two numbers)
 			until: pack.valid_till ? untilPieces(dateOf(pack.valid_till)) : null,
 		}))

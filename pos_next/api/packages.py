@@ -6,7 +6,8 @@ a session of it to pay a line of a later sale. The till never holds the package:
 the appointments (`pos_next.api.appointments`), and takes the first answer that is not None:
 
 - `pos_next_customer_packages`  `(pos_profile, customer) -> list | None`  the packages a customer can use today (active, not expired, at least one session left):
-  `[{"package", "title", "remaining", "total", "valid_till", "items", "item_groups"}]`, `[]` for the till's cash customer or one with no package;
+  `[{"package", "title", "remaining", "total", "valid_till", "items", "item_groups", "free"}]`, `[]` for the till's cash customer or one with no package; `free`: the
+  loyalty programme gave it (« the 10th cut is free », 23.12.2026): one session nobody paid for, which the till gives by itself;
 - `pos_next_use_package`        `(pos_profile, customer, package, item_code, qty=1, in_cart=0) -> dict | None`  may a line be paid by this package. It WRITES NOTHING: the
   session is counted when the invoice is submitted, and given back when it is cancelled. `{"ok": True, "line": {"customer_package", "discount_percentage"},
   "remaining_after", "label"}` or `{"ok": False, "why"}`.
@@ -64,6 +65,7 @@ def _package(row) -> dict | None:
 		"valid_till": _day(row.get("valid_till")),
 		"items": _names(row.get("items"), MOST_ITEMS),
 		"item_groups": _names(row.get("item_groups"), MOST_ITEMS),
+		"free": 1 if cint(row.get("free")) else 0,
 	}
 
 

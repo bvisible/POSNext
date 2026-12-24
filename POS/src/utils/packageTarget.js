@@ -34,6 +34,19 @@ export function targetLine(pack, rows, chosen = null, isOffered = () => false) {
 	return list.find((row) => canPay(pack, row, list, isOffered)) || null;
 }
 
+/**
+ * What the loyalty programme gives on this cart and that nobody gave yet (« the 10th cut is free », 23.12.2026): the first free package that can pay a line, with that line; null when there is none.
+ * @param leftFor the packages the cashier keeps for another day, or that the site refused on this cart
+ */
+export function freeToGive(packages, rows, leftFor = () => false, isOffered = () => false) {
+	for (const pack of packages || []) {
+		if (!pack.free || leftFor(pack.package)) continue;
+		const row = targetLine(pack, rows, null, isOffered);
+		if (row) return { pack, row };
+	}
+	return null;
+}
+
 /** « until DD-MM-YYYY » reads as the board writes it: the end of validity of a package, day first. Nothing when it has no end. */
 export function dateOf(value) {
 	if (!value) return "";

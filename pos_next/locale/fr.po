@@ -33866,3 +33866,19 @@ msgstr "« Choix libre » : la personne qui clôture compte un total ou les b
 #: POS/src/components/ShiftClosingDialog.vue
 msgid "✓ The reason of the gap is written on the closing"
 msgstr "✓ Le motif de l'écart est noté sur la clôture"
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Free on this sale"
+msgstr "Offerte sur ce ticket"
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Free with the loyalty programme"
+msgstr "Offerte avec le programme de fidélité"
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Keep for later"
+msgstr "Garder pour plus tard"
+
+#: POS/src/components/sale/PackageBanners.vue
+msgid "Give it now"
+msgstr "Offrir tout de suite"

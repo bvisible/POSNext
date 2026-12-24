@@ -128,6 +128,12 @@ class TestTheTillAsksTheSiteForThePackagesOfACustomerAndWhetherALineMayUseOne(Fr
 		self.assertIsNone(clean["valid_till"])
 		self.assertEqual(len(clean["items"]), packages.MOST_ITEMS)
 		self.assertNotIn("extra", clean)
+		self.assertEqual(clean["free"], 0, "a package the customer bought")
+
+	def test_a_session_the_loyalty_programme_gave_says_it_is_free(self):
+		self.site_has("packages", "use", "runs")
+		SITE["packages"] = [{**PACKAGE, "free": 1}]
+		self.assertEqual(self.packages_of()["packages"][0]["free"], 1)
 
 	def test_at_most_fifty_packages_come_back(self):
 		self.site_has("packages", "use", "runs")

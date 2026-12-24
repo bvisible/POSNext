@@ -715,6 +715,7 @@
 			:busy="bannerBusy"
 			:refusals="bannerRefusals"
 			@use="useFromBanner"
+			@keep="keepForLater"
 		/>
 
 		<!-- Action Buttons Section -->
@@ -2730,7 +2731,7 @@ import { useCustomerPackagesStore } from "@/stores/customerPackages";
 import UsePackageDialog from "@/components/sale/UsePackageDialog.vue";
 //// Neoffice — the banners of the packages, and the line a banner's package pays (NeoSalon lots G11, voie 1).
 import PackageBanners from "@/components/sale/PackageBanners.vue";
-import { takenByOtherLines } from "@/utils/packageTarget";
+import { freeToGive, takenByOtherLines } from "@/utils/packageTarget";
 import { useItemSearchStore } from "@/stores/itemSearch";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
@@ -4380,9 +4381,50 @@ async function useFromBanner({ pack, row }) {
 	}
 }
 
+//// Neoffice — what the loyalty programme gives (« the 10th cut is free », 23.12.2026) goes on the line by itself, once: the cashier has nothing to remember. « Keep for later » takes it back and
+//// this cart does not offer it again; another customer, or an emptied cart, starts afresh. A refusal of the site is shown under the banner and not asked again.
+const keptForLater = ref(new Set());
+watch(
+	() => [packagesStore.customer, props.items.length === 0],
+	() => {
+		keptForLater.value = new Set();
+	},
+);
+const toGive = computed(() =>
+	bannerBusy.value || !packagesStore.usable
+		? null
+		: freeToGive(
+				packagesStore.packages,
+				props.items,
+				(name) => keptForLater.value.has(name) || Boolean(bannerRefusals.value[name]),
+				isOfferedRow,
+			),
+);
+watch(toGive, (found) => {
+	if (found) useFromBanner(found);
+});
+
+function leaveForLater(name) {
+	if (packagesStore.packages.some((pack) => pack.free && pack.package === name)) {
+		keptForLater.value = new Set([...keptForLater.value, name]);
+	}
+}
+
+async function keepForLater({ pack, row }) {
+	leaveForLater(pack.package);
+	await cartStore.updateItemDetails(
+		row.item_code,
+		{ customer_package: null, discount_percentage: 0 },
+		row.uom || row.stock_uom,
+		row,
+	);
+}
+
 async function handleReleasePackage() {
 	const row = selectedCartRow.value;
 	if (!row) return;
+	//// Neoffice — a free service taken off its line by hand is not put back on this cart
+	leaveForLater(row.customer_package);
 	const uom = selectedItem.value?.uom || selectedItem.value?.stock_uom;
 	await cartStore.updateItemDetails(row.item_code, { customer_package: null, discount_percentage: 0 }, uom, row);
 	showEditDialog.value = false;

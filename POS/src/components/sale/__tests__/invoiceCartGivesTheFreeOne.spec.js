@@ -1,0 +1,190 @@
+/**
+ * //// Neoffice — added file (no upstream equivalent). What the loyalty programme gives (« the 10th cut is free », 23.12.2026) goes on the line by itself, once, after the site agreed;
+ * //// « Keep for later » takes it back and this cart does not offer it again; a refusal of the site is not asked again.
+ * @vitest-environment jsdom
+ */
+import { flushPromises, mount } from "@vue/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { reactive } from "vue";
+
+vi.hoisted(() => {
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/{(\d+)}/g, (_, n) => args[n] ?? _) : s;
+});
+
+setActivePinia(createPinia());
+// jsdom has no CSS.escape; the cart flashes the line it just received
+globalThis.CSS ??= { escape: String };
+const site = vi.hoisted(() => ({ store: null, update: null }));
+
+vi.mock("@/stores/customerPackages", () => ({
+	covers: (pack, row) => pack.items.includes(row.item_code),
+	useCustomerPackagesStore: () => site.store,
+}));
+vi.mock("@/components/sale/UsePackageDialog.vue", () => ({ default: { template: "<div />" } }));
+vi.mock("frappe-ui", () => ({
+	FeatherIcon: { props: ["name"], template: "<i :data-icon='name' />" },
+	createResource: () => ({
+		submit: vi.fn(),
+		fetch: vi.fn(),
+		reload: vi.fn(),
+		data: null,
+	}),
+}));
+vi.mock("@/stores/offeredItems", () => ({
+	useOfferedItemsStore: () => ({ canOffer: false, offer: vi.fn(), cancelOffer: vi.fn() }),
+}));
+vi.mock("@/stores/posCart", () => ({
+	usePOSCartStore: () => ({
+		restaurantTable: null,
+		isTakeaway: false,
+		invoiceItems: [],
+		targetDoctype: "Sales Invoice",
+		appliedCoupon: null,
+		guestPaidAmount: 0,
+		guestTipAmount: 0,
+		taxInclusive: true,
+		updateItemDetails: (...args) => site.update(...args),
+	}),
+}));
+vi.mock("@/stores/posSettings", () => ({
+	usePOSSettingsStore: () => ({
+		cartLifo: true,
+		allowSalesOrder: false,
+		allowItemDiscount: true,
+	}),
+}));
+vi.mock("@/stores/posOffers", () => ({
+	usePOSOffersStore: () => ({
+		ensureOffersFetched: vi.fn(),
+		availableOffers: [],
+	}),
+}));
+vi.mock("@/stores/customerSearch", () => ({
+	useCustomerSearchStore: () => ({
+		allCustomers: [],
+		frequentCustomers: [],
+		loadAllCustomers: vi.fn(),
+		loadCustomerHistory: vi.fn(),
+		trackCustomerSelection: vi.fn(),
+	}),
+}));
+vi.mock("@/stores/restaurant", () => ({
+	useRestaurantStore: () => ({
+		isEnabled: true,
+		stationItemsMap: {},
+		stationLabel: (s) => s,
+	}),
+}));
+vi.mock("@/stores/itemSearch", () => ({
+	useItemSearchStore: () => ({ allItems: [] }),
+}));
+vi.mock("@/utils/offline", () => ({ isOffline: () => false }));
+vi.mock("@/utils/offline/workerClient", () => ({ offlineWorker: {} }));
+
+const { default: InvoiceCart } = await import("../InvoiceCart.vue");
+
+const FREE = {
+	package: "CPK-F",
+	title: "Cut",
+	free: 1,
+	remaining: 1,
+	total: 1,
+	valid_till: null,
+	items: ["CUT"],
+	item_groups: [],
+};
+const cut = () => ({
+	item_code: "CUT",
+	item_name: "Cut",
+	rate: 85,
+	price_list_rate: 85,
+	quantity: 1,
+	amount: 85,
+	uom: "Nos",
+	stock_uom: "Nos",
+});
+
+function openCart(items, answer) {
+	const rows = reactive(items);
+	site.store = reactive({
+		usable: true,
+		available: true,
+		customer: "LEA",
+		packages: [FREE],
+		load: vi.fn(),
+		anyCovers: () => true,
+		check: vi.fn(async () => answer),
+	});
+	site.update = vi.fn(async (code, changes, uom, row) =>
+		Object.assign(
+			rows.find((one) => one.item_code === row.item_code),
+			changes
+		)
+	);
+	const wrapper = mount(InvoiceCart, {
+		props: {
+			items: rows,
+			currency: "CHF",
+			grandTotal: 85,
+			subtotal: 85,
+			posProfile: "Till",
+			customer: { name: "LEA" },
+		},
+		global: {
+			mocks: { __: globalThis.__ },
+			stubs: { EditItemDialog: { template: "<div />" } },
+		},
+	});
+	return { wrapper, rows };
+}
+
+const YES = {
+	ok: true,
+	line: { customer_package: "CPK-F", discount_percentage: 100 },
+	remaining_after: 0,
+	label: "Free with the loyalty programme",
+};
+
+describe("what the loyalty programme gives", () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it("goes on the line by itself when the service comes in the cart, and only once", async () => {
+		const { wrapper, rows } = openCart([], YES);
+		await flushPromises();
+		expect(site.store.check).not.toHaveBeenCalled();
+		rows.push(cut());
+		await flushPromises();
+		expect(site.store.check).toHaveBeenCalledTimes(1);
+		expect(rows[0]).toMatchObject({
+			customer_package: "CPK-F",
+			discount_percentage: 100,
+			package_label: "Free with the loyalty programme",
+		});
+		expect(wrapper.get('[data-test="package-banner-left"]').text()).toContain(
+			"Free on this sale"
+		);
+	});
+
+	it("is kept for later when the cashier says so, and not put back on this sale", async () => {
+		const { wrapper, rows } = openCart([], YES);
+		rows.push(cut());
+		await flushPromises();
+		await wrapper.get('[data-test="package-banner-keep"]').trigger("click");
+		await flushPromises();
+		expect(rows[0]).toMatchObject({ customer_package: null, discount_percentage: 0 });
+		expect(site.store.check).toHaveBeenCalledTimes(1);
+		expect(wrapper.get('[data-test="package-banner-use"]').text()).toBe("Give it now");
+	});
+
+	it("says why under the banner when the site refuses, and does not ask again by itself", async () => {
+		const { wrapper, rows } = openCart([], { ok: false, why: "Already used" });
+		rows.push(cut());
+		await flushPromises();
+		rows.push({ ...cut(), item_code: "SHAMPOO" });
+		await flushPromises();
+		expect(site.store.check).toHaveBeenCalledTimes(1);
+		expect(wrapper.get('[data-test="package-banner-why"]').text()).toBe("Already used");
+	});
+});

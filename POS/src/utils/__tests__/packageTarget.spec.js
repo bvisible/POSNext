@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }));
 vi.mock("@/utils/offline/offlineState", () => ({ offlineState: { isOffline: false } }));
 
-const { canPay, dateOf, expired, takenByOtherLines, targetLine } = await import("../packageTarget");
+const { canPay, dateOf, expired, freeToGive, takenByOtherLines, targetLine } = await import("../packageTarget");
 
 const pack = { package: "CPK-1", remaining: 3, items: ["BRUSHING"], item_groups: ["Coiffure"] };
 const brushing = { item_code: "BRUSHING", quantity: 1 };
@@ -86,5 +86,20 @@ describe("a package past its last day", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe("what the loyalty programme gives by itself", () => {
+	const free = { package: "CPK-F", free: 1, remaining: 1, items: ["CUT"], item_groups: [] };
+
+	it("is the free package with the line it covers, never one the customer bought", () => {
+		expect(freeToGive([pack, free], [brushing, cut])).toEqual({ pack: free, row: cut });
+		expect(freeToGive([pack], [brushing, cut])).toBeNull();
+	});
+
+	it("is nothing once it is on a line, kept for later, or with no line it covers", () => {
+		expect(freeToGive([free], [{ ...cut, customer_package: "CPK-F" }, cut])).toBeNull();
+		expect(freeToGive([free], [cut], (name) => name === "CPK-F")).toBeNull();
+		expect(freeToGive([free], [brushing])).toBeNull();
 	});
 });
