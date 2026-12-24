@@ -104,7 +104,7 @@
 				</button>
 				<span class="till-cash__gap" aria-hidden="true"></span>
 				<span v-if="coins.length" class="till-cash__eyebrow">{{ __("Coins", null, "Cash") }}</span>
-				<button v-for="kind in coins" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :data-piece="kind" @click="tap(kind)">
+				<button v-for="kind in coins" :key="kind" type="button" class="till-cash__piece till-cash__piece--coin" :class="{ 'till-cash__piece--under': coins.length < 7 }" :data-piece="kind" @click="tap(kind)">
 					{{ label(kind) }}<span v-if="taps[kind]" class="till-cash__count">×{{ taps[kind] }}</span>
 				</button>
 			</div>
@@ -677,6 +677,10 @@ button.till-cash__piece:focus-visible {
 	border-radius: 50%;
 	background: var(--cash-coin-bg);
 	font-size: 14px;
+}
+/* six coins (euros) or fewer: each stands under a note, in its seven columns */
+.till-cash__piece--under {
+	grid-column: span 7;
 }
 .till-cash__count {
 	position: absolute;

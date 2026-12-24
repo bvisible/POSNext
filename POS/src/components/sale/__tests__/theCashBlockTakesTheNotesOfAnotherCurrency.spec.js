@@ -104,6 +104,9 @@ describe("cash in euros, with the change in euros", () => {
 		const wrapper = giving();
 		expect(at(wrapper, "cash-received").element.value).toBe("13.45");
 		expect(wrapper.findAll(".till-cash__piece--coin").map((one) => one.attributes("data-piece"))).toEqual(["200", "100", "50", "20", "10", "5"]);
+		// Six coins, each under its note; the seven of the francs keep their own columns
+		expect(wrapper.findAll(".till-cash__piece--under")).toHaveLength(6);
+		expect(mount(CashTender, { props: { due: 1250 }, global: { mocks: { __: said } } }).findAll(".till-cash__piece--under")).toHaveLength(0);
 		expect(wrapper.findAll(".till-cash__quick button").map((one) => one.text())).toEqual(["13.45", "15"]);
 		expect(at(wrapper, "cash-why-notes").exists()).toBe(false);
 		expect(at(wrapper, "cash-turn-change").exists()).toBe(false);
