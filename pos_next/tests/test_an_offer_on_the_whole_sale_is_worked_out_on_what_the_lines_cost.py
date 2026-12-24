@@ -57,8 +57,8 @@ class TestAnOfferOnTheWholeSaleIsWorkedOutOnWhatTheLinesCost(_OffersBase):
 
 	def test_a_percentage_on_a_line_counts_as_the_invoice_counts_it(self):
 		rules = [_percent_off("_PNXT_TEST Seven", ITEM_A, 7), self.sale()]
-		three = {**_line(self.ctx, ITEM_A, qty=3), "price_list_rate": 10.81, "rate": 10.81}
-		self.assertEqual(self.off(three, rules=rules), 3.015)  # 3 x 10.05, the rate the invoice holds
+		thirty = {**_line(self.ctx, ITEM_A, qty=30), "price_list_rate": 10.81, "rate": 10.81}
+		self.assertEqual(self.off(thirty, rules=rules), 30.15)  # 30 x 10.05, the rate the invoice holds
 
 	def test_it_is_earned_by_what_the_lines_cost(self):
 		cut = self.at_30()
@@ -89,12 +89,14 @@ class TestAnOfferOnTheWholeSaleIsWorkedOutOnWhatTheLinesCost(_OffersBase):
 			self.assertEqual(self.off(a, b, rules=[sale]), 13, had)
 
 	def test_one_alone_is_off_the_sale_as_the_till_reads_it(self):
-		"""The till without the network makes the same choice (offerOfTheLine.js, theOneOffTheSale): the last percentage by its name, and a percentage before an amount."""
-		weak, strong = self.sale("Weak"), self.sale("Strong", discount_percentage=30)
-		last = {weak: 13, strong: 39}[max(weak, strong)]
-		self.assertEqual(self.off(rules=[weak, strong]), last)
+		"""The till without the network makes the same choice (offerOfTheLine.js, theOneOffTheSale): the last percentage by its name, and a percentage before an amount. ERPNext reads every rule on
+		the whole sale the customer may have, not only those it was asked about: they are made one after the other."""
 		amount = self.sale(
 			"Amount", rate_or_discount="Discount Amount", discount_percentage=0, discount_amount=40
 		)
 		self.assertEqual(self.off(rules=[amount]), 40)
+		weak = self.sale("Weak")
 		self.assertEqual(self.off(rules=[weak, amount]), 13)
+		strong = self.sale("Strong", discount_percentage=30)
+		last = {weak: 13, strong: 39}[max(weak, strong)]
+		self.assertEqual(self.off(rules=[weak, strong, amount]), last)
