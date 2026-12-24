@@ -16,6 +16,7 @@ import { databaseName } from "@/utils/trainingBorder";
 
 const log = logger.create("CheckoutAttempts");
 
+//// Neoffice — see the import marker above: per-training database name.
 const DB_NAME = databaseName("pos_next_checkout_attempts");
 const DB_VERSION = 1;
 const STORE = "attempts";

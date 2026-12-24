@@ -23,6 +23,7 @@ const log = logger.create("OfflineDB");
  */
 
 /** @type {Dexie} Main database instance */
+//// Neoffice — see the import marker above: per-training database name.
 export const db = new Dexie(databaseName("pos_next_offline"));
 
 /**
@@ -215,6 +216,7 @@ export const checkDBHealth = async () => {
 			if (reopenError.name === "VersionError" || reopenError.name === "InvalidStateError") {
 				log.warn("Database appears corrupted, recreating...");
 				try {
+					//// Neoffice — see the import marker above: per-training database name.
 					await Dexie.delete(databaseName("pos_next_offline"));
 					await db.open();
 					log.success("Database recreated successfully");
@@ -389,6 +391,7 @@ export const nukeDatabase = async () => {
 		}
 
 		// Delete entire database
+		//// Neoffice — see the import marker above: per-training database name.
 		await Dexie.delete(databaseName("pos_next_offline"));
 
 		// Clear localStorage schema tracking

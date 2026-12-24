@@ -137,6 +137,7 @@
 					</div>
 
 					<!-- Time and Shift Duration - Compact on mobile -->
+					<!-- //// Neoffice — "gives-way" lets the training banner's slot (see scoped <style> below) hide this block on a narrow screen while a training is running (69aa2a65c "feat(till): during a training the till has its own databases, and no sale crosses to the other side"). -->
 					<div class="gives-way hidden lg:flex items-center gap-4 ms-6 flex-shrink-0">
 						<!-- Current Time -->
 						<StatusBadge
@@ -158,6 +159,7 @@
 					</div>
 
 					<!-- Mobile Time Display - Very compact -->
+					<!-- //// Neoffice — same "gives-way" slot as above, for the compact mobile time display (69aa2a65c "feat(till): during a training the till has its own databases, and no sale crosses to the other side"). -->
 					<div
 						class="gives-way flex lg:hidden items-center text-xs text-gray-600 font-medium flex-shrink-0 ms-1 tabular-nums"
 						dir="ltr"

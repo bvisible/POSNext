@@ -47,6 +47,7 @@ const log = logger.create("OfflineWorker");
 // ============================================================================
 
 const CONFIG = {
+	//// Neoffice — see the import marker above: per-training database name.
 	DB_NAME: databaseName("pos_next_offline"),
 	//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
 	BATCH_SIZE: 500, // Optimal for IndexedDB performance
