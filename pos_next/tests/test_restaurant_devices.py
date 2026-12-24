@@ -340,10 +340,12 @@ class TestMakingAToken(Tablets):
 				call(CREATE, screen=KITCHEN, station=self.bar_grill, restaurant=self.bistro)
 			with self.assertRaises(frappe.ValidationError):
 				call(CREATE, screen="Till", restaurant=self.bistro)
-			# The runner's screen shows every station
+			# The runner's screen is one place's when it is asked for one (the pass, the bar: 21.12.2026), else every station's
 			made = call(CREATE, screen=RUNNER, station=self.grill, restaurant=self.bistro)
-		self.assertIsNone(made["station"])
-		self.assertFalse(self.pairing_of(token_of(made["url"]), "station"))
+			everywhere = call(CREATE, screen=RUNNER, restaurant=self.bistro)
+		self.assertEqual(made["station"], self.grill)
+		self.assertEqual(self.pairing_of(token_of(made["url"]), "station"), self.grill)
+		self.assertIsNone(everywhere["station"])
 
 	def test_a_manager_of_another_restaurant_makes_no_token_for_this_one(self):
 		self.insert("User Permission", user=MANAGER, allow="Restaurant", for_value=self.bar)

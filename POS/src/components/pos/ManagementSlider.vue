@@ -228,7 +228,7 @@
 			</button>
 
 			<!-- Workflows -->
-			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows); it is named « Stations and flow » since 21.12.2026, the screen it opens on the management page -->
+			<!-- //// Neoffice — for whoever may manage the preparation workflows (restaurant_can.manage_workflows); it is named « Stations and flows » since 21.12.2026, the screen it opens on the management page -->
 			<button
 				v-if="restaurantCan.manage_workflows"
 				@click="handleMenuClick('workflows')"
@@ -238,14 +238,14 @@
 						? 'bg-cyan-100 text-cyan-600'
 						: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
 				]"
-				:title="__('Stations and flow')"
+				:title="__('Stations and flows')"
 			>
 				<FeatherIcon name="git-branch" class="w-5 h-5" />
 				<div
 					class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
 				>
 					<!-- //// Neoffice — the one place where the flow of a station is set (21.12.2026) -->
-					{{ __("Stations and flow") }}
+					{{ __("Stations and flows") }}
 				</div>
 			</button>
 

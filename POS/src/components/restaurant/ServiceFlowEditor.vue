@@ -1,974 +1,412 @@
 <template>
-	<!-- //// Neoffice — added file (no upstream equivalent). « Stations and flow » (asked on 21.12.2026): the whole way of a dish in one
-	     screen, read from the stations themselves: which station prepares, how it says a dish is ready (the till shows it, a runner
-	     takes it, a pass), and the rooms where it arrives. A setting is saved as soon as it is changed; the trial writes nothing. -->
-	<Transition name="fade">
-		<div
-			v-if="show"
-			class="fixed inset-0 bg-black bg-opacity-50 z-[300]"
-			@click.self="handleClose"
-		>
-			<div class="fixed inset-0 flex items-center justify-center p-4">
-				<div
-					data-service-flow
-					class="w-full h-full max-w-[95vw] max-h-[95vh] bg-[#FAF3EA] rounded-lg shadow-2xl overflow-hidden flex flex-col"
+	<!-- //// Neoffice — added file (no upstream equivalent). « Stations and flows » (asked on 21.12.2026, several named flows on 22.12.2026): the way of an order drawn from left to right, as the
+	     mock-up of 22.12.2026 shows it — where the order is taken, who prepares, how it is told ready, where it arrives. The flows are tabs; one is drawn, tried, then saved: nothing is written
+	     before the ink button. The stations of the restaurant stand under it: what they prepare is theirs, the way of a dish is only here. -->
+	<div
+		v-if="show"
+		data-service-flow
+		role="dialog"
+		aria-modal="true"
+		:aria-label="__('Stations and flows')"
+		class="fixed inset-0 z-[300] flex justify-end bg-black/40"
+		@click.self="close"
+		@keydown.esc.stop="close"
+	>
+		<div class="flex h-full w-full max-w-[1240px] flex-col bg-[#FFFDF8] text-[#141414] shadow-xl dark:bg-[#14161b] dark:text-ds-paper sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[16px]">
+			<header class="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-4">
+				<div class="min-w-0">
+					<p class="m-0 text-[13px] font-bold uppercase leading-snug tracking-wide" :class="MUTED">{{ __("Restaurant") }}</p>
+					<h2 class="m-0 text-[20px] font-bold leading-tight">{{ __("Stations and flows") }}</h2>
+				</div>
+				<div class="flex shrink-0 items-center gap-2">
+					<button type="button" data-open-steps :class="QUIET" @click="showSteps = true">{{ __("Edit the steps of a dish") }}</button>
+					<button type="button" data-flow-close :aria-label="__('Close')" class="h-9 w-9 rounded-[10px] hover:bg-black/5" :class="MUTED" @click="close">
+						<svg class="mx-auto h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+					</button>
+				</div>
+			</header>
+
+			<!-- The flows as tabs; they wait while a draft has changes -->
+			<nav class="flex shrink-0 items-center gap-2 overflow-x-auto border-b px-5 pb-3" :class="LINE">
+				<button
+					v-for="flow in screen.flows"
+					:key="flow.name"
+					type="button"
+					data-flow-tab
+					:aria-pressed="String(draft.name === flow.name)"
+					:disabled="changed && draft.name !== flow.name"
+					:title="changed && draft.name !== flow.name ? __('Save or cancel your changes first') : flow.flow_name"
+					:class="[CHIP, draft.name === flow.name ? ON : OFF]"
+					@click="select(flow)"
 				>
-					<div
-						class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-white"
-					>
-						<div>
-							<h2 class="text-xl font-bold text-gray-900">
-								{{ __("Stations and flow") }}
-							</h2>
-							<p class="text-xs text-gray-500">
-								{{
-									__(
-										"The way of a dish, from the station that prepares it to the room where it arrives. Each setting is saved as soon as you change it."
-									)
-								}}
-							</p>
-						</div>
-						<div class="flex items-center gap-3">
-							<button
-								data-open-steps
-								class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-50"
-								@click="showSteps = true"
-							>
-								{{ __("Edit the steps of a dish") }}
-							</button>
-							<button
-								@click="handleClose"
-								class="text-gray-400 hover:text-gray-600"
-								:aria-label="__('Close')"
-							>
-								<svg
-									class="w-6 h-6"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M6 18L18 6M6 6l12 12"
-									/>
-								</svg>
-							</button>
-						</div>
+					<span class="h-2 w-2 shrink-0 rounded-full" :class="flow.is_active ? 'bg-[#F55D1A]' : 'bg-gray-300'" aria-hidden="true" />
+					<span class="truncate">{{ flow.flow_name }}</span>
+				</button>
+				<button type="button" data-flow-new :disabled="changed" :class="ADD" @click="startNew(null)">+ {{ __("New flow") }}</button>
+			</nav>
+
+			<div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+				<p v-if="loading" class="m-0 text-[14px]" :class="MUTED">{{ __("Loading...") }}</p>
+				<template v-else>
+					<ul v-if="problems.length" data-flow-problems class="m-0 list-none space-y-1 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700 dark:border-red-900 dark:bg-transparent dark:text-ds-danger">
+						<li v-for="problem in problems" :key="problem.text">{{ problem.text }}</li>
+					</ul>
+
+					<div class="flex flex-wrap items-end gap-3">
+						<label class="block min-w-[220px] flex-1">
+							<span class="mb-1 block text-[13px] font-bold" :class="MUTED">{{ __("Name of the flow") }}</span>
+							<input v-model="draft.flow_name" data-flow-name maxlength="100" :placeholder="__('Terrace, Takeaway, Brunch…')" :class="FIELD" class="w-full" />
+						</label>
+						<label v-if="!draft.is_default" class="flex h-10 items-center gap-2 text-[15px] font-medium">
+							<input v-model="draft.is_active" data-flow-active type="checkbox" class="h-5 w-5" />{{ __("In service") }}
+						</label>
+						<button v-if="draft.name" type="button" data-flow-copy :disabled="changed" :class="QUIET" @click="startNew(saved)">{{ __("Copy this flow") }}</button>
+						<button v-if="draft.name && !draft.is_default" type="button" data-flow-delete :class="QUIET" @click="removeFlow">{{ __("Delete") }}</button>
 					</div>
 
-					<div v-if="loading" class="flex-1 flex justify-center items-center">
-						<div
-							class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"
-						></div>
-					</div>
-
-					<div v-else class="flex-1 overflow-y-auto p-6 space-y-6">
-						<!-- What does not hold together, in plain words -->
-						<div
-							v-if="flow.problems.length"
-							data-flow-problems
-							class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-1"
-						>
-							<p
-								v-for="problem in flow.problems"
-								:key="problem.code + (problem.station || problem.room)"
-								class="text-sm text-red-700"
-							>
-								{{ problem.text }}
-							</p>
-						</div>
-
-						<!-- //// Neoffice — the stations of the restaurant in one place: in service or not, and one to add (21.12.2026) -->
-						<div data-flow-stations class="space-y-3">
-							<div class="flex flex-wrap gap-3 items-stretch">
-								<div
-									v-for="station in flow.stations"
-									:key="station.name"
-									data-station-card
-									:class="[
-										'flex items-center gap-3 rounded-xl border-2 bg-white px-4 py-2 cursor-pointer',
-										station.active ? '' : 'opacity-60',
-										selected === station.name ? 'ring-2 ring-orange-300' : '',
-									]"
-									:style="{
-										borderColor: station.active ? station.color : '#d1d5db',
-									}"
-									@click="selected = station.name"
-								>
-									<span
-										class="w-3 h-3 rounded-full"
-										:style="{ background: station.color }"
-									></span>
-									<span>
-										<span class="block font-semibold text-gray-900">{{
-											station.label
-										}}</span>
-										<span class="block text-xs text-gray-500">{{
-											station.active
-												? placeText(station)
-												: __("Out of service")
-										}}</span>
-									</span>
-									<label class="ms-2 flex items-center" @click.stop>
-										<input
-											type="checkbox"
-											data-station-active
-											:checked="station.active"
-											:disabled="busy"
-											:aria-label="__('In service')"
-											@change="toggleActive(station)"
-										/>
-									</label>
+					<!-- The flow, from left to right -->
+					<div data-flow-schema class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1fr_auto_3.6fr_auto_1fr]">
+						<section :class="PANEL" data-flow-orders>
+							<h3 :class="HEAD"><b :class="NUMBER">1</b>{{ __("Where the order is taken") }}</h3>
+							<p v-if="draft.is_default" class="m-0 text-[14px]">{{ __("Every order no other flow takes.") }}</p>
+							<template v-else>
+								<div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="__('Kind of order')">
+									<button v-for="kind in KINDS" :key="kind.value" type="button" role="radio" :aria-checked="String(draft.order_type === kind.value)" :data-kind="kind.value" :class="[CHIP, draft.order_type === kind.value ? ON : OFF]" @click="draft.order_type = kind.value">
+										{{ kind.label() }}
+									</button>
 								</div>
-								<button
-									v-if="!adding"
-									type="button"
-									data-station-add
-									class="rounded-xl border-2 border-dashed border-gray-400 px-4 py-2 text-sm font-semibold text-gray-900"
-									@click="adding = true"
-								>
-									{{ __("+ Add a station") }}
-								</button>
-								<form
-									v-else
-									data-station-form
-									class="flex items-center gap-2 rounded-xl border-2 border-gray-900 bg-white px-3 py-2"
-									@submit.prevent="addStation"
-								>
-									<input
-										v-model="newName"
-										data-station-name
-										class="px-3 py-1.5 border rounded-lg text-sm"
-										:placeholder="__('Name of the station')"
-									/>
-									<select
-										v-model="newType"
-										data-station-type
-										class="px-2 py-1.5 border rounded-lg text-sm"
-									>
-										<option value="Kitchen">{{ __("Kitchen") }}</option>
-										<option value="Bar">{{ __("Bar") }}</option>
-										<option value="Pass">{{ __("Pass") }}</option>
-										<option value="Other">{{ __("Other") }}</option>
-									</select>
-									<Button
-										type="submit"
-										variant="solid"
-										:disabled="busy || !newName.trim()"
-										>{{ __("Add") }}</Button
-									>
-									<Button
-										type="button"
-										variant="subtle"
-										@click="adding = false"
-										>{{ __("Cancel") }}</Button
-									>
-								</form>
-							</div>
-						</div>
-
-						<!-- The flow, from the left: who prepares, how it is told ready, where it arrives -->
-						<div
-							:class="[
-								'grid gap-x-4 gap-y-3 items-stretch',
-								flow.tills_matter ? 'grid-cols-4' : 'grid-cols-3',
-							]"
-							data-flow-schema
-						>
-							<!-- //// Neoffice — « Where the order is taken »: only from two tills; with one, the question is not asked (21.12.2026) -->
-							<div
-								v-if="flow.tills_matter"
-								class="text-xs font-semibold uppercase tracking-wide text-orange-600"
-							>
-								{{ __("Where the order is taken") }}
-							</div>
-							<div
-								class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-							>
-								{{ __("Who prepares") }}
-							</div>
-							<div
-								class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-							>
-								{{ __("When it is ready") }}
-							</div>
-							<div
-								class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-							>
-								{{ __("Where it arrives") }}
-							</div>
-							<template v-for="station in activeStations" :key="station.name">
-								<div
-									v-if="flow.tills_matter"
-									class="rounded-xl border-2 border-gray-900 bg-white px-4 py-3 flex flex-wrap gap-1.5 items-center"
-									data-flow-tills
-								>
-									<span
-										v-for="till in tillsOf(station)"
-										:key="till.name"
-										class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-700"
-										>{{ till.label }}</span
-									>
-								</div>
-								<button
-									type="button"
-									data-flow-station
-									:class="[
-										'text-start rounded-xl border-2 px-4 py-3 bg-white transition-shadow',
-										selected === station.name
-											? 'shadow-md ring-2 ring-orange-300'
-											: 'hover:shadow',
-									]"
-									:style="{ borderColor: station.color || '#F97316' }"
-									@click="selected = station.name"
-								>
-									<div class="font-semibold text-gray-900">
-										{{ station.label }}
-									</div>
-									<div class="text-xs text-gray-500">
-										{{ preparesText(station) }}
-									</div>
-								</button>
-								<div
-									class="rounded-xl border border-gray-200 bg-white px-4 py-3 flex flex-col justify-center"
-									data-flow-ready
-								>
-									<div class="font-medium text-gray-900">
-										{{ readyTitle(station) }}
-									</div>
-									<div class="text-xs text-gray-500">
-										{{ station.steps.join(" → ") }}
-									</div>
-								</div>
-								<div
-									class="rounded-xl border border-gray-200 bg-white px-4 py-3 flex flex-wrap gap-1.5 items-center"
-									data-flow-rooms
-								>
-									<span
-										v-for="room in roomsOf(station)"
-										:key="room.name"
-										class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-700"
-										>{{ room.label }}</span
-									>
-								</div>
-							</template>
-							<p
-								v-if="!activeStations.length"
-								:class="flow.tills_matter ? 'col-span-4' : 'col-span-3'"
-								class="text-sm text-gray-500"
-							>
-								{{ __("No station in service: switch one on above, or add one.") }}
-							</p>
-						</div>
-
-						<!-- //// Neoffice — the restaurant seen from above: the stations out of the rooms in a strip on top, those in a room inside it; the selected one shows where its dishes go (21.12.2026) -->
-						<div
-							data-flow-plan
-							class="rounded-xl border border-gray-200 bg-white p-4 space-y-3"
-						>
-							<div
-								data-plan-outside
-								class="flex flex-wrap items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-orange-50/40 px-3 py-2"
-							>
-								<span
-									class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-									>{{ __("Outside the rooms") }}</span
-								>
-								<button
-									v-for="station in outsideStations"
-									:key="station.name"
-									type="button"
-									data-plan-station
-									:class="[
-										'px-3 py-1 rounded-lg text-sm font-semibold text-white border-2 border-gray-900',
-										selected === station.name ? 'ring-2 ring-orange-300' : '',
-									]"
-									:style="{ background: station.color }"
-									@click="selected = station.name"
-								>
-									{{ station.label }}
-									<span v-if="selected === station.name" class="flow-arrows"
-										>→→</span
-									>
-								</button>
-								<span
-									v-if="!outsideStations.length"
-									class="text-xs text-gray-500"
-									>{{ __("None") }}</span
-								>
-							</div>
-							<div
-								class="grid gap-3"
-								:style="{
-									gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-								}"
-							>
-								<div
-									v-for="room in flow.rooms"
-									:key="room.name"
-									:data-plan-room="room.name"
-									:class="[
-										'rounded-lg border-2 px-3 py-3 min-h-[84px]',
-										servedBySelected(room)
-											? 'border-orange-500 bg-orange-50'
-											: 'border-gray-900 bg-white',
-									]"
-								>
-									<div class="flex items-center justify-between">
-										<span class="text-sm font-bold text-gray-900">{{
-											room.label
-										}}</span>
-										<span
-											v-if="servedBySelected(room)"
-											class="flow-arrows text-orange-600"
-											>←←</span
-										>
-									</div>
-									<div class="mt-2 flex flex-wrap gap-2">
-										<button
-											v-for="station in stationsIn(room)"
-											:key="station.name"
-											type="button"
-											data-plan-station
-											:class="[
-												'px-3 py-1 rounded-lg text-sm font-semibold text-white border-2 border-gray-900',
-												selected === station.name
-													? 'ring-2 ring-orange-300'
-													: '',
-											]"
-											:style="{ background: station.color }"
-											@click="selected = station.name"
-										>
-											{{ station.label }}
+								<template v-if="screen.tills.length > 1">
+									<p class="mb-1.5 mt-3 text-[13px] font-bold" :class="MUTED">{{ __("Tills") }} · {{ draft.tills.length ? draft.tills.length : __("All") }}</p>
+									<div class="flex flex-wrap gap-2">
+										<button v-for="till in screen.tills" :key="till.name" type="button" :data-till="till.name" :aria-pressed="String(draft.tills.includes(till.name))" :class="[CHIP, draft.tills.includes(till.name) ? ON : OFF]" @click="toggle(draft.tills, till.name)">
+											{{ till.label }}
 										</button>
 									</div>
-								</div>
-							</div>
-							<!-- //// Neoffice — the way of a dish, step by step: the station, the pass where the runner takes it up, the runner, the rooms (21.12.2026) -->
-							<div
-								v-if="current && current.active"
-								data-flow-path
-								class="flex flex-wrap items-center gap-2 text-sm"
-							>
-								<template v-for="(step, index) in pathOf(current)" :key="index">
-									<span v-if="index" class="flow-arrows text-orange-600">→</span>
-									<span
-										data-path-step
-										:class="[
-											'px-3 py-1 rounded-lg border-2',
-											step.kind === 'station'
-												? 'text-white border-gray-900 font-semibold'
-												: 'border-gray-300 bg-white text-gray-900',
-										]"
-										:style="step.color ? { background: step.color } : {}"
-										>{{ step.label }}</span
-									>
 								</template>
-							</div>
-							<p class="text-xs text-gray-500">
-								{{
-									__(
-										"Pick a station: the arrows show the way its dishes take to the rooms."
-									)
-								}}
-							</p>
-						</div>
+							</template>
+						</section>
 
-						<!-- The station touched: its three questions -->
-						<div
-							v-if="current"
-							data-flow-panel
-							class="rounded-xl border-2 border-gray-900 bg-white p-5 space-y-5"
-						>
-							<div class="flex items-center justify-between">
-								<h3 class="text-lg font-bold text-gray-900">
-									{{ current.label }}
-								</h3>
-								<div v-if="!confirmingDelete" class="flex">
-									<Button
-										variant="subtle"
-										data-station-delete
-										:disabled="busy"
-										@click="confirmingDelete = true"
-										>{{ __("Delete this station") }}</Button
-									>
-								</div>
-								<div
-									v-else
-									class="flex items-center gap-2"
-									data-station-delete-confirm
-								>
-									<span class="text-sm text-gray-700">{{
-										__(
-											"Delete {0}? A station used by sales is only put out of service.",
-											[current.label]
-										)
-									}}</span>
-									<Button
-										variant="solid"
-										:disabled="busy"
-										@click="removeStation"
-										>{{ __("Yes, delete") }}</Button
-									>
-									<Button variant="subtle" @click="confirmingDelete = false">{{
-										__("Cancel")
-									}}</Button>
-								</div>
-							</div>
+						<span :class="ARROW" aria-hidden="true">→</span>
 
-							<!-- //// Neoffice — the screens of this place, opened from here (21.12.2026) -->
-							<div data-station-screens>
-								<p class="font-medium text-gray-900 mb-2">
-									{{ __("Its screens") }}
-								</p>
-								<div
-									v-for="screen in screensOf(current)"
-									:key="screen.screen"
-									:data-screen="screen.screen"
-									class="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 mb-2"
-								>
-									<span class="flex-1">
-										<span class="block text-sm font-medium text-gray-900">{{
-											screen.title
-										}}</span>
-										<span class="block text-xs text-gray-500">{{
-											screen.text
-										}}</span>
-									</span>
-									<Button
-										variant="subtle"
-										:disabled="busy"
-										@click="openScreen(screen)"
-										>{{ __("Open a tablet") }}</Button
-									>
-								</div>
+						<section :class="PANEL">
+							<div class="hidden grid-cols-[1fr_1.5fr] gap-3 md:grid">
+								<h3 :class="HEAD"><b :class="NUMBER">2</b>{{ __("Who prepares") }}</h3>
+								<h3 :class="HEAD"><b :class="NUMBER">3</b>{{ __("When it is ready") }}</h3>
 							</div>
-							<OpenTabletDialog
-								v-if="tabletStart"
-								:key="tabletStart.screen + tabletStart.station"
-								v-model="tabletOpen"
-								:start="tabletStart"
-							/>
-
-							<div data-place-question>
-								<p class="font-medium text-gray-900 mb-1">
-									{{ __("Where is it?") }}
-								</p>
-								<p class="text-xs text-gray-500 mb-2">
-									{{
-										__(
-											"In a room, or outside the rooms (a kitchen next door)."
-										)
-									}}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									<label
-										:data-place="''"
-										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
-									>
-										<input
-											type="radio"
-											:name="'place-' + current.name"
-											:checked="!current.place"
-											:disabled="busy"
-											@change="save({ place: '' })"
-										/>
-										{{ __("Outside the rooms") }}
-									</label>
-									<label
-										v-for="room in flow.rooms"
-										:key="room.name"
-										:data-place="room.name"
-										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
-									>
-										<input
-											type="radio"
-											:name="'place-' + current.name"
-											:checked="current.place === room.name"
-											:disabled="busy"
-											@change="save({ place: room.name })"
-										/>
-										{{ room.label }}
-									</label>
-								</div>
-							</div>
-
-							<div>
-								<p class="font-medium text-gray-900 mb-2">
-									{{ __("When it is ready, how is the waiter told?") }}
-								</p>
-								<label
-									v-for="mode in modes"
-									:key="mode.key"
-									:data-ready-mode="mode.key"
-									:class="[
-										'flex items-start gap-3 rounded-lg border px-3 py-2 mb-2 cursor-pointer',
-										current.ready === mode.key
-											? 'border-orange-500 bg-orange-50'
-											: 'border-gray-200',
-									]"
-								>
-									<input
-										type="radio"
-										class="mt-1"
-										:name="'ready-' + current.name"
-										:checked="current.ready === mode.key"
-										:disabled="busy"
-										@change="chooseReady(mode.key)"
-									/>
-									<span>
-										<span class="block text-sm font-medium text-gray-900">{{
-											mode.title
-										}}</span>
-										<span class="block text-xs text-gray-500">{{
-											mode.text
-										}}</span>
-									</span>
-								</label>
-								<div v-if="current.ready === 'pass'" class="ms-8 mt-1">
-									<select
-										data-pass-picker
-										class="px-3 py-2 border rounded-lg text-sm"
-										:value="current.via_pass || ''"
-										@change="choosePass($event.target.value)"
-									>
-										<option value="">{{ __("Pick the pass station") }}</option>
-										<option
-											v-for="other in otherStations"
-											:key="other.name"
-											:value="other.name"
-										>
-											{{ other.label }}
-										</option>
-									</select>
-								</div>
-							</div>
-
-							<div v-if="flow.tills_matter" data-tills-question>
-								<p class="font-medium text-gray-900 mb-1">
-									{{ __("Which tills send their dishes to it?") }}
-								</p>
-								<p class="text-xs text-gray-500 mb-2">
-									{{ __("None ticked: every till.") }}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									<label
-										v-for="till in flow.tills"
-										:key="till.name"
-										:data-till="till.name"
-										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
-									>
-										<input
-											type="checkbox"
-											:checked="current.tills.includes(till.name)"
-											:disabled="busy"
-											@change="toggleTill(till.name)"
-										/>
-										{{ till.label }}
-									</label>
-								</div>
-							</div>
-
-							<div>
-								<p class="font-medium text-gray-900 mb-1">
-									{{ __("Which rooms does it serve?") }}
-								</p>
-								<p class="text-xs text-gray-500 mb-2">
-									{{ __("None ticked: every room.") }}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									<label
-										v-for="room in flow.rooms"
-										:key="room.name"
-										:data-room="room.name"
-										class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm cursor-pointer"
-									>
-										<input
-											type="checkbox"
-											:checked="current.areas.includes(room.name)"
-											:disabled="busy"
-											@change="toggleRoom(room.name)"
-										/>
-										{{ room.label }}
-									</label>
-								</div>
-							</div>
-						</div>
-
-						<!-- The trial: a dish, a room, and what happens; nothing is written -->
-						<div
-							data-flow-trial
-							class="rounded-xl border border-gray-200 bg-white p-5"
-						>
-							<h3 class="text-lg font-bold text-gray-900 mb-3">
-								{{ __("Try this flow") }}
-							</h3>
-							<div class="grid grid-cols-2 gap-4 mb-3">
-								<label
-									class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-								>
-									{{ __("The dish") }}
-									<select
-										v-model="trialItem"
-										data-trial-item
-										class="mt-1 w-full px-3 py-2 border rounded-lg text-sm normal-case font-normal text-gray-900"
-									>
-										<option value="">{{ __("Pick a dish") }}</option>
-										<option
-											v-for="dish in dishes"
-											:key="dish.name"
-											:value="dish.name"
-										>
-											{{ dish.item_name }}
-										</option>
-									</select>
-								</label>
-								<label
-									v-if="flow.tills_matter"
-									class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-								>
-									{{ __("The till") }}
-									<select
-										v-model="trialTill"
-										data-trial-till
-										class="mt-1 w-full px-3 py-2 border rounded-lg text-sm normal-case font-normal text-gray-900"
-									>
-										<option value="">{{ __("Any till") }}</option>
-										<option
-											v-for="till in flow.tills"
-											:key="till.name"
-											:value="till.name"
-										>
-											{{ till.label }}
-										</option>
-									</select>
-								</label>
-								<label
-									class="text-xs font-semibold uppercase tracking-wide text-gray-500"
-								>
-									{{ __("The room") }}
-									<select
-										v-model="trialRoom"
-										data-trial-room
-										class="mt-1 w-full px-3 py-2 border rounded-lg text-sm normal-case font-normal text-gray-900"
-									>
-										<option value="">{{ __("Any room") }}</option>
-										<option
-											v-for="room in flow.rooms"
-											:key="room.name"
-											:value="room.name"
-										>
-											{{ room.label }}
-										</option>
-									</select>
-								</label>
-							</div>
-							<Button
-								variant="solid"
-								size="sm"
-								:disabled="!trialItem || trying"
-								:loading="trying"
-								data-trial-run
-								@click="runTrial"
+							<p v-if="!draft.stations.length" data-flow-empty class="m-0 text-[14px]" :class="MUTED">{{ __("No station: the dishes of this flow are served as they are, with no ticket.") }}</p>
+							<div
+								v-for="(row, at) in draft.stations"
+								:key="row.station"
+								data-flow-station
+								:data-station="row.station"
+								class="mb-2 grid grid-cols-1 items-center gap-3 rounded-[10px] border bg-white px-3 py-2 dark:bg-transparent md:grid-cols-[1fr_1.5fr]"
+								:class="[LINE, stationOf(row.station).active ? '' : 'opacity-50']"
 							>
-								{{ __("Try") }}
-							</Button>
-							<div v-if="walk" class="mt-4">
-								<p
-									v-if="walk.warning"
-									data-trial-warning
-									class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-								>
-									{{ walk.warning }}
-								</p>
-								<ol v-else class="space-y-2">
-									<li
-										v-for="(step, index) in walk.steps"
-										:key="index"
-										data-trial-step
-										class="flex gap-3"
-									>
-										<span
-											class="flex-shrink-0 w-6 h-6 rounded-full bg-gray-900 text-white text-xs flex items-center justify-center"
-											>{{ index + 1 }}</span
-										>
-										<span>
-											<span
-												class="block text-sm font-medium text-gray-900"
-												>{{ step.title }}</span
-											>
-											<span class="block text-xs text-gray-500">{{
-												step.text
-											}}</span>
-										</span>
+								<div class="flex min-w-0 items-center gap-2">
+									<span class="h-9 w-1.5 shrink-0 rounded-full" :style="{ background: stationOf(row.station).color || '#F97316' }" aria-hidden="true" />
+									<div class="min-w-0 flex-1">
+										<p class="m-0 truncate text-[15px] font-bold">{{ stationOf(row.station).label }}</p>
+										<p class="m-0 truncate text-[12px]" :class="MUTED" :title="preparesText(stationOf(row.station))">{{ stationOf(row.station).active ? preparesText(stationOf(row.station)) : __("Out of service") }}</p>
+									</div>
+									<button type="button" data-station-up :disabled="at === 0" :aria-label="__('Before')" :class="ICON" @click="moveStation(draft, at, -1)">↑</button>
+									<button type="button" data-station-down :disabled="at === draft.stations.length - 1" :aria-label="__('After')" :class="ICON" @click="moveStation(draft, at, 1)">↓</button>
+									<button type="button" data-station-off :aria-label="__('Take out of this flow')" :title="__('Take out of this flow')" :class="ICON" @click="removeStation(draft, at)">×</button>
+								</div>
+								<div class="flex flex-wrap items-center gap-2" role="radiogroup" :aria-label="__('When it is ready')">
+									<button v-for="mode in MODES" :key="mode.value" type="button" role="radio" :aria-checked="String(row.ready === mode.value)" :data-ready="mode.value" :title="mode.hint()" :disabled="mode.value === READY.pass && !passes.length" :class="[CHIP, '!px-2.5 !text-[13px]', row.ready === mode.value ? ON : OFF]" @click="sayReady(row, mode.value, passes)">
+										{{ mode.label() }}
+									</button>
+									<select v-if="row.ready === READY.pass && passes.length > 1" v-model="row.via" data-station-pass :aria-label="__('Pass')" :class="FIELD">
+										<option v-for="pass in passes" :key="pass.name" :value="pass.name">{{ pass.label }}</option>
+									</select>
+								</div>
+							</div>
+							<div class="mt-2 flex flex-wrap items-center gap-2">
+								<select v-if="placeable.length" data-station-place :aria-label="__('Add a station')" :class="FIELD" value="" @change="placeStation($event)">
+									<option value="">+ {{ __("Add a station") }}</option>
+									<option v-for="station in placeable" :key="station.name" :value="station.name">{{ station.label }}</option>
+								</select>
+								<label v-if="draft.stations.length" class="flex items-center gap-2 text-[13px]" :class="MUTED">
+									{{ __("A dish no station prepares") }}
+									<select v-model="draft.default_station" data-flow-fallback :class="FIELD">
+										<option :value="null">{{ __("Served as it is, no ticket") }}</option>
+										<option v-for="row in draft.stations" :key="row.station" :value="row.station">{{ stationOf(row.station).label }}</option>
+									</select>
+								</label>
+							</div>
+						</section>
+
+						<span :class="ARROW" aria-hidden="true">→</span>
+
+						<section :class="PANEL" data-flow-rooms>
+							<h3 :class="HEAD"><b :class="NUMBER">4</b>{{ __("Where it arrives") }}</h3>
+							<p v-if="draft.is_default" class="m-0 text-[14px]">{{ __("The table, or the counter for a takeaway.") }}</p>
+							<p v-else-if="draft.order_type === 'Takeaway'" class="m-0 text-[14px]">{{ __("The counter") }}</p>
+							<template v-else>
+								<div class="flex flex-wrap gap-2">
+									<button v-for="room in screen.rooms" :key="room.name" type="button" :data-room="room.name" :aria-pressed="String(draft.areas.includes(room.name))" :class="[CHIP, draft.areas.includes(room.name) ? ON : OFF]" @click="toggle(draft.areas, room.name)">
+										{{ room.label }}
+									</button>
+								</div>
+								<p v-if="!draft.areas.length" class="m-0 mt-2 text-[13px]" :class="MUTED">{{ __("None chosen: every room.") }}</p>
+							</template>
+						</section>
+					</div>
+
+					<!-- The trial: over the flow as it is drawn; nothing is written -->
+					<section :class="PANEL" data-flow-trial>
+						<h3 :class="HEAD">{{ __("Try a dish") }}</h3>
+						<div class="flex flex-wrap items-end gap-3">
+							<select v-model="trial.item" data-trial-item :aria-label="__('The dish')" :class="FIELD" class="min-w-[200px] flex-1">
+								<option value="">{{ __("Pick a dish") }}</option>
+								<option v-for="dish in dishes" :key="dish.name" :value="dish.name">{{ dish.item_name }}</option>
+							</select>
+							<select v-if="screen.tills.length > 1" v-model="trial.till" data-trial-till :aria-label="__('The till')" :class="FIELD">
+								<option value="">{{ __("Any till") }}</option>
+								<option v-for="till in screen.tills" :key="till.name" :value="till.name">{{ till.label }}</option>
+							</select>
+							<select v-model="trial.room" data-trial-room :aria-label="__('Where it is eaten')" :class="FIELD">
+								<option value="">{{ __("No table") }}</option>
+								<option v-for="room in screen.rooms" :key="room.name" :value="room.name">{{ room.label }}</option>
+								<option :value="AWAY">{{ __("Takeaway") }}</option>
+							</select>
+							<button type="button" data-trial-run :disabled="!trial.item || busy" :class="QUIET" @click="runTrial">{{ __("Try") }}</button>
+						</div>
+						<div v-if="walk" class="mt-3 text-[14px]">
+							<p v-if="walk.warning" data-trial-warning class="m-0 rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-red-700 dark:border-red-900 dark:bg-transparent dark:text-ds-danger">{{ walk.warning }}</p>
+							<template v-else>
+								<p class="m-0 mb-2" :class="MUTED">{{ __("Takes the flow {0}", [walk.flow || "–"]) }}</p>
+								<ol class="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+									<li v-for="(step, index) in walk.steps" :key="index" data-trial-step class="flex items-center gap-2" :title="step.text">
+										<span v-if="index" aria-hidden="true" class="text-[#F55D1A]">→</span>
+										<span class="rounded-[10px] border bg-white px-3 py-1.5 font-bold dark:bg-transparent" :class="LINE">{{ step.title }}</span>
 									</li>
 								</ol>
-							</div>
+							</template>
 						</div>
-					</div>
-				</div>
+					</section>
+
+					<!-- The stations of the restaurant: in service or not, their screens, one to add -->
+					<section data-flow-stations>
+						<h3 :class="HEAD">{{ __("The stations of the restaurant") }}</h3>
+						<div class="flex flex-wrap items-stretch gap-2">
+							<div v-for="station in screen.stations" :key="station.name" data-station-card :data-station="station.name" class="flex items-center gap-2 rounded-[10px] border bg-white px-3 py-2 dark:bg-transparent" :class="LINE">
+								<span class="h-3 w-3 shrink-0 rounded-full" :style="{ background: station.active ? station.color : '#d1d5db' }" aria-hidden="true" />
+								<span class="text-[14px] font-bold" :class="station.active ? '' : 'opacity-60'">{{ station.label }}</span>
+								<button type="button" data-station-screen :class="LINK" @click="openScreen(station)">{{ __("Screen") }}</button>
+								<label class="flex items-center gap-1 text-[12px]" :class="MUTED"><input type="checkbox" data-station-active :checked="Boolean(station.active)" :disabled="busy" @change="switchStation(station)" />{{ __("In service") }}</label>
+								<button type="button" data-station-delete :aria-label="__('Delete {0}', [station.label])" :title="changed ? __('Save or cancel your changes first') : __('Delete {0}', [station.label])" :disabled="busy || changed" :class="ICON" @click="deleteStation(station)">×</button>
+							</div>
+							<form data-station-form class="flex items-center gap-2" @submit.prevent="addStation">
+								<input v-model="fresh.name" data-station-name :placeholder="__('New station')" maxlength="100" :class="FIELD" class="w-[150px]" />
+								<select v-model="fresh.type" data-station-type :aria-label="__('Type')" :class="FIELD">
+									<option v-for="type in TYPES" :key="type.value" :value="type.value">{{ type.label() }}</option>
+								</select>
+								<button type="submit" data-station-add :disabled="busy || changed || !fresh.name.trim()" :title="changed ? __('Save or cancel your changes first') : ''" :class="QUIET">{{ __("Add") }}</button>
+							</form>
+						</div>
+					</section>
+				</template>
 			</div>
-			<WorkflowEditor
-				v-if="showSteps"
-				v-model="showSteps"
-				@update:modelValue="(open) => !open && load()"
-			/>
+
+			<footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-3" :class="LINE">
+				<p v-if="changed && problem" data-flow-problem class="m-0 min-w-0 flex-1 text-[13px] text-red-700 dark:text-ds-danger">{{ PROBLEMS[problem]() }}</p>
+				<button v-if="changed" type="button" data-flow-cancel :class="QUIET" @click="select(saved || screen.flows[0])">{{ __("Cancel changes") }}</button>
+				<button type="button" data-flow-save :disabled="!changed || Boolean(problem) || busy" class="h-10 rounded-[10px] bg-[#141414] px-5 text-[15px] font-bold text-[#FFFDF8] disabled:opacity-40 dark:bg-ds-paper dark:text-ds-ink" @click="save">{{ __("Save this flow") }}</button>
+			</footer>
 		</div>
-	</Transition>
+		<WorkflowEditor v-if="showSteps" v-model="showSteps" @update:modelValue="(open) => !open && load()" />
+		<OpenTabletDialog v-if="tablet" :model-value="true" :start="tablet" @update:modelValue="(open) => !open && (tablet = null)" />
+	</div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from "vue";
-import { Button } from "frappe-ui";
-import { call } from "@/utils/apiWrapper";
-import { useToast } from "@/composables/useToast";
-import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue";
+import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+import { useToast } from "@/composables/useToast";
+import { useRestaurantStore } from "@/stores/restaurant";
+import { call } from "@/utils/apiWrapper";
+import { READY, draftOf, isChanged, moveStation, problemOf, removeStation, sayReady, toggle } from "@/utils/serviceFlowDraft";
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(["update:modelValue"]);
+const show = computed(() => props.modelValue);
+const { showError, showSuccess } = useToast();
+const restaurantStore = useRestaurantStore();
 
-const show = computed({
-	get: () => props.modelValue,
-	set: (value) => emit("update:modelValue", value),
-});
-const handleClose = () => (show.value = false);
+const LINE = "border-black/10 dark:border-[rgba(255,251,245,0.14)]";
+const MUTED = "text-[#524B41] dark:text-ds-sand-300";
+const PANEL = `rounded-[12px] border bg-[#FAF6EE] p-4 dark:bg-[rgba(255,251,245,0.04)] ${LINE}`;
+const HEAD = "m-0 mb-3 flex items-center gap-2 text-[14px] font-bold";
+const NUMBER = "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#141414] text-[11px] text-[#FFFDF8] dark:bg-ds-paper dark:text-ds-ink";
+const CHIP = "inline-flex h-9 max-w-[220px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40";
+const ON = "border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink";
+const OFF = "border-black/15 bg-white hover:bg-black/5 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
+const ADD = "inline-flex h-9 shrink-0 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.24)]";
+const QUIET = "h-10 rounded-[10px] border border-black/15 bg-white px-4 text-[15px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
+const FIELD = "h-10 rounded-[10px] border border-black/15 bg-white ps-3 pe-9 text-[15px] dark:border-[rgba(255,251,245,0.14)] dark:bg-[#14161b]";
+const ICON = `h-8 w-7 shrink-0 rounded-[8px] text-[16px] hover:bg-black/5 disabled:opacity-30 ${MUTED}`;
+const LINK = `text-[13px] underline underline-offset-2 ${MUTED}`;
+const ARROW = "hidden self-center text-[22px] font-bold text-[#F55D1A] xl:block";
 
-const { showError } = useToast();
-const toldBy = (error, fallback) => error?.messages?.[0] || fallback;
+const KINDS = [
+	{ value: "On site", label: () => __("On site") },
+	{ value: "Takeaway", label: () => __("Takeaway") },
+	{ value: "Any", label: () => __("Both", null, "Kind of order") },
+];
+const MODES = [
+	{ value: READY.till, label: () => __("The till shows it"), hint: () => __("A green bubble on the till: the waiter takes the dish.") },
+	{ value: READY.runner, label: () => __("A runner"), hint: () => __("The runner is told as soon as it is ready.") },
+	{ value: READY.pass, label: () => __("A pass, then a runner"), hint: () => __("The dish is put on the pass, the runner takes it from there.") },
+];
+const TYPES = [
+	{ value: "Kitchen", label: () => __("Kitchen") },
+	{ value: "Bar", label: () => __("Bar") },
+	{ value: "Pass", label: () => __("Pass") },
+	{ value: "Other", label: () => __("Other") },
+];
+const PROBLEMS = {
+	name: () => __("Name the flow."),
+	orders: () => __("Say which orders take this flow: a till, a room, or on site or takeaway."),
+	pass: () => __("Say which pass takes the dishes."),
+};
+// Where a dish is eaten, in the trial, when it is taken away (no room bears this name)
+const AWAY = "@takeaway";
 
-const flow = ref({ stations: [], rooms: [], problems: [] });
+const screen = ref({ flows: [], stations: [], rooms: [], tills: [], problems: [] });
 const loading = ref(true);
 const busy = ref(false);
-const selected = ref(null);
-const showSteps = ref(false);
+const saved = ref(null);
+const draft = ref(draftOf(null));
+const changed = computed(() => isChanged(draft.value, saved.value));
+const problem = computed(() => problemOf(draft.value));
+const problems = computed(() => screen.value.problems.filter((one) => one.flow === draft.value.name));
 
-const current = computed(
-	() => flow.value.stations.find((station) => station.name === selected.value) || null
-);
-const activeStations = computed(() => flow.value.stations.filter((station) => station.active));
-const otherStations = computed(() =>
-	activeStations.value.filter((station) => station.name !== selected.value)
-);
-const outsideStations = computed(() => activeStations.value.filter((station) => !station.place));
-const stationsIn = (room) => activeStations.value.filter((station) => station.place === room.name);
-// The selected station reaches the rooms it names, else every room
-const servedBySelected = (room) =>
-	!!current.value &&
-	!!current.value.active &&
-	roomsOf(current.value).some((served) => served.name === room.name);
-// The way of a dish from a station: itself, the pass (where the runner takes it up), the runner, the rooms it serves
-function pathOf(station) {
-	const steps = [{ kind: "station", label: station.label, color: station.color }];
-	if (station.ready === "pass") {
-		const pass = flow.value.stations.find((other) => other.name === station.via_pass);
-		steps.push({ kind: "pass", label: pass ? pass.label : __("Pass") });
-	}
-	if (station.ready !== "till") steps.push({ kind: "runner", label: __("Runner") });
-	else steps.push({ kind: "till", label: __("Shown on the till") });
-	const rooms = roomsOf(station);
-	steps.push({
-		kind: "rooms",
-		label: station.areas.length
-			? rooms.map((room) => room.label).join(", ")
-			: __("Every room"),
-	});
-	return steps;
-}
-// The screens of a place: the kitchen's tickets and the runner's dishes to pick up there
-const screensOf = (station) => [
-	{
-		screen: "Kitchen",
-		title: __("Kitchen screen: {0}", [station.label]),
-		text: __("The tickets to prepare here."),
-		station: station.name,
-	},
-	{
-		screen: "Runner",
-		title: __("Runner screen: {0}", [station.label]),
-		text: __("The dishes to pick up here and carry to the rooms."),
-		station: station.name,
-	},
-];
-const tabletOpen = ref(false);
-const tabletStart = ref(null);
-function openScreen(screen) {
-	tabletStart.value = { screen: screen.screen, station: screen.station };
-	tabletOpen.value = true;
-}
-watch(tabletOpen, (open) => {
-	if (!open) tabletStart.value = null;
-});
-function placeText(station) {
-	const room = flow.value.rooms.find((one) => one.name === station.place);
-	return room ? room.label : __("Outside the rooms");
-}
-
-// The three ways a station tells a dish is ready, in the words of the person who sets it up
-const modes = computed(() => [
-	{
-		key: "till",
-		title: __("The till shows it"),
-		text: __("A green bubble on the till; no more equipment."),
-	},
-	{
-		key: "pass",
-		title: __("A pass, then a runner"),
-		text: __("The dish is put on a pass, the runner takes it from there."),
-	},
-	{
-		key: "runner",
-		title: __("A runner directly"),
-		text: __("No pass: the runner is told as soon as it is ready."),
-	},
-]);
-
-function readyTitle(station) {
-	if (station.ready === "pass") {
-		const pass = flow.value.stations.find((other) => other.name === station.via_pass);
-		return __("Through the pass {0}", [pass ? pass.label : "?"]);
-	}
-	return station.ready === "runner" ? __("A runner brings it") : __("The till shows it");
-}
-
+const stationOf = (name) => screen.value.stations.find((station) => station.name === name) || { label: name, families: [], dishes: 0 };
+const passes = computed(() => screen.value.stations.filter((station) => station.type === "Pass" && station.active));
+const placeable = computed(() => screen.value.stations.filter((station) => station.type !== "Pass" && !draft.value.stations.some((row) => row.station === station.name)));
 function preparesText(station) {
-	const dishes = station.dishes ? __("{0} dishes", [station.dishes]) : "";
-	const families = station.families ? __("{0} families", [station.families]) : "";
-	return [dishes, families].filter(Boolean).join(", ") || __("Nothing yet");
+	const dishes = station.dishes ? (station.dishes === 1 ? __("1 dish") : __("{0} dishes", [station.dishes])) : "";
+	return [...(station.families || []), dishes].filter(Boolean).join(", ") || __("Nothing yet");
 }
 
-// The rooms a station reaches: the ones it names, else every room
-function roomsOf(station) {
-	return station.areas.length
-		? flow.value.rooms.filter((room) => station.areas.includes(room.name))
-		: flow.value.rooms;
+function select(flow) {
+	saved.value = flow || null;
+	draft.value = draftOf(flow);
+	walk.value = null;
 }
+function startNew(from) {
+	saved.value = null;
+	// A copy is a flow of its own, still to be told which orders it takes: two flows never take the same
+	draft.value = from ? { ...draftOf(from), name: null, is_default: false, flow_name: __("{0} (copy)", [from.flow_name]), order_type: "Any", tills: [], areas: [] } : draftOf(null);
+	walk.value = null;
+}
+function placeStation(event) {
+	const name = event.target.value;
+	event.target.value = "";
+	if (name) draft.value.stations.push({ station: name, ready: READY.runner, via: null });
+}
+
+const told = (error, fallback) => error?.messages?.[0] || fallback;
+// Every call of the screen answers the screen read again; the flow on screen stays the one it was
+async function ask(method, params, fallback) {
+	busy.value = true;
+	try {
+		screen.value = await call(`pos_next.api.service_flow.${method}`, { ...restaurantStore.ofTheRestaurant(), ...params });
+		return true;
+	} catch (error) {
+		showError(told(error, fallback));
+		return false;
+	} finally {
+		busy.value = false;
+	}
+}
+const again = (name) => screen.value.flows.find((flow) => flow.name === name) || screen.value.flows[0] || null;
+// What the till itself routes by is read again: the next order follows the change
+const tellTheTill = () => restaurantStore.fetchStationItemsMap?.();
 
 async function load() {
-	try {
-		flow.value = await call("pos_next.api.service_flow.get_service_flow");
-		if (!selected.value && flow.value.stations.length)
-			selected.value = flow.value.stations[0].name;
-	} catch (error) {
-		showError(toldBy(error, __("The flow could not be read.")));
-	} finally {
-		loading.value = false;
+	if (await ask("get_service_flow", {}, __("The flows could not be read."))) {
+		if (!changed.value) select(again(draft.value.name));
+	}
+	loading.value = false;
+}
+async function save() {
+	if (!changed.value || problem.value || busy.value) return;
+	if (!(await ask("save_service_flow", { flow: JSON.stringify(draft.value) }, __("The flow was not saved.")))) return;
+	select(again(screen.value.saved));
+	showSuccess(__("Flow saved"));
+	tellTheTill();
+}
+async function removeFlow() {
+	if (!window.confirm(__("Delete the flow {0}? Its orders will take the default flow.", [draft.value.flow_name]))) return;
+	if (await ask("delete_service_flow", { name: draft.value.name }, __("The flow was not deleted."))) {
+		select(again(null));
+		tellTheTill();
 	}
 }
-
-async function save(args) {
-	busy.value = true;
-	try {
-		flow.value = await call("pos_next.api.service_flow.save_service_flow_station", {
-			name: current.value.name,
-			...args,
-		});
-	} catch (error) {
-		showError(toldBy(error, __("The change was not saved.")));
-		await load();
-	} finally {
-		busy.value = false;
-	}
-}
-
-function chooseReady(key) {
-	// A pass needs its station: the choice is saved once it is picked
-	// the pass is the restaurant's own: put in service, or made, by the server when none is given
-	if (key === "pass") {
-		const pass = otherStations.value.find((station) => station.type === "Pass");
-		return save({
-			ready: "pass",
-			via_pass: current.value.via_pass || pass?.name || undefined,
-		});
-	}
-	return save({ ready: key });
-}
-// The tills a station receives: the ones it names, else every till
-function tillsOf(station) {
-	return station.tills.length
-		? flow.value.tills.filter((till) => station.tills.includes(till.name))
-		: flow.value.tills;
-}
-function toggleTill(name) {
-	const tills = current.value.tills.includes(name)
-		? current.value.tills.filter((till) => till !== name)
-		: [...current.value.tills, name];
-	return save({ tills: JSON.stringify(tills) });
-}
-// Adding, switching on or off, removing a station
-const adding = ref(false);
-const newName = ref("");
-const newType = ref("Kitchen");
-const confirmingDelete = ref(false);
+// The stations; the flow drawn keeps its changes, except the place of a station that is gone
+const fresh = reactive({ name: "", type: "Kitchen" });
 async function addStation() {
-	busy.value = true;
-	try {
-		const answer = await call("pos_next.api.service_flow.create_service_flow_station", {
-			station_name: newName.value,
-			station_type: newType.value,
-		});
-		flow.value = answer;
-		selected.value = answer.created;
-		newName.value = "";
-		adding.value = false;
-	} catch (error) {
-		showError(toldBy(error, __("The station was not added.")));
-	} finally {
-		busy.value = false;
-	}
+	if (!(await ask("create_service_flow_station", { station_name: fresh.name, station_type: fresh.type }, __("The station was not added.")))) return;
+	fresh.name = "";
+	select(again(draft.value.name));
+	tellTheTill();
 }
-const toggleActive = (station) => {
-	selected.value = station.name;
-	return save({ active: station.active ? 0 : 1 });
-};
-async function removeStation() {
-	busy.value = true;
-	try {
-		flow.value = await call("pos_next.api.service_flow.delete_service_flow_station", {
-			name: current.value.name,
-		});
-		confirmingDelete.value = false;
-		selected.value = flow.value.stations[0]?.name || null;
-	} catch (error) {
-		showError(toldBy(error, __("The station was not deleted.")));
-	} finally {
-		busy.value = false;
-	}
+async function switchStation(station) {
+	if (await ask("set_service_flow_station", { name: station.name, active: station.active ? 0 : 1 }, __("The change was not saved."))) tellTheTill();
 }
-const choosePass = (name) => name && save({ ready: "pass", via_pass: name });
-function toggleRoom(name) {
-	const areas = current.value.areas.includes(name)
-		? current.value.areas.filter((area) => area !== name)
-		: [...current.value.areas, name];
-	return save({ areas: JSON.stringify(areas) });
+async function deleteStation(station) {
+	if (!window.confirm(__("Delete {0}? A station sales already used is put out of service instead.", [station.label]))) return;
+	if (!(await ask("delete_service_flow_station", { name: station.name }, __("The station was not deleted.")))) return;
+	select(again(draft.value.name));
+	tellTheTill();
 }
 
-// The trial
+const showSteps = ref(false);
+const tablet = ref(null);
+const openScreen = (station) => {
+	tablet.value = { screen: station.type === "Pass" ? "Runner" : "Kitchen", station: station.name };
+};
+
 const dishes = ref([]);
-const trialItem = ref("");
-const trialRoom = ref("");
-const trialTill = ref("");
-const trying = ref(false);
+const trial = reactive({ item: "", till: "", room: "" });
 const walk = ref(null);
 async function runTrial() {
-	trying.value = true;
+	busy.value = true;
 	try {
 		walk.value = await call("pos_next.api.service_flow.try_service_flow", {
-			item: trialItem.value,
-			area: trialRoom.value || undefined,
-			till: trialTill.value || undefined,
+			...restaurantStore.ofTheRestaurant(),
+			item: trial.item,
+			till: trial.till || undefined,
+			area: trial.room && trial.room !== AWAY ? trial.room : undefined,
+			takeaway: trial.room === AWAY ? 1 : 0,
+			flow: JSON.stringify(draft.value),
 		});
 	} catch (error) {
-		showError(toldBy(error, __("The trial failed.")));
+		showError(told(error, __("The trial failed.")));
 	} finally {
-		trying.value = false;
+		busy.value = false;
 	}
+}
+
+function close() {
+	if (busy.value) return;
+	if (changed.value && !window.confirm(__("Close without saving your changes?"))) return;
+	emit("update:modelValue", false);
 }
 
 onMounted(async () => {
 	await load();
+	// What the restaurant sells is on its cards; without a card, every article for sale
+	const onCards = new Map();
+	for (const card of restaurantStore.activeCards || [])
+		for (const row of card.items || []) if (row.item_type === "Item" && row.item) onCards.set(row.item, { name: row.item, item_name: row.item_name || row.item });
+	if (onCards.size) {
+		dishes.value = [...onCards.values()].sort((a, b) => a.item_name.localeCompare(b.item_name));
+		return;
+	}
 	try {
 		dishes.value = await call("frappe.client.get_list", {
 			doctype: "Item",
@@ -982,26 +420,3 @@ onMounted(async () => {
 	}
 });
 </script>
-
-<style scoped>
-/* //// Neoffice — the arrows move three times when a station is picked, then rest: never an endless animation (21.12.2026) */
-.flow-arrows {
-	display: inline-block;
-	font-weight: 700;
-	animation: flow-nudge 0.9s ease-in-out 3;
-}
-@keyframes flow-nudge {
-	0%,
-	100% {
-		transform: translateX(0);
-	}
-	50% {
-		transform: translateX(6px);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.flow-arrows {
-		animation: none;
-	}
-}
-</style>

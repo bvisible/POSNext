@@ -179,6 +179,7 @@ import { cartRowOf } from "@/utils/cartRow"
 import { formatCurrencyNumber } from "@/utils/currency"
 import { asksWhenOrdering, canTakeOptionsForSome, groupsAskedWhenOrdering } from "@/utils/optionGroups"
 import { cardItemLine, groupRule, pricedChoice } from "@/utils/phoneCard"
+import { orderPlace } from "@/utils/stationRouting"
 
 const emit = defineEmits(["saved"])
 
@@ -417,7 +418,7 @@ function commit() {
 		saved = index >= 0 ? cartStore.invoiceItems[index] : row
 	} else {
 		added = true
-		const dish = cardItemLine(entry.value, restaurantStore.getStationForItem)
+		const dish = cardItemLine(entry.value, (code, group) => restaurantStore.getStationForItem(code, group, orderPlace(cartStore)))
 		// A dish whose price is typed at the till (0.00 here) gets a line of its own, so that a cancelled price takes
 		// back this line and nothing else
 		if (priced.modifiers.length === 0 && !text && priced.unit > 0) {

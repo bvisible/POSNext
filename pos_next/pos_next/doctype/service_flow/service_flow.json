@@ -1,0 +1,186 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "restaurant",
+  "flow_name",
+  "column_break_1",
+  "is_default",
+  "is_active",
+  "section_break_who",
+  "order_type",
+  "tills",
+  "areas",
+  "section_break_stations",
+  "stations",
+  "default_station"
+ ],
+ "fields": [
+  {
+   "fieldname": "restaurant",
+   "fieldtype": "Link",
+   "options": "Restaurant",
+   "label": "Restaurant",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "flow_name",
+   "fieldtype": "Data",
+   "label": "Flow",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Default flow",
+   "in_list_view": 1,
+   "read_only": 1,
+   "description": "It takes every order no other flow takes. A restaurant has one, made with its first station."
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_break_who",
+   "fieldtype": "Section Break",
+   "label": "Which orders take this flow",
+   "depends_on": "eval:!doc.is_default"
+  },
+  {
+   "fieldname": "order_type",
+   "fieldtype": "Select",
+   "label": "Order type",
+   "options": "Any\nOn site\nTakeaway",
+   "default": "Any"
+  },
+  {
+   "fieldname": "tills",
+   "fieldtype": "Table",
+   "label": "Tills",
+   "options": "Service Flow Till"
+  },
+  {
+   "fieldname": "areas",
+   "fieldtype": "Table",
+   "label": "Rooms",
+   "options": "Service Flow Area"
+  },
+  {
+   "fieldname": "section_break_stations",
+   "fieldtype": "Section Break",
+   "label": "Who prepares, and how it is told ready"
+  },
+  {
+   "fieldname": "stations",
+   "fieldtype": "Table",
+   "label": "Stations",
+   "options": "Service Flow Station",
+   "description": "In their order: the first that prepares a dish takes it."
+  },
+  {
+   "fieldname": "default_station",
+   "fieldtype": "Link",
+   "label": "Station of a dish no station prepares",
+   "options": "Preparation Station",
+   "description": "Empty: such a dish is served as it is, with no ticket."
+  }
+ ],
+ "index_web_link_preview": 0,
+ "links": [],
+ "modified": "2026-12-22 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "POS Next",
+ "name": "Service Flow",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Restaurant Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "POSNext Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Admin",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "POSNext Cashier"
+  },
+  {
+   "read": 1,
+   "role": "Restaurant Kitchen"
+  }
+ ],
+ "autoname": "hash",
+ "title_field": "flow_name",
+ "naming_rule": "Random"
+}

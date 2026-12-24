@@ -1018,11 +1018,11 @@
 							<label class="block text-sm font-medium text-gray-700 mb-1">{{ __("Color") }}</label>
 							<input v-model="editStation.color" type="color" class="w-full h-10 rounded-lg border cursor-pointer" />
 						</div>
-						<!-- //// Neoffice — the steps and the runner of a station are the flow, set in one place only: « Stations and flow » (21.12.2026) -->
+						<!-- //// Neoffice — the steps and the runner of a station are the flow, set in one place only: « Stations and flows » (21.12.2026) -->
 						<div class="flex items-end">
 							<button type="button" data-test="station-open-flow" @click="openFlowFromStation"
 								class="w-full px-3 py-2 border-2 border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
-								{{ __("Stations and flow") }}
+								{{ __("Stations and flows") }}
 							</button>
 						</div>
 					</div>
@@ -1658,7 +1658,7 @@ const editStation = ref({
 	items: [],
 	item_groups: [],
 })
-//// Neoffice — the flow of a station (its steps, its runner, where it arrives) is edited in « Stations and flow », not here (21.12.2026)
+//// Neoffice — the flow of a station (its steps, its runner, where it arrives) is edited in « Stations and flows », not here (21.12.2026)
 const showFlowEditor = ref(false)
 function openFlowFromStation() {
 	showEditStationDialog.value = false

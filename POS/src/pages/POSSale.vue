@@ -1532,7 +1532,7 @@
 			<!-- //// (6c598630, 2026-03-28 "cash in/out from POS using Journal Entry -->
 			<!-- //// Templates"). -->
 			<!-- Restaurant Editors -->
-			<!-- //// Neoffice — the till opens the same « Stations and flow » screen as the management page: the old list of workflows is gone (21.12.2026) -->
+			<!-- //// Neoffice — the till opens the same « Stations and flows » screen as the management page: the old list of workflows is gone (21.12.2026) -->
 			<ServiceFlowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
 			<ProductOptionsEditor
 				v-if="showProductOptionsEditor"
@@ -2396,7 +2396,7 @@ import CashDrawerDialog from "@/components/pos/CashDrawerDialog.vue";
 //// Neoffice — the sign-out dialog's notice of the held tickets it will erase (NeoResto lot 1, 08.11.2026).
 import HeldTicketsNotice from "@/components/pos/HeldTicketsNotice.vue";
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
-//// Neoffice — « Stations and flow » replaces the workflows' list here too (21.12.2026)
+//// Neoffice — « Stations and flows » replaces the workflows' list here too (21.12.2026)
 import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import CardEditor from "@/components/restaurant/CardEditor.vue";
@@ -2517,6 +2517,8 @@ import PhoneOrderScreen from "@/components/restaurant/phone/PhoneOrderScreen.vue
 import PhoneOptionsSheet from "@/components/restaurant/phone/PhoneOptionsSheet.vue";
 import { PHONE_MAX_WIDTH, phoneOrderShown as tillShowsPhoneOrder } from "@/utils/phoneCard";
 //// Neoffice — sub-category grouping helpers for the card's rows (7830619 "feat(restaurant): a card has sub-categories, the editor's rows say what they hold, and the item panel gives its family's colour back").
+//// Neoffice — what chooses the flow of an order: the room of its table, on site or takeaway (22.12.2026)
+import { orderPlace } from "@/utils/stationRouting";
 import { categoryChipsOf, groupsOfCard, openingCategory, subcategoriesOf, visibleGroups } from "@/utils/cardGroups";
 //// Neoffice — what the options of a line loaded from a server draft add to its price (task 27, fix round 1).
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice";
@@ -3014,7 +3016,7 @@ function handleCardItemClick(cardItem) {
 	}
 	//// Neoffice — was an inline object that carried no unit at all: see cardItemToCartItem (NeoResto lot 1, task 22).
 	const item = cardItemToCartItem(cardItem);
-	const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, cartStore.restaurantTable?.area || null);
+	const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, orderPlace(cartStore));
 	if (stationInfo) {
 		item.preparation_station = stationInfo.station;
 	}
@@ -4680,8 +4682,8 @@ async function handleOrderHeldLines(which) {
 			// A held line was given its station when it was added; one that has none yet gets it as the dialog gives it
 			prepare: (row) => {
 				if (row.preparation_station) return;
-				//// Neoffice — the station that serves the area of the table (restaurant flow, layer 1)
-				const stationInfo = restaurantStore.getStationForItem(row.item_code, row.item_group, cartStore.restaurantTable?.area || null);
+				//// Neoffice — the station of the flow this order takes (22.12.2026)
+				const stationInfo = restaurantStore.getStationForItem(row.item_code, row.item_group, orderPlace(cartStore));
 				if (stationInfo) row.preparation_station = stationInfo.station;
 			},
 		});
@@ -4703,11 +4705,12 @@ function handleItemSelected(item, autoAdd = false) {
 			//// station-item relation into Preparation Station child table"; 34ee11a8, 2026-03-25).
 			// Assign preparation station from restaurant store map
 			if (restaurantStore.isEnabled && !item.preparation_station) {
-				//// Neoffice — the station that serves the area of the table (restaurant flow, layer 1)
+				//// Neoffice — the station of the flow this order takes (22.12.2026)
 				const stationInfo = restaurantStore.getStationForItem(
 					item.item_code,
 					item.item_group,
-					cartStore.restaurantTable?.area || null,
+					//// Neoffice — the room of its table, on site or takeaway: what chooses the flow (22.12.2026)
+					orderPlace(cartStore),
 				);
 				if (stationInfo) {
 					item.preparation_station = stationInfo.station;
@@ -4772,7 +4775,7 @@ function handleItemSelected(item, autoAdd = false) {
 	//// 2026-03-21; 34ee11a8, 2026-03-25).
 	// Assign preparation station from restaurant store map
 	if (restaurantStore.isEnabled && !item.preparation_station) {
-		const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, cartStore.restaurantTable?.area || null);
+		const stationInfo = restaurantStore.getStationForItem(item.item_code, item.item_group, orderPlace(cartStore));
 		if (stationInfo) {
 			item.preparation_station = stationInfo.station;
 		}

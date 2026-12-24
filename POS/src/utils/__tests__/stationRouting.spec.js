@@ -1,30 +1,71 @@
-//// Neoffice — added file (no upstream equivalent). The routing rule of a dish by the area of its table.
+//// Neoffice — added file (no upstream equivalent). The flow an order takes and the station of a dish in it: the very cases of the server's rule (test_the_named_service_flows.py).
 import { describe, expect, it } from "vitest"
-import { routeDish } from "../stationRouting"
+import { chooseFlow, orderPlace, placeDish } from "../stationRouting"
 
-const down = { station: "kitchen-down", areas: ["ground"] }
-const up = { station: "kitchen-up", areas: ["upstairs"] }
-const all = { station: "kitchen-all", areas: [] }
+const flow = (name, more = {}) => ({ name, is_default: 0, is_active: 1, order_type: "Any", tills: [], areas: [], stations: [], default_station: null, ...more })
+const SERVICE = flow("Service", { is_default: 1 })
+const taken = (flows, order) => chooseFlow(flows, order)?.name ?? null
 
-describe("routeDish", () => {
-	it("says no_station when no station prepares the dish", () => {
-		expect(routeDish([], "ground")).toEqual({ station: null, status: "no_station" })
+describe("which flow an order takes", () => {
+	it("the default takes what no other flow takes", () => {
+		const flows = [SERVICE, flow("Terrace", { areas: ["terrace"] })]
+		expect(taken(flows, { area: "hall" })).toBe("Service")
+		expect(taken(flows, {})).toBe("Service")
+		expect(taken(flows, { area: "terrace" })).toBe("Terrace")
 	})
-	it("serves every area from a station that names none", () => {
-		expect(routeDish([all], "ground").station).toBe(all)
-		expect(routeDish([all], null).station).toBe(all)
+	it("takeaway and on site are told apart", () => {
+		const flows = [SERVICE, flow("Away", { order_type: "Takeaway" }), flow("Here", { order_type: "On site" })]
+		expect(taken(flows, { takeaway: true })).toBe("Away")
+		expect(taken(flows, { takeaway: false })).toBe("Here")
 	})
-	it("sends the dish to the kitchen of its area", () => {
-		expect(routeDish([down, up], "upstairs").station).toBe(up)
-		expect(routeDish([down, up], "ground").station).toBe(down)
+	it("the flow that names the most wins, then the oldest", () => {
+		const flows = [
+			SERVICE,
+			flow("Bar till", { tills: ["bar"] }),
+			flow("Terrace", { areas: ["terrace"] }),
+			flow("Bar till on the terrace", { tills: ["bar"], areas: ["terrace"] }),
+		]
+		expect(taken(flows, { till: "bar", area: "terrace" })).toBe("Bar till on the terrace")
+		expect(taken(flows.slice(0, 3), { till: "bar", area: "terrace" })).toBe("Bar till")
 	})
-	it("prefers a station that names the area over one that serves all", () => {
-		expect(routeDish([all, up], "upstairs").station).toBe(up)
+	it("a flow put aside takes nothing, and a restaurant with no flow has none", () => {
+		expect(taken([SERVICE, flow("Brunch", { is_active: 0, areas: ["hall"] })], { area: "hall" })).toBe("Service")
+		expect(taken([], {})).toBeNull()
 	})
-	it("reports a dish that no station serves for its area as unrouted", () => {
-		expect(routeDish([down], "terrace")).toEqual({ station: null, status: "unrouted" })
+	it("the order in the cart says its room and whether it is taken away", () => {
+		expect(orderPlace({ restaurantTable: { area: "hall" }, isTakeaway: false })).toEqual({ area: "hall", takeaway: false })
+		expect(orderPlace({ restaurantTable: null, isTakeaway: true })).toEqual({ area: null, takeaway: true })
 	})
-	it("takes the first station when the dish has no table", () => {
-		expect(routeDish([down, up], null).station).toBe(down)
+})
+
+describe("who prepares a dish in a flow", () => {
+	const active = ["kitchen", "bar", "grill"]
+	const of = (...names) => ({ stations: names.map((station) => ({ station })) })
+	const at = (drawn, stations) => {
+		const found = placeDish(drawn, { active, ...stations })
+		return [found.station, found.status]
+	}
+	it("the first station of the flow that prepares it", () => {
+		const byGroup = ["kitchen", "grill"]
+		expect(at(flow("A", of("grill", "kitchen")), { byGroup })).toEqual(["grill", "routed"])
+		expect(at(flow("B", of("kitchen", "grill")), { byGroup })).toEqual(["kitchen", "routed"])
+	})
+	it("a station that names the dish beats one that names its family", () => {
+		expect(at(flow("A", of("kitchen", "grill")), { byItem: ["grill"], byGroup: ["kitchen"] })).toEqual(["grill", "routed"])
+	})
+	it("what nobody prepares goes to the station the flow says, else is served as it is", () => {
+		expect(at(flow("A", { ...of("kitchen", "bar"), default_station: "bar" }), {})).toEqual(["bar", "routed"])
+		expect(at(flow("A", of("kitchen", "bar")), {})).toEqual([null, "no_station"])
+	})
+	it("a dish only another flow prepares is said, not lost", () => {
+		expect(at(flow("A", of("bar")), { byGroup: ["kitchen"] })).toEqual([null, "unrouted"])
+	})
+	it("a self-service prepares nothing, and a station out of service receives nothing", () => {
+		expect(at(flow("A"), { byGroup: ["kitchen"] })).toEqual([null, "no_station"])
+		expect(at(flow("A", of("grill", "kitchen")), { byGroup: ["grill", "kitchen"], active: ["kitchen", "bar"] })).toEqual(["kitchen", "routed"])
+	})
+	it("a restaurant with no flow sends a dish to the oldest station that prepares it", () => {
+		expect(at(null, { byGroup: ["bar", "grill"] })).toEqual(["bar", "routed"])
+		expect(at(null, {})).toEqual([null, "no_station"])
 	})
 })

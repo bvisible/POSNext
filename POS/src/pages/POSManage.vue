@@ -31,7 +31,7 @@
 			<PromotionManagement v-model="showPromotionManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<ProductManagement v-model="showProductManagement" :pos-profile="profile.pos_profile" :company="profile.company" :currency="profile.currency" />
 			<POSSettings v-model="showPOSSettings" :pos-profile="profile.pos_profile" :current-warehouse="profile.warehouse" :initial-tab="settingsInitialTab" @open-card="openCardEditor" />
-			<!-- //// Neoffice — the workflows entry opens « Stations and flow », the one screen of the service's flow (21.12.2026) -->
+			<!-- //// Neoffice — the workflows entry opens « Stations and flows », the one screen of the service's flow (21.12.2026) -->
 			<ServiceFlowEditor v-if="showWorkflowEditor" v-model="showWorkflowEditor" />
 			<ProductOptionsEditor v-if="showProductOptionsEditor" v-model="showProductOptionsEditor" @options-updated="restaurantStore.fetchModifierGroups()" />
 			<CardEditor
@@ -62,7 +62,7 @@ import MenuEditorDialog from "@/components/restaurant/MenuEditorDialog.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
 import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
-//// Neoffice — « Stations and flow » replaces the workflows' list on this page (21.12.2026)
+//// Neoffice — « Stations and flows » replaces the workflows' list on this page (21.12.2026)
 import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
 import ProductManagement from "@/components/sale/ProductManagement.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";

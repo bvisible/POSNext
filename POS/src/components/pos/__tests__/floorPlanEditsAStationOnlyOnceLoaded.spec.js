@@ -178,7 +178,7 @@ describe("the station dialog saves what it read", () => {
 		expect(toast.handleError).not.toHaveBeenCalled()
 	})
 
-	it("saves what it read: the lists and the toggle, and never the flow, which « Stations and flow » alone sets", async () => {
+	it("saves what it read: the lists and the toggle, and never the flow, which « Stations and flows » alone sets", async () => {
 		serverAnswers(DETAILS)
 		const plan = await editor()
 		await plan.openEditStationDialog(ON_THE_PLAN)
@@ -203,7 +203,7 @@ describe("the station dialog saves what it read", () => {
 		expect(toast.showSuccess).toHaveBeenCalledWith("Station updated")
 	})
 
-	it("the dialog of a station has no steps or runner of its own: it points to « Stations and flow »", async () => {
+	it("the dialog of a station has no steps or runner of its own: it points to « Stations and flows »", async () => {
 		serverAnswers(DETAILS)
 		const plan = await editor()
 		await plan.openEditStationDialog(ON_THE_PLAN)

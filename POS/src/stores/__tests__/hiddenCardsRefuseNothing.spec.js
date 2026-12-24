@@ -158,6 +158,8 @@ describe("what the hours decide is what is offered for sale, nothing else", () =
 		// and the settings that assign cards to slots: nothing else of the till knows which cards are on it.
 		expect(readers).toEqual([
 			"components/restaurant/CardEditor.vue",
+			//// Neoffice — the screen of the flows offers the dishes of the cards to try one (22.12.2026): it sells nothing
+			"components/restaurant/ServiceFlowEditor.vue",
 			"components/settings/OpeningHoursEditor.vue",
 			"components/settings/TillSettingsScreen.vue",
 			"composables/useCardPicker.js",

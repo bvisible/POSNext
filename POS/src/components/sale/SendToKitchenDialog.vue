@@ -40,6 +40,11 @@
 					</div>
 				</div>
 
+				<!-- //// Neoffice — a dish a station prepares, but none of the flow this order takes, would leave with no ticket: said before it is sent, never lost in silence (22.12.2026) -->
+				<p v-if="sentNowhere.length" data-sent-nowhere role="alert" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+					{{ __("No station of this order's flow prepares: {0}. Tell the kitchen, or change the flow in « Stations and flows ».", [sentNowhere.join(", ")]) }}
+				</p>
+
 				<!-- Items List -->
 				<div class="space-y-1.5 max-h-[60vh] overflow-y-auto">
 					<div
@@ -139,6 +144,8 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { holdUnsentMarks } from "@/utils/closedSession"
 import { isLightColor } from "@/utils/itemColors"
 import { isPreparedAhead } from "@/utils/serviceRhythm"
+//// Neoffice — what chooses the flow of the order (22.12.2026)
+import { orderPlace } from "@/utils/stationRouting"
 import { kitchenStatusLabel } from "@/utils/kitchenStatus"
 import {
 	familyLabel,
@@ -171,7 +178,7 @@ function getStationName(item) {
 	const stationInfo = restaurantStore.getStationForItem(
 		item.item_code,
 		item.item_group,
-		cartStore.restaurantTable?.area || null,
+		orderPlace(cartStore),
 	)
 	return stationInfo?.station_name || ""
 }
@@ -186,6 +193,20 @@ const selectedStationNames = computed(() => {
 	}
 	return [...names]
 })
+
+//// Neoffice — the dishes ticked that the flow of this order sends nowhere, by name (22.12.2026)
+const sentNowhere = computed(() => [
+	...new Set(
+		dialogItems.value
+			.filter(
+				(item) =>
+					item.selected &&
+					!item.preparation_station &&
+					restaurantStore.routeItem?.(item.item_code, item.item_group, orderPlace(cartStore)).status === "unrouted",
+			)
+			.map((item) => item.item_name || item.item_code),
+	),
+])
 
 const dialogTitle = computed(() => {
 	const stations = selectedStationNames.value
@@ -297,7 +318,7 @@ function sendSelected() {
 				const stationInfo = restaurantStore.getStationForItem(
 					cartItem.item_code,
 					cartItem.item_group,
-					cartStore.restaurantTable?.area || null,
+					orderPlace(cartStore),
 				)
 				if (stationInfo) {
 					cartItem.preparation_station = stationInfo.station
