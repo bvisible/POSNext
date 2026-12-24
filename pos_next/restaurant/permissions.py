@@ -60,7 +60,8 @@ GRANTED_ROLES = (*MANAGER_ROLES, TILL_MANAGER_ROLE, KITCHEN_ROLE, CASHIER_ROLE)
 # What whoever runs a restaurant needs of the ERP to order from its suppliers (the product owner's decision of 22.12.2026): he reads the
 # suppliers and writes none of them (their bank accounts are there), names a packaging, and makes orders; he reads every order and changes,
 # submits, cancels or deletes his own. The prices of the articles stay with whoever has them: that list also holds the selling prices.
-# Given only where the site runs NeoResto: the role comes with the till manager's level, in every shop.
+# Given only where the site runs NeoResto: the role comes with the till manager's level, in every shop. In a shop without a restaurant the
+# theme gives the till manager's own role the orders of the salon's manager (24.12.2026, neoffice_theme access_model), and none of it here.
 MANAGER_ORDERS = {
 	"Supplier": ({"read": 1, "select": 1},),
 	# An order shows where it is delivered: the ERP reads the company's address under his rights at every save, and refuses the order without

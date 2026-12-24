@@ -2,6 +2,8 @@
 """The manager of a restaurant names a supplier and orders from him (the product owner's decision of 22.12.2026).
 
 His role comes with the till manager's level, in every shop: what he orders with is given where the site runs NeoResto, and nowhere else.
+Elsewhere the shop's manager orders by the rules of the desk's theme on the till's own role (the product owner's decision of 24.12.2026);
+this app gives nothing there, and the theme gives no order here, where « only his own » would be lost.
 The suite pins:
 
 - in a restaurant he says where an article is bought, makes the draft order of a supplier, submits and cancels it;
@@ -21,6 +23,7 @@ from pos_next.tests.test_the_list_becomes_an_order import EMAIL, SupplierOrderCa
 from pos_next.tests.test_till_writes_need_the_till import _user
 
 MANAGER = "essais+gerant-commande@neoemail.ch"
+ALONE = "essais+gerant-seul@neoemail.ch"
 # The « Retail » space at its Manager level (neoffice_theme.access_model)
 LEVEL = ("Restaurant Manager", "POSNext Manager", "POSNext Cashier", "Retail")
 ROLE = permissions.MANAGER_ROLE
@@ -160,8 +163,10 @@ class TestTheManagerOfARestaurantOrders(SupplierOrderCase):
 			neoresto.setup()
 		for doctype in permissions.MANAGER_ORDERS:
 			self.assertEqual(rules(doctype), [])
-		self.assertFalse(self.as_the_manager(lambda: frappe.has_permission("Purchase Order", "read")))
-		self.assertFalse(self.as_the_manager(lambda: frappe.has_permission("Supplier", "read")))
+		# This role alone: the till's own may order by a rule of the site
+		_user(ALONE, (ROLE,), "System User")
+		for doctype in ("Purchase Order", "Supplier"):
+			self.assertFalse(frappe.has_permission(doctype, "read", user=ALONE))
 
 	def test_a_restaurant_switched_off_takes_it_back_and_nothing_else(self):
 		before = frappe.db.count("Custom DocPerm", {"parent": "Purchase Order"})
