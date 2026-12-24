@@ -301,7 +301,8 @@ def _create_pricing_rule_for_gift_card(amount, coupon_code, company, valid_from=
 	try:
 		pricing_rule_data = {
 			"doctype": "Pricing Rule",
-			"title": f"Gift Card {coupon_code}",
+			# //// Neoffice — the amount, as the rules of the shop say it: the title said the whole code to whoever reads the rules (24.12.2026)
+			"title": f"Gift Card {flt(amount):.2f}",
 			"apply_on": "Transaction",
 			"price_or_product_discount": "Price",
 			"rate_or_discount": "Discount Amount",

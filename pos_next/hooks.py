@@ -325,7 +325,11 @@ doc_events = {
 	# //// Neoffice — added entry (no upstream equivalent): a gift card made without a balance takes its Pricing Rule's once, at its
 	# //// birth; the balance field no longer fetches it at every save (neoffice-maintenance#3239).
 	"Coupon Code": {
-		"before_insert": "pos_next.api.gift_cards.give_a_new_card_its_balance",
+		# //// Neoffice — a list: the name of a gift card no longer says its code, which is money and is read wherever the card is said (24.12.2026)
+		"before_insert": [
+			"pos_next.api.gift_cards.give_a_new_card_its_balance",
+			"pos_next.gift_card_names.name_new_card",
+		],
 	},
 	# //// Neoffice — added entry (no upstream equivalent): keep the end-of-day report as a PDF
 	# //// attached to the closing shift, and e-mailed when the profile asks for it, both in the
@@ -419,6 +423,8 @@ doc_events = {
 			# //// now; upstream validated its own POS Coupon doctype, which no longer exists here
 			# //// (9bc096de 2026-02-05, restored by f0c960ff 2026-03-21).
 			"pos_next.api.sales_invoice_hooks.validate_coupon_on_invoice",
+			# //// Neoffice — the till posts the code typed: the invoice keeps the name of the card, which no longer says it (24.12.2026)
+			"pos_next.gift_card_names.name_card_on_invoice",
 			"pos_next.api.wallet.validate_wallet_payment",
 			# //// Neoffice — an offered row (« Offert », NeoResto lot 1, task 24) stays at 100 %, never a promotion's free
 			# //// row, and only on a till that lets its cashiers change a discount, whatever path saves it.
