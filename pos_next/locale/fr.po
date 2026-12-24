@@ -34755,6 +34755,13 @@ msgstr "Ses tickets quittent l'écran d'un seul appui, sans passer par « En pr
 msgid "With a preparation step"
 msgstr "Avec une étape de préparation"
 
+#: POS/src/stores/posOffers.js
+msgid "Reserved for other customers"
+msgstr "Réservée à d'autres clients"
+
+#: POS/src/stores/posOffers.js
+msgid "This offer needs the network"
+msgstr "Cette offre demande une connexion"
 #: POS/src/pages/POSSale.vue
 msgid "The order of this table was paid or cancelled at another device. The dishes you added are still here: validate them to start a new order."
 msgstr "La commande de cette table a été payée ou annulée sur un autre appareil. Les plats que vous avez ajoutés sont toujours là : validez-les pour démarrer une nouvelle commande."

@@ -219,6 +219,9 @@ def emit_customer_event(doc, method=None):
 			"custom_email_verified": doc.get("custom_email_verified") or 0,
 			"custom_verified_email": doc.get("custom_verified_email") or "",
 			"custom_email_verified_on": str(doc.get("custom_email_verified_on") or ""),
+			# //// Neoffice — the group and the territory go with it: a till without the network reads them to keep a reserved discount to its customers (24.12.2026)
+			"customer_group": doc.get("customer_group"),
+			"territory": doc.get("territory"),
 			"action": action,
 			"timestamp": frappe.utils.now(),
 		}

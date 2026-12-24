@@ -33332,6 +33332,12 @@ msgstr ""
 msgid "With a preparation step"
 msgstr ""
 
+#: POS/src/stores/posOffers.js
+msgid "Reserved for other customers"
+msgstr ""
+
+#: POS/src/stores/posOffers.js
+msgid "This offer needs the network"
 #: POS/src/pages/POSSale.vue
 msgid "The order of this table was paid or cancelled at another device. The dishes you added are still here: validate them to start a new order."
 msgstr ""

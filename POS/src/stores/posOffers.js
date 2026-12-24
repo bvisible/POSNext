@@ -55,6 +55,16 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 			everyOffer.value = offers;
 		},
 	});
+	//// Neoffice — the group and the territory of that customer, for the offers reserved for some (`customer_groups`, `territories`, told by pos_next/api/offers.py). With the network the server
+	//// decides; without it the till does, and upstream gave a resellers' discount to every passer-by (24.12.2026). A customer the till knows nothing of has the offers of everybody.
+	const saleCustomerIsOf = ref({ group: null, territory: null });
+
+	function isReservedForAnother(offer) {
+		const { group, territory } = saleCustomerIsOf.value;
+		if (offer?.customer && offer.customer !== saleCustomer.value) return true;
+		if (offer?.customer_groups && !offer.customer_groups.includes(group)) return true;
+		return Boolean(offer?.territories && !offer.territories.includes(territory));
+	}
 	const cartSnapshot = ref(defaultSnapshot());
 	const hasFetched = ref(false);
 
@@ -77,6 +87,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 
 	function clearOneTimeContext() {
 		saleCustomer.value = null; //// Neoffice — see `availableOffers`
+		saleCustomerIsOf.value = { group: null, territory: null }; //// Neoffice — see `isReservedForAnother`
 		oneTimeCustomerIdentified.value = false;
 		redeemedOneTimeRules.value = [];
 	}
@@ -90,8 +101,16 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 	 * @param {string} customerName
 	 * @param {{isWalkIn?: boolean}} opts
 	 */
-	async function loadOneTimeContextForCustomer(customerName, { isWalkIn = false } = {}) {
+	//// Neoffice — `isOf` added: the group and the territory of the customer (see `isReservedForAnother`)
+	async function loadOneTimeContextForCustomer(
+		customerName,
+		{ isWalkIn = false, isOf = {} } = {}
+	) {
 		saleCustomer.value = customerName || null; //// Neoffice — whose offers are listed (see `availableOffers`)
+		saleCustomerIsOf.value = {
+			group: isOf.customer_group || null,
+			territory: isOf.territory || null,
+		};
 		if (!customerName || isWalkIn) {
 			setOneTimeContext({ identified: false, redeemedRules: [] });
 			return;
@@ -314,6 +333,14 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 			};
 		}
 
+		//// Neoffice — without the network the till keeps a reserved offer to the customers it is for, and gives none that only the server can judge (see `isReservedForAnother`, `only_online`)
+		if (isOffline() && isReservedForAnother(offer)) {
+			return { eligible: false, reason: __("Reserved for other customers") };
+		}
+		if (isOffline() && offer?.only_online) {
+			return { eligible: false, reason: __("This offer needs the network") };
+		}
+
 		// One-time-per-customer gate (mirrors the server gate in apply_offers):
 		// such offers require an identified (non walk-in) customer and must not
 		// re-apply to a customer who has already redeemed them.
@@ -521,7 +548,8 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 				setAvailableOffers(offers);
 
 				// Cache offers for offline use
-				if (offers.length > 0) {
+				//// Neoffice — an empty list is kept too: upstream left the last one there, so a shop that had taken its discounts away still gave them without the network (24.12.2026).
+				if (Array.isArray(offers)) {
 					offlineWorker.cacheOffers(offers, posProfile).catch(() => {
 						// Silently ignore cache errors
 					});
@@ -568,6 +596,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		addRedeemedOneTimeRule,
 		clearOneTimeContext,
 		loadOneTimeContextForCustomer,
+		isReservedForAnother, //// Neoffice
 		recordOfflineRedemptions,
 	};
 });

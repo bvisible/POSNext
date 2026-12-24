@@ -100,6 +100,11 @@ class Offer:
 	# //// Neoffice — the one customer the rule is for (« always 10 % » on her file, a price agreed with one buyer), None for everybody. Upstream lists every rule without saying whom it is
 	# //// for, and the till, which applies the offers itself without the network, gave one customer's discount to each of them (23.12.2026).
 	customer: str | None = None
+	# //// Neoffice — the groups of customers (the one the rule names and those under it) and the territories it is reserved for, None when it is for everybody; and whether only the
+	# //// server can tell that it applies (`_say_whom_it_is_for`). Without the network the till gave a resellers' discount to every passer-by (24.12.2026). Remove if upstream sends them.
+	customer_groups: list[str] | None = None
+	territories: list[str] | None = None
+	only_online: int = 0
 
 	def to_dict(self) -> dict:
 		"""Convert to dictionary for API response"""
@@ -408,8 +413,7 @@ class OfferBuilder:
 			eligible_item_groups=eligible_item_groups,
 			eligible_brands=eligible_brands,
 			one_time_per_customer=1 if rule.get("one_time_per_customer") else 0,
-			# //// Neoffice — whom it is for (see `Offer.customer`)
-			customer=rule.get("customer") if rule.get("applicable_for") == "Customer" else None,
+			# //// Neoffice — `customer` is told by `_say_whom_it_is_for`, for a rule of a scheme as for one of its own
 		)
 
 
@@ -446,11 +450,11 @@ def get_offers(pos_profile: str) -> list[dict]:
 		offers = []
 
 		# Get offers from promotional schemes
-		scheme_offers = _get_promotional_scheme_offers(profile.company, date)
+		scheme_offers = _get_promotional_scheme_offers(profile, date)  # //// Neoffice — the till's profile, for whom a rule is for
 		offers.extend(scheme_offers)
 
 		# Get standalone pricing rule offers
-		standalone_offers = _get_standalone_pricing_rule_offers(profile.company, date)
+		standalone_offers = _get_standalone_pricing_rule_offers(profile, date)  # //// Neoffice — the till's profile, for whom a rule is for
 		offers.extend(standalone_offers)
 
 		# //// Neoffice — the shop's own Pricing Rules are priced by the shop (pos_next/shop_discounts.py): listed here, the ERP's engine would apply none of them.
@@ -486,7 +490,35 @@ def get_customer_one_time_redemptions(customer: str) -> list[str]:
 	)
 
 
-def _get_promotional_scheme_offers(company: str, date: str) -> list[Offer]:
+# //// Neoffice — added function (no upstream equivalent): whom a rule is for, read as ERPNext reads it (pricing_rule/utils.py: `get_other_conditions`, `_get_tree_conditions`), and told to the
+# //// till, which applies the offers itself without the network. A group or a territory takes in those under it; the root of the groups is everybody, as ERPNext has it for a sale
+# //// whose customer has no group. What the till has no way to tell (a condition, a partner, the warehouse or the price list of another till) it leaves to the server.
+def _say_whom_it_is_for(offer: Offer, rule: dict, profile) -> None:
+	offer.customer = rule.get("customer") or None
+	group, territory, warehouse = rule.get("customer_group"), rule.get("territory"), rule.get("warehouse")
+	if group and frappe.get_cached_value("Customer Group", group, "parent_customer_group"):
+		offer.customer_groups = _it_and_those_under_it("Customer Group", group)
+	if territory:
+		offer.territories = _it_and_those_under_it("Territory", territory)
+
+	left_to_the_server = ("condition", "sales_partner", "campaign", "supplier", "supplier_group")
+	of_the_lines = offer.apply_on != ApplyOn.TRANSACTION  # ERPNext reads these two on a line, never on a whole sale
+	price_list = rule.get("for_price_list")
+	offer.only_online = int(
+		any(rule.get(field) for field in left_to_the_server)
+		or bool(of_the_lines and price_list and price_list != profile.selling_price_list)
+		or bool(of_the_lines and warehouse and profile.warehouse not in _it_and_those_under_it("Warehouse", warehouse))
+	)
+
+
+# //// Neoffice — added function (no upstream equivalent), for `_say_whom_it_is_for`
+def _it_and_those_under_it(doctype: str, name: str) -> list[str]:
+	from frappe.utils.nestedset import get_descendants_of
+
+	return [name, *get_descendants_of(doctype, name, ignore_permissions=True)]
+
+
+def _get_promotional_scheme_offers(profile, date: str) -> list[Offer]:
 	"""Fetch offers from promotional schemes"""
 
 	# Fetch pricing rules linked to promotional schemes
@@ -495,7 +527,9 @@ def _get_promotional_scheme_offers(company: str, date: str) -> list[Offer]:
 		SELECT
 			name, title, apply_on, selling, promotional_scheme,
 			promotional_scheme_id, coupon_code_based, one_time_per_customer,
-			price_or_product_discount, priority, valid_from, valid_upto
+			price_or_product_discount, priority, valid_from, valid_upto,
+			# //// Neoffice — whom the rule is for (see `_say_whom_it_is_for`)
+			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`
 		FROM `tabPricing Rule`
 		WHERE
 			disable = 0
@@ -506,7 +540,7 @@ def _get_promotional_scheme_offers(company: str, date: str) -> list[Offer]:
 			AND (valid_upto IS NULL OR valid_upto >= %(date)s)
 		ORDER BY priority DESC, name
 	""",
-		{"company": company, "date": date},
+		{"company": profile.company, "date": date},  # //// Neoffice — see `_say_whom_it_is_for`
 		as_dict=1,
 	)
 
@@ -537,16 +571,17 @@ def _get_promotional_scheme_offers(company: str, date: str) -> list[Offer]:
 
 		eligibility = eligibility_map.get(scheme_name, OfferEligibility([], [], []))
 		offer = OfferBuilder.build_from_scheme_rule(rule, slab, eligibility)
+		_say_whom_it_is_for(offer, rule, profile)  # //// Neoffice
 		offers.append(offer)
 
 	return offers
 
 
-def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
+# //// Neoffice — `profile` in place of the company alone (see `_say_whom_it_is_for`)
+def _get_standalone_pricing_rule_offers(profile, date: str) -> list[Offer]:
 	"""Fetch offers from standalone pricing rules"""
 
 	# Fetch standalone pricing rules (not linked to schemes)
-	# //// Neoffice — `applicable_for` and `customer` are read too: whom the rule is for (see `Offer.customer`)
 	pricing_rules = frappe.db.sql(
 		"""
 		SELECT
@@ -555,8 +590,8 @@ def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
 			rate_or_discount, rate, discount_amount, discount_percentage,
 			min_qty, max_qty, min_amt, max_amt,
 			priority, valid_from, valid_upto,
-			# //// Neoffice — see the block marker above: expose rule's customer scoping
-			applicable_for, customer
+			# //// Neoffice — whom the rule is for (see `_say_whom_it_is_for`)
+			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`
 		FROM `tabPricing Rule`
 		WHERE
 			disable = 0
@@ -568,7 +603,7 @@ def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
 			AND price_or_product_discount = %(discount_type)s
 		ORDER BY priority DESC, name
 	""",
-		{"company": company, "date": date, "discount_type": DiscountType.PRICE},
+		{"company": profile.company, "date": date, "discount_type": DiscountType.PRICE},  # //// Neoffice — see `_say_whom_it_is_for`
 		as_dict=1,
 	)
 
@@ -586,6 +621,7 @@ def _get_standalone_pricing_rule_offers(company: str, date: str) -> list[Offer]:
 	for rule in pricing_rules:
 		eligibility = eligibility_map.get(rule["name"], OfferEligibility([], [], []))
 		offer = OfferBuilder.build_from_standalone_rule(rule, eligibility)
+		_say_whom_it_is_for(offer, rule, profile)  # //// Neoffice
 		offers.append(offer)
 
 	return offers
