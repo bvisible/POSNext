@@ -5347,6 +5347,30 @@ def _answer_a_fixed_price(line, fixed_rate, discount_percentage=0, per_unit_disc
 	return list_rate, (list_rate - unit) / list_rate * 100, unit
 
 
+# //// Neoffice — added (no upstream equivalent; 24.12.2026), see its call.
+def _what_a_unit_costs(line, sent):
+	"""What one unit of `line` (a row of the answer, its own offers taken off) is sold at before anything off the whole sale. `sent` is the row as the till sent it."""
+	precision = frappe.get_precision("Sales Invoice Item", "rate")
+	list_rate = flt(line.get("price_list_rate") or line.get("rate"))
+	# The rate sent is the list price or the one the cashier typed, but for the fixed price of an offer, which comes with no discount beside it
+	price = flt(sent.get("rate")) or list_rate
+	had_offers = shop_discounts.has_rules(sent)
+	if had_offers and not (flt(sent.get("discount_percentage")) or flt(sent.get("discount_amount"))):
+		price = list_rate
+	if flt(line.get("fixed_rate")):
+		# a price typed by hand takes the place of the offer's, as at the till (utils/fixedOfferPrice.js)
+		return flt(line.fixed_rate if price == list_rate else price, precision)
+
+	if shop_discounts.an_offer_priced(line):
+		taken = line
+	else:  # what the cashier gave by hand stays; what an offer gave leaves with it
+		taken = {} if had_offers and sent.get("discount_source") != "manual_discount" else sent
+	percentage = flt(taken.get("discount_percentage"))
+	qty = flt(line.get("qty") or line.get("quantity")) or 1
+	off = price * percentage / 100 if percentage else flt(taken.get("discount_amount")) / qty
+	return flt(max(price - off, 0), precision)
+
+
 # permission-check: ok prices the cart the caller sends
 # //// Neoffice — invoice_data type is now explicit (str | dict) to match get_cached_doc's contract (08667542 "fix(security): apply_offers says what its payload is").
 @frappe.whitelist(methods=["POST"])
@@ -5726,6 +5750,11 @@ def _apply_the_erp_offers(invoice_data: str | dict, selected_offers: str | list 
 			free_item_doc = frappe._dict(free_item)
 			free_item_doc.applied_promotional_scheme = rule_map[rule_name].promotional_scheme
 			free_items_map[(free_item.get("item_code"), rule_name)] = free_item_doc
+
+	# //// Neoffice — an offer on the whole sale is earned by, and taken off, what the lines cost once their own offers are taken off, as ERPNext's invoice does it (24.12.2026). Upstream added up the
+	# //// rates the till had sent, those of before this very answer: a cut brought to 60.00 beside a care at 40.00 had « 10 % off the whole sale » on 125.00, and « from 100.00 » was given to a sale of 80.00.
+	for prep, item_index in zip(pricing_items, index_map, strict=True):
+		prep.rate = prep.base_rate = _what_a_unit_costs(prepared_items[item_index], items[item_index])
 
 	# Evaluate apply_on="Transaction" rules through ERPNext's separate
 	# transaction-level engine. The per-item engine above does not see

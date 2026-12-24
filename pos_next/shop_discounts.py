@@ -120,11 +120,14 @@ def without_the_shops_rules(offers: list) -> list:
 	return [offer for offer in offers if not functions["is_shop_rule"](offer.name)]
 
 
+def has_rules(row: dict) -> bool:
+	"""Whether a line names an offer (a list, or the text ERPNext makes of it)."""
+	return bool(row.get("pricing_rules")) and row.get("pricing_rules") != "[]"
+
+
 def an_offer_priced(row: dict) -> bool:
 	"""Whether the ERP's offers took something off this line (the answer of `apply_offers` resets a line first)."""
-	rules = row.get("pricing_rules")
-	has_rules = bool(rules) and rules not in ("[]", "")
-	return has_rules or flt(row.get("discount_percentage")) > 0 or flt(row.get("discount_amount")) > 0
+	return has_rules(row) or flt(row.get("discount_percentage")) > 0 or flt(row.get("discount_amount")) > 0
 
 
 def add_to_the_offers(result: dict, invoice: dict) -> dict:

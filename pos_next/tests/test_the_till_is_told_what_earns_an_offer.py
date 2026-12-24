@@ -6,7 +6,7 @@ cart are added up. The till applies the offers itself without the network, and w
 import frappe
 
 from pos_next.api import offers
-from pos_next.test_promotions import ITEM_A, ITEM_B, _cart_payload, _line
+from pos_next.test_promotions import ITEM_A, ITEM_B, _cart_payload, _line, _make_rule
 from pos_next.tests.test_apply_offers import _OffersBase, _percent_off
 
 ASKS = ("min_qty", "max_qty", "min_amt", "max_amt")
@@ -109,3 +109,38 @@ class TestTheTillIsToldWhatEarnsAnOffer(_OffersBase):
 			valid_upto=frappe.utils.add_days(frappe.utils.nowdate(), 1),
 		)
 		self.assertEqual(self.told()[rule]["mixed_conditions"], 1)
+
+	def group(self, name, parent):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Item Group",
+					"item_group_name": f"_PNXT_TEST {name}",
+					"parent_item_group": parent,
+					"is_group": 1,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def test_an_offer_on_a_group_is_told_with_the_groups_under_it(self):
+		"""The till looks for the group of the article by its name: an article two groups below had no offer, though ERPNext gives it one."""
+		root = frappe.db.get_value("Item Group", {"parent_item_group": ("in", ("", None))}, "name")
+		shelf = self.group("Shelf", root)
+		care = self.group("Care", shelf)
+		hair, beside = self.group("Hair", care), self.group("Beside", root)
+		for item, group in ((ITEM_A, hair), (ITEM_B, beside)):
+			frappe.db.set_value("Item", item, "item_group", group)
+			frappe.clear_document_cache("Item", item)
+			self.addCleanup(frappe.clear_document_cache, "Item", item)
+		rule = _make_rule(
+			"_PNXT_TEST On a shelf",
+			apply_on="Item Group",
+			item_groups=[{"item_group": shelf}, {"item_group": care}],
+			rate_or_discount="Discount Percentage",
+			price_or_product_discount="Price",
+			discount_percentage=20,
+		)
+		self.assertEqual(sorted(self.told()[rule]["eligible_item_groups"]), sorted([shelf, care, hair]))
+		self.assertEqual(self._discounts(self._offers(self.cart(a=1, b=1), selected=[rule])), [20, 0])

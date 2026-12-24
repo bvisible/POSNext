@@ -219,9 +219,13 @@ class EligibilityFetcher:
 			as_dict=1,
 		)
 
+		# //// Neoffice — with every group under each of them, as ERPNext's engine, its invoice and the shop read a rule on a group (24.12.2026). The till looks for the group of the article by its
+		# //// name in this list: « 20 % on Care » was not given at the till to an article of « Care > Hair », with the network as without it. Remove if upstream sends the groups below.
+		under = {name: _it_and_those_under_it("Item Group", name) for name in {row["item_group"] for row in results}}
 		groups_map = {}
 		for row in results:
-			groups_map.setdefault(row["parent"], []).append(row["item_group"])
+			groups = groups_map.setdefault(row["parent"], [])
+			groups.extend(name for name in under[row["item_group"]] if name not in groups)
 		return groups_map
 
 	@staticmethod

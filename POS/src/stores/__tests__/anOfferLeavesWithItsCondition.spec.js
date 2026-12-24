@@ -403,6 +403,102 @@ describe("an offer leaves with what it asked for, without the network", () => {
 		expect(applied()).toEqual(["AUTUMN", "SALE"]);
 	});
 
+	// ------------------------------------------------ an offer on the whole sale is worked out last, on what the lines cost with their own (24.12.2026)
+	const CUT_AT_60 = offer("AUTUMN", { eligible_items: ["CUT"], discount_type: "Rate", rate: 60 });
+	const FROM_100 = { discount_percentage: 10, min_amt: 100 };
+	const HER = { name: "CUST-1", customer_name: "Mme Essai", customer_group: "Individual" };
+
+	it.each([
+		["everybody's, beside a fixed price", [CUT_AT_60, offTheSale("SALE", FROM_100)], 90, ["AUTUMN", "SALE"]],
+		["hers, beside a fixed price", [CUT_AT_60, offTheSale("SALE", { ...FROM_100, customer: "CUST-1" })], 90, ["AUTUMN", "SALE"]],
+		["listed before the article's", [offTheSale("SALE", FROM_100), CUT_AT_60], 90, ["AUTUMN", "SALE"]],
+		["beside a percentage", [offer("LINE", { eligible_items: ["CUT"] }), offTheSale("SALE", FROM_100)], 97.2, ["LINE", "SALE"]],
+		["not earned once the article has its price", [CUT_AT_60, offTheSale("SALE", { ...FROM_100, min_amt: 110 })], 100, ["AUTUMN"]],
+		["earned once the article has its price", [CUT_AT_60, offTheSale("SALE", { discount_percentage: 10, max_amt: 110 })], 90, ["AUTUMN", "SALE"]],
+		["two of them, the last by its name", [CUT_AT_60, offTheSale("SALE B", FROM_100), offTheSale("SALE A", { ...FROM_100, discount_percentage: 30 })], 90, ["AUTUMN", "SALE B"]],
+		["a percentage before an amount", [CUT_AT_60, offTheSale("A SALE", FROM_100), offTheSale("Z SALE", { min_amt: 100, ...tenOff, discount_amount: 40 })], 90, ["A SALE", "AUTUMN"]],
+	])("a percentage off the whole sale is added to an article's offer: %s", async (_what, list, price, held) => {
+		offers(...list);
+		await cart.setCustomer(HER);
+		await add(["CUT", 85], ["CARE", 40]);
+		expect([cart.grandTotal, applied().sort()]).toEqual([price, held]);
+		// Off the sale itself, as the server's answer puts it: the lines keep their own prices
+		expect(cart.invoiceItems.some((item) => [].concat(item.pricing_rules || []).some((rule) => /SALE/.test(rule)))).toBe(false);
+	});
+
+	it("is worked out on the price a cashier typed", async () => {
+		offers(offTheSale("SALE", { discount_percentage: 10 }));
+		await add(["CUT", 85, 1, { rate: 75, is_rate_manually_edited: 1, original_rate: 85 }]);
+		expect(paid()).toEqual([67.5, ["SALE"]]);
+	});
+
+	// Her own discount and what the house gives everybody: the stronger, never both (the owner's rule)
+	it.each([
+		["the house's is the same", 10, 60 * 0.9 + 36],
+		["the house's is stronger", 20, 60 * 0.8 + 32],
+		["hers is stronger", 5, 60 * 0.95 + 36],
+	])("does not add the house's percentage to a line that has her own discount: %s", async (_what, percentage, price) => {
+		offers(CUT_AT_60, offer("HERS", { eligible_items: ["CUT", "CARE"], customer: "CUST-1", discount_percentage: 10 }), offTheSale("SALE", { discount_percentage: percentage }));
+		await cart.setCustomer(HER);
+		await add(["CUT", 85], ["CARE", 40]);
+		expect(cart.grandTotal).toBeCloseTo(price, 2);
+		expect(applied().sort()).toEqual(percentage === 20 ? ["AUTUMN", "SALE"] : ["AUTUMN", "HERS", "SALE"]);
+		await make("CARE", 2);
+		await make("CARE", 1);
+		expect(cart.grandTotal).toBeCloseTo(price, 2);
+	});
+
+	it("a cart kept from an older till, whose lines hold the sale's percentage, has it once", async () => {
+		offers(offTheSale("SALE", FROM_100));
+		await add(["CUT", 110]);
+		Object.assign(cart.invoiceItems[0], { discount_percentage: 10, pricing_rules: ["SALE"] });
+		cart.recalculateItem(cart.invoiceItems[0]);
+		cart.applyHeaderDiscountFromServer(null);
+		await add(["CARE", 10]);
+		expect(paid()).toEqual([108, ["SALE"]]);
+	});
+
+	it("set aside by the cashier in the payment window, stays so, and is given back on demand", async () => {
+		offers(CUT_AT_60, offTheSale("SALE", FROM_100));
+		await add(["CUT", 85], ["CARE", 40]);
+		expect(cart.ruleHeaderDiscount).toBe(10);
+		cart.setBypassRuleDiscount(true);
+		await settle();
+		await settle();
+		expect(cart.grandTotal).toBe(100);
+		await add(["COMB", 10]);
+		expect(cart.grandTotal).toBe(110);
+		cart.setBypassRuleDiscount(false);
+		await settle();
+		expect(cart.grandTotal).toBe(99);
+	});
+
+	// ------------------------------------------------ an offer the cashier took off (24.12.2026)
+	const BRUSH = offer("BRUSHES", { eligible_items: ["COMB"] });
+
+	it("taken off by the cashier, does not come back by itself, and comes back with the next change of the cart, as with the network", async () => {
+		offers(CUT_AT_60);
+		await add(["CUT", 85]);
+		expect(paid()).toEqual([60, ["AUTUMN"]]);
+		await cart.removeOffer("AUTUMN");
+		for (let i = 0; i < 5; i += 1) await settle();
+		expect(paid()).toEqual([85, []]);
+		await add(["CARE", 40]);
+		expect(paid()).toEqual([100, ["AUTUMN"]]);
+	});
+
+	it("taken off beside others, leaves alone, and they stay", async () => {
+		offers(CUT_AT_60, BRUSH, offTheSale("SALE", FROM_100));
+		await add(["CUT", 85], ["COMB", 100]);
+		expect([cart.grandTotal, applied().sort()]).toEqual([126, ["AUTUMN", "BRUSHES", "SALE"]]);
+		expect(await cart.removeOffer("AUTUMN")).toBe(true);
+		for (let i = 0; i < 5; i += 1) await settle();
+		expect([cart.grandTotal, applied().sort()]).toEqual([148.5, ["BRUSHES", "SALE"]]);
+		expect(await cart.removeOffer("SALE")).toBe(true);
+		await settle();
+		expect(paid()).toEqual([165, ["BRUSHES"]]);
+	});
+
 	it("leaves an empty cart, and stays the server's to judge for a customer the till does not know", async () => {
 		offers(offer("TWO", { min_qty: 2 }));
 		await add(["CUT", 85, 2]);

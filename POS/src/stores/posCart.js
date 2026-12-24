@@ -5,7 +5,8 @@ import {
 	offerStrategyOrder,
 } from "@/utils/offerStrategies";
 //// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
-import { isOffTheWholeSale, strongerOfferOf, waitsForTheOffer } from "@/utils/offerOfTheLine";
+import { isCheaperWithTheHouses, isOffTheWholeSale, strongerOfferOf, theOneOffTheSale, waitsForTheOffer } from "@/utils/offerOfTheLine";
+import { waitBeforeAskingAgain } from "@/utils/askAgain"; //// Neoffice — see that file
 //// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
 import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, takeOffEachPiece, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
 import { useInvoice } from "@/composables/useInvoice";
@@ -35,6 +36,7 @@ import { usePOSSettingsStore } from "@/stores/posSettings";
 import { useWhoServesStore } from "@/stores/whoServes";
 import { kindOf, loadItemKinds, PRODUCT } from "@/utils/itemKinds";
 import { usePOSShiftStore } from "@/stores/posShift";
+import { usePOSUIStore } from "@/stores/posUI"; //// Neoffice — a price does not move while it is being paid (priceAgain)
 import { parseError } from "@/utils/errorHandler";
 import {
 	shouldValidateItemStock,
@@ -2437,6 +2439,19 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			return true;
 		}
 
+		//// Neoffice — without the network the till takes it off by itself; upstream asked the server, and said « Failed to update cart after removing offer » (24.12.2026)
+		if (offlineState.isOffline) {
+			offerQueue.cancel();
+			takeBackTheOffers(appliedOffers.value.filter((entry) => entry.code === offerCode));
+			rememberRemovedOffers([{ code: offerCode }]);
+			offerProcessingState.value.lastCartHash = null;
+			debouncedProcessOffers();
+			await nextTick();
+			showSuccess(__("Offer has been removed from cart"));
+			offersDialogRef?.resetApplyingState();
+			return true;
+		}
+
 		let result = false;
 
 		await offerQueue.enqueue(async (signal) => {
@@ -2474,6 +2489,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				appliedOffers.value = appliedOffers.value.filter((entry) =>
 					remainingCodes.includes(entry.code)
 				);
+				rememberRemovedOffers([{ code: offerCode }]); //// Neoffice — as when it was the only one: the next pass on the same cart put it back
 
 				offerProcessingState.value.lastProcessedAt = Date.now();
 
@@ -2646,14 +2662,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * - Discount Amount (e.g., $5 off)
 	 * - Free Items (e.g., Buy 2 Get 1 Free)
 	 */
-	function applyOffersOffline() {
+	//// Neoffice — also for a cart the server does not answer for (`withoutAnswer`), though the till is not cut off: see priceWithoutTheServer
+	function applyOffersOffline({ withoutAnswer = false } = {}) {
 		//// Neoffice — upstream left here on an empty cart too, with the offers of the sale still listed: they leave with it (takeBackTheOffersItLost)
 		if (!offersStore.hasFetched) {
 			return;
 		}
 
 		// Verify we're actually offline
-		if (!offlineState.isOffline) {
+		if (!offlineState.isOffline && !withoutAnswer) {
 			return; // Use online mode instead
 		}
 
@@ -2662,13 +2679,37 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			const cartSnapshot = buildCartSnapshot();
 			offersStore.updateCartSnapshot(cartSnapshot);
 
-			takeBackTheOffersItLost(); //// Neoffice
-			//// Neoffice — a percentage the server took off the whole sale stays there, and is not taken off its lines as well
-			const offTheSale = followThePercentageOffTheSale();
+			//// Neoffice — the server's order (24.12.2026): the offers of the lines first, then the one offer the sale has off its whole, on what the lines cost by then. Upstream gave both in one go,
+			//// a percentage off the whole sale being written on the lines that had nothing else: 96.00 for a cut at 60.00 and a care at 40.00 with « 10 % from 100.00 », 90.00 with the network.
+			const alreadyThere = new Set(appliedOffers.value.map((entry) => entry.code));
+			takeTheSalesPercentageOffItsLines();
+			takeBackTheOffersItLost();
+			applyTheOffersOfTheLines();
+			applyTheOfferOfTheSale();
 
+			const added = appliedOffers.value.filter((entry) => entry.source === "offline" && !alreadyThere.has(entry.code));
+			if (added.length > 0) {
+				// Rebuild cache after bulk changes
+				rebuildIncrementalCache();
+				if (!withoutAnswer) showSuccess(__("Offline: {0} applied", [added.map((entry) => entry.name).join(", ")]));
+			}
+		} catch (error) {
+			console.error("Error applying offers offline:", error);
+		}
+	}
+
+	/**
+	 * //// Neoffice — upstream's applyOffersOffline from here on, for the offers of the lines and the gifts alone: the one off the whole sale comes after (applyTheOfferOfTheSale).
+	 * @param {(offer: object, item: object) => boolean} setAside - offers a line does not take this time
+	 */
+	function applyTheOffersOfTheLines(setAside = () => false) {
+		//// Neoffice — upstream's block, at the depth it has there: a merge lines up
+		{
 			// Get eligible auto offers
-			//// Neoffice — but for those the server has off the whole sale already (above)
-			const eligibleOffers = offersStore.autoEligibleOffers.filter((offer) => !offTheSale.has(offer.name));
+			//// Neoffice — but for one the cashier took off this cart: it came back three seconds later (24.12.2026)
+			const eligibleOffers = offersStore.autoEligibleOffers.filter(
+				(offer) => !isOffTheWholeSale(offer) && !wasRemovedForCurrentCart(offer.name)
+			);
 
 			if (eligibleOffers.length === 0) {
 				return;
@@ -2679,14 +2720,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			const appliedOfferCodes = new Set(appliedOffers.value.map((o) => o.code));
 			//// Neoffice — a customer with a discount of her own: each line takes it or what the house offers everybody, whichever leaves it cheaper (utils/offerOfTheLine.js). Upstream
 			//// gives a line the first offer that comes, and keeps it when a better one joins (the customer chosen after the articles).
-			const leftOut = leaveTheWeakerOffers(eligibleOffers);
+			const leftOut = leaveTheWeakerOffers(eligibleOffers, setAside);
 			const newOffers = eligibleOffers.filter(
 				//// Neoffice — one already on the cart is given to a line added since, which upstream left at its full price while the offer was listed (24.12.2026)
 				(offer) =>
 					!appliedOfferCodes.has(offer.name) ||
 					leftOut.again.has(offer.name) ||
-					//// Neoffice — nor is an amount off the whole sale lost with the customer who was taken off it (setCustomer clears it)
-					(isOffTheWholeSale(offer) && !(ruleHeaderDiscount.value > 0)) ||
 					//// Neoffice — and a gift follows the quantity bought: upstream kept the number given the first time (« 2 bought, 1 offered »: still 2 offered when 4 become 2)
 					countsItsGifts(offer) ||
 					invoiceItems.value.some((item) => !isFixedRow(item) && earnsIt(offer, item) && waitsForTheOffer(offer, item))
@@ -2695,8 +2734,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			if (newOffers.length === 0) {
 				return;
 			}
-
-			const newlyAppliedOffers = [];
 
 			const orderedOffers = [...newOffers].sort(
 				(a, b) => offerStrategyOrder(b) - offerStrategyOrder(a)
@@ -2740,13 +2777,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				eligibleItems = eligibleItems.filter((item) => earnsIt(offer, item));
 				//// Neoffice — nor a line that takes a stronger offer (above)
 				eligibleItems = eligibleItems.filter(
-					(item) => !leftOut.of.get(item)?.includes(offer.name)
+					(item) => !leftOut.of.get(item)?.includes(offer.name) && !setAside(offer, item)
 				);
 				//// Neoffice — and one already on the cart touches the lines that wait for it alone
 				if (
 					appliedOfferCodes.has(offer.name) &&
 					!leftOut.again.has(offer.name) &&
-					!isOffTheWholeSale(offer) &&
 					!countsItsGifts(offer) //// Neoffice — a gift is counted on every line it covers
 				)
 					eligibleItems = eligibleItems.filter((item) => waitsForTheOffer(offer, item));
@@ -2772,41 +2808,104 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				//// Neoffice — one already on the cart is given to one more line (above): it is not listed twice
 				if (offerApplied && !appliedOfferCodes.has(offer.name)) {
 					// Mark offer as applied
-					appliedOffers.value.push({
-						name: offer.title || offer.name,
-						code: offer.name,
-						offer,
-						source: "offline",
-						applied: true,
-						rules: [offer.name],
-						min_qty: offer.min_qty,
-						max_qty: offer.max_qty,
-						min_amt: offer.min_amt,
-						max_amt: offer.max_amt,
-					});
-
-					newlyAppliedOffers.push(offer.title || offer.name);
+					appliedOffers.value.push(appliedOffline(offer)); //// Neoffice — upstream's object, written once
 				}
 			}
 
-			//// Neoffice — an offer on the whole sale is earned by what the lines cost once their own offers are taken off (the server's order): upstream looked before, and gave both
-			offersStore.updateCartSnapshot(buildCartSnapshot());
-			takeBackTheOffersItLost();
-			followThePercentageOffTheSale();
-			const kept = newlyAppliedOffers.filter((title) =>
-				appliedOffers.value.some((entry) => entry.name === title)
-			);
-
-			// Rebuild cache after bulk changes
-			//// Neoffice — and say the offers that stayed alone (above)
-			if (newlyAppliedOffers.length > 0) rebuildIncrementalCache();
-			if (kept.length > 0) {
-				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
-				showSuccess(__("Offline: {0} applied", [kept.join(", ")]));
-			}
-		} catch (error) {
-			console.error("Error applying offers offline:", error);
 		}
+	}
+
+	/** //// Neoffice — a sale kept from a till that wrote the percentage off the whole sale on its lines (before 24.12.2026): the lines are back at their prices, the percentage goes on the sale. */
+	function takeTheSalesPercentageOffItsLines() {
+		const known = [...offersStore.availableOffers, ...appliedOffers.value.map((entry) => entry.offer).filter(Boolean)];
+		takeOffTheLines(new Set(known.filter(isOffTheWholeSale).map((offer) => offer.name)));
+	}
+
+	/**
+	 * //// Neoffice — the one offer the sale has off its whole, where the server's answer puts it: earned by what the lines cost once their own offers are taken off, and worked out on that. Those
+	 * //// the server named while the network was there are candidates too, even one the till would not judge by itself (24.12.2026).
+	 */
+	function applyTheOfferOfTheSale() {
+		let sale = theOfferOfTheSale();
+		//// Neoffice — a customer's own discount and what the house gives everybody are not added up: a line that costs less with the house's leaves hers. What the server put together stays together.
+		if (sale && isTheHouses(sale)) {
+			const earned = offersStore.autoEligibleOffers.filter((offer) => !wasRemovedForCurrentCart(offer.name));
+			const better = new Set(
+				invoiceItems.value.filter(
+					(item) => !item.is_free_item && !isFixedRow(item) && holdsHerOwn(item) && isCheaperWithTheHouses(earned.filter((offer) => earnsIt(offer, item)), sale, item)
+				)
+			);
+			if (better.size > 0) {
+				takeOffTheLines(herOwnOffers(), (item) => better.has(item));
+				applyTheOffersOfTheLines((offer, item) => Boolean(offer.customer) && better.has(item));
+				//// Neoffice — unless the sale, at these prices, has lost the offer that was better
+				if (theOfferOfTheSale()?.name !== sale.name) applyTheOffersOfTheLines();
+				sale = theOfferOfTheSale();
+				leaveTheOffersNoLineHolds(herOwnOffers());
+			}
+		}
+
+		const amount = sale ? whatItTakesOffTheSale(sale) : 0;
+		if (sale) applyHeaderDiscountFromServer({ discountAmount: amount });
+		//// Neoffice — one alone is off the sale: the others the till had put there leave it
+		appliedOffers.value = appliedOffers.value.filter(
+			({ offer, source, code }) => source !== "offline" || !offer || !isOffTheWholeSale(offer) || (amount > 0 && code === sale?.name)
+		);
+		if (amount > 0 && !bypassRuleDiscount.value && !appliedOffers.value.some((entry) => entry.code === sale.name)) appliedOffers.value.push(appliedOffline(sale));
+	}
+
+	/** //// Neoffice — among the offers on the whole sale that the cart holds or earns now, the one it has (see theOneOffTheSale); null for none. */
+	function theOfferOfTheSale() {
+		offersStore.updateCartSnapshot(buildCartSnapshot());
+		takeBackTheOffersItLost();
+		const held = appliedOffers.value.filter(({ offer }) => offer && isOffTheWholeSale(offer));
+		const given = held.filter((entry) => !entry.onlyNamed);
+		const earned = offersStore.autoEligibleOffers.filter((offer) => isOffTheWholeSale(offer) && !wasRemovedForCurrentCart(offer.name));
+		return theOneOffTheSale([...(given.length > 0 ? given : held).map((entry) => entry.offer), ...earned]);
+	}
+
+	/** //// Neoffice — whether an offer on the whole sale is a percentage the house gives everybody, put there by the till itself: the server adds one up with whatever the lines have. */
+	const isTheHouses = (sale) =>
+		!sale.customer && Number.parseFloat(sale.discount_percentage) > 0 && !appliedOffers.value.some((entry) => entry.code === sale.name && entry.source !== "offline");
+
+	/** //// Neoffice — the offers of the cart made to this customer alone, on her articles. */
+	const herOwnOffers = () =>
+		new Set(appliedOffers.value.filter(({ offer }) => offer?.customer && !isOffTheWholeSale(offer)).map((entry) => entry.code));
+	const holdsHerOwn = (item) => normalizePricingRules(item.pricing_rules).some((code) => herOwnOffers().has(code));
+
+	/** //// Neoffice — what an offer takes off the whole sale: its amount, or its percentage of what the lines are sold at (the server is told each of them without its coupon). */
+	function whatItTakesOffTheSale(sale) {
+		const percentage = Number.parseFloat(sale.discount_percentage) || 0;
+		if (!(percentage > 0)) return Number.parseFloat(sale.discount_amount) || 0;
+		const house = isTheHouses(sale);
+		const lines = invoiceItems.value.filter((item) => !item.is_free_item && !isFixedRow(item) && !(house && holdsHerOwn(item)));
+		return (lines.reduce((sum, item) => sum + soldAt(item), 0) * percentage) / 100;
+	}
+	function soldAt(item) {
+		if (!isCouponLine(item)) return Number.parseFloat(item.amount) || 0;
+		const { discount_percentage: percentage, discount_amount: amount } = preCouponDiscount(item);
+		const price = (item.quantity || 0) * (Number.parseFloat(item.is_rate_manually_edited === 1 ? item.rate : item.price_list_rate || item.rate) || 0);
+		return roundCurrency(percentage > 0 ? price * (1 - percentage / 100) : price - (amount || 0));
+	}
+
+	/** //// Neoffice — an offer as the cart lists it once the till applied it by itself (upstream's object, for the two places that need it). */
+	const appliedOffline = (offer) => ({
+		name: offer.title || offer.name,
+		code: offer.name,
+		offer,
+		source: "offline",
+		applied: true,
+		rules: [offer.name],
+		min_qty: offer.min_qty,
+		max_qty: offer.max_qty,
+		min_amt: offer.min_amt,
+		max_amt: offer.max_amt,
+	});
+
+	/** //// Neoffice — an offer that no line holds any more leaves the cart. */
+	function leaveTheOffersNoLineHolds(codes) {
+		const holds = (code) => invoiceItems.value.some((item) => [].concat(item.pricing_rules || []).includes(code));
+		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code) || holds(entry.code));
 	}
 
 	/**
@@ -2835,9 +2934,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 		const codes = new Set(gone.map((entry) => entry.code));
 		takeOffTheLines(codes);
-		//// Neoffice — the server names every offer it was asked about, though one alone is off the sale: a percentage that stays keeps the sale's discount (followThePercentageOffTheSale works it out)
-		const kept = percentagesOffTheSale().some((entry) => !codes.has(entry.code));
-		if (!kept && gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
+		//// Neoffice — the server names every offer it was asked about, though one alone is off the sale: the one that stays, if any, is worked out again (applyTheOfferOfTheSale)
+		if (gone.some((entry) => entry.offer?.apply_on === "Transaction")) applyHeaderDiscountFromServer(null);
 		appliedOffers.value = appliedOffers.value.filter((entry) => !codes.has(entry.code));
 		rebuildIncrementalCache();
 		offersStore.updateCartSnapshot(buildCartSnapshot());
@@ -2878,33 +2976,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		offersStore.updateCartSnapshot(buildCartSnapshot());
 	}
 
-	/**
-	 * //// Neoffice — the offers the server took off the whole sale while the network was there, by name: they stay off the sale. A percentage follows the lines there are now; upstream kept the
-	 * //// amount of the first ones.
-	 */
-	function followThePercentageOffTheSale() {
-		const given = percentagesOffTheSale();
-		const percentage = Number.parseFloat(given[0]?.offer.discount_percentage) || 0;
-		const alone = appliedOffers.value.filter(({ offer }) => offer?.apply_on === "Transaction").length === 1;
-		if (percentage > 0 && alone)
-			applyHeaderDiscountFromServer({ discountAmount: (buildCartSnapshot().netSubtotal * percentage) / 100 });
-		return new Set(given.map((entry) => entry.code));
-	}
-
-	/** //// Neoffice — the percentages the server took off the whole sale, still off it: none of its lines holds them. */
-	function percentagesOffTheSale() {
-		if (!(ruleHeaderDiscount.value > 0 || bypassRuleDiscount.value)) return [];
-		return appliedOffers.value.filter(
-			({ offer, source }) =>
-				source !== "offline" &&
-				offer?.apply_on === "Transaction" &&
-				offer.offer !== "Give Product" &&
-				!isOffTheWholeSale(offer) &&
-				//// Neoffice — the till may have put it on the lines instead (no network)
-				!invoiceItems.value.some((item) => normalizePricingRules(item.pricing_rules).includes(offer.name))
-		);
-	}
-
 	/** //// Neoffice — whether the till counts the gifts of an offer itself, for the quantity bought (an application may count those of its own offers). */
 	const countsItsGifts = (offer) => offer.offer === "Give Product" && !getProductStrategyForOffer(offer);
 
@@ -2912,14 +2983,14 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * //// Neoffice — for a customer with a discount of her own: the offers each line leaves out (`of`: line → names) because another one makes it cheaper, and those already on the cart that a
 	 * //// line takes now (`again`). A line that held a weaker one is put back at its price first, and an offer that no line holds any more leaves the cart.
 	 */
-	function leaveTheWeakerOffers(eligibleOffers) {
+	function leaveTheWeakerOffers(eligibleOffers, setAside) {
 		const of = new Map();
 		const again = new Set();
 		const dropped = new Set();
 		for (const item of invoiceItems.value) {
 			if (isFixedRow(item) || item.is_free_item) continue;
 			//// Neoffice — among the offers this line earns by itself: one it does not earn would leave it without the discount it has
-			const stronger = strongerOfferOf(eligibleOffers.filter((offer) => earnsIt(offer, item)), item);
+			const stronger = strongerOfferOf(eligibleOffers.filter((offer) => earnsIt(offer, item) && !setAside(offer, item)), item);
 			if (!stronger) continue;
 			of.set(item, stronger.others);
 			const held = Array.isArray(item.pricing_rules) ? item.pricing_rules : [];
@@ -2933,13 +3004,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			item.pricing_rules = [];
 			recalculateItem(item);
 		}
-		if (dropped.size > 0) {
-			const holds = (code) =>
-				invoiceItems.value.some((item) => [].concat(item.pricing_rules || []).includes(code));
-			appliedOffers.value = appliedOffers.value.filter(
-				(entry) => !dropped.has(entry.code) || holds(entry.code)
-			);
-		}
+		if (dropped.size > 0) leaveTheOffersNoLineHolds(dropped);
 		return { of, again };
 	}
 
@@ -2950,12 +3015,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * @returns {boolean} True if discount was applied
 	 */
 	function applyOfflinePriceDiscount(offer, eligibleItems) {
-		//// Neoffice — an amount off the whole sale is taken once, where the server's answer puts it; upstream took it off each line (24.12.2026)
-		if (isOffTheWholeSale(offer)) {
-			applyHeaderDiscountFromServer({ discountAmount: offer.discount_amount });
-			return !bypassRuleDiscount.value;
-		}
-
 		const strategy = getStrategyForOffer(offer);
 		if (strategy) {
 			return strategy.apply(offer, eligibleItems, { recalculateItem });
@@ -3226,7 +3285,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		);
 		const discountPct = offTheSale ? 0 : Number.parseFloat(item.discount_percentage) || 0;
 		//// Neoffice — at the cent, as the line is sold: 60.00 instead of 85.00 is 29.4117647… %, which gave 59.9999999… and lost an offer « from 100.00 » on a sale of exactly 100.00
-		return { gross, net: roundCurrency(gross * (1 - discountPct / 100)) };
+		//// Neoffice — and at the price the cashier typed, when there is one: it is what the server adds up
+		const price = item.is_rate_manually_edited === 1 ? qty * (Number.parseFloat(item.rate) || 0) : gross;
+		return { gross, net: roundCurrency(price * (1 - discountPct / 100)) };
 	}
 
 	/** //// Neoffice — a line as an offer on its article is judged on it: the pieces it holds (a box of six is six, as the server counts it) at the list price. */
@@ -3973,11 +4034,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		// === OFFLINE MODE ===
 		// When offline, use cached offers and apply discounts client-side
 		if (offlineState.isOffline) {
-			//// Neoffice — the shop's discounts are priced by the server alone: a sale made offline has none (nothing is computed here, no second engine).
-			dropShopDiscounts();
-			applyOffersOffline();
+			priceWithoutTheServer(); //// Neoffice — upstream's applyOffersOffline(), and what goes with it
 			offerProcessingState.value.lastCartHash = generateCartHash();
 			offerProcessingState.value.lastProcessedAt = Date.now();
+			offerProcessingState.value.retryCount = 0; //// Neoffice — nobody is asked any more
 			return;
 		}
 
@@ -4055,6 +4115,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				//// Neoffice — the main offer pipeline reads the server's header discount as well; the
 				//// re-wrapped destructuring is the Biome pass (44ea4e9a, 2026-07-09).
 				if (signal?.aborted || (generation > 0 && generation < cartGeneration)) return;
+				//// Neoffice — the answer to a question asked again comes while the customer pays: see priceAgain
+				if (generation === askedAgainBy && isBeingPaid()) {
+					askWhenNobodyPays = true;
+					return;
+				}
 				//// Neoffice — see `askedAbout`: the answer is about another sale, this one is asked about in its turn
 				if (offerCartSignature() !== askedAbout) {
 					debouncedProcessOffers();
@@ -4112,6 +4177,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					}
 				}
 
+				//// Neoffice — the server names every offer on the whole sale it was asked about, though one alone is off it: the till goes on with that one when the network goes (theOfferOfTheSale)
+				for (const entry of nextAppliedOffers) {
+					if (entry.offer && isOffTheWholeSale(entry.offer))
+						entry.onlyNamed = Math.abs(whatItTakesOffTheSale(entry.offer) - (headerDiscount?.discountAmount || 0)) > 0.02;
+				}
 				appliedOffers.value = nextAppliedOffers;
 
 				// 6. UI Feedback
@@ -4143,15 +4213,66 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			}
 			//// Neoffice — see `askedAbout`: a sale changed while the shop or Friends & Family answered is not priced yet
 			if (offerCartSignature() !== askedAbout) return;
+			pricedAlone = false; //// Neoffice
 			// Update last processed hash on success
 			offerProcessingState.value.lastCartHash = generateCartHash();
 			offerProcessingState.value.lastProcessedAt = Date.now();
 			offerProcessingState.value.retryCount = 0;
 		} catch (error) {
 			if (signal?.aborted) return;
-			console.error("Error in offer synchronization:", error);
-			offerProcessingState.value.error = error.message;
+			//// Neoffice — the cart changed meanwhile: the pass that waits asks about it as it is
+			if (generation > 0 && generation < cartGeneration) return;
+			//// Neoffice — upstream noted the failure here and went no further: the three tries of triggerOfferProcessing below never came, and the cart kept the price it had until somebody
+			//// changed it (24.12.2026)
+			throw error;
 		}
+	}
+
+	//// Neoffice — a cart the server did not price (24.12.2026): whether the till worked its price out alone, the question to ask again, and whether it waits for the payment window to close
+	let pricedAlone = false;
+	let askAgainTimer = null;
+	let askWhenNobodyPays = false;
+	let askedAgainBy = 0; // the generation of that question
+	const isBeingPaid = () => usePOSUIStore().showPaymentDialog === true;
+
+	/** //// Neoffice — the cart at the price the till knows by itself. The shop's discounts are priced by the server alone: a sale made without it has none (nothing is computed here, no second engine). */
+	function priceWithoutTheServer(options) {
+		dropShopDiscounts();
+		applyOffersOffline(options);
+		pricedAlone = invoiceItems.value.length > 0;
+		offerProcessingState.value.lastCartHash = generateCartHash(); // the cart as the till left it: its own change is no reason to ask at once (triggerOfferProcessing)
+	}
+
+	/** //// Neoffice — asks for the prices of the cart again, once nobody is paying it: the price the customer was told does not move under the cashier's hand. */
+	function priceAgain(force = true) {
+		clearTimeout(askAgainTimer);
+		if (isBeingPaid()) {
+			askWhenNobodyPays = true;
+			return;
+		}
+		askWhenNobodyPays = false;
+		if (invoiceItems.value.length === 0) return;
+		triggerOfferProcessing(force);
+		askedAgainBy = cartGeneration;
+	}
+
+	/** //// Neoffice — before the payment window opens: a cart whose question was lost takes the price the till knows, rather than the one it had. */
+	function settleThePrice() {
+		if (offerProcessingState.value.retryCount > 0) priceWithoutTheServer({ withoutAnswer: true });
+	}
+
+	watch(
+		() => usePOSUIStore().showPaymentDialog,
+		(open) => {
+			if (!open && askWhenNobodyPays) priceAgain();
+		}
+	);
+
+	//// Neoffice — a cut that ends: what was priced without the server is asked about. A cut that begins: a cart that waits for its answer is priced without it. Upstream did neither.
+	if (typeof offlineState.subscribe === "function") {
+		offlineState.subscribe(({ isOffline }) => {
+			if (isOffline ? offerProcessingState.value.retryCount > 0 : pricedAlone) priceAgain();
+		});
 	}
 
 	/**
@@ -4159,6 +4280,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * @param {boolean} force - If true, bypass hash check and force processing
 	 */
 	function triggerOfferProcessing(force = false) {
+		//// Neoffice — the cart only changed because the till priced it alone: the question waits for its turn (priceAgain), its answer must not move a price that is being paid
+		if (!force && offerProcessingState.value.retryCount > 0 && generateCartHash() === offerProcessingState.value.lastCartHash) return;
+		clearTimeout(askAgainTimer); // this pass asks
 		// Increment generation to invalidate any in-flight operations
 		const currentGen = ++cartGeneration;
 
@@ -4174,14 +4298,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				if (!signal?.aborted) {
 					console.error("Error in offer processing:", error);
 					offerProcessingState.value.error = error.message;
-					offerProcessingState.value.retryCount++;
+					const failures = ++offerProcessingState.value.retryCount;
 
-					// Auto-retry on failure (max 3 times)
-					if (offerProcessingState.value.retryCount < 3) {
-						setTimeout(() => {
-							triggerOfferProcessing(true);
-						}, 500 * offerProcessingState.value.retryCount);
-					}
+					//// Neoffice — one lost question is asked again at once. From the second, the cart has the price the till knows by itself while the server is asked again (utils/askAgain.js): upstream
+					//// meant three tries in a second and a half, then left the sale at its full price.
+					offerProcessingState.value.lastCartHash = "";
+					if (failures > 1 || isBeingPaid()) priceWithoutTheServer({ withoutAnswer: true });
+					const wait = waitBeforeAskingAgain(error, failures);
+					clearTimeout(askAgainTimer);
+					if (wait !== null) askAgainTimer = setTimeout(priceAgain, wait);
 				}
 			} finally {
 				offerProcessingState.value.isProcessing = false;
@@ -4569,6 +4694,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			offerQueue.cancel();
 		},
 		forceRefreshOffers, // Force reprocess offers from scratch
+		settleThePrice, //// Neoffice — before the payment window opens
 		refreshFriendsAndFamilyEligibility,
 		recheckFriendsAndFamily,
 	};
