@@ -29,6 +29,7 @@ from pos_next.restaurant import (
 	removal,
 	scope,
 	service_families,
+	shared_orders,
 	takeaway_hours,
 	tickets,
 )
@@ -143,7 +144,8 @@ def _get_or_create_invoice(token_doc):
 		if token_doc.mode == "takeaway" and frappe.db.exists("Sales Invoice", {"name": token_doc.invoice, "docstatus": 1}):
 			return None
 		# Invoice was submitted or cancelled — clear the link via DB (avoids TimestampMismatchError)
-		frappe.db.set_value("Guest Order Token", token_doc.name, "invoice", None)
+		# //// Neoffice — `update_modified=False`: a guest who orders again right after his bill was paid saves this session a moment later, and was refused by the date this very line had just moved
+		frappe.db.set_value("Guest Order Token", token_doc.name, "invoice", None, update_modified=False)
 		token_doc.invoice = None
 
 	if token_doc.mode == "restaurant" and token_doc.table:
@@ -871,11 +873,21 @@ def submit_guest_order(token: str, items):
 		frappe.throw(_("No items provided."))
 
 	settings = _get_restaurant_settings(token_doc.pos_profile)
-	_require_ordering_open(token_doc, settings)
 	validation_mode = settings.qr_order_validation or "Direct to Kitchen"
 	# //// Neoffice — a web takeaway order is paid before the kitchen starts it: its lines wait (held, like a dish the waiter keeps back) until the payment is
 	# //// proven, then `_release_paid_takeaway` sends them (neoffice-maintenance#2132)
 	held_until_paid = token_doc.mode == "takeaway"
+
+	# //// Neoffice — the answer of an order may never reach the phone (the Wi-Fi of a full room, a cut): the guest presses again, and his dishes were written and cooked twice. The page names
+	# //// its lines, and one an order has is not written again. Asked before anything may be refused: what is ordered is ordered, were the kitchen closed or his last portion gone since (24.12.2026).
+	named = [item["row"] for item in items if item.get("row")]
+	written = shared_orders.rows_written(named) if named else set()
+	items = [item for item in items if item.get("row") not in written]
+	if not items:
+		order = frappe.db.get_value("Sales Invoice Item", named[0], "parent")
+		return _said_of_the_order(order, frappe.db.get_value("Sales Invoice", order, "grand_total"), held_until_paid, validation_mode)
+
+	_require_ordering_open(token_doc, settings)
 
 	# //// Neoffice — every line priced by the menu the page is served, before anything is created (maintenance#2198)
 	_cards, menu = _guest_menu_categories(token_doc, settings, offers=False)
@@ -975,6 +987,10 @@ def submit_guest_order(token: str, items):
 		if has_kds_batch:
 			row.kds_batch = next_batch
 
+		# //// Neoffice — the name the page gave the line (see `rows_written` above)
+		if item.get("row"):
+			row.name = item["row"]
+
 		if frappe.db.has_column("Sales Invoice Item", "posa_special_instructions"):
 			row.posa_special_instructions = item.get("special_instructions") or ""
 
@@ -989,7 +1005,8 @@ def submit_guest_order(token: str, items):
 	_without_repricing(invoice_doc)
 	with _as_the_system():
 		if is_new_invoice:
-			invoice_doc.insert()
+			# //// Neoffice — a first insert names every line anew, unless it is told not to: those the page did not name take theirs as usual
+			invoice_doc.insert(set_child_names=False)
 			# A guest's order of a table is an order like the waiter's: it takes its ticket number at its first save
 			# (NeoResto lot 1, task 38b), so that the kitchen reads a number and never the draft's invoice number
 			tickets.give_ticket_number(invoice_doc.name)
@@ -1043,9 +1060,13 @@ def submit_guest_order(token: str, items):
 				"validation_mode": validation_mode,
 			})
 
+	return _said_of_the_order(invoice_doc.name, invoice_doc.grand_total, held_until_paid, validation_mode)
+
+
+def _said_of_the_order(invoice, grand_total, held_until_paid, validation_mode) -> dict:
 	return {
-		"invoice": invoice_doc.name,
-		"grand_total": flt(invoice_doc.grand_total),
+		"invoice": invoice,
+		"grand_total": flt(grand_total),
 		"status": "awaiting_payment"
 		if held_until_paid
 		else ("pending_approval" if validation_mode == "Server Approval" else "sent_to_kitchen"),

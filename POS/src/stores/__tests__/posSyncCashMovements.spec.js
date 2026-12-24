@@ -3,6 +3,7 @@
 //// their dialog's data preloaded once a shift is open (NeoResto lot 1, task 15).
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 const asyncNoop = () => vi.fn(async () => ({}));
 const cashMovements = {
@@ -48,6 +49,7 @@ vi.mock("@/utils/offline", () => ({
 globalThis.__ = (s) => s;
 
 const { usePOSSyncStore } = await import("../posSync");
+const { sessionEnded } = await import("@/utils/sessionEnded");
 
 describe("posSync: the drawer movements' offline queue", () => {
 	beforeEach(() => {
@@ -68,6 +70,16 @@ describe("posSync: the drawer movements' offline queue", () => {
 		expect(cashMovements.syncOfflineCashMovements).toHaveBeenCalledTimes(1);
 		expect(result).toMatchObject({ success: 3, failed: 1 });
 		expect(result.errors).toContainEqual({ cashMovementId: 3 });
+	});
+
+	it("sends everything again once a person who was signed out has signed in: nothing could leave meanwhile", async () => {
+		usePOSSyncStore();
+		sessionEnded.value = true;
+		await nextTick();
+		expect(cashMovements.syncOfflineCashMovements).not.toHaveBeenCalled();
+		sessionEnded.value = false;
+		await nextTick();
+		expect(cashMovements.syncOfflineCashMovements).toHaveBeenCalled();
 	});
 
 	it("keeps the dialog's data once a shift is open, for a movement made offline", async () => {

@@ -22,6 +22,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	const profileWarehouse = computed(() => currentProfile.value?.warehouse);
 	const profileCompany = computed(() => currentProfile.value?.company);
 	const profileCustomer = computed(() => currentProfile.value?.customer);
+	const offlineProof = computed(() => shiftState.value.offline_proof || null); //// Neoffice — see useShift.js (24.12.2026)
 	const autoPrintEnabled = computed(() => currentProfile.value?.print_receipt_on_order_complete);
 	const writeOffAccount = computed(() => currentProfile.value?.write_off_account);
 	const writeOffCostCenter = computed(() => currentProfile.value?.write_off_cost_center);
@@ -112,6 +113,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 		profileWarehouse,
 		profileCompany,
 		profileCustomer,
+		offlineProof, //// Neoffice — see above
 		autoPrintEnabled,
 		writeOffAccount,
 		writeOffCostCenter,

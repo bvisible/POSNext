@@ -82,7 +82,8 @@ beforeEach(() => {
 			href = address;
 		},
 	});
-	vi.stubGlobal("document", { cookie: "", addEventListener() {} });
+	// Vue, which the sales of the queue bring along, makes an element as it is loaded
+	vi.stubGlobal("document", { cookie: "", addEventListener() {}, createElement: () => ({}) });
 	vi.stubGlobal("indexedDB", { deleteDatabase: (name) => deleted.push(name) });
 });
 

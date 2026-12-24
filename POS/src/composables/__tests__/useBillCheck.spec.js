@@ -46,6 +46,7 @@ beforeEach(() => {
 		changedSentLines: [],
 		removedSentLines: [],
 		addItem: vi.fn(),
+		corrects: vi.fn(),
 	}
 	said = []
 	openTable = vi.fn(async () => true)
@@ -68,7 +69,7 @@ describe("the bill of a table when Pay is pressed", () => {
 
 		expect(await check()).toBe("changed")
 
-		expect(openTable).toHaveBeenCalledExactlyOnceWith({ name: "t1" }, {})
+		expect(openTable).toHaveBeenCalledExactlyOnceWith({ name: "t1" }, { stillCorrects: true })
 		expect(said).toEqual(["Changed at another device meanwhile. Added: 1 × Coffee. Taken off: 1 × Soup, 1 × Cola."])
 		expect(saveChanges).not.toHaveBeenCalled()
 	})
@@ -95,7 +96,7 @@ describe("the bill of a table when Pay is pressed", () => {
 		expect(await check()).toBe("changed")
 
 		expect(saveChanges).toHaveBeenCalledTimes(1)
-		expect(openTable).toHaveBeenCalledExactlyOnceWith({ name: "t1" }, {})
+		expect(openTable).toHaveBeenCalledExactlyOnceWith({ name: "t1" }, { stillCorrects: true })
 	})
 
 	it("is not paid when it could not be read again: what the others did is said, and the waiter presses Pay again", async () => {
@@ -108,6 +109,22 @@ describe("the bill of a table when Pay is pressed", () => {
 		saveChanges.mockResolvedValue(false)
 		expect(await check()).toBe("gone")
 		expect(openTable).toHaveBeenCalledTimes(1)
+	})
+
+	it("lets go of the sale it corrected when it was saved and could not be read again: the next bill is another one", async () => {
+		server.answer = order([soup])
+		openTable.mockResolvedValue(false)
+		await check()
+		expect(cart.corrects).not.toHaveBeenCalled()
+
+		cart.removedSentLines = [soup]
+		saveChanges.mockImplementation(async () => {
+			Object.assign(cart, { restaurantTable: null, currentDraftId: null, invoiceItems: [], orderRead: null })
+			return true
+		})
+		await check()
+
+		expect(cart.corrects).toHaveBeenCalledExactlyOnceWith(null)
 	})
 
 	it("is read again when a guest paid a part of it from his phone", async () => {

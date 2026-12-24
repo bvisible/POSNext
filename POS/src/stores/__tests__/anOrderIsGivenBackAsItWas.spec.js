@@ -121,6 +121,51 @@ describe("an order given back", () => {
 	})
 })
 
+describe("a save of the order that may never be answered", () => {
+	it("is named by the next one, also once the order is given back by the device", async () => {
+		const order = validated()
+		const first = { ...payload(), send_id: "a:s1" }
+		cart.rememberTheSend(first)
+		const copy = cart.copyOfTheOrder()
+		await cart.clearCart()
+
+		await cart.giveTheOrderBack({ ...order, cart: copy }, TABLE)
+
+		const cola = first.items[1].order_rows[0]
+		expect(payload().read_order).toMatchObject({ rows: { row1: 2 }, tries: [{ send_id: "a:s1", rows: { row1: 2, [cola]: 1 }, restaurant_table: "t4" }] })
+	})
+
+	it("is not named for ever: the site takes so many of them and no more", () => {
+		validated()
+
+		for (let at = 0; at < 130; at++) cart.rememberTheSend({ ...payload(), send_id: `${at}:s1` })
+
+		const tries = payload().read_order.tries
+		expect(tries).toHaveLength(100)
+		expect(tries.at(-1).send_id).toBe("129:s1")
+	})
+
+	it("is said by the save of a table alone: another cart replaces its order, as it always did", () => {
+		cart.addItem({ ...COLA }, 1)
+
+		cart.rememberTheSend({ ...payload(), send_id: "a:s1" })
+
+		expect(payload()).not.toHaveProperty("read_order")
+	})
+
+	it("answered while the waiter had validated again, leaves the second one named: nobody has heard of it yet", () => {
+		validated()
+		const first = { ...payload(), send_id: "a:s1" }
+		cart.rememberTheSend(first)
+		cart.addItem({ item_code: "tart", item_name: "Tart", rate: 9, uom: "Unit" }, 1)
+		cart.rememberTheSend({ ...payload(), send_id: "b:s1" })
+
+		cart.theKeptOrderHasLeft(first, { name: "SINV-1" })
+
+		expect(payload().read_order.tries.map((one) => one.send_id)).toEqual(["b:s1"])
+	})
+})
+
 describe("an order that leaves by itself while the waiter goes on with it", () => {
 	it("is one the server has: its draft, its rows; the dish added meanwhile is still to be validated", async () => {
 		cart.setRestaurantTable(TABLE)
@@ -137,6 +182,20 @@ describe("an order that leaves by itself while the waiter goes on with it", () =
 		expect(linesNotSaved(cart).map((line) => line.item_code)).toEqual(["tart"])
 		const [cola] = cart.invoiceItems
 		expect(payload().read_order.rows).toEqual({ [cola.order_rows[0]]: 1 })
+	})
+})
+
+describe("an order emptied without the network that leaves while the waiter goes on at its table", () => {
+	it("is cancelled: what he orders now is a new one", async () => {
+		await cart.giveTheOrderBack(validated(), TABLE)
+		cart.$patch({ currentDraftId: "SINV-1" })
+		const emptied = { ...payload(), items: [] }
+		cart.addItem({ item_code: "tart", item_name: "Tart", rate: 9, uom: "Unit" }, 1)
+
+		cart.theKeptOrderHasLeft(emptied, { cancelled: true })
+
+		expect(cart.currentDraftId).toBeNull()
+		expect(payload().read_order.rows).toEqual({})
 	})
 })
 

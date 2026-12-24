@@ -41,6 +41,24 @@ describe("the page before its program", () => {
 	});
 });
 
+//// Neoffice — the app was mounted before the files of its first screen were there: the waiting words left, and the page was white until they came (24.12.2026)
+describe("the page once its program runs", () => {
+	const main = readFileSync(path.resolve(process.cwd(), "src/main.js"), "utf8");
+	const placeOf = (words) => {
+		expect(main).toContain(words);
+		return main.indexOf(words);
+	};
+
+	it("still says that it opens until its first screen is there", () => {
+		expect(placeOf("await router.isReady()")).toBeGreaterThan(placeOf("app.use(router)"));
+		expect(placeOf("app.mount(")).toBeGreaterThan(placeOf("await router.isReady()"));
+	});
+
+	it("is never left white by a screen that fails", () => {
+		expect(placeOf("app.mount(")).toBeGreaterThan(placeOf("neverAWhitePage(app, "));
+	});
+});
+
 describe("the page opens in the look of the device", () => {
 	const script = [...page.querySelectorAll("script")].find((tag) => tag.textContent.includes("neocockpit-colormode"));
 	const run = (mode, systemIsDark) => {

@@ -240,6 +240,8 @@ import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
 import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
 //// Neoffice — the last tickets of the screen, for a tablet opened again in a cut
 import { useLastTickets } from "@/composables/useLastTickets"
+import { useKeptPresses } from "@/composables/useKeptPresses"
+import { isNoAnswer } from "@/utils/noAnswer"
 import { useServerLink } from "@/composables/useServerLink"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
 import UndoToast from "@/components/restaurant/UndoToast.vue"
@@ -303,6 +305,7 @@ const { showError } = useToast()
 const serverLink = useServerLink()
 //// Neoffice — what it had read before it was opened again
 const lastTickets = useLastTickets("runner")
+const keptPresses = useKeptPresses("runner") // what was delivered while nobody answered
 const orders = ref([])
 const showDelivered = ref(
 	localStorage.getItem("pos_runner_show_delivered") === "true",
@@ -638,8 +641,8 @@ const selectedPlanTableOrder = computed(() => {
 
 async function markTableDelivered(order) {
 	deliverLoading.value = true
+	const itemNames = (order.items || []).map((i) => i.name)
 	try {
-		const itemNames = (order.items || []).map((i) => i.name)
 		await call("pos_next.api.restaurant.mark_items_delivered", {
 			invoice_name: order.name,
 			item_names: JSON.stringify(itemNames),
@@ -647,6 +650,14 @@ async function markTableDelivered(order) {
 		selectedPlanTable.value = null
 		loadOrders()
 	} catch (error) {
+		//// Neoffice — nobody answered: the delivery is kept, and leaves with the next reading (composables/useKeptPresses.js, 24.12.2026)
+		if (isNoAnswer(error)) {
+			const carried = Object.fromEntries(order.items.map((item) => [item.name, item.qty]))
+			keptPresses.keep({ order: order.name, rows: itemNames, status: "Delivered", carried })
+			selectedPlanTable.value = null
+			loadOrders()
+			return
+		}
 		showError(__("Failed to mark items as delivered."))
 	} finally {
 		deliverLoading.value = false
@@ -688,9 +699,13 @@ async function loadOrders() {
 		// Every ready order of the restaurant, not just the room chosen: the screen cuts the list to the room itself
 		// (filteredByAreaOrders), and the line of filters counts what is ready in EVERY room
 		const params = { _: Date.now(), ...ofTheRestaurant() }
-		const res = await call("pos_next.api.restaurant.get_runner_orders", params)
+		//// Neoffice — and what was carried before the tablet was opened again, in a cut (composables/useKeptPresses.js, 24.12.2026)
+		const [res] = await Promise.all([call("pos_next.api.restaurant.get_runner_orders", params), keptPresses.restored()])
 		if (res) {
-			orders.value = res
+			//// Neoffice — what was delivered while nobody answered is no longer there, and leaves with this reading
+			asRead = JSON.stringify(res)
+			keptPresses.settle(call, [res]).then((someLeft) => someLeft && loadOrders())
+			orders.value = notCarried(res)
 			const newCount = totalReadyItems.value
 			if (newCount > previousCount && previousCount > 0) playNotificationSound()
 			previousCount = newCount
@@ -705,6 +720,8 @@ async function loadOrders() {
 		console.error("Failed to load runner orders:", error)
 		//// Neoffice — was a toast of four seconds at each failed reading (see the band above)
 		serverLink.fail()
+		//// Neoffice — what is delivered in a cut leaves the last reading, and comes back to it when it is taken back (24.12.2026)
+		if (asRead) showTheReading()
 		//// Neoffice — opened during a cut, it shows the last dishes it had
 		if (serverLink.lastReadAt.value === null) await showTheLastTickets()
 	} finally {
@@ -714,11 +731,20 @@ async function loadOrders() {
 
 //// Neoffice — what this tablet had read before it was opened again, in a cut (composables/useLastTickets.js, 24.12.2026): the band says since when
 const ofThisScreen = () => [urlRestaurant || ""]
+//// Neoffice — the last reading, as the server gave it, and what of it is still to carry
+let asRead = ""
+const notCarried = (list) => list.map((order) => ({ ...order, items: (order.items || []).filter((item) => item.kds_status !== "Delivered") })).filter((order) => order.items.length)
+function showTheReading() {
+	const list = JSON.parse(asRead)
+	keptPresses.show([list])
+	orders.value = notCarried(list)
+}
 async function showTheLastTickets() {
-	const last = await lastTickets.last(ofThisScreen())
+	const [last] = await Promise.all([lastTickets.last(ofThisScreen()), keptPresses.restored()])
 	// A reading has answered meanwhile
 	if (!last || serverLink.lastReadAt.value !== null) return
-	orders.value = last.orders
+	asRead = JSON.stringify(last.orders)
+	showTheReading()
 	previousCount = totalReadyItems.value
 	serverLink.lastReadAt.value = last.at
 }

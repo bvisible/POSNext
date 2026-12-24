@@ -117,7 +117,7 @@
 										class="font-semibold text-gray-900 text-sm sm:text-base truncate"
 									>
 										<!-- //// Neoffice — its table first, or its number to take away: that is how a waiter looks for it (24.12.2026) -->
-										{{ [placeOf(invoice), invoice.data.customer || __("Walk-in Customer")].filter(Boolean).join(" · ") }}
+										{{ nameOfTheSale(invoice, tables) }}
 									</h4>
 									<!-- //// Neoffice — not beside the reason of a refusal, which says more than how many times (24.12.2026) -->
 									<span
@@ -445,8 +445,8 @@ import {
 	formatCurrency as formatCurrencyUtil,
 	formatDateTime,
 } from "@/utils/currency";
-//// Neoffice — see placeOf below
-import { NO_NUMBER_YET } from "@/utils/offline/saleOfAnOrder";
+//// Neoffice — where the guests of a sale sat (24.12.2026)
+import { nameOfTheSale } from "@/utils/offline/saleOfAnOrder";
 import { Button, Dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
@@ -471,12 +471,6 @@ const props = defineProps({
 	//// Neoffice — the tables of the restaurant, to name the one of a sale (24.12.2026)
 	tables: { type: Array, default: () => [] },
 });
-
-//// Neoffice — where the guests of a sale sat, or their number to take away; nothing in a shop
-function placeOf({ data }) {
-	if (data.takeaway_number) return data.takeaway_number === NO_NUMBER_YET ? __("Takeaway") : data.takeaway_number;
-	return props.tables.find(({ name }) => name === data.restaurant_table)?.table_name;
-}
 
 const emit = defineEmits([
 	"update:modelValue",

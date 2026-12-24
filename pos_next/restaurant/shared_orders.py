@@ -12,7 +12,10 @@ A line of an order has ONE name from the day it is ordered to the bill: the name
   the order (`HEADER`);
 - on each line, `order_rows`: the names of the rows the line stands for. A line born on the till names itself, so that the same line sent twice, because an
   answer never came back, is one line;
-- `send_id`: the name of the send. A send already written is not written a second time.
+- `send_id`: the name of the send. A send already written is not written a second time;
+- `tries`, in what it read: the sends it made of this same cart and never had an answer for, each with the order as it had made it. Nobody at the till knows which of them
+  arrived, and what they had changed was made a second time. The site knows (`_as_last_written`). The sale of a bill paid without the network names itself as the last of them:
+  its draft is committed before it is submitted, and a sale whose submission failed is sent again.
 
 The save then writes the stored order with the changes of this cart, and nothing else:
 
@@ -27,6 +30,7 @@ taken the money (`charged` in what it read), a refusal would leave the guest cha
 since goes to a group of its own on the table, to be paid there.
 A payment names the order it settles (`pays_order`), so that a sale made while the network was cut is that order paid, and not a second bill beside it.
 An order the waiter emptied, and that nobody else added to, is cancelled: an invoice with no line cannot be saved.
+A guest's phone names its lines the same way (`rows_written`): it adds to the order and takes nothing off, so there is nothing else to join.
 A cart that says nothing of what it read (a till not reloaded yet, a takeaway order) replaces the order, as it always did.
 """
 
@@ -45,6 +49,8 @@ SEND = "send_id"
 # The values of the order a till shows, and sends back with every save whether the waiter touched them or not
 HEADER = ("customer", "restaurant_table", notes_module.FIELD, covers.FIELD, beepers.FIELD)
 MAX_ROWS = 500
+TRIES = "tries"
+MAX_TRIES = 200
 A_ROW = re.compile(r"^[A-Za-z0-9_-]{1,140}$")
 # The name a till gives a line of its own
 A_NEW_ROW = re.compile(r"^[a-z0-9]{10,32}$")
@@ -77,6 +83,8 @@ class Reading:
 		self.rows = {name: flt(qty) for name, qty in rows.items()}
 		# A terminal has already taken the money of this payment
 		self.charged = bool(said.get("charged"))
+		# The draft an earlier try of this very sale left, when only its submission failed
+		self.own_draft = said.get("own_draft")
 		self.values = {field: said[field] for field in HEADER if field in said}
 
 	def repeats(self, field, value) -> bool:
@@ -110,7 +118,48 @@ def take_the_reading(data):
 		return None
 	if not isinstance(said, dict):
 		_refuse_the_shape()
-	return Reading(said)
+	return Reading(_as_last_written(said, data))
+
+
+def _tries_of(said) -> list:
+	tries = said.get(TRIES) or []
+	if not isinstance(tries, list) or len(tries) > MAX_TRIES or not all(isinstance(one, dict) and one.get(SEND) for one in tries):
+		_refuse_the_shape()
+	return tries
+
+
+def _as_last_written(said, data) -> dict:
+	"""What the cart goes on from: the order as the last of its earlier sends that was written had made it, else as the till read it.
+
+	A send that was never written never will be: it is noted as if it had been, here, in the transaction of the send that takes its place. Should it still arrive, it is answered and
+	changes nothing; should this one be refused, it may still be written."""
+	tries = _tries_of(said)
+	written = [one for one in tries if already_written(clean_send(one[SEND]), data.get("pos_profile"))]
+	own_draft = None
+	if said.get("charged") and written and written[-1] is tries[-1]:
+		own_draft = _draft_with_the_lines_of(data)
+		if not own_draft:
+			# Somebody cancelled it since: the sale is made as if it came for the first time
+			written.pop()
+	return {**(written[-1] if written else said), "charged": said.get("charged"), "own_draft": own_draft}
+
+
+def _draft_with_the_lines_of(data) -> str | None:
+	"""The open order of this till that has a line of this cart, wherever an earlier try had to put it: guests may have been seated at the table since."""
+	names = [name for line in data.get("items") or [] for name in line.get(ROWS) or []]
+	if not names:
+		return None
+	line, order = frappe.qb.DocType("Sales Invoice Item"), frappe.qb.DocType("Sales Invoice")
+	found = (
+		frappe.qb.from_(line)
+		.join(order)
+		.on(order.name == line.parent)
+		.select(order.name)
+		.where(line.name.isin(names) & (order.docstatus == 0) & (order.pos_profile == data.get("pos_profile")))
+		.limit(1)
+		.run()
+	)
+	return found[0][0] if found else None
 
 
 def joined_lines(lines, read, stored):
@@ -180,11 +229,12 @@ def join(data, reading):
 			_say_it_is_closed()
 		order = frappe.get_doc("Sales Invoice", name, for_update=True)
 		if reading.charged and "payments" in data:
+			if _none_of_the_bill_is_left(order, reading, data.get("items") or []):
+				return _booked_beside(data, order)
 			order, set_aside = _keep_the_bill_that_was_charged(order, reading, data.get("items") or [])
 		stored = [row.as_dict() for row in _rows_the_till_shows(order)]
 	elif any(name in reading.rows for line in data.get("items") or [] for name in line.get(ROWS) or []):
-		# A line stands for a row the till read, and no order is open where it looks: its order was closed, and the line would go below as a dish somebody took off.
-		# Rows no line stands for are no sign of it: a device names the dishes of an earlier try that way, and that try may never have arrived
+		# A line stands for a row the till read, and no order is open where it looks: its order was closed, and the line would go below as a dish somebody took off
 		_say_it_is_closed(paying="payments" in data)
 	lines = _not_saved_elsewhere(data.get("items") or [], reading, stored)
 	if data.get("items") and not lines and not stored:
@@ -197,6 +247,27 @@ def join(data, reading):
 		if order.get(field) and reading.repeats(field, data.get(field)):
 			data[field] = order.get(field)
 	return order, set_aside or ({"added": added, "removed": removed} if added or removed else None)
+
+
+def _none_of_the_bill_is_left(order, reading, lines) -> bool:
+	"""Whether a colleague took every dish of a bill off its order and ordered others there since."""
+	mine = {name for line in lines for name in line.get(ROWS) or []} | set(reading.rows)
+	return bool(order.get("items")) and mine.isdisjoint(row.name for row in order.items)
+
+
+def _booked_beside(data, order):
+	"""The bill of guests who paid dishes that are on no order any more: a sale of its own, on a group of its own of the table (`_save_draft` finds it a free one). The order keeps what was
+	ordered since, still to be paid. The kitchen was told that the dishes of this bill are off: it is not asked for them again."""
+	lines = data.get("items") or []
+	told = {
+		"added": [_told(row, flt(row.qty)) for row in _rows_the_till_shows(order)],
+		"removed": [_told(line, flt(line.get("qty"))) for line in lines],
+		"note": notes_module.effective_rank(order.get(notes_module.FIELD)),
+	}
+	data["name"] = None
+	data.pop("kds_status", None)
+	data["items"] = [{**line, "kds_status": "Waiting"} for line in joined_lines(lines, {}, [])[0]]
+	return None, told
 
 
 def _keep_the_bill_that_was_charged(order, reading, lines):
@@ -314,6 +385,14 @@ def clean_send(value) -> str | None:
 	return value
 
 
+def rows_written(names) -> set:
+	"""Which of these lines, named where they were born, an order has already: nobody heard the answer of their send, and they are sent again. A name that is
+	malformed, or given twice, is refused: ignored, its line would be written twice."""
+	if len(names) > MAX_ROWS or not all(isinstance(name, str) and A_NEW_ROW.match(name) for name in names) or len(set(names)) != len(names):
+		_refuse_the_shape()
+	return set(frappe.get_all("Sales Invoice Item", filters={"name": ["in", names]}, pluck="name", order_by="name asc"))
+
+
 def already_written(send_id, pos_profile=None) -> bool:
 	"""Whether this send was written before; if not, it is noted as written, in the transaction that writes it.
 
@@ -338,6 +417,33 @@ def already_written(send_id, pos_profile=None) -> bool:
 	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
 		frappe.clear_messages()
 		return True
+
+
+def order_of_the_send(cart) -> str | None:
+	"""The order a send that is written already went to, for a till that never had the answer: the one the cart names, the one its own key took (a takeaway), or the one open on its group."""
+	if cart.get("name"):
+		return cart["name"]
+	key = cart.get("draft_key")
+	if key and isinstance(key, str):
+		return frappe.db.get_value("Offline Invoice Sync", {"offline_id": key}, "sales_invoice") or None
+	table = cart.get("restaurant_table")
+	return notes_module.draft_of_note(table, notes_module.clean_rank(cart.get(notes_module.FIELD)) or 1) if table else None
+
+
+def given_up(cart) -> dict:
+	"""The waiter gives up an order nobody answered the sends of: `{"written"}`, whether the kitchen had it all the same, and then its `name`. None of the sends that did not come will be
+	written any more, should one of them still be on its way (`_as_last_written`)."""
+	said = cart.get(READ) or {}
+	if not isinstance(said, dict):
+		_refuse_the_shape()
+	sends = [clean_send(name) for name in (*(one[SEND] for one in _tries_of(said)), cart.get(SEND)) if name]
+	# Each of them is asked, whatever the one before it answered
+	written = [already_written(send, cart.get("pos_profile")) for send in sends]
+	order = order_of_the_send(cart)
+	# A cart with a key of its own (a takeaway) says nothing of its earlier sends: the draft that key took does
+	if not any(written) and not (cart.get("draft_key") and order and frappe.db.exists("Sales Invoice", order)):
+		return {"written": False}
+	return {"written": True, **({"name": order} if order else {})}
 
 
 def purge_old_sends() -> None:

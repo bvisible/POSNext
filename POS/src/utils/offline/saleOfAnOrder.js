@@ -4,6 +4,8 @@
 //// dishes eaten long before. The sale now says which order it pays and what this till had read of it (pos_next/restaurant/shared_orders.py), and asks the kitchen for the dishes it never heard
 //// of only as long as the order itself would have left (ordersToSend.js).
 
+import { asATry, newSend } from "@/utils/sharedOrder"
+
 /** How long an order leaves by itself after it was validated. */
 export const BY_ITSELF_FOR_MS = 30 * 60 * 1000
 /** The number of a takeaway begun without the network, until the server gives it one. */
@@ -20,14 +22,26 @@ const OF_THE_ORDER = ["restaurant_table", "restaurant_note", "restaurant_note_na
  */
 export function saleOf({ payload, cart, kitchenHas, at }, items) {
 	const isHeld = (line) => !line.is_free_item && !(line.order_rows?.[0] in kitchenHas)
+	const read = payload.read_order
 	return {
 		...Object.fromEntries(OF_THE_ORDER.filter((field) => payload[field]).map((field) => [field, payload[field]])),
 		...(cart.currentDraftId ? { pays_order: cart.currentDraftId } : {}),
-		// `charged`: a refusal would not give the money back, so what others ordered since stays on the table, to be paid there
-		...(payload.read_order ? { read_order: { ...payload.read_order, charged: 1 } } : {}),
+		// `charged`: a refusal would not give the money back, so what others ordered since stays on the table, to be paid there. The sale names itself the last of the saves nobody answered:
+		// the site writes its draft before it books it, and one that failed there is sent again
+		...(read ? { read_order: { ...read, charged: 1, tries: [...(read.tries || []), asATry({ ...payload, items })] } } : {}),
 		items: items.map((line) => (isHeld(line) ? { ...line, kds_status: "Waiting" } : line)),
 		...(items.some(isHeld) ? { dishes_asked_at: at } : {}),
 	}
+}
+
+/** An order whose sale is taken back, as it waits again. The server may have written the draft of that sale, its dishes held back: the order leaves under a new name, and says the one it had. */
+export function withoutItsSale({ sale: _sale, ...order }) {
+	const { payload, cart } = order
+	const again = { ...payload, send_id: newSend() }
+	if (!payload.read_order) return { ...order, payload: again }
+	const tries = [...(payload.read_order.tries || []), asATry(payload)]
+	again.read_order = { ...payload.read_order, tries }
+	return { ...order, payload: again, cart: { ...cart, orderRead: { ...cart.orderRead, tries: [...tries, asATry(again)] } } }
 }
 
 /**
@@ -41,4 +55,16 @@ export async function asItLeaves({ dishes_asked_at: askedAt, ...sale }, numberOf
 	if (!askedAt || Date.now() - askedAt > BY_ITSELF_FOR_MS) return sale
 	const items = sale.items.map((line) => (line.kds_status === "Waiting" ? { ...line, kds_status: "Pending" } : line))
 	return { ...sale, kds_status: "Pending", items }
+}
+
+/**
+ * What a sale of the device's queue is called: its table first, or its number to take away, which is how a waiter looks for it; then its customer.
+ *
+ * @param {{ data: Object }} sale
+ * @param {Array<{ name: string, table_name: string }>} tables - Those of the floor; none in a shop
+ */
+export function nameOfTheSale({ data }, tables = []) {
+	const number = data.takeaway_number === NO_NUMBER_YET ? __("Takeaway") : data.takeaway_number
+	const place = number || tables.find(({ name }) => name === data.restaurant_table)?.table_name
+	return [place, data.customer || __("Walk-in Customer")].filter(Boolean).join(" · ")
 }

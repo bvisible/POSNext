@@ -54,6 +54,11 @@ class Restaurant(Document):
 			self._ensure_tip_account()
 			self._ensure_tip_item()
 
+	def on_trash(self):
+		from pos_next.restaurant import flows
+
+		flows.leave_with(self.name)
+
 	def _check_ticket_number_digits(self):
 		"""The ticket number is written with 1 to 9 digits (task 38b); a restaurant that left it empty keeps the default."""
 		if self.get("ticket_number_digits") in (None, ""):

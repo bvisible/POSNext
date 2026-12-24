@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). The orders validated without the network (utils/offline/ordersToSend.js), for the pages of the till (asked on 24.12.2026): « Validate »
 //// goes through here, a table opens with the order of its own that waits here, and once the server is back they leave by themselves.
-import { computed, onUnmounted } from "vue"
+import { computed, onUnmounted, watch } from "vue"
 import { usePOSCartStore } from "@/stores/posCart"
 import { useToast } from "@/composables/useToast"
 import { usePOSShiftStore } from "@/stores/posShift"
@@ -11,8 +11,10 @@ import { toTellTheCook } from "@/utils/atTheKitchen"
 import { offlineState } from "@/utils/offline/offlineState"
 import { isTooOld, ordersToSend } from "@/utils/offline/ordersToSend"
 import { NO_NUMBER_YET } from "@/utils/offline/saleOfAnOrder"
+import { keepWhatWasSaved, orderIsClosed } from "@/utils/offline/tableOrders"
 import { linesNotSentYet } from "@/utils/removedSentLines"
-import { othersChanged, othersChangedAfterThePayment } from "@/utils/sharedOrder"
+import { sessionEnded } from "@/utils/sessionEnded"
+import { newSend, othersChanged, othersChangedAfterThePayment } from "@/utils/sharedOrder"
 import { randomUuid } from "@/utils/submitRequestId"
 import { tableLabel } from "@/utils/tableNotes"
 
@@ -30,14 +32,21 @@ async function numberOfATakeaway() {
 	}
 }
 
+const ofThisSession = (payload) => ({ ...payload, posa_pos_opening_shift: usePOSShiftStore().currentShift?.name })
+
 async function post(payload) {
-	const order = { ...payload, posa_pos_opening_shift: usePOSShiftStore().currentShift?.name }
+	const order = ofThisSession(payload)
 	if (order.takeaway_number === NO_NUMBER_YET) order.takeaway_number = await numberOfATakeaway()
-	return call("pos_next.api.invoices.update_invoice", { data: JSON.stringify(order) }, { giveUpWhenCut: true })
+	const answer = await call("pos_next.api.invoices.update_invoice", { data: JSON.stringify(order) }, { giveUpWhenCut: true })
+	keepWhatWasSaved(order, answer)
+	return answer
 }
 
+/** In the session of whoever gives it up: the one it was validated in may be a colleague's. */
+const takeBack = (payload) => call("pos_next.api.invoices.give_up_order", { data: JSON.stringify(ofThisSession(payload)) }, { giveUpWhenCut: true })
+
 // One list for the whole till: the page, the floor and the opening of a table
-const orders = ordersToSend({ post })
+const orders = ordersToSend({ post, takeBack })
 
 /** The sales kept on this device, given by the page that has them (`useSendingByItself`). */
 let sales = null
@@ -48,24 +57,30 @@ async function theSalesLeave() {
 	if (!paid.length || !sales || offlineState.isOffline) return
 	const leaves = ({ sale, failed }) => !failed && paid.some((order) => order.sale === sale)
 	if ((await sales.waiting()).some(leaves)) await sales.send()
-	await orders.forgetThePaid(async () => (await sales.waiting()).map(({ sale }) => sale))
+	const settled = await orders.forgetThePaid(async () => (await sales.waiting()).map(({ sale }) => sale))
+	for (const { cart } of settled) if (cart.currentDraftId) orderIsClosed(cart.currentDraftId)
 }
 
 /** What an order that waits is called: its table and its group, or its number. */
 export const nameOf = ({ label }) => (label && label !== NO_NUMBER_YET ? label : __("Takeaway"))
 
+/** Why an order cannot be given up now: what the server says, or that nobody can tell whether the kitchen has it. */
+export const whyItCannotGo = (why = null) => why || __("The kitchen may have received this order: nobody answered when it was sent. It can be removed once the network is back.")
+
 export function useOrdersToSend() {
 	const cart = usePOSCartStore()
 	const tables = computed(() => new Set(orders.list.value.map((order) => order.table).filter(Boolean)))
 
-	/** The order in front of the waiter, for the device to keep. */
+	/** The order in front of the waiter, for the device to keep. The cart remembers this save, which nobody may ever answer: the next one says it (utils/sharedOrder.js). */
 	function asValidated(payload, only) {
 		const table = cart.restaurantTable
 		const takeaway = table ? null : cart.keptOrder?.takeaway || cart.currentDraftId || randomUuid()
 		// A table finds its order again by itself; a takeaway validated twice before the server gave it a name is one order by this key
-		const named = takeaway && !payload.name ? { ...payload, draft_key: `${takeaway}:d1` } : payload
+		const named = { ...payload, send_id: newSend(), ...(takeaway && !payload.name ? { draft_key: `${takeaway}:d1` } : {}) }
+		cart.rememberTheSend(named)
 		const group = { rank: cart.restaurantNote, name: cart.restaurantNoteName, count: cart.restaurantNotes?.length }
 		return {
+			key: cart.keptOrder?.key,
 			table: table?.name,
 			note: cart.restaurantNote,
 			takeaway,
@@ -90,20 +105,22 @@ export function useOrdersToSend() {
 
 	/** The order of a table that waits here and cannot leave now, for the table to open with it. One that can leaves first. */
 	async function stillWaiting(table, note) {
+		await orders.ready()
 		const order = orders.find(table, note)
 		if (!order || order.refused || offlineState.isOffline || isTooOld(order)) return order
 		await orders.sendOne(order.key)
 		return orders.find(table, note)
 	}
 
-	/** The orders of a table whose bill was paid here and whose sale is still here, for the table not to open on them. One that can leave does first. */
-	async function paidAt(table) {
-		const here = () => orders.paid.value.filter((order) => order.table === table)
+	/** The orders of a table whose bill was paid here and whose sale is still here, for the table not to open on them. One that can leave does first. `except`: a sale that is being corrected. */
+	async function paidAt(table, { except = null } = {}) {
+		const here = () => orders.paid.value.filter((order) => order.table === table && order.sale !== except)
 		if (here().length) await Promise.race([theSalesLeave().catch(() => {}), new Promise((resolve) => setTimeout(resolve, SALES_WITHIN_MS))])
 		return here()
 	}
 
-	return { list: orders.list, tables, send, stillWaiting, sendOne: orders.sendOne, drop: orders.drop, paid: orders.paid, paidAt, toPay, isPaid: orders.isPaid, isNotPaid: orders.isNotPaid }
+	const { list, paid, sendOne, drop, giveUp, isPaid, isNotPaid } = orders
+	return { list, tables, send, stillWaiting, sendOne, drop, giveUp, paid, paidAt, toPay, isPaid, isNotPaid }
 }
 
 /**
@@ -111,7 +128,7 @@ export function useOrdersToSend() {
  *
  * @param {Object} page
  * @param {() => boolean} page.paying - Whether the waiter takes a payment: the order in front of him is then the payment's
- * @param {(table: Object, options: { note: number }) => Promise<boolean>} page.openTable
+ * @param {(table: Object, options: { note: number, unless?: () => boolean }) => Promise<boolean>} page.openTable
  * @param {{ waiting: () => Promise<Array<{ sale: string, failed: boolean }>>, send: () => Promise<unknown> }} page.sales - The sales kept on this device: which are still there (`failed`:
  *   the server went on refusing it), and what sends them
  */
@@ -166,20 +183,23 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 
 	/** What became of the orders that were sent: the one in front of the waiter is read again, or goes on as an order the server has while he types. */
 	async function settle({ sent, refused }) {
+		const isLeftToHim = (order) => !inFront(order) || inUse()
 		for (const { order, answer } of sent) {
-			if (!inFront(order)) continue
-			if (order.table && !inUse()) await openTable(cart.restaurantTable, { note: order.note })
-			else cart.theKeptOrderHasLeft(order.payload, answer)
+			const isReadAgain = order.table && !isLeftToHim(order) && (await openTable(cart.restaurantTable, { note: order.note, unless: () => isLeftToHim(order) }))
+			if (!isReadAgain && inFront(order)) cart.theKeptOrderHasLeft(order.payload, answer)
 		}
 		if (sent.length || refused.length) say({ sent, refused })
 		if (sent.length) await tellWhatRanOut(sent)
 	}
 
 	async function sendWhatWaits() {
-		const paid = orders.paid.value.length
-		if (sending || offlineState.isOffline || !shift.currentShift?.name || !(orders.list.value.length || paid)) return
+		if (sending) return
 		sending = true
 		try {
+			// Another page of this till may have kept one since, or was closed on it
+			await orders.load()
+			const paid = orders.paid.value.length
+			if (offlineState.isOffline || sessionEnded.value || !shift.currentShift?.name || !(orders.list.value.length || paid)) return
 			await theSalesLeave()
 			if (orders.paid.value.length < paid) restaurant.fetchFromNetwork()
 			await settle(await orders.sendWhatWaits({ skip: (order) => inFront(order) && inUse() }))
@@ -195,6 +215,17 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		else await settle({ sent: answer ? [{ order, answer }] : [], refused: refused ? [refused] : [] })
 	}
 
+	/** The waiter gives one up. Answers whether it waits here no more. One the server had after all is still to be cooked: he is told to open it. */
+	async function giveUp(order) {
+		const { written, kept, why } = await orders.giveUp(order.key)
+		if (kept) showWarning(whyItCannotGo(why))
+		if (written) {
+			showWarning(__("{0}: the kitchen had received this order after all. Open it to take dishes off.", [nameOf(order)]))
+			restaurant.fetchFromNetwork()
+		}
+		return !kept
+	}
+
 	/** Puts one in front of the waiter. What he has not validated is never thrown away for it. */
 	async function openOrder(order) {
 		if (inFront(order)) return true
@@ -207,8 +238,9 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		return true
 	}
 
-	orders.load().then(sendWhatWaits)
+	sendWhatWaits()
 	const stop = offlineState.subscribe(sendWhatWaits)
+	watch(sessionEnded, sendWhatWaits)
 	const timer = setInterval(sendWhatWaits, AGAIN_AFTER_MS)
 	window.addEventListener("offlineSalesToTell", tellOfTheSales)
 	onUnmounted(() => {
@@ -216,5 +248,5 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		window.removeEventListener("offlineSalesToTell", tellOfTheSales)
 		clearInterval(timer)
 	})
-	return { sendNow, openOrder }
+	return { sendNow, openOrder, giveUp }
 }

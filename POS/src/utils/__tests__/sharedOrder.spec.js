@@ -2,6 +2,7 @@
 //// changes to what the others did instead of putting the whole order back as this cart has it.
 import { describe, expect, it } from "vitest"
 import {
+	asATry,
 	isOrderChangedError,
 	isOrderClosedError,
 	nameTheLines,
@@ -68,6 +69,30 @@ describe("what the till read of an order", () => {
 			restaurant_covers: 4,
 			restaurant_beeper: null,
 		})
+	})
+})
+
+describe("a save nobody answered", () => {
+	const save = (send_id, qty, more = {}) => ({
+		send_id,
+		customer: "Dupont",
+		items: [{ qty, order_rows: ["r1"] }],
+		read_order: { rows: { r1: 1 }, customer: "Dupont", restaurant_table: "T1", restaurant_note: 1, ...more },
+	})
+	const wrote = (qty) => ({ rows: { r1: qty }, customer: "Dupont", restaurant_table: "T1", restaurant_note: 1 })
+
+	it("is named by its send, with the order as it had made it: not what it had read itself, nor that a card was charged", () => {
+		expect(asATry(save("a:s1", 2, { tries: [asATry(save("z:s1", 9))], charged: 1 }))).toEqual({ send_id: "a:s1", ...wrote(2) })
+	})
+
+	it("is no longer named once it is answered, nor the ones before it; one made since still is", () => {
+		const [first, second, third] = [save("a:s1", 2), save("b:s1", 3), save("c:s1", 4)]
+		const tries = [first, second, third].map(asATry)
+
+		expect(readingOfTheSaved(second, tries)).toEqual({ ...wrote(3), tries: [asATry(third)] })
+		expect(readingOfTheSaved(third, tries)).toEqual(wrote(4))
+		// A payment comes after all of them, and is no send
+		expect(readingOfTheSaved({ ...save(undefined, 5), read_order: { ...first.read_order, tries, charged: 1 } }, tries)).toEqual(wrote(5))
 	})
 })
 

@@ -14,7 +14,8 @@ const NO_ANSWER = Symbol("no answer")
  * @param {Object} deps
  * @param {Object} deps.cartStore - The till's cart
  * @param {(table: Object, note: Object) => Promise<boolean>} deps.openTable - Reads a table into the cart (composables/useOpenTable)
- * @param {() => Promise<boolean>} deps.saveChanges - Saves what this waiter changed of the lines already sent, joined to what the others did; it says itself what failed
+ * @param {() => Promise<boolean>} deps.saveChanges - Saves what this waiter changed of the lines already sent, joined to what the others did; it says itself what failed. The sale he
+ *   corrects stays on the cart it empties
  * @param {() => Promise} deps.orderGone - The order of the table was paid, cancelled or moved at another device
  * @param {(text: string) => void} deps.say - Tells the waiter
  * @param {number} [deps.waitAtMost]
@@ -27,7 +28,11 @@ export function useBillCheck({ cartStore, openTable, saveChanges, orderGone, say
 		const kept = takeUnsentLines(cartStore.invoiceItems)
 		// An order that waits on this device is a change of his from its first line on (utils/offline/ordersToSend.js)
 		if ((cartStore.keptOrder || cartStore.changedSentLines.length || cartStore.removedSentLines.length) && !(await saveChanges())) return false
-		if (!(await openTable(table, note))) return false
+		if (!(await openTable(table, { ...note, stillCorrects: true }))) {
+			// Saved, his order has left the cart: he corrects nothing any more
+			if (!cartStore.restaurantTable) cartStore.corrects(null)
+			return false
+		}
 		putUnsentLinesBack(cartStore, kept)
 		return true
 	}

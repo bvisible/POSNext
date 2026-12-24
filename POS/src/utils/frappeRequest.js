@@ -7,7 +7,7 @@
 //// (apiWrapper.js). Drop this file when frappe-ui reads a body that is not JSON without throwing.
 
 import { getConfig, request } from "frappe-ui";
-import { givenUpWhenCut } from "./giveUpWhenCut";
+import { givenUpWhenCut, saysWhereADishStands } from "./giveUpWhenCut";
 
 // The words a refusal says when the server said none, in the till's language once its dictionary is loaded (literal calls: the extractor reads them)
 const NOT_PERMITTED = () => (typeof __ === "function" ? __("Not permitted") : "Not permitted");
@@ -143,7 +143,8 @@ export async function call(method, args, options = {}) {
 	const path = method.startsWith("/") ? method : `/api/method/${method}`;
 	const res = await fetch(path, {
 		method: "POST",
-		headers: options.giveUpWhenCut ? givenUpWhenCut(headers) : headers,
+		//// Neoffice — a writing that can be sent again is given up in a cut (utils/giveUpWhenCut.js, 24.12.2026)
+		headers: options.giveUpWhenCut || saysWhereADishStands(method, args) ? givenUpWhenCut(headers) : headers,
 		body: JSON.stringify(args || {}),
 	});
 	if (res.ok) {

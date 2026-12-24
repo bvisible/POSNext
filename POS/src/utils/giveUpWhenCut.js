@@ -12,5 +12,13 @@ export function givenUpWhenCut(headers) {
 	return headers;
 }
 
+/**
+ * The writings that say where a dish stands: a cook's press, a runner's (composables/useKeptPresses.js sends them again). Units marked ready are added to those that were: not that one.
+ *
+ * @param {string} method
+ * @param {{ qty?: number }} [args]
+ */
+export const saysWhereADishStands = (method, args) => /\.(update_kds_status|update_item_kds_status|mark_items_delivered)$/.test(method) && args?.qty === undefined;
+
 /** @param {RequestInit} [init] */
 export const isGivenUpWhenCut = (init) => marked.has(init?.headers);

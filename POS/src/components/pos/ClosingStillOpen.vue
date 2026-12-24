@@ -4,7 +4,8 @@
 <!-- //// only, so an order still open on a table is in none of its figures, a draft the till left on the server is invisible, and -->
 <!-- //// a ticket held on this device is easy to forget. This block lists them all, and the user settles an order (cashed, tab, -->
 <!-- //// offered, loss, cancelled), keeps or deletes a held ticket, deletes a loose draft: by his own hand, never in silence. -->
-<!-- //// It blocks nothing. -->
+<!-- //// It blocks nothing. Since 24.12.2026 it also names the sales made without the network that are still on this device: their money -->
+<!-- //// is in the drawer, and the closing has them in none of its figures. -->
 <script setup>
 import { computed, ref, watch } from "vue"
 import { useFormatters } from "../../composables/useFormatters"
@@ -12,9 +13,12 @@ import { useToast } from "../../composables/useToast"
 import { usePOSShiftStore } from "../../stores/posShift"
 import { useRestaurantStore } from "../../stores/restaurant"
 import { call } from "../../utils/apiWrapper"
+import { formatTime } from "../../utils/currency"
 import { currentUser } from "../../utils/draftOwner"
 import { getAllDrafts } from "../../utils/draftManager"
 import { logger } from "../../utils/logger"
+import { nameOfTheSale } from "../../utils/offline/saleOfAnOrder"
+import { offlineWorker } from "../../utils/offline/workerClient"
 import { canBeSettled } from "../../utils/settleOrder"
 import {
 	BADGE_TONES,
@@ -58,9 +62,17 @@ const showHeld = ref(false)
 const loose = ref([])
 const confirmingLoose = ref("")
 const failed = ref(false)
+// The sales of this session made without the network that did not leave when the closing was asked for (sendTheKeptSales, pages/POSSale.vue)
+const notSent = ref([])
 
 async function load() {
 	failed.value = false
+	try {
+		notSent.value = (await offlineWorker.getOfflineInvoices()).filter(({ data }) => data?.posa_pos_opening_shift === shiftStore.currentShift?.name)
+	} catch (error) {
+		log.warn("Could not read the sales kept on this device", error)
+		notSent.value = []
+	}
 	try {
 		held.value = heldTicketsOf(await getAllDrafts(), shiftStore.profileName, currentUser())
 	} catch (error) {
@@ -133,7 +145,7 @@ const looseLine = computed(() => looseDraftsLine(loose.value.length))
 const hint = computed(() => cashHint(summary.value, props.cashIsOver))
 const tableLabel = (table) => restaurantStore.tableLabel?.(table) || table
 const visible = computed(
-	() => orders.value.length > 0 || held.value.length > 0 || loose.value.length > 0 || failed.value,
+	() => orders.value.length > 0 || held.value.length > 0 || loose.value.length > 0 || notSent.value.length > 0 || failed.value,
 )
 </script>
 
@@ -146,6 +158,22 @@ const visible = computed(
 		<h3 class="text-sm md:text-base font-semibold text-amber-900">
 			{{ __("Still open") }}
 		</h3>
+
+		<div v-if="notSent.length" class="mt-0.5" data-test="still-open-not-sent">
+			<p class="text-xs md:text-sm text-amber-900">
+				{{ __("Sales made without the network, still on this device: they are not in these figures.") }}
+			</p>
+			<ul class="mt-1 max-h-32 overflow-y-auto space-y-1">
+				<li v-for="sale in notSent" :key="sale.id" class="flex items-center justify-between gap-3 text-sm" data-test="sale-not-sent">
+					<span class="min-w-0">
+						<span class="font-semibold text-gray-900">{{ nameOfTheSale(sale, restaurantStore.tables) }}</span>
+						<span class="text-xs text-gray-600"> · {{ formatTime(sale.timestamp) }}</span>
+						<span v-if="sale.error" class="block text-xs text-red-700">{{ sale.error }}</span>
+					</span>
+					<span class="flex-shrink-0 font-semibold text-gray-900">{{ formatCurrency(sale.data.grand_total) }}</span>
+				</li>
+			</ul>
+		</div>
 
 		<p v-if="summary.count" class="text-xs md:text-sm text-amber-800 mt-0.5" data-test="still-open-line">
 			{{ openOrdersLine(summary.count) }}

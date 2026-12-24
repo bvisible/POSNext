@@ -33651,3 +33651,50 @@ msgstr ""
 #, python-brace-format
 msgid "{0}: not enough portions left ({1}). Change the dish, or ask the kitchen."
 msgstr ""
+
+#: POS/src/components/common/SignInAgain.vue
+msgid "Your session has ended on this device"
+msgstr ""
+
+#: POS/src/components/common/SignInAgain.vue
+msgid "Sign in again and go on: nothing is lost."
+msgstr ""
+
+#: POS/src/components/common/SignInAgain.vue
+#, python-brace-format
+msgid "Password of {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "Remove this order?"
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+msgid "The kitchen may have received this order: nobody answered when it was sent. It can be removed once the network is back."
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0}: the kitchen had received this order after all. Open it to take dishes off."
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+#, python-brace-format
+msgid "This sale is already booked: invoice {0}. Correct it from the invoices, with a return."
+msgstr ""
+
+#: pos_next/api/invoices.py
+msgid "This sale was made in a colleague's session. Sign in with that account, or have a till manager send it."
+msgstr ""
+
+#: POS/src/components/pos/ClosingStillOpen.vue
+msgid "Sales made without the network, still on this device: they are not in these figures."
+msgstr ""
+
+#: POS/src/utils/neverAWhitePage.js
+msgid "This page could not be shown."
+msgstr ""
+
+#: POS/src/utils/neverAWhitePage.js
+msgid "Reload"
+msgstr ""

@@ -187,6 +187,7 @@ import ServiceTopBar from "@/components/restaurant/ServiceTopBar.vue"
 import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
 //// Neoffice — the last tickets of the screen, for a tablet opened again in a cut
 import { useLastTickets } from "@/composables/useLastTickets"
+import { useKeptPresses } from "@/composables/useKeptPresses"
 import { useServerLink } from "@/composables/useServerLink"
 import { createKitchenReceipt } from "@/utils/kitchenReceipt"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
@@ -245,6 +246,7 @@ import { isDeskSession, leaveWhenSignedOut } from "@/utils/tabletSession"
 const serverLink = useServerLink()
 //// Neoffice — what it had read before it was opened again
 const lastTickets = useLastTickets("kitchen")
+const keptPresses = useKeptPresses("kitchen") // what the cook pressed while nobody answered
 //// Neoffice — the screen tells the server which lines it displayed, so that the till can say when an order was sent and no screen has shown it (utils/kitchenReceipt.js)
 const kitchenReceipt = createKitchenReceipt({ call, station: () => selectedStation.value })
 const restaurantStore = useRestaurantStore()
@@ -526,6 +528,7 @@ async function loadOrders() {
 	const readOf = selectedStation.value
 	try {
 		//// Neoffice — the two readings (all the orders for counting, the station's for display) are asked TOGETHER, not one after the other: a station's screen waited for twice the server's time (Daniel, 01.11: ten seconds between ordering the next course and the kitchen)
+		//// Neoffice — and what the cook pressed before the tablet was opened again, in a cut (composables/useKeptPresses.js, 24.12.2026)
 		const [allRes, filteredRes] = await Promise.all([
 			// Always load all orders for counting
 			call("pos_next.api.restaurant.get_kds_orders", {
@@ -542,6 +545,7 @@ async function loadOrders() {
 						...theFinishedOnes(),
 					})
 				: null,
+			keptPresses.restored(),
 		])
 		if (allRes) allOrders.value = allRes
 
@@ -550,6 +554,8 @@ async function loadOrders() {
 		} else {
 			orders.value = allOrders.value
 		}
+		//// Neoffice — what was pressed while nobody answered is put on this reading, and leaves with it (24.12.2026)
+		const someLeft = keptPresses.settle(call, [allOrders.value, orders.value])
 		//// Neoffice — a next course ordered at a table already on the screen (NeoResto lot 1, Daniel, 01.11)
 		if (readOf === selectedStation.value) nextCourses.read(orders.value, { station: readOf || "" })
 		//// Neoffice — and they are kept on the tablet, which may be switched off and on during a cut (24.12.2026)
@@ -558,6 +564,8 @@ async function loadOrders() {
 		serverLink.read()
 		//// Neoffice — and the lines it shows are told to the server, once each (the kitchen's receipt)
 		kitchenReceipt.acknowledge(ordersOfTheRoom.value)
+		//// Neoffice — the server has moved lines: it is read again (24.12.2026)
+		someLeft.then((some) => some && loadOrders())
 	} catch (error) {
 		// A tablet disconnected at the till, or whose session ended: it is shown how to pair it again
 		if (leaveWhenSignedOut()) return
@@ -577,11 +585,12 @@ function screenOf(station) {
 	return [props.restaurant || urlParams.get("restaurant") || "", urlStation || "", station || "", showDelivered.value ? "finished too" : ""]
 }
 async function showTheLastTickets(readOf) {
-	const last = await lastTickets.last(screenOf(readOf))
+	const [last] = await Promise.all([lastTickets.last(screenOf(readOf)), keptPresses.restored()])
 	// A reading has answered meanwhile, or the cook has chosen another station
 	if (!last || serverLink.lastReadAt.value !== null || readOf !== selectedStation.value) return
 	allOrders.value = last.all
 	orders.value = last.shown
+	keptPresses.show([allOrders.value, orders.value])
 	nextCourses.read(last.shown, { station: readOf || "" })
 	serverLink.lastReadAt.value = last.at
 }

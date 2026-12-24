@@ -168,7 +168,8 @@ class TestUpdateInvoiceDraftKey(_SubmitPathBase):
 		drafts_before = frappe.db.count("Sales Invoice", {"docstatus": 0})
 		frappe.clear_messages()
 
-		with self.assertRaises(frappe.ValidationError):
+		# //// Neoffice — an error of its own: the till does not take the payment that follows (24.12.2026)
+		with self.assertRaises(invoices.CheckoutAlreadyCompletedError):
 			self._update("pos_online_test-dk-8:d0")
 
 		self.assertEqual(_last_title(), "DRAFT_ALREADY_COMPLETED")

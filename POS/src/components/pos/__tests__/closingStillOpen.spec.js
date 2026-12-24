@@ -13,6 +13,7 @@ const world = vi.hoisted(() => ({
 	orders: [],
 	drafts: [],
 	loose: [],
+	sales: [],
 	errors: [],
 	calls: [],
 	failNext: false,
@@ -48,11 +49,13 @@ vi.mock("../HeldTicketsList.vue", () => ({
 	},
 }))
 vi.mock("@/utils/draftManager", () => ({ getAllDrafts: vi.fn(async () => world.drafts) }))
+vi.mock("@/utils/offline/workerClient", () => ({ offlineWorker: { getOfflineInvoices: vi.fn(async () => world.sales) } }))
 vi.mock("@/stores/posShift", () => ({
 	usePOSShiftStore: () => ({
 		get profileName() {
 			return world.profile
 		},
+		currentShift: { name: "SHIFT-1" },
 	}),
 }))
 vi.mock("@/stores/restaurant", () => ({
@@ -61,6 +64,7 @@ vi.mock("@/stores/restaurant", () => ({
 			return world.enabled
 		},
 		ofTheRestaurant: () => ({ restaurant: "Brasserie" }),
+		tables: [{ name: "t4", table_name: "T4" }],
 	}),
 }))
 vi.mock("@/composables/useFormatters", () => ({
@@ -110,7 +114,7 @@ const show = async (props = {}) => {
 }
 
 beforeEach(() => {
-	Object.assign(world, { enabled: true, profile: "Caisse", orders: [], drafts: [], loose: [], errors: [], calls: [], failNext: false })
+	Object.assign(world, { enabled: true, profile: "Caisse", orders: [], drafts: [], loose: [], sales: [], errors: [], calls: [], failNext: false })
 })
 
 describe("the block of the closing", () => {
@@ -391,6 +395,39 @@ describe("settling an order from the closing", () => {
 		const wrapper = await show()
 
 		expect(wrapper.find('[data-test="still-open-mine"]').exists()).toBe(false)
+	})
+})
+
+describe("the sales made without the network that have not left this device", () => {
+	const sale = (id, more = {}, data = {}) => ({
+		id,
+		offline_id: `pos_offline_${id}`,
+		timestamp: new Date(2026, 11, 24, 12, 41).getTime(),
+		data: { customer: "Walk-in", grand_total: 28.5, posa_pos_opening_shift: "SHIFT-1", ...data },
+		...more,
+	})
+
+	it("are told, each with its amount and what the site said of it: the money is in the drawer, and no figure has them", async () => {
+		world.sales = [sale(1, {}, { restaurant_table: "t4" }), sale(2, { error: "This sale was refused." }, { grand_total: 10, customer: "" })]
+
+		const wrapper = await show()
+
+		expect(wrapper.get('[data-test="still-open-not-sent"]').text()).toContain("they are not in these figures")
+		const rows = wrapper.findAll('[data-test="sale-not-sent"]')
+		expect(rows).toHaveLength(2)
+		expect(rows[0].text()).toContain("T4 · Walk-in")
+		expect(rows[0].text()).toContain("CHF 28.50")
+		expect(rows[1].text()).toContain("Walk-in Customer")
+		expect(rows[1].text()).toContain("This sale was refused.")
+		expect(rows[1].text()).toContain("CHF 10.00")
+	})
+
+	it("are those of this session only: another one's are counted by its own closing", async () => {
+		world.sales = [sale(1, {}, { posa_pos_opening_shift: "SHIFT-2" })]
+
+		const wrapper = await show()
+
+		expect(wrapper.find('[data-test="closing-still-open"]').exists()).toBe(false)
 	})
 })
 

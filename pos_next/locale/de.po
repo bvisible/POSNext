@@ -1265,3 +1265,11 @@ msgstr "Jetzt storniert: {0} wird gemäss dem Annullationstarif einbehalten, {1}
 #: POS/src/components/sale/CancelAppointmentDialog.vue:26
 msgid "She receives no message for an absence."
 msgstr "Bei einem Nichterscheinen erhält die Kundin keine Nachricht."
+
+#: POS/src/utils/neverAWhitePage.js
+msgid "This page could not be shown."
+msgstr "Diese Seite konnte nicht angezeigt werden."
+
+#: POS/src/utils/neverAWhitePage.js
+msgid "Reload"
+msgstr "Neu laden"

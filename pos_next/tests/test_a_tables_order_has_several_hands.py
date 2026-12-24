@@ -166,6 +166,10 @@ class TestWhatThePayloadSays(FrappeTestCase):
 		for said in ([], "r1", {"rows": ["r1"]}, {"rows": {"r 1; drop": 1}}, {"rows": {f"r{n}": 1 for n in range(501)}}):
 			with self.subTest(said=str(said)[:40]), self.assertRaises(frappe.ValidationError):
 				shared_orders.take_the_reading({"read_order": said, "items": []})
+		a_try = {"send_id": A_SEND, "rows": {}}
+		for tries in ("s1", {"send_id": A_SEND}, [A_SEND], [{"rows": {}}], [{**a_try, "send_id": "no name"}], [a_try] * (shared_orders.MAX_TRIES + 1)):
+			with self.subTest(tries=str(tries)[:40]), self.assertRaises(frappe.ValidationError):
+				shared_orders.take_the_reading({"read_order": {"rows": {}, "tries": tries}, "items": []})
 		for names in ("r1", [1], ["a b"], [None]):
 			with self.subTest(names=names), self.assertRaises(frappe.ValidationError):
 				shared_orders.take_the_reading({"read_order": {}, "items": [{"item_code": "soup", "order_rows": names}]})
@@ -754,7 +758,7 @@ class TestTheSameSendTwice(SeveralHandsCase):
 
 		again = self.validate(cart, send_id=A_SEND)
 
-		self.assertEqual(again, {"already_written": True})
+		self.assertEqual((again["already_written"], again["name"]), (True, order))
 		self.assertEqual(len(self.rows_of(order)), sent)
 
 	def test_a_dish_taken_off_since_does_not_come_back_with_the_second_try(self):
@@ -828,6 +832,100 @@ class TestTheSameSendTwice(SeveralHandsCase):
 
 		left = frappe.get_all("Offline Invoice Sync", filters={"offline_id": ["in", [old, fresh, checkout]]}, pluck="offline_id")
 		self.assertCountEqual(left, [fresh, checkout])
+
+
+class TestATryNobodyAnswered(SeveralHandsCase):
+	"""The waiter went on with the same cart after a send whose answer never came. The next one names it, with the order as that send had made it (`read_order.tries`): the site alone knows whether
+	it was written. Measured against what the till had first read, the changes of that send were made a second time."""
+
+	def setUp(self):
+		super().setUp()
+		self.order = self.save([self.line(self.soup, qty=3)], restaurant_covers=2)
+		self.first = self.cart()
+
+	def cart_with(self, soups, *others, tries=(), **changes):
+		"""The cart as it stands at one « Validate »: the soups it had read, now `soups`, and the lines added since."""
+		soup = {**self.first["items"][0], "qty": soups}
+		reading = {**self.first["read_order"], "tries": [self.as_a_try(one) for one in tries]}
+		return {**self.first, "items": [soup, *others], "read_order": reading, **changes}
+
+	def as_a_try(self, cart):
+		"""What the next send says of this one."""
+		rows = {name: line["qty"] for line in cart["items"] for name in line["order_rows"]}
+		said = {key: value for key, value in cart["read_order"].items() if key != "tries"}
+		return {**said, "restaurant_covers": cart.get("restaurant_covers", 2), "rows": rows, "send_id": cart["send_id"]}
+
+	def named(self, number):
+		return A_SEND.replace(":s1", f":s{number}")
+
+	def test_what_it_had_changed_is_not_changed_twice(self):
+		tried = self.cart_with(2, send_id=self.named(1))
+		self.validate(tried)
+
+		self.validate(self.cart_with(2, self.new_line(self.cola), tries=[tried], send_id=self.named(2)))
+
+		self.assertEqual(self.dishes(self.order), [("Soup", 2), ("Cola", 1)])
+
+	def test_one_that_never_arrived_never_will(self):
+		tried = self.cart_with(2, send_id=self.named(1))
+		self.validate(self.cart_with(1, self.new_line(self.cola), tries=[tried], send_id=self.named(2)))
+		self.assertEqual(self.dishes(self.order), [("Soup", 1), ("Cola", 1)])
+
+		late = self.validate(tried)
+
+		self.assertTrue(late["already_written"])
+		self.assertEqual(self.dishes(self.order), [("Soup", 1), ("Cola", 1)])
+
+	def test_the_last_one_that_was_written_is_what_the_cart_goes_on_from(self):
+		cola = self.new_line(self.cola)
+		written = self.cart_with(2, cola, send_id=self.named(1))
+		lost = self.cart_with(5, cola, tries=[written], send_id=self.named(2))
+		again = self.cart_with(4, cola, tries=[written, lost], send_id=self.named(3))
+		self.validate(written)
+
+		self.validate(again)
+		self.assertEqual(self.dishes(self.order), [("Soup", 4), ("Cola", 1)])
+
+		self.validate(self.cart_with(1, tries=[written, lost, again], send_id=self.named(4)))
+		self.assertEqual(self.dishes(self.order), [("Soup", 1)])
+
+	def test_a_dish_it_had_added_goes_when_the_waiter_took_it_off_since(self):
+		for arrived in (True, False):
+			with self.subTest(arrived=arrived):
+				tried = self.cart_with(3, self.new_line(self.cola), send_id=self.named(5 + arrived))
+				if arrived:
+					self.validate(tried)
+
+				self.validate(self.cart_with(3, tries=[tried], send_id=self.named(7 + arrived)))
+
+				self.assertEqual(self.dishes(self.order), [("Soup", 3)])
+
+	def test_what_a_colleague_did_since_is_joined_and_told(self):
+		tried = self.cart_with(2, send_id=self.named(1), restaurant_covers=4)
+		self.validate(tried)
+		theirs = self.cart()
+		theirs["items"][0]["qty"] = 3
+		theirs["items"].append(self.new_line(self.penne))
+		self.validate(theirs, restaurant_covers=5)
+
+		answer = self.validate(self.cart_with(2, self.new_line(self.cola), tries=[tried], send_id=self.named(2), restaurant_covers=4))
+
+		self.assertEqual(self.dishes(self.order), [("Soup", 3), ("Penne", 1), ("Cola", 1)])
+		self.assertEqual([(dish["item_code"], dish["qty"]) for dish in answer["changed_elsewhere"]["added"]], [(self.soup, 1), (self.penne, 1)])
+		self.assertEqual(self.covers_of(self.order), 5, "the waiter only repeats the number his first send had set")
+
+	def test_one_refused_leaves_the_earlier_ones_as_they_were(self):
+		tried = self.cart_with(2, send_id=self.named(1))
+		again = self.cart_with(1, tries=[tried], send_id=self.named(2))
+		frappe.db.savepoint("before_the_refusal")
+		with patch("pos_next.api.invoices.standardize_pricing_rules", side_effect=frappe.ValidationError("sold out")):
+			with self.assertRaises(frappe.ValidationError):
+				self.validate(again)
+		# What the end of a refused request does
+		frappe.db.rollback(save_point="before_the_refusal")
+
+		self.assertNotIn("already_written", self.validate(tried))
+		self.assertEqual(self.dishes(self.order), [("Soup", 2)])
 
 
 class TestAGuestAndAWaiter(SeveralHandsCase):

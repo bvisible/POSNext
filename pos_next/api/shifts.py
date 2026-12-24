@@ -2,6 +2,8 @@
 # For license information, please see license.txt
 
 
+# //// Neoffice — the proof of a session (offline_proof, below)
+import hmac
 import json
 
 import frappe
@@ -16,6 +18,22 @@ from pos_next.api.utilities import get_wallet_payment_modes
 # //// credit limit, its sales target, its registration details and its default accounts (maintenance#2296).
 def company_of_the_till(company):
 	return frappe.db.get_value("Company", company, ["name", "default_currency"], as_dict=True)
+
+
+# //// Neoffice — added (no upstream equivalent). A sale made without the network stays on its device, and names the session it was rung up in. A colleague who signed in on that device since could
+# //// not send it: a sale is rung up in the session of the person who rings it up (invoices._require_till_document, 13.12.2026), and that rule stays (24.12.2026). The site gives the till that
+# //// opens or finds its session a proof of it, which each of these sales carries: only a device that had that session can say it.
+def offline_proof(shift) -> str:
+	from frappe.utils.password import get_encryption_key
+
+	return hmac.new(get_encryption_key().encode(), f"sales made without the network in {shift}".encode(), "sha256").hexdigest()
+
+
+def proves_a_sale_of_the_shift(proof, shift, pos_profile) -> bool:
+	"""Whether a sale of this till was made in this session, as `proof` says it."""
+	if not (isinstance(proof, str) and isinstance(shift, str) and shift and hmac.compare_digest(proof.encode(), offline_proof(shift).encode())):
+		return False
+	return frappe.db.get_value("POS Opening Shift", shift, "pos_profile") == pos_profile
 
 
 # //// Neoffice — added function (no upstream equivalent): see the call in get_opening_dialog_data.
@@ -157,6 +175,8 @@ def check_opening_shift(user=None):
 	data["pos_profile"] = frappe.get_doc("POS Profile", shift_data["pos_profile"])
 	# //// Neoffice — see company_of_the_till (maintenance#2296)
 	data["company"] = company_of_the_till(data["pos_profile"].company)
+	# //// Neoffice — for the sales this device may have to keep, see offline_proof
+	data["offline_proof"] = offline_proof(shift_data["name"])
 	# Include server timestamp so frontend can compute shift duration
 	# without timezone mismatch (period_start_date is in server timezone)
 	data["server_now"] = str(get_datetime())
@@ -280,6 +300,8 @@ def create_opening_shift(pos_profile: str | None, company: str | None, balance_d
 
 	data = {}
 	data["pos_opening_shift"] = new_pos_opening.as_dict()
+	# //// Neoffice — for the sales this device may have to keep, see offline_proof
+	data["offline_proof"] = offline_proof(new_pos_opening.name)
 	data["pos_profile"] = frappe.get_doc("POS Profile", pos_profile)
 	# //// Neoffice — see company_of_the_till (maintenance#2296)
 	data["company"] = company_of_the_till(company)

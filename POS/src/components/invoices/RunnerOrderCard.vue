@@ -215,6 +215,9 @@ import { kitchenActionLabel, kitchenStatusLabel } from "@/utils/kitchenStatus"
 //// Neoffice — five seconds to take back a « Deliver » (task 38a-2, ruling 112)
 import { offerUndo } from "@/composables/useUndoToast"
 import { dishesToPutBack, dishState, putBack } from "@/utils/kitchenUndo"
+//// Neoffice — a delivery nobody answered is kept, and leaves by itself (24.12.2026)
+import { useKeptPresses } from "@/composables/useKeptPresses"
+import { isNoAnswer } from "@/utils/noAnswer"
 //// Neoffice — the units a line holds at the pass, and the state a delivery leaves it in (kitchen test of 01.11, a line marked ready in part)
 import { orderedQty, stateAfterDelivery } from "@/utils/kitchenRunner"
 import { DEFAULT_ALLERGY_WORDS } from "@/utils/kitchenTextKinds"
@@ -408,7 +411,8 @@ onUnmounted(() => {
 
 //// Neoffice — the toast that offers to take a delivery back for five seconds (task 38a-2, ruling 112): each dish goes back in the state it had (the card
 //// does not change them itself, so they are as they were when it was pressed), one call per line. The toast is the page's: the card is gone by then.
-function offerBack(message, items) {
+//// Neoffice — `takeBack`: of a delivery the cut has kept on the tablet (staysDelivered below). It has not left: nobody is asked, and the page shows its last reading again.
+function offerBack(message, items, takeBack = () => false) {
 	const entries = dishesToPutBack(
 		[...new Set(items.map((item) => item._invoiceName))].map((invoice) => {
 			const ofTheInvoice = items.filter((item) => item._invoiceName === invoice)
@@ -425,6 +429,7 @@ function offerBack(message, items) {
 	offerUndo({
 		message: `${message} · ${kitchenStatusLabel("Delivered")}`,
 		undo: async () => {
+			if (takeBack()) return true
 			try {
 				await putBack(call, entries)
 				return true
@@ -436,16 +441,30 @@ function offerBack(message, items) {
 	})
 }
 
+//// Neoffice — nobody answered: the delivery is kept, one press for each order, and leaves with the next reading (composables/useKeptPresses.js, 24.12.2026). The ticket stayed on the screen with
+//// « Failed to mark », and the dish was already on its table.
+const keptPresses = useKeptPresses("runner")
+function staysDelivered(error, items, message) {
+	if (!isNoAnswer(error) || !items.every((item) => item.name)) return false
+	const carried = Object.fromEntries(items.map((item) => [item.name, item.qty]))
+	const takeBacks = Object.entries(linesByInvoice(items)).map(([order, rows]) => keptPresses.keep({ order, rows, status: "Delivered", carried }))
+	offerBack(message, items, () => takeBacks.map((takeBack) => takeBack()).every(Boolean))
+	emit("delivered")
+	return true
+}
+
 async function markDelivered() {
 	loading.value = true
+	//// Neoffice — was inside the `try`: a delivery nobody answered needs them too
+	// The dishes as they are NOW, copied before the call: what is put back if the delivery is taken back is the state they had when it was pressed
+	const delivered =
+		props.viewMode === "table"
+			? props.card.items.map((item) => ({ ...item, _invoiceName: props.card.invoiceName }))
+			: props.card.tableGroups.flatMap((group) =>
+					group.items.map((item) => ({ ...item, _invoiceName: item._invoiceName || group.invoiceName })),
+				)
+	const message = props.card.takeaway ? __("Takeaway") : props.card.title
 	try {
-		// The dishes as they are NOW, copied before the call: what is put back if the delivery is taken back is the state they had when it was pressed
-		const delivered =
-			props.viewMode === "table"
-				? props.card.items.map((item) => ({ ...item, _invoiceName: props.card.invoiceName }))
-				: props.card.tableGroups.flatMap((group) =>
-						group.items.map((item) => ({ ...item, _invoiceName: item._invoiceName || group.invoiceName })),
-					)
 		if (props.viewMode === "table") {
 			// Table mode: mark all items in this order as delivered
 			const itemNames = props.card.items.map((i) => i.name)
@@ -457,11 +476,16 @@ async function markDelivered() {
 			// Station mode: mark all items across all table groups
 			await deliverPerInvoice(delivered)
 		}
-		offerBack(props.card.takeaway ? __("Takeaway") : props.card.title, delivered)
+		offerBack(message, delivered)
 		emit("delivered")
 		//// Neoffice — « Deliver » pressed in the panel is the runner's last word on the ticket: the panel closes (task 38a-3)
 		if (props.fullscreen) emit("close")
 	} catch (error) {
+		//// Neoffice — see staysDelivered
+		if (staysDelivered(error, delivered, message)) {
+			if (props.fullscreen) emit("close")
+			return
+		}
 		console.error("Failed to mark delivered:", error)
 		showError(__("Failed to mark items as delivered."))
 	} finally {
@@ -472,15 +496,19 @@ async function markDelivered() {
 // A table's group can hold the lines of several orders (two drafts on one table): each order is delivered with its
 // own lines, one call per invoice. The server delivers only lines of the invoice it is given (NeoResto lot 1, task 3);
 // until then the group went out under its first order's invoice, with every order's lines.
-async function deliverPerInvoice(items) {
+//// Neoffice — the lines of each order, on their own: a delivery kept in a cut needs them too (24.12.2026)
+function linesByInvoice(items) {
 	const byInvoice = {}
 	for (const item of items) {
 		const invoice = item._invoiceName
 		if (!byInvoice[invoice]) byInvoice[invoice] = []
 		byInvoice[invoice].push(item.name)
 	}
+	return byInvoice
+}
+async function deliverPerInvoice(items) {
 	await Promise.all(
-		Object.entries(byInvoice).map(([invoice, names]) =>
+		Object.entries(linesByInvoice(items)).map(([invoice, names]) =>
 			call("pos_next.api.restaurant.mark_items_delivered", {
 				invoice_name: invoice,
 				item_names: JSON.stringify(names),
@@ -491,12 +519,14 @@ async function deliverPerInvoice(items) {
 
 async function deliverTableGroup(group) {
 	loading.value = true
+	const delivered = group.items.map((item) => ({ ...item, _invoiceName: item._invoiceName || group.invoiceName }))
 	try {
-		const delivered = group.items.map((item) => ({ ...item, _invoiceName: item._invoiceName || group.invoiceName }))
 		await deliverPerInvoice(delivered)
 		offerBack(group.tableName, delivered)
 		emit("delivered")
 	} catch (error) {
+		//// Neoffice — see staysDelivered
+		if (staysDelivered(error, delivered, group.tableName)) return
 		console.error("Failed to deliver table group:", error)
 		showError(__("Failed to mark items as delivered."))
 	} finally {

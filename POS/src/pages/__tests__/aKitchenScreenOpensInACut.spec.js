@@ -23,6 +23,7 @@ vi.mock("@/utils/offline/serviceStore", () => ({
 }))
 
 const { default: KDS } = await import("../KDS.vue")
+const { kitchenActionLabel } = await import("@/utils/kitchenStatus")
 
 const station = (name) => ({ name, station_name: name === "bar" ? "The bar" : "The kitchen", color: "#2C4FA8", use_runner: 0, steps: ["Pending", "Preparing", "Ready"] })
 const ticket = (name, stationName) => ({
@@ -44,7 +45,8 @@ let wrapper
 const answers = {
 	"pos_next.api.restaurant.get_preparation_stations": () => [station("bar"), station("kit")],
 	"pos_next.api.restaurant.get_tables": () => ({ areas: [{ name: "r1", area_name: "Room 1" }], tables: [], stations: [] }),
-	"pos_next.api.restaurant.get_kds_orders": (asked) => orders.filter((order) => !asked.station || order.items[0].preparation_station === asked.station),
+	// Copies: what the screen changes on its side is not changed at the server's
+	"pos_next.api.restaurant.get_kds_orders": (asked) => structuredClone(orders.filter((order) => !asked.station || order.items[0].preparation_station === asked.station)),
 }
 const titles = () => wrapper.findAll('[data-test="ticket-title"]').map((title) => title.text())
 const band = () => wrapper.find('[data-test="server-link-band"]')
@@ -130,5 +132,57 @@ describe("a kitchen screen opened again while the server cannot be reached", () 
 		signIn("somebody@else")
 		await open()
 		expect(titles()).toEqual([])
+	})
+})
+
+//// What is pressed in the cut (composables/useKeptPresses.js): the ticket stays where the cook put it, whatever the screen goes through, and the server is told once it answers.
+describe("a ticket pressed on a kitchen screen while the server cannot be reached", () => {
+	const button = (title) => wrapper.findAll('[data-test="ticket"]').find((ticket) => ticket.find('[data-test="ticket-title"]').text() === title).get('[data-test="ticket-main"]')
+	const moves = () => call.mock.calls.filter(([method]) => method.endsWith("update_item_kds_status")).map(([, params]) => [params.row, params.status])
+	/** The server as it is: a line moves when it is asked, and only when it is reached. */
+	const theServerMoves = () => {
+		answers["pos_next.api.restaurant.update_item_kds_status"] = ({ row, status }) => {
+			for (const order of orders) for (const item of order.items) if (item.name === row) item.kds_status = status
+			return { status: "success" }
+		}
+	}
+	afterEach(() => delete answers["pos_next.api.restaurant.update_item_kds_status"])
+
+	it("stays pressed, on a screen opened again too, and is sent once when the server is back", async () => {
+		theServerMoves()
+		await open()
+		expect(button("T-B").text()).toBe(kitchenActionLabel("start"))
+		reached = false
+		await button("T-B").trigger("click")
+		await flushPromises()
+		expect(button("T-B").text()).toBe(kitchenActionLabel("deliver"))
+
+		await open()
+		expect(button("T-B").text()).toBe(kitchenActionLabel("deliver"))
+		expect(button("T-A").text()).toBe(kitchenActionLabel("start"))
+
+		reached = true
+		call.mockClear()
+		await vi.advanceTimersByTimeAsync(40_000)
+		expect(moves()).toEqual([["B-1", "Preparing"]])
+		expect(orders[1].items[0].kds_status).toBe("Preparing")
+		expect(button("T-B").text()).toBe(kitchenActionLabel("deliver"))
+	})
+
+	it("does not come back to the screen once delivered, neither in the cut nor after it", async () => {
+		theServerMoves()
+		orders[1].items[0].kds_status = "Preparing"
+		await open()
+		reached = false
+		await button("T-B").trigger("click")
+		await flushPromises()
+		expect(titles()).toEqual(["T-A"])
+		await vi.advanceTimersByTimeAsync(20_000)
+		expect(titles()).toEqual(["T-A"])
+
+		reached = true
+		await vi.advanceTimersByTimeAsync(40_000)
+		expect(orders[1].items[0].kds_status).toBe("Delivered")
+		expect(titles()).toEqual(["T-A"])
 	})
 })

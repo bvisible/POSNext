@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const call = vi.hoisted(() => vi.fn())
 const showError = vi.hoisted(() => vi.fn())
-const session = vi.hoisted(() => ({ isDeskSession: vi.fn(), leaveWhenSignedOut: vi.fn() }))
+const session = vi.hoisted(() => ({ signedInUser: () => "tablet@site", isDeskSession: vi.fn(), leaveWhenSignedOut: vi.fn() }))
 const restaurantStore = vi.hoisted(() => ({
 	runnerEnabled: true,
 	tillRestaurant: undefined,

@@ -77,7 +77,8 @@ describe("the two questions, in the till's page", () => {
 
 describe("putting the order back as it was, in the till's page", () => {
 	it("reads the group in front of the waiter again, not the table's lowest one", () => {
-		expect(page).toMatch(/openTable\(cartStore\.restaurantTable, noteToReadAgain\(cartStore\)\)/)
+		//// Neoffice — with it goes whether a kept sale is still being corrected (24.12.2026, composables/useOpenTable.js)
+		expect(page).toMatch(/openTable\(cartStore\.restaurantTable, \{ \.\.\.noteToReadAgain\(cartStore\), stillCorrects \}\)/)
 	})
 })
 

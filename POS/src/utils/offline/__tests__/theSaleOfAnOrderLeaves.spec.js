@@ -27,12 +27,16 @@ vi.mock("../db", () => ({
 	db: {
 		invoice_queue: {
 			filter: (kept) => ({ toArray: async () => queue.filter(kept), delete: async () => {} }),
+			get: async (id) => structuredClone(queue.find((row) => row.id === id)),
 			update: async (id, change) => Object.assign(queue.find((row) => row.id === id), change),
 		},
 	},
 }))
 
 const { syncOfflineInvoices } = await import("../sync")
+const { takeInHand } = await import("../saleInHand")
+const { errorFromAnswer } = await import("@/utils/frappeRequest")
+const { sessionEnded } = await import("@/utils/sessionEnded")
 const told = []
 window.addEventListener("offlineSalesToTell", ({ detail }) => told.push(...detail))
 
@@ -100,4 +104,98 @@ it("nobody answering is the cut that goes on, not a refusal: the sale is sent ag
 	expect(queue[0]).toMatchObject({ retry_count: 0, synced: false })
 	expect(queue[0].sync_failed).toBeFalsy()
 	expect(told).toEqual([])
+})
+
+it("a sale that left while its cashier was signed out was not refused: it waits for him to sign in again", async () => {
+	server.answer = () => {
+		sessionEnded.value = true
+		throw Object.assign(new Error("Not Permitted"), { exc_type: "PermissionError", status: 403, messages: ["Not Permitted"] })
+	}
+	queue.push(kept(1, { items: [line] }))
+	for (let again = 0; again < 4; again++) expect(await syncOfflineInvoices()).toMatchObject({ failed: 1 })
+	expect(told).toEqual([])
+	expect(queue[0].sync_failed).toBeFalsy()
+
+	sessionEnded.value = false
+	server.answer = () => ({ name: "SINV-1" })
+	expect(await syncOfflineInvoices()).toMatchObject({ success: 1 })
+})
+
+/** An answer of the site as Frappe writes it: the words of a refusal are in `_server_messages`, never in the message of the error. */
+const answered = (status, exc_type, said) =>
+	Promise.reject(errorFromAnswer("submit_invoice", { status }, JSON.stringify({ exc_type, exc: '["Traceback"]', ...(said ? { _server_messages: JSON.stringify([JSON.stringify({ message: said })]) } : {}) })))
+
+it.each([
+	["a deadlock", () => answered(500, "QueryDeadlockError")],
+	["a login that expired", () => answered(401, "AuthenticationError")],
+	["a person who may not send this sale", () => answered(403, "PermissionError", "Not permitted")],
+])("%s refuses no sale: it says why it stays, and is sent again", async (_what, answer) => {
+	server.answer = answer
+	queue.push(kept(1, { items: [line] }))
+
+	for (let again = 0; again < 4; again++) expect(await syncOfflineInvoices()).toMatchObject({ failed: 1 })
+
+	expect(queue[0]).toMatchObject({ retry_count: 0, error: expect.stringMatching(/./) })
+	expect(queue[0].sync_failed).toBeFalsy()
+	expect(told).toEqual([])
+	server.answer = () => ({ name: "SINV-1" })
+	expect(await syncOfflineInvoices()).toMatchObject({ success: 1 })
+})
+
+it("a sale an earlier try is still booking is waited for, and never told as refused", async () => {
+	vi.useFakeTimers({ toFake: ["setTimeout"] })
+	server.answer = () => answered(417, "ValidationError", "This invoice is currently being processed. Please wait.")
+	queue.push(kept(1, { items: [line] }))
+	const sending = syncOfflineInvoices()
+	await vi.advanceTimersByTimeAsync(2500)
+	server.answer = () => ({ name: "SINV-1" })
+	await vi.advanceTimersByTimeAsync(2500)
+	expect(await sending).toMatchObject({ success: 1 })
+	vi.useRealTimers()
+	expect(queue[0]).toMatchObject({ synced: true, retry_count: 0 })
+})
+
+it("a sale the waiter is correcting stays here, and the ones behind it leave", async () => {
+	queue.push(kept(1, { items: [line] }), kept(2, { items: [line] }))
+	const letGo = await takeInHand("pos_offline_1")
+
+	expect(await syncOfflineInvoices()).toMatchObject({ success: 1, failed: 0 })
+	expect(server.posted.map((sale) => sale.offline_id)).toEqual(["pos_offline_2"])
+
+	letGo()
+	await syncOfflineInvoices()
+	expect(server.posted.map((sale) => sale.offline_id)).toEqual(["pos_offline_2", "pos_offline_1"])
+})
+
+it("a sale replaced by its correction while the ones before it were leaving is not sent any more", async () => {
+	queue.push(kept(1, { items: [line] }), kept(2, { items: [line] }))
+	server.answer = () => {
+		Object.assign(queue[1], { superseded: true })
+		return { name: "SINV-1" }
+	}
+
+	await syncOfflineInvoices()
+
+	expect(server.posted.map((sale) => sale.offline_id)).toEqual(["pos_offline_1"])
+})
+
+it("remembers that a sale may have reached the site, until the site says that it has not booked it", async () => {
+	const lost = (more) => Promise.reject(Object.assign(new TypeError("Failed to fetch"), more))
+	queue.push(kept(1, { items: [line] }))
+
+	server.answer = () => lost({ notSent: true })
+	await syncOfflineInvoices()
+	expect(queue[0].tried).toBeFalsy()
+
+	server.answer = () => {
+		// Written before it leaves: the page may be closed before the answer comes
+		expect(queue[0].tried).toBe(true)
+		return lost()
+	}
+	await syncOfflineInvoices()
+	expect(queue[0].tried).toBe(true)
+
+	server.answer = () => answered(417, "ValidationError", "Not enough stock.")
+	await syncOfflineInvoices()
+	expect(queue[0].tried).toBe(false)
 })

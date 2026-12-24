@@ -13,6 +13,8 @@
 	<div class="flex flex-1 flex-col min-h-0">
 		<router-view :key="translationVersion" />
 		<Toast />
+		<!-- //// Neoffice — a person signed out while he works signs in again on the spot (utils/sessionEnded.js, 24.12.2026). -->
+		<SignInAgain />
 		<!-- //// Neoffice — NoraLearn (our in-app guidance) is a React app; this bridge -->
 		<!-- //// mounts a React root in document.body and renders through createPortal, -->
 		<!-- //// outside the Vue tree, so the two frameworks never fight over the same -->
@@ -32,6 +34,8 @@ import Toast from "@/components/common/Toast.vue";
 //// Neoffice — import for the React-island bridge above (05053a5b, 2026-04-07
 //// "integrate nora-learn-react via React Island bridge").
 import NoraLearnBridge from "@/components/common/NoraLearnBridge.vue";
+//// Neoffice — see its tag above
+import SignInAgain from "@/components/common/SignInAgain.vue";
 import { translationVersion } from "@/utils/translation";
 //// Neoffice — the words of a tab's title are translated when it is written, and the catalogue of translations may arrive
 //// after the first navigation: the title is written again whenever it changes, as the page is (the key of the router-view).

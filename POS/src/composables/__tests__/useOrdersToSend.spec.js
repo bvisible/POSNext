@@ -8,7 +8,6 @@ import { createApp, reactive } from "vue"
 
 const server = vi.hoisted(() => ({ asked: [], answers: {} }))
 const network = vi.hoisted(() => ({ isOffline: false, listeners: new Set() }))
-const shelf = vi.hoisted(() => new Map())
 const shift = vi.hoisted(() => ({ currentShift: { name: "SHIFT-NOW" }, profileName: "Till" }))
 const said = vi.hoisted(() => [])
 
@@ -25,17 +24,11 @@ vi.mock("@/utils/apiWrapper", () => ({
 		server.asked.push([name, args?.data ? JSON.parse(args.data) : args, options])
 		const answer = server.answers[name]?.length > 1 ? server.answers[name].shift() : server.answers[name]?.[0]
 		if (answer instanceof Error) throw answer
+		if (typeof answer === "function") return answer()
 		return structuredClone(answer)
 	}),
 }))
-vi.mock("@/utils/offline/serviceStore", () => ({
-	ordersShelf: { ofTable: async () => [] },
-	toSendShelf: {
-		all: async () => [...shelf.values()],
-		put: async (row) => void shelf.set(row.key, structuredClone(row)),
-		take: async (key) => void shelf.delete(key),
-	},
-}))
+vi.mock("dexie", () => import("@/utils/offline/__tests__/inMemoryDexie"))
 vi.mock("@/utils/offline/offlineState", () => ({
 	offlineState: {
 		get isOffline() {
@@ -57,6 +50,9 @@ vi.mock("@/utils/offline", () => ({ isOffline: () => false, getCachedItem: vi.fn
 const { usePOSCartStore } = await import("@/stores/posCart")
 const { useOpenTable } = await import("../useOpenTable")
 const { useOrdersToSend, useSendingByItself } = await import("../useOrdersToSend")
+const { sessionEnded } = await import("@/utils/sessionEnded")
+const { linesNotSentYet } = await import("@/utils/removedSentLines")
+const { ordersShelf, serviceDb } = await import("@/utils/offline/serviceStore")
 
 const CUT = () => new TypeError("Failed to fetch")
 const REFUSED = (message, exc_type = "ValidationError") => Object.assign(new Error(message), { status: 417, exc_type, messages: [message] })
@@ -85,7 +81,7 @@ async function keptOrderOfT4(...dishes) {
 beforeEach(async () => {
 	setActivePinia(createPinia())
 	cart = usePOSCartStore()
-	shelf.clear()
+	for (const table of [serviceDb.to_send, serviceDb.orders, serviceDb.answers]) table.rows.clear()
 	said.length = 0
 	floor.fetchFromNetwork = vi.fn()
 	network.isOffline = false
@@ -93,6 +89,8 @@ beforeEach(async () => {
 	orders = useOrdersToSend()
 	for (const order of [...orders.list.value]) await orders.drop(order.key)
 })
+/** The order of T4 as the server answers it. */
+const T4_OF_THE_SERVER = (...items) => ({ name: "SINV-1", note: 1, notes: [{ note: 1, name: "SINV-1" }], joined_by_row: 1, items: items.map(([name, item_code, qty = 1]) => ({ name, item_code, item_name: item_code, qty, rate: 10, uom: "Unit", kds_status: "Pending" })) })
 
 describe("« Validate »", () => {
 	it("saves the order on the session of now, and says that it can be given up in a cut", async () => {
@@ -118,6 +116,84 @@ describe("« Validate »", () => {
 		expect([...orders.tables.value]).toEqual(["t4"])
 	})
 
+	it("names the ones before it that nobody answered: only the server knows which of them arrived", async () => {
+		server.answers.open_table = [T4_OF_THE_SERVER(["row1", "soup"])]
+		await useOpenTable().openTable(T4)
+		aRow("cola")
+		server.answers.update_invoice = [CUT()]
+		await validate()
+		await cart.clearCart()
+		network.isOffline = true
+		await useOpenTable().openTable(T4)
+		cart.updateItemQuantity("soup", 2, "Unit", cart.invoiceItems[0])
+		await validate()
+
+		const [[, first], [, second]] = asked("update_invoice")
+		expect(first.read_order).not.toHaveProperty("tries")
+		expect(second.send_id).not.toBe(first.send_id)
+		// What was read of the order has not changed: the server measures from there if the first one never came
+		expect(second.read_order).toMatchObject({ rows: { row1: 1 }, tries: [{ send_id: first.send_id, rows: { row1: 1, [first.items[1].order_rows[0]]: 1 } }] })
+	})
+
+	it("once answered, is what the next one goes on from", async () => {
+		await keptOrderOfT4("soup")
+		network.isOffline = true
+		await useOpenTable().openTable(T4)
+		await start()
+		aRow("tart", { kds_status: undefined })
+		cart.removeItem(cart.invoiceItems.find((line) => line.item_code === "tart"))
+		page.paying = true
+		network.isOffline = false
+		await page.sendNow(orders.list.value[0])
+		page.paying = false
+		const [, sent] = asked("update_invoice").at(-1)
+		aRow("wine")
+
+		await validate()
+
+		const [, next] = asked("update_invoice").at(-1)
+		expect(cart.keptOrder).toBeNull()
+		expect(next.read_order.rows).toEqual({ [sent.items[0].order_rows[0]]: 1 })
+		expect(next.read_order).not.toHaveProperty("tries")
+		stop()
+	})
+
+	it("goes to the device with the answer: a cut the moment after opens the table with what was just sent", async () => {
+		server.answers.update_invoice = [{ ...SAVED, order: { name: "SINV-1", stamp: "s1", table: "t4", answer: T4_OF_THE_SERVER(["row1", "soup"], ["row2", "cola"]) } }]
+		cart.setRestaurantTable(T4)
+		aRow("soup")
+		aRow("cola")
+		await validate()
+		await cart.clearCart()
+		server.answers.open_table = [CUT()]
+
+		await useOpenTable().openTable(T4)
+
+		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup", "cola"])
+		expect(cart.currentDraftId).toBe("SINV-1")
+	})
+
+	it("one whose last dish was taken off is an order no more, here either", async () => {
+		await ordersShelf.written({ name: "SINV-1", stamp: "s1", table: "t4", answer: T4_OF_THE_SERVER(["row1", "soup"]) })
+		server.answers.update_invoice = [{ cancelled: true }]
+		cart.setRestaurantTable(T4)
+		aRow("soup")
+
+		await orders.send({ ...cart.buildOfferEvaluationPayload({ name: "Till" }, { sharedOrder: true }), name: "SINV-1", items: [] })
+
+		expect(await ordersShelf.ofTable("t4")).toEqual([])
+	})
+
+	it("is sent, whatever the memory of the device does", async () => {
+		server.answers.update_invoice = [{ ...SAVED, order: { name: "SINV-1", stamp: "s1", table: "t4", answer: {} } }]
+		const refusing = vi.spyOn(serviceDb.orders, "put").mockRejectedValue(new Error("QuotaExceededError"))
+		cart.setRestaurantTable(T4)
+		aRow("soup")
+
+		expect(await validate()).toMatchObject({ answer: SAVED })
+		refusing.mockRestore()
+	})
+
 	it("a takeaway begun without the network gets its number when it leaves, and is one order however many times it is validated", async () => {
 		server.answers.update_invoice = [CUT()]
 		cart.$patch({ isTakeaway: true, takeawayNumber: "T-???" })
@@ -136,6 +212,21 @@ describe("« Validate »", () => {
 		expect(sends.at(-1).takeaway_number).toBe("T-031")
 		expect(sends[0].draft_key).toMatch(/:d1$/)
 		expect(new Set(sends.map((payload) => payload.draft_key)).size).toBe(1)
+	})
+
+	it("a takeaway whose first send had arrived goes on as the order the server says it is", async () => {
+		server.answers.update_invoice = [CUT()]
+		cart.$patch({ isTakeaway: true, takeawayNumber: "T-???" })
+		aRow("soup")
+		await validate()
+		await cart.giveTheOrderBack(orders.list.value[0], null)
+		await start()
+		server.answers.update_invoice = [{ already_written: true, name: "SINV-7" }]
+		await back()
+
+		expect(cart.keptOrder).toBeNull()
+		expect(cart.currentDraftId).toBe("SINV-7")
+		stop()
 	})
 
 	it("a takeaway whose number cannot be had has not left", async () => {
@@ -186,11 +277,41 @@ describe("a table whose order waits here", () => {
 	})
 })
 
+describe("a page that has just opened", () => {
+	it("opens no table before the device has said what it holds: an order that waits is the one the waiter knows", async () => {
+		vi.resetModules()
+		const { serviceDb: device } = await import("@/utils/offline/serviceStore")
+		const { useOrdersToSend: sending, useSendingByItself: byItself } = await import("../useOrdersToSend")
+		const { useOpenTable: opening } = await import("../useOpenTable")
+		const { usePOSCartStore: theCart } = await import("@/stores/posCart")
+		const row = { key: "t4:1", table: "t4", note: 1, label: "T4", at: Date.now(), tried: false, kitchenHas: {}, payload: { send_id: "x:s1", items: [] }, cart: { lines: [{ item_code: "soup", quantity: 1, rate: 10 }] } }
+		let answer
+		device.to_send.toArray = () => new Promise((resolve) => (answer = () => resolve([row])))
+		network.isOffline = true
+		const app = createApp({
+			setup() {
+				byItself({ paying: () => false, openTable: vi.fn(), sales: { waiting: async () => [], send: vi.fn() } })
+				return () => null
+			},
+		})
+		app.mount(document.createElement("div"))
+
+		const opened = opening().openTable(T4)
+		await settled()
+		answer()
+		await opened
+
+		expect(sending().list.value).toHaveLength(1)
+		expect(theCart().invoiceItems.map((line) => line.item_code)).toEqual(["soup"])
+		app.unmount()
+	})
+})
+
 /** The queue of the sales, as the page of the till gives it. */
 const queue = { rows: [], refuses: false, sent: 0, waiting: async () => queue.rows, send: null }
 let page, stop
-async function start() {
-	page = reactive({ paying: false, openTable: vi.fn(async () => true) })
+async function start({ openTable = vi.fn(async () => true) } = {}) {
+	page = reactive({ paying: false, openTable })
 	const app = createApp({
 		setup() {
 			Object.assign(page, useSendingByItself({ paying: () => page.paying, openTable: page.openTable, sales: queue }))
@@ -294,6 +415,21 @@ describe("a bill paid without the network", () => {
 
 		expect(server.asked.map(([what]) => what)).toEqual(["the sales", "open_table"])
 		expect(cart.restaurantNote).toBe(1)
+	})
+
+	it("once its sale has left, is not what its table opens with in the next cut", async () => {
+		await ordersShelf.written({ name: "SINV-1", stamp: "s1", table: "t4", answer: T4_OF_THE_SERVER(["row1", "soup"]) })
+		server.answers.open_table = [CUT()]
+		await useOpenTable().openTable(T4)
+		expect(cart.currentDraftId).toBe("SINV-1")
+		await pay("pos_offline_1")
+
+		await back()
+		network.isOffline = true
+		await useOpenTable().openTable(T4)
+
+		expect(orders.paid.value).toEqual([])
+		expect(cart.invoiceItems).toEqual([])
 	})
 
 	it("of a takeaway the server never named says the name this device gives it", async () => {
@@ -401,6 +537,33 @@ describe("once the server is back", () => {
 		stop()
 	})
 
+	it("so does one that another page of this till had kept, and that was closed since", async () => {
+		network.isOffline = true
+		await start()
+		await serviceDb.to_send.put({ key: "t4:1", table: "t4", note: 1, label: "T4", at: Date.now(), tried: false, kitchenHas: {}, payload: { send_id: "x:s1", items: [] }, cart: { lines: [] } })
+
+		await back()
+
+		expect(asked("update_invoice")).toMatchObject([["update_invoice", { send_id: "x:s1" }, {}]])
+		expect(serviceDb.to_send.rows.size).toBe(0)
+		stop()
+	})
+
+	it("they wait for a person who was signed out meanwhile, and leave as soon as he has signed in again", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start()
+		sessionEnded.value = true
+		await back()
+		expect(server.asked).toEqual([])
+
+		sessionEnded.value = false
+		await settled()
+		expect(asked("update_invoice")).toHaveLength(1)
+		expect(said).toEqual([["success", "Sent to the kitchen: T4."]])
+		stop()
+	})
+
 	it("nothing leaves without an open session", async () => {
 		await keptOrderOfT4()
 		shift.currentShift = null
@@ -420,7 +583,40 @@ describe("once the server is back", () => {
 		await back()
 
 		expect(asked("update_invoice")).toHaveLength(1)
-		expect(page.openTable).toHaveBeenCalledWith(T4, { note: 1 })
+		expect(page.openTable).toHaveBeenCalledWith(T4, { note: 1, unless: expect.any(Function) })
+		stop()
+	})
+
+	it("a dish he adds while its table is read again stays in front of him, on an order the server has now", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start({ openTable: useOpenTable().openTable })
+		await useOpenTable().openTable(T4)
+		let answer
+		server.answers.open_table = [() => new Promise((resolve) => (answer = () => resolve(T4_OF_THE_SERVER(["row1", "soup"]))))]
+		await back()
+
+		aRow("cola", { kds_status: undefined })
+		answer()
+		await settled()
+
+		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup", "cola"])
+		expect(cart.keptOrder).toBeNull()
+		expect(cart.currentDraftId).toBe("SINV-1")
+		expect(linesNotSentYet(cart.invoiceItems).map((line) => line.item_code)).toEqual(["cola"])
+		stop()
+	})
+
+	it("one whose table cannot be read again goes on as the server has it all the same", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start({ openTable: vi.fn(async () => false) })
+		await useOpenTable().openTable(T4)
+
+		await back()
+
+		expect(cart.keptOrder).toBeNull()
+		expect(cart.currentDraftId).toBe("SINV-1")
 		stop()
 	})
 
@@ -484,5 +680,81 @@ describe("once the server is back", () => {
 		await page.openOrder(table)
 		expect(page.openTable).toHaveBeenCalledWith({ name: "t4", table_name: "T4" }, { note: 1 })
 		stop()
+	})
+})
+
+describe("an order the waiter gives up", () => {
+	const kept = () => orders.list.value.map((order) => order.key)
+	afterEach(() => stop())
+
+	it("is gone at once when it never left", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		serviceDb.to_send.rows.get("t4:1").tried = false
+		await start()
+
+		expect(await page.giveUp(orders.list.value[0])).toBe(true)
+
+		expect(kept()).toEqual([])
+		expect(server.asked).toEqual([])
+		expect(said).toEqual([])
+	})
+
+	it("stays when it was sent without an answer and nobody can say yet whether the kitchen has it", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start()
+		server.answers.give_up_order = [CUT()]
+
+		expect(await page.giveUp(orders.list.value[0])).toBe(false)
+
+		expect(kept()).toEqual(["t4:1"])
+		expect(said).toEqual([["warning", "The kitchen may have received this order: nobody answered when it was sent. It can be removed once the network is back."]])
+	})
+
+	it("is asked for at the server when it may have arrived: never written, it never will be", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start()
+		network.isOffline = false
+		server.answers.give_up_order = [{ written: false }]
+		const [order] = orders.list.value
+
+		expect(await page.giveUp(order)).toBe(true)
+
+		const [[, payload, options]] = asked("give_up_order")
+		// In the name of who gives it up: the session it was validated in may be a colleague's
+		expect(payload).toEqual({ ...JSON.parse(JSON.stringify(order.payload)), posa_pos_opening_shift: "SHIFT-NOW" })
+		expect(options).toEqual({ giveUpWhenCut: true })
+		expect(kept()).toEqual([])
+		expect(said).toEqual([])
+	})
+
+	it("that the kitchen had after all is no longer kept, and the waiter is told to open it", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start()
+		network.isOffline = false
+		server.answers.give_up_order = [{ written: true, name: "SINV-1" }]
+		floor.fetchFromNetwork.mockClear()
+
+		expect(await page.giveUp(orders.list.value[0])).toBe(true)
+
+		expect(kept()).toEqual([])
+		expect(said).toEqual([["warning", "T4: the kitchen had received this order after all. Open it to take dishes off."]])
+		expect(floor.fetchFromNetwork).toHaveBeenCalled()
+	})
+
+	it("stays when the server refuses to say, with its reason", async () => {
+		network.isOffline = true
+		await keptOrderOfT4()
+		await start()
+		network.isOffline = false
+		server.answers.give_up_order = [REFUSED("Not permitted", "PermissionError")]
+
+		expect(await page.giveUp(orders.list.value[0])).toBe(false)
+
+		expect(kept()).toEqual(["t4:1"])
+		expect(said).toEqual([["warning", "Not permitted"]])
 	})
 })

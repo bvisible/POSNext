@@ -50,8 +50,11 @@ import {
 import { logger } from "@/utils/logger";
 import { offlineState } from "@/utils/offline/offlineState";
 import { offlineWorker } from "@/utils/offline/workerClient";
+//// Neoffice — see its watcher
+import { sessionEnded } from "@/utils/sessionEnded";
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+//// Neoffice — watch joins the import, for the watcher of sessionEnded
+import { computed, ref, watch } from "vue";
 
 //// Neoffice — the whole file went through our Biome formatter pass (458d81a9,
 //// 2026-03-20 "remove BrainWise branding, add restaurant mode, and code formatting"):
@@ -127,6 +130,12 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		}
 
 		wasOffline = nowOffline;
+	});
+
+	//// Neoffice — what the site would not take from a cashier who was signed out leaves once he has signed in again (utils/sessionEnded.js, 24.12.2026)
+	watch(sessionEnded, async (ended) => {
+		if (ended || isOffline.value) return;
+		await syncPending().catch((error) => log.error("What waited for the sign-in could not be sent", error));
 	});
 
 	// =========================================================================
