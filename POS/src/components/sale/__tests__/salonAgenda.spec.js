@@ -625,6 +625,33 @@ describe("the agenda of the salon", () => {
 			expect(days[3].text()).toContain("1 h 30")
 		})
 
+		//// Neoffice — a day is 46 px wide on a phone (24.12.2026): each one says its number and its free time in few letters, and all of it to who listens
+		it("says each day in few letters for a phone, and whole to who listens", () => {
+			store.week = week.map((d, at) => (at === 0 ? { ...d, closed: true } : d))
+			const days = mountIt().findAll("[data-test='agenda-week'] button")
+			const brief = (at) => days[at].get("[data-test='week-brief']").text()
+
+			expect([brief(0), brief(2), brief(3), brief(6)]).toEqual(["Closed", "Full", "1 h 30", "—"])
+			expect(days[6].attributes("aria-label")).toContain("Nobody works")
+			expect(days[3].attributes("aria-label")).toContain("1 h 30")
+			expect(days[3].get("[data-test='week-name']").text()).not.toContain("12")
+		})
+
+		it("has one line of commands on a phone: « Today » on another day, the reading again on today", async () => {
+			store.day = "" // the day the till is in
+			const wrapper = mountIt()
+			const hidden = (name) => wrapper.get(`[data-test='${name}']`).classes().includes("hidden")
+			expect(store.isToday).toBe(true)
+			expect([hidden("agenda-today"), hidden("agenda-refresh")]).toEqual([true, false])
+
+			store.day = "2026-11-12"
+			await flushPromises()
+
+			expect([hidden("agenda-today"), hidden("agenda-refresh")]).toEqual([false, true])
+			// a wider screen shows both, whatever the day
+			for (const name of ["agenda-today", "agenda-refresh"]) expect(wrapper.get(`[data-test='${name}']`).attributes("class")).toMatch(/sm:inline-(block|flex)/)
+		})
+
 		it("goes to the day touched", async () => {
 			store.week = week
 			const wrapper = mountIt()

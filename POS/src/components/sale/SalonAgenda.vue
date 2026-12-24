@@ -3,39 +3,47 @@
 	<!-- //// one column per person with how she stands, the appointments as blocks, the free hours as buttons that book; on a phone, one person's day as a list. The site decides what a cashier sees: a colleague's -->
 	<!-- //// appointment comes busy, without a name, and nothing here is a permission (the sheet only offers what `can` says). -->
 	<section class="flex flex-col flex-1 min-h-0 bg-white dark:bg-gray-900" data-test="salon-agenda" :aria-label="__('Agenda', null, 'Schedule')">
-		<header class="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
-			<div class="flex items-center gap-1.5">
-				<button type="button" data-test="agenda-previous" class="h-11 w-11 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Previous day')" @click="store.moveDay(-1)">
+		<!-- //// Neoffice — on a phone one line holds it all (24.12.2026, Jérémy, of the desk's agenda: « ça devrait te choquer, le fait que les boutons là prennent toute une ligne »): the day between its arrows, the browser's -->
+		<!-- //// calendar under its name, « Today » on another day only (on today, the reading again), « + ». « All » and « Me only » are the persons' chips there. It took five lines before the first appointment. -->
+		<header class="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-2 sm:gap-2">
+			<div class="contents sm:flex sm:items-center sm:gap-1.5">
+				<button type="button" data-test="agenda-previous" class="order-1 h-11 w-11 flex-none sm:order-none inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Previous day')" @click="store.moveDay(-1)">
 					<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
 				</button>
-				<button type="button" data-test="agenda-today" class="h-11 px-3 rounded-lg border text-sm font-semibold" :class="store.isToday ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-400/20 dark:text-blue-100' : 'border-gray-200 text-gray-700 dark:border-gray-600 dark:text-gray-200'" @click="store.goToday()">
+				<button type="button" data-test="agenda-today" class="order-4 h-11 flex-none px-2 rounded-lg border text-xs font-semibold sm:order-none sm:inline-block sm:px-3 sm:text-sm" :class="store.isToday ? 'hidden border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-400/20 dark:text-blue-100' : 'border-gray-200 text-gray-700 dark:border-gray-600 dark:text-gray-200'" @click="store.goToday()">
 					{{ __("Today") }}
 				</button>
-				<button type="button" data-test="agenda-next" class="h-11 w-11 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Next day')" @click="store.moveDay(1)">
+				<button type="button" data-test="agenda-next" class="order-3 h-11 w-11 flex-none sm:order-none inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Next day')" @click="store.moveDay(1)">
 					<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" /></svg>
 				</button>
 			</div>
-			<!-- //// Neoffice — any date, beyond the band of the week (NeoSalon B', 16.11.2026) -->
-			<input type="date" data-test="agenda-date" class="h-11 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200" :value="store.date" :aria-label="__('Choose a date')" @change="chooseDate" @blur="applyTypedDate" @keydown.enter="applyTypedDate" />
-			<h2 class="flex-1 min-w-0 truncate text-2xl leading-tight text-gray-900 dark:text-gray-100" style="font-family: Forum, Georgia, serif" data-test="agenda-title">{{ dayTitle }}</h2>
-			<div v-if="store.mine.length" class="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm dark:bg-gray-800" role="group" :aria-label="__('Columns')">
+			<!-- //// Neoffice — any date, beyond the band of the week (NeoSalon B', 16.11.2026); on a phone the field lies unseen over the day's name: a touch on the name opens the phone's calendar -->
+			<div class="relative order-2 min-w-0 flex-1 sm:contents">
+				<input type="date" data-test="agenda-date" class="peer absolute inset-0 h-full w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 opacity-0 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 sm:static sm:h-11 sm:w-auto sm:cursor-auto sm:opacity-100" :value="store.date" :aria-label="__('Choose a date')" @change="chooseDate" @blur="applyTypedDate" @keydown.enter="applyTypedDate" />
+				<h2 class="min-w-0 flex-1 truncate text-center text-xl leading-[44px] text-gray-900 peer-focus:underline dark:text-gray-100 sm:text-start sm:text-2xl sm:leading-tight sm:peer-focus:no-underline" style="font-family: Forum, Georgia, serif" data-test="agenda-title">{{ dayTitle }}</h2>
+			</div>
+			<div v-if="store.mine.length" class="order-7 rounded-lg bg-gray-100 p-0.5 text-sm dark:bg-gray-800 sm:order-none sm:inline-flex" :class="store.onlyMine ? 'inline-flex' : 'hidden'" role="group" :aria-label="__('Columns')">
 				<button type="button" data-test="agenda-all" class="min-h-[40px] rounded-md px-3" :class="!store.onlyMine ? 'bg-white font-semibold shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'" @click="store.onlyMine = false">{{ __("All") }}</button>
 				<button type="button" data-test="agenda-mine" class="min-h-[40px] rounded-md px-3" :class="store.onlyMine ? 'bg-white font-semibold shadow-sm dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'" @click="store.onlyMine = true">{{ __("Me only") }}</button>
 			</div>
-			<button type="button" data-test="agenda-refresh" class="h-11 w-11 inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Refresh')" :disabled="store.loading" @click="store.refresh()">
+			<button type="button" data-test="agenda-refresh" :class="store.isToday ? 'inline-flex' : 'hidden'" class="order-5 h-11 w-11 flex-none sm:order-none sm:inline-flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800" :aria-label="__('Refresh')" :disabled="store.loading" @click="store.refresh()">
 				<svg class="h-5 w-5" :class="store.loading ? 'animate-spin' : ''" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 0 0-15-6.7L3 8M3 3v5h5M3 12a9 9 0 0 0 15 6.7L21 16M21 21v-5h-5" /></svg>
 			</button>
-			<button v-if="store.capabilities.book" type="button" data-test="agenda-new" class="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white dark:bg-gray-100 dark:text-gray-900" @click="emit('new-appointment', { person: defaultPerson, from: null })">
+			<button v-if="store.capabilities.book" type="button" data-test="agenda-new" :aria-label="__('New appointment')" class="order-6 min-h-[44px] w-11 flex-none inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 sm:order-none sm:w-auto sm:px-4 text-sm font-semibold text-white dark:bg-gray-100 dark:text-gray-900" @click="emit('new-appointment', { person: defaultPerson, from: null })">
 				<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5v14" /></svg>
-				{{ __("New appointment") }}
+				<span class="hidden sm:inline">{{ __("New appointment") }}</span>
 			</button>
 		</header>
 
 		<!-- //// Neoffice — the band of the week (NeoSalon B', 16.11.2026, Jérémy: « vous avez de la place jeudi ? »): each day's free time, a touch goes there -->
-		<nav v-if="weekDays.length" class="grid grid-cols-7 gap-1.5 px-4 pb-2" data-test="agenda-week" :aria-label="__('The week')">
-			<button v-for="d in weekDays" :key="d.date" type="button" class="min-h-[52px] rounded-lg border px-2 py-1 text-left leading-tight" :class="d.selected ? 'border-blue-500 bg-blue-50 dark:bg-blue-400/20' : 'border-gray-200 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800'" :aria-pressed="d.selected ? 'true' : 'false'" @click="store.setDay(d.date)">
-				<span class="block truncate text-[13px] font-semibold text-gray-900 dark:text-gray-100">{{ d.label }}</span>
-				<span class="block truncate text-xs" :class="d.tone">{{ d.free }}</span>
+		<nav v-if="weekDays.length" class="grid grid-cols-7 gap-1 px-4 pb-2 sm:gap-1.5" data-test="agenda-week" :aria-label="__('The week')">
+			<button v-for="d in weekDays" :key="d.date" type="button" class="min-h-[52px] min-w-0 rounded-lg border px-0.5 py-1 text-center leading-tight sm:px-2 sm:text-start" :aria-label="`${d.label} · ${d.free}`" :class="d.selected ? 'border-blue-500 bg-blue-50 dark:bg-blue-400/20' : 'border-gray-200 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800'" :aria-pressed="d.selected ? 'true' : 'false'" @click="store.setDay(d.date)">
+				<!-- //// Neoffice — on a phone a day is 46 px wide: « jeu. 24 » and « 6 h 30 libres » were cut to « je… » and « 6 … » (24.12.2026) -->
+				<span class="block text-[11px] text-gray-600 dark:text-gray-300 sm:hidden" data-test="week-name">{{ d.name }}</span>
+				<span class="block text-base font-semibold leading-tight text-gray-900 dark:text-gray-100 sm:hidden">{{ d.number }}</span>
+				<span class="block truncate text-[11px] tracking-tight sm:hidden" :class="d.tone" data-test="week-brief">{{ d.brief }}</span>
+				<span class="hidden truncate text-[13px] font-semibold text-gray-900 dark:text-gray-100 sm:block">{{ d.label }}</span>
+				<span class="hidden truncate text-xs sm:block" :class="d.tone">{{ d.free }}</span>
 			</button>
 		</nav>
 
@@ -313,11 +321,16 @@ const nowOffset = computed(() => {
 const weekDays = computed(() =>
 	(store.week || []).map((d) => {
 		const when = new Date(`${d.date}T12:00:00`)
-		const label = Number.isNaN(when.getTime()) ? d.date : when.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })
+		const broken = Number.isNaN(when.getTime())
+		const label = broken ? d.date : when.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })
 		//// Neoffice — a day the site says is closed has no free hour: the band says « Closed », as the banner of the day does (neoffice-maintenance#3161)
 		const free = d.closed ? __("Closed") : !d.working ? __("Nobody works") : d.free_minutes > 0 ? __("{0} free", [lengthOf(d.free_minutes)], "free time") : __("Full")
 		const tone = d.closed || !d.working ? "text-gray-400" : d.free_minutes > 0 ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"
-		return { date: d.date, label, free, tone, selected: d.date === store.date }
+		//// Neoffice — the same day in the 46 px a phone gives it: its name, its number, and the free time without its word (24.12.2026)
+		const name = broken ? "" : when.toLocaleDateString(undefined, { weekday: "short" })
+		const number = broken ? d.date : when.getDate()
+		const brief = !d.closed && !d.working ? "—" : !d.closed && d.free_minutes > 0 ? lengthOf(d.free_minutes) : free
+		return { date: d.date, label, free, tone, name, number, brief, selected: d.date === store.date }
 	}),
 )
 // a date chosen beyond the week; a date half typed is nothing yet
