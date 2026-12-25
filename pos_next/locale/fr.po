@@ -35200,3 +35200,30 @@ msgstr "Un groupe d'options porte déjà le nom « {0} »."
 #: POS/src/components/restaurant/CardRowFacts.vue
 msgid "No station"
 msgstr "Aucun poste"
+
+#: pos_next/public/js/till_currencies.js:243
+#: pos_next/public/js/till_currencies.js:258
+msgid "already there"
+msgstr "déjà présent"
+
+#. Description of the 'Offer When Ordering' (Check) field in DocType 'Product
+#. Option Group'
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json:191
+msgid "Off: the till adds the dish without opening the options, and the option is added afterwards from the pencil of its line (a grenadine in a beer)."
+msgstr "Désactivé : la caisse ajoute le plat sans ouvrir les options, et l'option est ajoutée ensuite depuis le crayon de sa ligne (une grenadine dans une bière)."
+
+#. Label of a Check field in DocType 'Product Option Group'
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json:210
+msgid "Offer When Ordering"
+msgstr "Proposer à la commande"
+
+#. Description of the 'Use Runner' (Check) field in DocType 'Preparation
+#. Station'
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "Said by the service flows: ticked where a runner or a pass takes the dishes of this station in one of them. The kitchen screen then stops at « Ready »."
+msgstr "Utilisé par les circuits de service : cochez si un runner ou un passe prend les plats de ce poste dans l'un d'eux. L'écran cuisine s'arrête alors à « Prêt »."
+
+#: POS/src/components/sale/AppointmentSheet.vue:131
+#, python-brace-format
+msgid "Started at {0}: the time measured since then is not kept."
+msgstr "Démarré à {0} : le temps mesuré depuis n'est pas conservé."
