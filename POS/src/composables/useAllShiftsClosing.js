@@ -17,6 +17,7 @@ import {
 import { piecesFor, worthOfPieces } from "@/utils/cashPieces";
 import { withdrawalRefused, withdrawalRows } from "@/utils/cashWithdrawal";
 import { varianceTone } from "@/utils/closingTone";
+import { movementsWaitingIn } from "@/utils/offline/waitingForColleagues";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { tipsPayout } from "@/utils/tipsPayout";
 import { useCountWay } from "./useCountWay";
@@ -37,6 +38,8 @@ export function useAllShiftsClosing(posProfile) {
 	const recap = ref(null);
 	const closing = ref(false);
 	const result = ref(null);
+	// What this device still holds of these sessions' cash movements (25.12.2026): no figure below has it
+	const waiting = ref([]);
 	// {opening shift: {payment mode: the text typed}}: a text, so an empty field is told from a counted zero.
 	const counted = reactive({});
 	// The notes and coins counted, {opening shift: {payment mode: {value in cents: how many}}}, for the drawers counted piece by piece, and where
@@ -70,11 +73,14 @@ export function useAllShiftsClosing(posProfile) {
 	}
 
 	async function readRecap() {
-		return unwrap(
+		const read = unwrap(
 			await call("pos_next.api.open_shifts.get_open_shifts_recap", {
 				pos_profile: posProfile(),
 			})
 		);
+		// A help: a device whose queue cannot be read closes its sessions all the same
+		waiting.value = await movementsWaitingIn(read?.shifts || []).catch(() => []);
+		return read;
 	}
 
 	async function load() {
@@ -82,6 +88,7 @@ export function useAllShiftsClosing(posProfile) {
 		loadError.value = "";
 		recap.value = null;
 		result.value = null;
+		waiting.value = [];
 		takenOut.value = {};
 		tipsAsked.value = [];
 		forgetTheCount();
@@ -118,6 +125,7 @@ export function useAllShiftsClosing(posProfile) {
 		loadError.value = "";
 		recap.value = null;
 		result.value = null;
+		waiting.value = [];
 		closing.value = false;
 		showRecapPrint.value = false;
 		takenOut.value = {};
@@ -411,6 +419,7 @@ export function useAllShiftsClosing(posProfile) {
 		loading,
 		loadError,
 		recap,
+		waiting,
 		closing,
 		result,
 		counted,

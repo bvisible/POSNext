@@ -3,24 +3,35 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const device = vi.hoisted(() => ({ expenses: 0, movements: {}, sales: 0 }));
+const device = vi.hoisted(() => ({ expenses: 0, movements: {}, sales: 0, written: [] }));
+const rights = vi.hoisted(() => ({}));
+const site = vi.hoisted(() => ({ call: null }));
 const said = vi.hoisted(() => []);
 const store = vi.hoisted(() => ({}));
 vi.hoisted(() => {
-	globalThis.__ = (s) => s;
+	globalThis.__ = (s, args) =>
+		args ? String(s).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : s;
 });
 vi.mock("@/stores/posSync", () => ({ usePOSSyncStore: () => store }));
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ can: rights }) }));
+vi.mock("@/utils/apiWrapper", () => ({ call: (...args) => site.call(...args) }));
+vi.mock("@/utils/offline/sync", () => ({ getPendingExpenses: async () => device.written }));
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showError: (words) => said.push(words) }),
 }));
 vi.mock("@/utils/offline/cashMovements", () => ({
 	canCloseShiftWithPendingCashMovements: (count) => !(count > 0),
 	countCashMovementsKeepingTheShiftOpen: async (session) => device.movements[session] || 0,
+	sessionUserId: () => "maud@example.test",
 }));
 const { useClosingRule } = await import("../useClosingRule");
 
 beforeEach(() => {
-	Object.assign(device, { expenses: 0, movements: {}, sales: 0 });
+	Object.assign(device, { expenses: 0, movements: {}, sales: 0, written: [] });
+	rights.manage_till_settings = true;
+	site.call = vi.fn(async () => ({
+		message: [{ opening_shift: "SHIFT-2", user: "ana@example.test", full_name: "Ana" }],
+	}));
 	said.length = 0;
 	Object.assign(store, {
 		isOffline: false,
@@ -70,6 +81,56 @@ describe("what keeps a session open", () => {
 		store.isOffline = true;
 		expect(await mayClose()).toBe(true);
 		expect(store.syncAllPending).not.toHaveBeenCalled();
+	});
+});
+
+describe("an expense of a colleague, which only that colleague can send", () => {
+	const written = (user, amount) => ({ user, data: { pos_profile: "Till", amount } });
+
+	it("is named to a till manager, with how much: the closing stays shut", async () => {
+		Object.assign(device, {
+			expenses: 3,
+			written: [
+				written("ana@example.test", 15),
+				written("ana@example.test", 2.5),
+				written("maud@example.test", 9),
+			],
+		});
+		expect(await mayClose()).toBe(false);
+		expect(said).toHaveLength(1);
+		expect(said[0]).toContain("Sync or delete pending offline expenses");
+		expect(said[0]).toMatch(/Ana.*17\.50/);
+		expect(said[0]).not.toContain("maud");
+		expect(site.call).toHaveBeenCalledWith("pos_next.api.open_shifts.get_open_shifts_roster", {
+			pos_profile: "Till",
+		});
+	});
+
+	it("is never named to a cashier", async () => {
+		rights.manage_till_settings = false;
+		Object.assign(device, { expenses: 1, written: [written("ana@example.test", 15)] });
+		expect(await mayClose()).toBe(false);
+		expect(said[0]).not.toMatch(/ana|15/i);
+		expect(site.call).not.toHaveBeenCalled();
+	});
+
+	it("says no more than before for the manager's own, nor when the site does not answer", async () => {
+		Object.assign(device, { expenses: 1, written: [written("maud@example.test", 9)] });
+		await mayClose();
+		device.written = [written("ana@example.test", 15)];
+		site.call.mockRejectedValue(new Error("down"));
+		await mayClose();
+		// Without her name, the account she signs in with
+		expect(said[0]).toMatch(/closed\.$/);
+		expect(said[1]).toMatch(/ana@example\.test.*15\.00/);
+	});
+});
+
+describe("who it is, when it cannot be known", () => {
+	it("keeps no refusal without its reason", async () => {
+		Object.assign(device, { expenses: 1, written: null });
+		expect(await mayClose()).toBe(false);
+		expect(said).toEqual([expect.stringMatching(/^Sync or delete .* closed\.$/)]);
 	});
 });
 
