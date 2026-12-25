@@ -60,9 +60,20 @@ def _sales_invoice_bundle_context():
 	if not warehouse:
 		frappe.throw(f"No warehouse for company {company}.")
 
+	# //// Neoffice — a site may hold no customer at all (the CI's, when the files played before took theirs away): upstream
+	# //// refused to run there, this test makes its own, gone with its transaction.
 	customer = frappe.db.get_value("Customer", {"disabled": 0}, "name", order_by="modified desc")
 	if not customer:
-		frappe.throw("No Customer found for packed_items regression test.")
+		doc = frappe.get_doc(
+			{
+				"doctype": "Customer",
+				"customer_name": f"_PNX {frappe.generate_hash(length=8)}",
+				"customer_type": "Company",
+				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}),
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}),
+			}
+		)
+		customer = doc.insert(ignore_permissions=True).name
 
 	comp = frappe.get_doc("Company", company)
 	debit_to = comp.default_receivable_account
