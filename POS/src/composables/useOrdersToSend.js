@@ -194,6 +194,8 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 			const isReadAgain = order.table && !isLeftToHim(order) && (await openTable(cart.restaurantTable, { note: order.note, unless: () => isLeftToHim(order) }))
 			if (!isReadAgain && inFront(order)) cart.theKeptOrderHasLeft(order.payload, answer)
 		}
+		// Its table was paid or cancelled meanwhile: opened again, it shows what is left of it (the page's `keepTheDishesOfAClosedOrder`)
+		for (const order of refused) if (order.closed && !isLeftToHim(order)) await openTable(cart.restaurantTable, { note: order.note, unless: () => isLeftToHim(order) })
 		if (sent.length || refused.length) say({ sent, refused })
 		if (sent.length) await tellWhatRanOut(sent)
 	}

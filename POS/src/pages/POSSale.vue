@@ -4622,6 +4622,8 @@ async function keepTheDishesOfAClosedOrder() {
 			: __("The order of this table was paid or cancelled at another device. Nothing was sent.")
 	);
 }
+//// Neoffice — one that waited on this device and is opened again after that: the waiter is shown what is left of it at once, not the whole of the closed order until he validates (25.12.2026)
+watch(() => cartStore.keptOrder?.closed, (closed) => closed && !offlineStore.isOffline && keepTheDishesOfAClosedOrder());
 
 //// Neoffice — the phone has asked about the lines not sent itself and says so, so that the question is not asked a second time (`unsentAsked`); the tablet's header emits no such news.
 function closeTable(options) {

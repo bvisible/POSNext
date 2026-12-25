@@ -81,6 +81,18 @@ describe("the orders the kitchen has not received", () => {
 		expect(at("why-it-stays").text()).toContain("ask the kitchen")
 	})
 
+	it("are opened, not sent, once their table was paid or cancelled at another device: the site would refuse them at every press (25.12.2026)", async () => {
+		show({ orders: [order({ refused: "Paid meanwhile.", closed: true })] })
+		expect(at("why-it-stays").text()).toBe("Paid meanwhile.")
+		expect(at("send-order").exists()).toBe(false)
+		expect(at("open-order").classes()).toContain("bg-gray-900")
+		expect(at("drop-order").exists()).toBe(true)
+
+		await wrapper.setProps({ orders: [order({ refused: "Soup is sold out" })] })
+		expect(at("send-order").classes()).toContain("bg-gray-900")
+		expect(at("open-order").classes()).not.toContain("bg-gray-900")
+	})
+
 	it("open from here, a takeaway too", async () => {
 		show()
 		await at("open-order").trigger("click")

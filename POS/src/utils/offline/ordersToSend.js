@@ -12,6 +12,7 @@
 import { shallowRef } from "vue"
 import { atTheKitchen } from "@/utils/atTheKitchen"
 import { isNoAnswer, isRefusal, reasonOf } from "@/utils/noAnswer"
+import { isOrderClosedError } from "@/utils/sharedOrder"
 import { BY_ITSELF_FOR_MS, withoutItsSale } from "./saleOfAnOrder"
 import { toSendShelf } from "./serviceStore"
 
@@ -51,7 +52,8 @@ const sameOnScreen = (orders, others) => {
  *   order on the server (update_invoice); `takeBack` has the server never write one, or say that it had it already (give_up_order)
  */
 export function ordersToSend({ post, takeBack, shelf = toSendShelf }) {
-	/** What waits, the oldest first: `{ key, table, note, takeaway, label, at, payload, cart, kitchenHas, tried, refused?, why? }` (`refused`: the server's reason; `why`: what kept it here at the last try) */
+	/** What waits, the oldest first: `{ key, table, note, takeaway, label, at, payload, cart, kitchenHas, tried, refused?, closed?, why? }` (`refused`: the server's reason; `closed`: its table was
+	 *  paid or cancelled at another device, it can only be opened; `why`: what kept it here at the last try) */
 	const list = shallowRef([])
 	/** What was paid here and whose sale has not left yet: the same, with the `sale` that takes it along (its `offline_id`). */
 	const paid = shallowRef([])
@@ -153,7 +155,7 @@ export function ordersToSend({ post, takeBack, shelf = toSendShelf }) {
 		} catch (error) {
 			if (isRefusal(error)) {
 				// This send was not written. Whether an earlier one of the same order was stays to be asked (`tried`)
-				const refused = { ...order, refused: reasonOf(error) }
+				const refused = { ...order, refused: reasonOf(error), ...(isOrderClosedError(error) && { closed: true }) }
 				await stays(refused)
 				return { refused }
 			}
