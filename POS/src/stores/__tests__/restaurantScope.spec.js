@@ -297,6 +297,25 @@ describe("a till answers the guest alerts of its own restaurant only", () => {
 		expect(updates).toHaveLength(1)
 	})
 
+	it("reads the cards and the settings again when its connection comes back: what was said meanwhile is lost", async () => {
+		vi.useFakeTimers()
+		try {
+			const asked = () => call.mock.calls.map(([method]) => method.split(".").pop())
+			// The first connection of the page, which has just read all of it
+			call.mockClear()
+			handlers.connect?.()
+			await vi.advanceTimersByTimeAsync(600)
+			expect(asked()).toEqual([])
+
+			handlers.disconnect?.()
+			handlers.connect?.()
+			await vi.advanceTimersByTimeAsync(600)
+			expect(asked()).toEqual(expect.arrayContaining(["get_active_cards", "get_all_product_option_groups", "get_active_menus", "get_restaurant_settings"]))
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it("no longer calls window.frappe.show_alert, which this single-page app does not have", () => {
 		handlers.guest_order_submitted(aGuestOrder())
 		handlers.guest_payment_received({ restaurant: "The Bistro", table: ANOTHER_HASH, submitted: true })

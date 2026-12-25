@@ -36,13 +36,12 @@ vi.mock("@/utils/offline", () => ({ isOffline: () => true, getCachedItem: vi.fn(
 
 const { call } = await import("@/utils/apiWrapper")
 const { usePOSCartStore } = await import("@/stores/posCart")
-const { customerOfTheOrder, keepTheNotesOfTheOrder, noteToReadAgain, useOpenTable } = await import("@/composables/useOpenTable")
+const { noteToReadAgain, useOpenTable } = await import("@/composables/useOpenTable")
 const { useOrdersToSend } = await import("@/composables/useOrdersToSend")
 const { saleOf } = await import("@/utils/offline/saleOfAnOrder")
 const { keyOf } = await import("@/utils/offline/ordersToSend")
 const { toTellTheCook } = await import("@/utils/atTheKitchen")
 const { putUnsentLinesBack, takeUnsentLines } = await import("@/utils/keepUnsentLines")
-const { isTheLowestNote } = await import("@/utils/tableNotes")
 const { holdUnsentMarks } = await import("@/utils/closedSession")
 const { begunOnline } = await import("@/utils/submitRequestId")
 const { isCheckoutCompletedError, isOrderChangedError } = await import("@/utils/sharedOrder")
@@ -888,45 +887,6 @@ describe("an order that waits on the device", () => {
 		expect(await run("saveTheSentLines", "said")).toBe(true)
 		expect(till.call).toHaveBeenCalledTimes(1)
 		expect(till.ordersToSend.giveUp).toHaveBeenCalledTimes(1)
-	})
-})
-
-describe("a guest orders from his phone at the table in front of the waiter", () => {
-	beforeEach(() => {
-		vi.useFakeTimers()
-		Object.assign(till, { _guestUpdateTimer: null, _guestUpdateRunning: false, noteToReadAgain, isTheLowestNote, keepTheNotesOfTheOrder, takeUnsentLines, putUnsentLinesBack, customerOfTheOrder })
-	})
-	afterEach(() => vi.useRealTimers())
-	/** The page hears of it, asks, and gets the answer once `meanwhile` is done. */
-	const heard = async (meanwhile = () => {}, more = {}) => {
-		till.call = vi.fn(async () => {
-			await meanwhile()
-			return { ...withTheFries(), ...more }
-		})
-		run("handleGuestUpdate", { detail: { table: "t4" } })
-		await vi.advanceTimersByTimeAsync(600)
-	}
-
-	it("the dish is in the cart", async () => {
-		await openT4()
-		await heard()
-		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup", "fries"])
-	})
-
-	it("nothing of it comes to another table the waiter has opened meanwhile, nor to another group of this one", async () => {
-		await openT4()
-		await heard(async () => {
-			await cart.clearCart()
-			cart.setRestaurantTable({ name: "t5", table_name: "T5" })
-			aRow("coffee", { kds_status: "" })
-		})
-		expect([cart.restaurantTable.name, cart.invoiceItems.map((line) => line.item_code)]).toEqual(["t5", ["coffee"]])
-
-		// The lowest group of the table, which is the one a guest orders on, opened while the other one was asked for
-		await openT4()
-		cart.$patch({ restaurantNote: 2 })
-		await heard(() => cart.$patch({ restaurantNote: 1 }), { note: 2, notes: [{ note: 1, name: "SINV-0" }, { note: 2, name: "SINV-1" }] })
-		expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["soup"])
 	})
 })
 

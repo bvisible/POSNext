@@ -839,6 +839,21 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 				fetchRestaurantSettings()
 			}, 500)
 		})
+		//// Neoffice — added. What the site says while the connection is down is lost for good: a price changed then stayed the old one on this till until its page was opened again. Read again
+		//// once it is back; the floor and the open table do it for themselves (25.12.2026)
+		let wasCut = false
+		rt.on("disconnect", () => {
+			wasCut = true
+		})
+		rt.on("connect", () => {
+			if (!wasCut) return
+			wasCut = false
+			clearTimeout(debounce)
+			debounce = setTimeout(() => {
+				fetchWhatTheCardsOffer()
+				fetchRestaurantSettings()
+			}, 500)
+		})
 		// Guest order realtime events. They reach every till of the site, and a guest alert is about a table of one
 		// restaurant: a till answers the alerts of its own restaurant only. An alert that names no restaurant, or a till
 		// whose settings do not name theirs yet, answers as it always did.

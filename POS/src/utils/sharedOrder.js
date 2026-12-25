@@ -136,6 +136,21 @@ export function othersChanged(answer, __) {
 }
 
 /**
+ * What others did of the order in front of the waiter since the cart read it, in one sentence for him: a dish more or less at another device, or a payment of the guests. Empty when nobody
+ * touched it, and when the site, or the cart, does not say its rows.
+ *
+ * @param {Object} cart - The till's cart
+ * @param {Object} order - The same order, as the site answers it now (get_table_order)
+ * @param {Function} __ - The translation function
+ */
+export function changedSinceRead(cart, order, __) {
+	if (!cart.orderRead || !rowsRead(order)) return ""
+	const said = othersChanged({ changed_elsewhere: whatOthersChanged(cart.orderRead.rows, order.items, cart.invoiceItems) }, __)
+	if (said) return said
+	return Math.abs((order.paid_amount || 0) - (cart.guestPaidAmount || 0)) >= 0.005 ? __("A guest has paid a part of this bill meanwhile.") : ""
+}
+
+/**
  * The same of a bill whose money was already taken, by a terminal or without the network: it was booked as it was paid. What was ordered since is on a group of its own (`note`), still to
  * be paid; a dish taken off since was paid. Empty when nobody touched the order.
  */
