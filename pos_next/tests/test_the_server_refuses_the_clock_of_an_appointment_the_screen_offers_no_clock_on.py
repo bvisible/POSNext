@@ -32,8 +32,8 @@ def the_day(pos_profile, date):
 	return SITE["day"]
 
 
-def time_action(*args):
-	SITE.setdefault("actions", []).append(args)
+def time_action(*args, started_at=None):
+	SITE.setdefault("actions", []).append((*args, started_at) if started_at else args)
 	return {"status": "In progress", "active_seconds": 0}
 
 
@@ -114,10 +114,10 @@ class TestTheServerRefusesTheClockOfAnAppointmentTheScreenOffersNoClockOn(Frappe
 			"unassigned": [],
 		}
 
-	def start(self):
+	def start(self, action="start", **values):
 		frappe.set_user(TILL)
 		try:
-			return appointments.clock_appointment("ABS-1", self.fx.profile, "start", date=DAY)
+			return appointments.clock_appointment("ABS-1", self.fx.profile, action, date=DAY, **values)
 		finally:
 			frappe.set_user("Administrator")
 
@@ -140,3 +140,19 @@ class TestTheServerRefusesTheClockOfAnAppointmentTheScreenOffersNoClockOn(Frappe
 		self.assertNotIn(
 			"actions", SITE, "the time lane was told to start the clock of an absent appointment"
 		)
+
+	def test_a_start_is_taken_back_only_where_the_clock_is_offered(self):
+		"""neoffice-maintenance#3995: a start pressed by mistake goes back through the same door, held by the same rule; the time lane is told which
+		start is meant, and no other gesture carries an hour."""
+		SITE["list"] = [an_appointment(state="started")]
+		pressed = f"{DAY} 09:02:11"
+		self.assertEqual(self.start("undo_start", started_at=pressed)["booking"], "ABS-1")
+		self.assertEqual(SITE["actions"], [("ABS-1", "undo_start", self.fx.profile, None, pressed)])
+		for state in ("paid", "finished", "absent"):
+			SITE["list"] = [an_appointment(state=state)]
+			with self.subTest(state), self.assertRaises(frappe.PermissionError):
+				self.start("undo_start", started_at=pressed)
+		self.assertEqual(len(SITE["actions"]), 1)
+		SITE["list"] = [an_appointment(state="started")]
+		self.start("pause", started_at=pressed)
+		self.assertEqual(SITE["actions"][1:], [("ABS-1", "pause", self.fx.profile, None)])

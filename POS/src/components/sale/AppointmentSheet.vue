@@ -92,7 +92,7 @@
 							<span class="block text-xs text-gray-500" :data-test="`sheet-step-clock-${at}`">{{ stepClockText(step) }}</span>
 						</span>
 						<b class="flex-none text-base tabular-nums text-gray-900 dark:text-gray-100" :data-test="`sheet-step-active-time-${at}`">{{ activeTimeOf(step.clock?.active_seconds) }}</b>
-						<button v-for="gesture in stepGestures(step)" :key="gesture.key" type="button" :data-test="`sheet-step-${gesture.key}-${at}`" class="min-h-[44px] flex-none rounded-xl border border-gray-300 px-3 text-[15px] font-medium text-gray-900 disabled:opacity-50 dark:border-gray-500 dark:text-gray-100" :disabled="busy || waitsForTheNetwork(gesture.key)" @click="timeGesture(gesture.key, step.booking)">{{ gesture.label }}</button>
+						<button v-for="gesture in stepGestures(step)" :key="gesture.key" type="button" :data-test="`sheet-step-${gesture.key}-${at}`" class="min-h-[44px] flex-none rounded-xl border border-gray-300 px-3 text-[15px] font-medium text-gray-900 disabled:opacity-50 dark:border-gray-500 dark:text-gray-100" :disabled="busy || waitsForTheNetwork(gesture.key)" @click="gesture.run ? gesture.run() : timeGesture(gesture.key, step.booking)">{{ gesture.label }}</button>
 					</div>
 					<!-- The wait between two steps (a colour that sets: nobody works on it and the person is free): said, with no clock -->
 					<div v-if="waitAfter(at)" class="text-xs text-gray-500" :data-test="`sheet-wait-${at}`">{{ waitAfter(at) }}</div>
@@ -124,6 +124,18 @@
 			</div>
 		</div>
 		<AppointmentVariantDialog v-if="variantStep" v-model="variantShown" :appointment="appointment" :step="variantStep" />
+		<!-- //// Neoffice — the button stands beside « Pause » all along the appointment, and what it takes back is not found again: it is asked first, with the hour of that start (neoffice-maintenance#3995) -->
+		<Dialog v-model="asksToUndo" :options="{ title: kitchenActionLabel('undo-start'), size: 'sm' }">
+			<template #body-content>
+				<div class="space-y-4" data-test="undo-start-dialog">
+					<p class="text-[15px] text-gray-800 dark:text-gray-100">{{ __("Started at {0}: the time measured since then is not kept.", [hourOf(startToUndo?.at)]) }}</p>
+					<div class="flex items-center justify-end gap-3 pt-1">
+						<button type="button" data-test="undo-start-keep" class="min-h-[48px] rounded-xl px-4 text-[15px] font-semibold text-gray-800 dark:text-gray-100" @click="asksToUndo = false">{{ __("Back") }}</button>
+						<button type="button" data-test="undo-start-confirm" class="min-h-[48px] rounded-xl bg-red-700 px-5 text-[15px] font-semibold text-white disabled:opacity-50" :disabled="busy || offline" @click="undoTheStart">{{ kitchenActionLabel("undo-start") }}</button>
+					</div>
+				</div>
+			</template>
+		</Dialog>
 	</aside>
 </template>
 
@@ -134,6 +146,7 @@
  * emits `close`, `collect` (take it over into the cart), `move` and `cancel` (the dialogs are the page's). The gestures of the time are asked here: the
  * server reads its clock, and the agenda is read again after each.
  */
+import { Dialog } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useTheNetwork } from "@/composables/useTheNetwork"
@@ -143,6 +156,7 @@ import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { activeTimeOf, cabinOf, colorOfStep, dayText, hourOf, initialsOf, lengthOf, minutesLongOf, minutesOf, standsAs, stepsOfTheAppointment, whyNotCabin } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
+import { kitchenActionLabel } from "@/utils/kitchenStatus"
 import AppointmentVariantDialog from "./AppointmentVariantDialog.vue"
 
 const props = defineProps({
@@ -157,7 +171,7 @@ const announcedPrice = computed(() => usePOSSettingsStore().appointmentsAtTheAnn
 const { clock, claim, cabinsOf, changeCabin, fileOf } = useAppointment()
 //// Neoffice — the gestures that ask the site (the time, move, cancel, repeat) wait for the network; collecting does not (voie 4, 19.11.2026)
 const offline = useTheNetwork()
-const NEEDS_THE_NETWORK = ["start", "pause", "finish", "move", "aside", "cancel", "repeat", "claim", "variant"]
+const NEEDS_THE_NETWORK = ["start", "undo_start", "pause", "finish", "move", "aside", "cancel", "repeat", "claim", "variant"]
 const waitsForTheNetwork = (key) => offline.value && NEEDS_THE_NETWORK.includes(key)
 const busy = ref(false)
 
@@ -229,17 +243,37 @@ function waitAfter(at) {
 	const gap = (minutesOf(steps[at + 1]?.starts_at) ?? Number.NaN) - (minutesOf(steps[at]?.ends_at) ?? Number.NaN)
 	return Number.isFinite(gap) && gap >= 1 ? __("Wait · {0}", [lengthOf(gap)]) : ""
 }
+//// Neoffice — a start pressed by mistake is taken back where it was pressed (neoffice-maintenance#3995), as a cook takes back the start of a dish: the same
+//// gesture, the same words. An appointment begun is neither moved nor cancelled, so that press left no way out. The site says which start can be
+//// (`last_start`), and is told that one: asked twice, or from a sheet not read again, the good start before it stays.
+const startToUndo = ref(null)
+const asksToUndo = computed({
+	get: () => Boolean(startToUndo.value),
+	set: (open) => {
+		if (!open) startToUndo.value = null
+	},
+})
+const undoStart = (clockState, booking) =>
+	clockState?.last_start
+		? [{ key: "undo_start", label: kitchenActionLabel("undo-start"), run: () => (startToUndo.value = { booking, at: clockState.last_start }) }]
+		: []
+async function undoTheStart() {
+	const { booking, at } = startToUndo.value
+	await timeGesture("undo_start", booking, at)
+	asksToUndo.value = false
+}
 /** What a person may do with the time of one step, by where it stands: the site says whether THIS cashier may time it at all (`can_time`). */
 function stepGestures(step) {
 	if (!step.can_time || !step.booking) return []
 	switch (step.clock?.state) {
 		case "running":
 			return [
+				...undoStart(step.clock, step.booking),
 				{ key: "pause", label: __("Pause") },
 				{ key: "finish", label: __("Finish") },
 			]
 		case "paused":
-			return [{ key: "start", label: __("Resume the time") }]
+			return [...undoStart(step.clock, step.booking), { key: "start", label: __("Resume the time") }]
 		case "done":
 			return []
 		default:
@@ -335,6 +369,7 @@ watch(
 	() => props.appointment.booking,
 	() => {
 		variantShown.value = false
+		asksToUndo.value = false
 	},
 )
 
@@ -350,10 +385,10 @@ async function changeTheCabin(event) {
 	cabinBusy.value = false
 }
 
-async function timeGesture(action, booking = props.appointment.booking) {
+async function timeGesture(action, booking = props.appointment.booking, startedAt = null) {
 	if (busy.value) return
 	busy.value = true
-	const done = await clock(booking, action)
+	const done = await (startedAt ? clock(booking, action, null, startedAt) : clock(booking, action))
 	busy.value = false
 	if (done) await store.refresh()
 }
@@ -413,6 +448,9 @@ const secondary = computed(() => {
 	}
 	if (row.state === "absent") return []
 	const list = []
+	//// Neoffice — first of them, under the button that has just taken the place of « Start » (neoffice-maintenance#3995)
+	if (store.capabilities.clock && can.value.clock && !manySteps.value)
+		list.push(...undoStart(row.clock, row.booking))
 	if (primary.value && primary.value.key !== "collect" && can.value.collect) list.push(collect.value)
 	if (store.capabilities.clock && can.value.clock && !manySteps.value && state.value === "running") list.push({ key: "pause", label: __("Pause"), run: () => timeGesture("pause") })
 	if (store.capabilities.move && primary.value?.key !== "move") list.push({ key: "move", label: __("Move"), off: !can.value.move, run: () => emit("move", row) })

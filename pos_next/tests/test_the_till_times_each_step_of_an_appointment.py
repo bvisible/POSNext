@@ -225,7 +225,7 @@ class TestTheTillTimesEachStepOfAnAppointment(FrappeTestCase):
 
 		self.assertEqual(
 			set(row["steps"][0]["clock"]),
-			{"state", "started_at", "ended_at", "active_seconds", "paused_by", "estimated"},
+			{"state", "started_at", "ended_at", "active_seconds", "paused_by", "estimated", "last_start"},
 		)
 
 	def test_a_step_the_lane_does_not_know_stays_idle_and_a_lane_that_breaks_leaves_every_step_idle(self):
@@ -498,6 +498,23 @@ class TestTheTillTimesEachStepOfAnAppointment(FrappeTestCase):
 		self.assertEqual((clock["state"], clock["active_seconds"]), ("running", 2400))
 		self.assertEqual((clock["started_at"], clock["ended_at"]), (f"{DAY} 09:00:00", None))
 		self.assertFalse(clock["estimated"])
+
+	def test_a_start_is_taken_back_on_its_own_step_where_the_lane_says_so(self):
+		"""neoffice-maintenance#3995: a start pressed by mistake; the sum of the steps has none to take back."""
+		self.site_has(of_the_day=["the_list"], time_state=["the_state"], time_action=["time_action"])
+		SITE["list"] = [self.a_colour()]
+		SITE["state"] = {
+			"COL-1": a_state("Finished", 1800, last_start=None),
+			"COL-2": a_state("In progress", 600, last_start=f"{DAY} 10:00:00.123456"),
+			"COL-3": a_state("Not started"),
+		}
+
+		(row,) = self.the_agenda()["appointments"]
+
+		self.assertEqual(
+			[step["clock"]["last_start"] for step in row["steps"]], [None, f"{DAY} 10:00:00", None]
+		)
+		self.assertIsNone(row["clock"]["last_start"])
 
 	def test_the_clock_of_an_appointment_by_where_its_steps_stand(self):
 		self.site_has(of_the_day=["the_list"], time_state=["the_state"], time_action=["time_action"])
