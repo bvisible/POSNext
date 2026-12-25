@@ -193,10 +193,11 @@ class WalletTillCase(FrappeTestCase):
 			"name"
 		]
 
-	def take_back(self, sale, qty, on_account=False):
-		"""That many pieces of 10.00, given back in cash or on her account."""
+	def take_back(self, sale, qty, on_account=False, cash=None):
+		"""That many pieces of 10.00, given back in cash or on her account. `cash`: what the cashier hands over, else their whole price."""
 		sold = frappe.get_doc("Sales Invoice", sale)
 		row = sold.items[0]
+		money = 0 if on_account else qty * row.rate if cash is None else cash
 		returned = {
 			"doctype": "Sales Invoice",
 			"pos_profile": self.fx.profile,
@@ -220,7 +221,8 @@ class WalletTillCase(FrappeTestCase):
 				}
 			],
 			"add_to_customer_balance": on_account,
-			"payments": [] if on_account else [{"mode_of_payment": self.fx.mode, "amount": qty * -row.rate}],
+			"payments": [{"mode_of_payment": self.fx.mode, "amount": -money}] if money else [],
+			"posa_pos_opening_shift": getattr(self, "session", None),
 		}
 		return self.as_cashier(invoices.submit_invoice, invoice=json.dumps(returned), data="{}")["name"]
 

@@ -764,8 +764,9 @@
 					</div>
 
 					<!-- Add to Customer Credit Option (only for non-credit sales) -->
+					<!-- //// Neoffice — nor when everything goes back as points: there is no money to keep (25.12.2026) -->
 					<div
-						v-if="!isOriginalCreditSale"
+						v-if="!isOriginalCreditSale && !allInPoints"
 						class="bg-emerald-50 rounded-xl p-4 border border-emerald-200 mb-4"
 					>
 						<label class="flex items-start gap-3 cursor-pointer">
@@ -790,8 +791,9 @@
 					</div>
 
 					<!-- Customer Credit Confirmation Notice -->
+					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
 					<div
-						v-if="addToCustomerCredit && !isOriginalCreditSale"
+						v-if="addToCustomerCredit && !isOriginalCreditSale && !allInPoints"
 						class="bg-emerald-100 rounded-xl p-4 border border-emerald-300 mb-4 text-start"
 					>
 						<div class="flex items-center gap-2 mb-2">
@@ -817,8 +819,14 @@
 					</div>
 
 					<!-- Partially Paid Invoice Notice -->
+					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
 					<div
-						v-if="isPartiallyPaid && !isOriginalCreditSale && !addToCustomerCredit"
+						v-if="
+							isPartiallyPaid &&
+							!isOriginalCreditSale &&
+							!addToCustomerCredit &&
+							!allInPoints
+						"
 						class="bg-blue-50 rounded-xl p-4 border border-blue-200 mb-4 text-start"
 					>
 						<h4 class="text-sm font-bold text-blue-900 mb-1">
@@ -851,7 +859,8 @@
 					</div>
 
 					<!-- Regular Payment Methods (only for non-credit sales and not adding to customer credit) -->
-					<div v-if="!isOriginalCreditSale && !addToCustomerCredit">
+					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
+					<div v-if="!isOriginalCreditSale && !addToCustomerCredit && !allInPoints">
 						<div
 							class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2"
 						>
@@ -999,14 +1008,16 @@
 										? __("Refundable Amount:")
 										: __("Total Refund:")
 								}}</span>
+								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
 								<span class="font-bold text-gray-900">{{
 									formatCurrency(
-										isPartiallyPaid ? maxRefundableAmount : returnTotal
+										isPartiallyPaid ? maxRefundableAmount : moneyTotal
 									)
 								}}</span>
 							</div>
 							<div class="flex items-center justify-between text-sm mt-1">
 								<span class="text-gray-600">{{ __("Payment Total:") }}</span>
+								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
 								<span
 									:class="[
 										'font-bold',
@@ -1014,7 +1025,7 @@
 											totalPaymentAmount -
 												(isPartiallyPaid
 													? maxRefundableAmount
-													: returnTotal)
+													: moneyTotal)
 										) < 0.01
 											? 'text-green-600'
 											: 'text-red-600',
@@ -1023,11 +1034,12 @@
 									{{ formatCurrency(totalPaymentAmount) }}
 								</span>
 							</div>
+							<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
 							<p
 								v-if="
 									Math.abs(
 										totalPaymentAmount -
-											(isPartiallyPaid ? maxRefundableAmount : returnTotal)
+											(isPartiallyPaid ? maxRefundableAmount : moneyTotal)
 									) >= 0.01
 								"
 								class="mt-2 text-xs text-amber-600 text-start"
@@ -1072,6 +1084,34 @@
 								>-{{ formatCurrency(returnDiscount) }}</span
 							>
 						</div>
+						<!-- //// Neoffice — the points of the sale that go back to the customer: the money is what is left (25.12.2026) -->
+						<div
+							v-if="pointsAmount > 0 || pointsState === 'asking'"
+							class="flex justify-between items-center text-sm pt-2 border-t border-red-200"
+							data-test="refund-points"
+						>
+							<span class="text-gray-600"
+								>{{ __("Given back as points:") }} {{ pointsSaid }}</span
+							>
+							<span class="font-medium text-gray-700">{{
+								pointsState ? "…" : `-${formatCurrency(pointsAmount)}`
+							}}</span>
+						</div>
+						<p
+							v-if="pointsState === 'failed'"
+							class="text-sm text-red-600 text-start pt-2 border-t border-red-200"
+							role="alert"
+							data-test="refund-points-failed"
+						>
+							{{ __("The points to give back could not be read.") }}
+							<button
+								type="button"
+								class="py-1 font-semibold underline underline-offset-2"
+								@click="askForThePoints(true)"
+							>
+								{{ __("Try again") }}
+							</button>
+						</p>
 						<!-- Breakdown for partially paid invoices -->
 						<template v-if="showPartialBreakdown">
 							<div
@@ -1279,6 +1319,8 @@ import {
 	withNotes,
 } from "@/utils/currencyRefund";
 import { notesFields, notesOf } from "@/utils/currencyTender";
+//// Neoffice — a sale paid in part with points gives back its part of them (25.12.2026)
+import { usePointsGivenBack } from "@/composables/usePointsGivenBack";
 //// Neoffice — every piece highlightSearchMatch writes into v-html is escaped (see there).
 import { escapeHtml } from "@/utils/menuQrSheet";
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
@@ -1354,6 +1396,19 @@ const isOriginalCreditSale = ref(false);
 const isPartiallyPaid = ref(false);
 const originalPaidAmount = ref(0);
 const originalOutstandingAmount = ref(0);
+//// Neoffice — what the points paid of the sale, and what of it this return gives back: the server counts it (25.12.2026)
+const paidWithPoints = ref(0);
+const pointsResource = createResource({
+	url: "pos_next.api.return_points.get_what_goes_back_as_points",
+	auto: false,
+});
+const {
+	amount: pointsAmount,
+	said: pointsSaid,
+	state: pointsState,
+	follow: followPoints,
+	forget: forgetPoints,
+} = usePointsGivenBack((params) => pointsResource.fetch(params));
 
 // UI state
 const errorDialog = reactive({
@@ -1506,7 +1561,11 @@ const fetchInvoiceResource = createResource({
 			// Calculate payment totals from original invoice for refund handling
 			const totalPaidFromPayments =
 				origInvoice.payments?.reduce((sum, p) => sum + Math.abs(p.amount || 0), 0) || 0;
-			originalPaidAmount.value = origInvoice.paid_amount || totalPaidFromPayments || 0;
+			//// Neoffice — the money alone: ERPNext counts the points in `paid_amount`, and no money was paid for them (25.12.2026)
+			paidWithPoints.value = origInvoice.paid_with_points || 0;
+			originalPaidAmount.value = paidWithPoints.value
+				? roundCurrency(Math.max(0, (origInvoice.paid_amount || 0) - paidWithPoints.value))
+				: origInvoice.paid_amount || totalPaidFromPayments || 0;
 			originalOutstandingAmount.value = origInvoice.outstanding_amount || 0;
 
 			// Detect credit sale (Pay on Account): no payments recorded OR full amount outstanding.
@@ -1514,8 +1573,10 @@ const fetchInvoiceResource = createResource({
 			const hasNoPayments = !origInvoice.payments || origInvoice.payments.length === 0;
 			const isFullyUnpaid =
 				Math.abs(origInvoice.outstanding_amount - origInvoice.grand_total) < 0.01;
-			isOriginalCreditSale.value =
-				hasNoPayments || (totalPaidFromPayments < 0.01 && isFullyUnpaid);
+			//// Neoffice — a sale paid whole with points has no payment either, and owes nothing: it was taken for a sale on account (25.12.2026)
+			isOriginalCreditSale.value = paidWithPoints.value
+				? originalPaidAmount.value < 0.01 && originalOutstandingAmount.value >= 0.01
+				: hasNoPayments || (totalPaidFromPayments < 0.01 && isFullyUnpaid);
 
 			// Detect partial payment: some amount paid but still has outstanding balance.
 			// Partial payments require proportional refund calculation.
@@ -1589,14 +1650,16 @@ const createReturnResource = createResource({
 			// A refund is sent as the positive amount handed back; the invoice controller stores it with the return's sign
 			// If addToCustomerCredit is true, send empty payments array so outstanding stays negative
 			// This negative outstanding becomes customer credit balance
-			payments: addToCustomerCredit.value
-				? []
-				: refundPayments.value.map((payment) => ({
-						mode_of_payment: payment.mode_of_payment,
-						amount: Math.abs(payment.amount),
-						//// Neoffice — what leaves the drawer of another currency, and the rate of the ticket (asked on 2026-12-24)
-						...notesFields(payment),
-				  })),
+			//// Neoffice — nor any when everything goes back as points
+			payments:
+				addToCustomerCredit.value || allInPoints.value
+					? []
+					: refundPayments.value.map((payment) => ({
+							mode_of_payment: payment.mode_of_payment,
+							amount: Math.abs(payment.amount),
+							//// Neoffice — what leaves the drawer of another currency, and the rate of the ticket (asked on 2026-12-24)
+							...notesFields(payment),
+					  })),
 			remarks: returnReason.value || __("Return against {0}", [originalInvoice.value?.name]),
 			authorization_token: authorizationToken.value,
 		};
@@ -1765,6 +1828,12 @@ const returnTotal = computed(() => {
 	return posSettingsStore.disableRoundedTotal ? total : roundCurrency(roundTotal(total));
 });
 
+//// Neoffice — what is left to give back in money once the points took their part. Upstream refunds `returnTotal`: it is replaced by this wherever the
+//// window speaks of money, and stays the value of the goods (25.12.2026).
+const moneyTotal = computed(() =>
+	roundCurrency(Math.max(0, returnTotal.value - pointsAmount.value))
+);
+
 const totalPaymentAmount = computed(() =>
 	roundCurrency(
 		refundPayments.value.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0)
@@ -1773,18 +1842,18 @@ const totalPaymentAmount = computed(() =>
 
 const maxRefundableAmount = computed(() => {
 	if (!originalInvoice.value) return 0;
-	if (!isPartiallyPaid.value && !isOriginalCreditSale.value) return returnTotal.value;
+	if (!isPartiallyPaid.value && !isOriginalCreditSale.value) return moneyTotal.value; //// Neoffice — see moneyTotal
 
 	const grandTotal = Math.abs(originalInvoice.value.grand_total) || 1;
 	const returnRatio = returnTotal.value / grandTotal;
-	return roundCurrency(Math.min(returnTotal.value, originalPaidAmount.value * returnRatio));
+	return roundCurrency(Math.min(moneyTotal.value, originalPaidAmount.value * returnRatio)); //// Neoffice — see moneyTotal
 });
 
 //// Neoffice — what a return « on account » gives the customer, as the server counts it (open_credit_of_return): what is taken back first
 //// comes off what is still owed on the sale, whole and not in proportion as a refund in cash. The window announced the total of the return:
-//// 100.00 where a sale with 70.00 owed on it credits 30.00 (25.12.2026).
+//// 100.00 where a sale with 70.00 owed on it credits 30.00 (25.12.2026). What goes back as points is not credited either: see moneyTotal.
 const creditedAmount = computed(() =>
-	roundCurrency(Math.max(0, returnTotal.value - Math.max(0, originalOutstandingAmount.value)))
+	roundCurrency(Math.max(0, moneyTotal.value - Math.max(0, originalOutstandingAmount.value)))
 );
 
 // Amount that goes toward credit balance (for partially paid invoices)
@@ -1793,7 +1862,7 @@ const creditAdjustmentAmount = computed(() =>
 		? roundCurrency(
 				Math.max(
 					0,
-					returnTotal.value -
+					moneyTotal.value - //// Neoffice — see moneyTotal
 						//// Neoffice — on account, see creditedAmount
 						(addToCustomerCredit.value
 							? creditedAmount.value
@@ -1806,14 +1875,16 @@ const creditAdjustmentAmount = computed(() =>
 // Summary display helpers for the Return Summary section
 const showPartialBreakdown = computed(() => isPartiallyPaid.value && !isOriginalCreditSale.value);
 //// Neoffice — a return on account refunds nothing: its summary says what is credited (upstream: « Cash Refund: », with the part of a refund in cash)
-const creditsTheAccount = computed(() => addToCustomerCredit.value && !isOriginalCreditSale.value);
+const creditsTheAccount = computed(
+	() => addToCustomerCredit.value && !isOriginalCreditSale.value && !allInPoints.value
+);
 const summaryRefundLabel = computed(() => {
 	if (creditsTheAccount.value) return "Amount to Credit:";
 	return showPartialBreakdown.value ? "Cash Refund:" : "Refund Amount:";
 });
 const summaryRefundAmount = computed(() => {
 	if (creditsTheAccount.value) return creditedAmount.value;
-	return showPartialBreakdown.value ? maxRefundableAmount.value : returnTotal.value;
+	return showPartialBreakdown.value ? maxRefundableAmount.value : moneyTotal.value; //// Neoffice — see moneyTotal
 });
 
 // Cache RTL direction check (only needs to run once per session)
@@ -1822,9 +1893,14 @@ const paymentSelectStyle = {
 	backgroundPosition: isRTL ? "left 12px center" : "right 12px center",
 };
 
+//// Neoffice — see moneyTotal
+const allInPoints = computed(() => pointsAmount.value > 0 && moneyTotal.value < 0.01);
+
 const canCreateReturn = computed(() => {
 	const hasSelectedItems = selectedItems.value.length > 0;
 	if (!hasSelectedItems || !hasOpenShift.value) return false;
+	//// Neoffice — the money to give back is not known yet (25.12.2026)
+	if (pointsState.value) return false;
 	// Credit sale returns and "add to customer credit" returns don't need payment validation
 	if (isOriginalCreditSale.value || addToCustomerCredit.value) return true;
 
@@ -1840,11 +1916,13 @@ const canCreateReturn = computed(() => {
 		);
 	}
 
+	//// Neoffice — everything goes back as points: no money, no way to give it (25.12.2026)
+	if (allInPoints.value) return true;
 	if (!payments.length) return false;
 	const hasValidPayments = payments.every(
 		(payment) => payment.mode_of_payment && payment.amount > 0
 	);
-	return hasValidPayments && Math.abs(totalPaymentAmount.value - returnTotal.value) < 0.01;
+	return hasValidPayments && Math.abs(totalPaymentAmount.value - moneyTotal.value) < 0.01; //// Neoffice — see moneyTotal
 });
 
 // Shared filter function to avoid duplicate code
@@ -1903,8 +1981,22 @@ watch(normalizedSearchTerm, (searchTerm) => {
 	}, SEARCH_DEBOUNCE_MS);
 });
 
+//// Neoffice — the part of the points follows what is chosen (25.12.2026)
+const chosenLines = computed(() =>
+	paidWithPoints.value
+		? selectedItems.value.map((item) => ({
+				sales_invoice_item: item.name,
+				qty: item.return_qty,
+		  }))
+		: []
+);
+const askForThePoints = (again = false) =>
+	followPoints(originalInvoice.value?.name, chosenLines.value, again);
+watch(chosenLines, () => askForThePoints());
+
 // Auto-populate payment amount when return total changes (single payment only)
-watch(returnTotal, (newTotal) => {
+//// Neoffice — `moneyTotal`: upstream watches the value of the goods
+watch(moneyTotal, (newTotal) => {
 	if (!returnModal.visible || !showDialog.value || isOriginalCreditSale.value) return;
 	//// Neoffice — the euros and the francs that complete them are one payment: the single row upstream speaks of (asked on 2026-12-24)
 	const rows = inTheCompanysMoney(refundPayments.value, saleCurrency.value);
@@ -1951,7 +2043,7 @@ function setAmount(index, amount) {
 		payment.amount = amount;
 		return;
 	}
-	const total = isPartiallyPaid.value ? maxRefundableAmount.value : returnTotal.value;
+	const total = isPartiallyPaid.value ? maxRefundableAmount.value : moneyTotal.value; //// Neoffice — see moneyTotal
 	refundPayments.value = withNotes(refundPayments.value, saleCurrency.value, amount, total);
 }
 
@@ -2365,6 +2457,9 @@ function resetForm() {
 	isPartiallyPaid.value = false;
 	originalPaidAmount.value = 0;
 	originalOutstandingAmount.value = 0;
+	//// Neoffice — see `paidWithPoints`
+	paidWithPoints.value = 0;
+	forgetPoints();
 
 	// Reset customer credit option
 	addToCustomerCredit.value = false;

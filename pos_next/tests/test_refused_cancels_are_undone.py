@@ -254,7 +254,9 @@ class TestWalletTransactionsAReturnReverses(unittest.TestCase):
 			name: FakeDocument(database, "Wallet Transaction", name, name in refusing) for name in names
 		}
 		invoices = {
-			"SINV-0": SimpleNamespace(is_return=0, return_against=None, grand_total=40, customer="CUST-1"),
+			"SINV-0": SimpleNamespace(
+				is_return=0, return_against=None, grand_total=40, loyalty_amount=0, customer="CUST-1"
+			),
 			"SINV-RET-1": SimpleNamespace(
 				is_return=1, return_against="SINV-0", grand_total=-40, customer="CUST-1"
 			),
@@ -276,6 +278,9 @@ class TestWalletTransactionsAReturnReverses(unittest.TestCase):
 		def get_doc(doctype, name):
 			return invoices[name] if doctype == "Sales Invoice" else transactions[name]
 
+		def get_all(doctype, *_args, **_kwargs):
+			return rows if doctype == "Wallet Transaction" else []  # no other return of that sale
+
 		log = RecordingLog(database)
 		function = getattr(
 			wallet_transaction.reverse_wallet_transactions_for_return,
@@ -286,7 +291,7 @@ class TestWalletTransactionsAReturnReverses(unittest.TestCase):
 		with (
 			mock.patch.object(frappe, "db", database),
 			mock.patch.object(frappe, "get_doc", side_effect=get_doc),
-			mock.patch.object(frappe, "get_all", return_value=rows),
+			mock.patch.object(frappe, "get_all", side_effect=get_all),
 			mock.patch.object(frappe, "log_error", side_effect=log),
 			mock.patch.object(frappe, "msgprint"),
 			mock.patch.object(wallet_transaction, "_", lambda text: text),

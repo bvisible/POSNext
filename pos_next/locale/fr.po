@@ -35227,3 +35227,11 @@ msgstr "Indiqué par les flux de service : coché lorsqu'un coursier ou une pas
 #, python-brace-format
 msgid "Started at {0}: the time measured since then is not kept."
 msgstr "Démarré à {0} : le temps mesuré depuis n'est pas conservé."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Given back as points:"
+msgstr "Rendu en points de fidélité :"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "The points to give back could not be read."
+msgstr "Les points à rendre n'ont pas pu être lus."

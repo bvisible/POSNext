@@ -394,6 +394,11 @@ class CustomSalesInvoice(SalesInvoice):
 			if len(self.payments) == 0 and cint(self.is_pos) and flt(self.grand_total) > 0:
 				return
 
+		# //// Neoffice — loyalty points that cover the whole sale leave no payment row (submit_invoice clears it), and ERPNext asked for one: the till refused the sale (25.12.2026)
+		if len(self.payments) == 0 and flt(self.loyalty_amount) > 0 and cint(self.redeem_loyalty_points):
+			if flt(self.outstanding_amount) < 0.005:
+				return
+
 		super().validate_pos_paid_amount()
 
 	def get_party_and_party_type_for_pos_gl_entry(self, mode_of_payment, account):

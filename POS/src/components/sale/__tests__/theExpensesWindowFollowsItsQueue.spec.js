@@ -5,12 +5,13 @@
  */
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { reactive, ref } from "vue";
+import { nextTick, reactive, ref } from "vue";
 
 vi.hoisted(() => {
 	globalThis.__ = (s, args) => (args ? s.replace(/\{(\d+)\}/g, (_m, i) => args[i]) : s);
 });
-const page = vi.hoisted(() => ({ waiting: [], recorded: [], reads: 0, answer: null }));
+const page = vi.hoisted(() => ({ waiting: [], recorded: [], reads: 0, answer: null, kept: null }));
+const cutOff = ref(false);
 
 vi.mock("frappe-ui", () => ({
 	Button: { template: "<button><slot /></button>" },
@@ -23,12 +24,21 @@ vi.mock("frappe-ui", () => ({
 			if (!url.endsWith("get_expense_dialog_data")) return;
 			page.reads++;
 			resource.loading = true;
-			await page.answer;
+			try {
+				await page.answer;
+			} catch (error) {
+				resource.loading = false;
+				throw error;
+			}
 			resource.data = {
 				expense_accounts: [{ name: "Cleaning" }],
 				payment_methods: [{ mode_of_payment: "Cash" }],
 				expenses: [...page.recorded],
 				maximum_expense_amount: 100,
+				shift_expense_total: page.recorded.reduce(
+					(sum, expense) => sum + expense.amount,
+					0
+				),
 			};
 			resource.loading = false;
 		};
@@ -38,7 +48,7 @@ vi.mock("frappe-ui", () => ({
 vi.mock("@/components/common/AutocompleteSelect.vue", () => ({ default: { template: "<i />" } }));
 vi.mock("@/composables/useAuthorization", () => ({ useAuthorization: () => ({}) }));
 vi.mock("@/composables/useOfflineStatus", () => ({
-	useOfflineStatus: () => ({ isOffline: ref(false) }),
+	useOfflineStatus: () => ({ isOffline: cutOff }),
 }));
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), showWarning: vi.fn() }),
@@ -54,9 +64,9 @@ vi.mock("@/utils/currency", () => ({
 }));
 vi.mock("@/utils/errorHandler", () => ({ parseError: (error) => error }));
 vi.mock("@/utils/offline", () => ({
-	cacheExpenseDialogData: async () => true,
+	cacheExpenseDialogData: async (_till, _shift, payload) => Boolean((page.kept = payload)),
 	generateOfflineExpenseId: () => "expense-new",
-	getExpenseDialogCache: async () => null,
+	getExpenseDialogCache: async () => page.kept,
 }));
 vi.mock("@/utils/translation", () => ({ translationVersion: ref(0) }));
 
@@ -65,7 +75,12 @@ const { default: ExpenseDialog } = await import("../ExpenseDialog.vue");
 const waits = (more) => ({
 	id: 1,
 	offline_id: "expense-1",
-	data: { pos_opening_shift: "SHIFT-1", expense_account: "Cleaning", amount: 12, remarks: "Soap" },
+	data: {
+		pos_opening_shift: "SHIFT-1",
+		expense_account: "Cleaning",
+		amount: 12,
+		remarks: "Soap",
+	},
 	...more,
 });
 const theQueueWasSent = async () => {
@@ -84,7 +99,10 @@ const theWindow = async () => {
 
 // One left mounted would go on listening to the page
 enableAutoUnmount(afterEach);
-beforeEach(() => Object.assign(page, { waiting: [waits()], recorded: [], reads: 0, answer: null }));
+beforeEach(() => {
+	Object.assign(page, { waiting: [waits()], recorded: [], reads: 0, answer: null, kept: null });
+	cutOff.value = false;
+});
 
 it("shows as recorded the expense that left, and leaves alone the one being typed", async () => {
 	const wrapper = await theWindow();
@@ -138,4 +156,76 @@ it("reads nothing while it is shut, nor once it is gone", async () => {
 	wrapper.unmount();
 	await theQueueWasSent();
 	expect(page.reads).toBe(2);
+});
+
+const itLeaves = () =>
+	Object.assign(page, {
+		waiting: [],
+		recorded: [{ journal_entry: "JE-1", expense_account: "Cleaning", amount: 12 }],
+	});
+const theNetwork = async (isThere) => {
+	cutOff.value = !isThere;
+	await nextTick();
+	await flushPromises();
+};
+
+// Seen on the screen on 25.12.2026: a slow server had the till hold itself offline just as the expense was booked. The line that waited went away, and none came in its place.
+it("shows it as recorded once the site is heard again, when the till held itself offline as it left", async () => {
+	const wrapper = await theWindow();
+	const amount = wrapper.find("input[type=number]");
+	await amount.setValue("7.50");
+	await theNetwork(false);
+	itLeaves();
+	page.kept = { ...page.kept, shift_expense_total: 12 }; // what the queue writes down as it sends (utils/offline/sync.js)
+	await theQueueWasSent();
+	expect(page.reads).toBe(1);
+	// Until then what is left to spend counts it, or the next expense is let through and the server refuses it
+	expect(wrapper.text()).toContain("88.00");
+
+	await theNetwork(true);
+	expect(wrapper.text()).toContain("Recorded");
+	expect(amount.element.value).toBe("7.50");
+
+	// Read once: the next cuts have nothing to read again
+	await theNetwork(false);
+	await theNetwork(true);
+	expect(page.reads).toBe(2);
+});
+
+it("still shows it when the network is cut after it left", async () => {
+	const wrapper = await theWindow();
+	itLeaves();
+	await theQueueWasSent();
+	await theNetwork(false);
+	expect(wrapper.text()).toContain("Recorded");
+	expect(wrapper.text()).toContain("88.00");
+});
+
+it("reads again at the next return of the network what it could not read", async () => {
+	const wrapper = await theWindow();
+	itLeaves();
+	page.answer = Promise.reject(new TypeError("Failed to fetch"));
+	page.answer.catch(() => {});
+	await theQueueWasSent();
+	expect(wrapper.text()).not.toMatch(/Recorded|Failed to fetch/);
+
+	page.answer = null;
+	await theNetwork(false);
+	await theNetwork(true);
+	expect(wrapper.text()).toContain("Recorded");
+});
+
+it("reads once more when another expense leaves while it reads", async () => {
+	const wrapper = await theWindow();
+	let theServerAnswers;
+	page.answer = new Promise((resolve) => (theServerAnswers = resolve));
+	await theQueueWasSent();
+	await theQueueWasSent();
+	expect(page.reads).toBe(2);
+
+	itLeaves();
+	theServerAnswers();
+	await flushPromises();
+	expect(page.reads).toBe(3);
+	expect(wrapper.text()).toContain("Recorded");
 });

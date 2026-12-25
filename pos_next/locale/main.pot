@@ -33773,3 +33773,11 @@ msgstr ""
 #: POS/src/components/restaurant/CardRowFacts.vue
 msgid "No station"
 msgstr ""
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Given back as points:"
+msgstr ""
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "The points to give back could not be read."
+msgstr ""

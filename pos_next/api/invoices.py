@@ -5021,6 +5021,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 	from frappe.query_builder.functions import Abs, Coalesce, Sum
 	from frappe.utils import date_diff, getdate
 
+	from pos_next.api.return_points import points_that_paid  # //// Neoffice — see `paid_with_points`
+
 	# Validate invoice and get fields needed for return period check
 	si = frappe.qb.DocType("Sales Invoice")
 	invoice_check = (
@@ -5039,6 +5041,10 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 			si.net_total,
 			si.total_taxes_and_charges,
 			si.change_amount,  # //// Neoffice — taken off a payment in another currency, below (asked on 2026-12-24)
+			# //// Neoffice — what the points paid is given back as points (pos_next/api/return_points.py)
+			si.redeem_loyalty_points,
+			si.loyalty_amount,
+			si.conversion_rate,
 		)
 		.where(si.name == invoice_name)
 	).run(as_dict=True)
@@ -5163,6 +5169,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		"payments": payments_data,
 		# //// Neoffice — or in the currency it was paid in: what of it may go back, and whether the till starts from it (asked on 2026-12-24)
 		"in_currency": of_the_refund(invoice_name, pos_opening_shift),
+		# //// Neoffice — ERPNext counts the points in `paid_amount`: the window needs the money apart
+		"paid_with_points": points_that_paid(invoice_info),
 		"net_total": invoice_info.net_total,
 		"total_taxes_and_charges": invoice_info.total_taxes_and_charges,
 	}
