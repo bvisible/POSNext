@@ -177,7 +177,7 @@ import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { cartRowOf } from "@/utils/cartRow"
 import { formatCurrencyNumber } from "@/utils/currency"
-import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering } from "@/utils/optionGroups"
+import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering, mostChoices } from "@/utils/optionGroups"
 import { cardItemLine, groupRule, pricedChoice } from "@/utils/phoneCard"
 import { orderPlace } from "@/utils/stationRouting"
 
@@ -283,7 +283,7 @@ function choose(group, option) {
 		chosen.splice(at, 1)
 		next = chosen
 	} else {
-		next = chosen.length < (group.max_selections || 99) ? [...chosen, option.option_name] : chosen
+		next = chosen.length < mostChoices(group) ? [...chosen, option.option_name] : chosen
 	}
 	selections.value = { ...selections.value, [group.group_name]: next }
 }

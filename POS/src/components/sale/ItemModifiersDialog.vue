@@ -20,7 +20,8 @@
 					<div class="flex items-center gap-2">
 						<h3 class="text-sm font-bold text-gray-900">{{ group.group_name }}</h3>
 						<span v-if="group.required" class="text-[10px] font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded">{{ __("Required") }}</span>
-						<span v-if="group.selection_type === 'Multiple'" class="text-[10px] text-gray-500">
+						<!-- //// Neoffice — said only where there is a limit (utils/optionGroups, mostChoices, 25.12.2026) -->
+						<span v-if="group.selection_type === 'Multiple' && Number.isFinite(mostChoices(group))" class="text-[10px] text-gray-500">
 							{{ __("Max {0}", [group.max_selections]) }}
 						</span>
 					</div>
@@ -110,7 +111,7 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { formatCurrency as formatCurrencyUtil } from "@/utils/currency"
 import { canChangeFamily, hasServiceFamilies, serviceLabel } from "@/utils/serviceFamilies"
-import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering } from "@/utils/optionGroups"
+import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering, mostChoices } from "@/utils/optionGroups"
 import OptionUnitsStepper from "./OptionUnitsStepper.vue"
 import ServiceFamilyChoice from "./ServiceFamilyChoice.vue"
 
@@ -223,7 +224,8 @@ function toggleOption(group, option) {
 		// Multiple select: toggle
 		if (idx >= 0) {
 			sel.splice(idx, 1)
-		} else if (sel.length < (group.max_selections || 99)) {
+		} else if (sel.length < mostChoices(group)) {
+			//// Neoffice — several means several: the field is born at 1 (utils/optionGroups, mostChoices, 25.12.2026)
 			sel.push(option.option_name)
 		}
 	}
