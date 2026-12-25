@@ -187,8 +187,18 @@ export function sayNotes(entry) {
 	)}`;
 }
 
+/** How a payment is named in an invoice read again: its mode in the language of the till, and the notes when there were any. */
+export const sayPayment = (payment) =>
+	sayNotes({ ...payment, mode_of_payment: __(payment.mode_of_payment) });
+
+/** One of several payments with what it is worth: « Card CHF 20.00 », « Cash in euros · 20.00 € (CHF 18.60) ». */
+export function sayPaymentAndWorth(payment, format) {
+	const worth = format(payment.amount || 0);
+	return `${sayPayment(payment)} ${payment.drawer_currency ? `(${worth})` : worth}`;
+}
+
 /** « That is in euros »: the label of an amount said again in another currency than the one it was written in. */
-const thatIsIn = (code) =>
+export const thatIsIn = (code) =>
 	code === "EUR"
 		? __("That is in euros")
 		: code === "CHF"
@@ -206,6 +216,28 @@ function rateAsRead(rate) {
 /** « 1 € = 0.93 CHF » */
 export const rateSentence = (foreign, home) =>
 	`1\u00a0${foreign.symbol} = ${rateAsRead(foreign.rate)}\u00a0${home}`;
+
+/** « Change given back 6.55 € · 1 € = 0.93 CHF »: what an invoice says under a payment made with these notes; "" for the company's money. */
+export function sayTheRest(payment, home) {
+	if (!payment?.drawer_currency) return "";
+	const foreign = {
+		symbol: payment.symbol || payment.drawer_currency,
+		rate: payment.drawer_rate,
+	};
+	const back = sayChangeInCurrency([payment]);
+	return [back && `${__("Change given back")} ${back}`, rateSentence(foreign, home)]
+		.filter(Boolean)
+		.join(" · ");
+}
+
+/**
+ * The total of an invoice in the other currency its till takes (asked on 2026-12-25): « 13.45 € », "" at a till that takes none. The server
+ * says it (pos_next/total_in_currency.py), at the rate of the sale.
+ */
+export const sayTotalsInCurrency = (sale) =>
+	(sale?.in_currencies || [])
+		.map((total) => inCurrency(total.amount, { ...total, drawer_currency: total.currency }))
+		.join(" · ");
 
 /**
  * What the customer's ticket says of a sale paid in another currency (2026-12-24), for a ticket this device writes by itself (a sale made with

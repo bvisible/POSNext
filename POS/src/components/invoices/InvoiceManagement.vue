@@ -514,6 +514,8 @@
 													class="px-3 py-2 text-end whitespace-nowrap font-medium text-pos-ink tabular-nums"
 												>
 													{{ formatCurrency(invoice.grand_total) }}
+													<!-- //// Neoffice — and in the other currency the till takes (asked on 2026-12-25) -->
+													<TotalInCurrency :sale="invoice" />
 												</td>
 												<td
 													class="px-3 py-2 text-end whitespace-nowrap tabular-nums"
@@ -532,7 +534,8 @@
 															getPaymentSourceLabel(payment.source)
 														"
 													>
-														{{ payment.mode_of_payment || __("N/A") }}
+														<!-- //// Neoffice — with the notes of another currency when there were any (asked on 2026-12-25) -->
+														{{ sayNotes(payment) || __("N/A") }}
 														{{ formatCurrency(payment.amount) }}
 													</div>
 												</td>
@@ -653,6 +656,8 @@
 													<div class="text-lg font-bold text-indigo-600">
 														{{ formatCurrency(invoice.grand_total) }}
 													</div>
+													<!-- //// Neoffice — and in the other currency the till takes (asked on 2026-12-25) -->
+													<TotalInCurrency :sale="invoice" />
 												</div>
 											</div>
 										</div>
@@ -1001,6 +1006,8 @@
 														)
 													}}
 												</p>
+												<!-- //// Neoffice — and in the other currency the till takes (asked on 2026-12-25) -->
+												<TotalInCurrency :sale="invoice" />
 												<div class="flex items-center gap-1 mt-2">
 													<button
 														@click="$emit('view-invoice', invoice)"
@@ -1084,6 +1091,9 @@ import { useInvoiceFiltersStore } from "@/stores/invoiceFilters";
 //// Neoffice — Biome reflow of the import, no behaviour change (458d81a9).
 import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { getInvoiceStatusColor } from "@/utils/invoice";
+//// Neoffice — an invoice says its total in the other currency its till takes, and a payment the notes it was made with (asked on 2026-12-25)
+import TotalInCurrency from "@/components/invoices/TotalInCurrency.vue";
+import { sayNotes, sayPayment, sayPaymentAndWorth } from "@/utils/currencyTender";
 import { unpaidInvoiceBucket } from "@/utils/unpaidInvoiceBucket";
 import { useFormatters } from "@/composables/useFormatters";
 import { useToast } from "@/composables/useToast";
@@ -1629,11 +1639,13 @@ function formatPaymentModes(invoice) {
 	}
 
 	if (validPayments.length === 1) {
-		return __(validPayments[0].mode_of_payment);
+		//// Neoffice — with the notes of another currency when there were any (asked on 2026-12-25)
+		return sayPayment(validPayments[0]);
 	}
 
+	//// Neoffice — same: the notes, and what they are worth between brackets
 	return validPayments
-		.map((payment) => `${__(payment.mode_of_payment)} ${formatCurrency(payment.amount || 0)}`)
+		.map((payment) => sayPaymentAndWorth(payment, formatCurrency))
 		.join(", ");
 }
 

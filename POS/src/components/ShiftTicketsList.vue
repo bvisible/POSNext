@@ -158,6 +158,7 @@
 									class="block font-semibold tabular-nums text-gray-900 sm:hidden"
 									>{{ formatCurrency(ticket.total) }}</span
 								>
+								<TotalInCurrency class="sm:hidden" :sale="ticket" />
 							</td>
 							<td
 								v-if="data.cashiers.length > 1"
@@ -184,7 +185,7 @@
 												: ''
 										"
 									>
-										{{ payment.mode_of_payment }}
+										{{ sayNotes(payment) }}
 									</span>
 									<span class="tabular-nums">{{
 										formatCurrency(payment.amount)
@@ -203,6 +204,8 @@
 								<span class="font-semibold text-gray-900">{{
 									formatCurrency(ticket.total)
 								}}</span>
+								<!-- In the other currency the till takes (25.12.2026) -->
+								<TotalInCurrency :sale="ticket" />
 								<span v-if="ticket.tips" class="block text-xs text-gray-500">
 									{{ __("of which tips") }}
 									{{ formatCurrency(ticket.tips) }}
@@ -258,6 +261,8 @@
 import { toRefs } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { formatTicketDate } from "@/utils/shiftTickets";
+import { sayNotes } from "@/utils/currencyTender";
+import TotalInCurrency from "@/components/invoices/TotalInCurrency.vue";
 import SortArrow from "./SortArrow.vue";
 import TicketCorrectionDialog from "./TicketCorrectionDialog.vue";
 

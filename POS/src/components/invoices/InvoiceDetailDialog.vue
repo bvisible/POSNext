@@ -87,6 +87,8 @@
 							<div class="text-xl md:text-2xl font-bold text-indigo-600">
 								{{ formatCurrency(invoiceData.grand_total) }}
 							</div>
+							<!-- //// Neoffice — and in the other currency the till takes (asked on 2026-12-25) -->
+							<TotalInCurrency :sale="invoiceData" />
 						</div>
 					</div>
 				</div>
@@ -364,8 +366,15 @@
 								class="flex justify-between items-center p-3 bg-green-50 border border-green-200 rounded-lg"
 							>
 								<div class="text-start">
+									<!-- //// Neoffice — paid with the notes of another currency: how many, what went back, the rate (asked on 2026-12-25) -->
 									<div class="text-sm font-medium text-gray-900">
-										{{ payment.mode_of_payment }}
+										{{ sayNotes(payment) }}
+									</div>
+									<div
+										v-if="sayTheRest(payment, currency)"
+										class="text-xs tabular-nums text-gray-600"
+									>
+										{{ sayTheRest(payment, currency) }}
 									</div>
 									<div v-if="payment.account" class="text-xs text-gray-500">
 										{{ payment.account }}
@@ -418,6 +427,8 @@
 									formatCurrency(invoiceData.grand_total)
 								}}</span>
 							</div>
+							<!-- //// Neoffice — « That is in euros », under the total (asked on 2026-12-25) -->
+							<TotalInCurrency :sale="invoiceData" worded />
 							<div
 								v-if="invoiceData.paid_amount"
 								class="flex justify-between text-sm"
@@ -529,6 +540,9 @@ import { hydrateLocalOnlyInvoice, isLocalOnlyInvoiceName } from "@/utils/printIn
 //// footer (4239ea8d, 2026-03-24).
 import { Button, Dialog, FeatherIcon, call } from "frappe-ui";
 import EmailInvoiceDialog from "@/components/sale/EmailInvoiceDialog.vue";
+//// Neoffice — an invoice says its total in the other currency its till takes, and a payment the notes it was made with (asked on 2026-12-25)
+import { sayNotes, sayTheRest } from "@/utils/currencyTender";
+import TotalInCurrency from "./TotalInCurrency.vue";
 import { ref, watch, nextTick, computed } from "vue";
 
 //// Neoffice — Biome quote pass (458d81a9, 2026-03-20).

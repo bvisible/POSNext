@@ -30,6 +30,10 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, get_time, nowdate
 
+# //// Neoffice — an invoice says its total in the other currency its till takes, and the notes it was paid with (asked on 2026-12-25)
+from pos_next import total_in_currency
+from pos_next.currency_payments import carried
+
 # ==========================================
 # Constants and Configuration
 # ==========================================
@@ -147,7 +151,14 @@ def get_payment_history(invoice_name: str, include_metadata: bool = True) -> dic
 		si_payments = frappe.get_all(
 			"Sales Invoice Payment",
 			filters={"parent": ["in", list(sales_invoice_vouchers)]},
-			fields=["parent", "mode_of_payment", "amount", "idx"],
+			# //// Neoffice — and the notes of another currency (asked on 2026-12-25)
+			fields=[
+				"parent",
+				"mode_of_payment",
+				"amount",
+				"idx",
+				*total_in_currency.fields_of_the_notes(),
+			],
 			order_by="parent, idx asc",
 		)
 
@@ -195,6 +206,8 @@ def get_payment_history(invoice_name: str, include_metadata: bool = True) -> dic
 					for pos_pay in pos_payments:
 						if abs(flt(pos_pay.amount) - abs(ple.amount)) < AMOUNT_TOLERANCE:
 							payment_record["mode_of_payment"] = pos_pay.mode_of_payment
+							# //// Neoffice — the notes of another currency this payment was made with (asked on 2026-12-25)
+							payment_record.update(carried(pos_pay))
 							break
 
 					# Fallback to first payment mode if no exact match
@@ -667,7 +680,8 @@ def get_unpaid_invoices(pos_profile: str, limit: int = DEFAULT_INVOICE_LIMIT) ->
 	for invoice in invoices:
 		enrich_invoice_with_payment_history(invoice, include_metadata=True)
 
-	return invoices
+	# //// Neoffice — each says its total in the other currency the till takes (asked on 2026-12-25)
+	return total_in_currency.say(invoices, pos_profile)
 
 
 # //// Neoffice — no upstream equivalent: the till also collects on invoices raised OUTSIDE it (a
@@ -735,7 +749,8 @@ def get_external_unpaid_invoices(pos_profile: str, limit: int = DEFAULT_INVOICE_
 	for invoice in invoices:
 		enrich_invoice_with_payment_history(invoice, include_metadata=True)
 
-	return invoices
+	# //// Neoffice — each says its total in the other currency the till takes (asked on 2026-12-25)
+	return total_in_currency.say(invoices, pos_profile)
 
 
 @frappe.whitelist()
