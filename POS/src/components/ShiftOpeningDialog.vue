@@ -11,7 +11,13 @@
   //// cash withdrawal at shift closing with suggested opening balance — 5783eb2
 -->
 <template>
-	<Dialog v-model="open" :options="{ title: __('Open POS Shift'), size: step === 2 ? 'lg' : 'xl' }">
+	<!-- //// Neoffice — put away while the closing of the session it found is open, and back after it (25.12.2026). Upstream's closing is a window like this one and opens over it; ours is a drawer that
+	     sits under the till's windows (NeoDrawer.vue), so this one covered the count. -->
+	<Dialog
+		:model-value="open && !showClosingDialog"
+		:options="{ title: __('Open POS Shift'), size: step === 2 ? 'lg' : 'xl' }"
+		@update:model-value="(shown) => (open = shown)"
+	>
 		<!-- //// Neoffice — the head of the opening window (design system §6.18): the eyebrow above, the title in Forum, and on the
 		     opening balances the title is the question the cashier answers; upstream drew the plain title of frappe-ui. -->
 		<template #body-header>
