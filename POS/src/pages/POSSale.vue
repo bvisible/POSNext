@@ -1769,7 +1769,11 @@
 			>
 				<template #body-content>
 					<!-- //// Neoffice — signing out erases the tickets held on this device: say how many (NeoResto lot 1, 08.11.2026). -->
-					<div class="px-4 pt-4 empty:hidden"><HeldTicketsNotice /></div>
+					<!-- //// Neoffice — and what was taken without the network, which has not left (25.12.2026) -->
+					<div class="space-y-2 px-4 pt-4 empty:hidden">
+						<HeldTicketsNotice />
+						<WaitsForTheNetwork :count="offlineStore.pendingInvoicesCount + ordersToSend.list.value.length" />
+					</div>
 					<!-- WITH SHIFT OPEN -->
 					<div v-if="shiftStore.hasOpenShift" class="px-4 py-5">
 						<div class="text-center mb-6">
@@ -2417,6 +2421,7 @@ import CashInOutDialog from "@/components/pos/CashInOutDialog.vue";
 import CashDrawerDialog from "@/components/pos/CashDrawerDialog.vue";
 //// Neoffice — the sign-out dialog's notice of the held tickets it will erase (NeoResto lot 1, 08.11.2026).
 import HeldTicketsNotice from "@/components/pos/HeldTicketsNotice.vue";
+import WaitsForTheNetwork from "@/components/pos/WaitsForTheNetwork.vue"; //// Neoffice — said at the sign-out
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
 //// Neoffice — « Stations and flows » replaces the workflows' list here too (21.12.2026)
 import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";

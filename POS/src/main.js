@@ -64,6 +64,8 @@ import { heedTheSilence } from "./utils/serverSilence";
 import { heedTheEndOfTheSession } from "./utils/sessionEnded";
 //// Neoffice — what makes the till a restaurant's, kept on the device for a cut (utils/keptAnswers.js)
 import { keepTheAnswers } from "./utils/keptAnswers";
+//// Neoffice — a sign-out the site did not hear, in a cut (utils/signOutOwed.js)
+import { sendTheSignOut } from "./utils/signOutOwed";
 //// Neoffice — a page that fails is said, never left white (utils/neverAWhitePage.js)
 import { lookForAWhitePage, neverAWhitePage } from "./utils/neverAWhitePage";
 
@@ -197,6 +199,9 @@ async function initializeApp() {
 	// -------------------------------------------------------------------------
 	// Authentication (CSRF + User fetched in parallel for faster startup)
 	// -------------------------------------------------------------------------
+
+	//// Neoffice — before the page asks who is signed in (25.12.2026)
+	await sendTheSignOut();
 
 	const csrfPromise = (async () => {
 		const existingToken = getCSRFTokenFromCookie();
