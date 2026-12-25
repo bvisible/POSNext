@@ -39,6 +39,7 @@
 <script setup>
 import { computed, nextTick, ref } from "vue"
 import { afterThePress } from "@/utils/afterThePress"
+import { MUTED } from "@/utils/drawerLook"
 import { kitchenStatusLabel, kitchenStepLabel } from "@/utils/kitchenStatus"
 import { stepsOf } from "@/utils/stationSteps"
 
@@ -48,7 +49,6 @@ const emit = defineEmits(["change"])
 
 // What the server takes between the two ends (pos_next/restaurant/station_steps.py)
 const MOST = 6
-const MUTED = "text-[#524B41] dark:text-ds-sand-300"
 const LED = "inline-flex min-w-0 items-center gap-1.5"
 const END = `inline-flex min-h-target items-center rounded-[10px] px-2 ${MUTED}`
 const STEP = "inline-flex min-h-target max-w-[180px] items-center rounded-[10px] border border-black/15 bg-white px-2.5 font-medium touch-manipulation hover:bg-black/5 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent"

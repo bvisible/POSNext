@@ -8647,7 +8647,7 @@ msgstr "Groupe d'articles du groupe d'options de produit"
 #: POS/src/components/restaurant/MenuSettings.vue:59
 #: POS/src/components/restaurant/ProductOptionsEditor.vue:7
 msgid "Product Options"
-msgstr "Options produit"
+msgstr "Options des plats"
 
 #. Label of a Table field in DocType 'Preparation Workflow'
 #: POS/src/components/pos/ManagementSlider.vue:30
@@ -35495,3 +35495,151 @@ msgstr "Le mode de paiement {0} prend l'argent des portefeuilles sur {1} : les p
 #, python-brace-format
 msgid "{0} takes the money from {1}, and the wallet of {2} is kept on {3}: the balance would never go down. Choose another payment for this sale; at the office, the mode of payment and the wallets must be set on one account."
 msgstr "{0} prend l'argent sur {1}, et le portefeuille de {2} est tenu sur {3} : le solde ne baisserait jamais. Choisissez un autre mode de paiement pour cette vente ; au bureau, le mode de paiement et les portefeuilles doivent être réglés sur un même compte."
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "New group"
+msgstr "Nouveau groupe"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Option group"
+msgstr "Groupe d'options"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Choices"
+msgstr "Choix"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "Offered on"
+msgstr "Proposé sur"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "One choice"
+msgstr "Un seul choix"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgid "Several choices"
+msgstr "Plusieurs choix"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#, python-brace-format
+msgid "{0} at most"
+msgstr "{0} au plus"
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgctxt "Option group"
+msgid "Required"
+msgstr "Obligatoire"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgctxt "Option group"
+msgid "added afterwards"
+msgstr "ajouté après coup"
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Asked for at the order"
+msgstr "Demandé à la commande"
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Sauce, cooking, side…"
+msgstr "Sauce, cuisson, accompagnement…"
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgctxt "Option of a dish"
+msgid "Counts"
+msgstr "Compte"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgctxt "Option of a dish"
+msgid "dish"
+msgstr "plat"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgctxt "Option of a dish"
+msgid "dishes"
+msgstr "plats"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#, python-brace-format
+msgid "counts {0} dishes"
+msgstr "compte {0} plats"
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "How many dishes this choice puts on the order: 1 when nothing is written. A glass of 3 dl of a wine sold by the decilitre counts 3; a second egg on the same dish counts nothing more."
+msgstr "Le nombre de plats que ce choix ajoute à la commande : 1 si rien n'est écrit. Un verre de 3 dl d'un vin vendu au décilitre compte 3 ; un deuxième œuf sur le même plat ne compte rien de plus."
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Add a choice"
+msgstr "Ajouter un choix"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Every dish"
+msgstr "Tous les plats"
+
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "Other dishes"
+msgstr "Autres plats"
+
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "The whole group"
+msgstr "Tout le groupe"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#, python-brace-format
+msgid "All of \"{0}\""
+msgstr "Tout « {0} »"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "On no dish"
+msgstr "Sur aucun plat"
+
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "No dish found"
+msgstr "Aucun plat trouvé"
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "No option group yet."
+msgstr "Aucun groupe d'options pour l'instant."
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Delete this group"
+msgstr "Supprimer ce groupe"
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Give the group a name."
+msgstr "Donnez un nom au groupe."
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Add at least one choice."
+msgstr "Ajoutez au moins un choix."
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "A choice has no name."
+msgstr "Un choix n'a pas de nom."
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "A supplement or a number is not written in figures."
+msgstr "Un supplément ou un nombre doit être écrit en chiffres."
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "The dishes could not be read."
+msgstr "Les plats n'ont pas pu être lus."
+
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgid "Several choices: how many may be taken together. 1 or nothing: as many as one likes."
+msgstr "Plusieurs choix : combien peuvent être pris ensemble. 1 ou rien : autant qu'on veut."

@@ -164,6 +164,9 @@ describe("a flow drawn from left to right", () => {
 		};
 		await open();
 		await all("[data-flow-tab]")[1].trigger("click");
+		// A room with a long name stays in its card, its whole name on hover (seen on 25.12.2026: it ran over the edge)
+		expect(at('[data-room="R1"]').attributes("title")).toBe("Hall");
+		expect(at('[data-room="R1"] .truncate').text()).toBe("Hall");
 		await at('[data-room="R1"]').trigger("click");
 		await at("[data-flow-save]").trigger("click");
 		await flushPromises();
