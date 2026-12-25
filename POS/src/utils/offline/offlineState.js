@@ -277,7 +277,11 @@ class NetworkMonitor {
 	lookNow({ within = 0, freshFor = 0 } = {}) {
 		if (this._lastLook && Date.now() - this._lastLook.at < freshFor) return Promise.resolve(this._lastLook);
 		this._look ||= this._performPing({ within: within || this._quickPatience(), decides: true })
-			.then(() => this._lastLook || { at: 0, answered: true })
+			.then(() => {
+				//// Neoffice — who waited for the verdict acts on the state, and so do the screens: a sale whose request failed at once goes on on the device only if they know of the cut by then
+				offlineState._tellNow();
+				return this._lastLook || { at: 0, answered: true };
+			})
 			.finally(() => {
 				this._look = null;
 			});
@@ -596,7 +600,8 @@ class OfflineStateManager {
 		}
 
 		// Debounce rapid changes
-		this._debounceTimer = setTimeout(() => {
+		//// Neoffice — named, for a look does not wait for it (_tellNow() below)
+		this._tell = () => {
 			this._debounceTimer = null;
 
 			if (this._pendingState) {
@@ -627,7 +632,16 @@ class OfflineStateManager {
 					log.info(`Connection ${state.transition}`, state);
 				}
 			}
-		}, CONFIG.DEBOUNCE_DELAY_MS);
+		//// Neoffice — see above
+		};
+		this._debounceTimer = setTimeout(this._tell, CONFIG.DEBOUNCE_DELAY_MS);
+	}
+
+	/** The change that waits is told at once. */
+	_tellNow() {
+		if (!this._debounceTimer) return;
+		clearTimeout(this._debounceTimer);
+		this._tell();
 	}
 
 	/**

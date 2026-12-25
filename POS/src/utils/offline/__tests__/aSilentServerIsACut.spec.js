@@ -56,6 +56,17 @@ describe("the look a silent request asks for", () => {
 		expect(state.getState()).toMatchObject({ isOffline: true, serverSilent: true });
 	});
 
+	//// Neoffice — a payment whose request failed at once asked the state before it was told of the cut, 150 ms later: an error was shown and the sale was not kept (25.12.2026)
+	it("has told everyone by the time it gives its verdict, and tells them once", async () => {
+		await openThen("gone");
+		const told = [];
+		state.subscribe(({ isOffline, transition }) => told.push([isOffline, transition]));
+		await state.lookNow();
+		expect(told).toEqual([[true, "went-offline"]]);
+		await pass(1000);
+		expect(told).toHaveLength(1);
+	});
+
 	it("is one look for all who ask at the same time", async () => {
 		await openThen("silent");
 		const all = Promise.all([state.lookNow(), state.lookNow(), state.lookNow()]);
