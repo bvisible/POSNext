@@ -5841,6 +5841,11 @@ def _apply_the_erp_offers(
 				# Fetch full pricing rule to get discount values
 				full_rule = frappe.get_cached_doc("Pricing Rule", rule_name)
 
+				# //// Neoffice — « A bought, B at a reduced price » is named on the line of A too, where ERPNext gives nothing: what it gives is
+				# //// for the lines of B (neoffice-maintenance#4305). Upstream took it off A as well: 100.00 of coffee were sold at 45.00
+				if full_rule.apply_rule_on_other and result.get("price_for_other_items"):
+					continue
+
 				if full_rule.rate_or_discount == "Discount Percentage" and full_rule.discount_percentage:
 					discount_percentage += flt(full_rule.discount_percentage)
 				elif full_rule.rate_or_discount == "Discount Amount" and full_rule.discount_amount:
