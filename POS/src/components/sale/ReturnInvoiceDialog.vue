@@ -809,8 +809,9 @@
 						</p>
 						<div class="flex justify-between items-center text-sm">
 							<span class="text-emerald-700">{{ __("Amount to Credit:") }}</span>
+							<!-- //// Neoffice — upstream: returnTotal, all of it even when a part is still owed on the sale (see creditedAmount) -->
 							<span class="font-bold text-emerald-900">{{
-								formatCurrency(returnTotal)
+								formatCurrency(creditedAmount)
 							}}</span>
 						</div>
 					</div>
@@ -1779,21 +1780,41 @@ const maxRefundableAmount = computed(() => {
 	return roundCurrency(Math.min(returnTotal.value, originalPaidAmount.value * returnRatio));
 });
 
+//// Neoffice — what a return « on account » gives the customer, as the server counts it (open_credit_of_return): what is taken back first
+//// comes off what is still owed on the sale, whole and not in proportion as a refund in cash. The window announced the total of the return:
+//// 100.00 where a sale with 70.00 owed on it credits 30.00 (25.12.2026).
+const creditedAmount = computed(() =>
+	roundCurrency(Math.max(0, returnTotal.value - Math.max(0, originalOutstandingAmount.value)))
+);
+
 // Amount that goes toward credit balance (for partially paid invoices)
 const creditAdjustmentAmount = computed(() =>
 	isPartiallyPaid.value
-		? roundCurrency(Math.max(0, returnTotal.value - maxRefundableAmount.value))
+		? roundCurrency(
+				Math.max(
+					0,
+					returnTotal.value -
+						//// Neoffice — on account, see creditedAmount
+						(addToCustomerCredit.value
+							? creditedAmount.value
+							: maxRefundableAmount.value)
+				)
+		  )
 		: 0
 );
 
 // Summary display helpers for the Return Summary section
 const showPartialBreakdown = computed(() => isPartiallyPaid.value && !isOriginalCreditSale.value);
-const summaryRefundLabel = computed(() =>
-	showPartialBreakdown.value ? "Cash Refund:" : "Refund Amount:"
-);
-const summaryRefundAmount = computed(() =>
-	showPartialBreakdown.value ? maxRefundableAmount.value : returnTotal.value
-);
+//// Neoffice — a return on account refunds nothing: its summary says what is credited (upstream: « Cash Refund: », with the part of a refund in cash)
+const creditsTheAccount = computed(() => addToCustomerCredit.value && !isOriginalCreditSale.value);
+const summaryRefundLabel = computed(() => {
+	if (creditsTheAccount.value) return "Amount to Credit:";
+	return showPartialBreakdown.value ? "Cash Refund:" : "Refund Amount:";
+});
+const summaryRefundAmount = computed(() => {
+	if (creditsTheAccount.value) return creditedAmount.value;
+	return showPartialBreakdown.value ? maxRefundableAmount.value : returnTotal.value;
+});
 
 // Cache RTL direction check (only needs to run once per session)
 const isRTL = document.documentElement.dir === "rtl";
