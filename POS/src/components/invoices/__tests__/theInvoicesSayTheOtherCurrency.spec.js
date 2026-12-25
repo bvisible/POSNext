@@ -156,6 +156,14 @@ describe("the invoice alone", () => {
 		expect(totals()[0]).toBe("13.45 €");
 		expect(totals()[1]).toMatch(/^That is in euros ?13\.45 €$/);
 	});
+
+	it("keeps the amount of a payment on one line beside a long name", async () => {
+		// On a phone the name, what went back and the rate took the width: « CHF » and « 12.50 » were read one under the other
+		await WINDOWS["the invoice alone"]();
+		const amount = wrapper.get('[data-test="payment-amount"]');
+		expect(flat(amount)).toMatch(/12\.50/);
+		expect(amount.classes()).toEqual(expect.arrayContaining(["shrink-0", "whitespace-nowrap"]));
+	});
 });
 
 describe("an invoice still to pay", () => {
