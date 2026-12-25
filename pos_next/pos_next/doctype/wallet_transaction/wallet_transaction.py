@@ -663,7 +663,22 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 			key=lambda r: flt(r.get("min_spent")),
 		)
 
-	invoiced_amount_after_return = flt(original_total) - flt(returned_amount)
+	# //// Neoffice — the other returns of the sale count too, and the points that paid it earned nothing (see _value_left). Upstream takes each return alone off the whole
+	# //// sale: `invoiced_amount_after_return = original_total - returned_amount`.
+	returned_before = sum(
+		abs(flt(total))
+		for total in frappe.get_all(
+			"Sales Invoice",
+			{
+				"return_against": original_invoice,
+				"is_return": 1,
+				"docstatus": 1,
+				"name": ["!=", return_invoice],
+			},
+			pluck="grand_total",
+		)
+	)
+	earned_on = max(original_total - cint(original_doc.loyalty_amount), 0.0)
 
 	def _find_tier(amount):
 		"""Return the highest tier whose min_spent <= amount, or None."""
@@ -673,8 +688,16 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 				matched = t
 		return matched
 
-	# Determine the applicable tier for the post-return effective amount
-	new_tier = _find_tier(invoiced_amount_after_return) if tiers else None
+	# //// Neoffice — added in place of upstream's calculation for one return. A sale of 60 paid by 10 in points and 50 in cash earns 50 points: a return of 10 left
+	# //// 60 - 10 = 50 of them, so nothing left the wallet, at any return, and she kept the value of points of a sale wholly given back (25.12.2026).
+	def _value_left(returned):
+		"""What the wallet holds of the points of the sale once that much of it is given back."""
+		left = max(original_total - returned, 0.0)
+		tier = _find_tier(left)
+		if not tier:
+			return 0.0  # below the lowest tier's min_spent
+		factor = flt(tier.get("collection_factor")) or 1.0
+		return int(flt(earned_on * left / original_total / factor, 6)) * conversion_factor
 
 	not_cancelled = []  # //// Neoffice — #951
 	for wt in wallet_transactions:
@@ -687,20 +710,12 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 
 		elif wt.transaction_type == "Loyalty Credit" and tiers:
 			# Tier-aware reversal for Loyalty Credit
-			if not new_tier:
-				# Post-return amount below the lowest tier's min_spent → reverse ALL
+			# //// Neoffice — see _value_left. The credit itself is cancelled only when no other return took a part of it.
+			held = _value_left(returned_before) if returned_before else flt(wt.amount)
+			reverse_amount = flt(held - _value_left(returned_before + returned_amount), 2)
+			if not returned_before and reverse_amount >= flt(wt.amount):
 				should_cancel = True
-			else:
-				# Recalculate what the credit should be for the post-return amount
-				new_cf = flt(new_tier.get("collection_factor")) or 1.0
-				recalculated_points = int(flt(invoiced_amount_after_return) / new_cf)
-				recalculated_credit = flt(recalculated_points) * flt(conversion_factor)
-				reverse_amount = flt(flt(wt.amount) - recalculated_credit, 2)
-
-				if flt(reverse_amount) >= flt(wt.amount):
-					# Recalculated credit is zero or negative → cancel entirely
-					should_cancel = True
-					reverse_amount = 0
+				reverse_amount = 0  # //// Neoffice — see _value_left
 
 		else:
 			# Regular Credit (or Loyalty Credit without tiers) → proportional reversal

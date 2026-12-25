@@ -1281,3 +1281,11 @@ msgstr "Ihre Bestellung war bereits angekommen"
 #: POS/src/components/guest/AlreadyOrdered.vue
 msgid "To change it, please ask the staff."
 msgstr "Zum Ändern wenden Sie sich bitte ans Personal."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Given back as points:"
+msgstr "Als Treuepunkte zurückgegeben:"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "The points to give back could not be read."
+msgstr "Die zurückzugebenden Treuepunkte konnten nicht gelesen werden."
