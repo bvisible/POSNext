@@ -706,6 +706,14 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 								"duration_minutes": 120,
 								"cost": 4,
 							},
+							# //// Neoffice — a variant has its whole price, and hers where she asks another (25.12.2026)
+							{
+								"item": "OPT-SHORT",
+								"label": "Short",
+								"price_delta": 0,
+								"price": 78,
+								"people": [{"sales_person": "Luc", "price": 148, "cost": 9}, {"price": 1}],
+							},
 							{"label": "Long", "price_delta": 25},
 							{"no": "label"},
 							"x",
@@ -713,7 +721,11 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					},
 					{"no": "group"},
 				],
-				"people": [{"sales_person": "Luc", "duration_minutes": 75}, {"nobody": True}],
+				"people": [
+					{"sales_person": "Luc", "duration_minutes": 75, "price": 148},
+					{"sales_person": "Maya"},
+					{"nobody": True},
+				],
 			},
 			{"label": "has no code"},
 			"not a dict",
@@ -742,12 +754,34 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 									"label": "Mid",
 									"price_delta": 15.0,
 									"duration_minutes": 120,
+									"price": None,
+									"people": [],
 								},
-								{"item": None, "label": "Long", "price_delta": 25.0, "duration_minutes": 0},
+								{
+									"item": "OPT-SHORT",
+									"label": "Short",
+									"price_delta": 0.0,
+									"duration_minutes": 0,
+									"price": 78.0,
+									"people": [
+										{"sales_person": "Luc", "duration_minutes": 0, "price": 148.0}
+									],
+								},
+								{
+									"item": None,
+									"label": "Long",
+									"price_delta": 25.0,
+									"duration_minutes": 0,
+									"price": None,
+									"people": [],
+								},
 							],
 						}
 					],
-					"people": [{"sales_person": "Luc", "duration_minutes": 75}],
+					"people": [
+						{"sales_person": "Luc", "duration_minutes": 75, "price": 148.0},
+						{"sales_person": "Maya", "duration_minutes": 0, "price": None},
+					],
 				}
 			],
 		)
