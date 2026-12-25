@@ -120,7 +120,17 @@ pos_next/
 7. GL Entries created:
    - Debit: Expense Account (Loyalty)
    - Credit: Wallet Account (Customer party)
+   │
+   ▼
+8. The points of the sale are taken off the customer's points:
+   a Loyalty Point Entry of the same number below zero, redeemed against the one of step 2
 ```
+
+<!-- //// Neoffice — added (25.12.2026, pos_next/converted_points.py): upstream leaves the points, which then pay a second time -->
+The value is in the wallet or in the points, never in both. The entry of step 8 lives and dies with the Wallet Transaction of
+step 6: cancelling that transaction gives the points back. A return rewrites what the sale earned, takes the same value out of the
+wallet, at the till as at the desk, and leaves the wallet below zero when the customer has already spent it (the till then shows 0,
+and the next credit makes it up). Points earned before, or at a till without a wallet mode of payment, stay points.
 
 ### Flow 2: Wallet Payment
 
@@ -349,7 +359,8 @@ doc_events = {
             "pos_next.api.wallet.validate_wallet_payment"
         ],
         "on_submit": [
-            "pos_next.api.wallet.process_loyalty_to_wallet"
+            "pos_next.api.wallet.process_loyalty_to_wallet",
+            "pos_next.api.wallet.take_back_points_of_a_desk_return"
         ]
     }
 }
@@ -362,6 +373,7 @@ doc_events = {
 | Customer.after_insert | New customer created | `auto_assign_loyalty_program` | Assign loyalty program from POS Settings |
 | Sales Invoice.validate | Invoice saved | `validate_wallet_payment` | Check wallet balance |
 | Sales Invoice.on_submit | Invoice submitted | `process_loyalty_to_wallet` | Convert points to wallet |
+| Sales Invoice.on_submit | Return submitted at the desk | `take_back_points_of_a_desk_return` | Take their value out of the wallet |
 
 ---
 

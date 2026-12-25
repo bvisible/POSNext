@@ -369,6 +369,8 @@ Files this pick adds or changes that cannot carry a comment:
 | `pos_next/api/partial_payments.py` | present | `get_mode_of_payment_account as get_bank_cash_account` | collecting an unpaid sale does not ask the cashier for a right on the Company and the Mode of Payment that erpnext v15.129.0 added to `get_bank_cash_account` (12.2026) |
 | `pos_next/restaurant/takeaway_tax.py` | present | `_get_item_tax_map as item_tax_map` | the VAT map of a returned, takeaway or loaded item does not ask the cashier for a right on the Item Tax Template that erpnext v15.129.0 added to `get_item_tax_map` (12.2026) |
 | `pos_next/pos_next/doctype/wallet_transaction/wallet_transaction.py` | present | `^\s*source_gl\["against_voucher"\] = ` | the money of a return put in the wallet closes the credit the return opened: without the invoice in the entry, a till that takes both gives it twice (12.2026) |
+| `pos_next/pos_next/doctype/wallet_transaction/wallet_transaction.py` | present | `^\s*converted_points\.take\(` | the points of a sale turned into wallet balance are spent: left in the loyalty register, they pay a second time (#374, 12.2026) |
+| `pos_next/overrides/sales_invoice.py` | present | `^\s*def delete_loyalty_point_entry\(` | a return rewrites what its sale earned: without this, ERPNext refuses to take back a sale whose points went to the wallet (#374, 12.2026) |
 
 ## Deviation from upstream `v3.0.0`, measured on 2026-12-12, and the condition to remove each part
 

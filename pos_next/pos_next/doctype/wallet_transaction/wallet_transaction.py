@@ -11,6 +11,7 @@ from frappe.utils import cint, flt, today  # //// Neoffice — cint added
 
 # //// Neoffice — get_or_create_wallet is imported where it is called, so that this doctype module
 # //// does not carry it as an attribute of its own (upstream's `from pos_next.api.wallet import get_or_create_wallet` stood here).
+from pos_next import converted_points  # //// Neoffice — neoffice-maintenance#374
 from pos_next.db_errors import reraise_if_lock_error
 from pos_next.utils import cancel_or_undo  # //// Neoffice — #951
 
@@ -65,7 +66,8 @@ class WalletTransaction(AccountsController):
 			frappe.throw(_("Amount must be greater than zero"))
 
 		# For debit transactions, check if sufficient balance
-		if self.transaction_type == "Debit":
+		# //// Neoffice — but not when a return takes back the value of points already spent (see reverse_wallet_transactions_for_return)
+		if self.transaction_type == "Debit" and not self.flags.takes_back_a_spent_credit:
 			from pos_next.pos_next.doctype.wallet.wallet import get_customer_wallet_balance
 
 			balance = get_customer_wallet_balance(self.customer, self.company)
@@ -86,12 +88,27 @@ class WalletTransaction(AccountsController):
 		"""Create GL entries on submit"""
 		self.make_gl_entries()
 		self.update_wallet_balance()
+		# //// Neoffice — the points it is the value of are spent, see converted_points
+		if self.credits_points_of_a_sale():
+			converted_points.take(self.reference_name)
 
 	def on_cancel(self):
 		"""Reverse GL entries on cancel"""
 		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
 		self.make_gl_entries(cancel=True)
 		self.update_wallet_balance()
+		# //// Neoffice — see on_submit
+		if self.credits_points_of_a_sale() and not converted_points.are_in_a_wallet(self.reference_name):
+			converted_points.give_back(self.reference_name)
+
+	# //// Neoffice — added, see converted_points
+	def credits_points_of_a_sale(self):
+		"""Whether this puts in the wallet the value of the points a sale earned"""
+		return bool(
+			self.transaction_type == "Loyalty Credit"
+			and self.reference_doctype == "Sales Invoice"
+			and self.reference_name
+		)
 
 	def update_wallet_balance(self):
 		"""Update the wallet's current balance"""
@@ -735,6 +752,9 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 					}
 				)
 				reverse_wt.flags.ignore_permissions = True
+				# //// Neoffice — a full return cancels the credit whatever is left of it: what the customer spent too much comes off their next credit. Upstream
+				# //// refuses a partial one for want of balance, logs an error and leaves them the value of what they brought back.
+				reverse_wt.flags.takes_back_a_spent_credit = True
 				reverse_wt.insert()
 				reverse_wt.submit()
 

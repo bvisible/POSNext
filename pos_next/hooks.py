@@ -473,6 +473,8 @@ doc_events = {
 			"pos_next.realtime_events.emit_stock_update_event",
 			# //// use native ERPNext coupon_code field on Sales Invoice — 9bc096d + f0c960f (+1 more)
 			"pos_next.api.wallet.process_loyalty_to_wallet",
+			# //// Neoffice — the wallet follows a sale of the till taken back at the desk (25.12.2026, neoffice-maintenance#374)
+			"pos_next.api.wallet.take_back_points_of_a_desk_return",
 			"pos_next.api.gift_cards.create_gift_card_from_invoice",
 			"pos_next.api.gift_cards.process_gift_card_on_submit",
 			"pos_next.api.restaurant.on_invoice_update",
