@@ -467,46 +467,47 @@ describe("a sale of a shop", () => {
 })
 
 describe("the closing of the session", () => {
+	let rule
 	beforeEach(() => {
+		rule = { mayClose: true, asked: 0 }
 		Object.assign(till, {
 			canAccessShiftActions: ref(true),
-			canCloseShiftWithPendingExpenses: () => true,
-			canCloseShiftWithPendingCashMovements: () => true,
-			sendTheKeptSales: () => run("sendTheKeptSales"),
+			// What keeps a session open is told in composables/__tests__/useClosingRule.spec.js
+			theSessionMayClose: async () => {
+				expect(till.uiStore.showCloseShiftDialog).toBeFalsy()
+				rule.asked++
+				return rule.mayClose
+			},
 			logoutAfterClose: ref(false),
 		})
 		Object.assign(till.offlineStore, { hasPendingInvoices: true, isOffline: false, syncAllPending: vi.fn(async () => ({ success: 1 })) })
 	})
 
-	it("counts the sales made without the network: they leave before the figures are read", async () => {
-		till.offlineStore.syncAllPending.mockImplementation(async () => {
-			expect(till.uiStore.showCloseShiftDialog).toBeFalsy()
-		})
-
+	it("opens from both its buttons once the rule says yes", async () => {
 		await run("handleCloseShift")
-		expect(till.offlineStore.syncAllPending).toHaveBeenCalledTimes(1)
 		expect(till.uiStore.showCloseShiftDialog).toBe(true)
+		expect(till.logoutAfterClose.value).toBe(false)
 
-		till.uiStore.showCloseShiftDialog = false
+		Object.assign(till.uiStore, { showCloseShiftDialog: false, showLogoutDialog: true })
 		await run("logoutWithCloseShift")
-		expect(till.offlineStore.syncAllPending).toHaveBeenCalledTimes(2)
-		expect(till.uiStore.showCloseShiftDialog).toBe(true)
+		expect(till.uiStore).toMatchObject({ showCloseShiftDialog: true, showLogoutDialog: false })
+		expect(till.logoutAfterClose.value).toBe(true)
+		expect(rule.asked).toBe(2)
 	})
 
-	it("opens all the same when they do not leave, and asks nothing when none waits", async () => {
-		till.offlineStore.syncAllPending.mockRejectedValue(new Error("down"))
+	it("opens from neither when the rule says no, and the closing of later does not sign out", async () => {
+		rule.mayClose = false
 		await run("handleCloseShift")
-		expect(till.uiStore.showCloseShiftDialog).toBe(true)
+		till.uiStore.showLogoutDialog = true
+		await run("logoutWithCloseShift")
 
-		Object.assign(till.offlineStore, { hasPendingInvoices: false, syncAllPending: vi.fn() })
-		await run("handleCloseShift")
-		expect(till.offlineStore.syncAllPending).not.toHaveBeenCalled()
+		expect(till.uiStore.showCloseShiftDialog).toBeFalsy()
+		expect(till.uiStore.showLogoutDialog).toBe(false)
+		expect(till.logoutAfterClose.value).toBe(false)
+		expect(rule.asked).toBe(2)
 	})
 
 	it("counts a try against a cash movement only when the button that sends what waits is pressed (25.12.2026)", async () => {
-		await run("handleCloseShift")
-		expect(till.offlineStore.syncAllPending.mock.calls).toEqual([[]])
-
 		await run("handleSyncAll")
 		expect(till.offlineStore.syncAllPending).toHaveBeenLastCalledWith({ askedByAPerson: true })
 	})
