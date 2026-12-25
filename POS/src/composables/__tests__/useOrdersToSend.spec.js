@@ -597,6 +597,26 @@ describe("once the server is back", () => {
 		stop()
 	})
 
+	it("the one in front of the waiter, whose table was paid at another device meanwhile, is opened again for what is left of it; one that is sold out is left as it is", async () => {
+		const refusedAs = async (exception) => {
+			network.isOffline = true
+			await keptOrderOfT4()
+			await start()
+			await useOpenTable().openTable(T4)
+			server.answers.update_invoice = [REFUSED("Not any more.", exception)]
+			page.openTable.mockClear()
+			await back()
+			stop()
+		}
+
+		await refusedAs("OrderNoLongerOpenError")
+		expect(page.openTable).toHaveBeenCalledWith(T4, { note: 1, unless: expect.any(Function) })
+
+		await orders.drop("t4:1")
+		await refusedAs("ValidationError")
+		expect(page.openTable).not.toHaveBeenCalled()
+	})
+
 	it("a dish he adds while its table is read again stays in front of him, on an order the server has now", async () => {
 		network.isOffline = true
 		await keptOrderOfT4()

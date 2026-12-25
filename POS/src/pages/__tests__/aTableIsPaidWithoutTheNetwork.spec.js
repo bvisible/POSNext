@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { createPinia, setActivePinia } from "pinia"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { ref } from "vue"
+import { ref, watch } from "vue"
 
 const shelf = vi.hoisted(() => new Map())
 
@@ -740,6 +740,49 @@ describe("an order that waits on the device", () => {
 		await run("dropAWaitingOrder", order)
 		expect(till.giveUp).toHaveBeenCalledWith(order)
 		expect(cart.invoiceItems).toEqual([])
+	})
+
+	describe("and whose table was paid or cancelled at another device meanwhile (25.12.2026)", () => {
+		let stop
+		beforeEach(async () => {
+			await openT4()
+			aRow("tart")
+			await kept()
+			await cart.clearCart()
+			call.mockImplementation(async (method) => {
+				if (method.endsWith("update_invoice")) throw Object.assign(new Error("Paid."), { status: 417, exc_type: "OrderNoLongerOpenError", messages: ["Paid."] })
+				return { name: null, joined_by_row: 1, items: [], notes: [] }
+			})
+			await orders.sendOne("t4:1")
+			const { openTable } = useOpenTable()
+			Object.assign(till, { takeUnsentLines, putUnsentLinesBack, noteToReadAgain, openTable, putTheTableBack: (options) => run("putTheTableBack", options) })
+			// The page's own, written on one line
+			const watcher = page.split("\n").find((line) => line.startsWith("watch(() => cartStore.keptOrder?.closed"))
+			stop = new Function("watch", "cartStore", "offlineStore", "keepTheDishesOfAClosedOrder", `return ${watcher}`)(watch, cart, till.offlineStore, () => run("keepTheDishesOfAClosedOrder"))
+		})
+		afterEach(() => {
+			stop()
+			call.mockImplementation(async () => Promise.reject(new TypeError("Failed to fetch")))
+		})
+		const dishes = () => cart.invoiceItems.map((line) => line.item_code)
+
+		it("is opened on what is left of it: the dish nobody has paid, to validate", async () => {
+			till.offlineStore.isOffline = false
+			await till.openTable(T4)
+
+			await vi.waitFor(() => expect(dishes()).toEqual(["tart"]))
+			await vi.waitFor(() => expect(till.showWarning).toHaveBeenCalledWith(expect.stringContaining("The dishes you added are still here")))
+			expect(orders.list.value).toEqual([])
+			expect(cart.restaurantTable).toMatchObject({ name: "t4" })
+		})
+
+		it("is shown whole in another cut, and goes on waiting", async () => {
+			await till.openTable(T4)
+			await new Promise((resolve) => setTimeout(resolve, 20))
+
+			expect(dishes()).toEqual(["soup", "tart"])
+			expect(orders.list.value).toHaveLength(1)
+		})
 	})
 
 	it("a takeaway emptied before anybody had it is only forgotten", async () => {

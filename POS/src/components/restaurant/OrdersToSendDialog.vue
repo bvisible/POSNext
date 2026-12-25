@@ -27,8 +27,9 @@
 						<button type="button" data-test="keep-order" :class="[BUTTON, OUTLINED]" @click="dropping = ''">{{ __("Keep it") }}</button>
 					</div>
 					<div v-else class="mt-4 flex items-center gap-2">
-						<button type="button" data-test="open-order" :class="[BUTTON, OUTLINED]" @click="emit('open', order.order)">{{ __("Open", null, "Order") }}</button>
-						<button v-if="!offline" type="button" data-test="send-order" :disabled="Boolean(sending)" :class="[BUTTON, 'border-gray-900 bg-gray-900 text-white disabled:opacity-50']" @click="emit('send', order.order)">
+						<!-- //// Neoffice — its table was paid or cancelled meanwhile: « Send » was refused at every press; opened, it is what is left of it, to validate (25.12.2026) -->
+						<button type="button" data-test="open-order" :class="[BUTTON, order.closed ? SOLID : OUTLINED]" @click="emit('open', order.order)">{{ __("Open", null, "Order") }}</button>
+						<button v-if="!offline && !order.closed" type="button" data-test="send-order" :disabled="Boolean(sending)" :class="[BUTTON, SOLID, 'disabled:opacity-50']" @click="emit('send', order.order)">
 							{{ sending === order.key ? __("Sending…") : __("Send") }}
 						</button>
 						<button
@@ -54,7 +55,7 @@
 					<button v-if="sales" type="button" data-test="see-the-sales" :class="[BUTTON, OUTLINED, 'neo-foot-btn']" @click="emit('sales')">{{ __("Sales to send ({0})", [sales]) }}</button>
 				</div>
 				<div class="neo-foot-main">
-					<button type="button" data-test="close-orders-to-send" :class="[BUTTON, 'neo-foot-primary border-gray-900 bg-gray-900 text-white']" @click="close(false)">{{ __("Close") }}</button>
+					<button type="button" data-test="close-orders-to-send" :class="[BUTTON, SOLID, 'neo-foot-primary']" @click="close(false)">{{ __("Close") }}</button>
 				</div>
 			</div>
 		</template>
@@ -87,6 +88,7 @@ const emit = defineEmits(["update:modelValue", "open", "send", "drop", "sales"])
 
 const BUTTON = "min-h-[48px] rounded-xl border px-4 text-[16px] font-semibold touch-manipulation"
 const OUTLINED = "border-gray-300 bg-white text-gray-900 hover:bg-gray-50"
+const SOLID = "border-gray-900 bg-gray-900 text-white"
 
 const shown = computed(() =>
 	[...props.orders, ...props.paid]

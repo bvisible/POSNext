@@ -257,6 +257,16 @@ describe("the orders that wait on the device", () => {
 			expect(posted).toEqual([])
 		})
 
+		it("one whose table was paid or cancelled meanwhile says so: it would be refused however often it is sent", async () => {
+			await threeWait()
+			answers = [REFUSED("OrderNoLongerOpenError", "This order was paid."), REFUSED("ValidationError", "Tart is sold out")]
+
+			const done = await orders.sendWhatWaits()
+
+			expect(done.refused.map(({ label, closed }) => [label, closed])).toEqual([["T4", true], ["T5", undefined]])
+			expect(orders.find("t4")).toMatchObject({ refused: "This order was paid.", closed: true })
+		})
+
 		it("a closed session, a lost login or a busy database is no refusal of the order: it waits", async () => {
 			for (const error of [
 				REFUSED("ShiftClosedError", "closed"),
