@@ -1508,6 +1508,36 @@ def _refuse_a_sale_on_a_closed_session(shift):
 		)
 
 
+# //// Neoffice — added (no upstream equivalent), 25.12.2026. The draft step of a payment says it (POS/src/composables/useInvoice.js, restaurant/settlement.py): the money comes with the booking.
+# //// Upstream writes the payment on the draft, then books the draft by its name. The order of a table is that draft and it outlives a payment that fails: refused by the site, or left between
+# //// the two steps by the network, its money stayed on it, the table said « already paid » of a sale nobody had booked, and it could be neither paid, cancelled nor settled at the closing.
+PAYMENTS_AT_THE_BOOKING = "payments_at_the_booking"
+
+
+def _put_the_payments_on(invoice_doc, payments):
+	"""Write the money of an order in the transaction that books it: the payments of the till (none for a sale on the customer's account), beside what a guest has paid from a phone."""
+	if not isinstance(payments, list) or not all(isinstance(row, dict) for row in payments):
+		frappe.throw(_("Invalid invoice format"))
+	invoice_doc.set("payments", [*payments, *_guest_payments_to_keep(invoice_doc, payments)])
+
+
+# //// Neoffice — added (no upstream equivalent), 25.12.2026. ERPNext books a change only on a sale that has a cash payment. The bill of a table its guests paid from a phone has none: when a dish
+# //// is taken off afterwards, the till gives the difference back from its drawer. The customer's account kept it as a credit, and the drawer was short of it at the closing.
+def _let_the_drawer_give_the_change(invoice_doc):
+	"""Write a cash payment of nothing on a table's bill paid beyond its total, when it has no cash payment."""
+	from pos_next.restaurant.settlement import cash_mode_of
+
+	if not invoice_doc.get("restaurant_table") or cint(invoice_doc.get("is_return")):
+		return
+	total = flt(invoice_doc.rounded_total) or flt(invoice_doc.grand_total)
+	if sum(flt(row.amount) for row in invoice_doc.payments) <= total:
+		return
+	cash = cash_mode_of(invoice_doc.pos_profile)
+	if cash and not any(row.mode_of_payment == cash or row.get("type") == "Cash" for row in invoice_doc.payments):
+		invoice_doc.append("payments", {"mode_of_payment": cash, "type": "Cash", "amount": 0})
+		_set_payment_accounts(invoice_doc.payments, invoice_doc.company)
+
+
 # //// Neoffice — added (no upstream equivalent). The payment rows a guest or a phone already paid, kept across the till's
 # //// save and submit, which replace the whole `payments` table with the till's rows (8bf46a28): a row of a mode the till
 # //// does not pay with, as before; and, since the phone pays its cart in the shop (lot 4), a row a guest's settled Payment
@@ -1622,7 +1652,8 @@ def _draft_summary(invoice_doc) -> dict:
 	}
 
 
-def _save_draft(data: dict):
+# //// Neoffice — with_its_booking: the draft of a sale that is booked in the same request (submit_invoice with a whole cart, the sale a device kept while the network was cut), 25.12.2026
+def _save_draft(data: dict, with_its_booking=False):
 	"""Build, validate and save the draft of a cart. Returns the saved document."""
 	# //// Neoffice — the people seated at a table (NeoResto lot 1, covers): the till may send `restaurant_covers` with the order. It is checked here, before the
 	# //// try, like the till's gate: a number nobody can seat (-1, 100, "abc", 2.5) is refused and not logged as an "Update Invoice Error". A payload without the
@@ -1817,6 +1848,10 @@ def _save_draft(data: dict):
 						row.get("item_code")
 					)
 				)
+
+		# //// Neoffice — the money comes with the booking (PAYMENTS_AT_THE_BOOKING, above): for every check before this line the payload is the payment it is, and the draft is saved without it
+		if data.pop(PAYMENTS_AT_THE_BOOKING, None) and doctype == "Sales Invoice":
+			data.pop("payments", None)
 
 		# Create or update invoice
 		if data.get("name"):
@@ -2464,7 +2499,9 @@ def _save_draft(data: dict):
 			# //// Neoffice — committed only for a restaurant order (a table or a kitchen status in the payload), so that the kitchen's screen finds it. It was also
 			# //// committed for every save on a site that has the kitchen columns, a sale made from a whole cart included: a commit in the middle of the submit of that
 			# //// cart took the rest of the sale out of its transaction (upstream v3.0.0 tests it: "no commit inside submit").
-			if data.get("restaurant_table") or data.get("kds_status"):
+			# //// Nor for a restaurant's order that is booked at once (25.12.2026): refused at its booking, the sale of a cut left its money on the order of the table, which said « already paid »,
+			# //// and its key « being processed », which had the device wait five minutes before it could send it again.
+			if not with_its_booking and (data.get("restaurant_table") or data.get("kds_status")):
 				frappe.db.commit()
 			# //// Neoffice — after the commit (upstream v3.0.0's checkout announces nothing of a request that is rolled back, and the screens that read the answer find it committed)
 			frappe.publish_realtime("kds_update", after_commit=True)
@@ -3401,12 +3438,15 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 				_refuse_a_sale_on_a_closed_session(invoice_doc.get("posa_pos_opening_shift"))
 			# //// Neoffice — nor is a table's order another device changed since this payment saved it (24.12.2026): its dish would be booked as unpaid
 			shared_orders.refuse_a_draft_changed_since(invoice_doc, data.get("draft_total"))
+			# //// Neoffice — the money of an order comes with its booking (PAYMENTS_AT_THE_BOOKING). A till that says nothing of it has written it on the draft, as upstream does
+			if doctype == "Sales Invoice" and "payments" in data:
+				_put_the_payments_on(invoice_doc, data["payments"])
 		else:
 			# //// Neoffice — asked before the draft is written (a draft is committed and told to the kitchen). A sale made offline
 			# //// comes in whatever became of its session: its money was taken.
 			if not offline_id:
 				_refuse_a_sale_on_a_closed_session(invoice.get("posa_pos_opening_shift"))
-			invoice_doc = _save_draft(invoice)
+			invoice_doc = _save_draft(invoice, with_its_booking=True)  # //// Neoffice — see _save_draft
 			# //// Neoffice — the takeaway flag and number of the sale, on the document only (see above).
 			invoice_doc.update(takeaway)
 
@@ -3583,6 +3623,7 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — a sale its advances cover gets its line of nothing (_a_line_for_a_sale_its_advances_cover above, voie 4, 19.11.2026).
 		if doctype == "Sales Invoice":
 			_a_line_for_a_sale_its_advances_cover(invoice_doc, pos_profile)
+			_let_the_drawer_give_the_change(invoice_doc)  # //// Neoffice — a table's bill paid ahead beyond its total (above)
 		invoice_doc.save()
 		timer.mark("prepare_submit")
 

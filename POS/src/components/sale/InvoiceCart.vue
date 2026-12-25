@@ -2419,20 +2419,16 @@
 					<span>{{ sending ? __("Sending…") : __("Validate") }}</span>
 				</button>
 
-				<!-- Pay Button (blue) — disabled if fully paid by guest -->
+				<!-- Pay Button (blue) -->
+				<!-- //// Neoffice — also when the money on the order covers its bill (25.12.2026): greyed then, the table could not be finished at all. A phone books the bill its guests have paid, but -->
+				<!-- //// not one a dish taken off brought down to what was paid, nor one a card terminal had taken when the site refused the booking. The window then has nothing left to collect. -->
 				<button
 					type="button"
 					@click="handleProceedToPayment"
-					:disabled="
-						items.length === 0 ||
-						(cartStore.guestPaidAmount > 0 &&
-							cartStore.guestPaidAmount >= displayGrandTotal)
-					"
+					:disabled="items.length === 0"
 					:class="[
 						'flex-1 py-2.5 px-3 rounded-neo-md font-bold text-xs text-white transition-all flex items-center justify-center touch-manipulation',
-						items.length === 0 ||
-						(cartStore.guestPaidAmount > 0 &&
-							cartStore.guestPaidAmount >= displayGrandTotal)
+						items.length === 0
 							? 'bg-gray-300 cursor-not-allowed'
 							: 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-neo-md hover:shadow-neo-lg active:scale-[0.98]',
 					]"

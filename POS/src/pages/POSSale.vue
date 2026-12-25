@@ -2655,7 +2655,7 @@ import { useReadAgainAfterACut } from "@/composables/useReadAgainAfterACut";
 //// Neoffice — the open orders of the tables, kept on this device for a cut (24.12.2026)
 import { useOrdersForACut } from "@/composables/useOrdersForACut";
 //// Neoffice — an order validated while nobody answers stays on this device, and leaves by itself once the server is back (24.12.2026)
-import { nameOf, useOrdersToSend, useSendingByItself, whyItCannotGo } from "@/composables/useOrdersToSend";
+import { itStaysHere, useOrdersToSend, useSendingByItself, whyItCannotGo } from "@/composables/useOrdersToSend";
 import { toTellTheCook } from "@/utils/atTheKitchen";
 import { keyOf } from "@/utils/offline/ordersToSend";
 import { checkoutAttempts } from "@/utils/checkoutAttempts";
@@ -4768,7 +4768,7 @@ function sayWhatOthersChanged(saved) {
 
 //// Neoffice — nobody answered: the order is on this device and leaves by itself (composables/useOrdersToSend, 24.12.2026). The waiter goes on, and tells the kitchen meanwhile.
 function theOrderStaysHere(order) {
-	showWarning(__("{0} stays on this device and leaves by itself once the network is back. The kitchen has received nothing.", [nameOf(order)]));
+	showWarning(itStaysHere(order));
 	cartStore.clearCart();
 	return true;
 }

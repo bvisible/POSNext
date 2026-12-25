@@ -38,11 +38,12 @@ vi.mock("@/composables/useToast", () => ({
 		showInfo: vi.fn(),
 	}),
 }))
-// A salon's till: no kitchen
+// A salon's till: no kitchen, unless a test opens a table
+const till = vi.hoisted(() => ({ restaurant: 0 }))
 vi.mock("@/stores/posSettings", () => ({
 	usePOSSettingsStore: () => ({
 		shouldEnforceStockValidation: () => false,
-		settings: { enable_restaurant_mode: 0 },
+		settings: { enable_restaurant_mode: till.restaurant },
 	}),
 }))
 
@@ -96,6 +97,27 @@ describe("what the cart says of the money already received", () => {
 		const text = wrapper.text()
 		expect(text).toContain("Already paid (guest)")
 		expect(text).not.toContain("Already paid online")
+	})
+
+	//// Neoffice — greyed until 25.12.2026: a bill a card terminal had taken and the site had refused to book, or one that a dish taken off had brought down to what was paid, had no way out
+	it.each([
+		["is less than what is on it", 90],
+		["is exactly what is on it", 70],
+	])("lets the bill of a table be finished when its total %s", async (_when, paid) => {
+		till.restaurant = 1
+		try {
+			cart.setRestaurantTable({ name: "t1", table_name: "T1" })
+			cart.guestPaidAmount = paid
+			mountCart()
+			const pay = wrapper.findAll("button").find((button) => button.attributes("aria-label") === "Proceed to payment")
+
+			expect(pay.attributes("disabled")).toBeUndefined()
+			await pay.trigger("click")
+
+			expect(wrapper.emitted("proceed-to-payment")).toHaveLength(1)
+		} finally {
+			till.restaurant = 0
+		}
 	})
 
 	it("says nothing of money already received when nothing was", () => {

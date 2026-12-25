@@ -64,6 +64,12 @@ async function theSalesLeave() {
 /** What an order that waits is called: its table and its group, or its number. */
 export const nameOf = ({ label }) => (label && label !== NO_NUMBER_YET ? label : __("Takeaway"))
 
+/** What the waiter is told of the order he has just validated and that stays here. Sent and unanswered, the kitchen may have it: told that it has nothing, he would have the dishes cooked twice. */
+export const itStaysHere = (order) =>
+	order.tried
+		? __("{0}: nobody answered. The order stays on this device and leaves again by itself. Ask the kitchen whether it has it.", [nameOf(order)])
+		: __("{0} stays on this device and leaves by itself once the network is back. The kitchen has received nothing.", [nameOf(order)])
+
 /** Why an order cannot be given up now: what the server says, or that nobody can tell whether the kitchen has it. */
 export const whyItCannotGo = (why = null) => why || __("The kitchen may have received this order: nobody answered when it was sent. It can be removed once the network is back.")
 

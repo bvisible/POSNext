@@ -23,11 +23,13 @@ export function tipRules({
  * - `statedTip` is what the cash block said: the cashier read the change to give back and kept some of it as a tip, or none. The change
  *   the block says to give back is change, never a tip taken by itself, whatever the till's detection says.
  * - without it (an overpayment typed on the numpad) the till's own rule stays: the whole surplus is the tip when the till detects tips.
+ * - `paidAhead` is the part of it that the guests of a table had paid from a phone, before a dish was taken off (25.12.2026): the tip they left there is
+ *   counted apart, so this is theirs to have back, and a tip only when the cashier says so.
  */
-export function tipOfTheChange({ change, available, autoDetect, statedTip = null }) {
+export function tipOfTheChange({ change, available, autoDetect, statedTip = null, paidAhead = 0 }) {
 	if (!available || !(change > 0)) return 0;
 	if (statedTip !== null) return Math.min(Math.max(0, statedTip), change);
-	return autoDetect ? change : 0;
+	return autoDetect ? Math.max(0, Math.round((change - paidAhead) * 100) / 100) : 0;
 }
 
 /**

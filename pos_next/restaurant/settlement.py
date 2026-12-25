@@ -231,6 +231,9 @@ def _submit_sale(doc, issue, pos_profile, restaurant, shift, customer, authoriza
 		data["authorization_token"] = authorization_token
 	# The till's two steps, as the till plays them: the draft is saved with what this settlement says (payments, customer, offered lines), then paid by its name.
 	# (Since upstream v3.0.0 `submit_invoice` reads nothing of a named draft but the draft: the payload no longer travels with the payment.)
+	# The money comes with the booking: refused there, the order is still to be settled
+	payload[invoices.PAYMENTS_AT_THE_BOOKING] = 1
+	data["payments"] = payload["payments"]
 	draft = invoices.update_invoice(json.dumps(payload, default=str))
 	answer = invoices.submit_invoice(invoice=json.dumps(draft, default=str), data=json.dumps(data))
 	return answer["name"] if isinstance(answer, dict) else doc.name

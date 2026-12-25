@@ -20,9 +20,7 @@ import { newRowName } from "@/utils/sharedOrder"
 // Guest API calls: no CSRF header needed for allow_guest=True endpoints
 // Sending an invalid/stale CSRF causes 417 errors, so we don't send one at all
 // The first message a refused call carries (Frappe packs them as a JSON list of JSON strings), without its markup
-//// Neoffice — exported: the takeaway page asks for its session by itself, and says what the server answered (« closed, open again at 18:00 »,
-//// neoffice-maintenance#2484)
-export function serverMessage(body) {
+function serverMessage(body) {
 	try {
 		const first = JSON.parse(JSON.parse(body?._server_messages || "[]")[0] || "null")
 		return String(first?.message || "").replace(/<[^>]*>/g, "").trim()
@@ -42,7 +40,8 @@ export function holdsASession() {
 const nobodyAnswered = () => Object.assign(new Error(__("Network error. Please try again.")), { noAnswer: true })
 
 //// Neoffice — `giveUpWhenCut`: a call that can be sent again without being done twice (utils/giveUpWhenCut.js, 24.12.2026)
-async function guestFetch(method, args = {}, { session = false, csrf = "", keepCookies = false, giveUpWhenCut = false } = {}) {
+//// Neoffice — exported: the takeaway page asks for its session by it (25.12.2026)
+export async function guestFetch(method, args = {}, { session = false, csrf = "", keepCookies = false, giveUpWhenCut = false } = {}) {
 	//// Neoffice — no session at all: `credentials: "omit"`. A browser that is signed in at the till (a waiter or the owner scanning the code of a table with their own phone, a test)
 	//// sent its session cookie, and Frappe then asks a CSRF token of the call, which a guest page never has: « Invalid request » on every call, shown as « Link invalid or expired »
 	//// (product owner, 03.11.2026). A guest call is the table's token and nothing else, so it is sent as the guest's, whoever holds the phone.

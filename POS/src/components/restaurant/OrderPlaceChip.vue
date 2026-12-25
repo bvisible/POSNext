@@ -31,6 +31,8 @@ function wordsOf(order) {
 	if (order.refused) return __("The server refused this order: {0} Change it and validate it again.", [order.refused])
 	if (order.why) return __("Validated at {0} and still on this device: {1}", [at, order.why])
 	if (isTooOld(order)) return __("Validated at {0} and still on this device. Validate it again if it is still to be done.", [at])
+	// Sent, and its answer lost: the kitchen may have it (25.12.2026)
+	if (order.tried) return __("Validated at {0}, nobody answered: ask the kitchen whether it has it. The order leaves again by itself once the network is back.", [at])
 	return __("Validated at {0}, on this device only: the kitchen has received nothing. It leaves by itself once the network is back.", [at])
 }
 

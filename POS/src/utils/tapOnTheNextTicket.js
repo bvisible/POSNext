@@ -11,7 +11,7 @@ export function aTicketLeft() {
 	leftAt = performance.now()
 }
 
-/** Whether a tap is too soon to be meant for the ticket it falls on. */
-export function fallsOnTheNextTicket() {
-	return performance.now() - leftAt < STILL_FOR_MS
+/** Whether a tap is too soon to be meant for the ticket it falls on: by the moment the finger came down, which a busy tablet hears of late (25.12.2026). */
+export function fallsOnTheNextTicket(tap) {
+	return (tap?.timeStamp || performance.now()) - leftAt < STILL_FOR_MS
 }

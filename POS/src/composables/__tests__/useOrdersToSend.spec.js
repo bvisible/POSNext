@@ -49,7 +49,7 @@ vi.mock("@/utils/offline", () => ({ isOffline: () => false, getCachedItem: vi.fn
 
 const { usePOSCartStore } = await import("@/stores/posCart")
 const { useOpenTable } = await import("../useOpenTable")
-const { useOrdersToSend, useSendingByItself } = await import("../useOrdersToSend")
+const { itStaysHere, useOrdersToSend, useSendingByItself } = await import("../useOrdersToSend")
 const { sessionEnded } = await import("@/utils/sessionEnded")
 const { linesNotSentYet } = await import("@/utils/removedSentLines")
 const { ordersShelf, serviceDb } = await import("@/utils/offline/serviceStore")
@@ -114,6 +114,16 @@ describe("« Validate »", () => {
 
 		expect(orders.list.value).toMatchObject([{ key: "t4:1" }])
 		expect([...orders.tables.value]).toEqual(["t4"])
+	})
+
+	it("says that the kitchen has nothing only when it never left: sent and unanswered, the kitchen is to be asked (25.12.2026)", async () => {
+		cart.setRestaurantTable(T4)
+		aRow("soup")
+		server.answers.update_invoice = [Object.assign(CUT(), { notSent: true })]
+		expect(itStaysHere((await validate()).kept)).toBe("T4 stays on this device and leaves by itself once the network is back. The kitchen has received nothing.")
+
+		server.answers.update_invoice = [CUT()]
+		expect(itStaysHere((await validate()).kept)).toBe("T4: nobody answered. The order stays on this device and leaves again by itself. Ask the kitchen whether it has it.")
 	})
 
 	it("names the ones before it that nobody answered: only the server knows which of them arrived", async () => {

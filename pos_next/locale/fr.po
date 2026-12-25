@@ -34988,8 +34988,8 @@ msgid "The network is cut and this device never read the order of this table. Wh
 msgstr "Le réseau est coupé et cet appareil n'a jamais lu la commande de cette table. Ce que vous ajoutez s'y joindra dès que le réseau revient."
 
 #: POS/src/components/restaurant/OrdersToSendDialog.vue
-msgid "Orders the kitchen has not received"
-msgstr "Commandes que la cuisine n'a pas reçues"
+msgid "Orders kept on this device"
+msgstr "Commandes gardées sur cet appareil"
 
 #: POS/src/components/restaurant/OrdersToSendDialog.vue
 msgid "Remove this order? The kitchen will never receive it."
@@ -35144,3 +35144,17 @@ msgstr "Deux portefeuilles sur deux comptes"
 #, python-brace-format
 msgid "One of the two wallets was on hold: the wallet of {0}, with the money of both, is inactive."
 msgstr "L'un des deux portefeuilles était bloqué : celui de {0}, qui contient l'argent des deux, est inactif."
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0}: nobody answered. The order stays on this device and leaves again by itself. Ask the kitchen whether it has it."
+msgstr "{0} : personne n'a répondu. La commande reste sur cet appareil et partira toute seule. Demandez à la cuisine si elle l'a reçue."
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Validated at {0}, nobody answered: ask the kitchen whether it has it. The order leaves again by itself once the network is back."
+msgstr "Validée à {0}, personne n'a répondu : demandez à la cuisine si elle l'a reçue. La commande partira toute seule dès que le réseau revient."
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "Nobody answered when it was sent: ask the kitchen whether it has it."
+msgstr "Personne n'a répondu à l'envoi : demandez à la cuisine si elle l'a reçue."

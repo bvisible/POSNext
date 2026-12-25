@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). What a customer paid ONLINE beyond what the sale is worth (NeoSalon, voie 4, 19.11.2026): an appointment paid ahead by card whose
-//// sale then shrank (a line taken off, a discount). Online money is not cash: the till must never hand it back as change, and never book a sale that hides it. The restaurant keeps its
-//// own reading (a guest who pays more on a phone leaves a tip). The amount is the till's to SAY; what becomes of it is the business's decision, taken on 19.11.2026: it stays on the customer's
+//// sale then shrank (a line taken off, a discount). Online money is not cash: the till must never hand it back as change, and never book a sale that hides it. A restaurant gives it
+//// back from its drawer (PaymentDialog.vue). The amount is the till's to SAY; what becomes of it is the business's decision, taken on 19.11.2026: it stays on the customer's
 //// account as a credit of hers (the invoice takes no more of the down payment than the sale is worth, theme `booking/deposit.py`), neither given back in cash nor lost.
 import { roundCurrency } from "@/utils/currency";
 

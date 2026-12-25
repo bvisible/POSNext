@@ -14,8 +14,9 @@ describe("the payment window and what was paid online beyond the sale", () => {
 		expect(dialogSource).not.toMatch(/const overpay = newTotal - grandTotal;/)
 	})
 
-	it("leaves a restaurant its reading: a guest who pays more on a phone leaves a tip", () => {
+	it("gives it back in a restaurant, where the tip a guest leaves on a phone is counted apart: it is no tip by itself", () => {
 		expect(dialogSource).toMatch(/restaurantStore\?\.isEnabled \? 0 : onlineSurplusOf\(props\.guestPaidAmount, effectiveGrandTotal\.value\)/)
+		expect(dialogSource).toContain("paidAhead: onlineSurplusOf(props.guestPaidAmount, effectiveGrandTotal.value),")
 	})
 
 	it("says the surplus where the change would be", () => {
@@ -28,7 +29,8 @@ describe("the payment window and what was paid online beyond the sale", () => {
 		const completes = dialogSource.slice(dialogSource.indexOf("const canComplete = computed(() => {"))
 		expect(completes.slice(0, 400)).not.toContain("onlineSurplus")
 		expect(completes).toContain("if (paidAheadInFull.value && paymentEntries.value.length === 0) {\n\t\treturn true;")
-		expect(dialogSource).toMatch(/const paidAheadInFull = computed\(\n\t\(\) => !restaurantStore\?\.isEnabled && coversTheSale\(props\.guestPaidAmount, effectiveGrandTotal\.value\)/)
+		// The bill of a table too, since 25.12.2026
+		expect(dialogSource).toContain("const paidAheadInFull = computed(() => coversTheSale(props.guestPaidAmount, effectiveGrandTotal.value));")
 		const finalises = dialogSource.slice(dialogSource.indexOf("function finalizePayment(isPartial) {"))
 		expect(finalises.slice(0, 1500)).not.toContain("Overpaid online")
 	})

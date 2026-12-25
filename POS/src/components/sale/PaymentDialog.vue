@@ -4085,22 +4085,21 @@ const remainingAmount = computed(() => {
 //// Neoffice — an appointment paid ahead online whose sale then shrank: the online money beyond the sale (`guestPaidAmount`) is not in the drawer, so it is
 //// NOT change (it was handed back in cash on paper while the card kept the money). The till says it and books the sale: the difference stays on the customer's
 //// account as a credit of hers (the salon's choice, 19.11.2026; the invoice takes no more of the down payment than it is worth, theme booking/deposit.py).
-//// A restaurant keeps upstream's reading: a guest who pays more on a phone leaves a tip (voie 4, 19.11.2026).
+//// A restaurant gives it back from its drawer: the tip a guest leaves on a phone is counted apart (voie 4, 19.11.2026; tipOfTheChange below, 25.12.2026).
 const onlineSurplus = computed(() =>
 	restaurantStore?.isEnabled ? 0 : onlineSurplusOf(props.guestPaidAmount, effectiveGrandTotal.value)
 );
 
 //// Neoffice — an appointment whose money came ahead, online, in full (a down payment as big as the sale, or a sale that shrank under it) has nothing left to
-//// collect: it is booked with no payment line of the till, the money being on the invoice already (voie 4, 19.11.2026). A restaurant keeps its own reading.
+//// collect: it is booked with no payment line of the till, the money being on the invoice already (voie 4, 19.11.2026).
 //// Neoffice — the cashier's choice for what was paid online beyond the sale: back on the card that paid (by default), or kept as the customer's credit when she asks.
 const keepOnlineSurplusAsCredit = ref(false);
 watch(onlineSurplus, (surplus) => {
 	if (surplus <= 0) keepOnlineSurplusAsCredit.value = false;
 });
 
-const paidAheadInFull = computed(
-	() => !restaurantStore?.isEnabled && coversTheSale(props.guestPaidAmount, effectiveGrandTotal.value)
-);
+//// Neoffice — the bill of a table too (25.12.2026): its Pay button was greyed, and the order stayed open for good (InvoiceCart.vue)
+const paidAheadInFull = computed(() => coversTheSale(props.guestPaidAmount, effectiveGrandTotal.value));
 
 const changeAmount = computed(() => {
 	//// Neoffice — change is measured against effectiveGrandTotal too: otherwise redeemed
@@ -4125,6 +4124,8 @@ watch(
 			available: tipsAvailable.value,
 			autoDetect: tipsAutoDetect.value,
 			statedTip: cashStatedTip.value,
+			//// And what the guests had paid from a phone beyond a bill that shrank since is given back to them (25.12.2026)
+			paidAhead: onlineSurplusOf(props.guestPaidAmount, effectiveGrandTotal.value),
 		});
 		if (!(newChange > 0)) cashStatedTip.value = null;
 	}
