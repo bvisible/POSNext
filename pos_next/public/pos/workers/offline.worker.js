@@ -18,7 +18,7 @@
  */
 
 //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
-//// Neoffice — WHOLE FILE: formatting and lint only, with ONE exception ▼▼▼
+//// Neoffice — WHOLE FILE: formatting and lint only, with TWO exceptions ▼▼▼
 //// Everything this worker does — the Dexie singleton with its retry and circuit
 //// breaker, the query cache, the index-first item search, the batched item/customer
 //// caching, the offers cache and the periodic stock sync — is upstream BrainWise
@@ -29,16 +29,19 @@
 //// "asNeeded", quoteStyle "double", indentStyle "tab", lineWidth 80,
 //// plus Biome's recommended lint rules (useConst, useNumberNamespace) — marked
 //// individually where they occur.
-//// THE EXCEPTION is searchCachedCustomers: word-tokenized, order-
-//// independent customer search, marked there (d29af088).
+//// THE EXCEPTIONS are searchCachedCustomers: word-tokenized, order-
+//// independent customer search, marked there (d29af088); and
+//// searchCachedItems: a word in every way it is written (25.12.2026).
 //// At the next upstream merge: take BrainWise's file wholesale, re-run
-//// `biome check --write`, then re-apply that one search change.
+//// `biome check --write`, then re-apply those two search changes.
 import { logger } from "../utils/logger";
 import { generateOfflineId } from "../utils/offline/uuid";
 //// Neoffice — the VAT maps are kept by till (utils/offline/vatMaps.js; NeoResto lot 1, task 11).
 import { withVatMapsByTill } from "../utils/offline/vatMaps";
 //// Neoffice — each training has its own database; the page gives the worker its world as its name (utils/trainingBorder.js).
 import { databaseName, ownWorld, worldOf } from "../utils/trainingBorder";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { bestFirst, lookingFor } from "../utils/spellings";
 
 const log = logger.create("OfflineWorker");
 
@@ -597,7 +600,12 @@ async function searchCachedItems(searchTerm = "", limit = 50, offset = 0) {
 				recordMetric("searchCachedItems", performance.now() - startTime, false);
 				return barcodeResults;
 			}
+			//// Neoffice — the two shortcuts below are a block of their own
+		}
 
+		//// Neoffice — upstream answers with the codes, then the names, that begin with the word typed and stops there: an article that holds it further on, or writes it another way, was not shown.
+		//// Only for a catalogue larger than what is read below; the others are read whole (asked on 25.12.2026)
+		if (searchWords.length === 1 && (await db.table("items").count()) > limit * 10) {
 			// Try item_code index (second most specific)
 			//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
 			const codeResults = await db
@@ -644,32 +652,10 @@ async function searchCachedItems(searchTerm = "", limit = 50, offset = 0) {
 			.limit(limit * 10)
 			.toArray();
 
-		const results = allItems
-			//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
-			.map((item) => {
-				const searchable = `${item.item_code || ""} ${item.item_name || ""} ${
-					item.description || ""
-				}`.toLowerCase();
-
-				// All words must match
-				//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
-				if (!searchWords.every((word) => searchable.includes(word))) {
-					return null;
-				}
-
-				// Score for relevance ranking
-				let score = 100;
-				if (item.item_name?.toLowerCase() === term) score = 1000;
-				else if (item.item_code?.toLowerCase() === term) score = 900;
-				else if (item.item_name?.toLowerCase().startsWith(term)) score = 500;
-				else if (item.item_code?.toLowerCase().startsWith(term)) score = 400;
-
-				return { item, score };
-			})
-			.filter(Boolean)
-			.sort((a, b) => b.score - a.score)
-			.slice(0, limit)
-			.map(({ item }) => item);
+		//// Neoffice — upstream: every word as it is typed, scored against the name and the code as typed. In every way a word is written, the best first (utils/spellings.js)
+		const { finds } = lookingFor(term);
+		const found = allItems.filter((item) => finds(item.item_code, item.item_name, item.description));
+		const results = bestFirst(found, term, (item) => item.item_name, (item) => item.item_code).slice(0, limit);
 
 		const duration = Math.round(performance.now() - startTime);
 		//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
