@@ -13,9 +13,13 @@ export function useReadAgainAfterACut({ bootstrap, settings, shift, offline, car
 		// A page that opened in a cut has no token yet: asked for here, else each of these readings is refused once
 		await ensureCSRFToken({ silent: true })
 		if (await leaveAClosedSession()) return
+		//// Neoffice — the person may sign out during any of them: the till is asked for again before the next one (25.12.2026)
 		await bootstrap.readAgain()
+		if (!shift.profileName) return
 		await settings.loadSettings(shift.profileName)
+		if (!shift.profileName) return
 		await offline.preloadDataForOffline(shift.currentProfile, shift.currentShift?.name)
+		if (!shift.profileName) return
 		await cart.loadTaxRules(shift.profileName, settings.settings)
 	}
 	onUnmounted(readAgainOnReturn(readAgain))

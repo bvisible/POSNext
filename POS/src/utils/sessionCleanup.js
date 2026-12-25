@@ -20,6 +20,8 @@ import { useSessionLock } from "@/composables/useSessionLock";
 import { shiftState } from "@/composables/useShift";
 //// Neoffice — signing out during a training also forgets what the browser put aside of the shop for this person (utils/trainingBorder.js).
 import { forgetAside } from "@/utils/trainingBorder";
+//// Neoffice — what the page still reads for the person who leaves stops there (utils/signOuts.js).
+import { tellOfASignOut } from "@/utils/signOuts";
 
 // All user-specific localStorage keys that must be cleared on logout.
 // Device-level settings (pos_qz_printer_name, pos_stock_sync_settings,
@@ -47,6 +49,7 @@ const USER_KEYS = [
  * lock screen sign-out, or session expiry).
  */
 export async function cleanupUserSession() {
+	tellOfASignOut(); //// Neoffice — see its import
 	// 1. Clear all user-specific localStorage keys
 	for (const key of USER_KEYS) {
 		localStorage.removeItem(key);

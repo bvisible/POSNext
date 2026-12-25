@@ -27,6 +27,7 @@ vi.mock("dexie", () => ({
 
 const { cleanupUserSession } = await import("@/utils/sessionCleanup");
 const { clearCachedData } = await import("@/utils/offline/db");
+const { signOuts } = await import("@/utils/signOuts"); //// Neoffice — see its test below
 
 beforeEach(() => {
 	setActivePinia(createPinia());
@@ -37,6 +38,19 @@ describe("the answers kept for a cut", () => {
 	it("go when the person signs out", async () => {
 		await cleanupUserSession();
 		expect(forget).toHaveBeenCalledTimes(1);
+	});
+
+	//// Neoffice — who signs out leaves nothing behind her to be asked (25.12.2026)
+	it("and what the page was reading for her stops before the rest is put away", async () => {
+		const before = signOuts();
+		let whenForgetting;
+		forget.mockImplementation(async () => {
+			whenForgetting = signOuts();
+		});
+
+		await cleanupUserSession();
+
+		expect(whenForgetting).toBe(before + 1);
 	});
 
 	it("go when the cache is emptied by hand", async () => {

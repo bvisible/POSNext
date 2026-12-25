@@ -2240,6 +2240,11 @@ export function useInvoice() {
 		/**
 		 * Load tax rules from POS Profile and tax inclusive setting from POS Settings
 		 */
+		//// Neoffice — no till, no question: a person who signs out while the till opens leaves this one to be asked after her (403, 25.12.2026)
+		if (!profileName) {
+			taxRules.value = [];
+			return [];
+		}
 		try {
 			const result = await getTaxesResource.submit({ pos_profile: profileName });
 			taxRules.value = result?.data || result || [];

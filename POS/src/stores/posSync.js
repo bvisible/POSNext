@@ -53,6 +53,8 @@ import { offlineState } from "@/utils/offline/offlineState";
 import { offlineWorker } from "@/utils/offline/workerClient";
 //// Neoffice — see its watcher
 import { sessionEnded } from "@/utils/sessionEnded";
+//// Neoffice — the preparation of the offline data stops with the person it is made for
+import { signOuts } from "@/utils/signOuts";
 import { defineStore } from "pinia";
 //// Neoffice — watch joins the import, for the watcher of sessionEnded
 import { computed, ref, watch } from "vue";
@@ -483,6 +485,10 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			return;
 		}
 		_preloadingProfile = currentProfile.name;
+		//// Neoffice — it is a dozen readings, one after the other: a person who signed out ten seconds after she opened the till left the rest of them to be asked in nobody's name, and refused (403,
+		//// 25.12.2026). Her invoices and expenses that come back after she left are not kept on the device either.
+		const before = signOuts();
+		const gone = () => signOuts() !== before;
 
 		try {
 			const cacheReady = await checkCacheReady();
@@ -515,6 +521,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 				log.error("Failed to load payment methods", error);
 				// Continue with other data loading
 			}
+			if (gone()) return; //// Neoffice — see gone above
 
 			// Cache sales persons for offline use
 			try {
@@ -536,6 +543,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 				//// Guarded by restaurantStore.isEnabled so a retail terminal pays nothing for it.
 				log.error("Failed to load sales persons", error);
 			}
+			if (gone()) return; //// Neoffice — see gone above
 
 			//// Neoffice — feat: remove BrainWise branding, add restaurant mode, and code formatting (458d81a9, 2026-03-20).
 			// Load restaurant tables for offline use
@@ -543,6 +551,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			if (restaurantStore.isEnabled) {
 				log.info("Loading restaurant tables for offline use");
 				await restaurantStore.fetchFromNetwork();
+				if (gone()) return; //// Neoffice — see gone above
 			}
 
 			// Seed expense dialog cache when a shift is open and the profile allows POS expenses
@@ -555,6 +564,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 							pos_opening_shift: posOpeningShift,
 						}
 					);
+					if (gone()) return; //// Neoffice — see gone above
 					if (expenseDialogData) {
 						const ok = await cacheExpenseDialogData(
 							currentProfile.name,
@@ -574,11 +584,13 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 				} catch (error) {
 					log.error("Failed to cache expense dialog data", error);
 				}
+				if (gone()) return; //// Neoffice — see gone above
 			}
 
 			//// Neoffice — the drawer movements' dialog data, kept for a movement made offline (never throws).
 			if (posOpeningShift) {
 				await preloadCashMovementDialogData(currentProfile.name, posOpeningShift);
+				if (gone()) return; //// Neoffice — see gone above
 			}
 
 			// Load customers if cache needs refresh
@@ -587,6 +599,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 
 				//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 				const customersData = await cacheCustomersFromServer(currentProfile.name);
+				if (gone()) return; //// Neoffice — see gone above
 				await cacheData([], customersData.customers || []);
 
 				showSuccess(__("Data is ready for offline use"));
@@ -621,6 +634,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 						return null;
 					}),
 				]);
+				if (gone()) return; //// Neoffice — see gone above
 
 				// Cache results in parallel
 				await Promise.all([

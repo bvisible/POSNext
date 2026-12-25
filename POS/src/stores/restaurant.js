@@ -268,15 +268,20 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	}
 
 	async function fetchFromNetwork() {
-		if (!isEnabled.value) return
-
-		await fetchTables()
-		await fetchStationItemsMap()
-		await fetchGroupFamilies()
-		await fetchModifierGroups()
-		await fetchActiveMenus()
-		await fetchActiveCards()
-		await fetchRestaurantSettings()
+		//// Neoffice — asked before each of them, not once for all: the person may sign out while an answer is on its way, which takes the till's settings away, and the rest was then asked in nobody's name
+		//// and refused (403, 25.12.2026)
+		for (const read of [
+			fetchTables,
+			fetchStationItemsMap,
+			fetchGroupFamilies,
+			fetchModifierGroups,
+			fetchActiveMenus,
+			fetchActiveCards,
+			fetchRestaurantSettings,
+		]) {
+			if (!isEnabled.value) return
+			await read()
+		}
 	}
 
 	//// Neoffice — the cards and the options of their dishes, read again together once either was changed: the options were read when the till opened and never again, so that an option just given to a

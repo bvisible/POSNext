@@ -47,6 +47,20 @@ describe("the return of the network, for a till that lived on its device", () =>
 		expect(done).toEqual(["token", "session"])
 	})
 
+	//// Neoffice — who signs out leaves nothing behind her to be asked (25.12.2026)
+	it.each([
+		["first data", (leaves) => till.bootstrap.readAgain.mockImplementation(leaves)],
+		["settings", (leaves) => till.settings.loadSettings.mockImplementation(leaves)],
+		["copy of the device", (leaves) => till.offline.preloadDataForOffline.mockImplementation(leaves)],
+	])("stops there when the person signs out during « %s »", async (during, onItsWay) => {
+		onItsWay(async () => {
+			done.push(during)
+			till.shift.profileName = undefined
+		})
+		await kept.listener()
+		expect(done.at(-1)).toBe(during)
+	})
+
 	it("has nothing to read for a till that is not open", async () => {
 		till.shift.profileName = null
 		await kept.listener()
