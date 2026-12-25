@@ -1956,7 +1956,7 @@ def _service(row) -> dict | None:
 				# //// Neoffice — a variant of the service (long hair) has its whole price, and the people who ask a price of their own for it;
 				# None where the choice only adds to the service: the window said everybody's price for a senior (25.12.2026)
 				"price": _amount_or_none(choice.get("price")),
-				"people": _people_of(choice),
+				"people": _who_gives(choice),
 			}
 			for choice in (group.get("choices") or [])[:MOST_CHOICES]
 			if isinstance(choice, dict) and _text(choice.get("label"))
@@ -1977,11 +1977,11 @@ def _service(row) -> dict | None:
 		"category": _text(row.get("category")) or "",
 		"category_rank": cint(row.get("category_rank")),
 		"options": groups,
-		"people": _people_of(row),
+		"people": _who_gives(row),
 	}
 
 
-def _people_of(row: dict) -> list:
+def _who_gives(row: dict) -> list:
 	"""Who gives a service, or this variant of it: how long she takes, and what it costs with her (`price` None: what it costs with anybody)."""
 	return [
 		{

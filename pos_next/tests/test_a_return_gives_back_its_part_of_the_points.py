@@ -48,11 +48,11 @@ class PointsTill(WalletTillCase):
 		till.payments = [row for row in till.payments if row.mode_of_payment != WALLET_MODE]
 		till.save(ignore_permissions=True)
 
-	def give_points(self, points):
-		self.before = frappe.get_doc(
+	def give_points(self, points, company=None, days_left=30):
+		entry = frappe.get_doc(
 			{
 				"doctype": "Loyalty Point Entry",
-				"company": self.here,
+				"company": company or self.here,
 				"loyalty_program": self.program,
 				"loyalty_program_tier": "All",
 				"customer": MARIE,
@@ -60,15 +60,16 @@ class PointsTill(WalletTillCase):
 				"loyalty_points": points,
 				"purchase_amount": points,
 				"posting_date": nowdate(),
-				"expiry_date": add_days(nowdate(), 30),
+				"expiry_date": add_days(nowdate(), days_left),
 			}
-		).insert(ignore_permissions=True)
+		)
+		return entry.insert(ignore_permissions=True)
 
-	def sell_for_points(self, amount=60, points=100):
+	def sell_for_points(self, amount=60, points=100, **data):
 		"""Ten points a franc; what they do not pay is paid in cash."""
-		self.give_points(points)
-		offered = self.as_cashier(wallet_api.get_loyalty_details, MARIE, self.here)
-		return self.sell(MARIE, amount, points=offered)
+		self.before = self.give_points(points)
+		self.offered = self.as_cashier(wallet_api.get_loyalty_details, MARIE, self.here)
+		return self.sell(MARIE, amount, points=self.offered, **data)
 
 	def ask(self, sale, qty=1):
 		row = frappe.get_doc("Sales Invoice", sale).items[0]
@@ -166,6 +167,35 @@ class TestWhatTheReturnWrites(PointsTill):
 	def test_the_same_at_a_till_that_takes_no_wallet(self):
 		self.stop_taking_wallets()
 		self.a_sixth_comes_back()
+
+	def test_a_sale_made_offline_gives_back_the_same_parts(self):
+		"""The till had no network: its queue sends the sale whole, and here it sends it twice."""
+		sale = self.sell_for_points(offline_id="_PNXT-points-back")
+		again = self.sell(MARIE, 60, points=self.offered, offline_id="_PNXT-points-back")
+		self.assertEqual((again, self.spent()), (sale, 100))
+
+		self.assertEqual(self.give_back(sale)[:2], ("17 points", 8.3))
+		self.assertEqual((self.give_back(sale, 5)[:2], self.spent()), (("83 points", 41.7), 0))
+		self.assertEqual(self.owed(sale), [0])
+		self.assert_nothing_went_wrong()
+
+	def test_the_points_of_the_other_company_are_never_touched(self):
+		"""Hers there would be the first to go: they expire before those of here."""
+		self.stop_taking_wallets()
+		there = self.give_points(70, self.elsewhere, days_left=5)
+		sale = self.sell_for_points()
+
+		note = self.give_back(sale)[2]
+		with as_role("head_accountant"):
+			frappe.get_doc("Sales Invoice", note).cancel()
+		self.assertEqual(self.spent(), 100)
+		self.assertEqual((self.give_back(sale, 6)[:2], self.spent()), (("100 points", 50), 0))
+
+		rows = frappe.get_all(
+			"Loyalty Point Entry", {"company": self.elsewhere, "customer": MARIE}, ["name", "loyalty_points"]
+		)
+		self.assertEqual(rows, [{"name": there.name, "loyalty_points": 70}])
+		self.assert_nothing_went_wrong()
 
 	def test_piece_by_piece_the_customer_ends_with_what_she_had(self):
 		self.stop_taking_wallets()
