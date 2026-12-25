@@ -35158,3 +35158,7 @@ msgstr "Validée à {0}, personne n'a répondu : demandez à la cuisine si elle
 #: POS/src/components/restaurant/OrdersToSendDialog.vue
 msgid "Nobody answered when it was sent: ask the kitchen whether it has it."
 msgstr "Personne n'a répondu à l'envoi : demandez à la cuisine si elle l'a reçue."
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+msgid "No answer"
+msgstr "Sans réponse"

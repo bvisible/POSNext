@@ -126,6 +126,20 @@ describe("the header of a till", () => {
 		expect(words().text()).toContain("Offline since 12:38")
 	})
 
+	it("has the browser keep what waits on the device: short of room, it empties the memory of a site by itself", async () => {
+		const persist = vi.fn(async () => true)
+		Object.defineProperty(navigator, "storage", { configurable: true, value: { persist } })
+		try {
+			header({ isOffline: true })
+			expect(persist).not.toHaveBeenCalled()
+			await wrapper.setProps({ ordersToSend: 1 })
+			await wrapper.setProps({ pendingInvoicesCount: 1 })
+			expect(persist).toHaveBeenCalledTimes(1)
+		} finally {
+			delete navigator.storage
+		}
+	})
+
 	it("offers nothing to show when nothing waits", async () => {
 		header({ isOffline: true })
 		await pill().trigger("click")
