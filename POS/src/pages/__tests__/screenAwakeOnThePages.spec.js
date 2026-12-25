@@ -311,7 +311,8 @@ describe.each([
 
 		expect(wrapper.find('[data-test="screen-rest"]').exists()).toBe(false)
 		expect(request).toHaveBeenCalledTimes(1)
-	})
+		// five hours of clock and of readings are played: more than the usual 5 seconds on a loaded runner (25.12.2026)
+	}, 30_000)
 
 	it("keeps the screen on only if the device has it on: switched off from the control, the lock is let go", async () => {
 		const wrapper = await open(component, path)
