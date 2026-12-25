@@ -27,8 +27,8 @@ export function useClosingRule() {
 		const who = theirs.map((one) => `${one.full_name} ${formatCurrency(one.amount)}`);
 		return [
 			__(
-				"Waiting: {0}. Only the person who wrote an expense down can send it, by signing in on this device.",
-				[who.join(", ")]
+				"Waiting: {0}. A till manager can send them from « {1} ».",
+				[who.join(", "), __("POS Expense")]
 			),
 		];
 	}

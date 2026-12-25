@@ -33696,7 +33696,20 @@ msgid "Cash movements made without the network, still on this device: they are n
 msgstr ""
 
 #: POS/src/composables/useClosingRule.js
-msgid "Waiting: {0}. Only the person who wrote an expense down can send it, by signing in on this device."
+msgid "Waiting: {0}. A till manager can send them from « {1} »."
+msgstr ""
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Expense of {0} sent"
+msgstr ""
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Another cashier"
+msgstr ""
+
+#: pos_next/api/expenses.py
+#, python-brace-format
+msgid "Expense written down by {0} without the network, sent by {1}."
 msgstr ""
 
 #: POS/src/utils/neverAWhitePage.js

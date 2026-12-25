@@ -35123,8 +35123,21 @@ msgid "Cash movements made without the network, still on this device: they are n
 msgstr "Mouvements de caisse faits sans réseau, encore sur cet appareil : ils ne figurent pas dans ces montants. Chacun est envoyé dès que la personne qui l'a fait se connecte ici. Une fois la session clôturée, il est refusé."
 
 #: POS/src/composables/useClosingRule.js
-msgid "Waiting: {0}. Only the person who wrote an expense down can send it, by signing in on this device."
-msgstr "En attente : {0}. Seule la personne qui a saisi une dépense peut l'envoyer, en se connectant sur cet appareil."
+msgid "Waiting: {0}. A till manager can send them from « {1} »."
+msgstr "En attente : {0}. Un responsable de caisse peut les envoyer depuis « {1} »."
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Expense of {0} sent"
+msgstr "Dépense de {0} envoyée"
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Another cashier"
+msgstr "Un autre caissier"
+
+#: pos_next/api/expenses.py
+#, python-brace-format
+msgid "Expense written down by {0} without the network, sent by {1}."
+msgstr "Dépense saisie hors ligne par {0}, envoyée par {1}."
 
 #: POS/src/utils/neverAWhitePage.js
 msgid "This page could not be shown."

@@ -14,6 +14,8 @@ to the shift's company and capped, but still visible at the till. The same patte
 applies to Journal Entry insert/cancel and File attach for POS expenses (cashiers
 usually lack JE write). Revisit if a narrower Account/Journal Entry role is
 introduced.
+# //// Neoffice — a till manager may also send what a colleague wrote down without the network, on the colleague's open
+# //// session, and its receipts (validate_open_shift, `a_manager_may_send`): nothing else of it is opened to him.
 """
 
 import frappe
@@ -73,6 +75,7 @@ def search_expense_accounts(pos_profile, pos_opening_shift, txt=None):
 PENDING_EXPENSE_TIMEOUT_MINUTES = 5
 
 
+# //// Neoffice — since 26.12.2026, a till manager too, who sends what a colleague wrote down there (validate_open_shift)
 # permission-check: ok validate_open_shift proves the caller's own open shift at this till
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
@@ -116,7 +119,8 @@ def create_pos_expense(
 
 	try:
 		validate_pos_expense_enabled(pos_profile)
-		shift = validate_open_shift(pos_opening_shift, pos_profile)
+		# //// Neoffice — `offline_id`: only what was written down at the till may be sent for a colleague, no new expense
+		shift = validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=bool(offline_id))
 		validate_expense_amount(amount, pos_profile, pos_opening_shift)
 		validate_expense_account(expense_account, shift.company, pos_profile=pos_profile)
 		payment_account = validate_mode_of_payment(mode_of_payment, pos_profile, shift.company)
@@ -138,6 +142,10 @@ def create_pos_expense(
 			remarks=remarks,
 			period_start_date=shift.period_start_date,
 		)
+
+		# //// Neoffice — see validate_open_shift: the entry is the manager's, and says whose expense it is
+		if shift.user != frappe.session.user:
+			_say_who_sent_it(journal_entry_name, shift.user)
 
 		if offline_id:
 			_complete_offline_expense_sync(sync_record_name, journal_entry_name)
@@ -422,6 +430,7 @@ def cancel_pos_expense(journal_entry: str | None, pos_opening_shift, pos_profile
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
+# //// Neoffice — since 26.12.2026, a till manager too, who sends what a colleague wrote down there (validate_open_shift)
 # permission-check: ok validate_open_shift proves the caller's own open shift at this till
 def attach_pos_expense_file(journal_entry: str | None, pos_opening_shift, pos_profile):
 	"""Attach the multipart ``file`` in the request to a POS expense Journal Entry.
@@ -437,7 +446,8 @@ def attach_pos_expense_file(journal_entry: str | None, pos_opening_shift, pos_pr
 		frappe.throw(_("Journal Entry is required"))
 
 	validate_pos_expense_enabled(pos_profile)
-	validate_open_shift(pos_opening_shift, pos_profile)
+	# //// Neoffice — the receipts of an expense a till manager sends for a colleague follow it
+	validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=True)
 	_get_submitted_pos_expense_for_shift(journal_entry, pos_opening_shift, pos_profile)
 
 	files = getattr(frappe.request, "files", None) or {}
@@ -595,7 +605,11 @@ def validate_pos_expense_enabled(pos_profile):
 		)
 
 
-def validate_open_shift(pos_opening_shift, pos_profile):
+# //// Neoffice — `a_manager_may_send` (26.12.2026): an expense written down without the network keeps the sessions of the
+# //// till from closing until it is booked, and its cashier alone could send it. Gone, she left the manager with « Delete »,
+# //// although the money had left the drawer. Whoever may close her session (open_shifts._require_till_manager) at a till he
+# //// has access to may now send it, on her session.
+def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False):
 	if not pos_opening_shift:
 		frappe.throw(_("POS Opening Shift is required"))
 
@@ -623,9 +637,25 @@ def validate_open_shift(pos_opening_shift, pos_profile):
 		frappe.throw(_("POS Opening Shift does not belong to the selected POS Profile"))
 
 	if shift.user != frappe.session.user:
-		frappe.throw(_("You can only manage expenses for your own open shift"))
+		# //// Neoffice — see above
+		from pos_next.api.cash_entry import is_till_manager, require_till_access
+
+		if not (a_manager_may_send and is_till_manager()):
+			frappe.throw(_("You can only manage expenses for your own open shift"))
+		require_till_access(pos_profile)
 
 	return shift
+
+
+# //// Neoffice — added function (no upstream equivalent). Written on the entry, whose owner is the manager.
+def _say_who_sent_it(journal_entry, cashier):
+	frappe.get_doc("Journal Entry", journal_entry).add_comment(
+		"Info",
+		_("Expense written down by {0} without the network, sent by {1}.").format(
+			frappe.bold(frappe.utils.get_fullname(cashier)),
+			frappe.bold(frappe.utils.get_fullname(frappe.session.user)),
+		),
+	)
 
 
 def validate_expense_amount(amount, pos_profile, pos_opening_shift=None):
@@ -770,8 +800,15 @@ def validate_pos_expense_cancel_permission(pos_profile, je_owner, journal_entry)
 			frappe.throw(_("You are not allowed to cancel POS expenses"))
 		return
 
-	if je_owner != frappe.session.user and not frappe.has_permission(
-		"Journal Entry", "cancel", doc=journal_entry
+	# //// Neoffice — one a till manager sent for this cashier has him for owner: written down at the till on her own session, it is
+	# //// still hers to void (26.12.2026)
+	sent_for_her = je_owner != frappe.session.user and frappe.db.exists(
+		"Offline Expense Sync", {"journal_entry": journal_entry}
+	)
+	if (
+		je_owner != frappe.session.user
+		and not sent_for_her
+		and not frappe.has_permission("Journal Entry", "cancel", doc=journal_entry)
 	):
 		frappe.throw(_("You can only cancel POS expenses you created"))
 
@@ -1142,9 +1179,12 @@ def get_pos_expenses(pos_opening_shift):
 			je.posa_expense_employee,
 			je.posa_expense_mode_of_payment,
 			je.user_remark,
-			je.owner
+			-- //// Neoffice — the cashier is the session's: the owner of an entry a till manager sent for her is the manager
+			COALESCE(pos_session.user, je.owner) AS owner
 		FROM `tabJournal Entry` je
 		INNER JOIN `tabJournal Entry Account` jea ON jea.parent = je.name
+		-- //// Neoffice — see owner, above
+		LEFT JOIN `tabPOS Opening Shift` pos_session ON pos_session.name = je.posa_pos_opening_shift
 		WHERE je.posa_is_pos_expense = 1
 		  AND je.posa_pos_opening_shift = %(shift)s
 		  AND je.docstatus = 1
