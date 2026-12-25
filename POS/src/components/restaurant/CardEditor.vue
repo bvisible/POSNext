@@ -637,7 +637,6 @@ import ColorSwatches from "@/components/restaurant/ColorSwatches.vue"
 import { HEADING_MAX, categoryOf, defaultHeading, headingNameTaken, headingOf, headingsOf, insertInto, moveToHeading, placeHeading, removeHeading, renameHeading } from "@/utils/cardPlacement"
 import CardPreview from "@/components/restaurant/CardPreview.vue"
 import { rowsAsTheTillGetsThem } from "@/utils/cardPreview"
-import { spellingsOf } from "@/utils/spellings"
 import { tintOf } from "@/utils/ticketFamilies"
 
 // initialCard: the card the editor opens on (the till's settings' « Edit » of a card, NeoResto lot 1, task 13)
@@ -1619,10 +1618,11 @@ function searchItems() {
 			return
 		}
 		try {
-			//// Neoffice — one condition per spelling of the word (« roesti » finds « Rœsti », asked on 18.12.2026), and the price the till sells the dish at, from its price list
+			//// Neoffice — what is typed, as it is typed: the site reads a word in every way it is written (« roesti » and « roe » find « Rœsti », asked on 18.12.2026 and 25.12.2026).
+			//// `forms` is a list because a page of before sent the spellings it had worked out. And the price the till sells the dish at, from its price list
 			//// (the list read the standard rate alone and showed « 0 » beside a dish that has a price, asked on 20.12.2026)
 			const res = await call("pos_next.api.restaurant.search_items_for_card", {
-				forms: JSON.stringify(spellingsOf(itemSearchQuery.value)),
+				forms: JSON.stringify([itemSearchQuery.value]),
 				pos_profile: till.value.profile,
 			})
 			searchResults.value = res || []

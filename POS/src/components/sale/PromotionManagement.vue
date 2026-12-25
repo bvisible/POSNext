@@ -1268,6 +1268,8 @@ import { useItemSearchStore } from "@/stores/itemSearch";
 //// Neoffice — the till's settings say whether the company runs promotions (lot 10 of neoffice-maintenance#2961)
 import { usePOSSettingsStore } from "@/stores/posSettings";
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from "@/utils/currency";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { bestFirst, lookingFor } from "@/utils/spellings";
 import { __ } from "@/utils/translation";
 import CouponManagement from "./CouponManagement.vue";
 import SelectInput from "../common/SelectInput.vue";
@@ -1421,25 +1423,21 @@ const filteredPromotions = computed(() => {
 	return filtered;
 });
 
+//// Neoffice — the articles the till holds that a search finds, the twenty best (upstream filtered them twice, in the two lists below)
+function theBestItems(typed) {
+	const { finds } = lookingFor(typed);
+	const found = (itemSearchStore.allItems || []).filter((item) => finds(item.item_code, item.item_name, item.barcode));
+	return bestFirst(found, typed, (item) => item.item_name, (item) => item.item_code).slice(0, 20);
+}
+
 // Computed: Filter cached items based on search term
 const searchResults = computed(() => {
 	if (!itemSearch.value || itemSearch.value.length < 2) {
 		return [];
 	}
 
-	const term = itemSearch.value.toLowerCase();
-	const allItems = itemSearchStore.allItems || [];
-
-	// Filter items by search term
-	const filtered = allItems.filter(
-		(item) =>
-			item.item_code?.toLowerCase().includes(term) ||
-			item.item_name?.toLowerCase().includes(term) ||
-			item.barcode?.toLowerCase().includes(term)
-	);
-
-	// Limit to 20 results for performance
-	return filtered.slice(0, 20);
+	//// Neoffice — upstream: the letters as typed, cut at twenty in the order of the catalogue; the twenty best, in every way a word is written
+	return theBestItems(itemSearch.value);
 });
 
 // Computed: Filter cached items for free item selection
@@ -1448,19 +1446,8 @@ const freeItemSearchResults = computed(() => {
 		return [];
 	}
 
-	const term = freeItemSearch.value.toLowerCase();
-	const allItems = itemSearchStore.allItems || [];
-
-	// Filter items by search term
-	const filtered = allItems.filter(
-		(item) =>
-			item.item_code?.toLowerCase().includes(term) ||
-			item.item_name?.toLowerCase().includes(term) ||
-			item.barcode?.toLowerCase().includes(term)
-	);
-
-	// Limit to 20 results for performance
-	return filtered.slice(0, 20);
+	//// Neoffice — upstream: the letters as typed, cut at twenty in the order of the catalogue; the twenty best, in every way a word is written
+	return theBestItems(freeItemSearch.value);
 });
 
 // Single source of truth for apply_on configuration

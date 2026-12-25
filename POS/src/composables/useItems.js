@@ -2,8 +2,8 @@ import { isOffline } from "@/utils/offline";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { createResource } from "frappe-ui";
 import { computed, ref, toValue, watch } from "vue";
-//// Neoffice — a word is found in each of its spellings (« roesti » finds « Rœsti »), asked on 18.12.2026
-import { holdsWord } from "@/utils/spellings";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { lookingFor } from "@/utils/spellings";
 
 export function useItems(posProfile, cartItems = ref([])) {
 	const items = ref([]);
@@ -64,14 +64,10 @@ export function useItems(posProfile, cartItems = ref([])) {
 
 		// Filter by search term (local filtering for faster response)
 		if (searchTerm.value && searchTerm.value.length > 0) {
-			const term = searchTerm.value;
-			//// Neoffice — each spelling of the word, the accents and the case ignored (it read the word as typed, in lower case only)
-			filtered = filtered.filter(
-				(item) =>
-					holdsWord(item.item_name, term) ||
-					holdsWord(item.item_code, term) ||
-					holdsWord(item.barcode, term) ||
-					holdsWord(item.item_group, term)
+			//// Neoffice — upstream: the letters as typed, in one of the four; every word, in any order, in every way it is written
+			const { finds } = lookingFor(searchTerm.value);
+			filtered = filtered.filter((item) =>
+				finds(item.item_name, item.item_code, item.barcode, item.item_group)
 			);
 		}
 

@@ -1,0 +1,98 @@
+{
+	"found": [
+		["roesti", "Rœsti"],
+		["Roesti", "Rœsti"],
+		["ROESTI", "Rösti"],
+		["rœsti", "Roesti"],
+		["Rœsti", "Rösti"],
+		["rösti", "Roesti"],
+		["rösti", "Rœsti"],
+		["rosti", "Rösti"],
+		["roeschti", "Röschti"],
+		["Röschti", "Roeschti"],
+		["boeuf", "Bœuf bourguignon"],
+		["bœuf", "Boeuf bourguignon"],
+		["coeur", "Cœur de filet"],
+		["oeuf", "Œuf dur"],
+		["Mueller", "Müller Thurgau"],
+		["Müller", "Mueller Thurgau"],
+		["kaese", "Käse"],
+		["Käse", "Kaese"],
+		["Strasse", "Straße"],
+		["Straße", "Strasse"],
+		["caesar", "Cæsar"],
+		["creme", "Crème brûlée"],
+		["Crème", "creme brulee"],
+		["cafe", "Café"],
+		["ecole", "École"],
+		["roe", "Rœsti"],
+		["roe", "Rösti"],
+		["roe", "Roesti"],
+		["roes", "RŒSTI AU FROMAGE"],
+		["ros", "Rœsti"],
+		["ro", "Rœsti"],
+		["rosti", "Rœsti"],
+		["rosti", "Roesti"],
+		["roesti", "Rosti"],
+		["rösti", "Rosti"],
+		["rö", "Rœsti"],
+		["rœ", "Rösti"],
+		["muesli", "Müesli maison"],
+		["muesli", "Müsli"],
+		["müsli", "Muesli"],
+		["krauter", "Kräuterbutter"],
+		["kraeuter", "Kräuterbutter"],
+		["oe", "Œufs au plat"],
+		["poele", "Poêlée de légumes"],
+		["fromage roesti", "Rœsti au fromage"],
+		["roe from", "Rœsti au fromage"],
+		["coca-cola", "Coca-Cola 3 dl"],
+		["3 dl", "Coca-Cola 3 dl"],
+		["(sans", "Bière (sans alcool)"],
+		["1.5", "Eau 1.5 l"]
+	],
+	"left_out": [
+		["roe", "Chips aux aromates"],
+		["roe", "Croûte au fromage"],
+		["roe", "Zéro sucre"],
+		["roe", "Euros"],
+		["rö", "Croûte au fromage"],
+		["oeu", "Croûte au fromage"],
+		["oeuf", "Soufflé au fromage"],
+		["bou", "Filet de bœuf"],
+		["cour", "Cœur de filet"],
+		["queue", "Quiche"],
+		["roesti", "Pomme"],
+		["rosti", "Pizza"],
+		["fromage pizza", "Rœsti au fromage"],
+		["1.5", "Eau 125 cl"],
+		["(sans", "Sans alcool"]
+	],
+	"best_first": [
+		{
+			"typed": "roe",
+			"among": ["Croûte au fromage", "Chips aux aromates", "Tranche de rœsti", "Rösti nature", "Rœsti jambon", "Roesti"],
+			"found": ["Roesti", "Rœsti jambon", "Rösti nature", "Tranche de rœsti"]
+		},
+		{
+			"typed": "ros",
+			"among": ["Vin rosé", "Prosecco", "Rosé du Valais", "Rœsti jambon"],
+			"found": ["Rœsti jambon", "Rosé du Valais", "Vin rosé", "Prosecco"]
+		},
+		{
+			"typed": "rosti",
+			"among": ["Rœsti jambon", "Petit rœsti", "Rœsti"],
+			"found": ["Rœsti", "Rœsti jambon", "Petit rœsti"]
+		},
+		{
+			"typed": "ro jam",
+			"among": ["Croûte au jambon", "Assiette jambon et rœsti", "Rœsti jambon"],
+			"found": ["Rœsti jambon", "Assiette jambon et rœsti", "Croûte au jambon"]
+		},
+		{
+			"typed": "jambon roesti",
+			"among": ["Rœsti au jambon", "Jambon rœsti", "Jambon cru"],
+			"found": ["Jambon rœsti", "Rœsti au jambon"]
+		}
+	]
+}

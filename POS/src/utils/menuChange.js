@@ -2,6 +2,7 @@
 //// place, and what it costs more. The menu says whether a dish may be changed (`dish_change`: not allowed, free, or at the difference of the card
 //// prices); whatever it proposes, the waiter may change the amount or offer it. The window draws this; the rules are here.
 import { groupsOfCard } from "@/utils/cardGroups";
+import { lookingFor } from "@/utils/spellings";
 
 export const NOT_ALLOWED = "Not allowed";
 export const FREE = "Free";
@@ -69,11 +70,12 @@ export function supplementOfChange(menu, { replacedPrice, replacedSupplement, ne
 export function dishesInPlaceOf(cardDishes, { course, replaced, query = "" }) {
 	const held = new Set((course?.items || []).map((dish) => dish.item));
 	const home = (cardDishes || []).find((dish) => dish.item === replaced?.item)?.category;
-	const wanted = query.trim().toLowerCase();
+	//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026
+	const { finds } = lookingFor(query);
 	const groups = new Map();
 	for (const dish of cardDishes || []) {
 		if (held.has(dish.item) || dish.has_variants) continue;
-		if (wanted && !dish.item_name.toLowerCase().includes(wanted)) continue;
+		if (!finds(dish.item_name)) continue;
 		if (!groups.has(dish.category)) groups.set(dish.category, []);
 		groups.get(dish.category).push(dish);
 	}

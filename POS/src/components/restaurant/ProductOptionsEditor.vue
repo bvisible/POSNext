@@ -318,17 +318,13 @@ let groupSearchTimeout = null
 function searchItemGroups() {
 	clearTimeout(groupSearchTimeout)
 	groupSearchTimeout = setTimeout(async () => {
-		if (!groupSearchInput.value || groupSearchInput.value.length < 1) {
+		if (!groupSearchInput.value || groupSearchInput.value.length < 2) {
 			groupSearchResults.value = []
 			return
 		}
 		try {
-			const res = await call("frappe.client.get_list", {
-				doctype: "Item Group",
-				filters: [["name", "like", `%${groupSearchInput.value}%`]],
-				fields: ["name"],
-				limit_page_length: 10,
-			})
+			//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026 (it was a Frappe list on the letters as typed)
+			const res = await call("pos_next.api.items.find_item_groups", { search: groupSearchInput.value })
 			groupSearchResults.value = res || []
 		} catch {
 			groupSearchResults.value = []

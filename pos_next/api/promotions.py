@@ -7,8 +7,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, getdate, nowdate
 
-# //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
-from pos_next.spellings import spellings
+# //// Neoffice — an article is found in every way it is written, the best first (asked on 18.12.2026 and 25.12.2026)
+from pos_next import article_search
 
 
 def check_promotion_permissions(action="read"):
@@ -615,31 +615,25 @@ def search_items(search_term, pos_profile: str | None = None, limit=20):
 		return []
 
 	# //// Neoffice — an underscore is a character: left as it was, `__` matched every code of two characters
-	# //// or more (maintenance#2296).
-	search_term = search_term.replace("_", "\\_")
-
-	filters = {"disabled": 0}
+	# //// or more (maintenance#2296; the search escapes it itself since 25.12.2026).
+	filters = [["disabled", "=", 0]]
 
 	if pos_profile:
 		profile = frappe.get_doc("POS Profile", pos_profile)
 		if profile.item_groups:
 			item_groups = [d.item_group for d in profile.item_groups]
-			filters["item_group"] = ["in", item_groups]
+			# //// Neoffice — the filters are a list for article_search (upstream: a dict)
+			filters.append(["item_group", "in", item_groups])
 
 	# Limit results
 	# //// Neoffice — `or 20` on the number: the text "0" passed the test and asked for every row
 	# //// (maintenance#2296).
 	limit = min(cint(limit) or 20, 50)  # Max 50 results
 
-	return frappe.get_all(
-		"Item",
-		filters=filters,
-		# //// Neoffice — each spelling of the word is searched (« roesti » finds « Rœsti »), asked on 18.12.2026
-		or_filters=[[field, "like", f"%{form}%"] for form in spellings(search_term) for field in ("item_code", "item_name")],
-		fields=["item_code", "item_name", "item_group", "brand", "stock_uom"],
-		limit=limit,
-		order_by="item_name",
-	)
+	# //// Neoffice — upstream: the letters as typed, the first by name. In every way the word is written, the best first (« roe » and « rosti » find « Rœsti »), asked on
+	# //// 18.12.2026 and 25.12.2026
+	fields = ["item_code", "item_name", "item_group", "brand", "stock_uom"]
+	return article_search.best(search_term, ("item_name", "name"), fields, filters, limit, read=frappe.get_all)
 
 
 # ==================== COUPON MANAGEMENT ====================

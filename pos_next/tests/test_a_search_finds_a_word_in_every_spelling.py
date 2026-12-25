@@ -1,107 +1,69 @@
 # //// Neoffice — added file (no upstream equivalent).
-"""A search finds a word in every spelling it is stored under (asked on 18.12.2026: « Rœsti » was not found by « roesti »).
+"""A search finds a word in every spelling it is stored under (asked on 18.12.2026: « Rœsti » was not found by « roesti »), while it is being typed and typed
+the short way too (asked on 25.12.2026: « roe » listed the aromas and the croûtes and never the rösti, « rosti » found no « Rœsti »).
 
-`spellings()` is plain Python: no site, no database. `like()` below reads a stored text the way the database's collation does (case and accents ignored, a ligature
-and « ß » kept as letters of their own), so the tests say what a `LIKE` would find. The last test asks the database itself, because the collation is what makes the
-accents work and only the database can say so.
+One table of examples, `spelling_cases.json`, holds the two readers of the rule together: the database, for the searches of the site (`pos_next/spellings.py`, here), and the
+browser, for the lists of the till (`POS/src/utils/spellings.js`, its spec). The database is asked as the searches ask it, with a text of the collation of a column.
 """
 
-import unicodedata
+import json
+import os
 import unittest
 
 import frappe
 
-from pos_next.spellings import spellings
+from pos_next.spellings import condition, pattern, place
+
+with open(os.path.join(os.path.dirname(__file__), "spelling_cases.json"), encoding="utf-8") as cases:
+	CASES = json.load(cases)
+
+COLUMN = "(stored.text COLLATE utf8mb4_unicode_ci)"
 
 
-def collate(text):
-	"""A text as `utf8mb4_unicode_ci` compares it in a LIKE: lower case, the accents of a letter ignored; « œ », « æ » and « ß » stay as they are."""
-	decomposed = unicodedata.normalize("NFD", text.lower())
-	return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
-
-
-def like(stored, typed):
-	"""Whether a search for `typed` finds `stored`, one `LIKE %form%` per spelling."""
-	return any(collate(form) in collate(stored) for form in spellings(typed))
-
-
-# What is typed, and the item it must find
-FOUND = (
-	("roesti", "Rœsti"),
-	("Roesti", "Rœsti"),
-	("ROESTI", "Rösti"),
-	("rœsti", "Roesti"),
-	("Rœsti", "Rösti"),
-	("rösti", "Roesti"),
-	("rösti", "Rœsti"),
-	("rosti", "Rösti"),
-	("roeschti", "Röschti"),
-	("Röschti", "Roeschti"),
-	("boeuf", "Bœuf bourguignon"),
-	("bœuf", "Boeuf bourguignon"),
-	("coeur", "Cœur de filet"),
-	("oeuf", "Œuf dur"),
-	("Mueller", "Müller Thurgau"),
-	("Müller", "Mueller Thurgau"),
-	("kaese", "Käse"),
-	("Käse", "Kaese"),
-	("Strasse", "Straße"),
-	("Straße", "Strasse"),
-	("caesar", "Cæsar"),
-	("creme", "Crème brûlée"),
-	("Crème", "creme brulee"),
-	("cafe", "Café"),
-	("ecole", "École"),
-)
+def found(typed, *stored):
+	"""The texts a search keeps, in the order it lists them."""
+	held, values = condition(COLUMN, typed)
+	best, places = place(COLUMN, typed)
+	texts = " UNION ALL ".join(["SELECT CONVERT(%s USING utf8mb4) AS text"] * len(stored))
+	return frappe.db.sql(
+		f"SELECT stored.text FROM ({texts}) stored WHERE {held or '1 = 1'} ORDER BY {best}, {COLUMN}",
+		[*stored, *values, *places],
+		pluck=True,
+	)
 
 
 class TestASearchFindsAWordInEverySpelling(unittest.TestCase):
 	def test_a_word_is_found_under_each_of_its_spellings(self):
-		for typed, stored in FOUND:
+		for typed, stored in CASES["found"]:
 			with self.subTest(typed=typed, stored=stored):
-				self.assertTrue(like(stored, typed))
-
-	def test_what_was_found_before_is_still_found(self):
-		# The word as typed comes first, so a search that matched with a plain LIKE still does
-		for word in ("roesti", "Rœsti", "café", "Coca-Cola", "pomme"):
-			self.assertEqual(spellings(word)[0], word)
-		self.assertTrue(like("Coca-Cola Zero", "coca"))
+				self.assertEqual(found(typed, stored), [stored])
 
 	def test_a_word_is_not_found_in_a_text_that_does_not_hold_it(self):
-		self.assertFalse(like("Pomme", "roesti"))
-		self.assertFalse(like("Rösti", "pizza"))
+		for typed, stored in CASES["left_out"]:
+			with self.subTest(typed=typed, stored=stored):
+				self.assertEqual(found(typed, stored), [])
 
-	def test_a_word_typed_without_its_ligature_is_not_taken_for_one(self):
-		# « rosti » finds « Rösti » (the collation) but not « Rœsti »: that is a letter dropped, not a spelling
-		self.assertTrue(like("Rösti", "rosti"))
-		self.assertFalse(like("Rœsti", "rosti"))
+	def test_what_begins_with_the_word_comes_first(self):
+		for case in CASES["best_first"]:
+			with self.subTest(typed=case["typed"]):
+				self.assertEqual(found(case["typed"], *case["among"]), case["found"])
 
-	def test_a_word_with_no_double_letter_has_no_other_spelling_than_its_plain_one(self):
-		self.assertEqual(spellings("pomme"), ["pomme"])
-		self.assertEqual(spellings("Crème"), ["Crème", "creme"])
+	def test_a_letter_the_table_does_not_know_is_still_read_by_the_collation(self):
+		self.assertEqual(found("pho", "Phở bò"), ["Phở bò"])
+		self.assertEqual(found("борщ", "Борщ"), ["Борщ"])
 
-	def test_a_blank_search_has_no_spelling(self):
-		self.assertEqual(spellings(""), [])
-		self.assertEqual(spellings("   "), [])
-		self.assertEqual(spellings(None), [])
+	def test_what_the_database_would_read_as_a_joker_is_a_character(self):
+		self.assertEqual(found("a_b", "a_b", "acb"), ["a_b"])
+		self.assertEqual(found("a\\b", "a\\b", "ab"), ["a\\b"])
+		self.assertEqual(found("a.b", "a.b", "acb"), ["a.b"])
 
-	def test_a_word_costs_a_handful_of_searches_at_most(self):
-		self.assertLessEqual(len(spellings("oeuvre")), 5)
-		self.assertLessEqual(len(spellings("aeroport")), 5)
-		self.assertLessEqual(len(spellings("Strasse")), 4)
+	def test_a_blank_search_holds_nothing_back(self):
+		for blank in ("", "   ", None):
+			self.assertEqual(condition("item_name", blank), ("", []))
+			self.assertEqual(found(blank, "Pomme", "Rœsti"), ["Pomme", "Rœsti"])
 
-	def test_the_database_reads_accents_but_not_ligatures_which_is_why_each_spelling_is_asked(self):
-		if not getattr(frappe.local, "site", None):
-			self.skipTest("needs a site")
-		row = frappe.db.sql(
-			"""SELECT
-				'Rœsti' LIKE '%roesti%' AS ligature_for_two_letters,
-				'Rœsti' LIKE '%rœsti%' AS ligature_for_itself,
-				'Rösti' LIKE '%rosti%' AS umlaut_ignored,
-				'Café' LIKE '%CAFE%' AS accent_and_case_ignored""",
-			as_dict=True,
-		)[0]
-		self.assertEqual(row.ligature_for_two_letters, 0)
-		self.assertEqual(row.ligature_for_itself, 1)
-		self.assertEqual(row.umlaut_ignored, 1)
-		self.assertEqual(row.accent_and_case_ignored, 1)
+	def test_a_word_is_read_letter_by_letter(self):
+		# « roe » is never « ro », which half a card holds; « œu » is a sound of its own
+		self.assertNotIn("|[o", pattern("roe"))
+		self.assertEqual(pattern("roe"), pattern("rœ"))
+		self.assertIn("(?!u)", pattern("bo"))

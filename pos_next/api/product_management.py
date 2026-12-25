@@ -12,12 +12,12 @@ from frappe.utils import (  # //// Neoffice — getdate: the price in force toda
 	getdate,
 )
 
+from pos_next import article_search  # //// Neoffice — an article is found in every way it is written (asked on 25.12.2026)
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
 
-# //// Neoffice — the table of spellings: each spelling of a word typed is searched (asked on 18.12.2026)
+# //// Neoffice — what an article is called, costs and is allowed to be read
 from pos_next.restaurant import item_prices, item_references, item_texts, permissions
 from pos_next.restaurant.door import restaurants_of_the_restaurant_tills
-from pos_next.spellings import spellings
 
 # Image types this screen can render. The site's own allowed_file_extensions
 # list covers every file type (CSV, PDF, ...), so it is intersected with this
@@ -165,15 +165,14 @@ def get_products(
 
 	filters = {"is_sales_item": 1}
 	allowed_item_groups = _get_pos_profile_allowed_item_groups(pos_profile_doc)
-	or_filters = None
 
-	if search_term:
-		# //// Neoffice — each spelling of the word is searched (« roesti » finds « Rœsti »), asked on 18.12.2026
-		or_filters = [
-			[field, "like", f"%{form}%"]
-			for form in spellings(search_term)
-			for field in ("name", "item_code", "item_name")
-		]
+	# //// Neoffice — upstream: `or_filters`, the letters as typed in the name or the code. In every way the word is written (« roe » and « rosti » find « Rœsti »), asked on
+	# //// 18.12.2026 and 25.12.2026
+	found = article_search.names_holding(search_term, ("item_name", "name"))
+	if found is not None:
+		if not found:
+			return []
+		filters["name"] = ["in", found]
 
 	if item_group:
 		if allowed_item_groups and item_group not in allowed_item_groups:
@@ -185,7 +184,6 @@ def get_products(
 	items = frappe.get_all(
 		"Item",
 		filters=filters,
-		or_filters=or_filters,
 		# //// Neoffice — the fields and what completes them are named apart: one product is read by them too (`get_product`)
 		fields=PRODUCT_FIELDS,
 		order_by="creation desc",

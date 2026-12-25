@@ -18,15 +18,16 @@ from frappe.query_builder import functions as fn
 from frappe.query_builder.functions import IfNull
 from frappe.utils import flt, getdate, nowdate
 
-# //// Neoffice — the price list the business arranged: its categories and its order (added file pos_next/arranged_list.py).
-from pos_next import arranged_list
+# //// Neoffice — the price list the business arranged: its categories and its order (added file pos_next/arranged_list.py); an article found in every way it is written, the best
+# //// first (added file pos_next/article_search.py).
+from pos_next import arranged_list, article_search
 
 # //// Neoffice — the rules of a Frappe list for the till's raw item searches (added file pos_next/permitted_search.py).
 from pos_next.permitted_search import restrict_to_permitted
 
 # //// Neoffice — every item the till loads carries its VAT maps, on site and to take away (NeoResto lot 1, task 11).
 from pos_next.restaurant.takeaway_tax import attach_item_tax_rates
-from pos_next.spellings import spellings
+from pos_next.spellings import condition
 
 ITEM_RESULT_FIELDS = [
 	"name as item_code",
@@ -1388,6 +1389,27 @@ def _get_bundle_warehouse_availability_bulk(bundle_codes, warehouses):
 	return dict(result)
 
 
+# //// Neoffice — added (no upstream equivalent): what a field that picks an article, or a group of articles, lists while it is typed (the stations' and the options' editors asked
+# //// `frappe.client.get_list` for the letters as typed; asked on 25.12.2026). Any desk account, as that call; what it may not see is left out, as there.
+@frappe.whitelist()
+def find_items(search: str | None = None) -> list:
+	"""The ten articles in use whose name or code best holds what is typed: their code, name and group."""
+	from pos_next.api.cash_entry import require_system_user
+
+	require_system_user()
+	return article_search.best(search, ("item_name", "name"), ("item_name", "item_group"), [["disabled", "=", 0]])
+
+
+# //// Neoffice — added (no upstream equivalent): see find_items
+@frappe.whitelist()
+def find_item_groups(search: str | None = None) -> list:
+	"""The ten groups of articles whose name best holds what is typed."""
+	from pos_next.api.cash_entry import require_system_user
+
+	require_system_user()
+	return article_search.best(search, ("name",), doctype="Item Group")
+
+
 @frappe.whitelist()
 # //// Neoffice — the till's users only: see _till_only (#1137).
 @_till_only
@@ -1460,49 +1482,30 @@ def get_items(
 
 		# Add search conditions if search term provided
 		if effective_search_term and effective_search_term.strip():
-			# Split search term into words for fuzzy matching
-			search_words = [word.strip() for word in effective_search_term.split() if word.strip()]
-
 			# Word-order independent: all words must appear somewhere in item fields
 			search_text = "CONCAT(COALESCE(i.name, ''), ' ', COALESCE(i.item_name, ''), ' ', COALESCE(i.item_group, ''), ' ', COALESCE(i.description, ''))"
-			# //// Neoffice — a word is searched under each of its spellings (« roesti » finds « Rœsti », « kaese » « Käse »), the word as typed first: asked on 18.12.2026
-			word_spellings = [spellings(word) for word in search_words]
-			word_conditions = " AND ".join(
-				"(" + " OR ".join([f"{search_text} LIKE %s"] * len(forms)) + ")" for forms in word_spellings
-			)
+			# //// Neoffice — upstream: one LIKE per word, as it is typed. A word is found in every way it is written, from its first letters on (« roe » and « rosti » find « Rœsti »,
+			# //// « kaese » « Käse »; pos_next/spellings.py, asked on 18.12.2026 and 25.12.2026)
+			word_conditions, word_values = condition(search_text, effective_search_term)
 
 			# Also match if barcode contains the search term
 			barcode_condition = "ib.barcode = %s"
 
 			# Combine: match item fields OR match barcode
 			conditions.append(f"(({word_conditions}) OR {barcode_condition})")
-			# //// Neoffice — one value per spelling of each word, in the order of the conditions above (asked on 18.12.2026)
-			params.extend([f"%{form}%" for forms in word_spellings for form in forms])
+			# //// Neoffice — the values of the condition above (upstream: one per word)
+			params.extend(word_values)
 			params.append(effective_search_term)  # For barcode matching
 
 			# Relevance scoring with case-insensitive comparison
 			# Exact barcode match gets highest priority, use MAX() for grouping
 			prefix_pattern = f"{effective_search_term}%"
-			relevance = """
-				MAX(CASE
-					WHEN ib.barcode = %s THEN 1500
-					WHEN ib.barcode LIKE %s THEN 1200
-					WHEN LOWER(i.item_name) = LOWER(%s) THEN 1000
-					WHEN LOWER(i.name) = LOWER(%s) THEN 900
-					WHEN LOWER(i.item_name) LIKE LOWER(%s) THEN 500
-					WHEN LOWER(i.name) LIKE LOWER(%s) THEN 400
-					ELSE 100
-				END)
-			"""
-			score_params = [
-				effective_search_term,
-				prefix_pattern,
-				effective_search_term,
-				effective_search_term,
-				prefix_pattern,
-				prefix_pattern,
-			]
-			order_by = f"{relevance} DESC, i.item_name ASC"
+			# //// Neoffice — upstream then scored the name and the code against the term as typed, which « roe » is not the beginning of for « Rœsti »: the same order (the name, the
+			# //// code, what begins the name, what begins the code), read as the search reads a word, then the names that have a word beginning so
+			relevance = "MAX(CASE WHEN ib.barcode = %s THEN 1500 WHEN ib.barcode LIKE %s THEN 1200 ELSE 100 END)"
+			found_first, places = article_search.order("i.item_name", "i.name", effective_search_term)
+			score_params = [effective_search_term, prefix_pattern, *places]
+			order_by = f"{relevance} DESC, {found_first}, i.item_name ASC"
 		else:
 			# No search term - simple ordering
 			# //// Neoffice — upstream: by name alone. Where the business keeps a price list, its order first (pos_next/arranged_list.py): page after

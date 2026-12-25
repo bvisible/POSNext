@@ -170,6 +170,8 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { lookingFor } from "@/utils/spellings";
 
 const props = defineProps({
 	modelValue: {
@@ -240,12 +242,9 @@ const filteredOptions = computed(() => {
 		return props.options;
 	}
 
-	const query = searchQuery.value.toLowerCase();
-	return props.options.filter((option) => {
-		const label = option.label.toLowerCase();
-		const subtitle = option.subtitle?.toLowerCase() || "";
-		return label.includes(query) || subtitle.includes(query);
-	});
+	//// Neoffice — upstream: the letters as typed, in the label or in the subtitle
+	const { finds } = lookingFor(searchQuery.value);
+	return props.options.filter((option) => finds(option.label, option.subtitle));
 });
 
 // Paginated options for performance

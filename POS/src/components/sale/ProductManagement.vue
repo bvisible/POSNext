@@ -800,6 +800,8 @@ import HelpBulb from "@/components/settings/HelpBulb.vue"; //// Neoffice — the
 import { PRICE_STEPS, priceWithStep } from "@/utils/priceSteps"; //// Neoffice — the percentages
 import { usePriceText } from "@/utils/priceText"; //// Neoffice — the prices read to the centime
 import { changedTexts, textsOf, withoutTexts } from "@/utils/itemTexts";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { lookingFor } from "@/utils/spellings";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -1300,12 +1302,8 @@ function productMatchesCurrentFilters(product) {
 		return false;
 	}
 
-	const query = searchQuery.value.trim().toLowerCase();
-	if (!query) return true;
-
-	return [product.name, product.item_name, product.item_group]
-		.filter(Boolean)
-		.some((value) => value.toLowerCase().includes(query));
+	//// Neoffice — upstream: the letters as typed, in one of the three; read as the list of the site reads them
+	return lookingFor(searchQuery.value).finds(product.name, product.item_name, product.item_group);
 }
 
 function syncSavedProductToList(itemCode) {

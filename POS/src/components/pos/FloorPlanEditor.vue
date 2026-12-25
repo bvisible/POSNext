@@ -2645,12 +2645,8 @@ function searchItems() {
 	}
 	itemSearchTimeout = setTimeout(async () => {
 		try {
-			const res = await call("frappe.client.get_list", {
-				doctype: "Item",
-				filters: [["item_name", "like", `%${query}%`]],
-				fields: ["name", "item_name", "item_group"],
-				limit_page_length: 10,
-			})
+			//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026 (it was a Frappe list on the letters as typed, articles out of use included)
+			const res = await call("pos_next.api.items.find_items", { search: query })
 			// Exclude already added items
 			const existingItems = editStation.value.items.map((i) => i.item)
 			itemSearchResults.value = (res || []).filter(
@@ -2686,12 +2682,8 @@ function searchItemGroups() {
 	}
 	groupSearchTimeout = setTimeout(async () => {
 		try {
-			const res = await call("frappe.client.get_list", {
-				doctype: "Item Group",
-				filters: [["name", "like", `%${query}%`]],
-				fields: ["name"],
-				limit_page_length: 10,
-			})
+			//// Neoffice — see searchItems
+			const res = await call("pos_next.api.items.find_item_groups", { search: query })
 			// Exclude already added groups
 			const existingGroups = editStation.value.item_groups.map(
 				(g) => g.item_group,

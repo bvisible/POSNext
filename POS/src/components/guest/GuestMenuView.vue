@@ -272,6 +272,7 @@ import { ref, computed, watch } from "vue"
 import { useGuestOrderStore } from "@/stores/guestOrder"
 import { cardColor, softTint } from "@/utils/phoneCard"
 import { colorOfGroup } from "@/utils/cardGroups"
+import { lookingFor } from "@/utils/spellings"
 
 const guestStore = useGuestOrderStore()
 
@@ -335,20 +336,13 @@ function headingOf(group) {
 
 // Group items by category, with search filtering
 const filteredGroups = computed(() => {
-	const query = searchQuery.value.toLowerCase().trim()
+	//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026
+	const { finds } = lookingFor(searchQuery.value)
 	const groups = []
 
 	for (const cat of mergedCategories.value) {
-		let items = cat.menu_items || []
-
 		// Filter by search
-		if (query) {
-			items = items.filter(
-				(i) =>
-					(i.item_name || "").toLowerCase().includes(query) ||
-					(i.description || "").toLowerCase().includes(query),
-			)
-		}
+		const items = (cat.menu_items || []).filter((i) => finds(i.item_name, i.description))
 
 		// Filter by category
 		if (selectedCategory.value && (cat.parent || cat.label) !== selectedCategory.value) {

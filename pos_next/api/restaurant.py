@@ -16,6 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from pos_next import article_search
 from pos_next.realtime_events import emit_dish_updated_event  # //// Neoffice — see `update_item_badges`
 from pos_next.restaurant import beepers as beepers_module
 
@@ -58,7 +59,6 @@ from pos_next.restaurant import station_steps  # //// Neoffice — the steps of 
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
-from pos_next.spellings import spellings
 
 
 def get_station_for_item(item_code):
@@ -2834,17 +2834,8 @@ def search_items_for_options(query=""):
 	permissions.require_right("manage_options")
 	if not query or len(query) < 2:
 		return []
-	# //// Neoffice — one LIKE per spelling of the word (« roesti » finds « Rœsti »), the word as typed first and ahead of the others in the list (asked on 18.12.2026).
-	forms = spellings(query)
-	params = {f"q{i}": f"%{form}%" for i, form in enumerate(forms)}
-	matches = " OR ".join(f"item_name LIKE %(q{i})s OR name LIKE %(q{i})s" for i in range(len(forms)))
-	return frappe.db.sql(f"""
-		SELECT name, item_name
-		FROM `tabItem`
-		WHERE ({matches})
-		ORDER BY (item_name LIKE %(q0)s) DESC, item_name ASC
-		LIMIT 10
-	""", params, as_dict=True)
+	# //// Neoffice — in every way the word is written, the best first (« roe » and « rosti » find « Rœsti »; pos_next/article_search.py, asked on 18.12.2026 and 25.12.2026)
+	return article_search.best(query, ("item_name", "name"), ("item_name",), read=frappe.get_all)
 
 
 def _resolve_option_doctypes():
@@ -2937,12 +2928,6 @@ def get_all_product_option_groups():
 
 		# Fetch applicable item groups
 		group["applicable_item_groups"] = []
-	# //// Neoffice — the dishes by the name they have now: the code of a dish is often its first name, and the window that sets the options wrote it (asked on 25.12.2026)
-	codes = sorted({code for group in groups for code in group["applicable_items"] if code})
-	names = dict(frappe.get_all("Item", filters={"name": ["in", codes]}, fields=["name", "item_name"], order_by="name", as_list=True)) if codes else {}
-	for group in groups:
-		group["applicable_item_names"] = {code: names[code] for code in group["applicable_items"] if names.get(code)}
-
 		if frappe.db.exists("DocType", "Product Option Group Item Group"):
 			group["applicable_item_groups"] = [
 				r.item_group for r in frappe.get_all(
@@ -2951,6 +2936,12 @@ def get_all_product_option_groups():
 					fields=["item_group"]
 				)
 			]
+
+	# //// Neoffice — the dishes by the name they have now: the code of a dish is often its first name, and the window that sets the options wrote it (asked on 25.12.2026)
+	codes = sorted({code for group in groups for code in group["applicable_items"] if code})
+	names = dict(frappe.get_all("Item", filters={"name": ["in", codes]}, fields=["name", "item_name"], order_by="name", as_list=True)) if codes else {}
+	for group in groups:
+		group["applicable_item_names"] = {code: names[code] for code in group["applicable_items"] if names.get(code)}
 
 	return groups
 
@@ -4767,11 +4758,13 @@ def get_card_items_stock(card_name: str | None):
 # ─── Item Edit Panel APIs ────────────────────────────────────────────────────
 
 
-# //// Neoffice — the card editor's « Add item » list (asked on 20.12.2026): the articles for sale whose name holds one of the spellings of the word, each with the price
+# //// Neoffice — the card editor's « Add item » list (asked on 20.12.2026): the articles for sale whose name holds what is typed, however it is written, each with the price
 # //// the till sells it at (its price list, else its standard rate): the list read the standard rate alone and showed « 0 » beside a dish that has a price.
 @frappe.whitelist()
 def search_items_for_card(forms: str | None = None, pos_profile: str | None = None):
-	"""The articles a manager may put on a card whose name holds one of `forms` (a JSON list of spellings of the word typed), with their price."""
+	"""The articles a manager may put on a card whose name holds what is typed, the best first, with their price.
+
+	`forms`: a JSON list whose first text is what is typed (a page opened before 25.12.2026 adds the other spellings it worked out)."""
 	import json
 
 	from pos_next.api.cash_entry import require_till_user
@@ -4783,21 +4776,11 @@ def search_items_for_card(forms: str | None = None, pos_profile: str | None = No
 		words = json.loads(forms) if isinstance(forms, str) else (forms or [])
 	except ValueError:
 		words = []
-	words = [" ".join(word.split()) for word in words if isinstance(word, str)][:8]
-	words = [word for word in words if len(word) >= 2]
-	if not words:
-		return []
+	typed = next((word for word in words if isinstance(word, str)), "")
 	filters = [["disabled", "=", 0], ["is_sales_item", "=", 1]]
 	if frappe.get_meta("Item").has_field("is_internal_item"):
 		filters.append(["is_internal_item", "!=", 1])
-	found = frappe.get_list(
-		"Item",
-		filters=filters,
-		or_filters=[["item_name", "like", f"%{word}%"] for word in words],
-		fields=["name", "item_name", "item_group"],
-		order_by="item_name asc",
-		limit_page_length=10,
-	)
+	found = article_search.best(typed, ("item_name",), ("item_name", "item_group"), filters)
 	rates = item_prices.selling_rates([row.name for row in found], pos_profile)
 	for row in found:
 		row["standard_rate"] = rates.get(row.name, 0)
