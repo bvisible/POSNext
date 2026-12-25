@@ -14,6 +14,16 @@ export function asksWhenOrdering(group) {
 	return asked === undefined || asked === null || isOn(asked)
 }
 
+/**
+ * How many options of a group go together: one for « Single »; for « Multiple » what « Max Selections » says from two up, else no limit. That field is born at 1 and no window of the till
+ * shows it: a group switched to « Multiple » kept its 1, and the till refused the second sauce of a hot dog without a word (25.12.2026).
+ */
+export function mostChoices(group) {
+	if (group?.selection_type === "Single") return 1
+	const most = Number(group?.max_selections) || 0
+	return most > 1 ? most : Number.POSITIVE_INFINITY
+}
+
 /** The groups of a dish the till offers as soon as it is ordered; none: the dish is added without opening anything. */
 export function groupsAskedWhenOrdering(groups) {
 	return (groups || []).filter(asksWhenOrdering)
