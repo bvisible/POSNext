@@ -333,6 +333,55 @@ class TestSigningIn(GuestAccountCase):
 
 		self.assertEqual(self.sign_in(address)["account"]["customer"], customer)
 
+	def take_off(self, address, customer):
+		"""What neoffice_theme writes when the merchant takes a buyer off the portal users of a customer."""
+		frappe.db.delete("Portal User", {"parenttype": "Customer", "parent": customer, "user": address})
+		frappe.db.set_value("Customer", customer, "neo_portal_taken_back", address)
+		frappe.clear_document_cache("Customer", customer)
+
+	def test_a_buyer_taken_off_a_customer_signs_in_as_themselves(self):
+		"""Their contact and the customer's own e-mail still name it: the table took its name, its prices and its points."""
+		if not frappe.get_meta("Customer").has_field("neo_portal_taken_back"):
+			self.skipTest("neoffice_theme keeps who was taken off, and is not on this site")
+		address = an_address()
+		company = self.an_account(address, "Dupont SA")
+		self.take_off(address, company)
+		# the theme names the account of a company's portal after the company
+		frappe.db.set_value(
+			"User", address, {"first_name": "Paul", "last_name": "Durand", "full_name": "Paul Durand"}
+		)
+
+		account = self.sign_in(address)["account"]
+
+		self.assertNotEqual(account["customer"], company)
+		self.assertEqual(account["customer_name"], "Paul Durand")
+		self.assertEqual(guest_account.customer_of_user(address), account["customer"])
+
+	def test_another_address_of_the_same_person_does_not_bring_them_back(self):
+		if "neoffice_theme" not in frappe.get_installed_apps():
+			self.skipTest("neoffice_theme knows the person by the contact")
+		address, second = an_address(), an_address()
+		company = self.an_account(address, "Dupont SA")
+		contact = frappe.get_doc(
+			"Contact", frappe.db.get_value("Contact Email", {"email_id": address}, "parent")
+		)
+		contact.append("email_ids", {"email_id": second})
+		contact.save(ignore_permissions=True)
+		self.assertEqual(guest_account.customer_by_email(second), company)
+		self.take_off(address, company)
+
+		self.assertIsNone(guest_account.customer_by_email(second))
+
+	def test_a_buyer_of_two_customers_keeps_the_one_they_were_not_taken_off(self):
+		if not frappe.get_meta("Customer").has_field("neo_portal_taken_back"):
+			self.skipTest("neoffice_theme keeps who was taken off, and is not on this site")
+		address = an_address()
+		company = self.an_account(address, "Dupont SA")
+		other = self.a_customer(address, "Dupont Privé")
+		self.take_off(address, company)
+
+		self.assertEqual(self.sign_in(address)["account"]["customer"], other)
+
 	def test_the_draft_order_of_the_table_goes_to_the_customer(self):
 		address = an_address()
 		customer = self.an_account(address)
