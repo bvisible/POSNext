@@ -181,9 +181,11 @@
 					<!-- //// a restaurant till only (NeoResto lot 1, task 4). It is not a button. It is drawn in the -->
 					<!-- //// Design System's clay, the till's only vivid hue: tailwind.config.js maps blue-N to the clay -->
 					<!-- //// ramp (400 is #d68a59, 50 its tint, 700 its ink) and index.css carries it into dark mode. -->
+					<!-- //// On a phone and on a tablet held upright it gives its place to a sign (25.12.2026). -->
 					<div
 						v-if="isRestaurantMode"
 						data-test="restaurant-till-label"
+						:class="signed && 'max-lg:!hidden'"
 						class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 select-none"
 						:title="__('Restaurant till')"
 					>
@@ -206,7 +208,9 @@
 					<!-- //// It stays once the network is back as long as an order of a table has not left (utils/offline/ordersToSend.js). -->
 					<!-- //// On a phone it takes the place of the two buttons that have nothing to do without the network, below: the articles kept and « Refresh ». -->
 					<!-- //// And as long as a sale the server refused is not settled. -->
-					<OfflinePill v-if="pillShown" :offline="isOffline" :waiting="pendingInvoicesCount + ordersToSend" @show="$emit('sync-click')" />
+					<OfflinePill v-if="pillShown" :offline="isOffline" :waiting="pendingInvoicesCount + ordersToSend" :short="twoSigns" @show="$emit('sync-click')" />
+					<!-- //// Neoffice — what guests paid twice, from their phone and here, until it is given back (utils/offline/moneyToGiveBack.js, 25.12.2026) -->
+					<MoneyToGiveBack :short="twoSigns" />
 					<!-- WiFi/Offline Status -->
 					<!-- //// Neoffice — Neoffice theme tokens on the sync button below: upstream uses rounded-lg -->
 					<!-- //// and opaque hover greys, the fork uses rounded-neo-sm and the translucent /70 greys -->
@@ -263,8 +267,8 @@
 					</button>
 
 					<!-- Cache Status Indicator -->
-					<!-- //// Neoffice — on a phone it gives its place to the pill of the network (givesWay, 24.12.2026) -->
-					<div class="relative" :class="givesWay">
+					<!-- //// Neoffice — on a phone it gives its place to the pill of the network (24.12.2026), on a tablet held upright to two signs (25.12.2026) -->
+					<div class="relative" :class="givesWayToTwo">
 						<!-- //// Neoffice — same theme swap on the cache-status button below: rounded-lg becomes -->
 						<!-- //// rounded-neo-sm and the hover greys become translucent for the glass header -->
 						<!-- //// (87f168fe, 2026-03-20 "align POS design with Neoffice theme"). Marker sits above -->
@@ -506,14 +510,16 @@
 					</div>
 
 					<!-- Refresh -->
+					<!-- //// Neoffice — data-test: what gives its place to the signs is read by a spec -->
 					<ActionButton
+						data-test="refresh"
 						:icon="refreshIcon"
 						:title="isRefreshing ? __('Refreshing...') : __('Refresh')"
 						@click="$emit('refresh-click')"
 						:class="[
 							'touch-manipulation min-h-target min-w-target flex items-center justify-center',
 							isRefreshing ? 'animate-spin' : '',
-							givesWay /* //// Neoffice — on a phone, to the pill of the network (24.12.2026) */,
+							givesWayToTwo /* //// Neoffice — on a phone, to the pill of the network (24.12.2026), on a tablet held upright to two signs */,
 						]"
 						:aria-label="
 							isRefreshing ? __('Refreshing...') : __('Refresh items and customers')
@@ -551,11 +557,12 @@
 						</svg>
 					</button>
 
-					<!-- //// Neoffice — the till's full-screen switch: the desk's sidebar and the customer display have one, the till had none; drawn only where the browser can do it (NeoResto lot 1, product owner, 05.11.2026) -->
+					<!-- //// Neoffice — the till's full-screen switch: the desk's sidebar and the customer display have one, the till had none; drawn only where the browser can do it (NeoResto lot 1, product owner, 05.11.2026); on a phone it gives its place to a sign -->
 					<button
 						v-if="fullscreen.supported"
 						type="button"
 						data-test="fullscreen-toggle"
+						:class="givesWay"
 						@click="fullscreen.toggle"
 						class="flex p-1.5 sm:p-2 min-h-target min-w-target hover:bg-gray-100/70 active:bg-gray-200/70 rounded-neo-sm transition-colors touch-manipulation items-center justify-center"
 						:title="fullscreen.isFullscreen.value ? __('Exit full screen') : __('Full screen')"
@@ -606,6 +613,9 @@ import UserMenu from "@/components/common/UserMenu.vue";
 import SoundUnlockChip from "@/components/restaurant/SoundUnlockChip.vue";
 //// Neoffice — the till that is cut off says so in words (24.12.2026).
 import OfflinePill from "./OfflinePill.vue";
+//// Neoffice — what guests paid twice, see its place in the template (25.12.2026)
+import MoneyToGiveBack from "./MoneyToGiveBack.vue";
+import { toGiveBack } from "@/utils/offline/moneyToGiveBack";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher.vue";
 import { DEFAULT_LOCALE } from "@/utils/currency";
 //// Neoffice — computed added for the CloudPRNT printer state (maintenance#1935).
@@ -845,9 +855,13 @@ const CLOUD_PRINTER_STATES = {
 	error: { title: __("Paper out or cover open"), dot: "bg-red-500" },
 	offline: { title: __("Offline"), dot: "bg-red-500" },
 };
-//// Neoffice — see the pill of the network, in the template
+//// Neoffice — see the pill of the network, in the template. The header of a phone has the room of one sign in words, or of two that say their number alone; a tablet held upright, of two in words:
+//// the user's menu, at the end of the row, must not be pushed off the screen
 const pillShown = computed(() => Boolean(props.isOffline || props.ordersToSend || props.salesRefused));
-const givesWay = computed(() => (pillShown.value ? "max-sm:!hidden" : ""));
+const signed = computed(() => pillShown.value || toGiveBack.value.length > 0);
+const twoSigns = computed(() => pillShown.value && toGiveBack.value.length > 0);
+const givesWay = computed(() => (signed.value ? "max-sm:!hidden" : ""));
+const givesWayToTwo = computed(() => (twoSigns.value ? "max-lg:!hidden" : givesWay.value));
 const cloudPrinterTitle = computed(() => {
 	const state = CLOUD_PRINTER_STATES[props.cloudPrinterStatus];
 	return state ? `${props.cloudPrinterLabel}: ${state.title}` : props.cloudPrinterLabel;

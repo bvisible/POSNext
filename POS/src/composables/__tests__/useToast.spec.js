@@ -49,6 +49,13 @@ describe("useToast", () => {
 		expect(toast.toastNotification.value.message).toBe("The till could not reach the site.");
 	});
 
+	//// Neoffice — also after what the screen says itself: « Failed to generate QR code: Failed to fetch » (25.12.2026)
+	it("says it in the till's words too at the end of a message of its own", () => {
+		const toast = useToast();
+		toast.showError("Failed to generate QR code: Failed to fetch");
+		expect(toast.toastNotification.value.message).toBe("Failed to generate QR code: The till could not reach the site.");
+	});
+
 	//// Neoffice — and what a screen has to say of its own is left as it is
 	it("leaves a message that says more than the browser's words", () => {
 		const toast = useToast();

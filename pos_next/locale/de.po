@@ -1273,3 +1273,11 @@ msgstr "Diese Seite konnte nicht angezeigt werden."
 #: POS/src/utils/neverAWhitePage.js
 msgid "Reload"
 msgstr "Neu laden"
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "Your order had already arrived"
+msgstr "Ihre Bestellung war bereits angekommen"
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "To change it, please ask the staff."
+msgstr "Zum Ändern wenden Sie sich bitte ans Personal."

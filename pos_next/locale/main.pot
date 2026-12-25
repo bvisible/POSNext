@@ -33735,3 +33735,28 @@ msgstr ""
 #: POS/src/components/restaurant/OrderPlaceChip.vue
 msgid "No answer"
 msgstr ""
+
+#: POS/src/components/pos/MoneyToGiveBack.vue
+msgid "To give back to the guests"
+msgstr ""
+
+#: POS/src/components/pos/MoneyToGiveBack.vue
+msgid "It is settled"
+msgstr ""
+
+#: POS/src/utils/offline/moneyToGiveBack.js
+msgid "They had already paid it from their phone when the bill was cashed here. If they have left, the drawer holds that much too much."
+msgstr ""
+
+#: POS/src/utils/offline/moneyToGiveBack.js
+#, python-brace-format
+msgid "{0}: {1} to give back to the guests, who had already paid it from their phone."
+msgstr ""
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "Your order had already arrived"
+msgstr ""
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "To change it, please ask the staff."
+msgstr ""

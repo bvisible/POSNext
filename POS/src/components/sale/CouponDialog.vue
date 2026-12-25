@@ -372,6 +372,8 @@ import { useToast } from "@/composables/useToast";
 import { useLocale } from "@/composables/useLocale";
 import { usePOSCartStore } from "@/stores/posCart";
 import { call } from "@/utils/apiWrapper";
+//// Neoffice — see its use (25.12.2026)
+import { isNoAnswer } from "@/utils/noAnswer";
 import {
 	COUPON_REASON_BETTER_DISCOUNT_EXISTS,
 	discountTotalsBySource,
@@ -731,7 +733,8 @@ async function applyCoupon() {
 		errorMessage.value = "";
 	} catch (error) {
 		console.error("Error applying coupon:", error);
-		errorMessage.value = __("Failed to apply coupon. Please try again.");
+		//// Neoffice — a coupon needs the site: in a cut, trying again changes nothing (25.12.2026)
+		errorMessage.value = isNoAnswer(error) ? __("The till could not reach the site.") : __("Failed to apply coupon. Please try again.");
 	} finally {
 		applying.value = false;
 	}

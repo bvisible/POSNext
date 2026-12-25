@@ -6,10 +6,12 @@
 		</button>
 		<div
 			v-if="open"
+			ref="hung"
 			role="status"
 			:data-test="`${name}-words`"
 			class="absolute top-full z-[210] mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-4 text-start shadow-lg"
 			:class="atTheEnd ? 'end-0' : 'start-0'"
+			:style="{ transform: shift ? `translateX(${shift}px)` : '' }"
 		>
 			<slot name="words" :close="close" />
 		</div>
@@ -17,7 +19,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue"
+import { onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 defineOptions({ inheritAttrs: false })
 defineProps({
@@ -32,6 +34,22 @@ const open = ref(false)
 const close = () => {
 	open.value = false
 }
+
+/** What is left on each side of the words when they are as wide as they may be (`max-w` above). */
+const MARGIN = 16
+const hung = ref(null)
+const shift = ref(0)
+// On a phone the sign is anywhere in the width: hung from it, the words began before the edge of the screen (25.12.2026). Measured once they are drawn, before anybody sees them
+watch(
+	open,
+	(isOpen) => {
+		if (!isOpen) return (shift.value = 0)
+		const { left, right } = hung.value.getBoundingClientRect()
+		const end = document.documentElement.clientWidth - MARGIN
+		shift.value = left < MARGIN ? MARGIN - left : Math.min(0, end - right)
+	},
+	{ flush: "post" },
+)
 function closeElsewhere(event) {
 	if (!root.value?.contains(event.target)) close()
 }

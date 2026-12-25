@@ -1258,3 +1258,11 @@ msgstr "Questa pagina non è stata visualizzata."
 #: POS/src/utils/neverAWhitePage.js
 msgid "Reload"
 msgstr "Ricarica"
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "Your order had already arrived"
+msgstr "Il suo ordine era già arrivato"
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "To change it, please ask the staff."
+msgstr "Per modificarlo, si rivolga al personale."

@@ -10,6 +10,8 @@ import { isNoAnswer, isRefusal, reasonOf } from "@/utils/noAnswer";
 import { sessionEnded } from "@/utils/sessionEnded";
 //// Neoffice — what the sale of a table's order says of it (24.12.2026)
 import { asItLeaves } from "./saleOfAnOrder";
+//// Neoffice — see itIsBooked below (25.12.2026)
+import { keepWhatWasPaidTwice } from "./moneyToGiveBack";
 //// Neoffice — one hand at a time on a sale of the queue (24.12.2026)
 import { takeInHand } from "./saleInHand";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
@@ -256,6 +258,17 @@ const markInvoiceSynced = async (id, serverInvoice, offlineId) => {
 	if (offlineId) removeOfflineReceiptPayload(offlineId);
 };
 
+//// Neoffice — added function (no upstream equivalent). A sale of the queue is booked (25.12.2026). What its guests had paid from their phone meanwhile is written on the device before the sale is
+//// taken off what waits: a page closed in between would lose it. The window still open on the sale is told its invoice. Answers what is to be given back, 0 when nothing is.
+const itIsBooked = async (invoice, name, booked) => {
+	const sale = invoice.offline_id || invoice.data?.offline_id;
+	const place = invoice.data?.place || invoice.data?.customer;
+	const toGiveBack = await keepWhatWasPaidTwice({ sale, invoice: name, place, paid: invoice.data || {} }, booked);
+	await markInvoiceSynced(invoice.id, name, sale);
+	window.dispatchEvent(new CustomEvent("offlineSalesBooked", { detail: [{ sale, invoice: name }] }));
+	return toGiveBack;
+};
+
 /**
  * Increment retry count and optionally mark as failed
  * @param {Object} invoice - Invoice record
@@ -331,13 +344,15 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 	if (offlineId) {
 		const syncStatus = await checkOfflineIdSynced(offlineId);
 		if (syncStatus.synced) {
-			await markInvoiceSynced(invoice.id, syncStatus.sales_invoice, offlineId);
+			//// Neoffice — see itIsBooked
+			const toGiveBack = await itIsBooked(invoice, syncStatus.sales_invoice, syncStatus.invoice);
 			log.debug("Invoice already synced, skipping", {
 				id: invoice.id,
 				offline_id: offlineId,
 				sales_invoice: syncStatus.sales_invoice,
 			});
-			return { status: "skipped" };
+			//// Neoffice — see itIsBooked
+			return { status: "skipped", toGiveBack };
 		}
 	}
 
@@ -368,14 +383,15 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 
 		if (response.message || response.name) {
 			const serverName = response.name || response.message;
-			await markInvoiceSynced(invoice.id, serverName, offlineId);
+			//// Neoffice — see itIsBooked
+			const toGiveBack = await itIsBooked(invoice, serverName, response);
 			log.success("Invoice synced", {
 				id: invoice.id,
 				offline_id: offlineId,
 				sales_invoice: serverName,
 			});
-			//// Neoffice — with what other devices had ordered on the table since this till read it: that is still to be paid (24.12.2026)
-			return { status: "success", changedElsewhere: response.changed_elsewhere };
+			//// Neoffice — with what other devices had ordered on the table since this till read it: that is still to be paid (24.12.2026). And what guests paid twice, see itIsBooked
+			return { status: "success", changedElsewhere: response.changed_elsewhere, toGiveBack };
 		}
 
 		throw new Error("Invalid server response");
@@ -421,6 +437,7 @@ export const syncOfflineInvoices = async () => {
 		//// Neoffice — what the waiter has to know of the sales that left, or that cannot (composables/useOrdersToSend.js tells him, 24.12.2026)
 		const toTell = [];
 		const ofTheSale = (invoice) => ({ sale: invoice.offline_id, customer: invoice.data?.customer });
+		const tellOfTheMoney = (invoice, toGiveBack) => toGiveBack && toTell.push({ ...ofTheSale(invoice), to_give_back: toGiveBack });
 
 		//// Neoffice — `listed`, where upstream has the sale itself: see just below
 		for (const listed of pendingInvoices) {
@@ -434,6 +451,7 @@ export const syncOfflineInvoices = async () => {
 			}
 			try {
 				const syncResult = await syncInvoiceToServer(invoice);
+				tellOfTheMoney(invoice, syncResult.toGiveBack); //// Neoffice — see itIsBooked
 
 				if (syncResult.status === "success") {
 					result.success++;
@@ -448,11 +466,9 @@ export const syncOfflineInvoices = async () => {
 				// Check for duplicate error from server
 				const { isDuplicate, invoiceName } = checkDuplicateError(error);
 				if (isDuplicate) {
-					await markInvoiceSynced(
-						invoice.id,
-						invoiceName,
-						invoice.offline_id || invoice.data?.offline_id
-					);
+					//// Neoffice — the site is asked what it had booked, see itIsBooked
+					const { invoice: booked } = await checkOfflineIdSynced(invoice.offline_id || invoice.data?.offline_id);
+					tellOfTheMoney(invoice, await itIsBooked(invoice, invoiceName, booked));
 					log.debug("Invoice is duplicate, marked as synced", { id: invoice.id });
 					result.skipped++;
 					continue;

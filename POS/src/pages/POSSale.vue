@@ -1987,6 +1987,10 @@
 							<!-- //// Neoffice — in francs, in euros, or both (2026-12-24) -->
 							{{ __("Change given: {0}", [lastChangeSaid]) }}
 						</p>
+						<!-- //// Neoffice — what the guests had already paid from their phone is given back with it (utils/offline/moneyToGiveBack.js, 25.12.2026) -->
+						<p v-if="paidTwiceSaid" data-test="success-paid-twice" class="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-[15px] font-semibold text-amber-900">
+							{{ paidTwiceSaid }}
+						</p>
 						<!-- //// Neoffice — what became of what the customer had paid online beyond the sale: said where the cashier reads what she tells her, not in a toast the next one replaces (voie 4, 19.11.2026). -->
 						<p
 							v-if="lastOnlineSurplusSaid"
@@ -2009,7 +2013,10 @@
 					<!-- //// three buttons instead of two (548757f7, 2026-03-24). It wraps: « Back to the agenda » made the three wider than a phone of 375 px. -->
 					<div class="flex flex-wrap justify-center gap-3 w-full">
 						<!-- //// Neoffice — the sale of an appointment closes on the agenda: the button says where it leads (23.12.2026) -->
+						<!-- //// Neoffice — the three buttons as high as a finger: frappe-ui's are 28 px (25.12.2026) -->
 						<Button
+							size="lg"
+							class="min-h-[48px]"
 							variant="subtle"
 							data-test="success-done"
 							@click="uiStore.showSuccessDialog = false"
@@ -2021,7 +2028,7 @@
 						<!-- //// wants the invoice by mail (4239ea8d, 2026-03-24 "add email invoice -->
 						<!-- //// functionality with PDF attachment"). -->
 						<!-- //// Neoffice — not for a sale the server does not know yet: there is no invoice to mail (24.12.2026) -->
-						<Button v-if="paidWindow.canBeMailed" variant="outline" @click="showEmailInvoiceDialog = true">
+						<Button v-if="paidWindow.canBeMailed" size="lg" class="min-h-[48px]" variant="outline" @click="showEmailInvoiceDialog = true">
 							<template #prefix>
 								<FeatherIcon name="mail" class="w-4 h-4" />
 							</template>
@@ -2032,6 +2039,8 @@
 						<!-- //// three peers (548757f7 + 4239ea8d, 2026-03-24). The dialog also stays open -->
 						<!-- //// after Print or Email so the cashier can do both (39a70d18, 2026-03-24). -->
 						<Button
+							size="lg"
+							class="min-h-[48px]"
 							variant="solid"
 							theme="blue"
 							@click="printFromTheSuccessDialog"
@@ -2075,8 +2084,11 @@
 					</div>
 				</template>
 				<template #actions>
+					<!-- //// Neoffice — this window's buttons too are as high as a finger (25.12.2026) -->
 					<div class="flex justify-between items-center w-full">
 						<Button
+							size="lg"
+							class="min-h-[48px]"
 							v-if="
 								uiStore.errorRetryAction === 'sync' &&
 								(uiStore.errorRetryActionData?.failedInvoiceId ||
@@ -2098,10 +2110,14 @@
 						</Button>
 						<div v-else></div>
 						<div class="flex gap-2">
-							<Button variant="subtle" @click="uiStore.clearError()">
+							<!-- //// Neoffice — idem -->
+							<Button size="lg" class="min-h-[48px]" variant="subtle" @click="uiStore.clearError()">
 								{{ __("Close") }}
 							</Button>
+							<!-- //// Neoffice — idem -->
 							<Button
+								size="lg"
+								class="min-h-[48px]"
 								v-if="uiStore.errorRetryAction"
 								variant="solid"
 								@click="handleErrorRetry"
@@ -2661,6 +2677,8 @@ import { keyOf } from "@/utils/offline/ordersToSend";
 import { checkoutAttempts } from "@/utils/checkoutAttempts";
 import { begunOnline } from "@/utils/submitRequestId";
 import { NO_NUMBER_YET, saleOf } from "@/utils/offline/saleOfAnOrder";
+//// Neoffice — what guests paid twice, from their phone and here (25.12.2026)
+import { keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } from "@/utils/offline/moneyToGiveBack";
 //// Neoffice — one hand at a time on a sale of the queue: the one that sends it, or the waiter who corrects it (24.12.2026)
 import { takeInHand } from "@/utils/offline/saleInHand";
 //// Neoffice — the open orders the device keeps for a cut (utils/offline/tableOrders.js, 24.12.2026)
@@ -2745,6 +2763,11 @@ const selectionStore = usePOSSelectionStore();
 const lastOnlineSurplusSaid = ref(null);
 //// Neoffice — what the window after a payment says: an invoice, or a sale kept here (utils/afterThePayment.js)
 const paidWindow = computed(() => afterThePayment(uiStore.lastInvoiceName));
+//// Neoffice — and what the guests of that bill had already paid from their phone, as long as it is to be given back (utils/offline/moneyToGiveBack.js, 25.12.2026)
+const paidTwiceSaid = computed(() => {
+	const twice = toGiveBack.value.find(({ invoice }) => invoice === uiStore.lastInvoiceName);
+	return twice ? saidToGiveBack(twice.place, twice.amount) : "";
+});
 //// Neoffice — the change of the last sale, each money as it was handed back: « 6.10 », « 6.55 € » (2026-12-24)
 const lastChangeSaid = computed(() =>
 	sayChangeGiven(uiStore.lastChangeAmount, uiStore.lastChangeInCurrency, shiftStore.profileCurrency, formatCurrency)
@@ -4174,11 +4197,22 @@ async function handleOfflineInvoicesSynced() {
 }
 window.addEventListener("offlineInvoicesSynced", handleOfflineInvoicesSynced);
 
+//// Neoffice — the window « Sale kept on this device » is still open when its sale leaves: it says the invoice then, which is printed and mailed as any other (25.12.2026)
+function theSaleOfTheWindowHasLeft({ detail }) {
+	const booked = detail.find(({ sale }) => sale === uiStore.lastInvoiceName);
+	if (!booked) return;
+	uiStore.clearLastOfflinePrintDoc();
+	uiStore.lastInvoiceName = booked.invoice;
+}
+window.addEventListener("offlineSalesBooked", theSaleOfTheWindowHasLeft);
+
 // Cleanup event listeners on unmount
 onUnmounted(() => {
 	window.removeEventListener("stockSyncComplete", handleStockSyncComplete);
 	window.removeEventListener("stockSyncError", handleStockSyncError);
 	window.removeEventListener("offlineInvoicesSynced", handleOfflineInvoicesSynced);
+	//// Neoffice — see above
+	window.removeEventListener("offlineSalesBooked", theSaleOfTheWindowHasLeft);
 });
 
 // Handlers
@@ -5843,6 +5877,10 @@ async function processPayment(paymentData) {
 				//// Neoffice — another waiter ordered on the table after the card was charged: it is still to be paid (24.12.2026)
 				const orderedAfterThePayment = othersChangedAfterThePayment(result, __);
 				if (orderedAfterThePayment) showWarning(orderedAfterThePayment);
+				//// Neoffice — guests paid from their phone while the payment window was open: what the site counts as change and nobody gave stays to be given back (25.12.2026)
+				const place = ordersToSend.placeInFront() || customerValue || shiftStore.profileCustomer;
+				const paidTwice = await keepWhatWasPaidTwice({ sale: invoiceName, invoice: invoiceName, place, paid: paymentData }, result.message ?? result);
+				if (paidTwice) showWarning(saidToGiveBack(place, paidTwice));
 
 				//// Neoffice — upstream closed the payment dialog HERE, after submission returned. It is
 				//// now closed before the call, together with raising the processing overlay, so the

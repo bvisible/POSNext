@@ -883,7 +883,7 @@ def submit_guest_order(token: str, items):
 	# //// Neoffice — the answer of an order may never reach the phone (the Wi-Fi of a full room, a cut): the guest presses again, and his dishes were written and cooked twice. The page names
 	# //// its lines, and one an order has is not written again. Asked before anything may be refused: what is ordered is ordered, were the kitchen closed or his last portion gone since (24.12.2026).
 	named = [item["row"] for item in items if item.get("row")]
-	written = shared_orders.rows_written(named) if named else set()
+	written = shared_orders.rows_written(named)
 	items = [item for item in items if item.get("row") not in written]
 	if not items:
 		order = frappe.db.get_value("Sales Invoice Item", named[0], "parent")
@@ -1077,12 +1077,15 @@ def _said_of_the_order(invoice, grand_total, held_until_paid, validation_mode) -
 
 # //// Neoffice — `str`: see _get_token_doc (maintenance#2296).
 @frappe.whitelist(allow_guest=True)
-def get_order_status(token: str):
+def get_order_status(token: str, rows: str | None = None):
 	"""
 	Return current items and totals for the guest session.
 	Also finds submitted invoices (after guest payment).
+	`rows`: the names of the lines the phone sent without hearing an answer; `ordered_rows` is what an order has of them.
 	"""
 	token_doc = _require_valid_token(token)
+	# //// Neoffice — wherever they are by now, on another table or on a paid bill: a guest who had lowered them meanwhile read « Order sent! », and the order kept them as they were (25.12.2026)
+	ordered_rows = shared_orders.rows_written(frappe.parse_json(rows))
 	invoice_doc = _get_or_create_invoice(token_doc)
 
 	# If no draft found, check for a recently submitted invoice for this table
@@ -1104,7 +1107,15 @@ def get_order_status(token: str):
 			invoice_doc = frappe.get_doc("Sales Invoice", submitted)
 
 	if not invoice_doc:
-		return {"invoice": None, "items": [], "grand_total": 0, "net_total": 0, "account": _account_of(token_doc)}
+		return {
+			"invoice": None,
+			"items": [],
+			"grand_total": 0,
+			"net_total": 0,
+			"account": _account_of(token_doc),
+			# //// Neoffice — see above
+			"ordered_rows": ordered_rows,
+		}
 
 	item_fields = ["name", "item_code", "item_name", "qty", "rate", "amount"]
 	if frappe.db.has_column("Sales Invoice Item", "kds_status"):
@@ -1181,6 +1192,8 @@ def get_order_status(token: str):
 		"posting_date": str(invoice_doc.posting_date or invoice_doc.creation),
 		# //// Neoffice — who the session is: the customer of the table's order (see _account_of)
 		"account": _account_of(token_doc, invoice_doc),
+		# //// Neoffice — see above
+		"ordered_rows": ordered_rows,
 	}
 
 

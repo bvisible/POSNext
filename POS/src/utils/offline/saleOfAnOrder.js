@@ -18,14 +18,15 @@ const OF_THE_ORDER = ["restaurant_table", "restaurant_note", "restaurant_note_na
  * @param {Object} order - The order that is paid (`toPay`, ordersToSend.js)
  * @param {Array<Object>} items - Its lines as the sale carries them, named
  * @returns {Object} What the sale says of its order: `pays_order` when the server has it, the lines with the dishes the kitchen was never asked for held back, and since when they are wanted
- *   (`dishes_asked_at`, for `asItLeaves`)
+ *   (`dishes_asked_at`, for `asItLeaves`). `place`: what the waiter calls it, for this device alone
  */
-export function saleOf({ payload, cart, kitchenHas, at }, items) {
+export function saleOf({ payload, cart, kitchenHas, at, label }, items) {
 	const isHeld = (line) => !line.is_free_item && !(line.order_rows?.[0] in kitchenHas)
 	const read = payload.read_order
 	return {
 		...Object.fromEntries(OF_THE_ORDER.filter((field) => payload[field]).map((field) => [field, payload[field]])),
 		...(cart.currentDraftId ? { pays_order: cart.currentDraftId } : {}),
+		place: label,
 		// `charged`: a refusal would not give the money back, so what others ordered since stays on the table, to be paid there. The sale names itself the last of the saves nobody answered:
 		// the site writes its draft before it books it, and one that failed there is sent again
 		...(read ? { read_order: { ...read, charged: 1, tries: [...(read.tries || []), asATry({ ...payload, items })] } } : {}),
@@ -50,7 +51,7 @@ export function withoutItsSale({ sale: _sale, ...order }) {
  * @param {Object} sale
  * @param {() => Promise<string>} numberOfATakeaway - Asks the server for one; the sale does not leave without it
  */
-export async function asItLeaves({ dishes_asked_at: askedAt, ...sale }, numberOfATakeaway) {
+export async function asItLeaves({ dishes_asked_at: askedAt, place: _place, ...sale }, numberOfATakeaway) {
 	if (sale.takeaway_number === NO_NUMBER_YET) sale.takeaway_number = await numberOfATakeaway()
 	if (!askedAt || Date.now() - askedAt > BY_ITSELF_FOR_MS) return sale
 	const items = sale.items.map((line) => (line.kds_status === "Waiting" ? { ...line, kds_status: "Pending" } : line))

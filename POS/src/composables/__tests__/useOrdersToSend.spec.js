@@ -53,6 +53,7 @@ const { itStaysHere, useOrdersToSend, useSendingByItself } = await import("../us
 const { sessionEnded } = await import("@/utils/sessionEnded")
 const { linesNotSentYet } = await import("@/utils/removedSentLines")
 const { ordersShelf, serviceDb } = await import("@/utils/offline/serviceStore")
+const { itIsSettled, toGiveBack } = await import("@/utils/offline/moneyToGiveBack")
 
 const CUT = () => new TypeError("Failed to fetch")
 const REFUSED = (message, exc_type = "ValidationError") => Object.assign(new Error(message), { status: 417, exc_type, messages: [message] })
@@ -288,6 +289,17 @@ describe("a table whose order waits here", () => {
 })
 
 describe("a page that has just opened", () => {
+	it("knows what is still to be given back to guests who paid twice: another page of this till kept it, or it was closed on it (25.12.2026)", async () => {
+		serviceDb.to_give_back.put({ sale: "pos_offline_1", invoice: "SINV-1", place: "T4", amount: 20, at: 1 })
+		await start()
+		try {
+			await vi.waitFor(() => expect(toGiveBack.value).toMatchObject([{ place: "T4", amount: 20 }]))
+		} finally {
+			await itIsSettled("pos_offline_1")
+			stop()
+		}
+	})
+
 	it("opens no table before the device has said what it holds: an order that waits is the one the waiter knows", async () => {
 		vi.resetModules()
 		const { serviceDb: device } = await import("@/utils/offline/serviceStore")
@@ -467,6 +479,16 @@ describe("a bill paid without the network", () => {
 		stop()
 		tell({ sale: "pos_offline_1", customer: "Walk-in", refused: "It was already paid." })
 		expect(said).toEqual([])
+	})
+
+	it("paid twice, by phones during the cut and by the waiter, is told with its table and what is to be given back (25.12.2026)", async () => {
+		cart.setRestaurantTable(T4)
+		aRow("soup")
+		await pay("pos_offline_1")
+
+		window.dispatchEvent(new CustomEvent("offlineSalesToTell", { detail: [{ sale: "pos_offline_1", customer: "Walk-in", to_give_back: 20 }] }))
+
+		expect(said).toEqual([["warning", "T4: 20.00 to give back to the guests, who had already paid it from their phone."]])
 	})
 
 	it("taken back, waits again to be sent", async () => {
