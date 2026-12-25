@@ -3727,9 +3727,8 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 				)
 
 				try:
-					credit_return_to_wallet(
-						return_invoice=invoice_doc.name, amount=abs(flt(invoice_doc.grand_total))
-					)
+					# //// Neoffice — what the return left open for her, and not its total as upstream passes here (see wallet_transaction.open_credit_of_return)
+					credit_return_to_wallet(return_invoice=invoice_doc.name)
 				except Exception as wallet_credit_error:
 					reraise_if_lock_error(wallet_credit_error)
 					frappe.log_error(
