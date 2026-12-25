@@ -36,7 +36,8 @@ const REFUSAL_STATUSES = new Set([403, 404, 409, 417, 422]);
 
 /**
  * A movement the server keeps failing on with another error (neither a refusal nor an unreachable server) is
- * treated as refused after this many tries: never sent again and again.
+ * treated as refused after a person asked for it this many times: never sent again and again. What the till
+ * sends by itself does not count (syncOfflineCashMovements).
  */
 export const MAX_CASH_MOVEMENT_SERVER_ERRORS = 5;
 
@@ -555,15 +556,17 @@ const syncOne = async (row) => {
  * for their own session. The server books each offline id once. When the server cannot be reached the pass
  * stops, so the movements left reach it later in the order they were made. A movement the server refuses
  * leaves the loop as refused, with its reason (never sent again); another error is tried again on the next
- * passes, then treated as refused after MAX_CASH_MOVEMENT_SERVER_ERRORS tries. No pass runs without a signed-in
+ * passes, then treated as refused after MAX_CASH_MOVEMENT_SERVER_ERRORS tries a person asked for
+ * (`askedByAPerson`): the till sends the queue by itself every few minutes, and a server broken for an hour
+ * would have refused for good money that did move (25.12.2026). No pass runs without a signed-in
  * cashier, and one stops when the session ends on the way (isSessionEnded): an expired session refuses
  * nothing. A database deadlock or lock wait is treated like an unreachable server. The dialog's offline data of
  * every shift that had a movement booked is read again, so its totals and the cap's allowance stay true
  * while the dialog is closed.
- * @param {{user?: string|null}} [options]
+ * @param {{user?: string|null, askedByAPerson?: boolean}} [options]
  * @returns {Promise<{success: number, failed: number, refused: number, skipped: number, errors: Array}>}
  */
-export const syncOfflineCashMovements = async ({ user = sessionUserId() } = {}) => {
+export const syncOfflineCashMovements = async ({ user = sessionUserId(), askedByAPerson = false } = {}) => {
 	const empty = { success: 0, failed: 0, refused: 0, skipped: 0, errors: [] };
 	if (offlineState.isOffline) return empty;
 	// No cashier signed in (the session expired): nothing is sent, so nothing can be refused for it.
@@ -595,9 +598,9 @@ export const syncOfflineCashMovements = async ({ user = sessionUserId() } = {}) 
 				// A row queued before rows named their cashier is sent by whoever is signed in: refused as « not
 				// permitted », it is somebody else's and waits for them, never refused for good.
 				const notThisCashiers = !row.user && Number(error?.status) === 403;
-				const tries = notThisCashiers ? row.retry_count || 0 : (row.retry_count || 0) + 1;
-				const refused =
-					!notThisCashiers && (isRefusal(error) || tries >= MAX_CASH_MOVEMENT_SERVER_ERRORS);
+				const tries = (row.retry_count || 0) + (askedByAPerson && !notThisCashiers ? 1 : 0);
+				const givenUp = askedByAPerson && tries >= MAX_CASH_MOVEMENT_SERVER_ERRORS;
+				const refused = !notThisCashiers && (isRefusal(error) || givenUp);
 				log.error(refused ? "Cash movement refused by the server" : "Cash movement not booked yet", {
 					id: row.id,
 					error,

@@ -379,17 +379,31 @@ describe("each cashier's rows, and the rows the server refused", () => {
 		expect(rows.get(kept.id)).toMatchObject({ synced: true, refused: false, server_journal_entry: "JE-40" });
 	});
 
-	it("tries a server error again, then treats it as refused: never sent forever", async () => {
+	it("tries a server error again each time a person asks, then treats it as refused: never sent forever", async () => {
+		const asked = { askedByAPerson: true };
 		const saved = await saveOfflineCashMovement(movement());
 		call.mockRejectedValue(httpError(500, "Internal Server Error"));
 		for (let pass = 1; pass < MAX_CASH_MOVEMENT_SERVER_ERRORS; pass++) {
-			await syncOfflineCashMovements();
+			await syncOfflineCashMovements(asked);
 			expect(rows.get(saved.id)).toMatchObject({ refused: false, retry_count: pass });
 		}
-		await syncOfflineCashMovements();
+		await syncOfflineCashMovements(asked);
 		expect(rows.get(saved.id)).toMatchObject({ refused: true, retry_count: MAX_CASH_MOVEMENT_SERVER_ERRORS });
-		await syncOfflineCashMovements();
+		await syncOfflineCashMovements(asked);
 		expect(creates()).toHaveLength(MAX_CASH_MOVEMENT_SERVER_ERRORS);
+	});
+
+	// 25.12.2026: the till sends the queue by itself every few minutes, a server broken for an hour would have refused real money for good
+	it("counts no try of a pass nobody asked for, and keeps the reason; the server's own refusal stays one at once", async () => {
+		const saved = await saveOfflineCashMovement(movement());
+		call.mockRejectedValue(httpError(500, "Internal Server Error"));
+		await syncOfflineCashMovements({ askedByAPerson: true });
+		for (let pass = 0; pass < 3 * MAX_CASH_MOVEMENT_SERVER_ERRORS; pass++) await syncOfflineCashMovements();
+		expect(rows.get(saved.id)).toMatchObject({ refused: false, retry_count: 1, sync_failed: true, error: "Internal Server Error" });
+
+		call.mockRejectedValue(httpError(417, "Shift is not open"));
+		await syncOfflineCashMovements();
+		expect(rows.get(saved.id)).toMatchObject({ refused: true, error: "Shift is not open" });
 	});
 
 	it("sends when the money moved, not when the network came back", async () => {

@@ -1986,6 +1986,7 @@ watch(open, async (isOpen) => {
 onBeforeUnmount(() => {
 	shiftStore.shiftTimerPaused = false;
 	window.removeEventListener("offlineInvoicesSynced", aKeptSaleHasLeft); //// Neoffice — see there
+	window.removeEventListener("offlineCashMovementsSynced", aKeptMovementHasLeft); //// Neoffice — see there
 	if (_idleWarningTimer) {
 		clearTimeout(_idleWarningTimer);
 		_idleWarningTimer = null;
@@ -2223,6 +2224,9 @@ function aKeptSaleHasLeft() {
 	reloadClosingDataKeepingCounts();
 }
 window.addEventListener("offlineInvoicesSynced", aKeptSaleHasLeft);
+//// Neoffice — a cash movement leaves the same way, and its event says a failed pass too. The till does not open this window while one waits; the window that opens a shift (ShiftOpeningDialog) does.
+const aKeptMovementHasLeft = ({ detail }) => detail?.success > 0 && aKeptSaleHasLeft();
+window.addEventListener("offlineCashMovementsSynced", aKeptMovementHasLeft);
 
 //// Neoffice — what used to follow the automatic print, now run once the cashier has printed
 //// or put it off (neoffice-maintenance#1235).

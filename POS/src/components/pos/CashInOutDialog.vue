@@ -623,9 +623,10 @@ async function loadPending() {
 	});
 }
 
-async function loadData() {
+// `quietly`: nobody asked, so neither a spinner in place of the movement being typed nor a message.
+async function loadData({ quietly = false } = {}) {
 	if (!props.posOpeningShift) return;
-	loading.value = true;
+	if (!quietly) loading.value = true;
 	noCache.value = false;
 	try {
 		if (isOffline.value) {
@@ -649,9 +650,9 @@ async function loadData() {
 		}
 		await loadPending();
 	} catch (error) {
-		showError(error?.messages?.[0] || __("Failed to load cash entries"));
+		if (!quietly) showError(error?.messages?.[0] || __("Failed to load cash entries"));
 	} finally {
-		loading.value = false;
+		if (!quietly) loading.value = false;
 	}
 }
 
@@ -714,7 +715,7 @@ async function submitEntry() {
 // movement waits for their session).
 async function sendAgain(row) {
 	await resendRefusedCashMovement(row.id);
-	if (!isOffline.value) await syncOfflineCashMovements();
+	if (!isOffline.value) await syncOfflineCashMovements({ askedByAPerson: true });
 	await syncStore.updatePendingCount();
 	await loadData();
 }
@@ -804,8 +805,9 @@ async function cancelConfirmed() {
 	}
 }
 
+// The till sends the queue by itself every few minutes (stores/posSync.js, 25.12.2026)
 function onQueueSynced() {
-	if (open.value) loadData();
+	if (open.value) loadData({ quietly: true });
 }
 
 // Load data when dialog opens
