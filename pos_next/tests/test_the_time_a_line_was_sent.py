@@ -135,3 +135,43 @@ class TheTimeALineWasSent(ServiceCase):
 		self.assertEqual(rows[1].kds_batch, rows[0].kds_batch)
 		self.assertGreater(rows[3].kds_sent_at, sent)
 		self.assertGreater(rows[3].kds_batch or 0, rows[0].kds_batch or 0)
+
+	def test_units_taken_out_of_the_second_round_stay_in_the_second_round(self):
+		"""25.12.2026: a cola, three more later, and one of the three takes a syrup (or is offered). The site gave it the time and the send of the FIRST cola, the
+		first line of that dish: at the bar it stood in the first round, late by all the time between the two. The till names the line the units leave."""
+		mint = frappe.as_json([{"group_name": "Syrup", "options": [{"name": "Mint", "price_adjustment": 0}]}])
+		for change in (
+			{"split_from_sent": 1, "posa_item_modifiers": mint},
+			{"posa_is_offered": 1, "rate": 0, "discount_percentage": 100},
+		):
+			with self.subTest(change=sorted(change)):
+				order = self.save([self.line(self.cola)])
+				unit = frappe.db.get_value("Sales Invoice Item", {"parent": order, "item_code": self.cola}, "uom")
+				cola = {"service_family": "Drink", "uom": unit}
+				self.save([self.line(self.cola, "Pending", **cola), self.line(self.cola, qty=3, uom=unit)], name=order)
+				first, second = self.sends(order)
+				self.assertGreater(second.kds_sent_at, first.kds_sent_at)
+
+				self.save(
+					[
+						self.line(self.cola, "Pending", **cola),
+						self.line(self.cola, "Pending", qty=2, **cola),
+						self.line(self.cola, "Pending", split_from_row=second.name, **change, **cola),
+					],
+					name=order,
+				)
+				rows = self.sends(order)
+
+				self.assertEqual([row.qty for row in rows], [1, 2, 1])
+				self.assertEqual(
+					[(row.kds_sent_at, row.kds_batch) for row in rows],
+					[(row.kds_sent_at, row.kds_batch) for row in (first, second, second)],
+				)
+
+	def sends(self, order):
+		return frappe.get_all(
+			"Sales Invoice Item",
+			filters={"parent": order},
+			fields=["name", "qty", "kds_sent_at", "kds_batch"],
+			order_by="idx asc",
+		)

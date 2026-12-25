@@ -45,6 +45,7 @@ export function forgetWhatWasSent(lines) {
 		if (!line) continue
 		delete line[HELD]
 		delete line._split_from_sent
+		delete line._split_from_row
 	}
 }
 

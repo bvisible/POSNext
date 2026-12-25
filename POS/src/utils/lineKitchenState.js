@@ -15,6 +15,19 @@ export function hasLeftForTheKitchen(line) {
 }
 
 /**
+ * Units taken out of a line the kitchen has (an option for one of three, a part offered, one paid by a loyalty card) are that dish, and no new send. Their line tells the site so, and which
+ * row of the order they leave: the site took the first line of that dish, and the beer of the second round stood in the first at the bar, late by all the time between the two (25.12.2026).
+ *
+ * @param {Object} units - The line the units go on
+ * @param {Object} line - The line they leave
+ */
+export function keepTheSendOf(units, line) {
+	if (!hasLeftForTheKitchen(line)) return
+	units._split_from_sent = true
+	units._split_from_row = line._split_from_row || line.order_rows?.[0]
+}
+
+/**
  * Whether the table shows the kitchen's state on a line (« En préparation », « Prêt »…). A line of a station that works on paper alone shows none:
  * its cooks read a ticket and talk to the room, nobody marks anything on a screen, so a state would say « pending » for ever (Daniel, 02.11.2026:
  * « on n'a plus cette notion du tout affichée sur les tables »). « Waiting » is not the kitchen's: it is the waiter's own hold on a course, shown as ever.

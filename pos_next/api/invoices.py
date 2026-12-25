@@ -2538,14 +2538,16 @@ def _line_it_was_split_from(stored_lines, line):
 
 
 def _sent_row_of_the_dish(stored_lines, line):
-	for row in stored_lines:
-		if (
-			row.get("item_code") == line.get("item_code")
-			and (row.get("uom") or "") == (line.get("uom") or "")
-			and (row.get("kds_status") or "") not in ("", "Waiting")
-		):
-			return row
-	return None
+	# //// Neoffice — the line the till says the units leave, before the first one of that dish: a dish ordered in two rounds is two lines, and a beer of the second round
+	# //// stood in the first at the bar, late by all the time between the two (25.12.2026)
+	sent = [
+		row
+		for row in stored_lines
+		if row.get("item_code") == line.get("item_code")
+		and (row.get("uom") or "") == (line.get("uom") or "")
+		and (row.get("kds_status") or "") not in ("", "Waiting")
+	]
+	return next((row for row in sent if row.name == line.get("split_from_row")), sent[0] if sent else None)
 
 
 # //// Neoffice — the helpers of the units cooked and delivered of a restaurant line (kitchen test of 01.11): see cooked_before in update_invoice.

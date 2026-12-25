@@ -31,6 +31,7 @@ vi.mock("@/composables/useAuthorization", () => ({ useAuthorization: () => ({ is
 const { usePOSCartStore } = await import("@/stores/posCart")
 const { useOfferedItemsStore } = await import("@/stores/offeredItems")
 const { useLeaveTable } = await import("@/composables/useLeaveTable")
+const { makeOfferedRow } = await import("@/utils/offeredRows")
 const { default: InvoiceCart } = await import("../InvoiceCart.vue")
 const { default: SendToKitchenDialog } = await import("../SendToKitchenDialog.vue")
 
@@ -127,6 +128,20 @@ describe("a line changed after it was sent", () => {
 		giveMint(cart.invoiceItems[0], 1)
 		const lines = cart.buildOfferEvaluationPayload({ name: "TILL" }, { keepUndecided: true }).items
 		expect(lines.map((line) => [line.qty, line.kds_status, line.split_from_sent])).toEqual([[2, "Pending", 0], [1, "Pending", 1]])
+	})
+
+	it("the units say which line of the order they leave: the beer of the second round is not one of the first (25.12.2026)", () => {
+		cart.invoiceItems[0].order_rows = ["second-round"]
+		giveMint(cart.invoiceItems[0], 2)
+		// Before anything is saved, one of the two is offered, then one is set apart for the free one of a loyalty card
+		const apart = cart.setUnitsApart(cart.invoiceItems[1], 1)
+		const free = makeOfferedRow(apart, 1)
+		const lines = cart.buildOfferEvaluationPayload({ name: "TILL" }, { keepUndecided: true }).items
+		expect(lines.map((line) => [line.qty, line.split_from_sent, line.split_from_row])).toEqual([[1, 0, undefined], [1, 1, "second-round"], [1, 1, "second-round"]])
+		expect(free._split_from_row).toBe("second-round")
+
+		cart.markChangesSent()
+		expect(cart.buildOfferEvaluationPayload({ name: "TILL" }, { keepUndecided: true }).items.some((line) => line.split_from_row)).toBe(false)
 	})
 
 	it("a discount, a remark, a part offered are changes to save too", async () => {
