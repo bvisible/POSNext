@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest"
 import {
 	asATry,
+	changedSinceRead,
 	isOrderChangedError,
 	isOrderClosedError,
 	nameTheLines,
@@ -93,6 +94,28 @@ describe("a save nobody answered", () => {
 		expect(readingOfTheSaved(third, tries)).toEqual(wrote(4))
 		// A payment comes after all of them, and is no send
 		expect(readingOfTheSaved({ ...save(undefined, 5), read_order: { ...first.read_order, tries, charged: 1 } }, tries)).toEqual(wrote(5))
+	})
+})
+
+describe("what others did since the order was read", () => {
+	const say = (text, args = []) => args.reduce((said, arg, at) => said.replace(`{${at}}`, arg), text)
+	const cart = { orderRead: { rows: { r1: 1 } }, invoiceItems: [{ item_code: "soup", item_name: "Soup", order_rows: ["r1"] }], guestPaidAmount: 0 }
+	const soup = { name: "r1", item_code: "soup", item_name: "Soup", qty: 1 }
+	const order = (items, more = {}) => ({ joined_by_row: 1, items, ...more })
+
+	it("is a dish more, a dish less, or a payment of the guests", () => {
+		expect(changedSinceRead(cart, order([soup, { name: "r2", item_code: "fries", item_name: "Fries", qty: 2 }]), say)).toBe("Changed at another device meanwhile. Added: 2 × Fries.")
+		expect(changedSinceRead(cart, order([]), say)).toBe("Changed at another device meanwhile. Taken off: 1 × Soup.")
+		expect(changedSinceRead(cart, order([soup], { paid_amount: 4 }), say)).toBe("A guest has paid a part of this bill meanwhile.")
+	})
+
+	it("is nothing when nobody touched it: a row left at zero is no dish", () => {
+		expect(changedSinceRead(cart, order([soup, { name: "r2", item_code: "soup", item_name: "Soup", qty: 0 }]), say)).toBe("")
+	})
+
+	it("is not guessed when the site does not say its rows, nor for a cart that has read nothing", () => {
+		expect(changedSinceRead(cart, { items: [] }, say)).toBe("")
+		expect(changedSinceRead({ ...cart, orderRead: null }, order([]), say)).toBe("")
 	})
 })
 

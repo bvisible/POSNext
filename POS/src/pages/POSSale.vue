@@ -2599,6 +2599,7 @@ import { holdUnsentMarks, isClosedSessionError, sessionFate } from "@/utils/clos
 //// Neoffice — a table's order has several hands on it: what another device did of it meanwhile (24.12.2026)
 import { isCheckoutCompletedError, isOrderChangedError, isOrderClosedError, othersChanged, othersChangedAfterThePayment } from "@/utils/sharedOrder";
 import { useBillCheck } from "@/composables/useBillCheck";
+import { useOpenTableFollowsTheRoom } from "@/composables/useOpenTableFollowsTheRoom";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { offlineWorker } from "@/utils/offline/workerClient";
 //// Neoffice — the stock refresh is always on, every minute (NeoResto lot 1, task 13, ruling 84).
@@ -2640,8 +2641,8 @@ import { kitchenTicketButton, printKitchenTicketFromTill, stationsWithAPrinter }
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
 //// Neoffice — the title of the receipt window, in the header that carries its one close cross (neoffice-maintenance#2163)
 import { DialogTitle } from "reka-ui";
-//// Neoffice — a table's customer by his name, as the opening of a table gives it (neoffice-maintenance#2163); and the group (.1, .2) an order of the table is, kept in the cart as an opening keeps it (NeoResto lot 1, notes)
-import { customerOfTheOrder, keepTheNotesOfTheOrder, noteToReadAgain, useOpenTable } from "@/composables/useOpenTable";
+//// Neoffice — the opening of a table, and what the server is asked to read again the group of it (.1, .2) in front of the waiter (NeoResto lot 1, notes)
+import { noteToReadAgain, useOpenTable } from "@/composables/useOpenTable";
 //// Neoffice — a table paid while dishes are still to serve opens its payment, not a new order (the product owner, 08.11.2026)
 import { tableIsPaidAtService } from "@/utils/tableStatus";
 //// Neoffice — and a table of direct service (a bar, a counter) is opened again once its ticket is paid (the product owner, 08.11.2026)
@@ -2691,8 +2692,7 @@ import NoteNameDialog from "@/components/restaurant/NoteNameDialog.vue";
 import TableNotePills from "@/components/restaurant/TableNotePills.vue";
 import { useTableNotes } from "@/composables/useTableNotes";
 import { putUnsentLinesBack, takeUnsentLines } from "@/utils/keepUnsentLines";
-//// Neoffice — whether the note in front of the waiter is the lowest one (the QR orders of the table land on it) (NeoResto lot 1, notes).
-import { isTheLowestNote } from "@/utils/tableNotes";
+//// Neoffice — what the waiter changed of the lines already sent, and those the saved order has (24.12.2026)
 import { extrasOf } from "@/utils/changedSentLines";
 import { linesOfTheSavedOrder } from "@/utils/removedSentLines";
 import { call } from "@/utils/apiWrapper";
@@ -3565,91 +3565,7 @@ onMounted(async () => {
 		}
 	);
 
-	//// Neoffice — the guests at the table order from their own phones, so the cashier's cart
-	//// has to follow a cart it does not own. Debounce plus a running flag because the
-	//// realtime event can arrive several times for one order and each pass re-added the
-	//// items (259cdb72 2026-03-31 "debounce guest update handler"; e7628309 2026-04-01 mutex
-	//// guard). replaceAllItems bypasses addItem's dedup, which merged distinct lines
-	//// (707a330c, 2026-04-01), and modifiers are carried so two identical dishes with
-	//// different options stay two lines (165065fa, 2026-03-31). Guest payments and tips are
-	//// mirrored into the cart (34751a29, 2026-03-30; 1c05e7c7 keeps the TIP item out of the
-	//// visible cart).
-	// Listen for guest order updates to refresh POS cart when a guest orders on the active table
-	// Guest update handler with debounce + mutex to prevent item duplication
-	let _guestUpdateTimer = null;
-	let _guestUpdateRunning = false;
-	const handleGuestUpdate = (e) => {
-		const table = cartStore.restaurantTable;
-		if (!table || e.detail?.table !== table.name) return;
-		if (_guestUpdateRunning) return;
-
-		clearTimeout(_guestUpdateTimer);
-		_guestUpdateTimer = setTimeout(async () => {
-			if (_guestUpdateRunning) return;
-			_guestUpdateRunning = true;
-			try {
-				const note = cartStore.restaurantNote; //// Neoffice — see below
-				const orderData = await call("pos_next.api.restaurant.get_table_order", {
-					table_name: table.name,
-					//// Neoffice — the group in front of the waiter is the one read back (NeoResto lot 1, notes): without it the table would answer its lowest group and rebuild the cart on another one. A table with one group is asked exactly as before.
-					...noteToReadAgain(cartStore),
-				});
-				//// Neoffice — the waiter went on to another table meanwhile, or to another group of this one: the order asked for is not what he has in front of him (24.12.2026)
-				if (cartStore.restaurantTable?.name !== table.name || cartStore.restaurantNote !== note) return;
-				//// Neoffice — a guest's order attaches to the LOWEST open group of the table (NeoResto lot 1, notes). With the waiter on another group, or on a new one the server does not have yet, nothing of his cart changed: only the table's
-				//// list of groups is refreshed, and the lines he has not sent are not rebuilt over.
-				if (orderData?.items && !isTheLowestNote(orderData.notes, cartStore.restaurantNote)) {
-					cartStore.setRestaurantNotes(orderData.notes);
-					return;
-				}
-				//// Neoffice — the waiter is changing a dish that was sent (an option given afterwards, a dish taken off): his cart stays as it is, or his change was lost without a word. His next
-				//// save is joined to what the guest ordered, and Pay reads the bill again (24.12.2026).
-				if (orderData?.items && cartStore.orderRead && (cartStore.keptOrder || cartStore.changedSentLines.length || cartStore.removedSentLines.length)) return;
-				if (orderData?.items) {
-					//// Neoffice — the people the waiter counted before the first « Valider » live in the cart only, and a guest who orders from the QR code creates the order without them: they are kept (and so is the question about them, if it is open) across the rebuild (NeoResto lot 1, covers).
-					const keptCovers = cartStore.restaurantCovers;
-					const keptCoversAsk = cartStore.coversAsk;
-					//// Neoffice — and the beeper handed to the guest, kept the same way (NeoResto, beepers layer 1).
-					const keptBeeper = cartStore.restaurantBeeper;
-					const keptBeeperAsk = cartStore.beeperAsk;
-					//// Neoffice — the group the waiter is on survives the rebuild when the server does not name one (NeoResto lot 1, notes).
-					const keptNote = cartStore.restaurantNote;
-					//// Neoffice — and the lines he has not sent yet: a guest who orders while the waiter types took them off the screen (24.12.2026)
-					const keptLines = takeUnsentLines(cartStore.invoiceItems);
-					// Direct replacement — bypasses addItem dedup logic entirely
-					await cartStore.clearCart();
-					cartStore.setRestaurantTable(table);
-					cartStore.replaceAllItems(orderData.items);
-					//// Neoffice — the number the server holds wins; an order with none keeps the waiter's (NeoResto lot 1, covers).
-					cartStore.setRestaurantCovers(orderData.covers ?? keptCovers);
-					cartStore.coversAsk = keptCoversAsk;
-					cartStore.setRestaurantBeeper(orderData.beeper ?? keptBeeper);
-					cartStore.beeperAsk = keptBeeperAsk;
-					//// Neoffice — the order read back is what the kitchen has now: a removal is measured against it (NeoResto lot 1, 03.11.2026).
-					cartStore.rememberSentLines();
-					//// Neoffice — the group read back, its name and the groups the table has now (NeoResto lot 1, notes).
-					keepTheNotesOfTheOrder(cartStore, orderData, keptNote);
-					cartStore.$patch({
-						currentDraftId: orderData.name,
-						hasUnsentChanges: false,
-						guestPaidAmount: orderData.paid_amount || 0,
-						guestTipAmount: orderData.tip_total || 0,
-						kdsStatus: orderData.kds_status || "Pending",
-					});
-					//// Neoffice — the customer by his name, as a table opens (composables/useOpenTable, neoffice-maintenance#2163)
-					if (orderData.customer) cartStore.setCustomer(customerOfTheOrder(orderData));
-					//// Neoffice — what the cart has read of the order now, for its next save (utils/sharedOrder.js), and the waiter's own lines after the guest's
-					cartStore.rememberTheOrderRead(orderData);
-					putUnsentLinesBack(cartStore, keptLines);
-				}
-			} catch {
-				/* ignore */
-			} finally {
-				_guestUpdateRunning = false;
-			}
-		}, 500);
-	};
-	window.addEventListener("pos:guest-order-update", handleGuestUpdate);
+	//// Neoffice — the orders of the guests were followed from here: see useOpenTableFollowsTheRoom, below (25.12.2026)
 
 	// Set up real-time stock update listener
 	const cleanup = onStockUpdate(async (stockUpdates) => {
@@ -5294,6 +5210,25 @@ const { checkTheBill } = useBillCheck({
 	say: showWarning,
 });
 let openingThePayment = false;
+
+//// Neoffice — the table in front of the waiter follows what the guests and the other tills do of its order, what was said while this till's connection was down included
+//// (composables/useOpenTableFollowsTheRoom.js; was written in onMounted, and a page that left went on listening, 25.12.2026)
+useOpenTableFollowsTheRoom({
+	cartStore,
+	saving: () => openingThePayment || isSendingToKitchen.value || isProcessingPayment.value || cartStore.isSubmitting,
+	// A window open over the bill, a part of it being chosen, a discount given on the whole that nothing has saved yet, a sale being corrected
+	leaveAlone: () =>
+		Boolean(
+			uiStore.isAnyDialogOpen ||
+				document.querySelector('[role="dialog"]') ||
+				selectionStore.active ||
+				selectionStore.hasAPart ||
+				cartStore.additionalDiscount ||
+				cartStore.appliedCoupon ||
+				cartStore.correctedSale
+		),
+	say: showWarning,
+});
 
 //// Neoffice — added function (no upstream equivalent). Paying a part of the ticket: with the circles on and something ticked, the ticket is
 //// cut here, just before the payment window opens (every check above has passed): the cart keeps the ticked part, which the ordinary payment

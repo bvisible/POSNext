@@ -1,8 +1,8 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). The people seated at a table, in the till's page and the runner's page (NeoResto lot 1, covers). POSSale.vue is too large to mount here (a dozen stores, the offline
  * //// workers, sockets), so this reads what the page wires from its source, as the neighbouring page specs do: the header bar of the open table and the phone's screen are bound to the cart's number and ask the question
- * //// through the same composable, the dialog is mounted once and handed the composable's answers, a guest's update of the order keeps the number the waiter counted before the first « Valider », and every way of opening a
- * //// table (the plan's tile, the list, the notice of a guest's order) goes through the one function that asks. The runner's page hands the card the people and the server's count per course.
+ * //// through the same composable, the dialog is mounted once and handed the composable's answers, and every way of opening a table (the plan's tile, the list,
+ * //// the notice of a guest's order) goes through the one function that asks (a guest's order, which keeps the number the waiter counted: composables/useOpenTableFollowsTheRoom). The runner's page hands the card the people and the server's count per course.
  * @vitest-environment node
  */
 import { readFileSync } from "node:fs"
@@ -82,27 +82,6 @@ describe("the dialog, in the till's page", () => {
 		expect(page).toMatch(
 			/import \{ useCovers \} from "@\/composables\/useCovers"/,
 		)
-	})
-})
-
-describe("a guest's update of the order, in the till's page", () => {
-	it("keeps the people the waiter counted before the first « Valider », and the question if it is open", () => {
-		expect(page).toMatch(
-			/const keptCovers = cartStore\.restaurantCovers;[\s\S]{0,200}const keptCoversAsk = cartStore\.coversAsk;[\s\S]{0,900}await cartStore\.clearCart\(\)/,
-		)
-		expect(page).toMatch(
-			/cartStore\.setRestaurantCovers\(orderData\.covers \?\? keptCovers\)/,
-		)
-		expect(page).toMatch(/cartStore\.coversAsk = keptCoversAsk/)
-	})
-
-	it("gives the number the server holds the last word", () => {
-		const read = page.indexOf("get_table_order")
-		const restore = page.indexOf(
-			"setRestaurantCovers(orderData.covers ?? keptCovers)",
-		)
-		expect(read).toBeGreaterThan(-1)
-		expect(restore).toBeGreaterThan(read)
 	})
 })
 

@@ -4,7 +4,7 @@
 import { noteToReadAgain } from "@/composables/useOpenTable"
 import { call } from "@/utils/apiWrapper"
 import { putUnsentLinesBack, takeUnsentLines } from "@/utils/keepUnsentLines"
-import { othersChanged, rowsRead, whatOthersChanged } from "@/utils/sharedOrder"
+import { changedSinceRead } from "@/utils/sharedOrder"
 
 // How long Pay waits for the server: past it the window opens, and the payment is checked when it is saved
 const WAIT_AT_MOST_MS = 2500
@@ -51,13 +51,10 @@ export function useBillCheck({ cartStore, openTable, saveChanges, orderGone, say
 			await orderGone()
 			return "gone"
 		}
-		if (!rowsRead(order)) return "same"
-		const changed = whatOthersChanged(read.rows, order.items, cartStore.invoiceItems)
-		const said = othersChanged({ changed_elsewhere: changed }, __)
-		const paidByAGuest = Math.abs((order.paid_amount || 0) - (cartStore.guestPaidAmount || 0)) >= 0.005
-		if (!said && !paidByAGuest) return "same"
+		const changed = changedSinceRead(cartStore, order, __)
+		if (!changed) return "same"
 		const right = await readAgain()
-		say(said || __("A guest has paid a part of this bill meanwhile."))
+		say(changed)
 		return right ? "changed" : "gone"
 	}
 

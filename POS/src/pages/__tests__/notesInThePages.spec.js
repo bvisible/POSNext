@@ -1,7 +1,7 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). The groups of a table (.1, .2, .3), in the till's page and the runner's page (NeoResto lot 1, notes). POSSale.vue is too large to mount here (a dozen stores, the offline
  * //// workers, sockets), so this reads what the page wires from its source, as the neighbouring page specs do: the header bar and the phone's screen are bound to the one composable that reads and drives the groups, its two
- * //// dialogs are mounted once, putting the order back and a guest's update read the group in front of the waiter (never the table's lowest one), a guest's order leaves a cart on another group alone, and paying leaves the
+ * //// dialogs are mounted once, putting the order back reads the group in front of the waiter (never the table's lowest one; a guest's order: composables/useOpenTableFollowsTheRoom), and paying leaves the
  * //// floor as it did (the cleaning dialog opens only from a table the server says is paid or being cleaned). The runner's page titles each card with its group and keeps one block per group at a station.
  * @vitest-environment node
  */
@@ -79,26 +79,6 @@ describe("putting the order back as it was, in the till's page", () => {
 	it("reads the group in front of the waiter again, not the table's lowest one", () => {
 		//// Neoffice — with it goes whether a kept sale is still being corrected (24.12.2026, composables/useOpenTable.js)
 		expect(page).toMatch(/openTable\(cartStore\.restaurantTable, \{ \.\.\.noteToReadAgain\(cartStore\), stillCorrects \}\)/)
-	})
-})
-
-describe("a guest's update of the order, in the till's page", () => {
-	it("reads the group in front of the waiter", () => {
-		expect(page).toMatch(/get_table_order", \{\s*table_name: table\.name,[^}]*\.\.\.noteToReadAgain\(cartStore\),/s)
-	})
-
-	it("leaves the cart alone, and refreshes the table's groups, when the waiter is not on the lowest open group (where a guest's order lands)", () => {
-		expect(page).toMatch(
-			/if \(orderData\?\.items && !isTheLowestNote\(orderData\.notes, cartStore\.restaurantNote\)\) \{\s*cartStore\.setRestaurantNotes\(orderData\.notes\);\s*return;\s*\}/,
-		)
-		expect(page.indexOf("isTheLowestNote(orderData.notes")).toBeLessThan(page.indexOf("await cartStore.clearCart();", page.indexOf("get_table_order")))
-	})
-
-	it("puts the group read back in the cart as an opening does, after the rebuild", () => {
-		expect(page).toMatch(/const keptNote = cartStore\.restaurantNote;/)
-		expect(page).toMatch(/keepTheNotesOfTheOrder\(cartStore, orderData, keptNote\);/)
-		const rebuild = page.indexOf("await cartStore.clearCart();", page.indexOf("get_table_order"))
-		expect(page.indexOf("keepTheNotesOfTheOrder(cartStore, orderData, keptNote)")).toBeGreaterThan(rebuild)
 	})
 })
 
