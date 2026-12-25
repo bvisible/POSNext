@@ -26,13 +26,15 @@ import { isTooOld } from "@/utils/offline/ordersToSend"
 const cart = usePOSCartStore()
 const { list } = useOrdersToSend()
 
+/** Sent, and its answer lost: the kitchen may have it (25.12.2026). */
+const isUnanswered = (order) => order.tried && !order.refused && !order.why && !isTooOld(order)
+
 function wordsOf(order) {
 	const at = formatTime(order.at)
 	if (order.refused) return __("The server refused this order: {0} Change it and validate it again.", [order.refused])
 	if (order.why) return __("Validated at {0} and still on this device: {1}", [at, order.why])
 	if (isTooOld(order)) return __("Validated at {0} and still on this device. Validate it again if it is still to be done.", [at])
-	// Sent, and its answer lost: the kitchen may have it (25.12.2026)
-	if (order.tried) return __("Validated at {0}, nobody answered: ask the kitchen whether it has it. The order leaves again by itself once the network is back.", [at])
+	if (isUnanswered(order)) return __("Validated at {0}, nobody answered: ask the kitchen whether it has it. The order leaves again by itself once the network is back.", [at])
 	return __("Validated at {0}, on this device only: the kitchen has received nothing. It leaves by itself once the network is back.", [at])
 }
 
@@ -40,7 +42,7 @@ const sign = computed(() => {
 	if (cart.keptOrder) {
 		// The list says what became of it since it was given back
 		const order = list.value.find((one) => one.key === cart.keptOrder.key) || cart.keptOrder
-		return { word: __("Not sent"), words: wordsOf(order), refused: Boolean(order.refused) }
+		return { word: isUnanswered(order) ? __("No answer") : __("Not sent"), words: wordsOf(order), refused: Boolean(order.refused) }
 	}
 	const read = cart.readFromTheDevice
 	if (!read) return null

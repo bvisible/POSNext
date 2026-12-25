@@ -55,6 +55,13 @@ watch(
 	{ immediate: true },
 )
 
+// Short of room, a browser empties the memory of a site by itself: once something waits here, and is nowhere else, it is asked not to (25.12.2026)
+watch(
+	() => props.waiting > 0,
+	(waits) => waits && navigator.storage?.persist?.().catch(() => {}),
+	{ immediate: true },
+)
+
 function show(close) {
 	close()
 	emit("show")

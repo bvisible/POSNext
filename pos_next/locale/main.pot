@@ -33731,3 +33731,7 @@ msgstr ""
 #: POS/src/components/restaurant/OrdersToSendDialog.vue
 msgid "Nobody answered when it was sent: ask the kitchen whether it has it."
 msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+msgid "No answer"
+msgstr ""
