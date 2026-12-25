@@ -14,6 +14,8 @@
 ////   released by the waiter brings no more dishes than the ticket held (they were there, held back), so it stays a next course.
 //// - a CHANGE (24.12.2026): a dish the kitchen has, given an option or a remark since (« une bière, puis de la grenadine »), or that lost one. No send tells it, the line keeps its own; the ticket held as many of
 ////   the dish at the last reading, but not like this. Told as an addition is, with what the dish is now.
+//// - a dish that ARRIVES from another station (25.12.2026) is news at the station it reaches, as one the till sends is: it counts there from the moment it was handed on (utils/stationSteps, `linesAt`). The screen of
+////   every station is told nothing: whoever handed the dish on stands in front of it.
 //// - where the kitchen prepares ahead (NeoResto lot 1, the service rhythm, Daniel, 01.11), the next course is not SENT, it is CALLED: its dishes are on the ticket from « Valider », marked ahead, and the room's call stamps
 ////   `kds_called_at` on them. A dish counts from its call (utils/courseCall.goAt, read by utils/courseTimer), so the notice goes off on the call, names the families of the dishes called, and stays quiet when a course merely
 ////   arrives ahead or when the kitchen starts or finishes one that is not called.
@@ -22,6 +24,7 @@ import { earliestSendAt, latestSendAt, linesOfLatestSend } from "@/utils/courseT
 import { extrasOf } from "@/utils/changedSentLines"
 import { hasLeftForTheKitchen } from "@/utils/lineKitchenState"
 import { COURSES, familyOf } from "@/utils/serviceFamilies"
+import { linesAt } from "@/utils/stationSteps"
 //// Neoffice — the table's label with the group's rank when the table has several (NeoResto lot 1, notes)
 import { orderTableLabel } from "@/utils/tableNotes"
 
@@ -130,7 +133,7 @@ export function readNextCourses(orders, memory, { station = "" } = {}) {
 
 	for (const order of orders || []) {
 		if (!order?.name) continue
-		const lines = (order.items || []).filter((line) => !station || line?.preparation_station === station)
+		const lines = linesAt(order, station)
 		const left = lines.some(hasLeftForTheKitchen)
 		const sentAt = latestSendAt(lines)
 		const before = memory?.orders.get(order.name)

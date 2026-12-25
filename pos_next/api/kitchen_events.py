@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 
 # //// Neoffice — `paid_orders` joined the import: a paid order whose dishes cook is still a ticket (neoffice-maintenance#2163)
-from pos_next.restaurant import call_seen, devices, kitchen_receipt, paid_orders, permissions, scope
+from pos_next.restaurant import call_seen, devices, dish_way, kitchen_receipt, paid_orders, permissions, scope
 
 HOOK = "pos_next_kitchen_send"
 #: print a COPY of a ticket: listener(invoice, station=None, whole_order=False, mark_copy=True) answers
@@ -142,6 +142,8 @@ def print_kitchen_copy(invoice, screen=devices.KITCHEN, station=None, whole_orde
 	"""
 	_restaurant, station = _open_to(screen, invoice, station)
 	whole_order, mark_copy = _flag(whole_order, False), _flag(mark_copy, True)
+	# The printers know the station the till sent each dish to: for one that only receives dishes from another (its flow says so) they would print nothing
+	whole_order = whole_order or bool(station and dish_way.only_receives(invoice, station))
 	tickets, no_printer, valid_minutes, duplicate = [], [], 0, False
 	listeners = _listeners(HOOK_REPRINT)
 	for listener in listeners:
@@ -242,7 +244,11 @@ def acknowledge_kitchen_screen(rows, station=None):
 				checked[order] = False
 		if checked[order]:
 			allowed.append(row)
-	stamped = kitchen_receipt.stamp_seen(allowed)
+	# //// Neoffice — the screen of a station speaks for the dishes that are there (25.12.2026): one that went on to the next station waits for that one's own receipt
+	device = devices.screen_device(devices.KITCHEN)
+	stamped = kitchen_receipt.stamp_seen(
+		kitchen_receipt.at_station(allowed, device.station if device and device.station else station)
+	)
 	if stamped:
 		# The tills read their tables again at once: a table told « not received » is told no more. The kitchen's own screens show nothing new, so
 		# they are not told to read.

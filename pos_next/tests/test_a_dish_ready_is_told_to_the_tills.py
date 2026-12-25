@@ -2,7 +2,7 @@
 """A restaurant with no runner: the tills are told which dishes a station made ready (asked on 19.12.2026).
 
 `pos_next.restaurant.dish_ready` publishes `dish_ready` (table, dishes, stations) when a line moves forward to Ready or Delivered.
-A restaurant with a runner is not told this way (its pass screen says it), an undo and a line already ready tell nothing.
+A dish the flow gives to a runner is not told this way (the pass screen says it), an undo and a line already ready tell nothing.
 """
 
 from unittest import mock
@@ -66,6 +66,37 @@ class TestADishReadyIsToldToTheTills(TicketCase):
 		frappe.db.set_value("Restaurant", self.a, "enable_runner", 1)
 
 		self.assertEqual(self.ready(self.lines[1]), [])
+
+	# //// Neoffice — the flow says it of each station (25.12.2026): a runner for the kitchen left the dishes of the bar untold, though the flow shows them on the till
+	def to_the_till(self, *stations):
+		doc = frappe.get_doc("Service Flow", {"restaurant": self.a, "is_default": 1})
+		for row in doc.stations:
+			row.ready = "Till" if row.station in stations else "Runner"
+		doc.save()
+
+	def test_the_kitchen_has_a_runner_and_the_bar_none_only_the_bar_is_told(self):
+		self.to_the_till(self.bar)
+
+		self.assertEqual(self.ready(self.lines[0]), [])
+		[told] = self.ready(self.lines[1], "Delivered")
+		self.assertEqual((told["count"], told["stations"]), (1, ["Bar"]))
+
+	def test_the_whole_order_handed_over_at_once_names_the_dishes_of_the_till_only(self):
+		self.to_the_till(self.station_a)
+
+		[told] = self.told(lambda: restaurant_api.update_kds_status(self.name, "Ready"))
+		self.assertEqual((told["count"], len(told["stations"])), (1, 1))
+		self.assertNotEqual(told["stations"], ["Bar"])
+
+	def test_a_station_out_of_every_flow_is_told_as_it_was_last(self):
+		doc = frappe.get_doc("Service Flow", {"restaurant": self.a, "is_default": 1})
+		doc.set("stations", [row for row in doc.stations if row.station != self.bar])
+		doc.save()
+		for has_a_runner, times in ((1, 0), (0, 1)):
+			with self.subTest(has_a_runner=has_a_runner):
+				frappe.db.set_value("Preparation Station", self.bar, "use_runner", has_a_runner)
+				frappe.db.set_value("Sales Invoice Item", self.lines[1], "kds_status", "Preparing")
+				self.assertEqual(len(self.ready(self.lines[1])), times)
 
 	def test_a_whole_station_made_ready_by_the_station_move_is_told_with_all_its_dishes(self):
 		told = self.told(lambda: restaurant_api.update_kds_status(self.name, "Ready", station=self.station_a))

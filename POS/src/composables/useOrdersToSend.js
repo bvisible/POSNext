@@ -7,7 +7,7 @@ import { usePOSShiftStore } from "@/stores/posShift"
 import { usePortionsStore } from "@/stores/portions"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { call } from "@/utils/apiWrapper"
-import { toTellTheCook } from "@/utils/atTheKitchen"
+import { isForTheCook, toTellTheCook } from "@/utils/atTheKitchen"
 import { readWhatIsToGiveBack, saidToGiveBack } from "@/utils/offline/moneyToGiveBack"
 import { offlineState } from "@/utils/offline/offlineState"
 import { isTooOld, ordersToSend } from "@/utils/offline/ordersToSend"
@@ -16,6 +16,7 @@ import { keepWhatWasSaved, orderIsClosed } from "@/utils/offline/tableOrders"
 import { linesNotSentYet } from "@/utils/removedSentLines"
 import { sessionEnded } from "@/utils/sessionEnded"
 import { newSend, othersChanged, othersChangedAfterThePayment } from "@/utils/sharedOrder"
+import { orderPlace } from "@/utils/stationRouting"
 import { randomUuid } from "@/utils/submitRequestId"
 import { tableLabel } from "@/utils/tableNotes"
 
@@ -65,17 +66,20 @@ async function theSalesLeave() {
 /** What an order that waits is called: its table and its group, or its number. */
 export const nameOf = ({ label }) => (label && label !== NO_NUMBER_YET ? label : __("Takeaway"))
 
-/** What the waiter is told of the order he has just validated and that stays here. Sent and unanswered, the kitchen may have it: told that it has nothing, he would have the dishes cooked twice. */
-export const itStaysHere = (order) =>
-	order.tried
+/** What the waiter is told of the order he has just validated and that stays here. Sent and unanswered, the kitchen may have it: told that it has nothing, he would have the dishes cooked twice. Of drinks served at the counter the kitchen is to know nothing (25.12.2026). */
+export function itStaysHere(order) {
+	if (!isForTheCook(order)) return __("{0} stays on this device and leaves by itself once the network is back.", [nameOf(order)])
+	return order.tried
 		? __("{0}: nobody answered. The order stays on this device and leaves again by itself. Ask the kitchen whether it has it.", [nameOf(order)])
 		: __("{0} stays on this device and leaves by itself once the network is back. The kitchen has received nothing.", [nameOf(order)])
+}
 
 /** Why an order cannot be given up now: what the server says, or that nobody can tell whether the kitchen has it. */
 export const whyItCannotGo = (why = null) => why || __("The kitchen may have received this order: nobody answered when it was sent. It can be removed once the network is back.")
 
 export function useOrdersToSend() {
 	const cart = usePOSCartStore()
+	const restaurant = useRestaurantStore()
 	const tables = computed(() => new Set(orders.list.value.map((order) => order.table).filter(Boolean)))
 
 	/** What the waiter calls the order in front of him: its table and its group, or its number. */
@@ -83,6 +87,14 @@ export function useOrdersToSend() {
 		const table = cart.restaurantTable
 		const group = { rank: cart.restaurantNote, name: cart.restaurantNoteName, count: cart.restaurantNotes?.length }
 		return table ? tableLabel(table.table_name || table.name, group) : cart.takeawayNumber
+	}
+
+	/** The cart of an order, its lines served at the counter marked so: in a cut nobody but this till can tell the cook what is his (utils/atTheKitchen.js, 25.12.2026). */
+	function copyForTheDevice(only) {
+		const copy = cart.copyOfTheOrder(only)
+		const place = orderPlace(cart)
+		const lines = copy.lines.map(({ served_there: _before, ...line }) => (restaurant.isServedOnTheSpot?.(line, place) ? { ...line, served_there: true } : line))
+		return { ...copy, lines }
 	}
 
 	/** The order in front of the waiter, for the device to keep. The cart remembers this save, which nobody may ever answer: the next one says it (utils/sharedOrder.js). */
@@ -99,7 +111,7 @@ export function useOrdersToSend() {
 			takeaway,
 			label: placeInFront(),
 			payload: named,
-			cart: cart.copyOfTheOrder(only),
+			cart: copyForTheDevice(only),
 			kitchenHas: cart.kitchenHas,
 		}
 	}

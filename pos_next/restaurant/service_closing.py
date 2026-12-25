@@ -154,9 +154,11 @@ def _deliver_paid_dishes(restaurant) -> int:
 	Only PAID orders: an unpaid order's dishes tell whether anything was consumed, and the service never changes that.
 	"""
 	from pos_next.api import restaurant as restaurant_api
+	from pos_next.restaurant import service_families
 
 	marked = 0
 	for order in _paid_orders_at_the_kitchen(restaurant):
+		service_families.hold_the_order(order.name)
 		for dish in _dishes_at_the_kitchen(order.name):
 			restaurant_api._write_dish(dish, "Delivered")
 			marked += 1

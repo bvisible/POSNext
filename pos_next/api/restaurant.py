@@ -29,6 +29,7 @@ from pos_next.restaurant import beepers as beepers_module
 # //// Neoffice — and `menu_edit`: the menus edited at the till, and the weekday of the dishes of a menu (13.12.2026)
 # //// Neoffice — and `kitchen_receipt`: whether a kitchen screen has displayed what the till sent (15.12.2026)
 # //// Neoffice — and `removal`: how a table and a room leave the floor plan (asked on 23.12.2026)
+# //// Neoffice — and `served_on_the_spot`: what is typed at the counter and its station does not see (asked on 25.12.2026)
 from pos_next.restaurant import (
 	call_seen,
 	devices,
@@ -48,6 +49,7 @@ from pos_next.restaurant import (
 	removal,
 	room_code,
 	scope,
+	served_on_the_spot,
 	service_families,
 	tickets,
 )
@@ -56,6 +58,7 @@ from pos_next.restaurant import seat_layout as seat_layouts
 from pos_next.restaurant import covers as covers_module
 from pos_next.restaurant import flows, routing  # //// Neoffice — the one rule that says where a dish goes, by the flow its order takes (22.12.2026)
 from pos_next.restaurant import station_steps  # //// Neoffice — the steps of a station, and the one whose tickets leave in one tap (24.12.2026)
+from pos_next.restaurant import dish_way  # //// Neoffice — where a dish is in the chain of its stations, and how it goes on to the next (25.12.2026)
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
@@ -1207,14 +1210,14 @@ def _follow_the_dishes(invoice_name):
 	"""
 	# //// Neoffice — the dishes sent ahead and not called yet do not make the order Ready (see `_order_status_of`)
 	ahead_fields = _ahead_fields()
-	dishes = frappe.get_all(
-		"Sales Invoice Item", filters={"parent": invoice_name}, fields=["kds_status", *ahead_fields]
-	)
+	# //// Neoffice — as they are now: a plain read answers as they were when the request began, and two stations that say « ready » at the same moment each saw the
+	# //// other's dish still at the stove, so that the order never became ready, nor served (25.12.2026)
+	dishes = _dishes_to_move(invoice_name)
 	status = _order_status_of(
 		[dish.kds_status for dish in dishes],
 		[_is_uncalled(dish) for dish in dishes] if ahead_fields else None,
 	)
-	if frappe.db.get_value("Sales Invoice", invoice_name, "kds_status") != status:
+	if frappe.db.get_value("Sales Invoice", invoice_name, "kds_status", for_update=True) != status:
 		frappe.db.set_value("Sales Invoice", invoice_name, "kds_status", status, update_modified=False)
 	# //// Neoffice — the last dish of a paid table delivered: the table goes to Cleaning (it was kept Occupied for it)
 	_release_the_table_when_served(invoice_name)
@@ -1305,9 +1308,10 @@ def _counters_after(dish, status):
 	return ready, delivered
 
 
-def _write_dish(dish, status, ready_qty=None, delivered_qty=None, update_modified=True):
+def _write_dish(dish, status, ready_qty=None, delivered_qty=None, update_modified=True, step=None):
 	"""Write the status of a line and, where the site has them, its counters (those given, else the ones the status gives)."""
-	values = {"kds_status": status}
+	# //// Neoffice — and the step it reached at the station where it is (`step`, one of its flow's; 25.12.2026)
+	values = dish_way.brought_to(dish, status, step)
 	if _has_unit_counters():
 		ready, delivered = _counters_after(dish, status)
 		values["kds_ready_qty"] = ready if ready_qty is None else ready_qty
@@ -1322,24 +1326,78 @@ def _dish_fields():
 		fields += ["kds_ready_qty", "kds_delivered_qty"]
 	# //// Neoffice — whether a line left ahead and was called: the pass delivers no line the room has not called
 	fields += _ahead_fields()
+	# //// Neoffice — where the dish is in the chain of its stations, and what it said before it went on (25.12.2026)
+	fields += ["preparation_station", *dish_way.fields()]
+	if frappe.db.has_column("Sales Invoice Item", "kds_seen_at"):
+		fields.append("kds_seen_at")
 	return fields
 
 
-def _advance_dishes(invoice_name, status, station=None):
+# //// Neoffice — added function (no upstream equivalent). The kitchen's moves read the lines LOCKED (25.12.2026): two screens that press at once, or a press while the
+# //// till saves the table, wait for each other, so that no dish goes on to the next station from what another press has already changed. The order is held first, as
+# //// everywhere (`service_families.hold_the_order`).
+def _dishes_to_move(invoice_name):
+	"""The lines of an order, in the order of the sale, as the kitchen's moves read them: as they are NOW, whatever the request had read before."""
+	service_families.hold_the_order(invoice_name)
+	line = frappe.qb.DocType("Sales Invoice Item")
+	return (
+		frappe.qb.from_(line)
+		.select(*[line[field] for field in ("item_code", *_dish_fields())])
+		.where((line.parent == invoice_name) & (line.parenttype == "Sales Invoice"))
+		.orderby(line.idx)
+		.for_update()
+		.run(as_dict=True)
+	)
+
+
+# //// Neoffice — added function (no upstream equivalent). A station may hand its dishes on to another one, as its flow says (25.12.2026, asked on 21.12)
+def _move_dish(dish, status, step, ways, hand_on=True, update_modified=True):
+	"""Bring a line to a state of the station where it is; « Ready » or « Delivered » at a station that hands its dishes on sends it to the next one, to do again.
+
+	Answers whether it went on. `hand_on` off: the dish is served, wherever it is.
+	"""
+	way = ways.at(dish)
+	if hand_on and dish_way.goes_on(dish, status, way):
+		values = dish_way.handed_on(dish, way["next"], ways.moment, ways.after(way["next"]))
+		frappe.db.set_value("Sales Invoice Item", dish["name"], values, update_modified=update_modified)
+		return True
+	_write_dish(
+		dish, status, update_modified=update_modified, step=step if step in dish_way.between(way["steps"]) else None
+	)
+	return False
+
+
+def _advance_dishes(invoice_name, status, station=None, step=None, at=None):
 	"""Move the dishes of an invoice (those of one station, when it is named) up to a status, never backward.
 
 	A dish held back (Waiting) is not the cook's to advance: it is left as it is.
 	"""
-	new_rank = _KDS_RANK.get(status, 0)
-	filters = {"parent": invoice_name}
-	if station:
-		filters["preparation_station"] = station
-	for dish in frappe.get_all("Sales Invoice Item", filters=filters, fields=_dish_fields()):
-		current_rank = _KDS_RANK.get(dish.kds_status, 0)
+	# //// Neoffice — each dish moves at the station where it is NOW, along the steps its flow gives that station (25.12.2026): `at` says where the screen showed each
+	# //// (`{line: station}`), and one that has gone on since, or that the screen had not shown yet, does not move. Answers whether one went on to another station.
+	ways = dish_way.ways_of(invoice_name)
+	# « Delivered » said of no station is the whole order served: its dishes are delivered wherever they are
+	served = status == "Delivered" and not station and at is None
+	# No screen shows the dishes of a station that works on paper, so none can name them: they go along with the whole ticket, as they always did
+	on_paper = paper_only_stations() if at is not None and not station else ()
+	went_on = False
+	dishes = _dishes_to_move(invoice_name)
+	# //// Neoffice — the till wrote the order again since the screen read it (a takeaway has new lines at each save): not one of the lines it shows is there any more. It is
+	# //// said, never a success that moved nothing (as for one line, `update_item_kds_status`)
+	if at and not any(dish.name in at for dish in dishes):
+		frappe.throw(_("This line is no longer on the order. The screen reads the orders again."), frappe.DoesNotExistError)
+	for dish in dishes:
+		here = dish_way.station_of(dish)
+		if station and here != station:
+			continue
+		if at is not None and here not in on_paper and (dish.name not in at or at[dish.name] != here):
+			continue
+		way = ways.at(dish)
+		now_at = dish_way.position(dish_way.state_here(dish), dish_way.step_here(dish), way["steps"])
 		# Skip Waiting items, only advance items forward, never backward
-		if dish.kds_status not in ["", "Waiting"] and current_rank < new_rank:
+		if dish.kds_status not in ["", "Waiting"] and now_at < dish_way.position(status, step, way["steps"]):
 			# The counters follow: a line cooked in part that the whole order makes ready is cooked in full
-			_write_dish(dish, status, update_modified=False)
+			went_on = _move_dish(dish, status, step, ways, hand_on=not served, update_modified=False) or went_on
+	return went_on
 
 
 # //// Neoffice — POST only, a write of the kitchen's screen (NeoResto lot 1, task 16, at its merge with task 23):
@@ -1347,7 +1405,8 @@ def _advance_dishes(invoice_name, status, station=None):
 # //// kitchen card calls it by POST (frappe-ui `call`).
 @frappe.whitelist(methods=["POST"])
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def update_kds_status(invoice_name: str | None, status, station=None):
+# //// Neoffice — `step`: the step of the station the press reaches; `at`: where the screen showed each dish (25.12.2026, the chain of the stations)
+def update_kds_status(invoice_name: str | None, status, station=None, step: str | None = None, at: str | dict | None = None):
 	"""Update the KDS status of a sales invoice and of its dishes.
 
 	Without a station, the order takes the status and so does every dish that is not already further along, as
@@ -1360,7 +1419,11 @@ def update_kds_status(invoice_name: str | None, status, station=None):
 	The kitchen's tablet sets one of the kitchen's states (devices.KDS_STATES) on an open order of its restaurant
 	(pos_next.restaurant.devices). A tablet of one station moves the dishes of its station only, named or not (another
 	station is refused); a tablet of every station moves the whole order, or the station of its restaurant it names.
+
+	Where the flow of the order hands the dishes of a station on to another one, « Ready » (or « Delivered », of a cook who
+	carries them) sends them there, to do again: the order is ready with the last station's word (pos_next.restaurant.dish_way).
 	"""
+	at = dish_way.seen_where(at)
 	device = devices.screen_device(devices.KITCHEN)
 	if device:
 		devices.require_order_of_device(device, invoice_name)
@@ -1378,17 +1441,14 @@ def update_kds_status(invoice_name: str | None, status, station=None):
 	has_dish_status = frappe.db.has_column("Sales Invoice Item", "kds_status")
 	# //// Neoffice — the lines as they were, to tell the tills which ones this move made ready (pos_next.restaurant.dish_ready)
 	before_the_move = dish_ready.statuses(invoice_name)
-	if station and has_dish_status:
-		_advance_dishes(invoice_name, status, station)
-		dish_statuses = frappe.get_all(
-			"Sales Invoice Item", filters={"parent": invoice_name}, pluck="kds_status"
-		)
+	# //// Neoffice — the lines move first (25.12.2026): one that went on to another station is not ready, and neither is its order
+	went_on = has_dish_status and _advance_dishes(invoice_name, status, station, step, at)
+	if has_dish_status and (station or at is not None or went_on):
+		# //// Neoffice — read as they are now (see `_follow_the_dishes`)
+		dish_statuses = [dish.kds_status for dish in _dishes_to_move(invoice_name)]
 		frappe.db.set_value("Sales Invoice", invoice_name, "kds_status", _order_status_of(dish_statuses))
 	else:
 		frappe.db.set_value("Sales Invoice", invoice_name, "kds_status", status)
-		# Also update all items that are not already in a later status
-		if has_dish_status:
-			_advance_dishes(invoice_name, status)
 
 	# //// Neoffice — the whole order delivered from the pass: a paid table kept for it goes to Cleaning (see _follow_the_dishes)
 	_release_the_table_when_served(invoice_name)
@@ -1469,10 +1529,12 @@ def get_preparation_stations(restaurant=None, station=None):
 		),
 		restaurant,
 	)
-	# //// Neoffice — `steps`: the screen's first button follows them too (24.12.2026). They were set and no screen read them: a station with none
-	# //// between "to do" and "ready", as a bar, hands its ticket over in one tap (pos_next.restaurant.station_steps)
+	# //// Neoffice — `steps`: the screen's buttons follow them too (24.12.2026). They were set and no screen read them: a station with none
+	# //// between "to do" and "ready", as a bar, hands its ticket over in one tap (pos_next.restaurant.station_steps). Those of the default flow:
+	# //// a ticket says those of the flow its own order takes (`get_kds_orders`, `ways`)
+	_flows = flows.load(restaurant)
 	for row in stations:
-		row["steps"] = station_steps.of(row["name"])
+		row["steps"] = station_steps.of(row["name"], _flows)
 	return stations
 
 @frappe.whitelist()
@@ -1853,15 +1915,24 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 	has_unit_counters = _has_unit_counters()
 	if has_unit_counters:
 		item_fields += ["kds_ready_qty", "kds_delivered_qty"]
+	# //// Neoffice — where each dish is in the chain of its stations (25.12.2026, pos_next.restaurant.dish_way)
+	item_fields += dish_way.fields()
 
 	# Build station maps for resolving items without explicit preparation_station
 	_all_stations = frappe.get_all(
 		"Preparation Station",
 		filters={"is_active": 1},
 		or_filters=scope.restaurant_or_filters(restaurant),
-		fields=["name", "station_name", "color"],
+		# //// Neoffice — `use_runner`: the last word of a station the flow of the order does not hold
+		fields=["name", "station_name", "color", "use_runner"],
 	)
 	_station_labels = {_st.name: _st.station_name for _st in _all_stations}
+	# //// Neoffice — the flows say, for the orders each takes, the steps of a station and where its dishes go on to: read once for the call (25.12.2026)
+	_flows = flows.load(restaurant)
+	# //// Neoffice — what was served on the spot at a counter is nobody's to prepare (25.12.2026)
+	_served_there = served_on_the_spot.told_by(_flows)
+	_in_service = {_st.name for _st in _all_stations}
+	_runner = {_st.name: cint(_st.use_runner) for _st in _all_stations}
 
 	# //// Neoffice — the lines of a station that works on paper alone are on no kitchen screen (NeoResto lot 1, Daniel, 02.11.2026)
 	paper = paper_only_stations()
@@ -1876,6 +1947,11 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 			order_by="idx asc",
 		)
 
+		# //// Neoffice — it is given no station below, and no ticket names it: an order of nothing else is on no screen (25.12.2026)
+		_to_prepare = [item for item in items if not _served_there(item)]
+		_nothing_left = bool(items) and not _to_prepare
+		items = _to_prepare
+
 		# Resolve and persist preparation_station for items that don't have one
 		# //// Neoffice — through the one routing rule: the flow the order takes, by its till, the room of its table, on site or takeaway (22.12.2026)
 		_where = routing.where(order.name) if any(not item.get("preparation_station") for item in items) else {}
@@ -1887,22 +1963,60 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 					# Persist to DB so counts and filters work everywhere
 					frappe.db.set_value("Sales Invoice Item", item.name, "preparation_station", resolved_station, update_modified=False)
 
+		# //// Neoffice — each line at the station where it is NOW, in the state that station gives it (25.12.2026); at a station it has left it is done, and says where
+		# //// it went. The screen of a station keeps those only: the dishes that are there and those that went on from there.
+		_ways = dish_way.Ways(
+			flows.choose(
+				_flows,
+				till=order.get("pos_profile"),
+				area=order["area"] or None,
+				takeaway=bool(order.get("is_takeaway")),
+			),
+			_in_service,
+			_flows,
+			paper,
+		)
+		drawn, _way_at = [], {}
+		for item in items:
+			here = dish_way.drawn_at(item, station)
+			if here and here["preparation_station"] and not here["went_to"]:
+				_way_at.setdefault(here["preparation_station"], _ways.at(item))
+			item.pop(dish_way.PASSED, None)
+			if here:
+				item.update(here)
+				drawn.append(item)
+		items = drawn
+
 		# The label of each line's station, beside its name
-		_unknown = {i.get("preparation_station") for i in items} - set(_station_labels) - {None, ""}
+		_names = {i.get("preparation_station") for i in items} - {None, ""}
+		_way_at = {name: _way_at.get(name) or _ways.of(name) for name in sorted(_names)}
+		_named = _names | {i.get("went_to") for i in items} | {way["next"] for way in _way_at.values()}
+		_unknown = _named - set(_station_labels) - {None, ""}
 		_station_labels.update(scope.labels_of("Preparation Station", "station_name", _unknown))
 		for item in items:
 			if item.get("preparation_station"):
 				item["station_name"] = _station_labels.get(item.preparation_station) or item.preparation_station
-
-		# Filter by station if specified
-		if station:
-			items = [i for i in items if i.get("preparation_station") == station]
+			if item.get("went_to"):
+				item["went_to_name"] = _station_labels.get(item.went_to) or item.went_to
+		# //// Neoffice — `ways`: what the buttons of the ticket say and do, for the flow this order takes (the same kitchen may have a pass inside and none on the terrace)
+		order["ways"] = {
+			name: {
+				"steps": way["steps"],
+				"use_runner": cint(bool(way["next"]) or way["ready"] != flows.TILL) if way["ready"] or way["next"] else _runner.get(name, 1),
+				"next": way["next"],
+				"next_label": _station_labels.get(way["next"]) or way["next"],
+			}
+			for name, way in _way_at.items()
+		}
 
 		# //// Neoffice — an order whose every line belongs to such a station has nothing to show: it leaves the list (see below)
 		if paper:
 			kept = [i for i in items if i.get("preparation_station") not in paper]
 			order["paper_only_order"] = bool(items) and not kept
 			items = kept
+		# //// Neoffice — see `_nothing_left` above (25.12.2026)
+		if _nothing_left:
+			order["paper_only_order"] = True
 
 		# A line saved before the counters existed has none: it counts as 0 (nothing cooked, nothing delivered)
 		if has_unit_counters:
@@ -2016,8 +2130,10 @@ def get_tips(
 @frappe.whitelist(methods=["POST"])
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 # //// Neoffice — `row`: one line by its own id (maintenance#2075), see the docstring.
+# //// Neoffice — `step` and `station`: the step the press reaches, and the station the screen speaks for (25.12.2026, the chain of the stations)
 def update_item_kds_status(
-	invoice_name: str | None, item_code: str | None, status, qty=None, restore=None, row: str | None = None
+	invoice_name: str | None, item_code: str | None, status, qty=None, restore=None, row: str | None = None,
+	step: str | None = None, station: str | None = None,
 ):
 	"""Update the KDS status of a specific item in a sales invoice.
 
@@ -2034,11 +2150,16 @@ def update_item_kds_status(
 
 	`row` names ONE line of the order by its id (the Sales Invoice Item's name), and only that line moves: two lines of the same dish
 	(another round, another course, another batch) have a state each. Without it, every line of the dish moves, as it always did.
+
+	`station` names the station the screen speaks for: a dish that has gone on to the next one since does not move again (a press made twice, or kept through a
+	cut), and taking the move back brings it back from there, unless that station has begun it (pos_next.restaurant.dish_way).
 	"""
 	device = devices.screen_device(devices.KITCHEN)
 	if device:
 		devices.require_order_of_device(device, invoice_name)
 		devices.require_kds_state(status)
+		# //// Neoffice — a tablet of one station speaks for it, whether it says so or not
+		_restaurant, station = devices.cut_to_device(device, None, station)
 	elif not frappe.has_permission("Sales Invoice", "write"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
@@ -2051,21 +2172,16 @@ def update_item_kds_status(
 	if restore is not None:
 		restore = _counters_to_restore(restore)
 
-	filters = {"parent": invoice_name, "item_code": item_code}
 	# //// Neoffice — one line by its id when the screen names it (maintenance#2075): by its dish alone, two lines of one dish shared one
-	# //// state. The dish, when named too, must be the line's.
-	if row:
-		filters["name"] = row
-		if not item_code:
-			del filters["item_code"]
+	# //// state. The dish, when named too, must be the line's. The lines are read locked (`_dishes_to_move`).
+	items = [
+		dish
+		for dish in _dishes_to_move(invoice_name)
+		if (not row or dish.name == row) and (dish.item_code == item_code or (row and not item_code))
+	]
+	# //// Neoffice — a tablet of one station moves what is there, and may take back what has just left it
 	if device and device.station:
-		filters["preparation_station"] = device.station
-	items = frappe.get_all(
-		"Sales Invoice Item",
-		filters=filters,
-		fields=_dish_fields(),
-		order_by="idx asc",
-	)
+		items = [dish for dish in items if dish_way.drawn_at(dish, device.station)]
 	if device and not items:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	# //// Neoffice — a line named that the order no longer has (the till saved the table again since the screen read it: its lines are
@@ -2075,21 +2191,17 @@ def update_item_kds_status(
 
 	# //// Neoffice — the lines as they were, to tell the tills which ones this move made ready (pos_next.restaurant.dish_ready)
 	before_the_move = dish_ready.statuses(invoice_name) if restore is None else None
+	# //// Neoffice — each line moves along the way its flow gives the station where it is; one that left the station the screen speaks for does not (25.12.2026)
+	ways = dish_way.ways_of(invoice_name)
+	there = [item for item in items if not station or dish_way.station_of(item) == station]
 	if restore is not None:
-		ready, delivered = restore["ready_qty"], restore["delivered_qty"]
 		for item in items:
-			room = flt(item.qty, _QTY_PRECISION)
-			_write_dish(
-				item,
-				status,
-				ready_qty=None if ready is None else min(ready, room),
-				delivered_qty=None if delivered is None else min(delivered, room),
-			)
+			_take_back(item, status, restore, station, ways)
 	elif qty is not None and _has_unit_counters():
-		_mark_units_ready(items, qty)
+		_mark_units_ready(there, qty, ways)
 	else:
-		for item in items:
-			_write_dish(item, status)
+		for item in there:
+			_press_line(item, status, step, ways)
 
 	# //// Neoffice — the order follows ALL its dishes, forward and back: it was only raised to Ready when every dish was, so a
 	# //// delivery taken back left it Delivered and the ticket off the kitchen screen (NeoResto lot 1, task 38b, rulings 78, 79).
@@ -2123,7 +2235,8 @@ def _counters_to_restore(restore):
 			restore = None
 	if not isinstance(restore, dict):
 		frappe.throw(_("The counters to restore are not understood"))
-	counters = {}
+	# //// Neoffice — and the step the line had (25.12.2026)
+	counters = {"step": restore.get("step") if isinstance(restore.get("step"), str) else None}
 	for key in ("ready_qty", "delivered_qty"):
 		if restore.get(key) is None:
 			counters[key] = None
@@ -2135,7 +2248,52 @@ def _counters_to_restore(restore):
 	return counters
 
 
-def _mark_units_ready(dishes, qty):
+# //// Neoffice — added functions (no upstream equivalent). The press on one line, and the same press taken back, where a dish goes from station to station (25.12.2026).
+def _press_line(dish, status, step, ways):
+	"""One line brought to a state of the station where it is, forward or back (a dish the kitchen takes up again)."""
+	state, way = dish_way.state_here(dish), ways.at(dish)
+	if status == "Preparing" and state == "Preparing":
+		# The step it has already reached stays: a press never goes back along the steps, only a move taken back does
+		reached = dish_way.step_here(dish)
+		if dish_way.position(status, step, way["steps"]) <= dish_way.position(state, reached, way["steps"]):
+			step = reached
+	elif status == "Preparing" and state in ("Ready", "Delivered") and not step:
+		# Called back to the stove: it is at the last step before « ready » again
+		step = (dish_way.between(way["steps"]) or [None])[-1]
+	_move_dish(dish, status, step, ways)
+
+
+def _take_back(dish, status, restore, station, ways):
+	"""Take back a move, as the toast of the screens does within its five seconds: the state, the step and the counters the line had there.
+
+	A dish that had gone on to the next station comes back as it was; one that station has begun stays, and the screen is told. `station`: the one the screen speaks
+	for, none from a page opened before the stations could be chained.
+	"""
+	here = dish_way.station_of(dish)
+	back = dish_way.taken_back(dish, station)
+	if station and station != here and any(one["station"] == station for one in dish_way.passed(dish)):
+		if not back:
+			name = frappe.db.get_value("Preparation Station", here, "station_name") or here
+			frappe.throw(_("{0} has already begun this dish: it stays there.").format(name))
+	elif not station and back and dish_way.state_here(back) == status:
+		# An older page does not say its station: the state it wants back is the one the dish had before it went on
+		pass
+	else:
+		ready, delivered = restore["ready_qty"], restore["delivered_qty"]
+		room = flt(dish.qty, _QTY_PRECISION)
+		_write_dish(
+			dish,
+			status,
+			ready_qty=None if ready is None else min(ready, room),
+			delivered_qty=None if delivered is None else min(delivered, room),
+			step=restore["step"] if restore["step"] in dish_way.between(ways.of(here)["steps"]) else None,
+		)
+		return
+	frappe.db.set_value("Sales Invoice Item", dish["name"], back)
+
+
+# //// Neoffice — `ways`: a line filled at a station that hands its dishes on goes on; a part of one does not (25.12.2026)
+def _mark_units_ready(dishes, qty, ways):
 	"""Mark `qty` units of the lines of one dish ready, in the order of the lines; the whole lines when `qty` covers what is left.
 
 	A line already Ready, delivered or held back has nothing left to cook and is passed over. The line the units end in is
@@ -2145,7 +2303,7 @@ def _mark_units_ready(dishes, qty):
 	if qty >= flt(sum(left for _dish, left in to_cook), _QTY_PRECISION):
 		# What is left to cook is covered: the whole lines are ready, as when no quantity is given
 		for dish in dishes:
-			_write_dish(dish, "Ready")
+			_move_dish(dish, "Ready", None, ways)
 		return
 	remaining = qty
 	for dish, left in to_cook:
@@ -2157,11 +2315,21 @@ def _mark_units_ready(dishes, qty):
 		remaining = flt(remaining - units, _QTY_PRECISION)
 		cooked = flt(min(flt(dish.get("kds_ready_qty"), _QTY_PRECISION), flt(dish.qty, _QTY_PRECISION)) + units, _QTY_PRECISION)
 		whole = cooked >= flt(dish.qty, _QTY_PRECISION)
+		# //// Neoffice — the plates of one line stay together from station to station: the next one could not tell which of them have arrived
+		way = ways.at(dish)
+		if way["next"]:
+			if not whole:
+				name = frappe.db.get_value("Preparation Station", way["next"], "station_name") or way["next"]
+				frappe.throw(_("The whole dish goes on to {0}: mark all of it ready.").format(name))
+			_move_dish(dish, "Ready", None, ways)
+			continue
 		_write_dish(
 			dish,
 			"Ready" if whole else "Preparing",
 			ready_qty=flt(dish.qty, _QTY_PRECISION) if whole else cooked,
 			delivered_qty=min(flt(dish.get("kds_delivered_qty"), _QTY_PRECISION), flt(dish.qty, _QTY_PRECISION)),
+			# //// Neoffice — cooked in part, it stays at the step it had reached
+			step=dish_way.step_here(dish),
 		)
 
 
@@ -2403,8 +2571,6 @@ def create_station(station_name, station_type="Kitchen", color="#F97316", area=N
 		"station_type": station_type,
 		"color": color,
 		"is_active": 1,
-		# //// Neoffice — a bar starts with its tickets leaving in one tap (24.12.2026)
-		"workflow": station_steps.first_workflow(station_type),
 		"show_on_floor_plan": 1,
 		"area": area,
 		"pos_x": int(pos_x),
@@ -2529,13 +2695,10 @@ def delete_station(name: str | None):
 	# //// Every station is in a service flow, which lets it go: only what is left after that says it was used (24.12.2026). A refusal puts the flows back
 	frappe.db.savepoint("station_leaves_its_flows")
 	flows.let_go(name)
-	if removal.is_named_elsewhere(station):
+	# //// Neoffice — nor one that took over the dishes of another station, which no link names (25.12.2026)
+	if removal.is_named_elsewhere(station) or dish_way.went_through(name):
 		frappe.db.rollback(save_point="station_leaves_its_flows")
-		frappe.throw(
-			_("The station {0} has already prepared dishes: untick « Active » in its window, it leaves the plan and its history stays").format(
-				frappe.bold(station.station_name)
-			)
-		)
+		removal.refuse_a_station_that_worked(station)
 	frappe.delete_doc("Preparation Station", name)
 	return {"status": "success"}
 
@@ -4091,7 +4254,7 @@ def get_next_step(station_name, current_step, item_code=None):
 
 @frappe.whitelist()
 def get_runner_orders(area: str | None = None, restaurant=None):
-	"""Fetch orders with items ready for pickup (at last workflow step, not yet Delivered).
+	"""Fetch orders with items ready for pickup (done at the last station of their way, not yet Delivered).
 
 	Args:
 		area: Optional area name to filter tables by area.
@@ -4165,6 +4328,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 		item_fields.append("kds_sent_at")
 	# //// Neoffice — whether each line left ahead of its course and when it was called (see get_kds_orders): the runner counts from the call
 	item_fields += _ahead_fields()
+	# //// Neoffice — where each dish is in the chain of its stations: the runner takes it at the last one (25.12.2026)
+	item_fields += dish_way.fields()
 
 	# Build station map for enrichment (individual items + item groups)
 	all_stations = frappe.get_all(
@@ -4178,9 +4343,9 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	# a line of a kitchen (NeoResto lot 1, task 26)
 	station_types = {st.name: st.station_type for st in all_stations}
 
-	workflow_cache = {}
 	# //// Neoffice — the flows say where a dish is prepared and on which pass the runner takes it (22.12.2026): read once for the call
 	_flows = flows.load(restaurant)
+	_in_service, _on_paper = set(station_labels), paper_only_stations()
 
 	result = []
 	for order in orders:
@@ -4214,13 +4379,10 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 			# Persist resolved station to DB
 			if station_id and not item.get("preparation_station"):
 				frappe.db.set_value("Sales Invoice Item", item.name, "preparation_station", station_id, update_modified=False)
-
-			# Check if item is at last workflow step
-			cache_key = f"{station_id}:{item.item_code}"
-			if cache_key not in workflow_cache:
-				workflow_cache[cache_key] = _resolve_workflow(station_id or None, item.item_code)
-			steps = workflow_cache[cache_key]
-			last_step = steps[-1]["step_name"] if steps else "Ready"
+			# //// Neoffice — a dish that went on is carried from the station where it ended (25.12.2026)
+			if dish_way.passed(item):
+				item["preparation_station"] = station_id = dish_way.station_of(item)
+			item.pop(dish_way.PASSED, None)
 
 			# //// Neoffice — what the runner carries of the line (kitchen test of 01.11, a line marked ready in part): the units at the
 			# //// pass. A line cooked in part (Pending or Preparing with units cooked) is the runner's for those units only; a line with
@@ -4241,9 +4403,8 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 				)
 				listed = at_the_pass > 0
 			else:
-				# The last step of a workflow that does not end on Ready: the whole line, as it always was
-				at_the_pass = ordered_qty
-				listed = item_status == last_step
+				# //// Neoffice — still to do, or at the stove: the runner is called when the station says « ready ». The steps a station had before its flow held them could end before it (25.12.2026)
+				at_the_pass, listed = 0, False
 
 			if listed:
 				item["qty"] = at_the_pass
@@ -4261,7 +4422,7 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 						station_doc = frappe.get_cached_doc("Preparation Station", station_id)
 						item["station_color"] = station_doc.color
 						# //// Neoffice — where the runner picks the dish up: the pass it is put on in this flow, else its own station (a runner screen is one place's, 22.12.2026)
-						item["pickup_place"] = flows.pickup_place(_flow, station_id)
+						item["pickup_place"] = flows.pickup_place(_flow, station_id, _in_service, _on_paper)
 					except Exception:
 						item["station_color"] = "#6B7280"
 				else:
@@ -4360,29 +4521,17 @@ def mark_items_delivered(invoice_name: str | None, item_names: str | list | None
 		frappe.publish_realtime("kds_update")
 		return {"status": "success"}
 
+	# //// Neoffice — the lines as they are now, held as for every move of the kitchen (`_dishes_to_move`, 25.12.2026)
+	dishes = _dishes_to_move(invoice_name)
 	if item_names:
-		if isinstance(item_names, str):
-			item_names = json.loads(item_names)
+		named = set(json.loads(item_names) if isinstance(item_names, str) else item_names)
 		# Only lines of the invoice named: a line of another order is not delivered from this one
-		of_the_invoice = set(
-			frappe.get_all(
-				"Sales Invoice Item",
-				filters={"parent": invoice_name, "parenttype": "Sales Invoice", "name": ["in", list(item_names)]},
-				pluck="name",
-			)
-		)
-		if set(item_names) - of_the_invoice:
+		if named - {dish.name for dish in dishes}:
 			frappe.throw(_("Some lines are not lines of invoice {0}").format(invoice_name))
-		dishes = frappe.get_all(
-			"Sales Invoice Item", filters={"name": ["in", list(item_names)]}, fields=_dish_fields()
-		)
+		dishes = [dish for dish in dishes if dish.name in named]
 	else:
 		# Every line that is not delivered yet
-		dishes = [
-			dish
-			for dish in frappe.get_all("Sales Invoice Item", filters={"parent": invoice_name}, fields=_dish_fields())
-			if (dish.kds_status or "") != "Delivered"
-		]
+		dishes = [dish for dish in dishes if (dish.kds_status or "") != "Delivered"]
 	# //// Neoffice — the pass delivers no line the room has not called: a line sent ahead is not at the pass until its course is called, whatever
 	# //// state the kitchen put it in (NeoResto lot 1, the service rhythm, Daniel, 01.11)
 	dishes = [dish for dish in dishes if not _is_uncalled(dish)]

@@ -20,8 +20,9 @@
 				<!-- Toolbar -->
 				<div class="flex justify-between items-center">
 					<!-- //// Neoffice — where the kitchen prepares ahead everything goes: no boxes, the order of the meal says when (22.12.2026) -->
+					<!-- //// Neoffice — nor is it said of drinks served at the counter, which go nowhere (25.12.2026) -->
 					<p v-if="sendsEverything" class="text-sm text-gray-600" data-sends-everything>
-						{{ __("Everything goes to the stations, in the order of the meal") }}
+						{{ allServedThere ? "" : __("Everything goes to the stations, in the order of the meal") }}
 					</p>
 					<p v-else class="text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
 					<div v-if="!sendsEverything" class="flex gap-2">
@@ -89,6 +90,15 @@
 								>
 									{{ familyLabel(item.service_family) }}
 								</span>
+								<!-- //// Neoffice — typed at the counter, whoever rings it up makes it: its station sees nothing of it (asked on 25.12.2026) -->
+								<span
+									v-if="isServedThere(item)"
+									data-served-there
+									:title="__('Whoever rings it up prepares it and hands it over.')"
+									class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-bold border border-gray-300 text-gray-700 flex-shrink-0"
+								>
+									{{ __("Served on the spot") }}
+								</span>
 							</div>
 							<!-- //// Neoffice — two lines of the same drink are told apart by their options (24.12.2026) -->
 							<div v-if="optionNamesOf(item).length" data-line-options class="text-xs text-gray-600 mt-0.5 truncate">
@@ -140,7 +150,8 @@
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
 						</svg>
 					</template>
-					{{ selectedCount === 0 && hasChanges ? __("Save Changes") : `${sendButtonLabel} (${selectedCount})` }}
+					<!-- //// Neoffice — the number is that of the lines a station receives; of all of them when nothing leaves the counter (25.12.2026) -->
+					{{ selectedCount === 0 && hasChanges ? __("Save Changes") : `${sendButtonLabel} (${toAStation.length || selectedCount})` }}
 				</Button>
 			</div>
 		</template>
@@ -188,6 +199,11 @@ const selectedCount = computed(
 	() => dialogItems.value.filter((i) => i.selected).length,
 )
 
+//// Neoffice — a line not sent yet that is served at the counter where it is typed (asked on 25.12.2026, utils/stationRouting.js), and the lines ticked that do go to a station
+const isServedThere = (item) => isSendable(item) && Boolean(restaurantStore.isServedOnTheSpot?.(item, orderPlace(cartStore)))
+const toAStation = computed(() => dialogItems.value.filter((item) => item.selected && !isServedThere(item)))
+const allServedThere = computed(() => selectedCount.value > 0 && !toAStation.value.length)
+
 // Resolve station name for an item (individual item > item group fallback)
 function getStationName(item) {
 	// A station is shown by its label, never by its name
@@ -203,9 +219,9 @@ function getStationName(item) {
 
 // Dynamic title and button label based on selected items' stations
 const selectedStationNames = computed(() => {
-	const selected = dialogItems.value.filter((i) => i.selected)
 	const names = new Set()
-	for (const item of selected) {
+	//// Neoffice — was every line ticked: one served at the counter goes to no station (25.12.2026)
+	for (const item of toAStation.value) {
 		const name = getStationName(item)
 		if (name) names.add(name)
 	}
@@ -227,6 +243,8 @@ const sentNowhere = computed(() => [
 ])
 
 const dialogTitle = computed(() => {
+	//// Neoffice — nothing leaves the counter (25.12.2026)
+	if (allServedThere.value) return __("Served on the spot")
 	const stations = selectedStationNames.value
 	if (stations.length === 1) return __("Send to {0}", [stations[0]])
 	if (stations.length > 1) return __("Send to Preparation Stations")
@@ -234,6 +252,8 @@ const dialogTitle = computed(() => {
 })
 
 const sendButtonLabel = computed(() => {
+	//// Neoffice — idem
+	if (allServedThere.value) return __("Validate")
 	const stations = selectedStationNames.value
 	if (stations.length === 1) return __("Send to {0}", [stations[0]])
 	if (stations.length > 1) return __("Send to Preparation")
@@ -283,6 +303,9 @@ function open() {
 				(shouldDefaultCheck(item) && (plan[index] === "send" || plan[index] === "ahead"))
 			: false,
 	}))
+	//// Neoffice — nothing to choose when every line is served at the counter where it is typed: the ticket is validated at once (25.12.2026)
+	const unsent = dialogItems.value.filter(isSendable)
+	if (unsent.length && !hasChanges.value && unsent.every((item) => item.selected && isServedThere(item))) return sendSelected()
 	show.value = true
 }
 

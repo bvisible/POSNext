@@ -81,6 +81,19 @@ describe("the orders the kitchen has not received", () => {
 		expect(at("why-it-stays").text()).toContain("ask the kitchen")
 	})
 
+	it("do not speak of the kitchen when they hold nothing for it: drinks served at the counter (25.12.2026)", async () => {
+		const drinks = order({ tried: true, cart: { lines: [line("a", "Coffee", { served_there: true })] } })
+		show({ orders: [drinks], paid: [order({ key: "paid", sale: "pos_offline_1", cart: drinks.cart })] })
+		expect(wrapper.findAll("[data-test=order-to-send]")).toHaveLength(1)
+		expect(at("dish-to-tell").exists()).toBe(false)
+		expect(at("why-it-stays").exists()).toBe(false)
+
+		await wrapper.setProps({ orders: [order({ cart: drinks.cart })] })
+		await at("drop-order").trigger("click")
+		expect(at("order-to-send").text()).toContain("Remove this order?")
+		expect(at("order-to-send").text()).not.toContain("kitchen")
+	})
+
 	it("are opened, not sent, once their table was paid or cancelled at another device: the site would refuse them at every press (25.12.2026)", async () => {
 		show({ orders: [order({ refused: "Paid meanwhile.", closed: true })] })
 		expect(at("why-it-stays").text()).toBe("Paid meanwhile.")

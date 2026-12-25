@@ -1,7 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent). Every restaurant with stations gets its service flows, built from them (22.12.2026).
 """The flows of a restaurant made of the stations it already has, so that a dish goes where it went and is told ready as it was.
 
-- The default flow, « Service », holds every station that prepares, the oldest first, each with the way it said a dish was ready.
+- The default flow, « Service », holds every station that prepares, the oldest first, each with the way it said a dish was ready. Where the
+  restaurant has no runner, no station had one either, whatever its own box said (each is born with it ticked): the till shows the dish.
 - A station could name the rooms it served (`Preparation Station Area`): each set of rooms served by the same stations gets a flow of its
   own, with the stations that named the room first, then those that served every room, as the routing read them.
 
@@ -29,7 +30,9 @@ def _rooms_named(stations):
 	return named
 
 
-def _placed(station):
+def _placed(station, runner):
+	if not runner:
+		return {"station": station.name, "ready": flows.TILL}
 	if station.via_pass:
 		return {"station": station.name, "ready": flows.PASS, "via": station.via_pass}
 	return {"station": station.name, "ready": flows.RUNNER if cint(station.use_runner) else flows.TILL}
@@ -52,7 +55,9 @@ def build_for(restaurant):
 	]
 	if not stations:
 		return []
-	made = [_make(restaurant, _("Service"), stations)]
+	# Read before the first flow is made: from then on the restaurant's switch says what its flows say
+	runner = flows.has_a_runner(restaurant)
+	made = [_make(restaurant, _("Service"), stations, runner)]
 	named = _rooms_named([station.name for station in stations])
 	if not named:
 		return made
@@ -71,16 +76,16 @@ def build_for(restaurant):
 	for names, rooms in served.items():
 		label = ", ".join(room.area_name for room in rooms)[: flows.NAME_LENGTH]
 		made.append(
-			_make(restaurant, label, [by_name[name] for name in names], areas=[room.name for room in rooms])
+			_make(restaurant, label, [by_name[name] for name in names], runner, [room.name for room in rooms])
 		)
 	return made
 
 
-def _make(restaurant, name, stations, areas=()):
+def _make(restaurant, name, stations, runner, areas=()):
 	doc = frappe.new_doc("Service Flow")
 	doc.update({"restaurant": restaurant, "flow_name": name, "is_active": 1})
 	doc.set("areas", [{"area": area} for area in areas])
-	doc.set("stations", [_placed(station) for station in stations])
+	doc.set("stations", [_placed(station, runner) for station in stations])
 	return doc.insert(ignore_permissions=True).name
 
 

@@ -106,14 +106,14 @@ function whyItStays(order) {
 	if (order.refused || order.why) return order.refused || order.why
 	if (isTooOld(order)) return __("More than half an hour old: send it only if it is still to be done.")
 	// Told to the cook as if he had nothing, it would be cooked twice (25.12.2026)
-	return order.tried ? __("Nobody answered when it was sent: ask the kitchen whether it has it.") : ""
+	return order.tried && order.dishes.length ? __("Nobody answered when it was sent: ask the kitchen whether it has it.") : ""
 }
 
 // Sent once without an answer, the kitchen may have it: only the site can say, when it is back
 const mustStay = (order) => order.tried && props.offline
 function askedOf(order) {
 	if (mustStay(order)) return whyItCannotGo()
-	return order.tried ? __("Remove this order?") : __("Remove this order? The kitchen will never receive it.")
+	return order.tried || !order.dishes.length ? __("Remove this order?") : __("Remove this order? The kitchen will never receive it.")
 }
 
 // Asked for the order whose bin was tapped, in its own card

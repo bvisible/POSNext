@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime, time_diff_in_seconds
 
-from pos_next.restaurant import permissions, removal, scope, setup_steps, station_steps
+from pos_next.restaurant import flows, permissions, removal, scope, setup_steps, station_steps
 from pos_next.restaurant.mode import require_neoresto
 from pos_next.restaurant.setup_steps import TRIAL_DONE, TRIAL_KEY, stored, trial_key
 
@@ -28,7 +28,6 @@ DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 STATION_TYPES = ("Kitchen", "Bar", "Other")
 OUTPUTS = ("screen", "paper", "both", "none")
 COLORS = {"Kitchen": "#F97316", "Bar": "#3B82F6", "Other": "#8B5CF6"}
-DEFAULT_STEPS = station_steps.USUAL
 
 
 def _list(value) -> list:
@@ -94,11 +93,12 @@ def get_state(restaurant=None):
 	stations = _records(
 		"Preparation Station",
 		restaurant,
-		["name", "station_name", "station_type", "paper_only", "workflow", "is_active"],
+		["name", "station_name", "station_type", "paper_only", "is_active"],
 		order_by="creation asc",
 	)
+	drawn = flows.load(restaurant)
 	for station in stations:
-		station["steps"] = _steps_of(station.pop("workflow", None))
+		station["steps"] = station_steps.of(station.name, drawn)
 	pos_profile = _till(restaurant)
 	printers, printer_of = [], {}
 	if (
@@ -124,17 +124,6 @@ def get_state(restaurant=None):
 		"menu": setup_steps._has_menu(restaurant),
 		"trial": setup_steps._trial_done(restaurant),
 	}
-
-
-def _steps_of(workflow) -> list[str]:
-	"""The steps a station's dishes go through: its workflow's, else the default workflow's, else the usual three."""
-	workflow = workflow or frappe.db.get_value("Preparation Workflow", {"is_default": 1}, "name")
-	steps = []
-	if workflow:
-		steps = frappe.get_all(
-			"Preparation Workflow Step", filters={"parent": workflow}, pluck="step_name", order_by="idx asc"
-		)
-	return steps or list(DEFAULT_STEPS)
 
 
 def _general_hours(restaurant) -> list[dict]:
@@ -236,19 +225,6 @@ def create_tables(rooms, restaurant=None):
 # ─── Who prepares ────────────────────────────────────────────────────────────
 
 
-def _workflow(station_name, steps) -> str | None:
-	"""The workflow of a station whose dishes go through other steps than the usual three, else None."""
-	steps = [step for step in steps or [] if step in DEFAULT_STEPS]
-	if not steps or tuple(steps) == DEFAULT_STEPS:
-		return None
-	held = station_steps.workflow_through(steps)
-	if held:
-		return held
-	permissions.require("Preparation Workflow", "create")
-	in_one_tap = tuple(steps) == station_steps.ONE_TAP
-	return station_steps.make_workflow(steps, station_steps.name_in_one_tap() if in_one_tap else station_name)
-
-
 @frappe.whitelist(methods=["POST"])
 def create_stations(stations, restaurant=None):
 	"""Create (or take up) the preparation stations of `[{name, type, output, printer, steps}]`, `output` being where their
@@ -293,10 +269,10 @@ def create_stations(stations, restaurant=None):
 				}
 			).insert()
 			existing[name.lower()] = doc.name
-		workflow = _workflow(name, wanted.get("steps"))
-		if workflow and doc.get("workflow") != workflow:
-			doc.workflow = workflow
-			doc.save()
+		# The flow holds the steps of its stations: the window only says whether « in preparation » is asked for
+		steps = wanted.get("steps") if isinstance(wanted.get("steps"), list) else None
+		if steps:
+			station_steps.set_one_tap(doc.name, "Preparing" not in steps)
 		printer = wanted.get("printer") if isinstance(wanted.get("printer"), str) else None
 		if output in ("paper", "both") and printer:
 			printers[doc.name] = printer

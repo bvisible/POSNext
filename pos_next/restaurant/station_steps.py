@@ -1,35 +1,28 @@
-# //// Neoffice — added file (no upstream equivalent). The steps a station's dishes go through, and the station whose tickets leave in ONE tap:
-# //// a bar pours a drink and hands it over (asked on 24.12.2026).
+# //// Neoffice — added file (no upstream equivalent). The steps a station's dishes go through, noted in the flow that holds the station
+# //// (asked on 21 and 22.12.2026: one place where the flows are kept, the actions of a station noted in the flow), and the station whose
+# //// tickets leave in ONE tap: a bar pours a drink and hands it over (asked on 24.12.2026).
 """What the screen of a station asks for each dish.
 
-A station follows its own workflow, else the site's default one, else the usual three (`api.restaurant._resolve_workflow`). When its
-steps name nothing between "to do" and "ready", its tickets leave in one tap: the button of the kitchen screen says its last word at
-once, "Deliver", or "Ready" where a runner takes the dish. The screen applies that same rule on the steps it is told
-(POS/src/utils/kitchenRunner.js, `stationInOneTap`), so the steps are the one place that says it.
+The row of a station in a flow holds its steps, one per line, from "to do" to "ready": whatever stands between is a step somebody taps, and
+nothing between is a ticket that leaves in one tap. The kitchen screen follows them (POS/src/utils/kitchenRunner.js); they are drawn and
+changed in "Stations and flows" (`restaurant.service_flow`), nowhere else.
+
+A row that never said its steps (a flow made before they were there, a site not migrated yet) follows the workflow of its station, else the
+site's default one, else the usual three (`before`): the list of workflows of before, which nobody changes any more.
 """
 
 import frappe
 from frappe import _
-from frappe.model.naming import append_number_if_name_exists
 
 STATION = "Preparation Station"
-WORKFLOW = "Preparation Workflow"
 USUAL = ("Pending", "Preparing", "Ready")
 ONE_TAP = ("Pending", "Ready")
-COLORS = {"Pending": "#EAB308", "Preparing": "#3B82F6", "Ready": "#22C55E"}
-# The two ends of a dish's way at a station: whatever a workflow names between them is a step somebody taps
+# The two ends of a dish's way at a station: whatever stands between them is a step somebody taps
 ENDS = {"Pending", "Ready", "Delivered"}
-
-
-def of(station) -> list[str]:
-	"""The steps of the dishes of a station, in order."""
-	from pos_next.api.restaurant import _resolve_workflow
-
-	return [row["step_name"] for row in _resolve_workflow(station_name=station)]
-
-
-def in_one_tap(steps) -> bool:
-	return bool(steps) and ENDS.issuperset(steps)
+# The states of the kitchen, which every screen knows and says in the language of its reader
+STATES = ("Pending", "Preparing", "Ready", "Delivered", "Waiting")
+MOST_BETWEEN = 6
+LONGEST_NAME = 40
 
 
 def said(step) -> str:
@@ -37,61 +30,80 @@ def said(step) -> str:
 	return _("To do" if step == "Pending" else step, context="Kitchen order status")
 
 
-def workflow_through(steps) -> str | None:
-	"""The oldest workflow of the site that goes through exactly these steps."""
-	for name in frappe.get_all(WORKFLOW, pluck="name", order_by="creation asc, name asc"):
-		held = frappe.get_all(
-			"Preparation Workflow Step", filters={"parent": name}, pluck="step_name", order_by="idx asc"
-		)
-		if held == list(steps):
-			return name
-	return None
+def in_one_tap(steps) -> bool:
+	return bool(steps) and ENDS.issuperset(steps)
 
 
-def make_workflow(steps, title) -> str:
-	"""A workflow through these steps, by that name or the next one free. Whoever may make or change a station gives it its steps."""
-	doc = frappe.get_doc(
-		{
-			"doctype": WORKFLOW,
-			"workflow_name": append_number_if_name_exists(WORKFLOW, title),
-			"steps": [
-				{"step_name": step, "color": COLORS[step], "allow_edit": 1 if index == 0 else 0}
-				for index, step in enumerate(steps)
-			],
-		}
-	)
-	doc.flags.ignore_permissions = True
-	return doc.insert().name
+def written(text) -> list[str]:
+	"""The steps a row holds, in order; none when nobody said them."""
+	return [line.strip() for line in str(text or "").splitlines() if line.strip()]
 
 
-def workflow_in_one_tap() -> str:
-	return workflow_through(ONE_TAP) or make_workflow(ONE_TAP, name_in_one_tap())
+def _tidied(step) -> str:
+	step = " ".join(str(step).split())[:LONGEST_NAME].strip()
+	# One of the kitchen's own words, typed in the language of whoever draws the flow: kept as the state itself, said to each in theirs
+	return next((state for state in STATES if step.casefold() in (state.casefold(), said(state).casefold())), step)
 
 
-def name_in_one_tap() -> str:
-	return _("One tap", lang=_site_language())
+def clean(steps) -> list[str]:
+	"""The steps as a flow keeps them, "to do" first and "ready" last; what cannot stand between is refused in words."""
+	between = [step for step in (_tidied(step) for step in steps or []) if step]
+	if between[:1] == ["Pending"]:
+		between = between[1:]
+	if between[-1:] == ["Ready"]:
+		between = between[:-1]
+	for step in between:
+		if step in STATES and step != "Preparing":
+			frappe.throw(_("{0} already says where a dish is: give this step another name.").format(said(step)))
+		if sum(step.casefold() == other.casefold() for other in between) > 1:
+			frappe.throw(_("The step {0} is there twice.").format(said(step)))
+	if len(between) > MOST_BETWEEN:
+		frappe.throw(_("A station has at most {0} steps between « to do » and « ready ».").format(MOST_BETWEEN))
+	return ["Pending", *between, "Ready"]
 
 
-def _site_language():
-	# Not that of whoever ticks the box: the list of steps is everybody's, and a migration speaks English whatever the site speaks
-	return frappe.db.get_single_value("System Settings", "language")
+def before(station) -> list[str]:
+	"""The steps of a station whose flow never said them: one tap where nothing stood between the two ends of its workflow (else of the site's
+	default one), the usual three otherwise.
+
+	The names of that workflow are left behind: no kitchen screen ever said them, and a step more is a press more in the middle of a service."""
+	from pos_next.api.restaurant import _resolve_workflow
+
+	names = [row["step_name"] for row in _resolve_workflow(station_name=station)]
+	return list(ONE_TAP if in_one_tap(names) else USUAL)
 
 
-def first_workflow(station_type) -> str | None:
-	"""The workflow a new station starts with: a bar hands over in one tap, the others follow the site's steps."""
-	return workflow_in_one_tap() if station_type == "Bar" else None
+def of(station, loaded=None) -> list[str]:
+	"""The steps of the dishes of a station: those of its restaurant's default flow, else of the oldest flow that holds it.
+
+	`loaded`: the flows of the restaurant, when they are read already."""
+	from pos_next.restaurant import flows
+
+	if loaded is None:
+		loaded = flows.load(frappe.db.get_value(STATION, station, "restaurant"))
+	for flow in sorted(loaded, key=lambda flow: not flow["is_active"]):
+		row = flows.row_of(flow, station)
+		if row and row.get("steps"):
+			return row["steps"]
+	return before(station)
+
+
+def first(station) -> list[str]:
+	"""The steps a station starts with in a flow: a bar hands over in one tap, any other as the stations of the site always did.
+
+	`station`: its document, or `{"name", "station_type", "workflow"}`."""
+	if station.get("station_type") == "Bar" and not station.get("workflow"):
+		return list(ONE_TAP)
+	return before(station.get("name"))
 
 
 def set_one_tap(station, on) -> None:
-	"""Have the tickets of a station leave in one tap, or with the "in preparation" tap between; as it already is, nothing is written."""
-	if in_one_tap(of(station)) == bool(on):
-		return
-	doc = frappe.get_doc(STATION, station)
-	doc.workflow = workflow_in_one_tap() if on else None
-	doc.save()
-	if not on and in_one_tap(of(station)):
-		# The site's default workflow is itself in one tap: this station needs steps of its own to differ
-		doc.workflow = workflow_through(USUAL) or make_workflow(
-			USUAL, _("With a preparation step", lang=_site_language())
-		)
-		doc.save()
+	"""The box "One tap" of a page opened before the steps were in the flow: it writes the row of the station in every flow that holds it."""
+	for name in frappe.get_all(
+		"Service Flow Station", filters={"station": station}, pluck="parent", distinct=True, order_by="parent asc"
+	):
+		flow = frappe.get_doc("Service Flow", name)
+		for row in flow.stations:
+			if row.station == station and in_one_tap(written(row.steps) or before(station)) != bool(on):
+				row.steps = "\n".join(ONE_TAP if on else USUAL)
+		flow.save()

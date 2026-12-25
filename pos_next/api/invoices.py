@@ -338,6 +338,13 @@ def _strip_server_managed_fields(payload):
 	cleaned.pop("write_off_outstanding_amount_automatically", None)
 	# //// Neoffice — asked at the gate (_made_in_this_shift), and no field of the sale (24.12.2026)
 	cleaned.pop("shift_proof", None)
+	# //// Neoffice — where a dish is on the way of its stations is the kitchen's word, never a till's (25.12.2026)
+	from pos_next.restaurant.dish_way import FIELDS as OF_THE_KITCHEN
+
+	for line in cleaned.get("items") or []:
+		if isinstance(line, dict):
+			for field in OF_THE_KITCHEN:
+				line.pop(field, None)
 	return cleaned
 
 
@@ -1828,7 +1835,7 @@ def _save_draft(data: dict, with_its_booking=False):
 		# //// a site that sets no family send every line, as before. A line the till decided (the kitchen dialog's choice) is
 		# //// kept. Each line leaves here with its family, which the document writes with the row. After the draft is found
 		# //// (the stored order is read by its name) and before the document is built from the payload.
-		from pos_next.restaurant import service_families
+		from pos_next.restaurant import dish_way, served_on_the_spot, service_families
 
 		# The lines of the stored draft as they are before this save rewrites them: what already left, and in which send
 		# //// Neoffice — read FOR UPDATE: the room's call of a course (`restaurant.call_next_course`, the service rhythm) is not in the payload.
@@ -1838,6 +1845,8 @@ def _save_draft(data: dict, with_its_booking=False):
 			service_families.stored_lines(data.get("name"), lock=True) if doctype == "Sales Invoice" else []
 		)
 		service_families.decide_new_lines(data, stored_lines)
+		# //// Neoffice — what is typed at the counter and its station does not see there is served now: delivered, at no station (asked on 25.12.2026)
+		served_there = served_on_the_spot.decide(data, stored_lines)
 
 		# pricing_rules is the comma-separated text ERPNext stores. Both cashier screens (online and
 		# offline sync) already send it that way: anything else is a client bug, so say so.
@@ -2385,8 +2394,10 @@ def _save_draft(data: dict, with_its_booking=False):
 				# //// Neoffice — whether this save has lines at the kitchen, read from what the till sent: the
 				# //// match below needs the line's UOM, which a dish added from the card does not carry. The
 				# //// kitchen-send listeners are called after the loop and act once per dish (maintenance#1935).
+				# //// Neoffice — what was served at the counter never left for it (25.12.2026): the dish that follows is a first send, and no « addition » on its paper
 				sent_to_kitchen = any(
-					(item_data.get("kds_status") or "") not in ("", "Waiting") for item_data in data.get("items", [])
+					(item_data.get("kds_status") or "") not in ("", "Waiting") and not served_there(item_data)
+					for item_data in data.get("items", [])
 				)
 				# //// Neoffice — each line of the payload is matched to ITS row (service families, NeoResto lot 1): the first
 				# //// row with the same dish and unit took every line of that dish, so a dish ordered twice (the round the
@@ -2394,7 +2405,10 @@ def _save_draft(data: dict, with_its_booking=False):
 				# //// once each, the row at the line's own position first (the document keeps the payload's order).
 				taken_rows = set()
 				taken_stored = set()
-				any_sent_before = any((row.get("kds_status") or "") not in ("", "Waiting") for row in stored_lines)
+				# //// Neoffice — but those served at the counter (see above, 25.12.2026)
+				any_sent_before = any(
+					(row.get("kds_status") or "") not in ("", "Waiting") and not served_there(row) for row in stored_lines
+				)
 				for position, item_data in enumerate(data.get("items", [])):
 					item_kds = item_data.get("kds_status")
 					# //// Neoffice — the stored line this one stands for, found whatever its status: it tells whether the line was already
@@ -2406,13 +2420,8 @@ def _save_draft(data: dict, with_its_booking=False):
 						doc_item = service_families.row_of_the_line(invoice_doc.items, position, item_data, taken_rows)
 						if doc_item:
 							taken_rows.add(doc_item.name)
-							frappe.db.set_value(
-								"Sales Invoice Item",
-								doc_item.name,
-								"kds_status",
-								item_kds,
-								update_modified=False,
-							)
+							# //// Neoffice — on the document too, here and below (see `_write_on_the_line`, 25.12.2026)
+							_write_on_the_line(doc_item, {"kds_status": item_kds})
 							# //// Neoffice — the batch of a line at the kitchen (NeoResto lot 1, service families). A line that left in an earlier
 							# //// send keeps its batch; a line that leaves in this save, after others have left, takes the number of this send (the
 							# //// kitchen draws each send apart); the first send stays without one, as it always was; a line held back has none (a
@@ -2430,20 +2439,16 @@ def _save_draft(data: dict, with_its_booking=False):
 								left_before = own and (own.get("kds_status") or "") not in ("", "Waiting")
 								sent_at = own.get("kds_sent_at") if left_before else sent_stamp
 								if sent_at:
-									frappe.db.set_value(
-										"Sales Invoice Item", doc_item.name, "kds_sent_at", sent_at, update_modified=False
-									)
+									# //// Neoffice — on the document too, as the state above (25.12.2026)
+									_write_on_the_line(doc_item, {"kds_sent_at": sent_at})
 								# //// Neoffice — and the time a kitchen screen first displayed it, which the rebuilt row lost too: without it a table the kitchen has
 								# //// shown reads « not received » again at every save, until a screen names its lines anew (the kitchen's receipt, 15.12.2026)
 								if left_before and own.get("kds_seen_at"):
-									frappe.db.set_value(
-										"Sales Invoice Item",
-										doc_item.name,
-										"kds_seen_at",
-										# //// Neoffice — `own`, see above (24.12.2026)
-										own.get("kds_seen_at"),
-										update_modified=False,
-									)
+									# //// Neoffice — `own`, see above (24.12.2026)
+									_write_on_the_line(doc_item, {"kds_seen_at": own.get("kds_seen_at")})
+								# //// Neoffice — and where the kitchen has it on the way of its stations (25.12.2026): the cart knows nothing of it
+								if left_before and (way := dish_way.kept_of(own)):
+									_write_on_the_line(doc_item, way)
 							# Assign batch when item is sent to kitchen (Waiting→Pending)
 							if has_kds_batch and item_kds not in ("", "Waiting"):
 								already_sent = before and (before.get("kds_status") or "") not in ("", "Waiting")
@@ -2457,14 +2462,8 @@ def _save_draft(data: dict, with_its_booking=False):
 								else:
 									batch = next_batch if any_sent_before else 0
 								if batch:
-									frappe.db.set_value(
-										"Sales Invoice Item",
-										doc_item.name,
-										"kds_batch",
-										# //// Neoffice — the batch worked out above for THIS line, not the send's number for every line.
-										batch,
-										update_modified=False,
-									)
+									# //// Neoffice — the batch worked out above for THIS line, not the send's number for every line.
+									_write_on_the_line(doc_item, {"kds_batch": batch})
 				# //// Neoffice — lines are at the kitchen: tell the kitchen-send listeners, which act once per line. Also when the order had
 				# //// been at the kitchen and this save has nothing left at it: a printer that printed a dish cancels it on paper when it is
 				# //// taken off (NeoResto lot 1, Daniel, 02.11.2026: a kitchen with tickets only).
@@ -2473,13 +2472,10 @@ def _save_draft(data: dict, with_its_booking=False):
 
 					# //// Neoffice — what this save ADDED to an order the kitchen already had (NeoResto lot 1, Daniel, 05.11): the printer's listener reads
 					# //// it from the request's flags to head the ticket « Addition »; nothing is stored, and a request that added nothing carries none
+					# //// Neoffice — of the dishes it saw: not those served at the counter (see above, 25.12.2026)
 					frappe.flags.kitchen_additions = service_families.added_dishes(
-						stored_lines,
-						frappe.get_all(
-							"Sales Invoice Item",
-							filters={"parent": invoice_doc.name, "parenttype": "Sales Invoice"},
-							fields=["item_code", "qty", "kds_status"],
-						),
+						[row for row in stored_lines if not served_there(row)],
+						[row for row in service_families.stored_lines(invoice_doc.name) if not served_there(row)],
 					)
 					try:
 						kitchen_send(invoice_doc.name, next_batch)
@@ -2575,6 +2571,17 @@ def _kds_unit_counters_of(invoice_name):
 	]
 
 
+# //// Neoffice — added function (no upstream equivalent, 25.12.2026)
+def _write_on_the_line(row, values):
+	"""Write what the kitchen says of a saved line, and say it on the document as well.
+
+	A whole cart is written and booked in one request (a sale made while the network was cut, a takeaway paid at once): the booking saves that document again, every column
+	from memory. Written beside it only, the time a line left, its units already cooked and the station it had gone on to were put back to nothing.
+	"""
+	frappe.db.set_value("Sales Invoice Item", row.name, values, update_modified=False)
+	row.update(values)
+
+
 def _restore_kds_unit_counters(lines, kept):
 	"""Give the units cooked and delivered back to the lines of a saved invoice.
 
@@ -2606,12 +2613,8 @@ def _restore_kds_unit_counters(lines, kept):
 			rest[0] += pool[0]
 			rest[1] += pool[1]
 		if cooked or delivered:
-			frappe.db.set_value(
-				"Sales Invoice Item",
-				line.name,
-				{"kds_ready_qty": cooked, "kds_delivered_qty": delivered},
-				update_modified=False,
-			)
+			# //// Neoffice — on the document too (see `_write_on_the_line`, 25.12.2026)
+			_write_on_the_line(line, {"kds_ready_qty": cooked, "kds_delivered_qty": delivered})
 
 
 PENDING_TIMEOUT_MINUTES = 5  # Pending records older than this are considered stale

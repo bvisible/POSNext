@@ -7,7 +7,7 @@ import frappe
 from frappe.utils import add_to_date, now_datetime
 
 from pos_next.api import restaurant_setup as setup
-from pos_next.restaurant import permissions, setup_steps
+from pos_next.restaurant import permissions, setup_steps, station_steps
 from pos_next.tests.test_restaurant_devices import (
 	CASHIER_ROLE,
 	MANAGER,
@@ -77,7 +77,7 @@ class TestTables(SetupCase):
 
 
 class TestStations(SetupCase):
-	def test_a_bar_with_two_steps_gets_its_workflow_and_the_kitchen_is_taken_up(self):
+	def test_a_bar_with_two_steps_has_them_in_its_flow_and_the_kitchen_is_taken_up(self):
 		before = frappe.db.count("Preparation Station", {"restaurant": self.a})
 		with as_user(MANAGER):
 			answer = setup.create_stations(
@@ -101,13 +101,8 @@ class TestStations(SetupCase):
 		self.assertEqual([s["station_name"] for s in answer["stations"]], ["Kitchen", "_Test Setup Bar"])
 		self.assertEqual(answer["stations"][0]["name"], self.station_a)
 		self.assertEqual(frappe.db.count("Preparation Station", {"restaurant": self.a}), before + 1)
-		workflow = frappe.db.get_value("Preparation Station", answer["stations"][1]["name"], "workflow")
-		self.assertEqual(
-			frappe.get_all(
-				"Preparation Workflow Step", filters={"parent": workflow}, pluck="step_name", order_by="idx"
-			),
-			["Pending", "Ready"],
-		)
+		self.assertEqual(station_steps.of(answer["stations"][1]["name"]), ["Pending", "Ready"])
+		self.assertEqual(station_steps.of(self.station_a), ["Pending", "Preparing", "Ready"])
 
 
 class TestFamilies(SetupCase):

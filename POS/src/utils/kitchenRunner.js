@@ -19,6 +19,8 @@
 import { splitIntoBands } from "@/utils/kitchenBands"
 //// Neoffice — a dish sent ahead of its course is not at the pass until the room calls it (the service rhythm, NeoResto lot 1, Daniel, 01.11)
 import { isUncalled } from "@/utils/courseCall"
+//// Neoffice — a station says its steps, its runner and where its dishes go on to by the flow of each ORDER (25.12.2026): every rule below that is given an order reads the stations as that flow has them
+import { stationOf, stationsFor, stepsOf } from "@/utils/stationSteps"
 
 // A dish the cook still works on, or has finished: what a ticket is about
 const LIVE = new Set(["Pending", "Preparing", "Ready"])
@@ -139,12 +141,6 @@ export function stationUsesRunner(station) {
 	return !(flag === 0 || flag === "0" || flag === false)
 }
 
-const stationOf = (line, stations) =>
-	(stations || []).find((station) => station.name === line?.preparation_station)
-
-//// Neoffice — the two ends of a dish's way at a station; whatever a station names between them is a step somebody taps (the server's own rule, pos_next/restaurant/station_steps.py)
-const ENDS_OF_THE_WAY = new Set(["Pending", "Ready", "Delivered"])
-
 /**
  * Whether the tickets of a station leave in ONE tap: its steps go from "to do" to "ready" with nothing between. A bar pours a drink and hands it over (asked on 24.12.2026), so its main button says
  * the last word at once. The first steps of a restaurant already gave its bar these two steps, and no screen read them.
@@ -153,8 +149,7 @@ const ENDS_OF_THE_WAY = new Set(["Pending", "Ready", "Delivered"])
  * @returns {boolean}
  */
 export function stationInOneTap(station) {
-	const steps = station?.steps
-	return Array.isArray(steps) && steps.length > 0 && steps.every((step) => ENDS_OF_THE_WAY.has(step))
+	return Array.isArray(station?.steps) && station.steps.length > 0 && !stepsOf(station).length
 }
 
 /**
@@ -166,7 +161,8 @@ export function stationInOneTap(station) {
  */
 export function orderInOneTap(order, stations) {
 	const live = (order?.items || []).filter((line) => LIVE.has(line?.kds_status))
-	return live.length > 0 && live.every((line) => stationInOneTap(stationOf(line, stations)))
+	const theirs = stationsFor(order, stations)
+	return live.length > 0 && live.every((line) => stationInOneTap(stationOf(line, theirs)))
 }
 
 /** Whether the dish's own station sends it through a runner, when the restaurant has one. */
@@ -205,7 +201,8 @@ export function orderUsesRunner(order, stations, runnerEnabled = true) {
 	if (runnerEnabled === false) return false
 	const live = (order?.items || []).filter((line) => LIVE.has(line?.kds_status))
 	if (!live.length) return true
-	return live.some((line) => dishUsesRunner(line, stations, runnerEnabled))
+	const theirs = stationsFor(order, stations)
+	return live.some((line) => dishUsesRunner(line, theirs, runnerEnabled))
 }
 
 /**
@@ -231,7 +228,8 @@ export function kitchenView(
 	const view = []
 	for (const order of orders || []) {
 		const lines = order?.items || []
-		const atThePass = (line) => carriedByRunner(line, stations, runnerEnabled)
+		const theirs = stationsFor(order, stations)
+		const atThePass = (line) => carriedByRunner(line, theirs, runnerEnabled)
 		//// Neoffice — a ticket is never dropped for having nothing left to cook (Daniel, 01.11: « ça ne doit pas disparaître, ça doit venir barrer »). It used to leave the screen with its
 		//// last dish, for the list « to deliver »; it now stays, every dish struck through, until the runner delivers them, and a table whose starters are done while its mains are held
 		//// back stays too, the starters struck and the mains to come. `view_state` tells the screen why the ticket has no dish to cook (read by kitchenStatusOf and the card).
@@ -239,7 +237,7 @@ export function kitchenView(
 			(line) => !atThePass(line) && LIVE.has(line?.kds_status),
 		)
 		//// Neoffice — but a bar in one tap has said its last word with that tap: its ticket goes, and the drinks wait in the list « to deliver » (asked on 24.12.2026)
-		const handedOver = !live && lines.filter(atThePass).every((line) => stationInOneTap(stationOf(line, stations)))
+		const handedOver = !live && lines.filter(atThePass).every((line) => stationInOneTap(stationOf(line, theirs)))
 		const held = lines.some((line) => line?.kds_status === "Waiting")
 		const done = lines.some((line) => line?.kds_status === "Delivered")
 		if (!lines.some((line) => atThePass(line) || isCookedInPart(line))) {
@@ -278,8 +276,9 @@ export function readyForTheRunner(
 	const waiting = []
 	for (const order of orders || []) {
 		const ready = []
+		const theirs = stationsFor(order, stations)
 		for (const line of order?.items || []) {
-			if (!dishUsesRunner(line, stations, runnerEnabled)) continue
+			if (!dishUsesRunner(line, theirs, runnerEnabled)) continue
 			//// Neoffice — the runner is offered a dish only once its course is called (the service rhythm, NeoResto lot 1)
 			if (isUncalled(line)) continue
 			const units = unitsAtThePass(line)

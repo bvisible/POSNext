@@ -14,6 +14,8 @@ import { playAlertSound } from "@/utils/alertSoundPlayer"
 //// Neoffice — the dishes of an order's latest send: the ticket flashes while one of them is still to start (Daniel, 01.11)
 import { linesOfLatestSend } from "@/utils/courseTimer"
 import { readNextCourses } from "@/utils/nextCourseWatch"
+//// Neoffice — the lines of an order at the station the screen shows, each counting from its arrival there (25.12.2026, a dish another station hands on)
+import { linesAt } from "@/utils/stationSteps"
 
 /**
  * Brings the ticket of an order into view once the screen has drawn it: the card carries its order's name (`data-order`). The page scrolls to it, and its band (a lane scrolls sideways) with it.
@@ -48,21 +50,18 @@ export function useNextCourseAlert({ settings, accept = () => true, scrollTo = s
 	const added = ref({})
 	let memory = null
 
-	/** The lines of an order the screen shows: the ones of its station. */
-	const shownLines = (order, station) => (order?.items || []).filter((line) => !station || line?.preparation_station === station)
-
 	/** Whether the call is still at the kitchen: a dish of its latest send has not been started yet (a started or delivered one is the cook's answer). */
-	const stillToStart = (order, station) => linesOfLatestSend(shownLines(order, station)).some((line) => line?.kds_status === "Pending")
+	const stillToStart = (order, station) => linesOfLatestSend(linesAt(order, station)).some((line) => line?.kds_status === "Pending")
 	//// Neoffice — a dish the kitchen has that was CHANGED (an option given afterwards, 24.12.2026) is told until somebody says « Seen », started or not, as long as the kitchen has a dish of the ticket
 	const tellsAChange = (name, order, station) =>
-		(added.value[name] || []).some((dish) => dish.changed) && shownLines(order, station).some((line) => ["Pending", "Preparing"].includes(line?.kds_status))
+		(added.value[name] || []).some((dish) => dish.changed) && linesAt(order, station).some((line) => ["Pending", "Preparing"].includes(line?.kds_status))
 
 	/**
 	 * Whether a dish of the call can be started NOW: a dish that waits behind the course before it (greyed on the ticket) cannot, and does not make the ticket blink (Daniel, 01.11: table 10 went on blinking after the cook
 	 * had started it, because its dessert was held behind the mains). The call is kept: the ticket blinks once the course before is done.
 	 */
 	function canStart(order, station) {
-		const lines = shownLines(order, station)
+		const lines = linesAt(order, station)
 		return linesOfLatestSend(lines).some((line) => line?.kds_status === "Pending" && !holds(line, lines))
 	}
 

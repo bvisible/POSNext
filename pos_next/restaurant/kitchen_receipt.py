@@ -19,7 +19,7 @@ waited for.
 import frappe
 from frappe.utils import add_to_date, cint, now_datetime
 
-from pos_next.restaurant import devices
+from pos_next.restaurant import devices, dish_way
 
 FIELD = "kds_seen_at"
 #: the setting of a restaurant (`Restaurant.kitchen_unseen_after_seconds`): after how many seconds the till tells a table whose sent lines no screen has displayed
@@ -78,6 +78,20 @@ def parents_of(rows) -> dict[str, str]:
 	)
 
 
+def at_station(rows, station) -> list[str]:
+	"""The lines named that are at a station now. Its screen still draws a dish that went on to the next one: that is no receipt of the next one."""
+	if not rows or not station or not dish_way.available():
+		return list(rows)
+	went_on = frappe.get_all(
+		dish_way.LINE,
+		filters={"name": ["in", list(rows)], dish_way.PASSED: ["is", "set"]},
+		fields=["name", "preparation_station", *dish_way.fields()],
+		order_by="idx asc",
+	)
+	elsewhere = {line.name for line in went_on if dish_way.station_of(line) != station}
+	return [row for row in rows if row not in elsewhere]
+
+
 def stamp_seen(rows) -> int:
 	"""Say that the lines named were displayed by a kitchen screen, now. A line is stamped once: the first screen that showed it. How many were."""
 	if not rows or not available():
@@ -116,20 +130,23 @@ def unseen_since_of_orders(orders, restaurant=None) -> dict[str, str]:
 	orders = list(dict.fromkeys(order for order in orders if order))
 	if not orders or not unseen_after(restaurant) or not screens_in_use(restaurant):
 		return {}
-	paper = tuple(_paper_only_stations()) or ("",)
-	rows = frappe.db.sql(
-		f"""
-		select parent, min(kds_sent_at) as since
-		from `tabSales Invoice Item`
-		where parent in %(orders)s
-			and parenttype = 'Sales Invoice'
-			and kds_status = 'Pending'
-			and {FIELD} is null
-			and kds_sent_at is not null
-			and ifnull(preparation_station, '') not in %(paper)s
-		group by parent
-		""",
-		{"orders": tuple(orders), "paper": paper},
-		as_dict=True,
-	)
-	return {row.parent: str(row.since) for row in rows if row.since}
+	paper = _paper_only_stations()
+	since = {}
+	# A dish handed on to the next station waits there since it arrived, not since the till sent it (`dish_way`)
+	for line in frappe.get_all(
+		dish_way.LINE,
+		filters={
+			"parent": ["in", orders],
+			"parenttype": "Sales Invoice",
+			"kds_status": ["in", ["Pending", "Preparing"]],
+			FIELD: ["is", "not set"],
+			"kds_sent_at": ["is", "set"],
+		},
+		fields=["parent", "kds_status", "kds_sent_at", "preparation_station", *dish_way.fields()],
+		order_by="idx asc",
+	):
+		if dish_way.state_here(line) != "Pending" or dish_way.station_of(line) in paper:
+			continue
+		waits_since = str(dish_way.arrived_at(line))
+		since[line.parent] = min(since.get(line.parent, waits_since), waits_since)
+	return since

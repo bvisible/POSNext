@@ -4,29 +4,42 @@
 //// Such a press is kept on the tablet, as the lines it was about and the state they go to. It is put on whatever the screen reads, so that the ticket stays where the cook left it, a tablet
 //// switched off and on included, and it leaves by itself with the first reading that answers. Only for the lines the server still has behind: one that went further meanwhile, that waits for its
 //// course or that left the order is never touched. A line in part (« 4 of 6 ») and a move back are not kept: sent twice, or late, they would say something else.
+////
+//// Neoffice — a dish goes through the steps of its station, then on to the next one (25.12.2026, utils/stationSteps): a press says the step it leads to and the station each dish was at. One that has gone on from
+//// there since is not its business, and a dish pressed at two stations in the same cut leaves from the first, then from the second.
 import { answersShelf } from "@/utils/offline/serviceStore"
 import { linesToMove, moveParams } from "@/utils/kitchenUndo"
 import { isNoAnswer } from "@/utils/noAnswer"
+import { bring, isBehind, stationOf, stationsFor } from "@/utils/stationSteps"
 import { signedInUser } from "@/utils/tabletSession"
 import { OF_ANOTHER_SERVICE_MS } from "./useLastTickets"
 
-const RANK = { Pending: 0, Preparing: 1, Ready: 2, Delivered: 3 }
 /**
- * Whether a press still has something to say of a line: what waits for its course has no rank, and is not the cook's to move. Nor has a delivery, of a line with more units at the pass than the
- * runner carried: the server would deliver them all, and those cooked meanwhile would leave his screen with the others.
+ * Whether a press still has something to say of a line: not once the line has left the station it was pressed at; what waits for its course is not the cook's to move. Nor has a delivery, of a line
+ * with more units at the pass than the runner carried: the server would deliver them all, and those cooked meanwhile would leave his screen with the others.
  */
-const isBehind = (line, press) => RANK[line.kds_status] < RANK[press.status] && !(line.qty > press.carried?.[line.name])
+const speaksOf = ({ line, stations }, press) =>
+	(!press.from || (press.from[line.name] || "") === (line.preparation_station || "")) && isBehind(line, press, stationOf(line, stations)) && !(line.qty > press.carried?.[line.name])
 
-/** Every line of the orders a screen holds, in as many lists as it has. */
-const linesOf = (lists) => lists.flat().flatMap((order) => order.items || []).filter((line) => line.name)
+/** Every line of what a screen holds, with the stations as the flow of its order has them, and whether it was read for one station. */
+const linesOf = (readings) =>
+	readings.flatMap(({ orders, station }) =>
+		[orders].flat().flatMap((order) => {
+			const stations = stationsFor(order, [])
+			return (order.items || []).filter((line) => line.name).map((line) => ({ line, stations, atOneStation: Boolean(station) }))
+		}),
+	)
 
-/** The requests a press still needs, for the lines the server has behind it. */
-function requestsOf(press, lines) {
-	const late = press.rows.map((row) => lines.get(row)).filter((line) => line && isBehind(line, press))
+/** The requests a press still needs, for the lines the server has behind it. The lines are left as those requests will leave them: the next press may be about the station they go on to. */
+function requestsOf(press, rows, lines) {
+	const late = rows.map((row) => lines.get(row)).filter((one) => one && speaksOf(one, press))
 	if (!late.length) return []
-	if (press.carried)
-		return [["pos_next.api.restaurant.mark_items_delivered", { invoice_name: press.order, item_names: JSON.stringify(late.map((line) => line.name)) }]]
-	return linesToMove(late).map((target) => ["pos_next.api.restaurant.update_item_kds_status", moveParams(press.order, target, press.status)])
+	const dishes = late.map(({ line }) => line)
+	const requests = press.carried
+		? [["pos_next.api.restaurant.mark_items_delivered", { invoice_name: press.order, item_names: JSON.stringify(dishes.map((line) => line.name)) }]]
+		: linesToMove(dishes, { ways: press.from }).map((target) => ["pos_next.api.restaurant.update_item_kds_status", moveParams(press.order, target, press.status, press.step)])
+	for (const { line, stations } of late) bring(line, press, stations, false)
+	return requests
 }
 
 function outbox(key) {
@@ -62,7 +75,8 @@ function outbox(key) {
 		restored: () => (reading ||= readAgain()),
 
 		/**
-		 * @param {{ order: string, rows: string[], status: string, carried?: Record<string, number> }} press - `carried`: by a runner, the units he took of each line, not always the whole line
+		 * @param {{ order: string, rows: string[], status: string, step?: string, from?: Record<string, string>, carried?: Record<string, number> }} press - `step`: of the station, when it has a name; `from`: the
+		 *   station each line was at, from a server that says the way of each order; `carried`: by a runner, the units he took of each line, not always the whole line
 		 * @returns {() => boolean} Takes it back; false when it has already left, or is leaving: the server is then the one to ask
 		 */
 		keep(press) {
@@ -72,25 +86,35 @@ function outbox(key) {
 			return () => mine !== onItsWay && drop(mine)
 		},
 
-		/** The orders of the screen, put as the cook left them. */
-		show(lists) {
-			for (const press of kept)
-				for (const line of linesOf(lists)) if (press.rows.includes(line.name) && isBehind(line, press)) line.kds_status = press.status
+		/**
+		 * The orders of the screen, put as the cook left them.
+		 *
+		 * @param {{ orders: { items?: object[], ways?: object }[], station?: string }[]} readings - What the screen holds; `station`: the one it was read for, none for all of them
+		 */
+		show(readings) {
+			const lines = linesOf(readings)
+			for (const press of kept) for (const one of lines) if (press.rows.includes(one.line.name) && speaksOf(one, press)) bring(one.line, press, one.stations, one.atOneStation)
 		},
 
 		/**
-		 * What was just read, put as the cook left it, then what the server does not know yet, sent to it. The lists are changed before the promise is given back.
+		 * What was just read, put as the cook left it, then what the server does not know yet, sent to it. The readings are changed before the promise is given back.
 		 *
 		 * @param {(method: string, params: object) => Promise<unknown>} call
-		 * @param {{ items?: { name?: string, item_code?: string, kds_status?: string }[] }[][]} lists - The orders read, as many lists as the screen holds
+		 * @param {{ orders: { items?: object[], ways?: object }[], station?: string }[]} readings - See `show`
 		 * @returns {Promise<boolean>} Whether something left: the screen then reads again
 		 */
-		async settle(call, lists) {
-			// As the server has them, before they are shown otherwise
-			const asRead = new Map(linesOf(lists).map((line) => [line.name, { ...line }]))
-			const lastPress = new Map(kept.flatMap((press) => press.rows.map((row) => [row, press])))
-			const toDo = kept.map((press) => ({ press, requests: requestsOf({ ...press, rows: press.rows.filter((row) => lastPress.get(row) === press) }, asRead) }))
-			this.show(lists)
+		async settle(call, readings) {
+			// As the server has them, before they are shown otherwise. The screen of every station has the last word: on the one of a station, a dish that has left it is done.
+			const asRead = new Map(
+				linesOf(readings)
+					.sort((one, other) => other.atOneStation - one.atOneStation)
+					.map(({ line, stations }) => [line.name, { line: { ...line }, stations }]),
+			)
+			// Of the presses on a dish at one station, the last one says it all
+			const there = (press, row) => [row, press.from?.[row]].join("\n")
+			const lastPress = new Map(kept.flatMap((press) => press.rows.map((row) => [there(press, row), press])))
+			const toDo = kept.map((press) => ({ press, requests: requestsOf(press, press.rows.filter((row) => lastPress.get(there(press, row)) === press), asRead) }))
+			this.show(readings)
 
 			if (leaving || !toDo.length) return false
 			leaving = true

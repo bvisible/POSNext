@@ -99,5 +99,9 @@ pos_next.patches.the_restaurants_start_with_their_stations
 pos_next.patches.the_restaurants_get_their_service_flow
 # //// Neoffice — the bars already in service hand their tickets over in one tap, as a new bar does (24.12.2026). It runs after the doctype sync.
 pos_next.patches.neorestau.the_bars_hand_over_in_one_tap
+# //// Neoffice — the steps of a dish leave the stations and their workflows for the flows that hold them (25.12.2026). It runs after the doctype sync, which makes their column, and after the bars.
+pos_next.patches.neorestau.the_flows_hold_the_steps_of_their_stations
+# //// Neoffice — a restaurant that had switched its runner off says so in its flows, which say it alone from now on (25.12.2026). It runs after the doctype sync and after the flows are made.
+pos_next.patches.neorestau.the_flows_say_who_takes_the_dishes
 # //// Neoffice — the gift cards already sold lose the code in their name, and in the title of their rule (24.12.2026). It runs after the doctype sync, which makes the columns it reads.
 pos_next.patches.gift_cards.the_name_of_a_gift_card_no_longer_says_its_code

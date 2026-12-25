@@ -30,7 +30,7 @@ def _flow(flow):
 
 @frappe.whitelist()
 def get_service_flow(restaurant=None):
-	"""The flows of the restaurant, its stations, its rooms, its tills, and what does not hold together."""
+	"""The flows of the restaurant, its stations, its rooms, its counters, its tills, and what does not hold together."""
 	permissions.require("Service Flow", "read")
 	restaurant = _restaurant(restaurant)
 	# A restaurant made in the desk has no station yet: whoever may make one is given the three it always needs
@@ -59,11 +59,12 @@ def delete_service_flow(name: str | None):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_service_flow_station(station_name: str | None, station_type="Kitchen", restaurant=None):
-	"""A new station in service; returns the screen read again (`created`: its name)."""
+def create_service_flow_station(station_name: str | None, station_type="Kitchen", restaurant=None, placed=1):
+	"""A new station in service, at the end of the default flow, or of no flow yet when it is made for the middle of the one being drawn (`placed`
+	0); returns the screen read again (`created`: its name)."""
 	permissions.require("Preparation Station", "create")
 	permissions.require_right("manage_workflows")
-	return service_flow.create_station(station_name, station_type, _restaurant(restaurant))
+	return service_flow.create_station(station_name, station_type, _restaurant(restaurant), cint(placed))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -86,8 +87,8 @@ def delete_service_flow_station(name: str | None):
 
 
 @frappe.whitelist()
-def try_service_flow(item: str | None, area=None, restaurant=None, till=None, takeaway=None, flow=None):
-	"""Walk one dish as the till would, over the flow being drawn when one is sent; writes nothing."""
+def try_service_flow(item: str | None, area=None, restaurant=None, till=None, takeaway=None, flow=None, table=None):
+	"""Walk one dish as the till would, over the flow being drawn when one is sent, typed at a counter when its `table` is named; writes nothing."""
 	permissions.require("Service Flow", "read")
 	restaurant = _restaurant(restaurant)
 	if not item or not frappe.db.exists("Item", item):
@@ -99,4 +100,5 @@ def try_service_flow(item: str | None, area=None, restaurant=None, till=None, ta
 		till if isinstance(till, str) and till else None,
 		bool(cint(takeaway)),
 		_flow(flow) if flow else None,
+		table if isinstance(table, str) and table else None,
 	)

@@ -134,10 +134,11 @@
   },
   {
    "default": "1",
-   "description": "Enable the Runner display for delivering ready items from stations to tables.",
+   "description": "On as soon as a flow of the restaurant has its dishes taken by a runner or put on a pass: it is said in Stations and flows, at the till.",
    "fieldname": "enable_runner",
    "fieldtype": "Check",
-   "label": "Enable Runner"
+   "label": "Enable Runner",
+   "read_only": 1
   },
   {
    "fieldname": "section_service_rhythm",
@@ -528,7 +529,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-16 16:13:52.000000",
+ "modified": "2026-12-25 10:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant",

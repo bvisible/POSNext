@@ -428,7 +428,8 @@ def manage_entry():
 
 
 def settings_tab():
-	"""What a restaurant sets up: the restaurants themselves, their tills, the preparation."""
+	"""What a restaurant sets up: the restaurants themselves, their tills, what its cards are dressed with. The steps of the preparation are
+	in the flows, on the management page (`service_flow`), nowhere else."""
 	from neoffice_theme.workspace_spaces.common import settings
 
 	return _ours(
@@ -436,10 +437,7 @@ def settings_tab():
 			[
 				{"label": _("Restaurants"), "items": ["Restaurant"]},
 				{"label": _("Tills"), "items": [till_settings_entry(), "POS Settings", "POS Profile"]},
-				{
-					"label": _("Preparation"),
-					"items": ["Preparation Workflow", "Menu Badge", "Menu Design Template"],
-				},
+				{"label": _("Cards and menus"), "items": ["Menu Badge", "Menu Design Template"]},
 			]
 		)
 	)
@@ -725,7 +723,6 @@ PAGE_CARDS = (
 			("Till settings", "Page", "till-settings"),
 			("Tills", "DocType", "POS Profile"),
 			("POS Settings", "DocType", "POS Settings"),
-			("Preparation Workflow", "DocType", "Preparation Workflow"),
 			("Menu Badge", "DocType", "Menu Badge"),
 			("Menu Design Template", "DocType", "Menu Design Template"),
 		),
@@ -742,6 +739,9 @@ FIRST_VERSION_SHORTCUTS = (("Purchases", "neoresto-purchases"), ("Shopping list"
 # //// administrator takes off is never put back, and a card the administrator took off is never written again for it.
 ADDED_BUTTONS = (("Settings", "Till settings", "Page", "till-settings", "Tills"),)
 BUTTONS_KEY = "neoresto_page_buttons_added"
+# //// Neoffice — what no button of the page leads to any more, whatever card holds it: the steps of a dish are noted in the flows since
+# //// 25.12.2026, and a list nobody reads any more would be changed for nothing.
+DROPPED_BUTTONS = ("Preparation Workflow",)
 
 
 def _button_key(card, target):
@@ -772,6 +772,20 @@ def _put_button(page, card, label, link_type, target, before):
 	for position, each in enumerate(rows, 1):
 		each.idx = position
 	rows[start].link_count = end - start
+
+
+def _take_the_dropped_buttons(page):
+	"""Take the buttons of DROPPED_BUTTONS out of the cards of the page, whose counts follow."""
+	card, doomed = None, []
+	for row in page.links:
+		if row.type == "Card Break":
+			card = row
+		elif row.link_to in DROPPED_BUTTONS:
+			doomed.append(row)
+			if card:
+				card.link_count = max(0, (card.link_count or 0) - 1)
+	for row in doomed:
+		page.remove(row)
 
 
 def sync_page_cards():
@@ -812,7 +826,18 @@ def sync_page_cards():
 	to_drop = [PURCHASES_CARD] if PURCHASES_CARD in present and not purchases else []
 	remembered = _buttons_remembered()
 	to_add = [button for button in ADDED_BUTTONS if _button_key(button[0], button[3]) not in remembered]
-	if not (to_write or to_drop or old_shortcuts or to_add):
+	to_take = frappe.get_all(
+		"Workspace Link",
+		filters={
+			"parent": WORKSPACE,
+			"parenttype": "Workspace",
+			"type": "Link",
+			"link_to": ["in", DROPPED_BUTTONS],
+		},
+		pluck="name",
+		order_by="idx asc",
+	)
+	if not (to_write or to_drop or old_shortcuts or to_add or to_take):
 		return
 
 	page = frappe.get_doc("Workspace", WORKSPACE)
@@ -848,6 +873,7 @@ def sync_page_cards():
 		# A card written just now carries its buttons already
 		if card not in to_write:
 			_put_button(page, card, label, link_type, target, before)
+	_take_the_dropped_buttons(page)
 	page.content = json.dumps(blocks)
 	with _never_exported():
 		page.save(ignore_permissions=True)

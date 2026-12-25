@@ -4,14 +4,22 @@
 /** Longer than a double tap, shorter than the time it takes to read the ticket that has come up. */
 export const STILL_FOR_MS = 600
 
-let leftAt = Number.NEGATIVE_INFINITY
+let last = { at: Number.NEGATIVE_INFINITY, ticket: null }
 
-/** A ticket has just left under the finger. */
+/** A ticket has just left under the finger: none takes a tap for a moment. */
 export function aTicketLeft() {
-	leftAt = performance.now()
+	last = { at: performance.now(), ticket: null }
+}
+
+/**
+ * The button of a ticket has just changed its word under the finger (25.12.2026, the steps of a station): the second tap of the same habit would skip the step it says now. That ticket alone takes
+ * none, the cook goes on with the others.
+ */
+export function aButtonChanged(ticket) {
+	last = { at: performance.now(), ticket }
 }
 
 /** Whether a tap is too soon to be meant for the ticket it falls on: by the moment the finger came down, which a busy tablet hears of late (25.12.2026). */
-export function fallsOnTheNextTicket(tap) {
-	return (tap?.timeStamp || performance.now()) - leftAt < STILL_FOR_MS
+export function fallsOnTheNextTicket(tap, ticket) {
+	return (last.ticket === null || last.ticket === ticket) && (tap?.timeStamp || performance.now()) - last.at < STILL_FOR_MS
 }

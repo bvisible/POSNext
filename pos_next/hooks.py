@@ -227,6 +227,10 @@ _custom_field_names = [
 	"Sales Invoice Item-posa_special_instructions",
 	"Sales Invoice Item-preparation_station",
 	"Sales Invoice Item-kds_status",
+	# //// Neoffice — where a dish is in the chain of its stations, and the step it reached there (25.12.2026, restaurant.dish_way). Shipped by the
+	# //// fixture file; listed so that an export does not drop them.
+	"Sales Invoice Item-kds_step",
+	"Sales Invoice Item-kds_passed",
 	"Sales Invoice Item-posa_item_modifiers",
 	# //// Neoffice — the service families (NeoResto lot 1): the family of an Item Group, and the family each line of an order
 	# //// carries. The fixture file ships them at every migrate whatever this list says; the names are listed here so that an

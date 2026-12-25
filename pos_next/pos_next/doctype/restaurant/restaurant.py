@@ -54,6 +54,15 @@ class Restaurant(Document):
 			self._ensure_tip_account()
 			self._ensure_tip_item()
 
+	def on_update(self):
+		# //// Neoffice — who takes the dishes to the tables is said by the flows (25.12.2026): the switch follows them, and an answer given here
+		# //// (the start sheet asks it of the whole restaurant) is written in them
+		before = self.get_doc_before_save()
+		if before and cint(before.enable_runner) != cint(self.enable_runner):
+			from pos_next.restaurant import flows
+
+			flows.give_the_dishes(self.name, cint(self.enable_runner))
+
 	def on_trash(self):
 		from pos_next.restaurant import flows
 

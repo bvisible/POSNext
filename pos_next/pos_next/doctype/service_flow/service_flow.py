@@ -21,3 +21,7 @@ class ServiceFlow(Document):
 			return
 		if self.is_default and frappe.db.exists("Restaurant", self.restaurant):
 			frappe.throw(_("The default flow is not deleted: it takes the orders no other flow takes."))
+
+	def after_delete(self):
+		if not self.flags.with_its_restaurant:
+			flows.tell_the_kitchen_screens(self.restaurant)

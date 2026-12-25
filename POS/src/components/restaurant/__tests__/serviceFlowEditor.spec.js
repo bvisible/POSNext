@@ -1,20 +1,20 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). « Stations and flows » (21.12.2026, several named flows on 22.12.2026): the flows are tabs, one is drawn from left to right, tried over the draft,
  * //// and written by the ink button alone; the stations of the restaurant are made, switched and removed under it. The server is mocked.
+ * //// 25.12.2026: the steps of a station and the station its dishes go on to are drawn in the flow, nowhere else (asked on 21.12: "one place where the flows are kept").
  * @vitest-environment jsdom
  */
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }));
-const store = vi.hoisted(() => ({ ofTheRestaurant: () => ({ restaurant: "Chez Test" }), fetchStationItemsMap: vi.fn() }));
+const store = vi.hoisted(() => ({ ofTheRestaurant: () => ({ restaurant: "Chez Test" }), fetchStationItemsMap: vi.fn(), fetchRestaurantSettings: vi.fn() }));
 vi.hoisted(() => {
 	globalThis.__ = (text, args) => (Array.isArray(args) ? text.replace(/\{(\d+)\}/g, (_, at) => args[at]) : text);
 });
 vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }));
 vi.mock("@/composables/useToast", () => ({ useToast: () => toast }));
 vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => store }));
-vi.mock("@/components/restaurant/WorkflowEditor.vue", () => ({ default: { template: "<div data-steps-editor />" } }));
 vi.mock("@/components/restaurant/OpenTabletDialog.vue", () => ({
 	default: { name: "OpenTabletDialog", props: ["modelValue", "start"], template: "<div data-tablet-dialog />" },
 }));
@@ -22,12 +22,15 @@ vi.mock("@/components/restaurant/OpenTabletDialog.vue", () => ({
 const { call } = await import("@/utils/apiWrapper");
 const { default: ServiceFlowEditor } = await import("../ServiceFlowEditor.vue");
 
-const station = (name, more = {}) => ({ name, label: name, type: "Kitchen", color: "#F97316", active: 1, dishes: 2, families: [], steps: [], ...more });
+const USUAL = ["Pending", "Preparing", "Ready"];
+const ONE_TAP = ["Pending", "Ready"];
+const station = (name, more = {}) => ({ name, label: name, type: "Kitchen", color: "#F97316", active: 1, dishes: 2, families: [], steps: USUAL, ...more });
+const row = (name, ready, via = null, steps = USUAL, served_at_counter = 0) => ({ station: name, ready, via, steps, served_at_counter });
 const flowOf = (name, more = {}) => ({ name, flow_name: name, is_default: 0, is_active: 1, order_type: "Any", tills: [], areas: [], stations: [], default_station: null, ...more });
 const SCREEN = () => ({
 	flows: [
-		flowOf("Service", { is_default: 1, stations: [{ station: "Kitchen", ready: "Runner", via: null }, { station: "Bar", ready: "Till", via: null }] }),
-		flowOf("Terrace", { areas: ["R2"], stations: [{ station: "Bar", ready: "Till", via: null }] }),
+		flowOf("Service", { is_default: 1, stations: [row("Kitchen", "Runner"), row("Bar", "Till", null, ONE_TAP)] }),
+		flowOf("Terrace", { areas: ["R2"], stations: [row("Bar", "Till", null, ONE_TAP)] }),
 	],
 	stations: [station("Kitchen"), station("Bar", { type: "Bar", families: ["Drinks"], dishes: 0 }), station("Pass", { type: "Pass", dishes: 0 })],
 	rooms: [{ name: "R1", label: "Hall" }, { name: "R2", label: "Garden" }],
@@ -98,11 +101,13 @@ describe("a flow drawn from left to right", () => {
 		await flushPromises();
 		const flow = JSON.parse(sent("save_service_flow")[0].flow);
 		expect(flow.stations).toEqual([
-			{ station: "Bar", ready: "Till", via: null },
-			{ station: "Kitchen", ready: "Pass", via: "Pass" },
+			row("Bar", "Till", null, ONE_TAP),
+			row("Kitchen", "Pass", "Pass"),
 		]);
 		expect(flow).toMatchObject({ name: "Service", default_station: "Bar" });
 		expect(store.fetchStationItemsMap).toHaveBeenCalled();
+		// Whether the restaurant has a pass screen follows its flows
+		expect(store.fetchRestaurantSettings).toHaveBeenCalled();
 	});
 
 	it("puts a station in and takes one out, with its part as the station of the rest", async () => {
@@ -116,6 +121,18 @@ describe("a flow drawn from left to right", () => {
 		await all("[data-station-off]")[0].trigger("click");
 		expect(all("[data-flow-station]").map((row) => row.attributes("data-station"))).toEqual(["Kitchen"]);
 		expect(at("[data-flow-fallback]").element.selectedIndex).toBe(0);
+	});
+
+	it("a station put in where nobody has a runner is left to the till, in a new flow too", async () => {
+		screen.flows = [flowOf("Service", { is_default: 1, stations: [row("Kitchen", "Till")] })];
+		await open();
+		await at("[data-station-place]").setValue("Bar");
+		expect(at('[data-station="Bar"] [data-ready="Till"]').attributes("aria-checked")).toBe("true");
+
+		await at('[data-station="Bar"] [data-station-off]').trigger("click");
+		await at("[data-flow-new]").trigger("click");
+		await at("[data-station-place]").setValue("Bar");
+		expect(at('[data-station="Bar"] [data-ready="Till"]').attributes("aria-checked")).toBe("true");
 	});
 
 	it("a new flow says which orders take it before it can be saved", async () => {
@@ -164,6 +181,217 @@ describe("a flow drawn from left to right", () => {
 		await at("[data-flow-cancel]").trigger("click");
 		await at("[data-flow-close]").trigger("click");
 		expect(wrapper.emitted("update:modelValue")).toEqual([[false]]);
+	});
+});
+
+describe("the steps of a station, and the one its dishes go on to", () => {
+	const card = (name) => at(`[data-flow-station][data-station="${name}"]`);
+	const cards = () => all("[data-flow-station]").map((one) => one.attributes("data-station"));
+	const wayOf = () => JSON.parse(sent("save_service_flow").at(-1).flow).stations.map(({ station: name, ready, via, steps }) => [name, ready, via, steps.slice(1, -1).join("+")].map((one) => one || "-").join(" "));
+	const save = async () => {
+		await at("[data-flow-save]").trigger("click");
+		await flushPromises();
+		return wayOf();
+	};
+	beforeEach(() => {
+		screen.stations.push(station("Plating", { type: "Other", dishes: 0, steps: ONE_TAP }), station("Pizza", { paper_only: 1 }));
+		answers.save_service_flow = () => ({ ...screen, saved: "Service" });
+	});
+
+	it("are drawn in the flow, and nowhere else: no list of workflows, no box on the station's card", async () => {
+		await open();
+		const steps = (name) => card(name).findAll("[data-step-end], [data-step]").map((one) => one.text());
+
+		expect(steps("Kitchen")).toEqual(["To do", "Preparing", "Ready"]);
+		expect(steps("Bar")).toEqual(["To do", "Ready"]);
+		expect(card("Bar").find("[data-one-tap]").text()).toBe("One tap");
+		expect(at("[data-open-steps]").exists()).toBe(false);
+		expect(at("[data-station-one-tap]").exists()).toBe(false);
+	});
+
+	it("a step added is a change of the flow, sent with it", async () => {
+		await open();
+		await card("Kitchen").find("[data-step-add]").trigger("click");
+		await card("Kitchen").find("[data-step-name]").setValue("Check");
+		expect(await save()).toEqual(["Kitchen Runner - Preparing+Check", "Bar Till - -"]);
+	});
+
+	it("another station takes the dishes over: it stands under the first one, with the way they had", async () => {
+		await open();
+		await card("Kitchen").find('[data-ready="Station"]').trigger("click");
+		expect(card("Kitchen").findAll("[data-next-station]").map((one) => one.attributes("data-name"))).toEqual(["Bar", "Plating"]);
+		expect(cards()).toEqual(["Kitchen", "Bar"]);
+
+		await card("Kitchen").find('[data-next-station][data-name="Plating"]').trigger("click");
+		expect(cards()).toEqual(["Kitchen", "Plating", "Bar"]);
+		expect(at("[data-next-chooser]").exists()).toBe(false);
+		expect(card("Kitchen").find('[data-ready="Station"]').attributes("aria-checked")).toBe("true");
+		expect(at("[data-flow-next] [data-station-next]").element.value).toBe("Plating");
+		expect(card("Plating").text()).toContain("Receives from Kitchen");
+		// It has no place of its own to be moved to: it follows the one above
+		expect(card("Plating").find("[data-station-up]").exists()).toBe(false);
+		expect(await save()).toEqual(["Kitchen Station Plating Preparing", "Plating Runner - -", "Bar Till - -"]);
+	});
+
+	it("one made on the spot is put in the middle, and what was drawn before stays", async () => {
+		screen.flows[0].stations = [row("Kitchen", "Station", "Plating"), row("Plating", "Till", null, ONE_TAP), row("Bar", "Till", null, ONE_TAP)];
+		answers.create_service_flow_station = ({ station_name }) => ({ ...screen, stations: [...screen.stations, station("ST-9", { label: station_name, type: "Other", dishes: 0 })], created: "ST-9" });
+		await open();
+		await at("[data-flow-name]").setValue("Evening");
+		await at("[data-flow-insert]").trigger("click");
+		// Asked between the two stations, under the button: a second click of the habit lands on the button again, on no station
+		expect(card("Kitchen").find("[data-next-chooser]").exists()).toBe(false);
+		expect(at("[data-flow-next] + [data-next-chooser]").exists()).toBe(true);
+		await at("[data-flow-insert]").trigger("click");
+		expect(all("[data-next-station]").map((one) => one.attributes("data-name"))).toEqual(["Bar"]);
+		await at("[data-next-name]").setValue(" Check ");
+		await at("[data-next-form]").trigger("submit");
+		await flushPromises();
+
+		expect(sent("create_service_flow_station")).toEqual([{ restaurant: "Chez Test", station_name: "Check", station_type: "Other", placed: 0 }]);
+		expect(at("[data-flow-name]").element.value).toBe("Evening");
+		expect(all("[data-flow-next]").map((one) => one.get("[data-station-next]").element.value)).toEqual(["ST-9", "Plating"]);
+		expect(await save()).toEqual(["Kitchen Station ST-9 Preparing", "ST-9 Station Plating Preparing", "Plating Till - -", "Bar Till - -"]);
+	});
+
+	it("refused, the station is not made and nothing of the flow moves", async () => {
+		answers.create_service_flow_station = () => {
+			throw { messages: ["A station called Bar already exists."] };
+		};
+		await open();
+		await card("Kitchen").find('[data-ready="Station"]').trigger("click");
+		await card("Kitchen").find("[data-next-name]").setValue("Bar");
+		await card("Kitchen").find("[data-next-form]").trigger("submit");
+		await flushPromises();
+
+		expect(toast.showError).toHaveBeenCalledWith("A station called Bar already exists.");
+		expect(at("[data-next-name]").element.value).toBe("Bar");
+		expect(cards()).toEqual(["Kitchen", "Bar"]);
+		expect(at("[data-flow-save]").attributes("disabled")).toBeDefined();
+	});
+
+	it("taken out, the station gives its way back to the one before it", async () => {
+		screen.flows[0].stations = [row("Kitchen", "Station", "Plating"), row("Plating", "Till", null, ONE_TAP)];
+		await open();
+		await card("Plating").find("[data-station-off]").trigger("click");
+		expect(at("[data-flow-next]").exists()).toBe(false);
+		expect(await save()).toEqual(["Kitchen Till - Preparing"]);
+	});
+
+	it("two stations hand on to one, and the next one is changed where it is said", async () => {
+		screen.flows[0].stations = [row("Kitchen", "Station", "Plating"), row("Plating", "Till", null, ONE_TAP), row("Bar", "Station", "Plating", ONE_TAP)];
+		await open();
+		expect(card("Plating").text()).toContain("Receives from Kitchen, Bar");
+		const next = all("[data-flow-next]")[0].get("[data-station-next]");
+		expect(next.element.value).toBe("Plating");
+		await next.setValue("Bar");
+		expect(await save()).toEqual(["Kitchen Station Bar Preparing", "Plating Till - -", "Bar Station Plating -"]);
+	});
+
+	it("a station that works on paper has no steps to draw, and hands on to nobody", async () => {
+		screen.flows[0].stations = [row("Pizza", "Till")];
+		await open();
+		expect(card("Pizza").find("[data-steps]").exists()).toBe(false);
+		expect(card("Pizza").text()).toContain("On paper");
+		expect(card("Pizza").find('[data-ready="Station"]').attributes("disabled")).toBeDefined();
+	});
+
+	it("an older server says no steps: none are drawn, the rest works as before", async () => {
+		screen.flows[0].stations = [{ station: "Kitchen", ready: "Runner", via: null }];
+		await open();
+		expect(card("Kitchen").find("[data-steps]").exists()).toBe(false);
+		expect(at("[data-flow-save]").attributes("disabled")).toBeDefined();
+		await card("Kitchen").find('[data-ready="Till"]').trigger("click");
+		await at("[data-flow-save]").trigger("click");
+		await flushPromises();
+		expect(JSON.parse(sent("save_service_flow")[0].flow).stations).toEqual([{ station: "Kitchen", ready: "Till", via: null, steps: null }]);
+	});
+});
+
+describe("the Escape key", () => {
+	const press = (target = document.body) => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+	it("closes the window wherever the focus is: a button that greys once pressed gives it back to the page (25.12.2026)", async () => {
+		await open();
+		press();
+		expect(wrapper.emitted("update:modelValue")).toEqual([[false]]);
+
+		await at("[data-flow-name]").trigger("keydown", { key: "Escape" });
+		expect(wrapper.emitted("update:modelValue")).toHaveLength(2);
+
+		const closed = wrapper.emitted("update:modelValue");
+		wrapper.unmount();
+		press();
+		expect(closed).toHaveLength(2);
+	});
+
+	it("is left to the window opened above it", async () => {
+		await open();
+		await at("[data-station-screen]").trigger("click");
+		press();
+		expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+	});
+});
+
+describe("at the counter, a station whose dishes are served on the spot", () => {
+	const box = (name) => at(`[data-flow-station][data-station="${name}"] [data-served-at-counter]`);
+	const COUNTERS = [{ name: "C1", label: "Counter" }, { name: "C2", label: "Buvette" }];
+
+	it("is a box of its card, off until somebody ticks it, saved with the flow", async () => {
+		screen.counters = COUNTERS.slice(0, 1);
+		await open();
+		expect([box("Kitchen").element.checked, box("Bar").element.checked]).toEqual([false, false]);
+		expect(box("Bar").element.closest("label").title).toBe("Counter: a sale typed there does not come to this station. Whoever rings it up prepares it and hands it over.");
+
+		await box("Bar").setValue(true);
+		await at("[data-flow-save]").trigger("click");
+		await flushPromises();
+
+		expect(JSON.parse(sent("save_service_flow")[0].flow).stations.map((one) => one.served_at_counter)).toEqual([0, 1]);
+	});
+
+	it("names every counter of the restaurant, and is not drawn where there is none", async () => {
+		screen.counters = COUNTERS;
+		await open();
+		expect(box("Bar").element.closest("label").title).toContain("Counter, Buvette:");
+		wrapper.unmount();
+
+		screen.counters = [];
+		await open();
+		expect(box("Bar").exists()).toBe(false);
+		wrapper.unmount();
+
+		// A site not updated yet names no counter
+		delete screen.counters;
+		await open();
+		expect(box("Bar").exists()).toBe(false);
+	});
+
+	it("is not drawn on a station that only takes over what another one began: nothing is typed for it", async () => {
+		screen.counters = COUNTERS;
+		screen.stations.push(station("Plating", { dishes: 0 }));
+		screen.flows[0].stations = [row("Kitchen", "Station", "Plating"), row("Plating", "Runner"), row("Bar", "Till")];
+		await open();
+		expect([box("Kitchen").exists(), box("Plating").exists()]).toEqual([true, false]);
+
+		// Unless the dishes nobody prepares go to it
+		await at("[data-flow-fallback]").setValue("Plating");
+		expect(box("Plating").exists()).toBe(true);
+	});
+
+	it("is tried: a dish typed at a counter", async () => {
+		screen.counters = COUNTERS;
+		answers.try_service_flow = () => ({ flow: "Service", steps: [{ title: "Served on the spot", text: "Whoever rings it up" }], warning: null });
+		await open();
+		expect(all("[data-trial-room] option").map((option) => option.text())).toEqual(["No table", "Counter", "Buvette", "Hall", "Garden", "Takeaway"]);
+
+		await at("[data-trial-item]").setValue("BURGER");
+		await at("[data-trial-room]").setValue(all("[data-trial-room] option")[2].element.value);
+		await at("[data-trial-run]").trigger("click");
+		await flushPromises();
+
+		expect(sent("try_service_flow")[0]).toMatchObject({ item: "BURGER", table: "C2", area: undefined, takeaway: 0 });
+		expect(all("[data-trial-step]").map((step) => step.text())).toEqual(["Served on the spot"]);
 	});
 });
 
@@ -222,30 +450,11 @@ describe("the stations of the restaurant", () => {
 		expect(sent("delete_service_flow_station")[0]).toMatchObject({ name: "Kitchen" });
 	});
 
-	//// The bar hands a drink over in one tap: the choice is the station's, on its card, and what the till's screens ask follows (asked on 24.12.2026)
-	it("one hands its dishes over in one tap, or with the 'in preparation' tap between", async () => {
-		screen.stations[0].one_tap = 0;
-		screen.stations[1].one_tap = 1;
+	it("a station nobody gave a colour wears the same one in the flow and in the list", async () => {
+		screen.stations[0].color = "";
 		await open();
-		const box = (name) => at(`[data-station-card][data-station="${name}"] [data-station-one-tap]`);
-		expect(box("Kitchen").element.checked).toBe(false);
-		expect(box("Bar").element.checked).toBe(true);
-
-		await box("Kitchen").setValue(true);
-		await flushPromises();
-		await box("Bar").setValue(false);
-		await flushPromises();
-		expect(sent("set_service_flow_station")).toEqual([
-			{ restaurant: "Chez Test", name: "Kitchen", one_tap: 1 },
-			{ restaurant: "Chez Test", name: "Bar", one_tap: 0 },
-		]);
-	});
-
-	it("no tap is asked of a pass, nor of a station that works on paper: neither has tickets on a screen", async () => {
-		screen.stations[1].paper_only = 1;
-		await open();
-		expect(all("[data-station-one-tap]")).toHaveLength(1);
-		expect(at('[data-station-card][data-station="Kitchen"] [data-station-one-tap]').exists()).toBe(true);
+		const worn = (card) => card.find("[aria-hidden=true][style]").attributes("style");
+		expect(worn(all("[data-station-card]")[0])).toBe(worn(all("[data-flow-station]")[0]));
 	});
 
 	it("opens the kitchen's screen of a station, the runner's of a pass", async () => {

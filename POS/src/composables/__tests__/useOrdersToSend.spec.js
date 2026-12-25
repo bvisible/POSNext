@@ -117,6 +117,26 @@ describe("« Validate »", () => {
 		expect([...orders.tables.value]).toEqual(["t4"])
 	})
 
+	it("keeps with the order what was served at the counter: the cook is not to be told of it (25.12.2026)", async () => {
+		server.answers.update_invoice = [Object.assign(CUT(), { notSent: true })]
+		floor.isServedOnTheSpot = ({ item_code }, { counter }) => counter && item_code === "coffee"
+		cart.setRestaurantTable(T4)
+		aRow("coffee")
+		aRow("soup")
+
+		const { kept } = await validate()
+		expect(kept.cart.lines.map((line) => [line.item_code, Boolean(line.served_there)])).toEqual([["coffee", true], ["soup", false]])
+		expect(itStaysHere(kept)).toContain("The kitchen has received nothing.")
+
+		await orders.drop(kept.key)
+		await cart.clearCart()
+		cart.setRestaurantTable(T4)
+		aRow("coffee")
+		const { kept: drinks } = await validate()
+		expect(itStaysHere(drinks)).toBe("T4 stays on this device and leaves by itself once the network is back.")
+		delete floor.isServedOnTheSpot
+	})
+
 	it("says that the kitchen has nothing only when it never left: sent and unanswered, the kitchen is to be asked (25.12.2026)", async () => {
 		cart.setRestaurantTable(T4)
 		aRow("soup")

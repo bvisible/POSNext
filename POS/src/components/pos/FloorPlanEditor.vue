@@ -126,7 +126,7 @@
 						:ref="(el) => setStationChip(station.name, el)"
 						data-test="station-chip"
 						class="inline-flex items-center gap-1.5 h-8 px-3 text-sm rounded-lg whitespace-nowrap cursor-pointer transition-all hover:shadow-sm touch-manipulation"
-						:class="[station.area === selectedArea
+						:class="[worksHere(station)
 							? 'border-2'
 							: 'border border-dashed opacity-60 hover:opacity-90',
 							//// Neoffice — something waits at a station that opens on the till: the chip blinks in the signal colour (Daniel, 17.12.2026)
@@ -134,13 +134,13 @@
 						:data-blinking="chipBlinks(station) ? 'true' : null"
 						:style="{
 							borderColor: station.color || '#6B7280',
-							backgroundColor: chipBlinks(station) ? '#F55D1A' : station.area === selectedArea ? (station.color || '#6B7280') + '15' : 'transparent',
+							backgroundColor: chipBlinks(station) ? '#F55D1A' : worksHere(station) ? (station.color || '#6B7280') + '15' : 'transparent',
 							color: chipBlinks(station) ? '#141414' : (station.color || '#6B7280')
 						}"
 						@click="openStationKDS(station)">
 						<span class="w-2 h-2 rounded-full flex-shrink-0" :style="{ backgroundColor: station.color || '#6B7280' }"></span>
 						<span class="font-semibold">{{ station.station_name }}</span>
-						<span v-if="station.area !== selectedArea" class="text-[9px] opacity-50">
+						<span v-if="!worksHere(station)" class="text-[9px] opacity-50">
 							({{ getAreaName(station.area) }})
 						</span>
 						<!-- //// Neoffice — on the blinking chip (signal-coloured) the counts were clay on orange and could not be read (Daniel, 20.12.2026): white ink on a dark pill there -->
@@ -1863,16 +1863,16 @@ async function loadKdsOrders() {
 	}
 }
 
+//// Neoffice — a station made in « Stations and flows » stands in no room (25.12.2026): it works for every room, its chip was drawn as another room's, with « () »
+const worksHere = (station) => !station.area || station.area === selectedArea.value
+
 // All stations sorted: current area first, then others
 const allStations = computed(() => {
 	//// Neoffice — the chips open a station's kitchen screen: a station that works on paper alone has none, so no chip (NeoResto lot 1, Daniel, 02.11.2026)
 	const shown = localStations.value.filter((s) => !Number(s.paper_only))
-	const current = shown.filter(
-		(s) => s.area === selectedArea.value,
-	)
-	const others = shown.filter(
-		(s) => s.area !== selectedArea.value,
-	)
+	//// Neoffice — was the room's own stations first; those of no room stand with them (25.12.2026)
+	const current = shown.filter(worksHere)
+	const others = shown.filter((s) => !worksHere(s))
 	return [...current, ...others]
 })
 

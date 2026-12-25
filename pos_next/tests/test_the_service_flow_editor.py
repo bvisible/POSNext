@@ -10,7 +10,7 @@ import frappe
 
 from pos_next.api import restaurant as restaurant_api
 from pos_next.api import service_flow as api
-from pos_next.restaurant import service_flow
+from pos_next.restaurant import service_flow, station_steps
 from pos_next.tests.test_table_and_station_edits import as_user
 from pos_next.tests.test_the_named_service_flows import FlowsOnTheSite
 
@@ -43,7 +43,19 @@ class TestTheServiceFlowEditor(FlowsOnTheSite):
 		screen = service_flow.save(self.drawn(), self.restaurant)
 		made = next(row for row in screen["flows"] if row["name"] == screen["saved"])
 		self.assertEqual(made["areas"], [self.terrace])
-		self.assertEqual(made["stations"], [{"station": self.kitchen, "ready": "Pass", "via": self.passe}])
+		# The page sent no steps for the kitchen, as one opened before they were in the flow: it takes those it has elsewhere
+		self.assertEqual(
+			made["stations"],
+			[
+				{
+					"station": self.kitchen,
+					"ready": "Pass",
+					"via": self.passe,
+					"steps": station_steps.of(self.kitchen),
+					"served_at_counter": 0,
+				}
+			],
+		)
 		changed = service_flow.save(
 			self.drawn(name=made["name"], areas=[], order_type="Takeaway", stations=[]), self.restaurant
 		)
@@ -63,7 +75,7 @@ class TestTheServiceFlowEditor(FlowsOnTheSite):
 		self.assertEqual(walk["flow"], "_Test Terrace")
 		self.assertEqual(
 			[step["title"] for step in walk["steps"]],
-			["_Test Flows Kitchen", "_Test Flows Pass", frappe._("Runner"), "_Test Flows Terrace"],
+			["_Test Flows Kitchen", "_Test Flows Pass", frappe._("A runner"), "_Test Flows Terrace"],
 		)
 		self.assertEqual(frappe.db.count("Service Flow"), before)
 		# The same dish in the hall takes the default flow, as it stands

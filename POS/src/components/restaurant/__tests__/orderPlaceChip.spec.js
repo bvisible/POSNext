@@ -44,6 +44,13 @@ describe("the sign of an order that is not from the server", () => {
 		expect(await words()).toContain("Validated at 12:38, on this device only: the kitchen has received nothing.")
 	})
 
+	it("does not speak of the kitchen for an order that holds nothing for it: drinks served at the counter (25.12.2026)", async () => {
+		const coffee = { order_rows: ["a"], item_code: "coffee", item_name: "Coffee", quantity: 1, kds_status: "Pending", served_there: true }
+		cart.keptOrder = { key: "c1:1", at: AT, kitchenHas: {}, cart: { lines: [coffee] } }
+		chip()
+		expect(await words()).toBe("Validated at 12:38, on this device only. It leaves by itself once the network is back.")
+	})
+
 	it("does not say so of one that was sent and whose answer was lost: the kitchen may have it (25.12.2026)", async () => {
 		cart.keptOrder = { key: "t4:1", at: AT, tried: true }
 		expect(chip().text()).toBe("No answer")

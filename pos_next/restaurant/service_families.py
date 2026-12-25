@@ -389,21 +389,33 @@ def is_table_service(data) -> bool:
 	return bool(data.get("restaurant_table")) and not cint(data.get("is_takeaway"))
 
 
+def hold_the_order(invoice_name) -> None:
+	"""Hold an order until the transaction ends, BEFORE any of its lines. Every write of a restaurant's order goes this way round: a press of the
+	kitchen that held a line and wanted the order, while a save of the till held the order and wanted the line, had the database refuse one of
+	the two, and somebody read an error for a gesture that was right."""
+	frappe.db.get_value("Sales Invoice", invoice_name, "name", for_update=True)
+
+
 def stored_lines(invoice_name, lock=False) -> list:
 	"""The lines of the stored draft, in order, as they were before this save rewrites them: name, item, unit, status, batch,
 	the time it left for the kitchen, whether it left ahead and when the room called it, and family (the columns a site not migrated yet
 	does not have are left out).
 
 	`lock` reads them FOR UPDATE: a save of the till rebuilds the lines from its payload, which carries no call, so the call of a course that
-	the room makes at that very moment must be seen, not lost (a call locks the same rows, `restaurant.call_next_course`)."""
+	the room makes at that very moment must be seen, not lost (a call locks the same rows, `restaurant.call_next_course`). The order is held first."""
 	if not invoice_name:
 		return []
+	if lock:
+		hold_the_order(invoice_name)
 	# //// Neoffice — the quantity too: what a save ADDS to an order already sent is read from it (`added_dishes`)
 	fields = ["name", "item_code", "uom", "qty"]
 	fields += [
 		column
 		# //// Neoffice — `kds_seen_at` too: the time a kitchen screen first displayed the line is given back to the rebuilt row (the kitchen's receipt, 15.12.2026)
-		for column in ("kds_status", "kds_batch", "kds_sent_at", "kds_seen_at", "kds_ahead", "kds_called_at", FIELD)
+		# //// Neoffice — and where the kitchen has the line on the way of its stations (pos_next.restaurant.dish_way, 25.12.2026), which the rebuilt row loses too
+		for column in (
+			"kds_status", "kds_batch", "kds_sent_at", "kds_seen_at", "kds_ahead", "kds_called_at", "kds_step", "kds_passed", "preparation_station", FIELD
+		)
 		if frappe.db.has_column("Sales Invoice Item", column)
 	]
 	if not lock:

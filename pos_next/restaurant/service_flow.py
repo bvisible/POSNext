@@ -3,15 +3,16 @@
 """The screen where a restaurant says how its orders walk: its flows, and the stations they place.
 
 A flow is written whole, as it stands on the screen (`save`), once the person has tried it (`trial` walks one dish by the very rule the till
-follows, over the flow being drawn, and writes nothing). A station is made, put out of service or removed here too; which dishes it
-prepares is its own business. The rules are `pos_next.restaurant.flows`.
+follows, over the flow being drawn, and writes nothing): its stations, the steps each asks for, and where a dish goes when it is done there.
+A station is made, put out of service or removed here too; which dishes it prepares is its own business. The rules are
+`pos_next.restaurant.flows`.
 """
 
 import frappe
 from frappe import _
 from frappe.utils import cint
 
-from pos_next.restaurant import flows, routing, scope, station_steps
+from pos_next.restaurant import direct_service, dish_way, flows, open_orders, routing, scope, station_steps
 
 STATION_TYPES = ("Kitchen", "Bar", "Pass", "Other")
 STATION_COLORS = {"Kitchen": "#F97316", "Bar": "#3B82F6", "Pass": "#8B5CF6", "Other": "#16A34A"}
@@ -29,8 +30,10 @@ def restaurant_tills(restaurant):
 
 
 def read(restaurant=None):
-	"""The flows of the restaurant, its stations, its rooms and its tills, and what does not hold together."""
+	"""The flows of the restaurant, its stations, its rooms, its counters and its tills, and what does not hold together."""
 	restaurant = restaurant or scope.current_restaurant()
+	drawn = flows.load(restaurant)
+	held = {row["station"] for flow in drawn for row in flow["stations"]}
 	stations = [
 		{
 			"name": row.name,
@@ -39,7 +42,7 @@ def read(restaurant=None):
 			"color": row.color,
 			"active": cint(row.is_active),
 			"paper_only": cint(row.get("paper_only")),
-			"steps": station_steps.of(row.name),
+			"steps": station_steps.of(row.name, drawn) if row.name in held else station_steps.first(row),
 			"dishes": frappe.db.count("Preparation Station Item", {"parent": row.name}),
 			"families": frappe.get_all(
 				"Preparation Station Item Group",
@@ -51,7 +54,7 @@ def read(restaurant=None):
 		for row in frappe.get_all(
 			"Preparation Station",
 			or_filters=scope.restaurant_or_filters(restaurant),
-			fields=["name", "station_name", "station_type", "color", "is_active", "paper_only"],
+			fields=["name", "station_name", "station_type", "color", "is_active", "paper_only", "workflow"],
 			order_by="creation asc, name asc",
 		)
 	]
@@ -63,11 +66,15 @@ def read(restaurant=None):
 	)
 	for station in stations:
 		station["one_tap"] = cint(station_steps.in_one_tap(station["steps"]))
-	drawn = flows.load(restaurant)
+	for flow in drawn:
+		for row in flow["stations"]:
+			# The screen draws the steps there are, those of a row that never said them included
+			row["steps"] = row["steps"] or station_steps.before(row["station"])
 	return {
 		"flows": [_shape(flow) for flow in drawn],
 		"stations": stations,
 		"rooms": [{"name": room.name, "label": room.area_name} for room in rooms],
+		"counters": direct_service.tables_of(restaurant),
 		"tills": restaurant_tills(restaurant),
 		"problems": problems(drawn, stations),
 	}
@@ -90,9 +97,11 @@ def _shape(flow):
 def problems(drawn, stations):
 	"""What a flow lets fall, each as `{"code", "text", "flow", "station"?}`, in the words of the person who sets it up."""
 	known = {station["name"]: station for station in stations}
+	active = [station["name"] for station in stations if station["active"]]
+	paper = {station["name"] for station in stations if station["paper_only"]}
 	found = []
 
-	def say(code, flow, text, station=None):
+	def say(code, text, flow, station=None):
 		found.append({"code": code, "flow": flow["name"], "station": station, "text": text})
 
 	for flow in drawn:
@@ -102,37 +111,33 @@ def problems(drawn, stations):
 		if here and not any(station["active"] for station in here):
 			say(
 				"all_out",
-				flow,
 				_("{0}: every station is out of service, its dishes are sent nowhere.").format(
 					flow["flow_name"]
 				),
+				flow,
 			)
+		# A station that takes the dishes of another one has work without preparing any itself
+		receives = {row["via"] for row in flow["stations"] if row["ready"] == flows.NEXT}
 		for station in here:
 			if (
 				station["active"]
 				and not station["dishes"]
 				and not station["families"]
 				and station["name"] != flow["default_station"]
+				and station["name"] not in receives
 			):
 				say(
 					"prepares_nothing",
-					flow,
 					_("{0} prepares no dish and no family of dishes: nothing is sent to it.").format(
 						station["label"]
 					),
+					flow,
 					station["name"],
 				)
 		for row in flow["stations"]:
-			gone = row["ready"] == flows.PASS and known.get(row["via"])
-			if gone and not gone["active"]:
-				say(
-					"pass_out",
-					flow,
-					_(
-						"{0}: the pass {1} is out of service, the runner is told at the station itself."
-					).format(flow["flow_name"], gone["label"]),
-					row["station"],
-				)
+			told = _what_follows(flow, row, known, active, paper)
+			if told:
+				say(*told, flow, row["station"])
 	# The same station in two flows is said once
 	seen, once = set(), []
 	for problem in found:
@@ -143,13 +148,58 @@ def problems(drawn, stations):
 	return once
 
 
-def _drawn(flow) -> dict:
-	"""A flow as the screen sends it, reduced to what a flow holds."""
+def _what_follows(flow, row, known, active, paper):
+	"""What the dishes of a station in service find after it instead of what the flow draws, as `(code, text)`; None when they go as drawn."""
+	this, that = known.get(row["station"]), known.get(row["via"])
+	if not that or row["station"] not in active:
+		return None
+	name, here, there = flow["flow_name"], this["label"], that["label"]
+	if row["ready"] == flows.PASS:
+		if that["active"]:
+			return None
+		text = _("{0}: the pass {1} is out of service, the runner is told at the station itself.")
+		return "pass_out", text.format(name, there)
+	if row["ready"] != flows.NEXT:
+		return None
+	if row["station"] in paper:
+		return "next_on_paper", _("{0}: {1} works on paper, its dishes do not go on to {2}.").format(name, here, there)
+	if that["active"] and row["via"] not in paper:
+		return None
+	after = flows.way_of(flow, row["station"], active, paper)["next"]
+	if that["active"]:
+		code = "next_on_paper"
+		text = (
+			_("{0}: {1} works on paper, the dishes of {2} go on to {3}.")
+			if after
+			else _("{0}: {1} works on paper, the dishes of {2} do without it.")
+		)
+	else:
+		code = "next_out"
+		text = (
+			_("{0}: {1} is out of service, the dishes of {2} go on to {3}.")
+			if after
+			else _("{0}: {1} is out of service, the dishes of {2} do without it.")
+		)
+	return code, text.format(name, there, here, known[after]["label"] if after else "")
+
+
+def _drawn(flow, held=None) -> dict:
+	"""A flow as the screen sends it, reduced to what a flow holds. `held`: the flow it changes, as it is kept (`flows.load`): a page opened
+	before the steps or the box of the counter were here sends rows that do not say them, and they stay as they are."""
 	if not isinstance(flow, dict):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	def names(key):
 		return [name for name in dict.fromkeys(flow.get(key) or []) if isinstance(name, str) and name]
+
+	def steps(row):
+		if isinstance(row.get("steps"), list):
+			return station_steps.clean(step for step in row["steps"] if isinstance(step, str))
+		return (flows.row_of(held, row["station"]) or {}).get("steps") or station_steps.of(row["station"])
+
+	def served_at_the_counter(row):
+		said = row if flows.COUNTER in row else flows.row_of(held, row["station"]) or {}
+		return 1 if cint(said.get(flows.COUNTER)) else 0
 
 	return {
 		"flow_name": str(flow.get("flow_name") or ""),
@@ -162,6 +212,8 @@ def _drawn(flow) -> dict:
 				"station": row.get("station"),
 				"ready": row.get("ready") or flows.RUNNER,
 				"via": row.get("via") or None,
+				"steps": steps(row),
+				flows.COUNTER: served_at_the_counter(row),
 			}
 			for row in flow.get("stations") or []
 			if isinstance(row, dict) and isinstance(row.get("station"), str)
@@ -173,8 +225,8 @@ def _drawn(flow) -> dict:
 def save(flow, restaurant=None):
 	"""Write a flow whole: a new one (no `name`) or the one named; returns the screen read again (`saved`: its name)."""
 	restaurant = restaurant or scope.current_restaurant()
-	drawn = _drawn(flow)
 	name = flow.get("name")
+	drawn = _drawn(flow, next((held for held in flows.load(restaurant) if held["name"] == name), None))
 	if name:
 		if frappe.db.get_value(flows.DOCTYPE, name, "restaurant") != restaurant:
 			frappe.throw(_("Not permitted"), frappe.PermissionError)
@@ -185,7 +237,7 @@ def save(flow, restaurant=None):
 	doc.update({key: drawn[key] for key in ("flow_name", "is_active", "order_type", "default_station")})
 	doc.set("tills", [{"pos_profile": till} for till in drawn["tills"]])
 	doc.set("areas", [{"area": area} for area in drawn["areas"]])
-	doc.set("stations", drawn["stations"])
+	doc.set("stations", [{**row, "steps": "\n".join(row["steps"])} for row in drawn["stations"]])
 	doc.save()
 	return {**read(restaurant), "saved": doc.name}
 
@@ -206,13 +258,17 @@ def set_station_active(name, active):
 
 
 def set_station_one_tap(name, one_tap):
-	"""Have the tickets of a station leave its screen in one tap, or with the "in preparation" tap between."""
+	"""Have the tickets of a station leave its screen in one tap, or with the "in preparation" tap between, in every flow that holds it: the
+	box of a page opened before the steps were drawn in the flow."""
 	station_steps.set_one_tap(name, cint(one_tap))
 	return read(frappe.db.get_value("Preparation Station", name, "restaurant"))
 
 
-def create_station(station_name, station_type="Kitchen", restaurant=None):
-	"""A new station, in service, on the plan; returns the screen read again with the new station's name (`created`)."""
+def create_station(station_name, station_type="Kitchen", restaurant=None, placed=1):
+	"""A new station, in service, on the plan; returns the screen read again with the new station's name (`created`).
+
+	It joins the default flow, so that its dishes are sent from the first order. Not `placed`, it is made for the middle of the flow being
+	drawn, which takes it in when it is saved."""
 	restaurant = restaurant or scope.current_restaurant()
 	station_name = " ".join(str(station_name or "").split())[:100]
 	if not station_name:
@@ -229,17 +285,18 @@ def create_station(station_name, station_type="Kitchen", restaurant=None):
 			"station_type": station_type,
 			"color": STATION_COLORS[station_type],
 			"is_active": 1,
-			"workflow": station_steps.first_workflow(station_type),
 			"show_on_floor_plan": 1,
 		}
-	).insert()
+	)
+	doc.flags.placed_by_the_screen = not cint(placed)
+	doc.insert()
 	return {**read(restaurant), "created": doc.name}
 
 
 def delete_station(name):
 	"""Remove a station; one a sale already used is kept (the sales still name it): it is put out of service instead."""
 	restaurant = frappe.db.get_value("Preparation Station", name, "restaurant")
-	if frappe.db.exists("Sales Invoice Item", {"preparation_station": name}):
+	if frappe.db.exists("Sales Invoice Item", {"preparation_station": name}) or dish_way.went_through(name):
 		return {**set_station_active(name, 0), "kept": 1}
 	frappe.delete_doc("Preparation Station", name)
 	return read(restaurant)
@@ -265,7 +322,6 @@ def ensure_defaults(restaurant):
 					"station_type": kind,
 					"color": STATION_COLORS[kind],
 					"is_active": active,
-					"workflow": station_steps.first_workflow(kind),
 					"show_on_floor_plan": 1,
 				}
 			)
@@ -275,10 +331,11 @@ def ensure_defaults(restaurant):
 	return made
 
 
-def trial(item, area=None, restaurant=None, till=None, takeaway=None, flow=None):
+def trial(item, area=None, restaurant=None, till=None, takeaway=None, flow=None, table=None):
 	"""Walk one dish as the till would, and say what happens, step by step. It writes nothing.
 
-	`flow`: a flow still being drawn, tried in the place of the one it changes (or beside the others when it is new). Answers
+	`table`: the counter it is typed at (any other table is its room). `flow`: a flow still being drawn, tried in the place of the one it
+	changes (or beside the others when it is new). Answers
 	`{"flow", "steps": [{"title", "text"}], "warning"}`: a dish nobody prepares is served as it is, one that stations prepare but none of
 	the flow this order takes is the warning the till gives before sending."""
 	restaurant = restaurant or scope.current_restaurant()
@@ -286,14 +343,24 @@ def trial(item, area=None, restaurant=None, till=None, takeaway=None, flow=None)
 	if flow:
 		name = flow.get("name") or "new"
 		held = next((row for row in loaded if row["name"] == name), None)
-		tried = {**_drawn(flow), "name": name, "is_default": cint((held or {}).get("is_default"))}
+		tried = {**_drawn(flow, held), "name": name, "is_default": cint((held or {}).get("is_default"))}
 		loaded = [tried if row is held else row for row in loaded] + ([] if held else [tried])
+	counter = next((row for row in direct_service.tables_of(restaurant) if row["name"] == table), None)
+	if counter:
+		area = routing.area_of_table(counter["name"])
 	taken = flows.choose(loaded, till, area, takeaway)
-	found = routing.route(item, area, restaurant, till=till, takeaway=takeaway, loaded=loaded)
+	found = routing.route(
+		item, area, restaurant, till=till, takeaway=takeaway, loaded=loaded, counter=bool(counter)
+	)
 	item_name = frappe.db.get_value("Item", item, "item_name") or item
 	room = frappe.db.get_value("Restaurant Area", area, "area_name") if area else None
-	arrival = room or (_("Takeaway") if takeaway else _("Table"))
+	arrival = (counter and counter["label"]) or room or (_("Takeaway") if takeaway else _("Table"))
+	arrives = {"title": arrival, "text": _("The dish arrives.")}
 	answer = {"flow": taken and taken["flow_name"], "steps": [], "warning": None}
+	if found["status"] == flows.SERVED:
+		served = _("{0} is served on the spot: whoever rings it up prepares it and hands it over.")
+		answer["steps"] = [{"title": _("Served on the spot"), "text": served.format(item_name)}, arrives]
+		return answer
 	if found["status"] == "no_station":
 		answer["warning"] = _("No station prepares {0}: it is served as it is, with no ticket.").format(
 			item_name
@@ -304,26 +371,29 @@ def trial(item, area=None, restaurant=None, till=None, takeaway=None, flow=None)
 			"A station prepares {0}, but it is not in the flow {1}: place it there, or the dish is sent nowhere."
 		).format(item_name, taken["flow_name"])
 		return answer
-	labels = scope.labels_of("Preparation Station", "station_name", {found["station"]})
-	steps = answer["steps"]
-	steps.append(
-		{
-			"title": labels.get(found["station"]) or found["station"],
-			"text": _("Receives {0}, prepares it: {1}.").format(
-				item_name, " → ".join(station_steps.said(step) for step in station_steps.of(found["station"]))
-			),
-		}
-	)
-	row = next((row for row in (taken or {}).get("stations") or [] if row["station"] == found["station"]), {})
-	place = flows.pickup_place(taken, found["station"])
-	if place != found["station"]:
-		passes = scope.labels_of("Preparation Station", "station_name", {place})
-		steps.append({"title": passes.get(place) or place, "text": _("The dish is put on this pass.")})
-	if row.get("ready") == flows.TILL:
+	steps, active, paper = answer["steps"], routing.in_service(restaurant), open_orders.paper_only_stations()
+
+	def label(name):
+		return scope.labels_of("Preparation Station", "station_name", {name}).get(name) or name
+
+	at, walked = found["station"], set()
+	while at:
+		if at in walked:
+			frappe.throw(_("The dishes of {0} would come back to it: a flow only goes forward.").format(label(at)))
+		walked.add(at)
+		way = flows.way_of(taken, at, active, paper)
+		text = _("Takes {0} over: {1}.") if steps else _("Receives {0}, prepares it: {1}.")
+		asked = " → ".join(station_steps.said(step) for step in way["steps"] or station_steps.of(at, loaded))
+		steps.append({"title": label(at), "text": text.format(item_name, asked)})
+		at = way["next"]
+	if way["ready"] == flows.PASS and way["via"]:
+		steps.append({"title": label(way["via"]), "text": _("The dish is put on this pass.")})
+	if way["ready"] == flows.TILL:
 		steps.append(
 			{"title": _("The till"), "text": _("The till shows the dish as ready: the waiter takes it.")}
 		)
 	else:
-		steps.append({"title": _("Runner"), "text": _("The runner is told the dish is ready and brings it.")})
-	steps.append({"title": arrival, "text": _("The dish arrives.")})
+		# The word of the choice (« A runner »): the screen's own title, « Runner », is « Passe » in French, the name of many a station.
+		steps.append({"title": _("A runner"), "text": _("The runner is told the dish is ready and brings it.")})
+	steps.append(arrives)
 	return answer

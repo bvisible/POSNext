@@ -8,7 +8,7 @@
 //// module" → 4fdb5df4 2026-04-04; see 0ebfda03, 4087a695, aae45a6e, 831857f2, 4df0caf1,
 //// 9f4e85df, f2392119, 32f2415d, a750c5e3, 951b53f3, 823cd5d8, a1da8cc0, 34ee11a8,
 //// eabe35e7, 644ad918, 3939a848, 34751a29, 032298a3, 27a85667)
-import { chooseFlow, placeDish } from "@/utils/stationRouting"
+import { chooseFlow, placeDish, servesAtTheCounter } from "@/utils/stationRouting"
 import { defineStore } from "pinia"
 import { ref, computed, toRaw, watch } from "vue"
 import { usePOSSettingsStore } from "./posSettings"
@@ -925,9 +925,18 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	}
 
 	//// Neoffice — where a dish of this order goes, by the flow the order takes (22.12.2026, utils/stationRouting.js): `order` is `orderPlace(cart)`, the till is this one.
-	//// Answers { station: its card or null, status: "routed" | "unrouted" | "no_station" }
+	//// Answers { station: its card or null, status: "routed" | "unrouted" | "no_station" | "served" (at a counter, by whoever rings it up, 25.12.2026) }
 	function routeItem(itemCode, itemGroup, order = {}) {
-		return placeIn(chooseFlow(serviceFlows.value, { till: posSettingsStore.settings?.pos_profile || null, ...order }), itemCode, itemGroup)
+		return placeIn(flowOf(order), itemCode, itemGroup, order.counter)
+	}
+	const flowOf = (order) => chooseFlow(serviceFlows.value, { till: posSettingsStore.settings?.pos_profile || null, ...order })
+
+	//// Neoffice — whether a line not sent yet is served at the counter where it is typed, its station seeing nothing of it (asked on 25.12.2026). The site decides at the send
+	//// (pos_next/restaurant/served_on_the_spot.py), by the station the line names when it has one: a line put in the cart before the counter was chosen names its own.
+	function isServedOnTheSpot(line, order = {}) {
+		if (!order.counter) return false
+		if (line.preparation_station) return servesAtTheCounter(flowOf(order), line.preparation_station)
+		return routeItem(line.item_code, line.item_group, order).status === "served"
 	}
 
 	//// Neoffice — where every flow in service sends a dish, the default one first: what its row says on a card (asked on 25.12.2026)
@@ -936,12 +945,13 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		return (flows.length ? flows : [null]).map((flow) => ({ flow: flow?.flow_name || "", station: placeIn(flow, itemCode, itemGroup).station }))
 	}
 
-	function placeIn(flow, itemCode, itemGroup) {
+	function placeIn(flow, itemCode, itemGroup, counter = false) {
 		const names = (candidates) => (candidates || []).map((info) => info.station)
 		const found = placeDish(flow, {
 			byItem: names(stationItemCandidates.value[itemCode]),
 			byGroup: names(itemGroup ? stationGroupCandidates.value[itemGroup] : null),
 			active: Object.keys(stationInfos.value),
+			counter,
 		})
 		return { station: found.station ? stationInfos.value[found.station] : null, status: found.status }
 	}
@@ -1087,6 +1097,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		fetchGroupFamilies,
 		getStationForItem,
 		routeItem,
+		isServedOnTheSpot,
 		//// Neoffice — see its comment (asked on 25.12.2026)
 		placesOfADish,
 		fetchModifierGroups,

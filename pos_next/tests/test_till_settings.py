@@ -253,7 +253,7 @@ class TestTheList(FrappeTestCase):
 				)
 
 	def test_a_condition_reads_as_a_desk_expression(self):
-		self.assertIsNone(registry.condition(registry.get("enable_runner")))
+		self.assertIsNone(registry.condition(registry.get("grey_out_sold_out")))
 		self.assertEqual(registry.condition(registry.get("takeaway_card")), "eval:!(doc.enable_takeaway)")
 		self.assertEqual(
 			registry.condition(registry.get("token_expiry_days")),
@@ -579,7 +579,7 @@ class TestWhoOpensTheSettings(TillSettingsCase):
 		self.assertEqual(till_tabs(answer), RESTAURANT_TABS)
 		self.assertEqual(answer["can"], {"till": False, "restaurant": True})
 		settings = by_key(answer)
-		self.assertTrue(settings["enable_runner"]["editable"])
+		self.assertTrue(settings["grey_out_sold_out"]["editable"])
 		# The settings of the till that sit in his tabs are his too when the list names them one by one (ruling 63)
 		for key in (
 			"default_restaurant_area",
@@ -644,12 +644,12 @@ class TestOneSave(TillSettingsCase):
 			with self.assertRaises(frappe.ValidationError):
 				save_till_settings(
 					self.restaurant_till,
-					{"warehouse": self.second_warehouse, "allow_credit_sale": 1, "enable_runner": 0},
+					{"warehouse": self.second_warehouse, "allow_credit_sale": 1, "grey_out_sold_out": 0},
 				)
 
 		self.assertEqual(frappe.db.get_value("POS Profile", self.restaurant_till, "warehouse"), before)
 		self.assertEqual(self.stored_settings(self.restaurant_till, "allow_credit_sale").allow_credit_sale, 0)
-		self.assertEqual(frappe.db.get_value("Restaurant", self.restaurant, "enable_runner"), 1)
+		self.assertEqual(frappe.db.get_value("Restaurant", self.restaurant, "grey_out_sold_out"), 1)
 
 	def test_the_till_reads_back_what_it_saved(self):
 		self.as_user(TILL_MANAGER)
@@ -679,7 +679,7 @@ class TestOneSave(TillSettingsCase):
 			"default_restaurant_area": self.area,
 			"enable_takeaway": 1,
 			"takeaway_card": card,
-			"enable_runner": 0,
+			"grey_out_sold_out": 0,
 			"enable_qr_ordering": 1,
 			"guest_menu": card,
 			"qr_order_validation": "Server Approval",
@@ -729,7 +729,7 @@ class TestOneSave(TillSettingsCase):
 		save_till_settings(
 			self.restaurant_till,
 			{
-				"enable_runner": 0,
+				"grey_out_sold_out": 0,
 				"no_show_delay": 30,
 				# The till's own settings of the restaurant's tabs (ruling 63)
 				"default_restaurant_area": self.area,
@@ -738,7 +738,7 @@ class TestOneSave(TillSettingsCase):
 			},
 		)
 		frappe.set_user("Administrator")
-		self.assertEqual(frappe.db.get_value("Restaurant", self.restaurant, "enable_runner"), 0)
+		self.assertEqual(frappe.db.get_value("Restaurant", self.restaurant, "grey_out_sold_out"), 0)
 		self.assertEqual(frappe.db.get_value("Restaurant", self.restaurant, "no_show_delay"), 30)
 		stored = self.stored_settings(
 			self.restaurant_till, "default_restaurant_area", "enable_takeaway", "takeaway_card"
@@ -776,7 +776,7 @@ class TestOneSave(TillSettingsCase):
 			(self.shop_till, {"stock_sync_interval": 30}),
 			# A restaurant till's setting at a shop till, a shop till's at a restaurant till
 			(self.shop_till, {"default_restaurant_area": self.area}),
-			(self.shop_till, {"enable_runner": 0}),
+			(self.shop_till, {"grey_out_sold_out": 0}),
 			(self.restaurant_till, {"allow_sales_order": 1}),
 		):
 			with self.subTest(values=values), self.assertRaises(frappe.ValidationError):
@@ -1095,15 +1095,15 @@ class TestEachTillItsOwnManagers(TillSettingsCase):
 		self.as_user(RESTAURANT_MANAGER)
 		# His own restaurant's till: his tabs
 		self.assertEqual(till_tabs(get_till_settings(self.restaurant_till)), RESTAURANT_TABS)
-		save_till_settings(self.restaurant_till, {"enable_runner": 0})
+		save_till_settings(self.restaurant_till, {"grey_out_sold_out": 0})
 		# The other restaurant's till: nothing, not even its till's keys of the restaurant's tabs
 		with self.assertRaises(frappe.PermissionError):
 			get_till_settings(self.shop_till)
-		for values in ({}, {"enable_runner": 0}, {"enable_takeaway": 1}, {"no_show_delay": 30}):
+		for values in ({}, {"grey_out_sold_out": 0}, {"enable_takeaway": 1}, {"no_show_delay": 30}):
 			with self.subTest(values=values), self.assertRaises(frappe.PermissionError):
 				save_till_settings(self.shop_till, values)
 		frappe.set_user("Administrator")
-		self.assertEqual(frappe.db.get_value("Restaurant", other, "enable_runner"), 1)
+		self.assertEqual(frappe.db.get_value("Restaurant", other, "grey_out_sold_out"), 1)
 		self.assertEqual(self.stored_settings(self.shop_till, "enable_takeaway").enable_takeaway, 0)
 
 	def test_a_till_manager_saves_only_the_tills_his_user_permissions_leave_him(self):

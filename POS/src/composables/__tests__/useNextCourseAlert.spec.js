@@ -529,3 +529,21 @@ describe("a dish changed after it was sent (24.12.2026)", () => {
 		expect(alert.flashing.value).toEqual([])
 	})
 })
+
+//// Neoffice — a dish another station hands on (25.12.2026): the till sent it long ago, and it is news here
+describe("a dish that arrives from another station", () => {
+	it("makes the ticket blink until it is begun here", () => {
+		const reading = (status) => [
+			{ ...before("A"), items: [dish("Preparing", STARTERS, "Starter"), dish(status, STARTERS, "Main", { item_code: "STEAK", item_name: "Steak", qty: 1, arrived_at: DESSERTS })] },
+		]
+		start()
+		alert.read([before("A")], { station: "KITCHEN" })
+		alert.read(reading("Pending"), { station: "KITCHEN" })
+		expect(alert.flashing.value).toEqual(["A"])
+		expect(alert.added.value.A.map((one) => one.name)).toEqual(["Steak"])
+		expect(player.play).toHaveBeenCalledTimes(1)
+
+		alert.read(reading("Preparing"), { station: "KITCHEN" })
+		expect(alert.flashing.value).toEqual([])
+	})
+})

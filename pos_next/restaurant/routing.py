@@ -32,7 +32,7 @@ def where(order) -> dict:
 	}
 
 
-def _stations(restaurant):
+def in_service(restaurant):
 	"""The stations in service, the oldest first: the answer never depends on the order a database returns rows in."""
 	return frappe.get_all(
 		"Preparation Station",
@@ -49,19 +49,23 @@ def _holding(table, column, value, stations):
 	return set(frappe.get_all(table, filters={column: value, "parent": ["in", stations]}, pluck="parent"))
 
 
-def route(item_code, area=None, restaurant=None, item_group=None, till=None, takeaway=None, loaded=None):
-	"""{"station": name or None, "status": "routed" | "unrouted" | "no_station"} for one dish.
+def route(
+	item_code, area=None, restaurant=None, item_group=None, till=None, takeaway=None, loaded=None, counter=False
+):
+	"""{"station": name or None, "status": "routed" | "unrouted" | "no_station" | "served"} for one dish.
 
 	`no_station`: no station prepares the dish at all (it is served as it is, as before). `unrouted`: a station prepares it, none of the
-	flow this order takes. `loaded`: the flows to follow, when they are read already or still being drawn."""
+	flow this order takes. `served`: typed at a `counter`, where its station does not see it. `loaded`: the flows to follow, when they are
+	read already or still being drawn."""
 	item_group = item_group or frappe.db.get_value("Item", item_code, "item_group")
-	active = _stations(restaurant)
+	active = in_service(restaurant)
 	flow = flows.choose(flows.load(restaurant) if loaded is None else loaded, till, area, takeaway)
 	return flows.place(
 		flow,
 		_holding("Preparation Station Item", "item", item_code, active),
 		_holding("Preparation Station Item Group", "item_group", item_group, active),
 		active,
+		counter,
 	)
 
 
