@@ -35130,3 +35130,17 @@ msgstr "Recharger"
 #, python-brace-format
 msgid "Waiting for the network on this device: {0}. They are sent once somebody signs in here."
 msgstr "En attente du réseau sur cet appareil : {0}. L'envoi se fera dès qu'une personne s'y connecte de nouveau."
+
+#: pos_next/wallet_merge.py
+#, python-brace-format
+msgid "The wallet of {0} is on the account {1} and the wallet of {2} on the account {3}. Merged now, an amount could be lost or counted twice. An accountant first brings both wallets to the account the till uses for them, and moves only the money of the wallets, not a deposit nor an invoice. Then merge again."
+msgstr "Le portefeuille de {0} est sur le compte {1}, et celui de {2} sur le compte {3}. Si vous fusionnez maintenant, un montant peut être perdu ou compté deux fois. Un comptable doit d'abord rassembler les deux portefeuilles sur le compte utilisé par la caisse pour eux. Il ne déplace que l'argent des portefeuilles, ni un acompte ni une facture. Fusionnez ensuite de nouveau."
+
+#: pos_next/wallet_merge.py
+msgid "Two wallets on two accounts"
+msgstr "Deux portefeuilles sur deux comptes"
+
+#: pos_next/wallet_merge.py
+#, python-brace-format
+msgid "One of the two wallets was on hold: the wallet of {0}, with the money of both, is inactive."
+msgstr "L'un des deux portefeuilles était bloqué : celui de {0}, qui contient l'argent des deux, est inactif."
