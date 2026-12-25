@@ -122,7 +122,7 @@ describe("the kitchen dialog, where everything goes", () => {
 		await dialog.vm.$nextTick()
 		expect(dialog.find("[data-sent-nowhere]").text()).toContain("PENNE")
 		expect(dialog.find("[data-sent-nowhere]").text()).not.toContain("SOUP")
-		expect(asked[0]).toEqual({ area: "terrace", takeaway: false })
+		expect(asked[0]).toEqual({ area: "terrace", takeaway: false, counter: false })
 
 		dialog.vm.dialogItems.forEach((line) => {
 			line.selected = line.item_code !== "PENNE"

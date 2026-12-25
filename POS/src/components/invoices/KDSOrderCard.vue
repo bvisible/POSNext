@@ -223,17 +223,20 @@
 										</button>
 									</div>
 									<div class="flex flex-col gap-1">
-										<button v-if="sectionOffers(item._section, 'Preparing')" type="button" data-test="section-preparing" @click.stop="updateSectionStatus(item, 'Preparing')"
+										<!-- //// Neoffice — the next step of the course at its station, by its name, and its last press there (25.12.2026, utils/stationSteps) -->
+										<button v-if="sectionOffers(item._section, 'Preparing')" type="button" data-test="section-preparing" @click.stop="updateSectionStatus(item, stepOfSection(item._section))"
 											class="w-full min-h-[64px] rounded-xl border-2 border-blue-300 bg-blue-50 px-4 text-left text-xl font-bold text-blue-900 active:bg-blue-100 dark:border-blue-300/60 dark:bg-blue-400/20 dark:text-blue-100 flex items-center gap-3">
 											<span class="w-3.5 h-3.5 flex-none rounded-full bg-blue-500"></span>
-											{{ kitchenStatusLabel("Preparing") }}
+											<!-- //// Neoffice — the step's own name -->
+											{{ kitchenStepLabel(stepOfSection(item._section).step) }}
 										</button>
-										<button v-if="sectionOffers(item._section, 'Ready')" type="button" data-test="section-ready" @click.stop="updateSectionStatus(item, 'Ready')"
+										<button v-if="sectionOffers(item._section, 'Ready')" type="button" data-test="section-ready" @click.stop="updateSectionStatus(item, { status: 'Ready' })"
 											class="w-full min-h-[64px] rounded-xl border-2 border-green-600 bg-green-50 px-4 text-left text-xl font-bold text-green-900 active:bg-green-100 dark:border-ds-success dark:bg-green-400/20 dark:text-ds-success flex items-center gap-3">
 											<span class="w-3.5 h-3.5 flex-none rounded-full bg-green-600 dark:bg-ds-success"></span>
-											{{ kitchenActionLabel("ready", { takeaway: isTakeaway }) }}
+											<!-- //// Neoffice — or the station the course goes on to -->
+											{{ handOnLabel(sectionDishes(item._section)) || kitchenActionLabel("ready", { takeaway: isTakeaway }) }}
 										</button>
-										<button v-if="sectionOffers(item._section, 'Delivered')" type="button" data-test="section-delivered" @click.stop="updateSectionStatus(item, 'Delivered')"
+										<button v-if="sectionOffers(item._section, 'Delivered')" type="button" data-test="section-delivered" @click.stop="updateSectionStatus(item, { status: 'Delivered' })"
 											class="w-full min-h-[64px] rounded-xl border-2 border-gray-300 bg-gray-100 px-4 text-left text-xl font-bold text-gray-800 active:bg-gray-200 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100 flex items-center gap-3">
 											<span class="w-3.5 h-3.5 flex-none rounded-full bg-gray-500"></span>
 											{{ kitchenActionLabel("deliver", { takeaway: isTakeaway }) }}
@@ -292,6 +295,10 @@
 										<span v-if="isCookedInPart(item)" data-test="ticket-line-sent"
 											class="mr-1.5 inline-block rounded-full px-1.5 align-[0.1em] text-[length:var(--kds-fs-ref,11px)] font-bold leading-[1.4] whitespace-nowrap line-through opacity-60 dark:opacity-75"
 											:class="itemStatusClass('Delivered')">{{ __("{0} of {1} sent", [unitsSentOf(item), orderedQty(item)]) }}</span>
+										<!-- //// Neoffice — a dish done here says which station it went on to (25.12.2026, the chain of the stations): it is struck through with the others, and a cook asked where it is reads it on his ticket -->
+										<span v-if="item.went_to" data-test="ticket-line-went"
+											class="mr-1.5 inline-block rounded-full px-1.5 align-[0.1em] text-[length:var(--kds-fs-ref,11px)] font-bold leading-[1.4] whitespace-nowrap"
+											:class="itemStatusClass('Delivered')">→ {{ item.went_to_name || item.went_to }}</span>
 										<svg v-if="isDelivered(item)" data-test="ticket-line-done" data-icon="check" class="mr-1 inline-block h-[1em] w-[1em] align-[-0.14em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{{ item.item_name }}
 									</span>
 									<!-- //// Neoffice — THREE KINDS of text, one look each, all the size of the dish's own text (task 38a-1, ruling 123): the options, a remark, an allergy. They are drawn by TicketDishNotes since the runner's card draws the same three (task 38a-2, ruling 130). -->
@@ -323,11 +330,13 @@
 									</div>
 									<div class="flex flex-col gap-1">
 										<!-- //// Neoffice — the buttons of the menu: 64 px high, 20 px words (Daniel, 01.11) -->
+										<!-- //// Neoffice — the next step of its station, by its name (25.12.2026, utils/stationSteps) -->
 										<button v-if="offers(item, 'Preparing')"
-											@click.stop="updateItemStatus(item, 'Preparing')"
+											@click.stop="updateItemStatus(item, stepOf(item))"
 											class="w-full min-h-[64px] rounded-xl border-2 border-blue-300 bg-blue-50 px-4 text-left text-xl font-bold text-blue-900 active:bg-blue-100 dark:border-blue-300/60 dark:bg-blue-400/20 dark:text-blue-100 flex items-center gap-3">
 											<span class="w-3.5 h-3.5 flex-none rounded-full bg-blue-500"></span>
-											{{ kitchenStatusLabel("Preparing") }}
+											<!-- //// Neoffice — a dish called back from the pass says the step it comes back to -->
+											{{ kitchenStepLabel(item.kds_status === "Ready" ? stepBefore(item, theirs).step : stepOf(item).step) }}
 										</button>
 										<!-- //// Neoffice — a line of several units left to cook gets a quantity beside « ready » (kitchen test of 01.11: six of the same dish, four are done): a stepper - n + that starts on ALL that is left, so that one tap on the button is what it always was. The button says how many it marks. -->
 										<div v-if="pickerShown(item)" data-test="ticket-line-picker" class="flex items-center gap-1" role="group" :aria-label="__('Units ready')">
@@ -350,17 +359,19 @@
 										</button>
 										<!-- //// Neoffice — the buttons of the menu: 64 px high, 20 px words (Daniel, 01.11) -->
 										<button v-if="offers(item, 'Delivered')"
-											@click.stop="updateItemStatus(item, 'Delivered')"
+											@click.stop="updateItemStatus(item, { status: 'Delivered' })"
 											class="w-full min-h-[64px] rounded-xl border-2 border-gray-300 bg-gray-100 px-4 text-left text-xl font-bold text-gray-800 active:bg-gray-200 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100 flex items-center gap-3">
 											<span class="w-3.5 h-3.5 flex-none rounded-full bg-gray-500"></span>
 											{{ kitchenActionLabel("deliver", { takeaway: isTakeaway }) }}
 										</button>
 										<!-- //// Neoffice — a way back (Daniel, 01.11: « si on veut annuler, on fait comment ? »): a dish being prepared can be put back to « to start », the cross at the head of the menu closes it without acting, and a dish made ready or delivered can still be taken back for five seconds by the toast -->
+										<!-- //// Neoffice — one step back at a time where its station has several (25.12.2026) -->
 										<button v-if="offers(item, 'Pending')" type="button" data-test="menu-undo-start"
-											@click.stop="updateItemStatus(item, 'Pending')"
+											@click.stop="updateItemStatus(item, stepBefore(item, theirs))"
 											class="w-full min-h-[56px] rounded-xl border-2 border-dashed border-gray-400 bg-white px-4 text-left text-lg font-semibold text-gray-700 active:bg-gray-100 dark:border-gray-500 dark:bg-transparent dark:text-gray-200 flex items-center gap-3">
 											<span class="w-3.5 h-3.5 flex-none rounded-full border-2 border-gray-500"></span>
-											{{ kitchenActionLabel("undo-start") }}
+											<!-- //// Neoffice — and it says to which one -->
+											{{ stepBefore(item, theirs).status === "Pending" ? kitchenActionLabel("undo-start") : kitchenActionLabel("step-back", { step: kitchenStepLabel(stepBefore(item, theirs).step) }) }}
 										</button>
 									</div>
 								</div>
@@ -440,7 +451,9 @@ import { elapsedLabel } from "@/utils/elapsedLabel"
 //// Neoffice — see lastActionTime below
 import { timerStart } from "@/utils/courseTimer"
 //// Neoffice — a badge says the state, a button says the action (task 38a-1, ruling 113)
-import { kitchenActionLabel, kitchenStatusLabel } from "@/utils/kitchenStatus"
+import { kitchenActionLabel, kitchenStatusLabel, kitchenStepLabel } from "@/utils/kitchenStatus"
+//// Neoffice — the steps of a station and the station its dishes go on to, as the flow of the order says (25.12.2026)
+import { bring, handsOnTo, isBehind, nextStep, stationOf, stationsFor, stepBefore, stepsOf, stepWord } from "@/utils/stationSteps"
 //// Neoffice — the room's short code on the header's line (task 38a-1)
 import { roomCode } from "@/utils/kitchenRoomCode"
 import { formatTicketNo } from "@/utils/ticketNumber"
@@ -456,10 +469,10 @@ import { offerUndo } from "@/composables/useUndoToast"
 import { dishesToPutBack, dishState, linesToMove, moveParams, putBack, UNDOABLE_STATUSES } from "@/utils/kitchenUndo"
 //// Neoffice — a press nobody answered stays, and leaves by itself (24.12.2026)
 import { useKeptPresses } from "@/composables/useKeptPresses"
-import { isNoAnswer } from "@/utils/noAnswer"
+import { isNoAnswer, isRefusal, reasonOf } from "@/utils/noAnswer"
 //// Neoffice — a line of several units can be marked ready for some of them: the units still to cook, and what already left (kitchen test of 01.11)
-import { isCookedInPart, orderedQty, orderInOneTap, stationInOneTap, unitsLeftToCookOfItem, unitsToCook } from "@/utils/kitchenRunner"
-import { aTicketLeft, fallsOnTheNextTicket } from "@/utils/tapOnTheNextTicket"
+import { isCookedInPart, orderedQty, orderInOneTap, unitsLeftToCookOfItem, unitsToCook } from "@/utils/kitchenRunner"
+import { aButtonChanged, aTicketLeft, fallsOnTheNextTicket } from "@/utils/tapOnTheNextTicket"
 //// Neoffice — what to write on a station's colour in dark mode (task 46)
 import { inkOn } from "@/utils/stationColors"
 //// Neoffice — the long ticket's hint and the status menu's place (task 23)
@@ -634,38 +647,77 @@ const tableLabel = computed(() =>
 		: orderTableLabel(props.order),
 )
 //// Neoffice — `takeBack`: of a press the cut has kept on the tablet (staysPressed below). It has not left: nobody is asked, the dishes go back on the screen.
-function offerBack(message, entries, takeBack = () => false) {
+function offerBack({ message, entries, putThemBack }, takeBack = () => false) {
 	offerUndo({
 		message,
 		undo: async () => {
 			if (takeBack()) {
-				for (const { row, status } of entries) for (const line of props.order.items) if (line.name === row) line.kds_status = status
+				putThemBack()
 				return true
 			}
 			try {
 				await putBack(call, entries)
 				return true
 			} catch (error) {
-				showError(__("Failed to update item status"))
+				showError(whyNot(error, __("Failed to update item status")))
 				return false
 			}
 		},
 	})
 }
+//// Neoffice — what the site refuses is said in its own words (25.12.2026: « Dressage has already begun this dish: it stays there. »); an answer that gives none, or none at all, in the words of the screen
+const whyNot = (error, words) => (isRefusal(error) && reasonOf(error)) || words
+
+//// Neoffice — the stations as the flow of THIS order has them (25.12.2026, utils/stationSteps): the same kitchen may have two steps inside and one on the terrace, and hand its dishes to a pass or carry them itself
+const theirs = computed(() => stationsFor(props.order, props.stations))
+const stillBehind = (move) => (dish) => isBehind(dish, move, stationOf(dish, theirs.value))
+const hasStepsOfItsOwn = (dish) => stepsOf(stationOf(dish, theirs.value)).some((step) => step !== "Preparing")
+//// Neoffice — « To Dressage », of dishes that all go on to that station when they are done here; nothing of the others
+function handOnLabel(dishes) {
+	const station = handsOnTo(dishes, theirs.value)
+	return station ? kitchenActionLabel("hand-on", { station: station.next_label || station.next }) : ""
+}
+
+/**
+ * Dishes brought to a state (`{ status, step }`) on the screen at once, before the server has answered: to a step of their station, or on to the next station.
+ *
+ * It gives back what whoever pressed needs afterwards, a ticket, a course or a dish alike: the lines as the server is asked for them (`asked`, each with the station the screen showed it at; `from`, those stations by
+ * line), what the toast says and what it undoes (`message`, `entries`), whether one went on to another station (`wentOn`), and the way to put them back as they were (`putThemBack`).
+ */
+function showMoved(dishes, move, what = "") {
+	const { ways } = props.order
+	const asked = linesToMove(dishes, { ways })
+	const before = dishes.map((dish) => dishState(dish))
+	const goesOn = !["Pending", "Preparing"].includes(move.status) && handOnLabel(dishes)
+	const message = [tableLabel.value, what, goesOn || kitchenStatusLabel(move.status, { takeaway: isTakeaway.value })].filter(Boolean).join(" · ")
+	const wentOn = dishes.map((dish) => bring(dish, move, theirs.value, Boolean(props.station))).some(Boolean)
+	return {
+		asked,
+		message,
+		wentOn,
+		from: ways ? Object.fromEntries(before.map((state, index) => [dishes[index].name, state.preparation_station || null])) : undefined,
+		entries: dishesToPutBack([{ invoice: props.order.name, dishes, before, ways }]),
+		putThemBack: () => dishes.forEach((dish, index) => Object.assign(dish, before[index])),
+	}
+}
 
 //// Neoffice — nobody answered: the lines stay where the cook put them, and the press leaves by itself with the next reading (composables/useKeptPresses.js, 24.12.2026). They were put back with
 //// « Failed to update », ticket after ticket, for the whole of a cut. A dish moved in part, moved back or without its id is still put back and said: late, or twice, it would say something else.
 const keptPresses = useKeptPresses("kitchen")
-function staysPressed(error, entries, newStatus, message) {
-	if (!isNoAnswer(error) || !entries.length || !entries.every((entry) => entry.row && RANK[entry.status] < RANK[newStatus])) return false
-	const takeBack = keptPresses.keep({ order: props.order.name, rows: entries.map((entry) => entry.row), status: newStatus })
-	if (UNDOABLE_STATUSES.includes(newStatus)) offerBack(message, entries, takeBack)
+//// Neoffice — the step the press led to and the station each dish was at are kept with it (25.12.2026)
+function staysPressed(error, moved, { status: pressed, step }) {
+	if (!isNoAnswer(error) || !moved.entries.length || !moved.entries.every((entry) => entry.row)) return false
+	const takeBack = keptPresses.keep({ order: props.order.name, rows: moved.entries.map((entry) => entry.row), status: pressed, step, from: moved.from })
+	if (UNDOABLE_STATUSES.includes(pressed)) offerBack(moved, takeBack)
 	changed()
 	return true
 }
 
 //// Neoffice — a station that prepares nothing hands its ticket over in ONE tap and the ticket goes (asked on 24.12.2026 for the bar): its steps say so (utils/kitchenRunner)
 const inOneTap = computed(() => orderInOneTap(props.order, props.stations))
+//// Neoffice — the dishes the main button moves, and the step of their station it brings them to; none once they have done them all (25.12.2026)
+const mainDishes = computed(() => activeItems.value.filter((_, index) => !deferredIdx.value.has(index)))
+const mainStep = computed(() => nextStep(mainDishes.value, theirs.value))
 
 //// Neoffice — the action of the main button (task 38a-1, ruling 112). It follows the dishes the ticket shows and their station: Start; on a
 //// ticket being cooked, Ready when a runner carries the dishes on, Deliver when the cook does; Deliver on a ticket that is ready; from
@@ -676,12 +728,13 @@ const mainAction = computed(() => {
 	if (props.order.view_state) return null
 	//// Neoffice — a ticket whose only live dishes were sent ahead and not called has no main button either: it waits for the room's call, and the cook starts or finishes a dish by its own menu (the service rhythm)
 	if (aheadOnly.value) return null
-	const lastAction = props.useRunner ? "ready" : "deliver"
 	switch (status.value) {
+		//// Neoffice — then the last one here: on to the next station where the flow of the order says so (25.12.2026)
 		case "Pending":
-			return inOneTap.value ? lastAction : "start"
 		case "Preparing":
-			return lastAction
+			if (mainStep.value) return mainStep.value.step ? "step" : "start"
+			if (handOnLabel(mainDishes.value)) return "hand-on"
+			return props.useRunner ? "ready" : "deliver"
 		case "Ready":
 			return "deliver"
 		default:
@@ -691,8 +744,8 @@ const mainAction = computed(() => {
 // The three actions that move the cook along are the ink button; delivering a ticket already ready, and the call-back, are its outline
 const inkAction = computed(
 	() =>
-		mainAction.value === "start" ||
-		mainAction.value === "ready" ||
+		//// Neoffice — a step, and the next station, move the dishes along as well
+		["start", "step", "ready", "hand-on"].includes(mainAction.value) ||
 		(mainAction.value === "deliver" && status.value !== "Ready"),
 )
 const outlineAction = computed(
@@ -700,9 +753,12 @@ const outlineAction = computed(
 		mainAction.value === "recall" ||
 		(mainAction.value === "deliver" && status.value === "Ready"),
 )
-const mainLabel = computed(() =>
-	kitchenActionLabel(mainAction.value, { takeaway: isTakeaway.value }),
-)
+//// Neoffice — a step says its own name, and a dish that goes on the name of its next station (25.12.2026)
+const mainLabel = computed(() => {
+	if (mainAction.value === "step") return kitchenStepLabel(mainStep.value.step)
+	if (mainAction.value === "hand-on") return handOnLabel(mainDishes.value)
+	return kitchenActionLabel(mainAction.value, { takeaway: isTakeaway.value })
+})
 //// Neoffice — what the pill of a ticket with no dish to cook says (Daniel, 01.11: « ça part chez le runner », « il reste la suite »): its dishes are with the runner (« to hand over » for a takeaway), or its next course is held back
 const noDishLabel = computed(() => {
 	if (props.mode === "ready-list") return ""
@@ -858,19 +914,20 @@ const menuStyle = computed(() => {
 	}
 })
 
-const madeInOneTap = (item) => stationInOneTap(props.stations.find((station) => station.name === item.preparation_station))
+//// Neoffice — where « in preparation » of a dish's menu leads: the next step of its station, nothing after the last one nor at a station with none (a bar in one tap); a dish ready goes back to its last one (25.12.2026)
+const stepOf = (item) => (item.kds_status === "Ready" ? { status: "Preparing" } : nextStep([item], theirs.value))
 
 //// Neoffice — which statuses a dish's menu offers (task 38a-1, ruling 112). Never the one it is at.
 function offers(item, status) {
-	if (item.kds_status === status) return false
-	if (props.mode === "ready-list") return status === "Preparing"
+	//// Neoffice — its next step though it is in preparation already, and its way back one step at a time (25.12.2026)
+	if (status === "Preparing") return Boolean(stepOf(item)) && !(isHeld(item) && item.kds_status === "Ready")
+	if (status === "Pending") return item.kds_status === "Preparing" && props.mode !== "ready-list"
+	if (item.kds_status === status || props.mode === "ready-list") return false
 	//// Neoffice — a dish that waits for the course before it can be STARTED ahead, or have its start taken back, and nothing more (Daniel, 03.11: « on est en train de faire l'entrée, mais on pourrait imaginer que je
 	//// démarre aussi l'escalope […] il faudrait qu'on puisse démarrer la suite sans avoir livré le premier truc »): finishing or delivering it before its turn is not the cook's to do. It stays greyed, whatever its state.
-	if (isHeld(item)) return (status === "Preparing" && item.kds_status === "Pending") || (status === "Pending" && item.kds_status === "Preparing")
-	//// Neoffice — a dish still to do is not « put in preparation » at a station that has no such step (a bar in one tap)
-	if (status === "Preparing" && item.kds_status === "Pending" && madeInOneTap(item)) return false
-	//// Neoffice — only a dish being prepared can be put back to « to start » (a Ready one has the toast, a Pending one has nothing to take back)
-	if (status === "Pending") return item.kds_status === "Preparing"
+	if (isHeld(item)) return false
+	//// Neoffice — a dish its station hands on goes to the next one, whoever carries the others: one last press, which names it (25.12.2026)
+	if (handOnLabel([item])) return status === "Ready"
 	// A dish that is Ready already, or one the cook delivers himself, has no "ready" to press for a station without a runner
 	//// Neoffice — a dish sent ahead and not called is finished with "ready" at any station, even one without a runner: it cannot be delivered before the room calls it (the service rhythm)
 	if (status === "Ready") return props.useRunner || isUncalled(item)
@@ -888,7 +945,8 @@ const pickedUnits = ref(1)
 //// counts every line of its dish, which the server then fills in the order of the lines
 const unitsLeftOf = (item) =>
 	item.name ? unitsToCook(item) : unitsLeftToCookOfItem(props.order.items || [], item.item_code)
-const pickerShown = (item) => offers(item, "Ready") && unitsLeftOf(item) > 1
+//// Neoffice — the plates of a line go on to the next station together: it could not tell which of them have arrived (25.12.2026)
+const pickerShown = (item) => offers(item, "Ready") && unitsLeftOf(item) > 1 && !handOnLabel([item])
 const shownQty = (item) => (isCookedInPart(item) ? unitsToCook(item) : item.qty)
 const unitsSentOf = (item) => Math.min(Number(item.kds_ready_qty) || 0, orderedQty(item))
 // The number picked, within what is left to cook (a refresh can lower what is left under an open menu)
@@ -897,7 +955,8 @@ function stepUnits(item, delta) {
 	pickedUnits.value = Math.min(Math.max(1, pickedOf(item) + delta), unitsLeftOf(item))
 }
 function readyLabel(item) {
-	const base = kitchenActionLabel("ready", { takeaway: isTakeaway.value })
+	//// Neoffice — or the station it goes on to
+	const base = handOnLabel([item]) || kitchenActionLabel("ready", { takeaway: isTakeaway.value })
 	if (!pickerShown(item)) return base
 	const left = unitsLeftOf(item)
 	const picked = pickedOf(item)
@@ -907,7 +966,7 @@ function pressReady(item) {
 	const left = unitsLeftOf(item)
 	const picked = pickerShown(item) ? pickedOf(item) : left
 	// All that is left, or no picker: the whole line, as it always was
-	return updateItemStatus(item, "Ready", picked < left ? picked : undefined)
+	return updateItemStatus(item, { status: "Ready" }, picked < left ? picked : undefined)
 }
 
 //// Neoffice — a delivered dish is done (task 42): its tap does nothing, no menu, no call, and nothing to put it back
@@ -943,13 +1002,17 @@ function onLineTap(item, event) {
 function sectionDishes(section) {
 	return (section?.idxs || []).map((index) => activeItems.value[index]).filter((dish) => dish && dish.kds_status !== "Delivered")
 }
+//// Neoffice — the step the menu of a course leads to: the one its least advanced dish has still to do (25.12.2026)
+const stepOfSection = (section) => nextStep(sectionDishes(section), theirs.value, { everyDish: true })
 function sectionOffers(section, status) {
 	if (props.mode === "ready-list") return false
 	const dishes = sectionDishes(section)
 	//// Neoffice — a course that waits for the one before it can only be started ahead, as its dishes' own menus (see offers())
 	if ((section?.idxs || []).some((index) => heldIdx.value.has(index)))
-		return status === "Preparing" && dishes.some((dish) => dish.kds_status === "Pending")
-	if (status === "Preparing") return dishes.some((dish) => dish.kds_status === "Pending" && !madeInOneTap(dish))
+		return status === "Preparing" && Boolean(stepOfSection(section))
+	if (status === "Preparing") return Boolean(stepOfSection(section))
+	//// Neoffice — a course that goes on to the next station has one last press, which names it (25.12.2026)
+	if (handOnLabel(dishes)) return status === "Ready"
 	//// Neoffice — as a dish's menu: a dish sent ahead and not called is finished with "ready" and never delivered (the service rhythm)
 	if (status === "Ready")
 		return dishes.some((dish) => (dish.kds_status === "Pending" || dish.kds_status === "Preparing") && (props.useRunner || isUncalled(dish)))
@@ -1084,47 +1147,47 @@ watch(() => props.order, measureHidden, { deep: true, flush: "post" })
 // Update individual item KDS status (optimistic UI)
 //// Neoffice — `units`: mark that many units ready, not the whole line (kitchen test of 01.11). The move is then not shown before the server answers (the units a line
 //// shows are worked out from its counters, which only the server knows), and the screen reads the orders again at once.
-async function updateItemStatus(item, newStatus, units) {
+async function updateItemStatus(item, move, units) {
 	activeItemMenu.value = null
+	const { status: newStatus, step } = move
 	const partial = units !== undefined
 	//// Neoffice — optimistic: the line itself, by its id (maintenance#2075: two rounds of one dish have a state each); a line without its id, every line of its dish, as the server moves them
 	const rows = item.name
 		? props.order.items.filter((i) => i.name === item.name)
 		: props.order.items.filter((i) => !i.name && i.item_code === item.item_code)
-	const oldStatuses = rows.map((i) => i.kds_status)
-	//// Neoffice — the state the dish had, counters included: what an undo puts back
-	const before = dishState(rows[0] || item)
-	if (!partial)
-		rows.forEach((i) => {
-			i.kds_status = newStatus
-		})
+	//// Neoffice — a press goes forward along the way of the station; a dish put one step back is a move taken back, asked for as the toast's (25.12.2026)
+	const forward = rows.every(stillBehind(move))
+	const stepBack = !forward && newStatus === "Preparing" && item.kds_status === "Preparing"
 	//// Neoffice — a dish made ready or delivered by a tap can be taken back for five seconds (task 38a-2, ruling 112); a line made ready in part goes back to the counters it had
 	//// Neoffice — worked out before the call: a press nobody answers is offered back too (24.12.2026)
-	const after = partial
-		? {
-				name: item.name,
-				item_code: item.item_code,
-				kds_status: "Preparing",
-				kds_ready_qty: (Number(before.kds_ready_qty) || 0) + units,
-			}
-		: { name: item.name, item_code: item.item_code, kds_status: newStatus }
-	const entries = dishesToPutBack([{ invoice: props.order.name, dishes: [after], before: [before] }])
-	const message = `${tableLabel.value} · ${item.item_name} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}${partial ? ` · ${__("{0} of {1}", [units, unitsLeftOf(item)])}` : ""}`
+	const moved = partial ? partlyReady(rows[0] || item, units) : showMoved(rows, move, item.item_name)
 	try {
 		await call("pos_next.api.restaurant.update_item_kds_status", {
-			...moveParams(props.order.name, { item_code: item.item_code, row: item.name }, newStatus),
+			...moveParams(props.order.name, moved.asked[0], newStatus, stepBack ? undefined : step),
 			...(partial ? { qty: units } : {}),
+			...(stepBack ? { restore: JSON.stringify({ step }) } : {}),
 		})
-		if (UNDOABLE_STATUSES.includes(newStatus) && entries.length) offerBack(message, entries)
+		if (UNDOABLE_STATUSES.includes(newStatus) && moved.entries.length) offerBack(moved)
 		changed()
 	} catch (error) {
 		//// Neoffice — see staysPressed
-		if (!partial && staysPressed(error, entries, newStatus, message)) return
+		if (!partial && forward && staysPressed(error, moved, move)) return
 		// Rollback on error
-		rows.forEach((i, index) => {
-			i.kds_status = oldStatuses[index]
-		})
-		showError(__("Failed to update item status"))
+		moved.putThemBack()
+		showError(whyNot(error, __("Failed to update item status")))
+	}
+}
+
+//// Neoffice — some units of a line made ready (kitchen test of 01.11): shown once the server has answered, and offered back as the line was
+function partlyReady(line, units) {
+	const { ways } = props.order
+	const before = dishState(line)
+	const after = { name: line.name, item_code: line.item_code, kds_status: "Preparing", kds_ready_qty: (Number(before.kds_ready_qty) || 0) + units }
+	return {
+		asked: linesToMove([line], { ways }),
+		message: [tableLabel.value, line.item_name, kitchenStatusLabel("Ready", { takeaway: isTakeaway.value }), __("{0} of {1}", [units, unitsLeftOf(line)])].join(" · "),
+		entries: dishesToPutBack([{ invoice: props.order.name, dishes: [after], before: [before], ways }]),
+		putThemBack: () => {},
 	}
 }
 
@@ -1281,6 +1344,9 @@ function stateWord(item) {
 	if (!item.kds_status || isDelivered(item)) return ""
 	//// Neoffice — a dish finished before its course is called is « ready ahead »: a state of its own on the ticket, whatever the ticket's state is, and not a dish at the pass (the service rhythm)
 	if (isUncalled(item) && item.kds_status === "Ready") return __("Ready ahead", null, "Kitchen order status")
+	//// Neoffice — a dish in progress says the step it is at, where its station has several (25.12.2026)
+	const step = stepWord(item, theirs.value)
+	if (step) return kitchenStepLabel(step)
 	//// Neoffice — a dish that waits for the course before it and is already being prepared says so (Daniel, 03.11): grey reads « not its turn », and the cook who started it ahead must not take it for a dish nobody touched
 	if (isHeld(item) && item.kds_status === "Preparing") return kitchenStatusLabel("Preparing")
 	//// Neoffice — and one that waits and was not started says nothing: its grey already says « not yet », a word on every waiting dish of a ticket in preparation would load the ticket (Daniel, 03.11)
@@ -1298,32 +1364,38 @@ const allergyWords = computed(() =>
 
 // Update order KDS status via API
 // Update order-level KDS status (optimistic UI)
-async function updateStatus(newStatus) {
+async function updateStatus(move) {
 	// Confirmation when marking as Delivered with Runner active
 	//// Neoffice — only for a station that HAS a runner (task 38a-1, ruling 112): a station without one is delivered by the cook, by design
-	if (newStatus === "Delivered" && restaurantStore.runnerEnabled && props.useRunner) {
+	if (move.status === "Delivered" && restaurantStore.runnerEnabled && props.useRunner) {
 		showDeliveredConfirm.value = true
 		return
 	}
-	await doUpdateStatus(newStatus)
+	await doUpdateStatus(move)
 }
 
 async function confirmDelivered() {
 	showDeliveredConfirm.value = false
-	await doUpdateStatus("Delivered")
+	await doUpdateStatus({ status: "Delivered" })
 }
 
 function onMainPress(tap) {
 	//// Neoffice — the second tap of a habit, when the ticket under it has just taken the place of the one that left (utils/tapOnTheNextTicket)
-	if (fallsOnTheNextTicket(tap)) return
-	if (inOneTap.value && status.value === "Pending") aTicketLeft()
+	if (fallsOnTheNextTicket(tap, props.order.name)) return
+	//// Neoffice — so does a ticket whose dishes go on to the next station, on the screen of the one they leave (25.12.2026)
+	const goesOn = mainAction.value === "hand-on"
+	if ((inOneTap.value && status.value === "Pending") || (goesOn && props.station)) aTicketLeft()
+	//// Neoffice — the same second tap would skip the step the button now says, or begin the dishes at the station they have just reached. The two usual presses follow each other as they always did
+	else if (goesOn || mainDishes.value.some(hasStepsOfItsOwn)) aButtonChanged(props.order.name)
 	switch (mainAction.value) {
 		case "start":
-			return updateStatus("Preparing")
+		case "step":
+			return updateStatus(mainStep.value)
 		case "ready":
-			return updateStatus("Ready")
+		case "hand-on":
+			return updateStatus({ status: "Ready" })
 		case "deliver":
-			return updateStatus("Delivered")
+			return updateStatus({ status: "Delivered" })
 		case "recall":
 			return recall()
 	}
@@ -1337,138 +1409,93 @@ async function recall() {
 	const dishes = (props.order.items || []).filter(
 		(dish) => dish.kds_status === "Ready",
 	)
-	const before = dishes.map((dish) => dish.kds_status)
-	for (const dish of dishes) dish.kds_status = "Preparing"
+	//// Neoffice — back at the last step of its station (25.12.2026)
+	const moved = showMoved(dishes, { status: "Preparing" })
 	try {
 		//// Neoffice — one call per line, by its id (maintenance#2075)
-		for (const target of linesToMove(dishes)) {
+		for (const target of moved.asked) {
 			await call("pos_next.api.restaurant.update_item_kds_status", moveParams(props.order.name, target, "Preparing"))
 		}
 		changed()
 		//// Neoffice — a main action pressed in the panel is the cook's last word on the ticket: the panel closes (task 38a-3)
 		if (props.fullscreen) emit("close")
 	} catch (error) {
-		dishes.forEach((dish, index) => {
-			dish.kds_status = before[index]
-		})
-		showError(__("Failed to update item status"))
+		moved.putThemBack()
+		showError(whyNot(error, __("Failed to update item status")))
 	} finally {
 		loading.value = false
 	}
 }
 
-//// Neoffice — the statuses a dish goes through, in order (as the server ranks them)
-const RANK = { Pending: 0, Preparing: 1, Ready: 2, Delivered: 3 }
-
-//// Neoffice — what the server does to the dishes when a status is pressed, done here at once (fix round 1): never backward,
-//// and a dish held back (Waiting) is not the cook's to advance. The ticket's look follows its dishes, so this is what
-//// turns Start into Ready under the finger; and it moves the ticket to the other band without waiting for a round trip.
-function advanceDishes(newStatus) {
-	const rank = RANK[newStatus] ?? 0
-	for (const dish of props.order.items || []) {
-		if (
-			dish.kds_status &&
-			dish.kds_status !== "Waiting" &&
-			(RANK[dish.kds_status] ?? 0) < rank
-		)
-			dish.kds_status = newStatus
-	}
-}
-
 //// Neoffice — several dishes of the ticket moved to a status, one call for each line (the server moves one line by its id, maintenance#2075), at once on screen, put back if the server refuses, and offered back for five
 //// seconds like a dish's own move. It is what a press on a SECTION does (all the dishes of the course) and what the main button does while a course waits (only the dishes that do not wait: Daniel, 01.11)
-async function moveDishes(dishes, newStatus, message, { closeAfter = false } = {}) {
-	const rank = RANK[newStatus] ?? 0
-	const targets = (dishes || []).filter((dish) => dish && (RANK[dish.kds_status] ?? 0) < rank)
+async function moveDishes(dishes, move, { what = "", closeAfter = false } = {}) {
+	const targets = (dishes || []).filter(stillBehind(move))
 	if (!targets.length) return
 	loading.value = true
 	closeMenu()
-	const before = targets.map((dish) => dishState(dish))
-	for (const dish of targets) dish.kds_status = newStatus
-	const entries = dishesToPutBack([{ invoice: props.order.name, dishes: targets, before }])
+	const moved = showMoved(targets, move, what)
 	try {
 		//// Neoffice — one call per line, by its id (maintenance#2075)
-		for (const target of linesToMove(targets)) {
-			await call("pos_next.api.restaurant.update_item_kds_status", moveParams(props.order.name, target, newStatus))
+		for (const target of moved.asked) {
+			await call("pos_next.api.restaurant.update_item_kds_status", moveParams(props.order.name, target, move.status, move.step))
 		}
-		if (UNDOABLE_STATUSES.includes(newStatus) && entries.length) offerBack(message, entries)
+		if (UNDOABLE_STATUSES.includes(move.status) && moved.entries.length) offerBack(moved)
 		changed()
 		if (closeAfter && props.fullscreen) emit("close")
 	} catch (error) {
 		//// Neoffice — see staysPressed
-		if (staysPressed(error, entries, newStatus, message)) {
+		if (staysPressed(error, moved, move)) {
 			if (closeAfter && props.fullscreen) emit("close")
 			return
 		}
-		targets.forEach((dish, index) => {
-			dish.kds_status = before[index].kds_status
-		})
-		showError(__("Failed to update item status"))
+		moved.putThemBack()
+		showError(whyNot(error, __("Failed to update item status")))
 	} finally {
 		loading.value = false
 	}
 }
 
 //// Neoffice — a press on a section's menu: all the dishes of the course (Daniel, 01.11)
-function updateSectionStatus(entry, newStatus) {
-	const section = entry._section
-	return moveDishes(
-		sectionDishes(section),
-		newStatus,
-		`${tableLabel.value} · ${section.label} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}`,
-	)
-}
+const updateSectionStatus = ({ _section: section }, move) => moveDishes(sectionDishes(section), move, { what: section.label })
 
-async function doUpdateStatus(newStatus) {
+async function doUpdateStatus(move) {
 	//// Neoffice — while a course waits for the one before it, the main button moves the dishes that do NOT wait, one call each, and leaves the course that waits where it is (Daniel, 01.11: « on ne peut pas lancer les plats si on n'a pas fait les entrées »); with nothing waiting it is the order-level call it always was
-	if (deferredIdx.value.size) {
-		const free = activeItems.value.filter((_, index) => !deferredIdx.value.has(index))
-		return moveDishes(
-			free,
-			newStatus,
-			`${tableLabel.value} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}`,
-			{ closeAfter: true },
-		)
-	}
+	if (deferredIdx.value.size) return moveDishes(mainDishes.value, move, { closeAfter: true })
 	loading.value = true
 	// Optimistic: update instantly, and put back what was there if the server refuses
-	const before = {
-		order: props.order.kds_status,
-		dishes: (props.order.items || []).map((dish) => dish.kds_status),
-		//// Neoffice — the whole state of each dish, counters included: what an undo puts back (kitchen test of 01.11)
-		states: (props.order.items || []).map((dish) => dishState(dish)),
-	}
-	advanceDishes(newStatus)
-	//// Neoffice — what to put back if the cook takes the move back (task 38a-2, ruling 112): each dish that moved, in the state it had
-	const toPutBack = dishesToPutBack([
-		{ invoice: props.order.name, dishes: props.order.items || [], before: before.states },
-	])
+	const orderStatus = props.order.kds_status
+	//// Neoffice — what the server does to the dishes when a status is pressed, done here at once (fix round 1): never backward,
+	//// and a dish held back (Waiting) is not the cook's to advance. The ticket's look follows its dishes, so this is what
+	//// turns Start into Ready under the finger; and it moves the ticket to the other band without waiting for a round trip.
+	const moved = showMoved((props.order.items || []).filter(stillBehind(move)), move)
 	// With every station the server gives the order the status asked. With a station it makes the order follow its dishes,
 	// those of every station, which this screen does not see: the order is left to the server, the look follows the dishes
-	if (!props.station) props.order.kds_status = newStatus
-	const message = `${tableLabel.value} · ${kitchenStatusLabel(newStatus, { takeaway: isTakeaway.value })}`
+	//// Neoffice — and so is an order one of whose dishes goes on to the next station: it is not done with this one's word (25.12.2026)
+	if (!props.station && !moved.wentOn) props.order.kds_status = move.status
 	try {
 		await call("pos_next.api.restaurant.update_kds_status", {
 			invoice_name: props.order.name,
-			status: newStatus,
+			status: move.status,
 			...(props.station ? { station: props.station } : {}),
+			//// Neoffice — the step the press leads to, and the station the screen showed each dish at: one that has gone on since does not move (25.12.2026)
+			...(move.step ? { step: move.step } : {}),
+			...(moved.from ? { at: JSON.stringify(moved.from) } : {}),
 		})
-		if (UNDOABLE_STATUSES.includes(newStatus) && toPutBack.length) offerBack(message, toPutBack)
+		if (UNDOABLE_STATUSES.includes(move.status) && moved.entries.length) offerBack(moved)
 		changed()
 		//// Neoffice — a main action pressed in the panel is the cook's last word on the ticket: the panel closes (task 38a-3)
 		if (props.fullscreen) emit("close")
 	} catch (error) {
 		//// Neoffice — see staysPressed
-		if (staysPressed(error, toPutBack, newStatus, message)) {
+		if (staysPressed(error, moved, move)) {
 			if (props.fullscreen) emit("close")
 			return
 		}
 		// Rollback on error
-		;(props.order.items || []).forEach((dish, index) => {
-			dish.kds_status = before.dishes[index]
-		})
-		props.order.kds_status = before.order
-		showError(__("Failed to update KDS order status."))
+		moved.putThemBack()
+		props.order.kds_status = orderStatus
+		showError(whyNot(error, __("Failed to update KDS order status.")))
 	} finally {
 		loading.value = false
 	}

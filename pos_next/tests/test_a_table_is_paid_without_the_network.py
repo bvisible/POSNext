@@ -487,6 +487,12 @@ class TestATakeaway(SoldInACut):
 		self.assertEqual(seen, [(1, "T-977")], "the kitchen's ticket names the order")
 		self.assertTrue(cint(frappe.db.get_value("Sales Invoice", order, "posa_ticket_no")))
 
+	def test_what_is_paid_at_once_keeps_the_time_it_left_for_the_kitchen(self):
+		"""The cart is written and booked in one go: the booking wrote the column back empty, and the kitchen's timer counted from anything but the send (25.12.2026)."""
+		order = self.sync(self.sale_of(self.takeaway(self.line(self.soup, "Pending"), kds_status="Pending")))["name"]
+
+		self.assertTrue(frappe.db.get_value("Sales Invoice Item", {"parent": order}, "kds_sent_at"))
+
 
 class TestWhoMayNameAnOrder(SoldInACut):
 	def test_an_order_no_till_made_is_not_paid_through_a_sale(self):

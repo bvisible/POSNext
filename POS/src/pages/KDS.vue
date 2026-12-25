@@ -555,7 +555,7 @@ async function loadOrders() {
 			orders.value = allOrders.value
 		}
 		//// Neoffice — what was pressed while nobody answered is put on this reading, and leaves with it (24.12.2026)
-		const someLeft = keptPresses.settle(call, [allOrders.value, orders.value])
+		const someLeft = keptPresses.settle(call, readingsOf(readOf))
 		//// Neoffice — a next course ordered at a table already on the screen (NeoResto lot 1, Daniel, 01.11)
 		if (readOf === selectedStation.value) nextCourses.read(orders.value, { station: readOf || "" })
 		//// Neoffice — and they are kept on the tablet, which may be switched off and on during a cut (24.12.2026)
@@ -579,6 +579,9 @@ async function loadOrders() {
 	}
 }
 
+//// Neoffice — what the screen holds, and of which station: a dish handed on is done on the screen of the station it left, to do at the next one on the screen of them all (25.12.2026)
+const readingsOf = (station) => [{ orders: allOrders.value }, ...(station ? [{ orders: orders.value, station }] : [])]
+
 //// Neoffice — what this tablet had read before it was opened again, in a cut (composables/useLastTickets.js, 24.12.2026): the band says since when. By the address, which is the same at each opening, and
 //// by the station shown.
 function screenOf(station) {
@@ -589,9 +592,9 @@ async function showTheLastTickets(readOf) {
 	// A reading has answered meanwhile, or the cook has chosen another station
 	if (!last || serverLink.lastReadAt.value !== null || readOf !== selectedStation.value) return
 	allOrders.value = last.all
-	orders.value = last.shown
-	keptPresses.show([allOrders.value, orders.value])
-	nextCourses.read(last.shown, { station: readOf || "" })
+	orders.value = readOf ? last.shown : allOrders.value
+	keptPresses.show(readingsOf(readOf))
+	nextCourses.read(orders.value, { station: readOf || "" })
 	serverLink.lastReadAt.value = last.at
 }
 

@@ -29,6 +29,24 @@ describe("which lines are told", () => {
 	})
 })
 
+//// Neoffice — a dish another station hands on has been shown by no screen of the one it reaches (25.12.2026)
+describe("a dish that goes on to the next station", () => {
+	const SENT = "2026-12-25 12:00:00.000000"
+	const at = (station, arrived, extra = {}) => [{ name: "S1", items: [{ name: "a", kds_sent_at: SENT, preparation_station: station, arrived_at: arrived, ...extra }] }]
+
+	it("is told again there, once; the station it left has nothing more to say of it", async () => {
+		const call = vi.fn(async () => ({ stamped: 1 }))
+		const receipt = createKitchenReceipt({ call, station: () => "" })
+		await receipt.acknowledge(at("grill", SENT))
+		await receipt.acknowledge(at("grill", SENT))
+		await receipt.acknowledge(at("plate", "2026-12-25 12:09:00.000000"))
+		await receipt.acknowledge(at("plate", "2026-12-25 12:09:00.000000"))
+		await receipt.acknowledge(at("grill", "", { went_to: "plate" }))
+
+		expect(call.mock.calls.map(([, params]) => params.rows)).toEqual([JSON.stringify(["a"]), JSON.stringify(["a"])])
+	})
+})
+
 describe("the receipt of a screen", () => {
 	const orders = [
 		order("S1", ["a", "2026-12-15 19:00:00"], ["b", "2026-12-15 19:00:00"]),

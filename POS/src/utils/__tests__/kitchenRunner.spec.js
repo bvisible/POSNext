@@ -60,6 +60,36 @@ describe("a station", () => {
 	})
 })
 
+//// The same kitchen may hand its dishes to a pass inside and carry them itself on the terrace: what the flow of an order says wins over what the station says (25.12.2026)
+describe("the flow of an order", () => {
+	const inside = { kit: { steps: ["Pending", "Preparing", "Ready"], use_runner: 1, next: null } }
+	const terrace = { kit: { steps: ["Pending", "Ready"], use_runner: 0, next: null } }
+	const plated = { kit: { steps: ["Pending", "Preparing", "Ready"], use_runner: 1, next: "plate", next_label: "Plating" } }
+	const context = { stations: STATIONS, runnerEnabled: true }
+
+	it("says for its own ticket whether a runner carries the dishes, and whether one tap takes it", () => {
+		const ticket = (ways) => order("A", [dish("Pending", "kit")], { ways })
+		expect(orderUsesRunner(ticket(inside), STATIONS)).toBe(true)
+		expect(orderUsesRunner(ticket(terrace), STATIONS)).toBe(false)
+		expect(orderUsesRunner(ticket(undefined), STATIONS)).toBe(true)
+		expect(orderInOneTap(ticket(terrace), STATIONS)).toBe(true)
+		expect(orderInOneTap(ticket(inside), STATIONS)).toBe(false)
+	})
+
+	it("says what waits at the pass, order by order", () => {
+		const orders = [order("A", [dish("Ready", "kit")], { ways: inside }), order("B", [dish("Ready", "kit")], { ways: terrace })]
+		expect(readyForTheRunner(orders, context).map((one) => one.name)).toEqual(["A"])
+		expect(kitchenView(orders, context).map((one) => one.items[0].kds_status)).toEqual(["Delivered", "Ready"])
+	})
+
+	it("keeps a dish that has gone on to the next station struck through on the ticket of the one it left", () => {
+		const gone = dish("Delivered", "kit", { went_to: "plate", went_to_name: "Plating" })
+		const [view] = kitchenView([order("A", [gone, dish("Preparing", "kit")], { ways: plated })], context)
+		expect(view.items[0]).toBe(gone)
+		expect(view.view_state).toBeUndefined()
+	})
+})
+
 //// The bar pours a drink and hands it over: its steps go from "to do" to "ready" with nothing between, so its ticket leaves in one tap (asked on 24.12.2026)
 describe("a station whose tickets leave in one tap", () => {
 	const TAP = { name: "tap", station_name: "Tap", use_runner: 0, steps: ["Pending", "Ready"] }

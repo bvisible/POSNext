@@ -33781,3 +33781,247 @@ msgstr ""
 #: POS/src/components/sale/ReturnInvoiceDialog.vue
 msgid "The points to give back could not be read."
 msgstr ""
+
+#: POS/src/components/restaurant/NextStation.vue
+#, python-brace-format
+msgid "Which station comes after {0}?"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Its tickets are printed: no screen asks for a step there, nor says when a dish is done."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "On paper"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Put a station in between"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Receives from {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Say which station takes the dishes next."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The dish goes on to another station, which has its own steps."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "The steps, then when it is ready"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "Then {0}"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+msgid "Add a step"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+msgid "Cooking, plating, check…"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+msgid "Name of the step"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+msgctxt "Step of a station"
+msgid "Ready"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+msgid "Rename, move or take out this step"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+msgid "Take the step out"
+msgstr ""
+
+#: POS/src/components/restaurant/StationSteps.vue
+#, python-brace-format
+msgid "The steps of {0}"
+msgstr ""
+
+#: POS/src/utils/kitchenStatus.js
+#, python-brace-format
+msgctxt "Kitchen action"
+msgid "To {0}"
+msgstr ""
+
+#: POS/src/utils/kitchenStatus.js
+#, python-brace-format
+msgctxt "Kitchen action"
+msgid "Back to {0}"
+msgstr ""
+
+#: pos_next/api/restaurant.py
+#, python-brace-format
+msgid "The whole dish goes on to {0}: mark all of it ready."
+msgstr ""
+
+#: pos_next/api/restaurant.py
+#, python-brace-format
+msgid "{0} has already begun this dish: it stays there."
+msgstr ""
+
+#: pos_next/restaurant/dish_way.py
+msgid "The dishes of the ticket are not understood."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "Say which station takes the dishes of {0} next."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The dishes of {0} go on to {1}: place it in this flow too."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "The dishes of {0} would come back to it: a flow only goes forward."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "{0} is a pass, nothing is prepared there: put the dishes of {1} on it instead."
+msgstr ""
+
+#: pos_next/restaurant/flows.py
+#, python-brace-format
+msgid "{0} works on paper: no screen says when a dish is done there, so no dish goes on from it or to it."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "Takes {0} over: {1}."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: {1} is out of service, the dishes of {2} do without it."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: {1} is out of service, the dishes of {2} go on to {3}."
+msgstr ""
+
+#: pos_next/restaurant/station_steps.py
+#, python-brace-format
+msgid "A station has at most {0} steps between « to do » and « ready »."
+msgstr ""
+
+#: pos_next/restaurant/station_steps.py
+#, python-brace-format
+msgid "The step {0} is there twice."
+msgstr ""
+
+#: pos_next/restaurant/station_steps.py
+#, python-brace-format
+msgid "{0} already says where a dish is: give this step another name."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Pass or next station"
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "Till: the till shows the dish as ready. Runner: a runner is told and brings it. Pass: the dish is put on a pass, where the runner takes it. Station: it goes on to another station of the flow."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "One per line, from Pending to Ready: each one between is a press on the kitchen screen."
+msgstr ""
+
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "Said by the service flows: ticked where a runner or a pass takes the dishes of this station in one of them. The kitchen screen then stops at « Ready »."
+msgstr ""
+
+#: pos_next/pos_next/doctype/preparation_station/preparation_station.json
+msgid "The steps of a station are in the service flows that hold it since 25.12.2026 (« Stations and flows »). Kept for a flow that never said them."
+msgstr ""
+
+#: pos_next/pos_next/doctype/preparation_station_item/preparation_station_item.json
+msgid "The steps of a dish are in the service flows since 25.12.2026 (« Stations and flows »): nothing reads this any more."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+msgid "Take out of this flow: the dishes it already holds are finished there, then go on."
+msgstr ""
+
+#: POS/src/pages/Runner.vue
+msgid "No dish comes to this screen"
+msgstr ""
+
+#: POS/src/pages/Runner.vue
+msgid "In Stations and flows, have the dishes of a station taken by a runner or put on a pass."
+msgstr ""
+
+#. Description of the 'Enable Runner' (Check) field in DocType 'Restaurant'
+#: pos_next/pos_next/doctype/restaurant/restaurant.json
+msgid "On as soon as a flow of the restaurant has its dishes taken by a runner or put on a pass: it is said in Stations and flows, at the till."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: {1} works on paper, its dishes do not go on to {2}."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: {1} works on paper, the dishes of {2} go on to {3}."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0}: {1} works on paper, the dishes of {2} do without it."
+msgstr ""
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+#: pos_next/restaurant/service_flow.py
+msgid "Served on the spot"
+msgstr ""
+
+#: POS/src/components/sale/SendToKitchenDialog.vue
+msgid "Whoever rings it up prepares it and hands it over."
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "At the counter, served on the spot"
+msgstr ""
+
+#: POS/src/components/restaurant/ServiceFlowEditor.vue
+#, python-brace-format
+msgid "{0}: a sale typed there does not come to this station. Whoever rings it up prepares it and hands it over."
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0} stays on this device and leaves by itself once the network is back."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Validated at {0}, on this device only. It leaves by itself once the network is back."
+msgstr ""
+
+#: pos_next/restaurant/service_flow.py
+#, python-brace-format
+msgid "{0} is served on the spot: whoever rings it up prepares it and hands it over."
+msgstr ""
+
+#: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
+msgid "What is typed at a table of direct service does not come to this station: whoever rings it up prepares it and hands it over."
+msgstr ""

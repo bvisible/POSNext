@@ -468,7 +468,7 @@ class TestTheTabs(FrappeTestCase):
 			[
 				(_("Restaurants"), ["Restaurant"]),
 				(_("Tills"), [till_settings_entry(), "POS Settings", "POS Profile"]),
-				(_("Preparation"), ["Preparation Workflow", "Menu Badge", "Menu Design Template"]),
+				(_("Cards and menus"), ["Menu Badge", "Menu Design Template"]),
 			],
 		)
 		# The first door of the Tills is the office's page, which asks nothing of the reader but the right to read POS Settings

@@ -362,19 +362,8 @@ TILE_HEIGHT = (
 
 SETTINGS = (
 	# ---------------------------------------------------------------- Restaurant
-	Setting(
-		"enable_runner",
-		"service",
-		_lt("Pass screen (Runner)"),
-		_lt(
-			"The dishes that are ready show on the pass screen; whoever takes them to the tables marks them"
-			" served."
-		),
-		"check",
-		doctype=RESTAURANT,
-		till=RESTAURANT_TILL,
-		applies=APPLIES_RESTAURANT,
-	),
+	# //// Neoffice — the switch « Pass screen (Runner) » stood here until 25.12.2026: the flows say who takes the dishes (pos_next.restaurant.flows), the pass
+	# //// screen follows them
 	# //// Neoffice — the service rhythm (NeoResto lot 1, Daniel, 01.11: « Oui, les deux modes »): the restaurant says whether the room calls each course
 	# //// (the default) or the kitchen prepares them ahead. A field of the Restaurant, the restaurant managers' by its place (it is no setting of the till).
 	Setting(
@@ -2738,6 +2727,8 @@ NOT_LISTED = {
 		"tip_account": (
 			_RESTAURANT_FORM + " (made when tips are switched on; the till shows whether it is ready)"
 		),
+		# //// Neoffice — it follows the service flows, the one place that says who takes the dishes to the tables (25.12.2026)
+		"enable_runner": "said by the flows of the restaurant (« Stations and flows » at the till): pos_next.restaurant.flows writes it",
 		# Task 10's field: where a site already has it, it is classified like the restaurant's other own fields
 		"takeaway_tax_category": _RESTAURANT_FORM + " (the VAT of the takeaway sales, set at the office)",
 		# //// Neoffice — the mode of payment a customer's loss is written off with (08.11.2026): an accounting choice, made with the accountant at the office

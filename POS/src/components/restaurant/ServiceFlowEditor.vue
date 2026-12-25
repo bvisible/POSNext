@@ -1,7 +1,9 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). « Stations and flows » (asked on 21.12.2026, several named flows on 22.12.2026): the way of an order drawn from left to right, as the
 	     mock-up of 22.12.2026 shows it — where the order is taken, who prepares, how it is told ready, where it arrives. The flows are tabs; one is drawn, tried, then saved: nothing is written
-	     before the ink button. The stations of the restaurant stand under it: what they prepare is theirs, the way of a dish is only here. -->
+	     before the ink button. The stations of the restaurant stand under it: what they prepare is theirs, the way of a dish is only here.
+	     25.12.2026: the steps of a station are chips of its row, and a station may hand its dishes on to another one, drawn under it, with a way to put one more between the two. The list of
+	     workflows and the box « One tap » of the station left with it: one place says how a dish walks. A station may also see nothing of what is typed at a counter: whoever rings it up makes it. -->
 	<div
 		v-if="show"
 		data-service-flow
@@ -10,7 +12,6 @@
 		:aria-label="__('Stations and flows')"
 		class="fixed inset-0 z-[300] flex justify-end bg-black/40"
 		@click.self="close"
-		@keydown.esc.stop="close"
 	>
 		<div class="flex h-full w-full max-w-[1240px] flex-col bg-[#FFFDF8] text-[#141414] shadow-xl dark:bg-[#14161b] dark:text-ds-paper sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[16px]">
 			<header class="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-4">
@@ -18,12 +19,9 @@
 					<p class="m-0 text-[13px] font-bold uppercase leading-snug tracking-wide" :class="MUTED">{{ __("Restaurant") }}</p>
 					<h2 class="m-0 text-[20px] font-bold leading-tight">{{ __("Stations and flows") }}</h2>
 				</div>
-				<div class="flex shrink-0 items-center gap-2">
-					<button type="button" data-open-steps :class="QUIET" @click="showSteps = true">{{ __("Edit the steps of a dish") }}</button>
-					<button type="button" data-flow-close :aria-label="__('Close')" class="h-9 w-9 rounded-[10px] hover:bg-black/5" :class="MUTED" @click="close">
-						<svg class="mx-auto h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-					</button>
-				</div>
+				<button type="button" data-flow-close :aria-label="__('Close')" class="min-h-target min-w-target shrink-0 rounded-[10px] hover:bg-black/5" :class="MUTED" @click="close">
+					<svg class="mx-auto h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+				</button>
 			</header>
 
 			<!-- The flows as tabs; they wait while a draft has changes -->
@@ -57,7 +55,7 @@
 							<span class="mb-1 block text-[13px] font-bold" :class="MUTED">{{ __("Name of the flow") }}</span>
 							<input v-model="draft.flow_name" data-flow-name maxlength="100" :placeholder="__('Terrace, Takeaway, Brunch…')" :class="FIELD" class="w-full" />
 						</label>
-						<label v-if="!draft.is_default" class="flex h-10 items-center gap-2 text-[15px] font-medium">
+						<label v-if="!draft.is_default" class="flex min-h-target items-center gap-2 text-[15px] font-medium">
 							<input v-model="draft.is_active" data-flow-active type="checkbox" class="h-5 w-5" />{{ __("In service") }}
 						</label>
 						<button v-if="draft.name" type="button" data-flow-copy :disabled="changed" :class="QUIET" @click="startNew(saved)">{{ __("Copy this flow") }}</button>
@@ -91,35 +89,57 @@
 						<section :class="PANEL">
 							<div class="hidden grid-cols-[1fr_1.5fr] gap-3 md:grid">
 								<h3 :class="HEAD"><b :class="NUMBER">2</b>{{ __("Who prepares") }}</h3>
-								<h3 :class="HEAD"><b :class="NUMBER">3</b>{{ __("When it is ready") }}</h3>
+								<h3 :class="HEAD"><b :class="NUMBER">3</b>{{ __("The steps, then when it is ready") }}</h3>
 							</div>
 							<p v-if="!draft.stations.length" data-flow-empty class="m-0 text-[14px]" :class="MUTED">{{ __("No station: the dishes of this flow are served as they are, with no ticket.") }}</p>
-							<div
-								v-for="(row, at) in draft.stations"
-								:key="row.station"
-								data-flow-station
-								:data-station="row.station"
-								class="mb-2 grid grid-cols-1 items-center gap-3 rounded-[10px] border bg-white px-3 py-2 dark:bg-transparent md:grid-cols-[1fr_1.5fr]"
-								:class="[LINE, stationOf(row.station).active ? '' : 'opacity-50']"
-							>
-								<div class="flex min-w-0 items-center gap-2">
-									<span class="h-9 w-1.5 shrink-0 rounded-full" :style="{ background: stationOf(row.station).color || '#F97316' }" aria-hidden="true" />
-									<div class="min-w-0 flex-1">
-										<p class="m-0 truncate text-[15px] font-bold">{{ stationOf(row.station).label }}</p>
-										<p class="m-0 truncate text-[12px]" :class="MUTED" :title="preparesText(stationOf(row.station))">{{ stationOf(row.station).active ? preparesText(stationOf(row.station)) : __("Out of service") }}</p>
+							<div v-for="(row, at) in draft.stations" :key="`${draft.name}:${row.station}`" class="mb-2" :class="isUnder(draft, at) ? 'ms-6' : ''">
+								<div data-flow-station :data-station="row.station" class="space-y-2 rounded-[10px] border bg-white px-3 py-2 dark:bg-transparent" :class="[LINE, stationOf(row.station).active ? '' : 'opacity-50']">
+									<div class="grid grid-cols-1 items-center gap-x-3 gap-y-2 md:grid-cols-[1fr_1.5fr]">
+										<div class="flex min-w-0 items-center gap-2">
+											<span class="h-9 w-1.5 shrink-0 rounded-full" :style="{ background: stationOf(row.station).color || '#F97316' }" aria-hidden="true" />
+											<div class="min-w-0 flex-1">
+												<p class="m-0 truncate text-[15px] font-bold">{{ stationOf(row.station).label }}</p>
+												<p class="m-0 truncate text-[12px]" :class="MUTED" :title="workOf(row)">{{ stationOf(row.station).active ? workOf(row) : __("Out of service") }}</p>
+											</div>
+											<!-- A station drawn under the one that feeds it follows it: it has no place of its own to be moved to -->
+											<template v-if="!isUnder(draft, at)">
+												<button type="button" data-station-up :disabled="at === 0" :aria-label="__('Before')" :class="ICON" @click="moveStation(draft, at, -1)">↑</button>
+												<button type="button" data-station-down :disabled="groupEnd(draft, at) === draft.stations.length" :aria-label="__('After')" :class="ICON" @click="moveStation(draft, at, 1)">↓</button>
+											</template>
+											<button type="button" data-station-off :aria-label="__('Take out of this flow')" :title="__('Take out of this flow: the dishes it already holds are finished there, then go on.')" :class="ICON" @click="removeStation(draft, at)">×</button>
+										</div>
+										<p v-if="stationOf(row.station).paper_only" data-on-paper class="m-0 text-[13px]" :class="MUTED" :title="__('Its tickets are printed: no screen asks for a step there, nor says when a dish is done.')">{{ __("On paper") }}</p>
+										<StationSteps v-else-if="row.steps" :steps="row.steps" :label="stationOf(row.station).label" @change="(steps) => (row.steps = steps)" />
 									</div>
-									<button type="button" data-station-up :disabled="at === 0" :aria-label="__('Before')" :class="ICON" @click="moveStation(draft, at, -1)">↑</button>
-									<button type="button" data-station-down :disabled="at === draft.stations.length - 1" :aria-label="__('After')" :class="ICON" @click="moveStation(draft, at, 1)">↓</button>
-									<button type="button" data-station-off :aria-label="__('Take out of this flow')" :title="__('Take out of this flow')" :class="ICON" @click="removeStation(draft, at)">×</button>
+									<!-- Under the steps, over the whole card: the four ways stand on one line -->
+									<div class="flex flex-wrap items-center gap-2" role="radiogroup" :aria-label="__('When it is ready')">
+										<span class="font-bold text-[#F55D1A]" aria-hidden="true">→</span>
+										<button v-for="mode in MODES" :key="mode.value" type="button" role="radio" :aria-checked="String(row.ready === mode.value)" :data-ready="mode.value" :title="mode.hint()" :disabled="!possible(mode.value, row)" :class="[CHIP, '!px-2.5 !text-[13px]', row.ready === mode.value ? ON : OFF]" @click="choose(row, mode.value)">
+											{{ mode.label() }}
+										</button>
+										<select v-if="row.ready === READY.pass && passes.length > 1" v-model="row.via" data-station-pass :aria-label="__('Pass')" :class="FIELD">
+											<option v-for="pass in passes" :key="pass.name" :value="pass.name">{{ pass.label }}</option>
+										</select>
+									</div>
+									<label v-if="counters && isOrderedFor(draft, stationOf(row.station))" class="flex min-h-target w-fit cursor-pointer items-center gap-2 text-[14px] font-medium touch-manipulation" :title="counterHint">
+										<input v-model="row.served_at_counter" data-served-at-counter type="checkbox" :true-value="1" :false-value="0" class="h-5 w-5" />{{ __("At the counter, served on the spot") }}
+									</label>
+									<NextStation v-if="choosing === row.station && row.ready !== READY.station" :after="stationOf(row.station).label" :stations="mayTakeOver(draft, at, screen.stations)" :busy="busy" @choose="(station) => goOn(row, station)" @create="(name) => makeNext(row, name)" @close="choosing = null" />
 								</div>
-								<div class="flex flex-wrap items-center gap-2" role="radiogroup" :aria-label="__('When it is ready')">
-									<button v-for="mode in MODES" :key="mode.value" type="button" role="radio" :aria-checked="String(row.ready === mode.value)" :data-ready="mode.value" :title="mode.hint()" :disabled="mode.value === READY.pass && !passes.length" :class="[CHIP, '!px-2.5 !text-[13px]', row.ready === mode.value ? ON : OFF]" @click="sayReady(row, mode.value, passes)">
-										{{ mode.label() }}
-									</button>
-									<select v-if="row.ready === READY.pass && passes.length > 1" v-model="row.via" data-station-pass :aria-label="__('Pass')" :class="FIELD">
-										<option v-for="pass in passes" :key="pass.name" :value="pass.name">{{ pass.label }}</option>
-									</select>
+								<div v-if="row.ready === READY.station" data-flow-next class="flex flex-wrap items-center gap-2 ps-3 pt-2 text-[14px] font-medium">
+									<span class="text-[20px] font-bold leading-none text-[#F55D1A]" aria-hidden="true">↓</span>
+									<template v-if="mayBeNext(draft, at, screen.stations).length > 1">
+										<!-- The words around the name, for a language that puts it first or last -->
+										<span>{{ __("Then {0}", [""]).trim() }}</span>
+										<select v-model="row.via" data-station-next :aria-label="__('Another station')" :class="[FIELD, '!text-[14px]']">
+											<option v-for="next in mayBeNext(draft, at, screen.stations)" :key="next.name" :value="next.name">{{ next.label }}</option>
+										</select>
+									</template>
+									<span v-else class="min-w-0 truncate">{{ __("Then {0}", [stationOf(row.via).label]) }}</span>
+									<button type="button" data-flow-insert :class="[ADD, '!px-2.5 !text-[13px]']" @click="choosing = row.station">+ {{ __("Put a station in between") }}</button>
 								</div>
+								<!-- Between the two, where the new one will stand; and under the button, so that a second click of the habit chooses nothing -->
+								<NextStation v-if="choosing === row.station && row.ready === READY.station" class="mt-2" :after="stationOf(row.station).label" :stations="mayTakeOver(draft, at, screen.stations)" :busy="busy" @choose="(station) => goOn(row, station)" @create="(name) => makeNext(row, name)" @close="choosing = null" />
 							</div>
 							<div class="mt-2 flex flex-wrap items-center gap-2">
 								<select v-if="placeable.length" data-station-place :aria-label="__('Add a station')" :class="FIELD" value="" @change="placeStation($event)">
@@ -167,6 +187,7 @@
 							</select>
 							<select v-model="trial.room" data-trial-room :aria-label="__('Where it is eaten')" :class="FIELD">
 								<option value="">{{ __("No table") }}</option>
+								<option v-for="counter in screen.counters || []" :key="counter.name" :value="AT_COUNTER + counter.name">{{ counter.label }}</option>
 								<option v-for="room in screen.rooms" :key="room.name" :value="room.name">{{ room.label }}</option>
 								<option :value="AWAY">{{ __("Takeaway") }}</option>
 							</select>
@@ -191,16 +212,14 @@
 						<h3 :class="HEAD">{{ __("The stations of the restaurant") }}</h3>
 						<div class="flex flex-wrap items-stretch gap-2">
 							<div v-for="station in screen.stations" :key="station.name" data-station-card :data-station="station.name" class="flex items-center gap-2 rounded-[10px] border bg-white px-3 py-2 dark:bg-transparent" :class="LINE">
-								<span class="h-3 w-3 shrink-0 rounded-full" :style="{ background: station.active ? station.color : '#d1d5db' }" aria-hidden="true" />
+								<span class="h-3 w-3 shrink-0 rounded-full" :style="{ background: station.active ? station.color || '#F97316' : '#d1d5db' }" aria-hidden="true" />
 								<span class="text-[14px] font-bold" :class="station.active ? '' : 'opacity-60'">{{ station.label }}</span>
-								<button type="button" data-station-screen :class="LINK" @click="openScreen(station)">{{ __("Screen") }}</button>
-								<label class="flex items-center gap-1 text-[12px]" :class="MUTED"><input type="checkbox" data-station-active :checked="Boolean(station.active)" :disabled="busy" @change="setStation(station, { active: station.active ? 0 : 1 })" />{{ __("In service") }}</label>
-								<!-- One tap (asked on 24.12.2026 for the bar): the ticket is handed over at once, "in preparation" is not asked first. A pass and a paper station have no ticket on a screen -->
-								<label v-if="station.type !== 'Pass' && !station.paper_only" class="flex items-center gap-1 text-[12px]" :class="MUTED" :title="__('Its tickets leave the screen in one tap, without « in preparation » first.')"><input type="checkbox" data-station-one-tap :checked="Boolean(station.one_tap)" :disabled="busy" @change="setStation(station, { one_tap: station.one_tap ? 0 : 1 })" />{{ __("One tap") }}</label>
+								<button type="button" data-station-screen class="min-h-target" :class="LINK" @click="openScreen(station)">{{ __("Screen") }}</button>
+								<label class="flex min-h-target items-center gap-1.5 text-[12px]" :class="MUTED"><input type="checkbox" data-station-active :checked="Boolean(station.active)" :disabled="busy" @change="setActive(station)" />{{ __("In service") }}</label>
 								<button type="button" data-station-delete :aria-label="__('Delete {0}', [station.label])" :title="changed ? __('Save or cancel your changes first') : __('Delete {0}', [station.label])" :disabled="busy || changed" :class="ICON" @click="deleteStation(station)">×</button>
 							</div>
-							<form data-station-form class="flex items-center gap-2" @submit.prevent="addStation">
-								<input v-model="fresh.name" data-station-name :placeholder="__('New station')" maxlength="100" :class="FIELD" class="w-[150px]" />
+							<form data-station-form class="flex flex-wrap items-center gap-2" @submit.prevent="addStation">
+								<input v-model="fresh.name" data-station-name :placeholder="__('New station')" maxlength="100" :class="[FIELD, '!pe-3']" class="w-[150px]" />
 								<select v-model="fresh.type" data-station-type :aria-label="__('Type')" :class="FIELD">
 									<option v-for="type in TYPES" :key="type.value" :value="type.value">{{ type.label() }}</option>
 								</select>
@@ -214,22 +233,22 @@
 			<footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-3" :class="LINE">
 				<p v-if="changed && problem" data-flow-problem class="m-0 min-w-0 flex-1 text-[13px] text-red-700 dark:text-ds-danger">{{ PROBLEMS[problem]() }}</p>
 				<button v-if="changed" type="button" data-flow-cancel :class="QUIET" @click="select(saved || screen.flows[0])">{{ __("Cancel changes") }}</button>
-				<button type="button" data-flow-save :disabled="!changed || Boolean(problem) || busy" class="h-10 rounded-[10px] bg-[#141414] px-5 text-[15px] font-bold text-[#FFFDF8] disabled:opacity-40 dark:bg-ds-paper dark:text-ds-ink" @click="save">{{ __("Save this flow") }}</button>
+				<button type="button" data-flow-save :disabled="!changed || Boolean(problem) || busy" class="min-h-target rounded-[10px] bg-[#141414] px-5 text-[15px] font-bold text-[#FFFDF8] disabled:opacity-40 dark:bg-ds-paper dark:text-ds-ink" @click="save">{{ __("Save this flow") }}</button>
 			</footer>
 		</div>
-		<WorkflowEditor v-if="showSteps" v-model="showSteps" @update:modelValue="(open) => !open && load()" />
 		<OpenTabletDialog v-if="tablet" :model-value="true" :start="tablet" @update:modelValue="(open) => !open && (tablet = null)" />
 	</div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import NextStation from "@/components/restaurant/NextStation.vue";
 import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue";
-import WorkflowEditor from "@/components/restaurant/WorkflowEditor.vue";
+import StationSteps from "@/components/restaurant/StationSteps.vue";
 import { useToast } from "@/composables/useToast";
 import { useRestaurantStore } from "@/stores/restaurant";
 import { call } from "@/utils/apiWrapper";
-import { READY, draftOf, isChanged, moveStation, problemOf, removeStation, sayReady, toggle } from "@/utils/serviceFlowDraft";
+import { READY, draftOf, feedersOf, goOnTo, groupEnd, isChanged, isOrderedFor, isUnder, mayBeNext, mayTakeOver, moveStation, placed, problemOf, removeStation, sayReady, toggle } from "@/utils/serviceFlowDraft";
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(["update:modelValue"]);
@@ -242,15 +261,16 @@ const MUTED = "text-[#524B41] dark:text-ds-sand-300";
 const PANEL = `rounded-[12px] border bg-[#FAF6EE] p-4 dark:bg-[rgba(255,251,245,0.04)] ${LINE}`;
 const HEAD = "m-0 mb-3 flex items-center gap-2 text-[14px] font-bold";
 const NUMBER = "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#141414] text-[11px] text-[#FFFDF8] dark:bg-ds-paper dark:text-ds-ink";
-const CHIP = "inline-flex h-9 max-w-[220px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40";
+// The finger size of the till: 40 px, 44 on a tablet and a phone (index.css, --pos-target)
+const CHIP = "inline-flex min-h-target max-w-[220px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40";
 const ON = "border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink";
 const OFF = "border-black/15 bg-white hover:bg-black/5 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
-const ADD = "inline-flex h-9 shrink-0 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.24)]";
-const QUIET = "h-10 rounded-[10px] border border-black/15 bg-white px-4 text-[15px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
-const FIELD = "h-10 rounded-[10px] border border-black/15 bg-white ps-3 pe-9 text-[15px] dark:border-[rgba(255,251,245,0.14)] dark:bg-[#14161b]";
-const ICON = `h-8 w-7 shrink-0 rounded-[8px] text-[16px] hover:bg-black/5 disabled:opacity-30 ${MUTED}`;
+const ADD = "inline-flex min-h-target shrink-0 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.24)]";
+const QUIET = "min-h-target rounded-[10px] border border-black/15 bg-white px-4 text-[15px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
+const FIELD = "min-h-target rounded-[10px] border border-black/15 bg-white py-0 ps-3 pe-9 text-[15px] dark:border-[rgba(255,251,245,0.14)] dark:bg-[#14161b]";
+const ICON = `min-h-target w-8 max-[1100px]:w-11 shrink-0 rounded-[8px] text-[16px] hover:bg-black/5 disabled:opacity-30 ${MUTED}`;
 const LINK = `text-[13px] underline underline-offset-2 ${MUTED}`;
-const ARROW = "hidden self-center text-[22px] font-bold text-[#F55D1A] xl:block";
+const ARROW = "hidden pt-3 text-[22px] font-bold leading-none text-[#F55D1A] xl:block";
 
 const KINDS = [
 	{ value: "On site", label: () => __("On site") },
@@ -261,6 +281,7 @@ const MODES = [
 	{ value: READY.till, label: () => __("The till shows it"), hint: () => __("A green bubble on the till: the waiter takes the dish.") },
 	{ value: READY.runner, label: () => __("A runner"), hint: () => __("The runner is told as soon as it is ready.") },
 	{ value: READY.pass, label: () => __("A pass, then a runner"), hint: () => __("The dish is put on the pass, the runner takes it from there.") },
+	{ value: READY.station, label: () => __("Another station"), hint: () => __("The dish goes on to another station, which has its own steps.") },
 ];
 const TYPES = [
 	{ value: "Kitchen", label: () => __("Kitchen") },
@@ -272,9 +293,11 @@ const PROBLEMS = {
 	name: () => __("Name the flow."),
 	orders: () => __("Say which orders take this flow: a till, a room, or on site or takeaway."),
 	pass: () => __("Say which pass takes the dishes."),
+	next: () => __("Say which station takes the dishes next."),
 };
-// Where a dish is eaten, in the trial, when it is taken away (no room bears this name)
+// Where a dish is eaten, in the trial, when it is taken away or typed at a counter (no room bears such a name)
 const AWAY = "@takeaway";
+const AT_COUNTER = "@counter:";
 
 const screen = ref({ flows: [], stations: [], rooms: [], tills: [], problems: [] });
 const loading = ref(true);
@@ -290,24 +313,58 @@ const passes = computed(() => screen.value.stations.filter((station) => station.
 const placeable = computed(() => screen.value.stations.filter((station) => station.type !== "Pass" && !draft.value.stations.some((row) => row.station === station.name)));
 function preparesText(station) {
 	const dishes = station.dishes ? (station.dishes === 1 ? __("1 dish") : __("{0} dishes", [station.dishes])) : "";
-	return [...(station.families || []), dishes].filter(Boolean).join(", ") || __("Nothing yet");
+	return [...(station.families || []), dishes].filter(Boolean).join(", ");
 }
+// What a station has to do in the flow drawn: the dishes others hand on to it, and those it prepares itself
+function workOf(row) {
+	const from = feedersOf(draft.value, row.station).map((one) => stationOf(one.station).label);
+	return [from.length ? __("Receives from {0}", [from.join(", ")]) : "", preparesText(stationOf(row.station))].filter(Boolean).join(" · ") || __("Nothing yet");
+}
+
+// The tables of direct service: what is typed there may be served by whoever rings it up. None, and the box is not drawn
+const counters = computed(() => (screen.value.counters || []).map((counter) => counter.label).join(", "));
+const counterHint = computed(() => __("{0}: a sale typed there does not come to this station. Whoever rings it up prepares it and hands it over.", [counters.value]));
 
 function select(flow) {
 	saved.value = flow || null;
 	draft.value = draftOf(flow);
 	walk.value = null;
+	choosing.value = null;
 }
 function startNew(from) {
-	saved.value = null;
+	select(null);
 	// A copy is a flow of its own, still to be told which orders it takes: two flows never take the same
-	draft.value = from ? { ...draftOf(from), name: null, is_default: false, flow_name: __("{0} (copy)", [from.flow_name]), order_type: "Any", tills: [], areas: [] } : draftOf(null);
-	walk.value = null;
+	if (from) draft.value = { ...draftOf(from), name: null, is_default: false, flow_name: __("{0} (copy)", [from.flow_name]), order_type: "Any", tills: [], areas: [] };
 }
 function placeStation(event) {
 	const name = event.target.value;
 	event.target.value = "";
-	if (name) draft.value.stations.push({ station: name, ready: READY.runner, via: null });
+	if (!name) return;
+	const rows = draft.value.stations.length ? draft.value.stations : screen.value.flows.flatMap((flow) => flow.stations);
+	draft.value.stations.push(placed(stationOf(name), rows));
+}
+
+// The station that comes after another: chosen among those of the restaurant, or made on the spot. `choosing`: the one it is being chosen for
+const choosing = ref(null);
+const possible = (ready, row) => (ready === READY.pass ? passes.value.length > 0 : ready !== READY.station || !stationOf(row.station).paper_only);
+function choose(row, ready) {
+	if (ready !== READY.station) {
+		choosing.value = null;
+		sayReady(row, ready, passes.value);
+	} else if (row.ready !== ready) {
+		choosing.value = choosing.value === row.station ? null : row.station;
+	}
+}
+function goOn(row, station) {
+	goOnTo(draft.value, draft.value.stations.indexOf(row), station);
+	choosing.value = null;
+}
+async function makeNext(row, name) {
+	// `placed`: its place is in the flow being drawn, once that one is saved, not at the end of the default flow
+	if (!(await ask("create_service_flow_station", { station_name: name, station_type: "Other", placed: 0 }, __("The station was not added.")))) return;
+	if (draft.value.name) saved.value = again(draft.value.name);
+	goOn(row, stationOf(screen.value.created));
+	tellTheTill();
 }
 
 const told = (error, fallback) => error?.messages?.[0] || fallback;
@@ -325,8 +382,11 @@ async function ask(method, params, fallback) {
 	}
 }
 const again = (name) => screen.value.flows.find((flow) => flow.name === name) || screen.value.flows[0] || null;
-// What the till itself routes by is read again: the next order follows the change
-const tellTheTill = () => restaurantStore.fetchStationItemsMap?.();
+// What the till itself routes by is read again, and whether the restaurant has a pass screen: the next order follows the change
+function tellTheTill() {
+	restaurantStore.fetchStationItemsMap?.();
+	restaurantStore.fetchRestaurantSettings?.();
+}
 
 async function load() {
 	if (await ask("get_service_flow", {}, __("The flows could not be read."))) {
@@ -356,8 +416,8 @@ async function addStation() {
 	select(again(draft.value.name));
 	tellTheTill();
 }
-async function setStation(station, change) {
-	if (await ask("set_service_flow_station", { name: station.name, ...change }, __("The change was not saved."))) tellTheTill();
+async function setActive(station) {
+	if (await ask("set_service_flow_station", { name: station.name, active: station.active ? 0 : 1 }, __("The change was not saved."))) tellTheTill();
 }
 async function deleteStation(station) {
 	if (!window.confirm(__("Delete {0}? A station sales already used is put out of service instead.", [station.label]))) return;
@@ -366,7 +426,6 @@ async function deleteStation(station) {
 	tellTheTill();
 }
 
-const showSteps = ref(false);
 const tablet = ref(null);
 const openScreen = (station) => {
 	tablet.value = { screen: station.type === "Pass" ? "Runner" : "Kitchen", station: station.name };
@@ -377,12 +436,14 @@ const trial = reactive({ item: "", till: "", room: "" });
 const walk = ref(null);
 async function runTrial() {
 	busy.value = true;
+	const table = trial.room.startsWith(AT_COUNTER) ? trial.room.slice(AT_COUNTER.length) : undefined;
 	try {
 		walk.value = await call("pos_next.api.service_flow.try_service_flow", {
 			...restaurantStore.ofTheRestaurant(),
 			item: trial.item,
 			till: trial.till || undefined,
-			area: trial.room && trial.room !== AWAY ? trial.room : undefined,
+			table,
+			area: trial.room && trial.room !== AWAY && !table ? trial.room : undefined,
 			takeaway: trial.room === AWAY ? 1 : 0,
 			flow: JSON.stringify(draft.value),
 		});
@@ -398,6 +459,15 @@ function close() {
 	if (changed.value && !window.confirm(__("Close without saving your changes?"))) return;
 	emit("update:modelValue", false);
 }
+
+// A button that greys once it is pressed gives the focus back to the page: the key is heard there, not in the window
+function onEscape(event) {
+	if (event.key !== "Escape" || event.defaultPrevented || !show.value || tablet.value) return;
+	event.stopPropagation();
+	close();
+}
+onMounted(() => document.addEventListener("keydown", onEscape));
+onBeforeUnmount(() => document.removeEventListener("keydown", onEscape));
 
 onMounted(async () => {
 	await load();

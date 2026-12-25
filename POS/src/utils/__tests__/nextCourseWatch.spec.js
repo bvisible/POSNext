@@ -487,3 +487,30 @@ describe("a dish the kitchen has, changed since it was sent (24.12.2026)", () =>
 		expect((alerts[0]?.added || []).some((one) => one.changed)).toBe(false)
 	})
 })
+
+//// Neoffice — a dish another station hands on is news at the station it reaches, as one the till sends is (25.12.2026)
+describe("a dish that arrives from another station", () => {
+	const at = (station, code, arrived, extra = {}) =>
+		dish("Pending", STARTERS, { item_code: code, item_name: code, qty: 1, service_family: "Main", preparation_station: station, arrived_at: arrived, ...extra })
+	const plating = (...items) => ({ orders: [order("A", items)], options: { station: "PLATING" } })
+	const salad = at("PLATING", "SALAD", STARTERS)
+
+	it("is told on the ticket the station has already, by its name", () => {
+		const { alerts } = reads(plating(salad), plating(salad, at("PLATING", "STEAK", MAINS)))
+
+		expect(alerts).toEqual([expect.objectContaining({ kind: "addition", order: "A", added: [expect.objectContaining({ name: "STEAK", qty: 1 })] })])
+	})
+
+	it("is not told twice, nor when it leaves again, and the next one is", () => {
+		const gone = at("PLATING", "STEAK", "", { kds_status: "Delivered", went_to: "PASS" })
+		const { alerts, memory } = reads(plating(salad), plating(salad, at("PLATING", "STEAK", MAINS)), plating(salad, at("PLATING", "STEAK", MAINS)), plating(salad, gone))
+		expect(alerts).toEqual([])
+
+		const next = plating(salad, gone, at("PLATING", "TROUT", DESSERTS))
+		expect(readNextCourses(next.orders, memory, next.options).alerts[0].added.map((one) => one.name)).toEqual(["TROUT"])
+	})
+
+	it("says nothing on the screen of every station: whoever handed it on stands in front of it", () => {
+		expect(reads([order("A", [salad, at("GRILL", "STEAK", STARTERS)])], [order("A", [salad, at("PLATING", "STEAK", MAINS)])]).alerts).toEqual([])
+	})
+})

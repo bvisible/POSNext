@@ -85,6 +85,32 @@ describe("the till picks the station of the flow its order takes", () => {
 		expect(said(store.placesOfADish("burger", "Plats"))).toEqual([["", "Kitchen"]])
 	})
 
+	//// Neoffice — the box « at the counter, served on the spot » of a station (asked on 25.12.2026)
+	it("serves on the spot what is typed at a counter and its station does not see there", async () => {
+		const drinks = { station: "b1", station_name: "Bar" }
+		const service = { name: "S", is_default: 1, is_active: 1, order_type: "Any", tills: [], areas: [], stations: [{ station: "k1" }, { station: "b1", served_at_counter: 1 }] }
+		const terrace = { ...service, name: "T", flow_name: "Terrace", is_default: 0, areas: ["terrace"], stations: [{ station: "k1" }, { station: "b1", served_at_counter: 0 }] }
+		const read = await call()
+		call.mockResolvedValue({ ...read, group_candidates: { ...read.group_candidates, Boissons: [drinks] }, flows: [service, terrace] })
+		await store.fetchStationItemsMap()
+		const COUNTER = { area: "hall", takeaway: false, counter: true }
+		const coffee = { item_code: "coffee", item_group: "Boissons" }
+
+		expect(store.routeItem("coffee", "Boissons", COUNTER)).toEqual({ station: null, status: "served" })
+		expect(store.getStationForItem("burger", "Plats", COUNTER).station).toBe("k1")
+		expect(store.isServedOnTheSpot(coffee, COUNTER)).toBe(true)
+		expect(store.isServedOnTheSpot({ item_code: "burger", item_group: "Plats" }, COUNTER)).toBe(false)
+		// A line put in the cart before the counter was chosen names its station: the site goes by that one, so does the till
+		expect(store.isServedOnTheSpot({ ...coffee, preparation_station: "b1" }, COUNTER)).toBe(true)
+		expect(store.isServedOnTheSpot({ ...coffee, preparation_station: "k1" }, COUNTER)).toBe(false)
+		// A table of the same room, a takeaway, and the counter of a room whose flow says nothing of it
+		expect(store.isServedOnTheSpot(coffee, { area: "hall", counter: false })).toBe(false)
+		expect(store.isServedOnTheSpot(coffee, { takeaway: true })).toBe(false)
+		expect(store.isServedOnTheSpot(coffee, { area: "terrace", counter: true })).toBe(false)
+		// The row of a card says who prepares the dish, wherever it is sold
+		expect(store.placesOfADish("coffee", "Boissons")[0].station?.station_name).toBe("Bar")
+	})
+
 	it("knows a station that works on paper alone whichever way the dish reached it", () => {
 		expect(store.isPaperOnly("b1")).toBe(true)
 		expect(store.isPaperOnly("k1")).toBe(false)

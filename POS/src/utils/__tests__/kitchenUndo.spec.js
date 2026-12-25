@@ -7,6 +7,7 @@ import {
 	dishesToPutBack,
 	dishState,
 	linesToMove,
+	moveParams,
 	putBack,
 	putBackCalls,
 	UNDOABLE_STATUSES,
@@ -211,6 +212,62 @@ describe("a line cooked in part is put back exactly (kitchen test of 01.11)", ()
 				{ invoice_name: "SINV-1", item_code: "B", status: "Ready" },
 			],
 		])
+	})
+})
+
+//// Neoffice — a dish goes through the steps of a station, then on to the next one (25.12.2026): to a server that says the way of each order (`ways`), a move and its way back name the station the
+//// dish was at and the step it had; to an older one they say what they always did
+describe("a dish on its way from station to station", () => {
+	const ways = { grill: { steps: ["Pending", "Marinating", "Grilling", "Ready"], next: "plate", next_label: "Plating" } }
+	const atTheGrill = { name: "r1", item_code: "A", kds_status: "Preparing", kds_step: "Grilling", preparation_station: "grill", station_name: "Grill", kds_ready_qty: 0, kds_delivered_qty: 0 }
+	const back = (after, order) => dishesToPutBack([{ invoice: "SINV-1", dishes: [after], before: [dishState(atTheGrill)], ...order }])
+
+	it("has a state that says its step and its station, so that the screen can put it back whole", () => {
+		const gone = { ...atTheGrill, kds_status: "Delivered", kds_step: null, went_to: "plate", went_to_name: "Plating" }
+		expect(Object.assign(gone, dishState(atTheGrill))).toEqual(atTheGrill)
+		const moved = { ...atTheGrill, kds_status: "Pending", kds_step: null, preparation_station: "plate", station_name: "Plating" }
+		expect(Object.assign(moved, dishState(atTheGrill))).toEqual(atTheGrill)
+	})
+
+	it("is put back at the station it left, at the step it had there", () => {
+		const entries = back({ ...atTheGrill, kds_status: "Delivered", kds_step: null, went_to: "plate" }, { ways })
+		expect(entries).toEqual([{ invoice: "SINV-1", item_code: "A", row: "r1", status: "Preparing", ready_qty: 0, delivered_qty: 0, station: "grill", step: "Grilling" }])
+		expect(putBackCalls(entries)[0][1]).toEqual({
+			invoice_name: "SINV-1",
+			item_code: "A",
+			row: "r1",
+			status: "Preparing",
+			station: "grill",
+			restore: JSON.stringify({ ready_qty: 0, delivered_qty: 0, step: "Grilling" }),
+		})
+	})
+
+	it("has changed when only its step has, or only its station", () => {
+		expect(back({ ...atTheGrill, kds_step: "Marinating" }, { ways })).toHaveLength(1)
+		expect(back({ ...atTheGrill, preparation_station: "plate" }, { ways })).toHaveLength(1)
+		expect(back({ ...atTheGrill }, { ways })).toEqual([])
+	})
+
+	it("asks for its way back with what it had even when it carries no counters: without them the server would take it for a press", () => {
+		const [[, params]] = putBackCalls([{ invoice: "SINV-1", item_code: "A", row: "r1", status: "Pending", station: "grill" }])
+		expect(params.restore).toBe("{}")
+	})
+
+	it("names the station the screen showed it at, and the step the press reaches", () => {
+		const [target] = linesToMove([atTheGrill], { ways })
+		expect(target).toEqual({ item_code: "A", row: "r1", station: "grill" })
+		expect(moveParams("SINV-1", target, "Preparing", "Grilling")).toEqual({ invoice_name: "SINV-1", item_code: "A", row: "r1", status: "Preparing", station: "grill", step: "Grilling" })
+	})
+
+	it("says nothing of it to an older server", () => {
+		expect(linesToMove([atTheGrill])).toEqual([{ item_code: "A", row: "r1" }])
+		expect(putBackCalls(back({ ...atTheGrill, kds_status: "Ready" }, {}))[0][1]).toEqual({
+			invoice_name: "SINV-1",
+			item_code: "A",
+			row: "r1",
+			status: "Preparing",
+			restore: JSON.stringify({ ready_qty: 0, delivered_qty: 0 }),
+		})
 	})
 })
 

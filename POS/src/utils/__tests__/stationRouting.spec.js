@@ -33,8 +33,11 @@ describe("which flow an order takes", () => {
 		expect(taken([], {})).toBeNull()
 	})
 	it("the order in the cart says its room and whether it is taken away", () => {
-		expect(orderPlace({ restaurantTable: { area: "hall" }, isTakeaway: false })).toEqual({ area: "hall", takeaway: false })
-		expect(orderPlace({ restaurantTable: null, isTakeaway: true })).toEqual({ area: null, takeaway: true })
+		expect(orderPlace({ restaurantTable: { area: "hall" }, isTakeaway: false })).toEqual({ area: "hall", takeaway: false, counter: false })
+		expect(orderPlace({ restaurantTable: null, isTakeaway: true })).toEqual({ area: null, takeaway: true, counter: false })
+	})
+	it("and whether it is typed at a counter: a table of direct service", () => {
+		expect(orderPlace({ restaurantTable: { area: "hall", direct_service: 1 }, isTakeaway: false })).toEqual({ area: "hall", takeaway: false, counter: true })
 	})
 })
 
@@ -63,6 +66,15 @@ describe("who prepares a dish in a flow", () => {
 	it("a self-service prepares nothing, and a station out of service receives nothing", () => {
 		expect(at(flow("A"), { byGroup: ["kitchen"] })).toEqual([null, "no_station"])
 		expect(at(flow("A", of("grill", "kitchen")), { byGroup: ["grill", "kitchen"], active: ["kitchen", "bar"] })).toEqual(["kitchen", "routed"])
+	})
+	it("at the counter a station whose box is ticked does not see its dishes", () => {
+		const bar = { station: "bar", served_at_counter: 1 }
+		const drawn = flow("A", { stations: [{ station: "kitchen" }, bar], default_station: "bar" })
+		expect(at(drawn, { byGroup: ["bar"], counter: true })).toEqual([null, "served"])
+		expect(at(drawn, { byGroup: ["kitchen"], counter: true })).toEqual(["kitchen", "routed"])
+		expect(at(drawn, { counter: true })).toEqual([null, "served"])
+		expect(at(drawn, { byGroup: ["bar"] })).toEqual(["bar", "routed"])
+		expect(at(flow("B", of("kitchen", "bar")), { byGroup: ["bar"], counter: true })).toEqual(["bar", "routed"])
 	})
 	it("a restaurant with no flow sends a dish to the oldest station that prepares it", () => {
 		expect(at(null, { byGroup: ["bar", "grill"] })).toEqual(["bar", "routed"])

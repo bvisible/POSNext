@@ -43,6 +43,14 @@ describe("what the kitchen has not been asked for", () => {
 		])
 	})
 
+	it("says nothing of what is served at the counter: whoever typed it makes it (25.12.2026)", () => {
+		const lines = [line("a", "Coffee", { served_there: true }), line("b", "Burger")]
+
+		expect(whatTheKitchenMisses({}, lines)).toEqual([{ row: "b", name: "Burger", qty: 1, extras: [] }])
+		// One the bar had before the box was ticked is the bar's: it is told of a second one
+		expect(whatTheKitchenMisses(atTheKitchen([line("a", "Coffee")]), [line("a", "Coffee", { quantity: 2, served_there: true })])).toEqual([{ row: "a", name: "Coffee", qty: 1, extras: [] }])
+	})
+
 	it("says nothing of the free rows of an offer", () => {
 		expect(whatTheKitchenMisses({}, [line("a", "Gift", { is_free_item: 1 })])).toEqual([])
 	})

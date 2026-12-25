@@ -93,6 +93,8 @@ def footprint():
 					["Sales Invoice Item", "kds_sent_at"],
 					["Sales Invoice Item", "kds_ahead"],
 					["Sales Invoice Item", "kds_called_at"],
+					["Sales Invoice Item", "kds_step"],
+					["Sales Invoice Item", "kds_passed"],
 					["Sales Invoice Item", "service_family"],
 					["Sales Invoice Item", "menu_group"],
 					["Sales Invoice Item", "menu_supplement"],

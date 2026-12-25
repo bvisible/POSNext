@@ -1,9 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent).
 """A station that prepares nothing hands its tickets over in ONE tap (asked on 24.12.2026 for a bar, which pours a drink and serves it).
 
-The steps of a station say it: nothing between "to do" and "ready". The kitchen screen is told the steps of each station and its button
-follows them (POS/src/utils/kitchenRunner.js); the box "One tap" of "Stations and flows" writes them, a new bar starts that way, and
-the bars that were there take it once. Each test rolls back to its savepoint; nothing is committed.
+The steps of a station say it: nothing between "to do" and "ready". They are noted in the flow that holds the station (25.12.2026); the
+kitchen screen is told them and its button follows them (POS/src/utils/kitchenRunner.js); a new bar starts that way, and the bars that
+were there take it once. Each test rolls back to its savepoint; nothing is committed.
 """
 
 import frappe
@@ -20,6 +20,19 @@ ONE_TAP = ["Pending", "Ready"]
 
 
 class TestAStationInOneTap(FlowsOnTheSite):
+	def setUp(self):
+		super().setUp()
+		# Whatever the site does for the stations that never said their steps, it is not what these tests are about
+		frappe.db.set_value("Preparation Workflow", {"is_default": 1}, "is_default", 0)
+		self.note(self.kitchen, USUAL)
+		self.note(self.bar, USUAL)
+
+	def note(self, station, steps):
+		"""The steps of a station as its flows hold them; none for a flow made before they were there."""
+		frappe.db.set_value(
+			"Service Flow Station", {"station": station}, "steps", "\n".join(steps) if steps else None
+		)
+
 	def steps(self):
 		"""What the kitchen screen is told, by station."""
 		stations = restaurant_api.get_preparation_stations(restaurant=self.restaurant)
@@ -29,22 +42,13 @@ class TestAStationInOneTap(FlowsOnTheSite):
 		"""What the box says, by station."""
 		return {row["name"]: row["one_tap"] for row in service_flow.read(self.restaurant)["stations"]}
 
-	def workflow_of(self, station):
-		return frappe.db.get_value("Preparation Station", station, "workflow")
-
-	def steps_workflow(self, name, steps, **values):
+	def workflow(self, name, steps, **values):
+		"""The steps as a station said them before the flows did."""
 		return self.insert(
-			"Preparation Workflow",
-			workflow_name=name,
-			steps=[{"step_name": step} for step in steps],
-			**values,
+			"Preparation Workflow", workflow_name=name, steps=[{"step_name": step} for step in steps], **values
 		)
 
-	def without_a_default_workflow(self):
-		frappe.db.set_value("Preparation Workflow", {"is_default": 1}, "is_default", 0)
-
 	def test_the_box_writes_the_steps_the_kitchen_screen_reads_and_takes_them_back(self):
-		self.without_a_default_workflow()
 		self.assertEqual((self.steps()[self.kitchen], self.shown()[self.kitchen]), (USUAL, 0))
 		with as_user(self.manager):
 			ticked = api.set_service_flow_station(self.kitchen, one_tap=1)
@@ -56,38 +60,27 @@ class TestAStationInOneTap(FlowsOnTheSite):
 			api.set_service_flow_station(self.kitchen, one_tap=0)
 		self.assertEqual((self.steps()[self.kitchen], self.shown()[self.kitchen]), (USUAL, 0))
 
-	def test_two_stations_in_one_tap_share_their_steps_and_a_station_put_away_keeps_them(self):
+	def test_a_station_put_away_keeps_its_steps(self):
 		with as_user(self.manager):
-			for station in (self.kitchen, self.bar):
-				api.set_service_flow_station(station, one_tap=1)
-			before = frappe.db.count("Preparation Workflow")
 			api.set_service_flow_station(self.kitchen, one_tap=1)
 			api.set_service_flow_station(self.kitchen, active=0)
-		self.assertEqual(self.workflow_of(self.kitchen), self.workflow_of(self.bar))
-		self.assertEqual(frappe.db.count("Preparation Workflow"), before)
 		self.assertEqual(self.shown()[self.kitchen], 1)
 		self.assertEqual(frappe.db.get_value("Preparation Station", self.kitchen, "is_active"), 0)
 
-	def test_the_box_is_taken_off_even_where_every_station_starts_in_one_tap(self):
-		"""The site's default workflow may itself be in one tap: taking the box off gives the station steps of its own."""
-		self.without_a_default_workflow()
-		self.steps_workflow("_Test Straight", ONE_TAP, is_default=1)
+	def test_the_box_is_taken_off_even_where_every_station_started_in_one_tap(self):
+		"""The site's default workflow could itself be in one tap: taking the box off gives the station steps of its own."""
+		self.workflow("_Test Straight", ONE_TAP, is_default=1)
+		self.note(self.kitchen, None)
 		self.assertEqual(self.shown()[self.kitchen], 1)
 		with as_user(self.manager):
 			api.set_service_flow_station(self.kitchen, one_tap=0)
 		self.assertEqual((self.steps()[self.kitchen], self.shown()[self.kitchen]), (USUAL, 0))
 
 	def test_a_step_of_the_restaurants_own_is_a_tap(self):
-		frappe.db.set_value(
-			"Preparation Station",
-			self.bar,
-			"workflow",
-			self.steps_workflow("_Test Cocktails", ["Pending", "Shaking", "Ready"]),
-		)
+		self.note(self.bar, ["Pending", "Shaking", "Ready"])
 		self.assertEqual(self.shown()[self.bar], 0)
 
 	def test_a_new_bar_starts_in_one_tap_wherever_it_is_made_and_a_kitchen_does_not(self):
-		self.without_a_default_workflow()
 		with as_user(self.manager):
 			made = {
 				"the screen's bar": service_flow.create_station("_Test Tap 1", "Bar", self.restaurant)[
@@ -110,33 +103,25 @@ class TestAStationInOneTap(FlowsOnTheSite):
 		)
 
 	def test_a_new_restaurant_starts_with_its_bar_in_one_tap(self):
-		self.without_a_default_workflow()
 		empty = self.insert("Restaurant", restaurant_name="_Test Empty Taps", company=self.company)
 		kitchen, bar, _passe = service_flow.ensure_defaults(empty)
 		shown = {row["name"]: row["one_tap"] for row in service_flow.read(empty)["stations"]}
 		self.assertEqual((shown[kitchen], shown[bar]), (0, 1))
 
 	def test_the_bars_of_before_take_it_once_unless_they_chose_their_steps(self):
-		self.without_a_default_workflow()
-		own = self.steps_workflow("_Test Cocktails", USUAL)
+		own = self.workflow("_Test Cocktails", USUAL)
 		chosen = self.station("Cocktails", station_type="Bar", workflow=own)
+		for station in (self.kitchen, self.bar, chosen):
+			self.note(station, None)
 		migration.execute()
 		shown = self.shown()
 		self.assertEqual((shown[self.bar], shown[self.kitchen], shown[chosen]), (1, 0, 0))
-		self.assertEqual(self.workflow_of(chosen), own)
 
-		before = frappe.db.count("Preparation Workflow")
+		self.note(self.bar, USUAL)
 		migration.execute()
-		self.assertEqual(frappe.db.count("Preparation Workflow"), before)
-
-	def test_a_workflow_of_that_name_with_other_steps_is_no_obstacle(self):
-		self.steps_workflow(station_steps.name_in_one_tap(), USUAL)
-		with as_user(self.manager):
-			api.set_service_flow_station(self.bar, one_tap=1)
-		self.assertEqual(self.steps()[self.bar], ONE_TAP)
+		self.assertEqual(self.shown()[self.bar], 0, "steps chosen since are never written over")
 
 	def test_the_trial_says_the_steps_in_the_kitchens_words(self):
-		self.without_a_default_workflow()
 		frappe.local.lang, kept = "fr", frappe.local.lang
 		self.addCleanup(setattr, frappe.local, "lang", kept)
 		said = service_flow.trial(self.burger, restaurant=self.restaurant)["steps"][0]["text"]

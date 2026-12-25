@@ -1,0 +1,20 @@
+{
+	"_comment": "//// Neoffice — added file (no upstream equivalent). How far a dish is on the way of a station (0: to do), read by the server (pos_next/restaurant/dish_way.py, `position`) and by the kitchen's screen (POS/src/utils/stationSteps.js, `placeOf`): a press only brings a dish forward along it (25.12.2026).",
+	"cases": [
+		{ "name": "to do", "steps": ["Pending", "Preparing", "Ready"], "status": "Pending", "step": null, "place": 0 },
+		{ "name": "held back by the waiter", "steps": ["Pending", "Preparing", "Ready"], "status": "Waiting", "step": null, "place": 0 },
+		{ "name": "in progress at the usual step", "steps": ["Pending", "Preparing", "Ready"], "status": "Preparing", "step": null, "place": 1 },
+		{ "name": "ready after the usual step", "steps": ["Pending", "Preparing", "Ready"], "status": "Ready", "step": null, "place": 2 },
+		{ "name": "delivered", "steps": ["Pending", "Preparing", "Ready"], "status": "Delivered", "step": null, "place": 3 },
+		{ "name": "ready at a station in one tap", "steps": ["Pending", "Ready"], "status": "Ready", "step": null, "place": 2 },
+		{ "name": "begun before its station went to one tap", "steps": ["Pending", "Ready"], "status": "Preparing", "step": null, "place": 1 },
+		{ "name": "at the first of two steps, by its name", "steps": ["Pending", "Marinating", "Grilling", "Ready"], "status": "Preparing", "step": "Marinating", "place": 1 },
+		{ "name": "in progress, no step said: the first", "steps": ["Pending", "Marinating", "Grilling", "Ready"], "status": "Preparing", "step": null, "place": 1 },
+		{ "name": "at the second of two steps", "steps": ["Pending", "Marinating", "Grilling", "Ready"], "status": "Preparing", "step": "Grilling", "place": 2 },
+		{ "name": "at a step the flow no longer has: the first", "steps": ["Pending", "Marinating", "Grilling", "Ready"], "status": "Preparing", "step": "Cutting", "place": 1 },
+		{ "name": "ready after two steps", "steps": ["Pending", "Marinating", "Grilling", "Ready"], "status": "Ready", "step": null, "place": 3 },
+		{ "name": "delivered after two steps", "steps": ["Pending", "Marinating", "Grilling", "Ready"], "status": "Delivered", "step": null, "place": 4 },
+		{ "name": "in progress where nobody said the steps", "steps": [], "status": "Preparing", "step": null, "place": 1 },
+		{ "name": "ready where nobody said the steps", "steps": [], "status": "Ready", "step": null, "place": 2 }
+	]
+}

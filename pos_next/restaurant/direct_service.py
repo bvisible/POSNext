@@ -14,6 +14,8 @@ The flag lives on the table, in the Check `direct_service`. A site that has not 
 
 import frappe
 
+from pos_next.restaurant import removal, scope
+
 FIELD = "direct_service"
 
 
@@ -32,6 +34,22 @@ def is_direct(table) -> bool:
 	if not table or not has_column():
 		return False
 	return bool(frappe.db.get_value("Restaurant Table", table, FIELD))
+
+
+def tables_of(restaurant) -> list[dict]:
+	"""The counters of a restaurant, as `[{"name", "label"}]`: its tables of direct service that are on the plan."""
+	if not has_column():
+		return []
+	return [
+		{"name": table.name, "label": table.table_name}
+		for table in frappe.get_all(
+			"Restaurant Table",
+			filters={FIELD: 1, **removal.on_the_plan()},
+			or_filters=scope.restaurant_or_filters(restaurant),
+			fields=["name", "table_name"],
+			order_by="table_name asc",
+		)
+	]
 
 
 def not_direct() -> dict:

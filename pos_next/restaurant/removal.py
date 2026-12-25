@@ -70,6 +70,15 @@ def remove_room(name: str) -> tuple[str, int]:
 	return _take_away(room, room.area_name), len(tables)
 
 
+def refuse_a_station_that_worked(station) -> None:
+	"""A station that prepared dishes stays in their history: whoever deletes it is told what to do instead."""
+	frappe.throw(
+		_(
+			"The station {0} has already prepared dishes: untick « Active » in its window, it leaves the plan and its history stays"
+		).format(frappe.bold(station.station_name))
+	)
+
+
 def _held(doctype: str, name):
 	"""The record, its row held until the request ends, or None when it is gone: another till has just deleted it, or the same
 	button was pressed twice and this press waited for the first one. Gone is what was asked, so it is no error."""

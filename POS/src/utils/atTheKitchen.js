@@ -19,7 +19,7 @@ export function atTheKitchen(lines) {
 
 /**
  * @param {ReturnType<typeof atTheKitchen>} before - What the kitchen has
- * @param {Array<Object>} lines - The lines of the order, named
+ * @param {Array<Object>} lines - The lines of the order, named. One served at the counter (`served_there`, composables/useOrdersToSend.js) is no news to the cook: whoever typed it makes it
  * @returns {Array<{ row: string, name: string, qty: number, extras: string[], held?: true, changed?: true, off?: true }>} What to tell it: a dish to make, one the waiter still holds back
  *   (`held`), one whose options or remark changed (`changed`), one that is no longer wanted (`off`)
  */
@@ -32,6 +32,7 @@ export function whatTheKitchenMisses(before, lines) {
 		const dish = { row, ...said(line) }
 		const had = before[row]
 		here.add(row)
+		if (!had && line.served_there) continue
 		if (!had) told.push(hasLeftForTheKitchen(line) ? dish : { ...dish, held: true })
 		else if (dish.qty > had.qty) told.push({ ...dish, qty: less(dish.qty, had.qty) })
 		else if (dish.qty < had.qty) told.push({ ...dish, qty: less(had.qty, dish.qty), off: true })
@@ -50,3 +51,6 @@ export function toTellTheCook({ kitchenHas, cart, sale }) {
 	const missing = whatTheKitchenMisses(kitchenHas, cart.lines)
 	return sale ? missing.map(({ held: _held, ...dish }) => dish) : missing
 }
+
+/** Whether an order that waits on the device holds anything for the cook: drinks served at the counter do not (25.12.2026). One known by its name alone may. */
+export const isForTheCook = (order) => !order.cart || toTellTheCook(order).length > 0

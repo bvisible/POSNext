@@ -73,8 +73,8 @@ class TestWhichFlowAnOrderTakes(unittest.TestCase):
 class TestWhoPreparesInAFlow(unittest.TestCase):
 	ACTIVE = ("kitchen", "bar", "grill")
 
-	def at(self, drawn, by_item=(), by_group=(), active=None):
-		found = flows.place(drawn, set(by_item), set(by_group), active or self.ACTIVE)
+	def at(self, drawn, by_item=(), by_group=(), active=None, counter=False):
+		found = flows.place(drawn, set(by_item), set(by_group), active or self.ACTIVE, counter)
 		return found["station"], found["status"]
 
 	def test_the_first_station_of_the_flow_that_prepares_it(self):
@@ -104,6 +104,18 @@ class TestWhoPreparesInAFlow(unittest.TestCase):
 		drawn = flow("A", stations=["grill", "kitchen"])
 		self.assertEqual(
 			self.at(drawn, by_group={"grill", "kitchen"}, active=["kitchen", "bar"]), ("kitchen", "routed")
+		)
+
+	def test_at_the_counter_a_station_whose_box_is_ticked_does_not_see_its_dishes(self):
+		"""Asked on 25.12.2026: whoever rings the coffee up makes it and hands it over."""
+		bar = {"station": "bar", "ready": "Till", "via": None, "served_at_counter": 1}
+		drawn = flow("A", stations=["kitchen", bar], fallback="bar")
+		self.assertEqual(self.at(drawn, by_group={"bar"}, counter=True), (None, "served"))
+		self.assertEqual(self.at(drawn, by_group={"kitchen"}, counter=True), ("kitchen", "routed"))
+		self.assertEqual(self.at(drawn, counter=True), (None, "served"), "what nobody prepares is the bar's too")
+		self.assertEqual(self.at(drawn, by_group={"bar"}), ("bar", "routed"), "a table's coffee goes to the bar")
+		self.assertEqual(
+			self.at(flow("B", stations=["kitchen", "bar"]), by_group={"bar"}, counter=True), ("bar", "routed")
 		)
 
 	def test_the_same_station_hands_its_dishes_over_as_each_flow_says(self):
@@ -276,6 +288,18 @@ class TestTheMigration(FlowsOnTheSite):
 			[(self.kitchen, "Runner"), (self.bar, "Till")],
 		)
 		self.assertEqual(migration.build_for(self.restaurant), [])
+
+	def test_a_restaurant_that_had_no_runner_leaves_every_dish_to_the_till(self):
+		"""Its stations say « runner », as each does until somebody unticks it: the switch of the restaurant said that nobody carries anything (25.12.2026)."""
+		frappe.db.set_value("Restaurant", self.restaurant, "enable_runner", 0)
+		(only,) = self.made()
+		self.assertEqual([row.ready for row in only.stations], ["Till", "Till"])
+		self.assertEqual(frappe.db.get_value("Restaurant", self.restaurant, "enable_runner"), 0)
+		on_the_pass = frappe._dict(name=self.kitchen, use_runner=1, via_pass=self.passe)
+		self.assertEqual(migration._placed(on_the_pass, runner=0), {"station": self.kitchen, "ready": "Till"})
+		self.assertEqual(
+			migration._placed(on_the_pass, runner=1), {"station": self.kitchen, "ready": "Pass", "via": self.passe}
+		)
 
 	def test_the_stations_that_named_rooms_keep_them(self):
 		grill = self.station("Grill", items=[{"item": self.burger}])

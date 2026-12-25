@@ -44,7 +44,6 @@ class TestTheTabsFillTheirColumns(FrappeTestCase):
 
 	def test_the_restaurant_settings_stand_in_the_group_that_names_them(self):
 		for key, group in (
-			("enable_runner", "service"),
 			("service_rhythm", "service"),
 			("grey_out_sold_out", "service"),
 			("ask_covers_on_open", "tables"),

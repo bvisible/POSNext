@@ -54,9 +54,10 @@
    "columns": 2
   },
   {
-   "description": "Override: this item follows a different workflow than its station. Leave empty to use the station's workflow.",
+   "description": "The steps of a dish are in the service flows since 25.12.2026 (« Stations and flows »): nothing reads this any more.",
    "fieldname": "workflow",
    "fieldtype": "Link",
+   "hidden": 1,
    "in_list_view": 0,
    "label": "Workflow Override",
    "options": "Preparation Workflow"
@@ -65,7 +66,7 @@
  "index_web_link_preview": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-03-21 00:00:00.000000",
+ "modified": "2026-12-25 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Preparation Station Item",

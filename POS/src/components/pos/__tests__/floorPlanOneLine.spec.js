@@ -199,6 +199,18 @@ describe("the top of the floor plan is one line", () => {
 		expect(chips.map((chip) => chip.find(".font-semibold").text())).toEqual(["Bar"])
 	})
 
+	// //// Neoffice — a station made in « Stations and flows » stands in no room (25.12.2026): it works for all of them, and its chip said « () »
+	it("draws the chip of a station of no room like those of the room, and names the room of the others only", async () => {
+		await floorPlan({ floorStations: [FAR_STATION, { ...BAR, area: null }, KITCHEN] })
+
+		const chips = actions().findAll('[data-test="station-chip"]')
+		expect(texts(chips.slice(0, 2))).toEqual(["Bar", expect.stringContaining("Kitchen")])
+		expect(chips[0].classes()).not.toContain("border-dashed")
+		expect(chips[0].classes()).toContain("border-2")
+		expect(chips[2].text()).toContain("(Room 2)")
+		expect(chips[2].classes()).toContain("border-dashed")
+	})
+
 	it("is a flex row that wraps only when the width falls short, with the right side kept to the right edge", async () => {
 		await floorPlan()
 

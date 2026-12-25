@@ -7,13 +7,18 @@
 	<!-- //// workflows, runner display, and workflow APIs"; 784f82bd + a17f7297 + -->
 	<!-- //// 20be8d0f 2026-03-23; 4637f08d + 059127f1 2026-03-24 the disabled state). -->
 	<!-- Runner disabled message -->
-	<div v-if="!runnerEnabled" class="flex flex-col h-screen bg-gray-100 dark:bg-gray-900 items-center justify-center">
+	<!-- //// Neoffice — was `!runnerEnabled` alone: the dishes already at the pass when a flow stops giving any are still carried. And nothing is said before the settings and the orders were read (25.12.2026) -->
+	<div v-if="!asked" class="flex h-screen items-center justify-center bg-gray-100 dark:bg-gray-900" data-test="runner-opening">
+		<div class="h-12 w-12 animate-spin rounded-full border-b-2 border-gray-900 dark:border-white"></div>
+	</div>
+	<div v-else-if="!dishesCome" class="flex flex-col h-screen bg-gray-100 dark:bg-gray-900 items-center justify-center">
 		<svg class="w-16 h-16 mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 			<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
 		</svg>
 		<!-- //// Neoffice — dark mode (task 46): the till's dark remap of `.text-gray-500` is `!important` (index.css) and reads 4.35:1 on the screen's ground, so a plain `dark:` colour never reached it; `[&&]` doubles the selector so that this variant outranks it. -->
-		<h2 class="text-xl font-medium text-gray-500 dark:[&&]:!text-gray-400">{{ __("Runner is disabled") }}</h2>
-		<p class="text-sm text-gray-400 mt-1">{{ __("Enable it in Restaurant Settings to use the Runner display.") }}</p>
+		<h2 class="text-xl font-medium text-gray-500 dark:[&&]:!text-gray-400">{{ __("No dish comes to this screen") }}</h2>
+		<!-- //// Neoffice — was a switch of the restaurant's settings; the flows alone say who takes the dishes (25.12.2026) -->
+		<p class="mx-6 mt-1 max-w-[460px] text-center text-sm text-gray-500 dark:[&&]:!text-gray-400">{{ __("In Stations and flows, have the dishes of a station taken by a runner or put on a pass.") }}</p>
 		<!-- A tablet signed in with its own account has no till to go back to -->
 		<button v-if="deskSession" @click="$router.push('/')" class="mt-4 px-4 py-2 bg-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-300">
 			{{ __("Back to POS") }}
@@ -307,6 +312,8 @@ const serverLink = useServerLink()
 const lastTickets = useLastTickets("runner")
 const keptPresses = useKeptPresses("runner") // what was delivered while nobody answered
 const orders = ref([])
+//// Neoffice — whether this screen has something to show: the flows of the restaurant give dishes to a runner or a pass, or some still wait here from before (25.12.2026)
+const dishesCome = computed(() => runnerEnabled.value || orders.value.length > 0)
 const showDelivered = ref(
 	localStorage.getItem("pos_runner_show_delivered") === "true",
 )
@@ -704,7 +711,7 @@ async function loadOrders() {
 		if (res) {
 			//// Neoffice — what was delivered while nobody answered is no longer there, and leaves with this reading
 			asRead = JSON.stringify(res)
-			keptPresses.settle(call, [res]).then((someLeft) => someLeft && loadOrders())
+			keptPresses.settle(call, [{ orders: res }]).then((someLeft) => someLeft && loadOrders())
 			orders.value = notCarried(res)
 			const newCount = totalReadyItems.value
 			if (newCount > previousCount && previousCount > 0) playNotificationSound()
@@ -736,7 +743,7 @@ let asRead = ""
 const notCarried = (list) => list.map((order) => ({ ...order, items: (order.items || []).filter((item) => item.kds_status !== "Delivered") })).filter((order) => order.items.length)
 function showTheReading() {
 	const list = JSON.parse(asRead)
-	keptPresses.show([list])
+	keptPresses.show([{ orders: list }])
 	orders.value = notCarried(list)
 }
 async function showTheLastTickets() {
@@ -755,14 +762,44 @@ function playNotificationSound() {
 }
 
 let stopFollowing = null
+let stopAsking = null
+let closed = false
+const asked = ref(false)
 
 onMounted(async () => {
+	//// Neoffice — was: the orders after the settings, and only with a runner. A screen opened, or reloaded, after the flows stopped giving it dishes said that none comes while some still
+	//// waited there; and in a cut it waited for one answer after the other before it showed the last tickets it had (25.12.2026)
+	const reading = loadOrders()
 	// Load restaurant settings to check if runner is enabled
 	await restaurantStore.fetchRestaurantSettings(urlRestaurant)
-	if (!runnerEnabled.value) return // Don't load data if runner is disabled
+	if (!runnerEnabled.value) await reading
+	if (closed) return
+	asked.value = true
+	//// Neoffice — was: asked once, and nothing more until somebody reloaded the page. A flow is drawn at the till while the tablet already stands at the pass (25.12.2026)
+	stopAsking = followLiveReading({
+		socket: window.frappe?.realtime || null,
+		events: ["pos_restaurant_settings_updated"],
+		read: () => restaurantStore.fetchRestaurantSettings(urlRestaurant),
+		everyMs: 30000,
+	})
+})
+
+//// Neoffice — the orders are read when the flows begin to give it dishes, and again and again as long as some come (25.12.2026)
+watch(runnerEnabled, (on) => on && asked.value && loadOrders())
+watch(
+	() => asked.value && dishesCome.value,
+	(comes) => {
+		if (comes && !stopFollowing) start()
+		else if (!comes && stopFollowing) {
+			stopFollowing()
+			stopFollowing = null
+		}
+	},
+)
+
+function start() {
 	loadAreas()
 	loadStations()
-	loadOrders()
 	//// Neoffice — which stations have a printer, for the printer button of the tickets (task 44)
 	printCopy.refreshPrinters({ force: true })
 	// Use frappe.realtime (receives frappe.publish_realtime events) with fallback to custom socket
@@ -779,9 +816,11 @@ onMounted(async () => {
 		},
 		everyMs: 30000,
 	})
-})
+}
 
 onUnmounted(() => {
+	closed = true
 	if (stopFollowing) stopFollowing()
+	if (stopAsking) stopAsking()
 })
 </script>

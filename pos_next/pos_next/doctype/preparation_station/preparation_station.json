@@ -80,9 +80,10 @@
    "in_list_view": 1
   },
   {
-   "description": "Preparation workflow for this station. If empty, the default workflow is used.",
+   "description": "The steps of a station are in the service flows that hold it since 25.12.2026 (« Stations and flows »). Kept for a flow that never said them.",
    "fieldname": "workflow",
    "fieldtype": "Link",
+   "hidden": 1,
    "label": "Workflow",
    "options": "Preparation Workflow"
   },
@@ -215,7 +216,7 @@
  ],
  "index_web_link_preview": 0,
  "links": [],
- "modified": "2026-12-22 15:00:00.000000",
+ "modified": "2026-12-25 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Preparation Station",

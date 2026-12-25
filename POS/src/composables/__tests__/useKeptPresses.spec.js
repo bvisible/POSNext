@@ -15,8 +15,8 @@ const MOVE = "pos_next.api.restaurant.update_item_kds_status"
 const CARRY = "pos_next.api.restaurant.mark_items_delivered"
 const cut = () => Promise.reject(new TypeError("Failed to fetch"))
 const line = (name, status = "Pending") => ({ name, item_code: `ITEM-${name}`, kds_status: status })
-const read = (...items) => [{ name: "SINV-1", items }]
-const states = (orders) => orders.flatMap((order) => order.items.map((item) => item.kds_status))
+const read = (...items) => ({ orders: [{ name: "SINV-1", items }] })
+const states = ({ orders }) => orders.flatMap((order) => order.items.map((item) => item.kds_status))
 
 /** A tablet as it is switched on: what it keeps is read again from its own store. */
 async function switchedOn(page = "kitchen") {
@@ -178,6 +178,66 @@ describe("a press taken back while the kept ones are leaving", () => {
 		call.mockImplementation(cut)
 		await presses.settle(call, [read(line("a"))])
 		expect(takeBack()).toBe(true)
+	})
+})
+
+//// A dish goes through the steps its flow gives the station, then on to the next one (25.12.2026)
+describe("a dish that goes from station to station in the cut", () => {
+	const ways = {
+		grill: { steps: ["Pending", "Marinating", "Grilling", "Ready"], next: "plate", next_label: "Plating" },
+		plate: { steps: ["Pending", "Preparing", "Ready"], next: null },
+	}
+	const dish = (station, status, step = null) => ({ ...line("a", status), preparation_station: station, kds_step: step })
+	const reading = (item, station) => ({ orders: [{ name: "SINV-1", items: [item], ways }], station })
+	const press = (station, status, step) => presses.keep({ order: "SINV-1", rows: ["a"], status, step, from: { a: station } })
+	const asked = () => call.mock.calls.map(([, { station, status, step }]) => [station, status, step])
+
+	it("is done on the screen of the station that handed it on, and to do at the next one on the screen of them all", () => {
+		press("grill", "Ready")
+		const [all, grill] = [reading(dish("grill", "Preparing")), reading(dish("grill", "Preparing"), "grill")]
+		presses.show([all, grill])
+
+		expect(all.orders[0].items[0]).toMatchObject({ kds_status: "Pending", preparation_station: "plate" })
+		expect(grill.orders[0].items[0]).toMatchObject({ kds_status: "Delivered", went_to: "plate" })
+	})
+
+	it("leaves with the step and the station it was pressed at", async () => {
+		press("grill", "Preparing", "Grilling")
+		await presses.settle(call, [reading(dish("grill", "Preparing", "Marinating"))])
+		expect(call.mock.calls).toEqual([[MOVE, { invoice_name: "SINV-1", item_code: "ITEM-a", row: "a", status: "Preparing", station: "grill", step: "Grilling" }]])
+
+		press("grill", "Preparing", "Grilling")
+		expect(await presses.settle(call, [reading(dish("grill", "Preparing", "Grilling"))])).toBe(false)
+	})
+
+	it("leaves station by station when it was pressed at both, the last press of each", async () => {
+		press("grill", "Preparing", "Marinating")
+		press("grill", "Ready")
+		press("plate", "Ready")
+		const all = reading(dish("grill", "Pending"))
+		await presses.settle(call, [all])
+
+		expect(all.orders[0].items[0]).toMatchObject({ kds_status: "Ready", preparation_station: "plate" })
+		expect(asked()).toEqual([
+			["grill", "Ready", undefined],
+			["plate", "Ready", undefined],
+		])
+	})
+
+	//// The cook pressed at the plating, then looks at the grill again: there the dish is done, which says nothing of where it is
+	it("leaves too when the screen now shows the station the dish came from", async () => {
+		press("plate", "Ready")
+		await presses.settle(call, [reading(dish("plate", "Pending")), reading({ ...dish("grill", "Delivered"), went_to: "plate" }, "grill")])
+		expect(asked()).toEqual([["plate", "Ready", undefined]])
+	})
+
+	it("is left alone once it has gone on: what was pressed at the station it left says nothing of it", async () => {
+		press("grill", "Ready")
+		const all = reading(dish("plate", "Pending"))
+		expect(await presses.settle(call, [all])).toBe(false)
+
+		expect(all.orders[0].items[0]).toMatchObject({ kds_status: "Pending", preparation_station: "plate" })
+		expect(call).not.toHaveBeenCalled()
 	})
 })
 
