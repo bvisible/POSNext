@@ -96,6 +96,7 @@ const payments = () => [
 	{ mode_of_payment: "Card", opening_amount: 0, expected_amount: 582.6 },
 	{ mode_of_payment: "Twint", opening_amount: 0, expected_amount: 0 },
 ];
+const mounted = [];
 async function open(blind = false, more = {}) {
 	hide.ref.value = blind;
 	read.mockImplementation(async () => ({
@@ -112,6 +113,7 @@ async function open(blind = false, more = {}) {
 		global: { mocks: { __: globalThis.__ } },
 		attachTo: document.body,
 	});
+	mounted.push(wrapper);
 	await wrapper.setProps({ modelValue: true });
 	await flushPromises();
 	return wrapper;
@@ -125,6 +127,8 @@ async function count(wrapper, index, value) {
 }
 
 afterEach(() => {
+	// One left mounted would go on listening to the page
+	for (const wrapper of mounted.splice(0)) wrapper.unmount();
 	document.body.replaceChildren();
 	vi.clearAllMocks();
 });
@@ -246,5 +250,41 @@ describe("the closing of one session", () => {
 		for (const said of ["659.90", "500.00", "582.60", "Short", "Right"])
 			expect(list.text()).not.toContain(said);
 		expect(wrapper.find("[data-quiet-modes]").exists()).toBe(false);
+	});
+
+	// Since 25.12.2026 the till sends again by itself what the server turned down in passing (stores/posSync.js): one can leave while its cashier counts
+	it("reads its figures again when a sale kept on this device leaves meanwhile, and keeps what was counted", async () => {
+		const wrapper = await open();
+		await count(wrapper, 0, "709.9");
+		expect(states(wrapper)).toEqual(["over", "next"]);
+
+		read.mockImplementation(async () => ({ pos_profile: "Till", cash_mode_of_payment: "Cash", payment_reconciliation: [{ ...payments()[0], expected_amount: 709.9 }, ...payments().slice(1)], pos_transactions: [], taxes: [] }));
+		window.dispatchEvent(new CustomEvent("offlineInvoicesSynced", { detail: { success: 1 } }));
+		await flushPromises();
+
+		expect(read).toHaveBeenCalledTimes(2);
+		expect(states(wrapper)).toEqual(["balanced", "next"]);
+	});
+
+	it("reads nothing again while it closes, once it is closed, nor once it was left", async () => {
+		const leaves = async () => {
+			window.dispatchEvent(new CustomEvent("offlineInvoicesSynced", { detail: { success: 1 } }));
+			await flushPromises();
+		};
+		const wrapper = await open();
+		await count(wrapper, 0, "659.9");
+		await count(wrapper, 1, "582.6");
+		let answer;
+		submit.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+		await leaves();
+		answer({ name: "CS-1" });
+		await flushPromises();
+		await leaves();
+		await wrapper.setProps({ modelValue: false });
+		await leaves();
+
+		expect(submit).toHaveBeenCalledTimes(1);
+		expect(read).toHaveBeenCalledTimes(1);
 	});
 });

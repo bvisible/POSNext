@@ -1985,6 +1985,7 @@ watch(open, async (isOpen) => {
 
 onBeforeUnmount(() => {
 	shiftStore.shiftTimerPaused = false;
+	window.removeEventListener("offlineInvoicesSynced", aKeptSaleHasLeft); //// Neoffice — see there
 	if (_idleWarningTimer) {
 		clearTimeout(_idleWarningTimer);
 		_idleWarningTimer = null;
@@ -2210,6 +2211,18 @@ async function reloadClosingDataKeepingCounts() {
 		calculateDifference(payment);
 	}
 }
+
+//// Neoffice — added function (no upstream equivalent). A sale made without the network and still on this device can leave while this window is open: the till sends it again by itself
+//// (stores/posSync.js, 25.12.2026). Its money is in the drawer the cashier counts, and the window said that the figures miss it: they are read again with it, and what was counted stays.
+function aKeptSaleHasLeft() {
+	if (!open.value || !closingData.value || isClosing.value || closedShiftName.value) return;
+	if (allShiftsMode.value) {
+		if (allShifts.closing.value || allShifts.result.value) return;
+		allShifts.refresh();
+	}
+	reloadClosingDataKeepingCounts();
+}
+window.addEventListener("offlineInvoicesSynced", aKeptSaleHasLeft);
 
 //// Neoffice — what used to follow the automatic print, now run once the cashier has printed
 //// or put it off (neoffice-maintenance#1235).

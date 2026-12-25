@@ -416,16 +416,19 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
  * Uses a mutex to ensure only one sync operation runs at a time.
  * Concurrent callers will wait for the ongoing sync and receive its result.
  *
+ //// Neoffice — `exceptRefused`: what the till sends again by itself (stores/posSync.js) leaves out the sales given up after MAX_RETRY_COUNT refusals, which only a person or the return of the network sends again (25.12.2026)
+ * @param {{ exceptRefused?: boolean }} [options]
  * @returns {Promise<{success: number, failed: number, skipped: number, errors: Array}>}
  */
-export const syncOfflineInvoices = async () => {
+export const syncOfflineInvoices = async ({ exceptRefused = false } = {}) => { //// Neoffice — `exceptRefused`, said above
 	if (isOffline()) {
 		log.debug("Cannot sync while offline");
 		return { success: 0, failed: 0, skipped: 0, errors: [] };
 	}
 
 	return await syncMutex.withLock(async () => {
-		const pendingInvoices = await getOfflineInvoices();
+		//// Neoffice — see `exceptRefused` above
+		const pendingInvoices = (await getOfflineInvoices()).filter((sale) => !(exceptRefused && sale.sync_failed));
 
 		if (!pendingInvoices.length) {
 			return { success: 0, failed: 0, skipped: 0, errors: [] };

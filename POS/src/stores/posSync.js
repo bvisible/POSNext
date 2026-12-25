@@ -64,6 +64,12 @@ import { computed, ref, watch } from "vue";
 //// upstream merge, take their code and re-run Biome instead of resolving these by hand.
 const log = logger.create("POSSync");
 
+//// Neoffice — the pace of what the till sends again by itself (sendAgainLater, below): 15 s, 30 s, 1 min… up to 5 min. A little more at random: tills that came back together were refused together,
+//// for they wrote at the same moment.
+const FIRST_WAIT_MS = 15 * 1000;
+const LONGEST_WAIT_MS = 5 * 60 * 1000;
+const waitBeforeSendingAgain = (times) => Math.min(FIRST_WAIT_MS * 2 ** times, LONGEST_WAIT_MS) * (1 + Math.random() * 0.3);
+
 export const usePOSSyncStore = defineStore("posSync", () => {
 	// =========================================================================
 	// STATE
@@ -121,6 +127,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		// Auto-sync when transitioning from offline to online
 		if (wasOffline && !nowOffline) {
 			log.info("Transition to online detected, auto-syncing pending invoices/expenses");
+			startThePaceOver(); //// Neoffice — see sendAgainLater
 			try {
 				await syncPending();
 			} catch (error) {
@@ -180,6 +187,41 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			refusedSalesCount.value = invoiceCount ? (await getPending()).filter((sale) => sale.sync_failed).length : 0;
 		} catch (error) {
 			log.error("Failed to get pending sync counts", error);
+		}
+		sendAgainLater(); //// Neoffice — see below
+	}
+
+	//// Neoffice — upstream sends the queue when the network comes back and when the till opens. A sale the server had turned down once in passing (a deadlock of the database, another request still
+	//// writing it) then stayed on the device until the next cut, with the network there all along (seen on 24.12.2026). What waits is now sent again by itself, less and less often; the key of the
+	//// sale keeps it from being booked twice. A sale the server refused for good is left alone: it is said, and a person settles it.
+	let sendAgainTimer = null;
+	let timesSentAgain = 0;
+
+	function startThePaceOver() {
+		clearTimeout(sendAgainTimer);
+		sendAgainTimer = null;
+		timesSentAgain = 0;
+	}
+
+	/** Every change of the queue comes through here (updatePendingCount). In a cut, or signed out, nothing is planned: what ends it sends the queue. */
+	function sendAgainLater() {
+		if (pendingInvoicesCount.value <= refusedSalesCount.value) return startThePaceOver();
+		if (sendAgainTimer || isOffline.value || sessionEnded.value) return;
+		sendAgainTimer = setTimeout(sendWhatWaits, waitBeforeSendingAgain(timesSentAgain));
+	}
+
+	async function sendWhatWaits() {
+		sendAgainTimer = null;
+		if (isOffline.value || sessionEnded.value) return;
+		timesSentAgain++;
+		isSyncing.value = true;
+		try {
+			await syncOfflineInvoices({ exceptRefused: true }).catch((error) => log.error("The sales that wait could not be sent again", error));
+			await updatePendingCount();
+			// The window of the sales that wait may be open
+			if (pendingInvoicesList.value.length) await loadPendingInvoices();
+		} finally {
+			isSyncing.value = false;
 		}
 	}
 
