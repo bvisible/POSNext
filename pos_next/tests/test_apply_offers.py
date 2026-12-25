@@ -109,6 +109,35 @@ class TestWhichRulesAreConsidered(_OffersBase):
 		self.assertEqual(self._discounts(response), [0])
 
 
+# //// Neoffice — added class (no upstream equivalent), neoffice-maintenance#4305
+class TestAnArticleBoughtForAnotherOneAtAReducedPrice(_OffersBase):
+	"""« A bought, B at a reduced price »: the line of A keeps its price, whatever the rule gives to B."""
+
+	def test_the_article_bought_is_sold_at_its_own_price(self):
+		for gives, discount in (
+			({"rate_or_discount": "Rate", "rate": 45}, 35),
+			({"rate_or_discount": "Discount Percentage", "discount_percentage": 25}, 20),
+			({"rate_or_discount": "Discount Amount", "discount_amount": 8}, 8),
+		):
+			with self.subTest(gives["rate_or_discount"]):
+				rule = _make_rule(
+					"_PNXT_TEST_OffersOtherArticle",
+					apply_on="Item Code",
+					items=[{"item_code": ITEM_A}],
+					apply_rule_on_other="Item Code",
+					other_item_code=ITEM_B,
+					min_qty=1,
+					price_or_product_discount="Price",
+					**gives,
+				)
+				bought, reduced = self._offers(self._cart(ITEM_A, ITEM_B))["items"]
+				self.assertEqual((flt(bought["price_list_rate"]), flt(bought["discount_amount"])), (50, 0))
+				self.assertEqual(
+					(flt(reduced["price_list_rate"]), flt(reduced["discount_amount"], 6)), (80, discount)
+				)
+				self.assertEqual(reduced["pricing_rules"], rule)
+
+
 class TestNothingToEvaluate(_OffersBase):
 	def test_an_empty_cart(self):
 		self.assertEqual(self._offers({"items": [], "pos_profile": self.ctx.pos_profile}), {"items": []})
