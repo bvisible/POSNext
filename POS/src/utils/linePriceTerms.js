@@ -45,10 +45,15 @@ export function samePriceTerms(a, b) {
  * The fields a new line takes from the line whose units it extends, besides its rate and its list price.
  *
  * @param {Object} source - The line (or item) the new line carries the terms of
- * @returns {{discount_percentage: number, is_rate_manually_edited?: number, original_rate?: number}}
+ * @returns {{discount_percentage: number, discount_source?: string, is_already_discounted?: number, is_rate_manually_edited?: number, original_rate?: number}}
  */
 export function carriedPriceTerms(source) {
 	const carried = { discount_percentage: Number(source?.discount_percentage) || 0 }
+	// A discount the cashier gave stays the cashier's: the offers leave it alone, as they do on the line it comes from (25.12.2026)
+	if (carried.discount_percentage && source.discount_source === "manual_discount") {
+		carried.discount_source = source.discount_source
+		carried.is_already_discounted = source.is_already_discounted ? 1 : 0
+	}
 	if (source?.is_rate_manually_edited === 1) {
 		carried.is_rate_manually_edited = 1
 		carried.original_rate = source.original_rate
@@ -89,4 +94,27 @@ export function storedRowTerms(row) {
 		discount_amount: 0,
 		carries_price_terms: true,
 	}
+}
+
+const HALF_A_CENT = 0.005
+
+/**
+ * What the cart takes of the discount of a line read back from an order of a table. The rate of the order is net: taken for the price of the
+ * dish, an automatic offer came off it once more each time the table was opened (a coffee at 4.00 with 10 % off: 3.60, then 3.24; 25.12.2026).
+ *
+ * The percentage of the order, and the price it was taken on: the list price, or the one the rate comes from when a price had been typed by
+ * hand. Nothing for a line whose order says no percentage: its rate stays its price. That is a price typed by hand or the fixed price of an
+ * offer, which the order tells by the same two prices; an offered row has terms of its own.
+ *
+ * @param {Object} row - A line of the order, as open_table and get_table_order give it
+ * @returns {{price_list_rate?: number, discount_percentage?: number}}
+ */
+export function orderRowTerms(row) {
+	const percentage = Number(row?.discount_percentage) || 0
+	if (percentage <= 0 || row.posa_is_offered) return {}
+	const left = 1 - percentage / 100
+	const list = Number(row.price_list_rate) || 0
+	const net = Number(row.rate) || 0
+	const offTheListPrice = Math.abs(list * left - net) <= HALF_A_CENT + EPSILON
+	return { price_list_rate: offTheListPrice ? list : Math.round((net / left) * 100) / 100, discount_percentage: percentage }
 }

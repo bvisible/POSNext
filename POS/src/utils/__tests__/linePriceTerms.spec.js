@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest"
 import {
 	carriedPriceTerms,
+	orderRowTerms,
 	priceTermsOf,
 	samePriceTerms,
 	storedRowTerms,
@@ -125,5 +126,29 @@ describe("storedRowTerms", () => {
 
 		expect(line).toEqual({ ...row, discount_percentage: 0 })
 		expect(row.discount_percentage).toBe(10)
+	})
+})
+
+//// Neoffice — a line of a table's order, whose rate is net (25.12.2026). What it bills once in the cart: composables/__tests__/aTableOpenedAgainKeepsItsPrices.spec.js
+describe("orderRowTerms", () => {
+	it("gives the list price and the percentage of the order, not the net rate for a price", () => {
+		expect(orderRowTerms({ rate: 4.46, price_list_rate: 4.95, discount_percentage: 10 })).toEqual({
+			price_list_rate: 4.95,
+			discount_percentage: 10,
+		})
+	})
+
+	it("gives the price the discount was taken on when it is not the list price", () => {
+		// 8.00 typed for a dish at 10.00, with 10 % off
+		expect(orderRowTerms({ rate: 7.2, price_list_rate: 10, discount_percentage: 10 })).toEqual({ price_list_rate: 8, discount_percentage: 10 })
+	})
+
+	it("leaves its rate to a line whose order says no percentage, and an offered row to its own terms", () => {
+		// A price typed by hand, the fixed price of an offer: the order tells them by the same two prices. A discount made of them would be refused past the one the article allows
+		expect(orderRowTerms({ rate: 8, price_list_rate: 10, discount_percentage: 0 })).toEqual({})
+		expect(orderRowTerms({ rate: 10, price_list_rate: 10, discount_percentage: 0 })).toEqual({})
+		expect(orderRowTerms({ rate: 12, price_list_rate: 10 })).toEqual({})
+		expect(orderRowTerms({ rate: 0, price_list_rate: 0 })).toEqual({})
+		expect(orderRowTerms({ rate: 0, price_list_rate: 10, discount_percentage: 100, posa_is_offered: 1 })).toEqual({})
 	})
 })

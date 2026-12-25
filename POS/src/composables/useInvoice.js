@@ -31,7 +31,7 @@ import { unitsOf } from "@/utils/cartLineUnits";
 //// Neoffice — a line that has left for the kitchen takes no new unit (task 22, fix round 1).
 import { hasLeftForTheKitchen } from "@/utils/lineKitchenState";
 //// Neoffice — the price terms a new unit carries from the line it extends (NeoResto lot 1, task 22, fix round 2).
-import { carriedPriceTerms, samePriceTerms } from "@/utils/linePriceTerms";
+import { carriedPriceTerms, orderRowTerms, samePriceTerms } from "@/utils/linePriceTerms";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered row is a row of its own, flagged, 100 % off
 //// (utils/offeredRows.js); the payment carries the manager's approval when a rule asks for one (utils/offerApproval.js).
 import { isOfferedRow, offeredLineFields } from "@/utils/offeredRows";
@@ -2299,6 +2299,8 @@ export function useInvoice() {
 				//// unit at all (NeoResto lot 1, task 22).
 				...unitsOf(item),
 				image: item.image || "",
+				//// Neoffice — the group of the article, as a table opens (composables/useOpenTable, 25.12.2026)
+				item_group: item.item_group,
 				//// Neoffice — a non-stock item stays one when the order is read back (get_table_order sends the flag): a "+" on the line made the
 				//// unit a stock item (addItemToInvoice defaults it to 1) and the stock validation refused a service or a non-stock dish
 				//// (neoffice-maintenance#2080). A stock item, or a server that sends no flag, keeps the line as it was.
@@ -2330,6 +2332,8 @@ export function useInvoice() {
 				item_tax_rate: vatMapsFor(item, posProfile.value)?.item_tax_rate,
 				takeaway_item_tax_rate: vatMapsFor(item, posProfile.value)?.takeaway_item_tax_rate,
 			};
+			//// Neoffice — its discount and the price it was taken on (see orderRowTerms, 25.12.2026)
+			Object.assign(newItem, orderRowTerms(item));
 			//// Neoffice — an offered row of the order comes back offered: its flag, its list price, 100 % off (task 24).
 			Object.assign(newItem, offeredLineFields(item));
 			//// Neoffice — a line that comes paid by a package (a held cart) stays so: its package, its words, 100 % off (G11, voie 1).

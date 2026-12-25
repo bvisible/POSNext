@@ -13,6 +13,7 @@ import { useBeeper } from "@/composables/useBeeper"
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice"
 // « Offert » (NeoResto lot 1, task 24): what an offered row of a table's draft keeps when the table is opened
 import { offeredSourceFields } from "@/utils/offeredRows"
+import { orderRowTerms } from "@/utils/linePriceTerms"
 //// Neoffice — the note of the table (.1, .2) the order is, and the notes the table has (NeoResto lot 1, notes)
 import { effectiveRank, NOTE_MIN } from "@/utils/tableNotes"
 //// Neoffice — when nobody answers, the order this device kept (utils/offline/tableOrders.js, 24.12.2026)
@@ -144,6 +145,11 @@ export function useOpenTable() {
 								// An offered row of the table (« Offert », NeoResto lot 1, task 24) comes back offered:
 								// its flag and its list price
 								...offeredSourceFields(item),
+								//// Neoffice — the discount of the line and the price it was taken on: an offer came off its net rate again at each opening. Two lines of a dish that do not cost the same stay two (25.12.2026)
+								...orderRowTerms(item),
+								carries_price_terms: true,
+								//// Neoffice — the station of a unit added there, the options given to a whole group and the offers of a cut go by it (25.12.2026)
+								item_group: item.item_group,
 								//// Neoffice — the group of a guest's menu (gastro menus, layer 1)
 								menu_group: item.menu_group || "",
 								//// Neoffice — what the dish costs more than the menu (gastro menus, layer 3, 13.12.2026)
