@@ -23,9 +23,10 @@ LONG_NAME = "X" * 140
 
 
 def name_of(customer):
-	"""The name the wallet of a customer is given (the method reads the customer only)."""
+	"""The name the first wallet of a customer is given (the method reads the customer, and whether the name is taken)."""
 	wallet = SimpleNamespace(customer=customer, name=None)
-	Wallet.autoname(wallet)
+	with patch.object(frappe, "db", MagicMock(**{"exists.return_value": None})):
+		Wallet.autoname(wallet)
 	return wallet.name
 
 
@@ -122,6 +123,9 @@ class TestACustomerWithALongName(FrappeTestCase):
 		# A customer is named by his name (otherwise the name is a number and there is nothing to be too long)
 		frappe.db.set_single_value("Selling Settings", "cust_master_name", "Customer Name")
 		frappe.db.set_single_value("Global Defaults", "default_company", fx.company)
+		# The table is not transactional: what an earlier run logged is still there
+		wallet_errors = {"method": ["like", "Wallet%"]}
+		logged_before = frappe.db.count("Error Log", wallet_errors)
 
 		with (
 			patch.object(wallet_api, "is_external_loyalty_mode", return_value=False),
@@ -146,7 +150,7 @@ class TestACustomerWithALongName(FrappeTestCase):
 		self.assertEqual(len(wallets), 1)
 		self.assertLessEqual(len(wallets[0]), MAX_NAME_LENGTH)
 		self.assertEqual(
-			frappe.db.count("Error Log", {"method": ["like", "Wallet%"]}),
-			0,
+			frappe.db.count("Error Log", wallet_errors),
+			logged_before,
 			"no error was logged for the wallet",
 		)

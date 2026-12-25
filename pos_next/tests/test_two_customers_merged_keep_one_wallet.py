@@ -1,8 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent).
 """Two customers merged into one keep one wallet, with the money of both (pos_next.wallet_merge).
 
-Nearly every customer is given a wallet at birth and a wallet belongs to one customer (`Wallet.customer` is unique), so merging two customers
-who had one each ended in « Duplicate entry ». Every merge here is the real one (`frappe.rename_doc`), played by who merges customers: a sales
+Nearly every customer is given a wallet at birth and has one at most in a company (the database holds it), so merging two customers who had
+one each ended in « Duplicate entry ». Every merge here is the real one (`frappe.rename_doc`), played by who merges customers: a sales
 manager, who may not write a wallet. The money is put there by who may: the head accountant.
 """
 

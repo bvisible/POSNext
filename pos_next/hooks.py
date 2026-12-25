@@ -401,8 +401,8 @@ doc_events = {
 			"pos_next.realtime_events.emit_customer_event",
 			"pos_next.api.wallet.create_wallet_on_customer_insert",
 		],
-		# //// Neoffice — two customers merged keep one wallet, with the money of both: `Wallet.customer` is unique, so the merge ended in
-		# //// « Duplicate entry » as soon as each had one, that is nearly always (25.12.2026). Remove if upstream merges the wallets itself.
+		# //// Neoffice — two customers merged keep one wallet per company, with the money of both: the database allows no second one, so the
+		# //// merge ended in « Duplicate entry » as soon as each had one, that is nearly always (25.12.2026). Remove if upstream merges the wallets itself.
 		"before_rename": "pos_next.wallet_merge.set_wallet_aside",
 		"after_rename": "pos_next.wallet_merge.join_wallets",
 		"validate": "pos_next.api.email_verification.protect_email_verification_fields",

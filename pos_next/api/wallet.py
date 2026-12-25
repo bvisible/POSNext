@@ -283,7 +283,8 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None, po
 		if company:
 			filters["company"] = company
 
-		wallet = frappe.db.get_value("Wallet", filters, ["name", "account"], as_dict=True)
+		# //// Neoffice — `company` read too, for what waits at its tills below
+		wallet = frappe.db.get_value("Wallet", filters, ["name", "account", "company"], as_dict=True)
 
 		if not wallet:
 			return 0.0
@@ -295,7 +296,8 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None, po
 		wallet_balance = -flt(gl_balance)
 
 		# Subtract pending wallet payments from open POS invoices
-		pending_wallet_amount = get_pending_wallet_payments(customer, exclude_invoice)
+		# //// Neoffice — of the wallet's company only, see get_pending_wallet_payments
+		pending_wallet_amount = get_pending_wallet_payments(customer, exclude_invoice, wallet.company)
 
 		available_balance = flt(wallet_balance) - flt(pending_wallet_amount)
 
@@ -307,11 +309,15 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None, po
 		return 0.0
 
 
-def get_pending_wallet_payments(customer, exclude_invoice=None):
+# //// Neoffice — `company` added: a customer has a wallet in each company, and what waits at the till of one is not taken off the other's.
+def get_pending_wallet_payments(customer, exclude_invoice=None, company=None):
 	"""
 	Get total wallet payments from unconsolidated/pending POS invoices.
 	"""
 	filters = {"customer": customer, "docstatus": ["in", [0, 1]], "outstanding_amount": [">", 0], "is_pos": 1}
+	# //// Neoffice — see above
+	if company:
+		filters["company"] = company
 
 	invoices = frappe.get_all("Sales Invoice", filters=filters, fields=["name"])
 
@@ -428,12 +434,9 @@ def get_or_create_wallet(customer, company, pos_settings=None, force_create=Fals
 	"""Get existing wallet or create a new one."""
 
 	# Check if wallet exists
-	wallet = frappe.db.get_value(
-		"Wallet",
-		{"customer": customer, "company": company},
-		["name", "customer", "company", "account", "status"],
-		as_dict=True,
-	)
+	# //// Neoffice — the fields are named once: a wallet made below is answered with the same ones
+	fields = ["name", "customer", "company", "account", "status"]
+	wallet = frappe.db.get_value("Wallet", {"customer": customer, "company": company}, fields, as_dict=True)
 
 	if wallet:
 		return wallet
@@ -487,9 +490,22 @@ def get_or_create_wallet(customer, company, pos_settings=None, force_create=Fals
 		)
 		wallet_doc.insert(ignore_permissions=True)
 
-		return wallet_doc
+		# //// Neoffice — the same answer as for a wallet that was there. Upstream returns the document, which has no wallet["name"]: the return
+		# //// that made the wallet of a customer was not credited to it (« 'Wallet' object is not subscriptable », 25.12.2026).
+		return frappe._dict({field: wallet_doc.get(field) for field in fields})
 
 	except Exception as e:
+		# //// Neoffice — a deadlock or a lock timeout goes to whoever handles the sale, as everywhere on its path (pos_next/db_errors.py)
+		reraise_if_lock_error(e)
+		# //// Neoffice — the cart and the payment window ask at the same moment for a wallet that does not exist yet: the second one takes the
+		# //// one the first just made, read with a lock to see it, and neither logs an error nor tells the cashier it « already exists ».
+		if isinstance(e, frappe.DuplicateEntryError | frappe.UniqueValidationError):
+			wallet = frappe.db.get_value(
+				"Wallet", {"customer": customer, "company": company}, fields, as_dict=True, for_update=True
+			)
+			if wallet:
+				frappe.clear_last_message()
+				return wallet
 		# //// Neoffice — title first, then the message (neoffice-maintenance#1072): the long text was the title and raised CharacterLengthExceededError from inside this handler.
 		frappe.log_error(
 			"Wallet Creation Error",

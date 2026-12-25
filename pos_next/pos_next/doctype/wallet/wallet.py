@@ -8,10 +8,20 @@ import frappe
 from erpnext.accounts.utils import get_balance_on
 from frappe import _
 from frappe.model.document import Document
+from frappe.model.naming import append_number_if_name_exists  # //// Neoffice — for Wallet.autoname below
 from frappe.utils import flt
 
 # //// Neoffice — the longest name a document can have (the `name` column holds 140 characters), for Wallet.autoname below (neoffice-maintenance#1072).
 MAX_NAME_LENGTH = 140
+
+
+# //// Neoffice — added (no upstream equivalent), the name Wallet.autoname gives: see there
+def _wallet_name(owner):
+	name = f"{owner}-WALLET"
+	if len(name) > MAX_NAME_LENGTH:
+		digest = hashlib.sha256(owner.encode()).hexdigest()[:10]
+		name = f"{owner[: MAX_NAME_LENGTH - len(digest) - len('--WALLET')]}-{digest}-WALLET"
+	return name
 
 
 class Wallet(Document):
@@ -20,12 +30,13 @@ class Wallet(Document):
 	# //// that fits is exactly what the format gives (this method sets it before the format is read); a longer one is cut and kept unique by
 	# //// a hash of the customer's name. Nothing looks a wallet up by this name (they are found by customer and company). Remove if upstream
 	# //// names its wallets in a way that always fits.
+	# //// A customer has one wallet per company (see on_doctype_update below): the first keeps this name, the one of another company also says
+	# //// its company, « <customer>-<abbreviation>-WALLET » (25.12.2026).
 	def autoname(self):
-		name = f"{self.customer}-WALLET"
-		if len(name) > MAX_NAME_LENGTH:
-			digest = hashlib.sha256(self.customer.encode()).hexdigest()[:10]
-			name = f"{self.customer[: MAX_NAME_LENGTH - len(digest) - len('--WALLET')]}-{digest}-WALLET"
-		self.name = name
+		self.name = _wallet_name(self.customer)
+		if frappe.db.exists("Wallet", self.name):
+			abbr = frappe.get_cached_value("Company", self.company, "abbr")
+			self.name = append_number_if_name_exists("Wallet", _wallet_name(f"{self.customer}-{abbr}"))
 
 	def validate(self):
 		self.validate_account_type()
@@ -69,7 +80,8 @@ class Wallet(Document):
 	def get_available_balance(self):
 		"""Get available balance (current balance minus pending wallet payments)"""
 		current = self.get_balance()
-		pending = get_pending_wallet_payments(self.customer)
+		# //// Neoffice — what waits in this company only, see get_pending_wallet_payments
+		pending = get_pending_wallet_payments(self.customer, company=self.company)
 		available = flt(current) - flt(pending)
 		return available if available > 0 else 0.0
 
@@ -79,6 +91,15 @@ class Wallet(Document):
 		self.available_balance = self.get_available_balance()
 		self.db_set("current_balance", self.current_balance, update_modified=False)
 		self.db_set("available_balance", self.available_balance, update_modified=False)
+
+
+# //// Neoffice — added (no upstream equivalent). One wallet per customer AND per company, held by the database (25.12.2026). Upstream looks a
+# //// wallet up by customer and company, and checks its duplicates so, but its wallet.json made `customer` alone unique: a customer who had
+# //// a wallet in one company never got one in another. There the points were not turned into balance, a return « on account » was not
+# //// credited, the till showed 0 and an error was logged at each cart and each sale. The money of a wallet is what the ledger holds on an
+# //// account, and an account is of one company, as the loyalty points are. wallet.json loses its `unique` for this one. Remove if upstream does it.
+def on_doctype_update():
+	frappe.db.add_unique("Wallet", ["customer", "company"], "one_wallet_per_customer_and_company")
 
 
 # //// Neoffice — not whitelisted (upstream whitelists it): no web client calls this helper; server
@@ -119,7 +140,8 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None):
 		if company:
 			filters["company"] = company
 
-		wallet = frappe.db.get_value("Wallet", filters, ["name", "account"], as_dict=True)
+		# //// Neoffice — `company` read too, for what waits at its tills below
+		wallet = frappe.db.get_value("Wallet", filters, ["name", "account", "company"], as_dict=True)
 
 		if not wallet:
 			return 0.0
@@ -131,7 +153,8 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None):
 		wallet_balance = -flt(gl_balance)
 
 		# Subtract pending wallet payments from open POS invoices
-		pending_wallet_amount = get_pending_wallet_payments(customer, exclude_invoice)
+		# //// Neoffice — of the wallet's company only, see get_pending_wallet_payments
+		pending_wallet_amount = get_pending_wallet_payments(customer, exclude_invoice, wallet.company)
 
 		available_balance = flt(wallet_balance) - flt(pending_wallet_amount)
 
@@ -142,7 +165,8 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None):
 		return 0.0
 
 
-def get_pending_wallet_payments(customer, exclude_invoice=None):
+# //// Neoffice — `company` added: a customer has a wallet in each company, and what waits at the till of one is not taken off the other's.
+def get_pending_wallet_payments(customer, exclude_invoice=None, company=None):
 	"""
 	Get total wallet payments from unconsolidated/pending POS invoices.
 	This prevents double-spending of wallet balance.
@@ -154,6 +178,9 @@ def get_pending_wallet_payments(customer, exclude_invoice=None):
 		"outstanding_amount": [">", 0],
 		"is_pos": 1,
 	}
+	# //// Neoffice — see above
+	if company:
+		filters["company"] = company
 
 	invoices = frappe.get_all("Sales Invoice", filters=filters, fields=["name"])
 
