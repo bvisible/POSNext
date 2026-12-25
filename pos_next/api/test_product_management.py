@@ -312,3 +312,35 @@ class TestSaveProductImageHandling(unittest.TestCase):
 		)
 
 		self.assertEqual(item.image, "/files/a.png")
+
+
+# //// Neoffice — added (no upstream equivalent)
+class TestTheDescriptionOfANewProduct(unittest.TestCase):
+	"""ERPNext 15 writes the name of an item in its empty description, ERPNext 16 leaves it empty: the till writes it itself."""
+
+	def _saved(self, **sent):
+		"""The description a product has when the till hands it to the ERP."""
+		item = MagicMock(item_group="Beverages", description=None)
+		module = "pos_next.api.product_management."
+		with (
+			patch(module + "frappe.db", new_callable=MagicMock),
+			patch(module + "frappe.has_permission", return_value=True),
+			patch(module + "frappe.get_cached_doc", return_value=frappe._dict(selling_price_list=None)),
+			patch(module + "_get_pos_profile_allowed_item_groups", return_value=[]),
+			patch(module + "restaurants_of_the_restaurant_tills", return_value=[]),
+			patch(module + "_make_item_code", return_value="ITEM-1"),
+			patch(module + "frappe.new_doc", return_value=item),
+			patch(module + "frappe.get_doc", return_value=item),
+		):
+			save_product(PROFILE, _payload(**sent))
+		return item.description
+
+	def test_it_is_its_name_when_nothing_is_written(self):
+		self.assertEqual(self._saved(), "Test Product")
+		self.assertEqual(self._saved(description="  "), "Test Product")
+
+	def test_what_was_written_is_kept(self):
+		self.assertEqual(self._saved(description="Brewed here"), "Brewed here")
+
+	def test_a_product_changed_without_a_word_on_it_keeps_its_own(self):
+		self.assertIsNone(self._saved(item_code="ITEM-1"))
