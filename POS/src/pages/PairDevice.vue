@@ -85,6 +85,7 @@ export function forgetThePairing() {
 
 <script setup>
 import { onMounted, onUnmounted } from "vue"
+import { asWritten } from "@/utils/siteMessage"
 import { openPage, rememberScreen } from "@/utils/tabletSession"
 
 const REDEEM = "/api/method/pos_next.api.restaurant_devices.redeem_pairing_code"
@@ -119,7 +120,7 @@ function takeTheToken() {
 function serverMessage(body) {
 	try {
 		return JSON.parse(body._server_messages)
-			.map((entry) => JSON.parse(entry).message)
+			.map((entry) => asWritten(JSON.parse(entry).message))
 			.filter(Boolean)
 			.join(" ")
 	} catch {

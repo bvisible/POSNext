@@ -8,6 +8,7 @@
 
 import { getConfig, request } from "frappe-ui";
 import { givenUpWhenCut, saysWhereADishStands } from "./giveUpWhenCut";
+import { asWritten } from "./siteMessage";
 
 // The words a refusal says when the server said none, in the till's language once its dictionary is loaded (literal calls: the extractor reads them)
 const NOT_PERMITTED = () => (typeof __ === "function" ? __("Not permitted") : "Not permitted");
@@ -24,12 +25,12 @@ export function parseErrorBody(text) {
 	}
 }
 
-/** What a server message says: its `message` when it is one of Frappe's JSON messages, the text itself otherwise. */
+/** What a server message says, as it was written (siteMessage.js): its `message` when it is one of Frappe's JSON messages, the text itself otherwise. */
 function messageText(message) {
 	try {
-		return JSON.parse(message).message;
+		return asWritten(JSON.parse(message).message);
 	} catch {
-		return message;
+		return asWritten(message);
 	}
 }
 

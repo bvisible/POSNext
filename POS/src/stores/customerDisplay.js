@@ -28,6 +28,7 @@ import { defineStore } from "pinia"
 import { computed, ref, watch } from "vue"
 import { ensureCSRFToken } from "@/utils/csrf"
 import { logger } from "@/utils/logger"
+import { asWritten } from "@/utils/siteMessage"
 //// Neoffice — the second screen's total in the site's number format (formattedTotal below).
 import { formatCurrency } from "@/utils/currency"
 
@@ -225,7 +226,7 @@ export const useCustomerDisplayStore = defineStore("customerDisplay", () => {
 		try {
 			if (errorMessage.startsWith("{")) {
 				const parsed = JSON.parse(errorMessage)
-				errorMessage = parsed.message || errorMessage
+				errorMessage = asWritten(parsed.message) || errorMessage
 			}
 		} catch {
 			// Keep original message

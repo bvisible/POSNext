@@ -228,6 +228,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from "vue"
+import { asWritten } from "@/utils/siteMessage"
 
 const isLoading = ref(true)
 const enabled = ref(false)
@@ -300,7 +301,7 @@ function refusalOf(response, data) {
 	if (response.ok && !data?.exc) return null
 	try {
 		const first = data?._server_messages ? JSON.parse(data._server_messages)?.[0] : null
-		return (first && JSON.parse(first)?.message) || __("An error occurred")
+		return asWritten(first && JSON.parse(first)?.message) || __("An error occurred")
 	} catch {
 		return __("An error occurred")
 	}

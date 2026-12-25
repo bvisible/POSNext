@@ -15,6 +15,7 @@ import { ref, computed } from "vue"
 import { givenUpWhenCut } from "@/utils/giveUpWhenCut"
 import { isNoAnswer } from "@/utils/noAnswer"
 import { newRowName } from "@/utils/sharedOrder"
+import { asWritten } from "@/utils/siteMessage"
 
 // Helper to make API calls to guest endpoints (no Frappe session required)
 // Guest API calls: no CSRF header needed for allow_guest=True endpoints
@@ -23,7 +24,7 @@ import { newRowName } from "@/utils/sharedOrder"
 function serverMessage(body) {
 	try {
 		const first = JSON.parse(JSON.parse(body?._server_messages || "[]")[0] || "null")
-		return String(first?.message || "").replace(/<[^>]*>/g, "").trim()
+		return asWritten(String(first?.message || "").replace(/<[^>]*>/g, "")).trim()
 	} catch {
 		return ""
 	}

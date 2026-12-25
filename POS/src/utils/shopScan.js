@@ -2,6 +2,8 @@
 //// code opens (pos_next.api.shop_scan), and the session the page keeps for its tab. A customer has no account here: the
 //// calls carry no cookie, as the takeaway page's (TakeawayOrder.vue), and the session's token is their only key.
 
+import { asWritten } from "@/utils/siteMessage";
+
 const API = "/api/method/pos_next.api.shop_scan.";
 
 /** A refusal of the server, or no answer at all, said as the page shows it. `kind`: expired | busy | network | refused. */
@@ -17,7 +19,7 @@ export function serverMessage(data) {
 	try {
 		const messages = JSON.parse(data?._server_messages || "[]");
 		const first = messages.length ? JSON.parse(messages[0]) : null;
-		return (first && first.message) || "";
+		return asWritten(first && first.message) || "";
 	} catch {
 		return "";
 	}
