@@ -133,6 +133,9 @@ export function awaitFirstToken() {
 	if (typeof window !== "undefined" && normalizeToken(window.csrf_token))
 		return Promise.resolve(true);
 	if (isAVisitorWithoutSession()) return Promise.resolve(false);
+	//// Neoffice — a renewal empties the token before it asks for the new one: the kitchen's and the floor's readings, asked every few seconds, left in between
+	//// with none and were refused, « no token sent » (maintenance#4143, 25.12.2026).
+	if (refreshPromise) return refreshPromise;
 	tokenBeforeFirstCall ||= ensureCSRFToken({ silent: true }).catch(() => false);
 	return tokenBeforeFirstCall;
 }
@@ -165,6 +168,8 @@ export async function ensureCSRFToken({ forceRefresh = false, silent = false } =
 			if (forceRefresh) {
 				window.csrf_token = null;
 				lastKnownToken = null;
+				//// Neoffice — the calls that start before the new token comes wait for it (awaitFirstToken); cut, it is asked again at the next call
+				tokenBeforeFirstCall = null;
 			}
 
 			const { response, data } = await fetchCSRFToken();

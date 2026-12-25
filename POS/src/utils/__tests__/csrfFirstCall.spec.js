@@ -2,6 +2,7 @@
  * //// Neoffice — added file (no upstream equivalent). The first calls of a page wait for its token (maintenance#2929, the audit of 18.11): Frappe puts none in the till's page, so the user, the dictionary's stamp
  * //// and the colour mode went out without one, were refused (400, CSRFTokenError) and sent again after a refresh: two refusals in the browser's log on every load of /pos. The wrappers ask for the token
  * //// once and send the call with it; a page with no session asks nothing; the token endpoint refused once is not asked again at every call.
+ * //// A token being renewed is waited for as well: the renewal empties it first, and the kitchen's readings, asked every few seconds, left in between without one (maintenance#4143, 25.12.2026).
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -119,5 +120,46 @@ describe("the first call of a page", () => {
 		expect(answer).toBe("answer")
 		expect(sent.log).toEqual(["token", "request"])
 		expect(sent.tokenAtSend).toEqual(["TOKEN-3"])
+	})
+})
+
+describe("a call that starts while the token is renewed", () => {
+	it("waits for the new one: it is not sent without a token", async () => {
+		let answer
+		const renewal = new Promise((resolve) => {
+			answer = resolve
+		})
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(okToken("TOKEN-OLD")).mockReturnValueOnce(renewal))
+		const { call } = await load()
+		const { forceRefreshCSRFToken } = await import("../csrf")
+		await call("a.one", {})
+
+		const refreshed = forceRefreshCSRFToken({ silent: true })
+		const calls = [call("kitchen.orders", {}), call("runner.orders", {})]
+		await Promise.resolve()
+		expect(sent.tokenAtSend).toEqual(["TOKEN-OLD"])
+		answer(okToken("TOKEN-NEW"))
+		await Promise.all([refreshed, ...calls])
+
+		expect(sent.tokenAtSend).toEqual(["TOKEN-OLD", "TOKEN-NEW", "TOKEN-NEW"])
+	})
+
+	it("asks again once when the renewal was cut: the page is not left without a token until it is loaded again", async () => {
+		const fetcher = vi
+			.fn()
+			.mockResolvedValueOnce(okToken("TOKEN-OLD"))
+			.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+			.mockResolvedValueOnce(okToken("TOKEN-BACK"))
+		vi.stubGlobal("fetch", fetcher)
+		const { call } = await load()
+		const { forceRefreshCSRFToken } = await import("../csrf")
+		await call("a.one", {})
+
+		expect(await forceRefreshCSRFToken({ silent: true })).toBe(false)
+		await call("b.two", {})
+		await call("c.three", {})
+
+		expect(sent.tokenAtSend).toEqual(["TOKEN-OLD", "TOKEN-BACK", "TOKEN-BACK"])
+		expect(fetcher).toHaveBeenCalledTimes(3)
 	})
 })
