@@ -180,7 +180,10 @@ def get_shift_recap_table(opening_shift: str):
 @frappe.whitelist()
 def get_open_shifts_recap(pos_profile: str):
 	"""Every open shift of a till, person by person, with the totals of the whole till (a till manager's view)."""
-	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import _get_cash_mode_of_payment
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
+		_get_cash_mode_of_payment,
+		name_the_taxes,
+	)
 
 	_require_till_manager()
 	names = _open_shift_names(pos_profile)
@@ -201,7 +204,7 @@ def get_open_shifts_recap(pos_profile: str):
 		"company_currency": _home(company),
 		"shifts": rows,
 		# The tax summary of the whole till, and the cash withdrawal the closing of one session offers (20.12.2026)
-		"taxes": _taxes_of(rows),
+		"taxes": name_the_taxes(_taxes_of(rows)),
 		"cash_mode_of_payment": _get_cash_mode_of_payment(pos_profile),
 		# The drawers in another currency the till gives change from (24.12.2026): they hold coins, and keep a float
 		"change_in_currency": currency_drawers.modes_that_give_change(pos_profile),

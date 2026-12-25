@@ -704,6 +704,19 @@ def _aggregate_tax(taxes, account_head, rate, amount):
 	)
 
 
+# //// Neoffice — added (no upstream equivalent): « VAT 8.1% » is what the person closing the till reads, not
+# //// « 22007 - VAT 8.1% - ABC », the key of the account with its number and its company (maintenance#1354). For the
+# //// screen alone: the closing keeps the key, and drops this name when it is saved.
+def name_the_taxes(rows):
+	"""Give each tax row the name of its account; one whose account is gone keeps its key."""
+	for row in rows:
+		row["account_name"] = (
+			frappe.db.get_value("Account", row["account_head"], "account_name", cache=True)
+			or row["account_head"]
+		)
+	return rows
+
+
 # //// Neoffice — `sales_by_mode` argument added; upstream only aggregates into the reconciliation
 # //// buckets. The Swiss closing sheet has to show what was SOLD per payment method next to what is
 # //// expected in the drawer, and the reconciliation totals cannot answer that: they also carry the
@@ -1069,6 +1082,8 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 
 	# Build response with display-only fields
 	result = closing_shift.as_dict()
+	# //// Neoffice — the window names a tax by its account's own name, not by its key (maintenance#1354).
+	name_the_taxes(result["taxes"])
 	# //// merge all restaurant enhancements - station groups, realtime cards, s… — 34ee11a + f5bffe4 (+1 more)
 	# Enrich payment entries with invoice reference for display
 	external_payments = []

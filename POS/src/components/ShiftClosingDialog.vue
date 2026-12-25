@@ -165,12 +165,9 @@
 								>
 									{{ formatCurrency(grossSales) }}
 								</div>
-								<div class="text-blue-600 text-xs">
-									{{
-										__("{0} invoices", [
-											closingData.sales_count || salesInvoiceCount,
-										])
-									}}
+								<!-- //// Neoffice — one sale is said in the singular (maintenance#1354) -->
+								<div class="text-blue-600 text-xs" data-sales-count>
+									{{ invoicesSaid(closingData.sales_count || salesInvoiceCount) }}
 								</div>
 							</div>
 
@@ -1083,8 +1080,12 @@
 									class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0"
 								>
 									<div>
-										<p class="text-xs md:text-sm font-medium text-gray-900">
-											{{ tax.account_head }}
+										<!-- //// Neoffice — the name of the account, not its key with its number and its company (maintenance#1354) -->
+										<p
+											class="text-xs md:text-sm font-medium text-gray-900"
+											data-tax-name
+										>
+											{{ tax.account_name || tax.account_head }}
 										</p>
 										<!-- //// Neoffice — rate shown only when the tax row has one. With item tax templates -->
 										<!-- //// (Swiss VAT at 8.1 / 2.6 / 3.8 %), the row's own rate is 0 and the dialog read -->
@@ -1778,6 +1779,9 @@ const closingSteps = computed(() =>
 		  ]
 		: []
 );
+//// Neoffice — « 1 invoice », never « 1 invoices » (maintenance#1354).
+const invoicesSaid = (count) =>
+	Number(count) === 1 ? __("{0} invoice", [1]) : __("{0} invoices", [count]);
 //// Neoffice — the figures at the top of the card (20.12.2026): of this session, or added over every session; none while the till counts blind.
 const cardFigures = computed(() => {
 	if (allShiftsMode.value) {
@@ -1785,9 +1789,10 @@ const cardFigures = computed(() => {
 		if (allShifts.result.value || !recap?.shifts.length) return null;
 		return {
 			...allShifts.totals.value,
-			sub: `${__("{0} open sessions", [recap.totals.sessions])} · ${__("{0} invoices", [
-				recap.totals.invoices,
-			])}`,
+			//// Neoffice — the count of invoices has its singular (maintenance#1354)
+			sub: `${__("{0} open sessions", [recap.totals.sessions])} · ${invoicesSaid(
+				recap.totals.invoices
+			)}`,
 		};
 	}
 	if (!closingData.value || !shouldShowSummary.value) return null;

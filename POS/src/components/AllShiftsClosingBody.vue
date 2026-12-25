@@ -196,7 +196,11 @@
 			>
 				<div class="text-sm text-gray-700">
 					{{ __("{0} open sessions", [recap.totals.sessions]) }} ·
-					{{ __("{0} invoices", [recap.totals.invoices]) }}
+					{{
+						recap.totals.invoices === 1
+							? __("{0} invoice", [1])
+							: __("{0} invoices", [recap.totals.invoices])
+					}}
 				</div>
 				<div class="text-end">
 					<p class="font-semibold text-gray-900">
@@ -299,7 +303,7 @@
 						>
 							<div>
 								<p class="text-xs font-medium text-gray-900 md:text-sm">
-									{{ tax.account_head }}
+									{{ tax.account_name || tax.account_head }}
 								</p>
 								<p v-if="Number(tax.rate)" class="text-xs text-gray-500">
 									{{ formatQuantity(tax.rate) }}%

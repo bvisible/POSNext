@@ -13,8 +13,10 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import nowdate
 
 from pos_next.api import open_shifts
+from pos_next.pos_next.doctype.pos_closing_shift import pos_closing_shift
 from pos_next.tests.test_the_closing_report_belongs_to_its_cashier import _open
 from pos_next.tests.test_till_closing_needs_the_till import (
 	CASHIER_ROLE,
@@ -149,6 +151,35 @@ class TestTheMainTillClosingTakesTheCashOutAndAddsTheTaxes(FrappeTestCase):
 				{"account_head": "VAT 8.1", "rate": 7.7, "amount": 4},
 			],
 		)
+
+	def test_each_tax_says_the_name_of_its_account_beside_its_key(self):
+		"""maintenance#1354: the window showed the account's key, its number and its company included."""
+		account, name = frappe.db.get_value(
+			"Account", {"company": self.till.company, "is_group": 0}, ["name", "account_name"]
+		)
+		self.assertNotEqual(account, name)
+
+		def one_sale(invoice, *args):
+			args[4].append(frappe._dict(account_head=account, rate=8.1, amount=2))
+			return frappe._dict(sales_invoice=invoice.name, posting_date=nowdate(), grand_total=26.7)
+
+		opening = json.loads(frappe.as_json(frappe.get_doc("POS Opening Shift", self.shift)))
+		with (
+			patch.object(pos_closing_shift, "_process_invoice", side_effect=one_sale),
+			patch.object(
+				pos_closing_shift, "submitted_invoices_of", return_value=[frappe._dict(name="_PNXT sale")]
+			),
+		):
+			figures = pos_closing_shift.closing_figures_of_opening(opening, submit_printed=False)
+		with patch.object(
+			open_shifts, "_taxes_of", return_value=[{"account_head": account, "rate": 8.1, "amount": 2}]
+		):
+			recap = _as(MANAGER, open_shifts.get_open_shifts_recap, PROFILE)
+
+		for taxes in (figures["taxes"], recap["taxes"]):
+			self.assertEqual(
+				[(row["account_head"], row.get("account_name")) for row in taxes], [(account, name)]
+			)
 
 	# ------------------------------------------------------------------------------------------------ the withdrawal
 	def test_the_withdrawal_of_the_till_is_shared_between_the_sessions_oldest_first_and_booked_once(self):

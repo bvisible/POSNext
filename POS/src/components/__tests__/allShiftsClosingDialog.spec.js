@@ -812,6 +812,20 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		expect(wrapper.text()).toContain("3 invoices");
 	});
 
+	it("says one invoice in the singular for the whole till too, and names a tax by its account's name", async () => {
+		const till = withFacts(shift("OS-1", "Ana", { invoices: 1 }));
+		till.totals.invoices = 1;
+		till.taxes = [{ ...VAT[0], account_name: "VAT 8.1%" }, VAT[1]];
+		const wrapper = await open(till);
+
+		expect(wrapper.text()).not.toContain("1 invoices");
+		const card = wrapper.find("[data-tax-summary]").text();
+		expect(card).toContain("VAT 8.1%");
+		expect(card).not.toContain("22007");
+		// An account the server could not name keeps its key
+		expect(card).toContain("22006 - TVA 3.8% - Due");
+	});
+
 	it("sends no withdrawal when none was typed", async () => {
 		const wrapper = await open(withFacts(shift("OS-1", "Ana")));
 		await typeAll(wrapper, ["160", "60"]);
