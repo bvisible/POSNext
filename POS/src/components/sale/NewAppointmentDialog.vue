@@ -52,7 +52,7 @@
 						<span v-if="family.label" dir="auto" class="w-28 flex-none text-sm text-gray-500 sm:pt-3 dark:text-gray-400">{{ family.label }}</span>
 						<div class="flex min-w-0 flex-1 flex-wrap gap-2" role="group" :aria-label="family.label || __('Services', null, 'appointment')">
 						<button v-for="service in family.services" :key="service.item_code" type="button" :data-test="`new-service-${service.item_code}`" class="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 text-[15px]" :class="chosen(service) ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'" @click="toggle(service)">
-							{{ service.label }} <span class="whitespace-nowrap text-xs text-gray-500">{{ money(service.price) }}</span>
+							{{ service.label }} <span class="whitespace-nowrap text-xs text-gray-500">{{ money(priceWith(service)) }}</span>
 						</button>
 						</div>
 					</div>
@@ -60,7 +60,7 @@
 						<div v-for="group in pick.service.options" :key="group.group" class="flex flex-wrap items-center gap-2">
 							<span class="w-28 text-sm text-gray-600 dark:text-gray-300">{{ pick.service.label }} · {{ group.group }}</span>
 							<button v-for="choice in group.choices" :key="choice.label" type="button" :data-test="`new-option-${pick.service.item_code}-${choice.label}`" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-sm" :class="pick.options[group.group] === choice.label ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 dark:border-gray-600'" @click="pick.options[group.group] = pick.options[group.group] === choice.label && !group.required ? null : choice.label">
-								{{ choice.label }}<span v-if="choice.duration_minutes" class="text-xs text-gray-500 dark:text-gray-400">{{ lengthOf(choice.duration_minutes) }}</span><span v-if="choice.price_delta">{{ choice.price_delta > 0 ? "+" : "−" }}{{ Math.abs(choice.price_delta) }}</span>
+								{{ choice.label }}<span v-if="choice.duration_minutes" class="text-xs text-gray-500 dark:text-gray-400">{{ lengthOf(choice.duration_minutes) }}</span><span v-if="moreFor(pick.service, choice)">{{ moreFor(pick.service, choice) > 0 ? "+" : "−" }}{{ Math.abs(moreFor(pick.service, choice)) }}</span>
 							</button>
 						</div>
 					</div>
@@ -225,17 +225,25 @@ const namedPick = (pick) => {
 //// Neoffice — what holds for her at every appointment: her minutes are counted in the hours, her discount in the total (the reservation counts both again), and the reason is said (23.12.2026)
 const herDiscount = computed(() => Number(brief.value?.particulars?.discount_percentage) || 0)
 //// Neoffice — what she pays and why, said by the reservation with the hours: her discount or a stronger offer of the house, never both; until they are there, her discount alone (24.12.2026)
-const costs = computed(() => slots.value[0]?.costs || null)
+const costs = computed(() => (slotChosen.value || slots.value[0])?.costs || null)
 const whyText = computed(() => {
 	const more = slots.value[0]?.more_minutes || brief.value?.particulars?.more_minutes || 0
 	return [more ? __("{0} min more for this customer", [more]) : "", costs.value ? costs.value.why : herDiscount.value && picks.value.length ? __("{0} % off, as always", [herDiscount.value]) : ""].filter(Boolean).join(" · ")
 })
 const ready = computed(() => Boolean(customer.value && items.value.length && !unanswered.value.length && slotChosen.value))
+//// Neoffice — a senior asks a price of her own, for long hair too: a service and its variants cost what they do with the person the appointment is taken with, chosen or the one whose hour it is; the window said everybody's price and her invoice asked more (25.12.2026)
+const priceWith = (what) => {
+	const who = person.value || slotChosen.value?.sales_person
+	const own = who ? what.people?.find((one) => one.sales_person === who)?.price : null
+	return Number(own ?? what.price) || 0
+}
+/** What a choice adds to its service: a variant has its whole price, with her too; an option says what it adds. */
+const moreFor = (service, choice) => (choice.price == null ? Number(choice.price_delta) || 0 : Math.round((priceWith(choice) - priceWith(service)) * 100) / 100)
 /** The price of what is chosen, options included, as the services announce it, her own discount taken off. */
 const total = computed(() =>
-	costs.value ? costs.value.total : (1 - herDiscount.value / 100) * picks.value.reduce((sum, pick) => {
-		const options = pick.service.options.map((group) => group.choices.find((choice) => choice.label === pick.options[group.group]))
-		return sum + (Number(pick.service.price) || 0) + options.reduce((more, choice) => more + (Number(choice?.price_delta) || 0), 0)
+	costs.value ? costs.value.total : (1 - herDiscount.value / 100) * picks.value.reduce((sum, { service, options }) => {
+		const choices = service.options.map((group) => group.choices.find((choice) => choice.label === options[group.group])).filter(Boolean)
+		return sum + priceWith(service) + choices.reduce((more, choice) => more + moreFor(service, choice), 0)
 	}, 0),
 )
 const whenText = computed(() => {

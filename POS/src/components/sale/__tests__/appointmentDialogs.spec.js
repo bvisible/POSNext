@@ -975,6 +975,67 @@ describe("the new appointment dialog", () => {
 				expect(other.get("[data-test='new-unanswered']").text()).toBe("« Very long » is no longer offered: choose another one.")
 				expect(lane.slots).not.toHaveBeenCalled()
 			})
+
+			//// Neoffice — a senior asks a price of her own, for long hair too: on sale at 90, she costs 148 and 188, and the window said 160 (25.12.2026)
+			describe("given by somebody who asks a price of her own", () => {
+				const hers = (price) => [{ sales_person: "Maya", price }]
+				const priced = {
+					...services[0],
+					price: 90,
+					people: [{ sales_person: "Luc", price: 90 }, { sales_person: "Maya", price: 148 }],
+					options: [
+						{ group: "Hair length", required: true, choices: [{ item: "CUT-SHORT", label: "Short", price_delta: 0, price: 90, people: hers(148) }, { item: "CUT-LONG", label: "Long", price_delta: 70, price: 160, people: hers(188) }] },
+						{ group: "Care", required: false, choices: [{ item: "MASK", label: "Mask", price_delta: 20, price: null, people: [] }] },
+					],
+				}
+				const said = (wrapper) => ({
+					service: wrapper.get("[data-test='new-service-COUPE']").text(),
+					long: wrapper.get("[data-test='new-option-COUPE-Long']").text(),
+					total: wrapper.get("[data-test='new-total']").text(),
+				})
+				const press = async (wrapper, ...names) => {
+					for (const name of names) await wrapper.get(`[data-test='new-${name}']`).trigger("click")
+					await flushPromises()
+				}
+				beforeEach(() => lane.services.mockResolvedValue([priced]))
+
+				it("says her price once she is chosen, and the option on top of it", async () => {
+					const wrapper = open({ person: person("Luc"), from: null })
+					await flushPromises()
+					await press(wrapper, "service-COUPE", "option-COUPE-Long")
+					expect(said(wrapper)).toEqual({ service: "Coupe femme CHF 90.00", long: "Long+70", total: "CHF 160.00" })
+
+					await press(wrapper, "person-Maya")
+					expect(said(wrapper)).toEqual({ service: "Coupe femme CHF 148.00", long: "Long+40", total: "CHF 188.00" })
+					await press(wrapper, "option-COUPE-Mask")
+					expect(said(wrapper).total).toBe("CHF 208.00")
+				})
+
+				it("says it with whoever is free too, once the hour is hers: the appointment is taken with her", async () => {
+					const wrapper = open({ person: null, from: null })
+					await flushPromises()
+					await press(wrapper, "service-COUPE", "option-COUPE-Long")
+					expect(said(wrapper).total).toBe("CHF 160.00")
+
+					await press(wrapper, "slot-17:00")
+					expect(said(wrapper).total).toBe("CHF 188.00")
+					await press(wrapper, "slot-15:30")
+					expect(said(wrapper).total).toBe("CHF 160.00")
+				})
+
+				it("says what a customer with a discount of her own pays at the hour chosen", async () => {
+					lane.slots.mockResolvedValue([
+						{ starts_at: "2026-11-10 15:30:00", sales_person: "Luc", costs: { total: 144, why: "10 %" } },
+						{ starts_at: "2026-11-10 17:00:00", sales_person: "Maya", costs: { total: 169.2, why: "10 %" } },
+					])
+					const wrapper = open({ person: null, from: null })
+					await flushPromises()
+					await press(wrapper, "service-COUPE", "option-COUPE-Long")
+					expect(said(wrapper).total).toBe("CHF 144.00")
+					await press(wrapper, "slot-17:00")
+					expect(said(wrapper).total).toBe("CHF 169.20")
+				})
+			})
 		})
 
 		//// Neoffice — « with her, 15 minutes more », « always 10 % » (23.12.2026): counted in the hours and in the total, and the reason is said
