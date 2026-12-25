@@ -143,6 +143,19 @@ describe("the closing of one session", () => {
 		expect(wrapper.find("[data-hint]").text()).toBe("2 amounts left to enter");
 	});
 
+	it("says one sale in the singular, and names a tax by its account's name (maintenance#1354)", async () => {
+		const taxes = [
+			{ account_head: "22007 - VAT 8.1% - X", account_name: "VAT 8.1%", rate: 0, amount: 1 },
+		];
+		const pos_transactions = [{ sales_invoice: "SI-1", grand_total: 10 }];
+		const one = await open(false, { sales_count: 1, taxes, pos_transactions });
+		expect(one.find("[data-sales-count]").text()).toBe("1 invoice");
+		expect(one.find("[data-tax-name]").text()).toBe("VAT 8.1%");
+
+		const two = await open(false, { sales_count: 2, pos_transactions });
+		expect(two.find("[data-sales-count]").text()).toBe("2 invoices");
+	});
+
 	it("opens a mode that expected nothing when money was found for it, and counts it", async () => {
 		const wrapper = await open();
 		await wrapper.find("[data-quiet-modes] button").trigger("click");
