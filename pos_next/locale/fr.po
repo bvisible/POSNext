@@ -35118,6 +35118,14 @@ msgstr "Cette vente a été faite dans la session de caisse d'un collègue. Conn
 msgid "Sales made without the network, still on this device: they are not in these figures."
 msgstr "Ventes faites sans réseau, encore sur cet appareil : elles ne sont pas comprises dans ces totaux."
 
+#: POS/src/components/WaitingForColleagues.vue
+msgid "Cash movements made without the network, still on this device: they are not in these figures. Each one leaves when the person who made it signs in here. Once the session is closed, it is refused."
+msgstr "Mouvements de caisse faits sans réseau, encore sur cet appareil : ils ne figurent pas dans ces montants. Chacun est envoyé dès que la personne qui l'a fait se connecte ici. Une fois la session clôturée, il est refusé."
+
+#: POS/src/composables/useClosingRule.js
+msgid "Waiting: {0}. Only the person who wrote an expense down can send it, by signing in on this device."
+msgstr "En attente : {0}. Seule la personne qui a saisi une dépense peut l'envoyer, en se connectant sur cet appareil."
+
 #: POS/src/utils/neverAWhitePage.js
 msgid "This page could not be shown."
 msgstr "Cette page n'a pas pu s'afficher."

@@ -33691,6 +33691,14 @@ msgstr ""
 msgid "Sales made without the network, still on this device: they are not in these figures."
 msgstr ""
 
+#: POS/src/components/WaitingForColleagues.vue
+msgid "Cash movements made without the network, still on this device: they are not in these figures. Each one leaves when the person who made it signs in here. Once the session is closed, it is refused."
+msgstr ""
+
+#: POS/src/composables/useClosingRule.js
+msgid "Waiting: {0}. Only the person who wrote an expense down can send it, by signing in on this device."
+msgstr ""
+
 #: POS/src/utils/neverAWhitePage.js
 msgid "This page could not be shown."
 msgstr ""

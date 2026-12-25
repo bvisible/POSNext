@@ -70,6 +70,8 @@
 			<p v-if="!recap.shifts.length" class="py-6 text-center text-gray-500">
 				{{ __("No session is open on this till.") }}
 			</p>
+			<!-- What a colleague made without the network and this device still holds (25.12.2026): said before the count it will be missing from -->
+			<WaitingForColleagues :lines="waiting" />
 			<!-- The day so far in one table, as the X recap prints it: a row per person, a column per mode of payment -->
 			<ClosingRecapTable v-if="recap.shifts.length" :table="recap.table" />
 			<!-- How far the count is: one mark per amount, in the colour of its row (22.12.2026); beside it, how the cash is counted (23.12.2026) -->
@@ -348,6 +350,7 @@ import CashWithdrawalCard from "./CashWithdrawalCard.vue";
 import CashWithdrawnCard from "./CashWithdrawnCard.vue";
 import CountRow from "./CountRow.vue";
 import TipsPayoutCard from "./TipsPayoutCard.vue";
+import WaitingForColleagues from "./WaitingForColleagues.vue";
 import { useToast } from "../composables/useToast";
 import EodPrintDialog from "./EodPrintDialog.vue";
 
@@ -382,6 +385,7 @@ const {
 	loading,
 	loadError,
 	recap,
+	waiting,
 	result,
 	counted,
 	showRecapPrint,
