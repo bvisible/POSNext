@@ -16,6 +16,7 @@ vi.mock("@/composables/useTabTitle", () => ({ useTabTitle: () => {} }))
 
 const { default: GuestOrder } = await import("../GuestOrder.vue")
 const { default: TakeawayOrder } = await import("../TakeawayOrder.vue")
+const { offlineState } = await import("@/utils/offline/offlineState")
 
 const API = "/api/method/pos_next.api.guest_ordering."
 const KEY = "pos_next_takeaway_token"
@@ -53,6 +54,7 @@ beforeEach(() => {
 })
 afterEach(() => {
 	wrapper?.unmount()
+	offlineState.setServerOnline(true, { silent: true })
 	vi.restoreAllMocks()
 })
 
@@ -68,6 +70,11 @@ const tryAgain = async () => {
 	await settle()
 }
 const asked = (name) => calls.filter(([call]) => call === name)
+/** What the look at the site finds, told to the page as it is on the phone. */
+const theSiteIs = (there) => {
+	network = there ? "open" : "cut"
+	offlineState.setServerOnline(there)
+}
 
 describe("the page of a table's code", () => {
 	it("opened in a cut says so, and never that the code is invalid; it opens at a press once the network is back", async () => {
@@ -80,6 +87,28 @@ describe("the page of a table's code", () => {
 		await tryAgain()
 		expect(wrapper.text()).toContain("T1")
 		expect(wrapper.text()).not.toContain("Network error")
+	})
+
+	// Pressed as the site came back, « Try again » was answered by the last look, a few seconds old: the guest read the same words again, the site being there
+	it("opens by itself once the site is back", async () => {
+		theSiteIs(false)
+		await open(GuestOrder)
+		expect(wrapper.text()).toContain("Network error. Please try again.")
+		await new Promise((resolve) => setTimeout(resolve, 200))
+
+		theSiteIs(true)
+		await vi.waitFor(() => expect(wrapper.text()).toContain("T1"))
+		expect(wrapper.text()).not.toContain("Network error")
+		expect(asked("validate_token")).toHaveLength(2)
+	})
+
+	it("already open, is left as it is when the site comes back", async () => {
+		await open(GuestOrder)
+		theSiteIs(false)
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		theSiteIs(true)
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(asked("validate_token")).toHaveLength(1)
 	})
 
 	it("a cut between the code and the menu is a cut too", async () => {
@@ -119,6 +148,18 @@ describe("the page of a takeaway order", () => {
 
 		network = "open"
 		await tryAgain()
+		expect(asked("validate_token").at(-1)[1]).toBe("tok-mine")
+		expect(asked("create_takeaway_token")).toEqual([])
+	})
+
+	it("opened again in a cut is back on its order by itself once the site is there", async () => {
+		window.sessionStorage.setItem(KEY, "tok-mine")
+		theSiteIs(false)
+		await open(TakeawayOrder)
+		await new Promise((resolve) => setTimeout(resolve, 200))
+
+		theSiteIs(true)
+		await vi.waitFor(() => expect(wrapper.text()).not.toContain("Network error"))
 		expect(asked("validate_token").at(-1)[1]).toBe("tok-mine")
 		expect(asked("create_takeaway_token")).toEqual([])
 	})

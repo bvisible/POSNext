@@ -222,6 +222,8 @@ import { ref, computed, onMounted, onUnmounted } from "vue"
 import { useRoute } from "vue-router"
 import { useGuestOrderStore } from "@/stores/guestOrder"
 import { useTabTitle } from "@/composables/useTabTitle"
+//// Neoffice — see below
+import { useOpensWhenTheSiteIsBack } from "@/composables/useOpensWhenTheSiteIsBack"
 import GuestMenuView from "@/components/guest/GuestMenuView.vue"
 import GuestCart from "@/components/guest/GuestCart.vue"
 import GuestCheckout from "@/components/guest/GuestCheckout.vue"
@@ -300,6 +302,8 @@ async function openThePage() {
 	}
 }
 onMounted(openThePage)
+//// Neoffice — a page left on « Network error » opens by itself (25.12.2026)
+useOpensWhenTheSiteIsBack(() => openError.value && !isValidating.value, openThePage)
 
 onUnmounted(() => {
 	guestStore.reset()
