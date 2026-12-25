@@ -13,7 +13,7 @@ With a company that has a default bank account and a submitted sale that is stil
 import frappe
 from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import flt, nowdate
+from frappe.utils import add_days, flt, getdate, nowdate
 
 from pos_next.api import partial_payments
 from pos_next.tests.test_till_writes_need_the_till import (
@@ -150,6 +150,26 @@ class TestACashierCollectsAnUnpaidSale(FrappeTestCase):
 		)
 		self.assertFalse(entry.bank_account)
 		self.assertFalse(entry.bank_account_no)
+
+	def test_a_running_discount_is_not_taken_off_what_the_cashier_took(self):
+		owed = flt(self.invoice.outstanding_amount)
+		frappe.db.set_value(
+			"Payment Schedule",
+			{"parent": self.invoice.name},
+			{"discount_type": "Percentage", "discount": 2, "discount_date": add_days(nowdate(), 10)},
+		)
+
+		with as_role("cashier"):
+			result = partial_payments.add_payment_to_partial_invoice(
+				self.invoice.name, [{"mode_of_payment": self.mode, "amount": owed}]
+			)
+
+		entry = frappe.get_doc("Payment Entry", result["payment_entries_created"][0])
+		self.assertEqual((flt(entry.paid_amount), entry.deductions), (owed, []))
+		self.assertEqual(getdate(entry.reference_date), getdate())
+		self.assertEqual(
+			flt(frappe.db.get_value("Sales Invoice", self.invoice.name, "outstanding_amount")), 0
+		)
 
 	def test_a_sale_never_paid_shows_nothing_paid_when_its_total_is_rounded(self):
 		invoice = self.an_unpaid_sale(38.42)
