@@ -38,6 +38,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from "vue"
+import { afterThePress } from "@/utils/afterThePress"
 import { kitchenStatusLabel, kitchenStepLabel } from "@/utils/kitchenStatus"
 import { stepsOf } from "@/utils/stationSteps"
 
@@ -64,6 +65,7 @@ const field = ref(null)
 const shown = computed(() => (open.value < 0 ? between.value : names.value))
 let before = []
 let drawnAgain = false
+let opening = 0
 
 // The field is drawn where its step stands: the keyboard goes with it
 async function follow(chosen) {
@@ -75,6 +77,9 @@ async function follow(chosen) {
 	drawnAgain = false
 }
 function edit(at) {
+	opening += 1
+	// The step left without a name for this one goes, and those after it move up
+	at -= names.value.slice(0, at).filter((name) => !name).length
 	before = [...between.value]
 	names.value = [...before]
 	if (at >= before.length) names.value.push("")
@@ -114,8 +119,11 @@ function close() {
 	open.value = -1
 	names.value = []
 }
-// The focus that goes from the name to its own buttons, or that a field drawn elsewhere loses on the way, has not left the step
+// The focus that goes from the name to its own buttons, or that a field drawn elsewhere loses on the way, has not left the step. What stands after the name moves when it closes: the press that takes the
+// focus away still finds its button where it was
 function left(event) {
-	if (!drawnAgain && !event.currentTarget.contains(event.relatedTarget)) close()
+	if (drawnAgain || event.currentTarget.contains(event.relatedTarget)) return
+	const mine = opening
+	afterThePress(() => mine === opening && close())
 }
 </script>
