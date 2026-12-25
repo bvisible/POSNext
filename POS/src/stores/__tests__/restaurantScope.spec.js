@@ -99,6 +99,25 @@ describe("the restaurant store asks for the restaurant of the till", () => {
 		})
 	})
 
+	//// Neoffice — who signs out leaves nothing behind her to be asked (25.12.2026)
+	it("stops reading once the person who asked has signed out", async () => {
+		answerWith()
+		const answer = call.getMockImplementation()
+		// The sign-out takes the till's settings away while an answer is on its way
+		call.mockImplementation(async (method) => {
+			if (method.endsWith("get_station_items_map")) tillSettings.enable_restaurant_mode = 0
+			return answer(method)
+		})
+
+		try {
+			await store.fetchFromNetwork()
+		} finally {
+			tillSettings.enable_restaurant_mode = 1
+		}
+
+		expect(call.mock.calls.map(([method]) => method.split(".").pop())).toEqual(["get_tables", "get_station_items_map"])
+	})
+
 	it("creates a room in the till's restaurant", async () => {
 		tillSettings.restaurant = "The Bistro"
 
