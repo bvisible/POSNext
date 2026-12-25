@@ -426,6 +426,12 @@ Accounting > Mode of Payment > New
         └── Default Account: Customer Wallet
 ```
 
+<!-- //// Neoffice — added paragraph (25.12.2026, pos_next/wallet_accounts.py) -->
+The account of the mode of payment and the account of the wallets must be **one account**. The balance of a wallet is read on the account of
+the wallet, and a payment is taken out of the account of the mode of payment: on two accounts the balance never goes down. Such a setting is
+refused on the mode of payment and in the settings of the till, and a sale is refused when it was set so before. A till whose *Wallet Account*
+is empty keeps its wallets on the account of the mode of payment, and a wallet nobody used yet goes there with its first money.
+
 #### 4. Add to POS Profile
 
 ```

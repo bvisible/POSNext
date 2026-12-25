@@ -525,6 +525,8 @@ doc_events = {
 		],
 	},
 	"POS Profile": {
+		# //// Neoffice — see POS Settings below: a wallet mode added to the till (25.12.2026, pos_next/wallet_accounts.py)
+		"validate": "pos_next.wallet_accounts.check_profile",
 		# //// Neoffice — a new profile has its POSNext settings (POS Settings) from the moment it exists, not from the first time
 		# //// the till opens with it (NeoResto lot 1, task 13b, 05.11.2026).
 		"after_insert": "pos_next.pos_profile_settings.create_for_new_profile",
@@ -543,8 +545,16 @@ doc_events = {
 	# //// Neoffice — added entries (no upstream equivalent): the sales persons of a salon are its employees (NeoSalon, step 1, lot G1.2, product owner,
 	# //// 09.11.2026). Both act only on a site where a till asks for a sales person; see pos_next/sales_staff.py.
 	"Employee": {"on_update": "pos_next.sales_staff.employee_saved"},
-	"POS Settings": {"on_update": "pos_next.sales_staff.till_settings_saved"},
+	"POS Settings": {
+		# //// Neoffice — the wallets of a till are kept on the account their mode of payment takes the money from (25.12.2026, pos_next/wallet_accounts.py)
+		"validate": "pos_next.wallet_accounts.check_till",
+		"on_update": "pos_next.sales_staff.till_settings_saved",
+	},
+	# //// Neoffice — added entry, see POS Settings above
+	"Wallet Transaction": {"before_submit": "pos_next.wallet_accounts.bring_an_unused_wallet"},
 	"Mode of Payment": {
+		# //// Neoffice — see POS Settings above
+		"validate": "pos_next.wallet_accounts.check_mode_of_payment",
 		"after_insert": "pos_next.api.wallet.clear_wallet_payment_modes_cache",
 		"on_update": "pos_next.api.wallet.clear_wallet_payment_modes_cache",
 		"on_trash": "pos_next.api.wallet.clear_wallet_payment_modes_cache",

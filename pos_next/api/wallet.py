@@ -10,7 +10,10 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from pos_next import converted_points  # //// Neoffice — neoffice-maintenance#374
+from pos_next import (  # //// Neoffice — neoffice-maintenance#374, then 25.12.2026
+	converted_points,
+	wallet_accounts,
+)
 from pos_next.db_errors import reraise_if_lock_error
 from pos_next.integrations.registry import (
 	get_external_loyalty_balance,
@@ -479,6 +482,10 @@ def get_or_create_wallet(customer, company, pos_settings=None, force_create=Fals
 	wallet_account = None
 	if pos_settings:
 		wallet_account = pos_settings.get("wallet_account")
+
+	# //// Neoffice — then the account the wallet mode of payment takes the money from: on another one, the balance never goes down (pos_next/wallet_accounts.py)
+	if not wallet_account:
+		wallet_account = next(iter(wallet_accounts.modes_of(company).values()), None)
 
 	if not wallet_account:
 		# Try to find a receivable account with 'wallet' in name

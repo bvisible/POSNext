@@ -35475,3 +35475,23 @@ msgstr "{0} est servi sur place : celui qui l'encaisse le prépare et le sert."
 #: pos_next/pos_next/doctype/service_flow_station/service_flow_station.json
 msgid "What is typed at a table of direct service does not come to this station: whoever rings it up prepares it and hands it over."
 msgstr "Ce qui est tapé à une table de service direct ne vient pas à ce poste : celui qui l'encaisse le prépare et le sert."
+
+#: pos_next/wallet_accounts.py
+#, python-brace-format
+msgid "The till {0} keeps the wallets of its customers on {1}, and {2} would take the money from {3}: what is paid would never leave the wallet. Set {2} on {1}, or first empty the field « Wallet account » of that till, and its wallets will follow {2}."
+msgstr "La caisse {0} garde les portefeuilles de ses clients sur {1}, et {2} prendrait l'argent sur {3} : ce qui est payé ne sortirait jamais du portefeuille. Réglez {2} sur {1}, ou videz d'abord le champ « Compte du portefeuille » de cette caisse : ses portefeuilles suivront {2}."
+
+#: pos_next/wallet_accounts.py
+#, python-brace-format
+msgid "Wallets of {0} already hold money on {1}, and {2} would take it from {3}: what is paid would never leave the wallet. Set {2} on {1}."
+msgstr "Les portefeuilles de {0} détiennent déjà de l'argent sur {1}, et {2} le prendrait sur {3} : ce qui est payé ne sortirait jamais du portefeuille. Réglez {2} sur {1}."
+
+#: pos_next/wallet_accounts.py
+#, python-brace-format
+msgid "The mode of payment {0} takes the money of the wallets from {1}: wallets kept on {2} would never go down. Choose {1} here, or leave the field empty."
+msgstr "Le mode de paiement {0} prend l'argent des portefeuilles sur {1} : les portefeuilles tenus sur {2} ne baisseraient jamais. Choisissez {1} ici, ou laissez le champ vide."
+
+#: pos_next/wallet_accounts.py
+#, python-brace-format
+msgid "{0} takes the money from {1}, and the wallet of {2} is kept on {3}: the balance would never go down. Choose another payment for this sale; at the office, the mode of payment and the wallets must be set on one account."
+msgstr "{0} prend l'argent sur {1}, et le portefeuille de {2} est tenu sur {3} : le solde ne baisserait jamais. Choisissez un autre mode de paiement pour cette vente ; au bureau, le mode de paiement et les portefeuilles doivent être réglés sur un même compte."
