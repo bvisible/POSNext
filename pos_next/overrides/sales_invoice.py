@@ -13,6 +13,8 @@ from erpnext.accounts.utils import get_account_currency
 from frappe import _
 from frappe.utils import cint, flt
 
+from pos_next import converted_points  # //// Neoffice — neoffice-maintenance#374
+
 
 def _get_post_change_gl_entries_setting():
 	"""
@@ -428,7 +430,17 @@ class CustomSalesInvoice(SalesInvoice):
 		# //// Neoffice — no point entry for the walk-in customer of the till (see _is_the_walk_in_customer below)
 		if not self.loyalty_program or self._is_the_walk_in_customer():
 			return
-		return super().make_loyalty_point_entry()
+		super().make_loyalty_point_entry()
+		# //// Neoffice — a return rewrites what its sale earned: points a wallet holds the value of stay spent
+		if converted_points.are_in_a_wallet(self.name):
+			converted_points.take(self.name)
+
+	# //// Neoffice — added, see converted_points: ERPNext refuses to take back a sale whose points are spent, and a wallet spent these in its name. The wallet
+	# //// gives their value back itself (wallet_transaction.reverse_wallet_transactions_for_return)
+	def delete_loyalty_point_entry(self):
+		if converted_points.are_in_a_wallet(self.name):
+			converted_points.give_back(self.name)
+		return super().delete_loyalty_point_entry()
 
 	def set_loyalty_program_tier(self):
 		# //// Neoffice — no tier for the walk-in customer of the till (see _is_the_walk_in_customer below)

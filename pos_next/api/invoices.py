@@ -3650,6 +3650,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 
 		invoice_doc.flags[TOKEN_FLAG] = invoice.get("authorization_token") or data.get("authorization_token")
 
+		# //// Neoffice — a return of the till takes the points out of the wallet below, not in its own on_submit (wallet.take_back_points_of_a_desk_return)
+		invoice_doc.flags.pos_next_return_at_the_till = True
+
 		# Submit invoice
 		invoice_doc.submit()
 		invoice_submitted = True

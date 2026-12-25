@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from pos_next import converted_points  # //// Neoffice — neoffice-maintenance#374
 from pos_next.db_errors import reraise_if_lock_error
 from pos_next.integrations.registry import (
 	get_external_loyalty_balance,
@@ -60,6 +61,10 @@ def _till_accepts_wallet(pos_profile):
 	)
 
 
+# //// Neoffice — added, see process_loyalty_to_wallet
+_CONVERSION_SAVEPOINT = "pos_next_points_to_wallet"
+
+
 def process_loyalty_to_wallet(doc, method=None):
 	"""
 	Convert earned loyalty points to wallet balance after invoice submission.
@@ -92,7 +97,7 @@ def process_loyalty_to_wallet(doc, method=None):
 	# //// exists twice: points the cashier still redeems, plus a balance nobody can use, booked to the
 	# //// loyalty expense account and as a credit on the customer's receivable. A live till ran that
 	# //// way for three weeks, one credit per sale (#374). With a wallet mode of payment the
-	# //// conversion still runs and still leaves the points — read #374 before enabling one.
+	# //// conversion runs, and takes the points it is the value of (pos_next/converted_points.py).
 	if not _till_accepts_wallet(doc.pos_profile):
 		return
 
@@ -149,6 +154,8 @@ def process_loyalty_to_wallet(doc, method=None):
 			)
 			return
 
+	# //// Neoffice — all of it or nothing: a credit that failed half-way was kept with the sale, submitted and without its ledger entries, and now holds the points too
+	frappe.db.savepoint(_CONVERSION_SAVEPOINT)
 	try:
 		# Get or create customer wallet
 		wallet = get_or_create_wallet(doc.customer, doc.company, pos_settings)
@@ -183,10 +190,25 @@ def process_loyalty_to_wallet(doc, method=None):
 
 	except Exception as e:
 		reraise_if_lock_error(e)
+		frappe.db.rollback(save_point=_CONVERSION_SAVEPOINT)  # //// Neoffice — see above
 		frappe.log_error(
 			title="Loyalty to Wallet Conversion Error",
 			message=f"Invoice: {doc.name}, Error: {e!s}\n{frappe.get_traceback()}",
 		)
+
+
+# //// Neoffice — added (no upstream equivalent). Upstream takes the value of the points back in submit_invoice only: a sale of the till taken back at the desk left it in the
+# //// wallet, while ERPNext took the points back. The till keeps its own call, which lets a return through when the wallet refuses and says so to the cashier.
+def take_back_points_of_a_desk_return(doc, method=None):
+	"""Take the value of the points out of the wallet when their sale is returned at the desk. Called during on_submit hook."""
+	if not doc.is_return or not doc.return_against or doc.flags.pos_next_return_at_the_till:
+		return
+	if converted_points.are_in_a_wallet(doc.return_against):
+		from pos_next.pos_next.doctype.wallet_transaction.wallet_transaction import (
+			reverse_wallet_transactions_for_return,
+		)
+
+		reverse_wallet_transactions_for_return(doc.return_against, doc.name)
 
 
 def get_wallet_amount_from_payments(payments):
