@@ -33769,3 +33769,7 @@ msgstr ""
 #, python-brace-format
 msgid "An option group is already called {0}."
 msgstr ""
+
+#: POS/src/components/restaurant/CardRowFacts.vue
+msgid "No station"
+msgstr ""

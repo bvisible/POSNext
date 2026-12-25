@@ -1,0 +1,73 @@
+/* //// Neoffice — added file (no upstream equivalent). The columns of the card editor's list (asked on 25.12.2026): options, station and price stand at the same place on every row, whatever
+   //// the level of its heading, since their widths are those of the list. Where the list is narrow (an upright tablet), the station stays beside the name and the options go under both. */
+.card-rows {
+	container-type: inline-size;
+}
+.card-row-heads {
+	display: none;
+}
+.card-row-body {
+	display: grid;
+	flex: 1 1 0;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 0.5rem;
+	min-width: 0;
+}
+.card-row-facts {
+	display: contents;
+}
+.card-row-options,
+.card-row-stations {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+}
+.card-row-options {
+	grid-row: 2;
+	grid-column: 1 / -1;
+	margin-top: 0.375rem;
+}
+.card-row-options:empty {
+	display: none;
+}
+.card-row-stations {
+	grid-row: 1;
+	grid-column: 2;
+	flex-direction: column;
+	align-items: flex-end;
+	max-width: 9rem;
+}
+.card-row-price {
+	flex-shrink: 0;
+	text-align: end;
+}
+
+@container (min-width: 760px) {
+	.card-row-heads {
+		display: flex;
+	}
+	.card-row-body {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.card-row-name {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	.card-row-options,
+	.card-row-options:empty {
+		display: flex;
+		flex: 0 0 36cqw;
+		margin-top: 0;
+	}
+	.card-row-stations {
+		flex: 0 0 9rem;
+		align-items: flex-start;
+	}
+	.card-row-price {
+		width: 4.5rem;
+	}
+}

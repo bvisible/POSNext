@@ -227,10 +227,19 @@
 							<!-- //// Neoffice — what a row says without a click (NeoResto lot 1, product owner, 03.11.2026: « sans aucun clic, on ne voit pas grand-chose »): the picture or the colour of the dish, its name and its code,
 							     //// its family, its description and badges, its price (the card's, else the global one in grey), and a heading may be a sub-category, one level under the category above it -->
 							<!-- //// Neoffice — the whole list takes the drop, so that the pointer in the gap between two rows still drops where the bar is shown (asked on 20.12.2026) -->
-							<div v-if="view === 'list'" class="space-y-1" data-card-list
+							<!-- //// Neoffice — the list measures its own width for its columns (cardRows.css, asked on 25.12.2026) -->
+							<div v-if="view === 'list'" class="card-rows space-y-1" data-card-list
 								@dragover.prevent="onListDragOver"
 								@dragleave="onListDragLeave"
 								@drop.prevent="onListDrop">
+								<!-- //// Neoffice — what the columns are, said once above the rows (asked on 25.12.2026: « on a une grande ligne vide où on peut afficher pas mal d'infos ») -->
+								<div class="card-row-heads items-end gap-2 border border-transparent px-3 pb-1 text-xs font-medium text-gray-500" data-card-heads>
+									<span class="min-w-0 flex-1"></span>
+									<span v-if="restaurantStore.modifierGroups?.length" class="card-row-options" data-head>{{ __("Options") }}</span>
+									<span v-if="hasStations" class="card-row-stations" data-head>{{ __("Station") }}</span>
+									<span class="card-row-price" data-head>{{ __("Price") }}</span>
+									<span class="w-4 flex-shrink-0"></span>
+								</div>
 								<!-- //// Neoffice — a heading takes its group along when it is dragged (asked on 18.12.2026: dragging « Drinks » moved the title and left the dishes behind), and a chevron folds a group away while the cards are put in order. The rows of a folded group stay in the page, hidden, so that their places do not change. -->
 								<div v-for="(item, idx) in cardDetail.items" :key="idx"
 									v-show="!hidden[idx]"
@@ -309,7 +318,9 @@
 											:style="{ backgroundColor: colorOf(item, idx) ? tintOf(colorOf(item, idx)) : '#F3F4F6' }" data-row-initial>
 											{{ initialOf(item) }}
 										</span>
-										<div class="flex-1 min-w-0">
+										<!-- //// Neoffice — the name, then what the dish offers and where it goes (asked on 25.12.2026; CardRowFacts.vue) -->
+										<div class="card-row-body">
+										<div class="card-row-name">
 											<div class="flex items-center gap-1.5 flex-wrap">
 												<span class="text-base" :class="item.disabled ? 'text-gray-400 line-through' : ''" data-row-name>{{ nameOf(item) }}</span>
 												<span v-if="item.item && nameOf(item) !== item.item" class="text-xs text-gray-400">{{ item.item }}</span>
@@ -341,12 +352,13 @@
 												</div>
 											</div>
 											<!-- Description (1 line, truncated) -->
-											<div v-if="extraOf(item)?.description" data-row-description class="text-xs text-gray-400 mt-0.5 truncate max-w-[420px]">
+											<!-- //// Neoffice — not the one that only repeats the name (25.12.2026) -->
+											<div v-if="extraOf(item)?.description && !saysOnlyItsName(item)" data-row-description class="text-xs text-gray-400 mt-0.5 truncate max-w-[420px]">
 												{{ extraOf(item).description }}
 											</div>
 											<!-- //// Neoffice — a dish with no description says where to write it (asked 18.12.2026): the button opens the article's page, where its description is written (asked on 23.12.2026: one place to change an article) -->
 											<button
-												v-else-if="item.item_type === 'Item' && item.item && canEditArticles"
+												v-else-if="item.item_type === 'Item' && item.item && canEditArticles && !extraOf(item)?.description"
 												type="button"
 												class="text-xs text-blue-600 hover:underline mt-0.5"
 												data-test="add-description"
@@ -363,8 +375,10 @@
 												<span v-if="stockData[item.item].length === 0" class="text-red-500">{{ __("Out of stock") }}</span>
 											</div>
 										</div>
+										<CardRowFacts v-if="item.item_type === 'Item' && item.item" :item="item.item" :item-group="extraOf(item)?.item_group || ''" :name="nameOf(item)" :format-price="formatPrice" />
+										</div>
 										<!-- The price: the card's own, else the global price in grey -->
-										<div class="text-right flex-shrink-0 tabular-nums" data-row-price>
+										<div class="card-row-price tabular-nums" data-row-price>
 											<span v-if="Number(item.price)" class="text-base font-medium text-gray-700">{{ formatPrice(item.price) }}</span>
 											<template v-else>
 												<span class="text-base font-medium text-gray-400">{{ formatPrice(extraOf(item)?.default_price || 0) }}</span>
@@ -619,6 +633,9 @@ import ProductManagement from "@/components/sale/ProductManagement.vue"
 import UnsavedQuestion from "@/components/common/UnsavedQuestion.vue"
 import { groupForHeading } from "@/utils/dishGroup"
 import ItemEditPanel from "@/components/restaurant/ItemEditPanel.vue"
+//// Neoffice — what a row says between the name and the price, and the columns it stands in (asked on 25.12.2026)
+import CardRowFacts from "@/components/restaurant/CardRowFacts.vue"
+import "@/components/restaurant/cardRows.css"
 //// Neoffice — the panel of a heading, a drawer like the dish's (asked on 20.12.2026)
 import HeadingPanel from "@/components/restaurant/HeadingPanel.vue"
 import MenuDesignerDialog from "@/components/restaurant/MenuDesignerDialog.vue"
@@ -1515,6 +1532,10 @@ function rowEdge(item, idx) {
 }
 
 //// Neoffice — a dish is said by its article's name, never by one the card kept (asked on 23.12.2026); the card's text is the last resort, for an article that can no longer be read
+//// Neoffice — a description that only repeats the name of the dish: nothing to say twice on its row (25.12.2026)
+const saysOnlyItsName = (item) => (extraOf(item)?.description || "").trim() === String(nameOf(item) || "").trim()
+const hasStations = computed(() => Object.keys(restaurantStore.stationInfos || {}).length > 0)
+
 function nameOf(item) {
 	return extraOf(item)?.item_name || item.item_name || item.label || item.item
 }
