@@ -423,6 +423,7 @@ import { useToast } from "../composables/useToast";
 import { useTheNetwork } from "@/composables/useTheNetwork";
 import LucideWifiOff from "~icons/lucide/wifi-off";
 import ShiftClosingDialog from "./ShiftClosingDialog.vue";
+import { useClosingRule } from "@/composables/useClosingRule"; //// Neoffice — see closeAndOpenNew
 import TranslatedHTML from "./common/TranslatedHTML.vue";
 
 const props = defineProps({
@@ -753,10 +754,22 @@ function resumeShift() {
 	closeDialog("resumed");
 }
 
-function closeAndOpenNew() {
-	if (!existingShift.value?.pos_opening_shift?.name) {
+//// Neoffice — the same rule as « Close Shift », for the session found open (composables/useClosingRule.js, 25.12.2026). Upstream opens the closing without looking at what waits on the device: an expense
+//// paid from the drawer was in none of its figures, and could no longer be booked.
+const { readyToClose } = useClosingRule();
+async function closeAndOpenNew() {
+	//// Neoffice — `closingExistingShift`: a second press while the sales that wait are sent
+	if (!existingShift.value?.pos_opening_shift?.name || closingExistingShift.value) {
 		return;
 	}
+
+	//// Neoffice — see above. The window may have been left, or started again, meanwhile
+	const found = existingShift.value;
+	closingExistingShift.value = true;
+	const ready = await readyToClose(found.pos_opening_shift.name).finally(() => {
+		closingExistingShift.value = false;
+	});
+	if (!ready || !open.value || existingShift.value !== found) return;
 
 	restartProfileName.value = existingShift.value.pos_profile?.name || null;
 	showClosingDialog.value = true;

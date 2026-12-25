@@ -2736,13 +2736,8 @@ import { useRestaurantStore } from "@/stores/restaurant";
 import { usePOSUIStore } from "@/stores/posUI";
 import { useBootstrapStore } from "@/stores/bootstrap";
 import { logger } from "@/utils/logger";
-import { canCloseShiftWithPendingExpenses } from "@/utils/shiftGuards";
-//// Neoffice — a drawer movement still in the offline queue keeps the shift open, like an expense (task 15):
-//// only this shift's and this cashier's; a row the server refused, another shift's or another cashier's never.
-import {
-	canCloseShiftWithPendingCashMovements,
-	countCashMovementsKeepingTheShiftOpen,
-} from "@/utils/offline/cashMovements";
+//// Neoffice — what keeps a shift open. Upstream imports canCloseShiftWithPendingExpenses (utils/shiftGuards.js) and asks it at each way to close: ours is asked in one place, which calls it (25.12.2026)
+import { useClosingRule } from "@/composables/useClosingRule";
 import { shouldValidateItemStock } from "@/utils/stockValidator";
 //// Neoffice — « Offert » (NeoResto lot 1, task 24): the offered rows of a ticket, their approval before the payment, the
 //// draft loaders keeping them offered, and the kitchen taking them with their dish.
@@ -6196,47 +6191,18 @@ async function handleOptionSelected(option) {
 	}
 }
 
-//// Neoffice — async: the drawer movements' queue is read before the closing opens (see below).
+//// Neoffice — what keeps a session open is asked in one place, for every way to close one (composables/useClosingRule.js, 25.12.2026). Upstream looks at the pending expenses here, and again in
+//// logoutWithCloseShift.
+const { readyToClose } = useClosingRule();
+const theSessionMayClose = () => readyToClose(shiftStore.currentShift?.name || cartStore.posOpeningShift);
+
 async function handleCloseShift() {
 	if (!canAccessShiftActions.value) {
 		return;
 	}
 
-	if (!canCloseShiftWithPendingExpenses(offlineStore.pendingExpensesCount)) {
-		showError(
-			__(
-				"Sync or delete pending offline expenses before closing this shift. Unsynced cash expenses cannot be booked after the shift is closed."
-			)
-		);
-		return;
-	}
-
-	//// Neoffice — the same for the drawer movements queued offline (NeoResto lot 1, task 15): this shift's and
-	//// this cashier's, those the closing would not count.
-	if (!canCloseShiftWithPendingCashMovements(await cashMovementsKeepingTheShiftOpen())) {
-		showError(
-			__(
-				"Sync or delete the cash movements waiting to be sent before closing this shift: the closing would not count them.",
-			),
-		);
-		return;
-	}
-
-	await sendTheKeptSales(); //// Neoffice — 24.12.2026, see there
-	uiStore.showCloseShiftDialog = true;
-}
-
-//// Neoffice — added function (no upstream equivalent). The sales made without the network leave before the closing is counted: one booked afterwards is in none of its figures (24.12.2026). It does
-//// not wait for them for ever, and the window names those that stay (components/pos/ClosingStillOpen.vue).
-async function sendTheKeptSales() {
-	if (offlineStore.isOffline || !offlineStore.hasPendingInvoices) return;
-	const longEnough = new Promise((resolve) => setTimeout(resolve, 5000));
-	await Promise.race([offlineStore.syncAllPending().catch(() => {}), longEnough]);
-}
-
-//// Neoffice — added (NeoResto lot 1, task 15): the queued drawer movements that keep this shift open.
-function cashMovementsKeepingTheShiftOpen() {
-	return countCashMovementsKeepingTheShiftOpen(shiftStore.currentShift?.name || cartStore.posOpeningShift);
+	//// Neoffice — see above
+	if (await theSessionMayClose()) uiStore.showCloseShiftDialog = true;
 }
 
 function navigateToShiftHistory() {
@@ -6296,33 +6262,14 @@ async function confirmLogout() {
 	session.logout.submit();
 }
 
-//// Neoffice — async: the drawer movements' queue is read before the closing opens (see below).
 async function logoutWithCloseShift() {
-	if (!canCloseShiftWithPendingExpenses(offlineStore.pendingExpensesCount)) {
-		uiStore.showLogoutDialog = false;
-		showError(
-			__(
-				"Sync or delete pending offline expenses before closing this shift. Unsynced cash expenses cannot be booked after the shift is closed."
-			)
-		);
-		return;
-	}
-
-	//// Neoffice — the same for the drawer movements queued offline (NeoResto lot 1, task 15), as above.
-	if (!canCloseShiftWithPendingCashMovements(await cashMovementsKeepingTheShiftOpen())) {
-		uiStore.showLogoutDialog = false;
-		showError(
-			__(
-				"Sync or delete the cash movements waiting to be sent before closing this shift: the closing would not count them.",
-			),
-		);
-		return;
-	}
+	//// Neoffice — see theSessionMayClose. The question of the sign-out goes first: the answer may take a moment
+	uiStore.showLogoutDialog = false;
+	if (!(await theSessionMayClose())) return;
 
 	// Open close shift dialog and remember to logout after closing
 	logoutAfterClose.value = true;
-	uiStore.showLogoutDialog = false;
-	await sendTheKeptSales(); //// Neoffice — as handleCloseShift
+	//// Neoffice — the question of the sign-out is already gone, see above
 	uiStore.showCloseShiftDialog = true;
 }
 
