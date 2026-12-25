@@ -463,7 +463,8 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 		clock = self.agenda()["appointments"][0]["clock"]
 
 		self.assertEqual(
-			set(clock), {"state", "started_at", "ended_at", "active_seconds", "paused_by", "estimated"}
+			set(clock),
+			{"state", "started_at", "ended_at", "active_seconds", "paused_by", "estimated", "last_start"},
 		)
 
 	def test_the_clock_says_whether_its_length_is_an_estimate_and_only_that(self):

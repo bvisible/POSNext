@@ -632,6 +632,7 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 					"active_seconds": 120,
 					"paused_by": "BKG-9",
 					"estimated": False,
+					"last_start": None,
 				},
 			},
 		)

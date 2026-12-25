@@ -20,6 +20,9 @@ const gestures = vi.hoisted(() => ({
 }))
 const till = vi.hoisted(() => ({ appointmentsAtTheAnnouncedPrice: false }))
 
+vi.mock("frappe-ui", () => ({
+	Dialog: { props: ["modelValue", "options"], template: '<div v-if="modelValue"><h2>{{ options.title }}</h2><slot name="body-content" /></div>' },
+}))
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => till }))
 vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ profileName: "Till A", profileCurrency: "CHF" }) }))
 // The window that gives a service another variant has its own spec: here it only says the step it was opened on
@@ -234,6 +237,38 @@ describe("the sheet of an appointment", () => {
 		expect(wrapper.get("[data-test='sheet-paused-by']").text()).toContain("In pause")
 	})
 
+	it("takes back a start pressed by mistake where it was pressed, once she has read which one, as long as the site says it can", async () => {
+		for (const state of ["running", "paused"]) {
+			gestures.clock.mockClear()
+			const wrapper = mountIt({ state: "started", clock: { state, active_seconds: 60, last_start: "2026-11-10 13:42:07" } })
+			const undo = wrapper.get("[data-test='sheet-undo_start']")
+			expect(undo.text()).toBe("Undo start")
+			// The first of the outlined gestures, right under the button that has just taken the place of « Start »
+			const buttons = wrapper.findAll("button").map((node) => node.attributes("data-test"))
+			expect(buttons.indexOf("sheet-undo_start")).toBeLessThan(buttons.indexOf("sheet-collect"))
+			await undo.trigger("click")
+			expect(wrapper.get("[data-test='undo-start-dialog']").text()).toContain("Started at 13:42: the time measured since then is not kept.")
+			await wrapper.get("[data-test='undo-start-keep']").trigger("click")
+			expect(gestures.clock).not.toHaveBeenCalled()
+			expect(wrapper.find("[data-test='undo-start-dialog']").exists()).toBe(false)
+			await undo.trigger("click")
+			await wrapper.get("[data-test='undo-start-confirm']").trigger("click")
+			await flushPromises()
+			// The site is told which start: pressed twice, the good one before it stays
+			expect(gestures.clock).toHaveBeenCalledWith("BKG-1", "undo_start", null, "2026-11-10 13:42:07")
+			expect(store.refresh).toHaveBeenCalled()
+			expect(wrapper.find("[data-test='undo-start-dialog']").exists()).toBe(false)
+		}
+		const nothingToTakeBack = [
+			{ clock: { state: "idle", active_seconds: 0, last_start: null } },
+			{ state: "finished", clock: { state: "done", active_seconds: 60, last_start: null } },
+			// a site whose time lane has not the gesture says nothing of it
+			{ state: "started", clock: { state: "running", active_seconds: 60 } },
+			{ state: "started", clock: { state: "running", last_start: "2026-11-10 13:42:07" }, can: { collect: true, move: false, cancel: false, clock: false } },
+		]
+		for (const row of nothingToTakeBack) expect(mountIt(row).find("[data-test='sheet-undo_start']").exists()).toBe(false)
+	})
+
 	it("explains nothing about a pause the cashier pressed herself", () => {
 		const wrapper = mountIt({ state: "started", clock: { state: "paused", active_seconds: 600, paused_by: null } })
 
@@ -418,6 +453,19 @@ describe("the sheet of an appointment", () => {
 			const paused = mountIt(colour(["done", "paused", "idle"]))
 			expect(paused.get("[data-test='sheet-step-start-1']").text()).toBe("Resume the time")
 			expect(paused.get("[data-test='sheet-step-clock-1']").text()).toBe("In pause")
+		})
+
+		it("takes back the start of the step it was pressed on, and never offers it at the bottom for all of them", async () => {
+			const row = colour(["done", "running", "idle"])
+			row.clock.last_start = "2026-11-10 14:05:00"
+			row.steps[1].clock.last_start = "2026-11-10 14:05:00"
+			const wrapper = mountIt(row)
+
+			expect(wrapper.find("[data-test='sheet-undo_start']").exists()).toBe(false)
+			expect(wrapper.findAll("[data-test^='sheet-step-undo_start-']")).toHaveLength(1)
+			await wrapper.get("[data-test='sheet-step-undo_start-1']").trigger("click")
+			await wrapper.get("[data-test='undo-start-confirm']").trigger("click")
+			expect(gestures.clock).toHaveBeenLastCalledWith("COL-2", "undo_start", null, "2026-11-10 14:05:00")
 		})
 
 		it("times the step that is pressed, by its own booking, never the first one, then reads the agenda again", async () => {

@@ -414,10 +414,11 @@ export function useAppointment() {
 	}
 
 	/**
-	 * A gesture of the time (`start`, `pause`, `finish`): the server reads its clock, the till sends no hour. Needs the network.
+	 * A gesture of the time (`start`, `undo_start`, `pause`, `finish`): the server reads its clock, the till sends no hour. Needs the network.
+	 * `startedAt`: the start `undo_start` takes back, as the clock said it (`last_start`).
 	 * @returns {Promise<object|null>} `{ booking, clock }`
 	 */
-	async function clock(booking, action, salesPerson = null) {
+	async function clock(booking, action, salesPerson = null, startedAt = null) {
 		if (offlineState.isOffline) {
 			showWarning(__("The time of an appointment needs the network."))
 			return null
@@ -426,6 +427,7 @@ export function useAppointment() {
 			booking,
 			action,
 			sales_person: salesPerson,
+			...(startedAt ? { started_at: startedAt } : {}),
 		})
 	}
 

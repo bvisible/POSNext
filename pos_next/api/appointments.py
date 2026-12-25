@@ -33,8 +33,10 @@ the money (the reservation lane)
 - `pos_next_appointment_book`         `(pos_profile, customer, items, starts_at, sales_person=None, notify=True) -> dict`;
 
 the time (the margin lane)
-- `pos_next_appointment_time_action`  `(appointment, action, pos_profile, employee=None) -> dict | None`  start, pause, finish, close_unmeasured;
-- `pos_next_appointment_time_state`   `(appointments, pos_profile) -> {appointment: state} | None`;
+- `pos_next_appointment_time_action`  `(appointment, action, pos_profile, employee=None, started_at=None) -> dict | None`  start, undo_start, pause,
+                                      finish, close_unmeasured; `started_at` only with `undo_start` (a start pressed by mistake): the one to take back;
+- `pos_next_appointment_time_state`   `(appointments, pos_profile) -> {appointment: state} | None`  a state that says its `last_start` can have it taken
+                                      back;
 
 the series (the package and series lane)
 - `pos_next_appointment_repeat`       `(pos_profile, booking, every_weeks, count=None, until=None, changes=None, confirm=0) -> dict | None`  a preview of the dates
@@ -158,7 +160,7 @@ CLOCK_STATES = ("idle", "running", "paused", "done")
 # What the time lane calls a state, and what the till calls it
 TIME_STATUS = {"Not started": "idle", "In progress": "running", "Paused": "paused", "Finished": "done"}
 CANCEL_REASONS = ("cancelled", "no_show")
-CLOCK_ACTIONS = ("start", "pause", "finish", "close_unmeasured")
+CLOCK_ACTIONS = ("start", "undo_start", "pause", "finish", "close_unmeasured")
 
 _HOUR = re.compile(r"^\d{2}:\d{2}$")
 
@@ -312,6 +314,9 @@ def _clock(value) -> dict:
 		# //// Neoffice — the clock was forgotten and the time lane stopped it at closing time, at the planned length (`estimated`): the till says that
 		# //// the length it shows is an estimate, not a measure. A flag and nothing else: still no cost, no margin (NeoSalon, voie 4, 19.11.2026).
 		"estimated": bool(cint(value.get("estimated"))),
+		# //// Neoffice — the start that can be taken back, by its hour, as the time lane says it (neoffice-maintenance#3995): a lane that says nothing has not
+		# //// the gesture, and the sheet does not offer it.
+		"last_start": _moment(value.get("last_start")),
 	}
 
 
@@ -1094,6 +1099,8 @@ def _the_clock_of_all(clocks: list[dict]) -> dict:
 		"active_seconds": sum(clock["active_seconds"] for clock in clocks),
 		"paused_by": None,
 		"estimated": any(clock["estimated"] for clock in clocks),
+		# //// Neoffice — a start is taken back on the step it was pressed on, never on the sum of them (neoffice-maintenance#3995)
+		"last_start": None,
 	}
 
 
@@ -1887,7 +1894,8 @@ def repeat_appointment(
 # //// Neoffice — the door holds what the screen hides (NeoSalon, voie 4, 19.11.2026): the sheet shows no time button on a paid, finished or absent
 # //// appointment, and a cashier (or anything holding her session) can still call the gesture without the button: played on osiris, the start of an absent
 # //// customer's appointment answered 200 and wrote a time in progress. The money lane's list of the day says what may be done with each appointment
-# //// (`can.clock`, from where it stands): a start the sheet would not offer is refused. Pausing and finishing stay possible, to stop a clock that runs.
+# //// (`can.clock`, from where it stands): a start the sheet would not offer is refused, and so is taking one back (neoffice-maintenance#3995). Pausing and
+# //// finishing stay possible, to stop a clock that runs.
 def _refuse_a_clock_the_sheet_hides(pos_profile: str, booking: str, date) -> None:
 	listing = _first_answer(LIST_HOOK, pos_profile, str(getdate(date or nowdate())), None)
 	for row in (listing if isinstance(listing, list) else [])[:MOST_APPOINTMENTS]:
@@ -1902,9 +1910,16 @@ def _refuse_a_clock_the_sheet_hides(pos_profile: str, booking: str, date) -> Non
 
 @frappe.whitelist(methods=["POST"])
 def clock_appointment(
-	booking: str, pos_profile: str, action: str, sales_person: str | None = None, date: str | None = None
+	booking: str,
+	pos_profile: str,
+	action: str,
+	sales_person: str | None = None,
+	date: str | None = None,
+	started_at: str | None = None,
 ) -> dict:
-	"""Start, pause or finish the time of an appointment (a person has one running at a time: starting another puts hers in pause by itself).
+	"""Start, pause or finish the time of an appointment (a person has one running at a time: starting another puts hers in pause by itself), or take back
+	a start pressed by mistake (`undo_start`, neoffice-maintenance#3995): the appointment stands as it did before, and the one it put in pause runs again.
+	`started_at` names the start to take back, as the clock said it (`last_start`): pressed twice, it does not take back the good one before it.
 	The till never sends an hour: the server reads its clock. `sales_person` only when the person timed is not the appointment's own one
 	(the front desk that starts it for a colleague). Answers the state of the clock afterwards.
 	`booking` is the booking of the step to time: an appointment done in several times has a clock per step (voie 4, 19.11.2026)."""
@@ -1913,9 +1928,10 @@ def clock_appointment(
 	booking = _gate(pos_profile, booking, date, person)
 	if action not in CLOCK_ACTIONS:
 		frappe.throw(_("This action is not known."))
-	if action == "start":
+	if action in ("start", "undo_start"):
 		_refuse_a_clock_the_sheet_hides(pos_profile, booking, date)
-	answer = _first_answer(TIME_ACTION_HOOK, booking, action, pos_profile, _employee_of(person))
+	meant = {"started_at": _moment(started_at)} if action == "undo_start" else {}
+	answer = _first_answer(TIME_ACTION_HOOK, booking, action, pos_profile, _employee_of(person), **meant)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	return {"booking": booking, "clock": _clock(answer)}
