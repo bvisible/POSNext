@@ -842,8 +842,9 @@
 						<div class="flex flex-col gap-1 text-xs">
 							<div class="flex justify-between items-center">
 								<span class="text-blue-700">{{ __("Cash Refund:") }}</span>
-								<span class="font-bold text-blue-900">{{
-									formatCurrency(maxRefundableAmount)
+								<!-- //// Neoffice — money(): not known yet (25.12.2026) -->
+								<span class="font-bold text-blue-900" data-test="refund-total">{{
+									money(maxRefundableAmount)
 								}}</span>
 							</div>
 							<div
@@ -852,7 +853,7 @@
 							>
 								<span class="text-blue-700">{{ __("Credit Adjustment:") }}</span>
 								<span class="font-bold text-blue-900">{{
-									formatCurrency(creditAdjustmentAmount)
+									money(creditAdjustmentAmount)
 								}}</span>
 							</div>
 						</div>
@@ -860,7 +861,7 @@
 
 					<!-- Regular Payment Methods (only for non-credit sales and not adding to customer credit) -->
 					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
-					<div v-if="!isOriginalCreditSale && !addToCustomerCredit && !allInPoints">
+					<div v-if="moneyIsChosen">
 						<div
 							class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2"
 						>
@@ -925,6 +926,7 @@
 									<div class="flex items-center gap-2 flex-1">
 										<button
 											@click="setAmount(index, Math.max(0, amountOf(payment) - stepOf(payment)))"
+											:disabled="moneyIsUnknown"
 											type="button"
 											class="flex-shrink-0 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-xl transition-colors flex items-center justify-center border border-gray-300"
 										>
@@ -933,7 +935,8 @@
 										<!-- //// Neoffice — the unit of the row stands in the field once the sale was paid in another currency (asked on 2026-12-24) -->
 										<div class="relative flex-1 min-w-0">
 											<input
-												:value="typedAmount?.index === index ? typedAmount.text : amountOf(payment).toFixed(2)"
+												:value="shownAmount(payment, index)"
+												:disabled="moneyIsUnknown"
 												@input="typeAmount(index, $event.target.value)"
 												@focus="startTyping(index, $event.target)"
 												@blur="typedAmount = null"
@@ -953,6 +956,7 @@
 										<!-- //// Neoffice — idem: + 1 franc, or the smallest note or coin that may go back -->
 										<button
 											@click="setAmount(index, amountOf(payment) + stepOf(payment))"
+											:disabled="moneyIsUnknown"
 											type="button"
 											class="flex-shrink-0 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-xl transition-colors flex items-center justify-center border border-gray-300"
 										>
@@ -983,7 +987,7 @@
 
 						<!-- //// Neoffice — a sale paid in another currency: at which rate it goes back, and the other money at hand (asked on 2026-12-24) -->
 						<div
-							v-if="refundSaid"
+							v-if="refundSaid && !moneyIsUnknown"
 							class="mt-3 text-sm text-gray-600 text-start"
 							data-test="refund-currency"
 						>
@@ -1001,24 +1005,35 @@
 						</div>
 
 						<!-- Payment Summary -->
-						<div class="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+						<div
+							class="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
+							data-test="refund-money"
+						>
+							<!-- //// Neoffice — why the money is less than the price of the articles, or why it is not known (25.12.2026) -->
+							<RefundInPoints
+								v-if="pointsAreSaid"
+								class="mb-1"
+								:said="pointsSaid"
+								:amount="formatCurrency(pointsAmount)"
+								:state="pointsState"
+								@retry="askForThePoints(true)"
+							/>
 							<div class="flex items-center justify-between text-sm">
 								<span class="text-gray-600">{{
 									isPartiallyPaid
 										? __("Refundable Amount:")
 										: __("Total Refund:")
 								}}</span>
-								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
-								<span class="font-bold text-gray-900">{{
-									formatCurrency(
-										isPartiallyPaid ? maxRefundableAmount : moneyTotal
-									)
+								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money; money(): « … » while it is not known (25.12.2026) -->
+								<span class="font-bold text-gray-900" data-test="refund-total">{{
+									money(isPartiallyPaid ? maxRefundableAmount : moneyTotal)
 								}}</span>
 							</div>
 							<div class="flex items-center justify-between text-sm mt-1">
 								<span class="text-gray-600">{{ __("Payment Total:") }}</span>
 								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
 								<span
+									data-test="refund-paid"
 									:class="[
 										'font-bold',
 										Math.abs(
@@ -1031,12 +1046,13 @@
 											: 'text-red-600',
 									]"
 								>
-									{{ formatCurrency(totalPaymentAmount) }}
+									{{ money(totalPaymentAmount) }}
 								</span>
 							</div>
 							<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
 							<p
 								v-if="
+									!moneyIsUnknown &&
 									Math.abs(
 										totalPaymentAmount -
 											(isPartiallyPaid ? maxRefundableAmount : moneyTotal)
@@ -1085,33 +1101,14 @@
 							>
 						</div>
 						<!-- //// Neoffice — the points of the sale that go back to the customer: the money is what is left (25.12.2026) -->
-						<div
-							v-if="pointsAmount > 0 || pointsState === 'asking'"
-							class="flex justify-between items-center text-sm pt-2 border-t border-red-200"
-							data-test="refund-points"
-						>
-							<span class="text-gray-600"
-								>{{ __("Given back as points:") }} {{ pointsSaid }}</span
-							>
-							<span class="font-medium text-gray-700">{{
-								pointsState ? "…" : `-${formatCurrency(pointsAmount)}`
-							}}</span>
-						</div>
-						<p
-							v-if="pointsState === 'failed'"
-							class="text-sm text-red-600 text-start pt-2 border-t border-red-200"
-							role="alert"
-							data-test="refund-points-failed"
-						>
-							{{ __("The points to give back could not be read.") }}
-							<button
-								type="button"
-								class="py-1 font-semibold underline underline-offset-2"
-								@click="askForThePoints(true)"
-							>
-								{{ __("Try again") }}
-							</button>
-						</p>
+						<RefundInPoints
+							v-if="pointsAreSaid && !(moneyIsChosen && pointsState === 'failed')"
+							class="pt-2 border-t border-red-200"
+							:said="pointsSaid"
+							:amount="formatCurrency(pointsAmount)"
+							:state="pointsState"
+							@retry="askForThePoints(true)"
+						/>
 						<!-- Breakdown for partially paid invoices -->
 						<template v-if="showPartialBreakdown">
 							<div
@@ -1125,7 +1122,7 @@
 							<div class="flex justify-between items-center text-sm">
 								<span class="text-gray-600">{{ __("Credit Adjustment:") }}</span>
 								<span class="font-medium text-gray-700"
-									>-{{ formatCurrency(creditAdjustmentAmount) }}</span
+									>-{{ money(creditAdjustmentAmount) }}</span
 								>
 							</div>
 						</template>
@@ -1136,9 +1133,12 @@
 							<span class="text-sm sm:text-base font-semibold text-gray-700">{{
 								__(summaryRefundLabel)
 							}}</span>
-							<span class="text-xl sm:text-2xl font-bold text-red-600">{{
-								formatCurrency(summaryRefundAmount)
-							}}</span>
+							<!-- //// Neoffice — money(): the whole price is never read in large while the points are not known (25.12.2026) -->
+							<span
+								class="text-xl sm:text-2xl font-bold text-red-600"
+								data-test="refund-amount"
+								>{{ money(summaryRefundAmount) }}</span
+							>
 						</div>
 					</div>
 				</div>
@@ -1321,6 +1321,7 @@ import {
 import { notesFields, notesOf } from "@/utils/currencyTender";
 //// Neoffice — a sale paid in part with points gives back its part of them (25.12.2026)
 import { usePointsGivenBack } from "@/composables/usePointsGivenBack";
+import RefundInPoints from "./RefundInPoints.vue";
 //// Neoffice — every piece highlightSearchMatch writes into v-html is escaped (see there).
 import { escapeHtml } from "@/utils/menuQrSheet";
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
@@ -1895,6 +1896,13 @@ const paymentSelectStyle = {
 
 //// Neoffice — see moneyTotal
 const allInPoints = computed(() => pointsAmount.value > 0 && moneyTotal.value < 0.01);
+const moneyIsChosen = computed(
+	() => !isOriginalCreditSale.value && !addToCustomerCredit.value && !allInPoints.value
+);
+//// Neoffice — while the server has not said the points, no amount of money is shown: the whole price would be handed over (25.12.2026)
+const moneyIsUnknown = computed(() => Boolean(pointsState.value));
+const pointsAreSaid = computed(() => pointsAmount.value > 0 || moneyIsUnknown.value);
+const money = (amount) => (moneyIsUnknown.value ? "…" : formatCurrency(amount));
 
 const canCreateReturn = computed(() => {
 	const hasSelectedItems = selectedItems.value.length > 0;
@@ -2036,6 +2044,13 @@ const stepOf = (payment) =>
 	payment.drawer_currency && !saleCurrency.value.with_coins
 		? notesOf(payment.drawer_currency)[0] / 100
 		: 1;
+
+function shownAmount(payment, index) {
+	if (moneyIsUnknown.value) return "…"; //// Neoffice — see moneyIsUnknown
+	return typedAmount.value?.index === index
+		? typedAmount.value.text
+		: amountOf(payment).toFixed(2);
+}
 
 function setAmount(index, amount) {
 	const payment = refundPayments.value[index];

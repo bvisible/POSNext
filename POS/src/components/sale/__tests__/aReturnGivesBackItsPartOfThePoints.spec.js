@@ -126,6 +126,18 @@ const shown = (what) => {
 	const found = wrapper.find(`[data-test="${what}"]`);
 	return found.exists() ? found.text().replace(/\s+/g, " ") : null;
 };
+/** Every amount of money the window says it gives back, once each. */
+const figures = () => {
+	const typed = wrapper
+		.findAll('input[inputmode="decimal"]')
+		.map((field) => field.element.value);
+	const read = wrapper
+		.findAll(
+			'[data-test="refund-total"], [data-test="refund-paid"], [data-test="refund-amount"]'
+		)
+		.map((place) => place.text());
+	return [...new Set([...typed, ...read].flatMap((text) => text.match(/\d+\.\d\d/) || []))];
+};
 const asked = () =>
 	server.sent
 		.filter(([name]) => name === POINTS)
@@ -160,10 +172,25 @@ describe("the refund of a sale paid in part with points", () => {
 		await open({ back: () => new Promise((resolve) => (answer = resolve)) });
 		expect(wrapper.vm.canCreateReturn).toBe(false);
 		expect(shown("refund-points")).toContain("…");
+		expect(figures()).toEqual([]);
 		answer({ amount: 1.7, said: "17 points" });
 		await flushPromises();
 		expect(money()).toEqual([["Cash", 8.3]]);
+		expect(figures()).toEqual(["8.30"]);
 		expect(wrapper.vm.canCreateReturn).toBe(true);
+	});
+
+	it("says the points beside the money: the summary is out of sight on the screen of a till", async () => {
+		await open();
+		const said = wrapper.get('[data-test="refund-money"]').text().replace(/\s+/g, " ");
+		expect(said).toMatch(/Given back as points: 17 points ?-.*1\.70 ?Total Refund:.*8\.30/);
+	});
+
+	it("never cuts an amount in two on a phone", async () => {
+		await open();
+		for (const line of wrapper.findAll('[data-test="refund-points"]')) {
+			expect(line.findAll("span").at(-1).classes()).toContain("whitespace-nowrap");
+		}
 	});
 
 	it("drops an answer about articles no longer chosen", async () => {
@@ -186,6 +213,9 @@ describe("the refund of a sale paid in part with points", () => {
 			},
 		});
 		expect(wrapper.vm.canCreateReturn).toBe(false);
+		// The whole price stood there in large, for the cashier to hand over (seen on 2026-12-25)
+		expect(figures()).toEqual([]);
+		expect(wrapper.findAll('[data-test="refund-points-failed"]').length).toBe(1);
 		expect(shown("refund-points-failed")).toContain(
 			"The points to give back could not be read."
 		);
