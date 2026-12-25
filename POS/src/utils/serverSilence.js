@@ -11,11 +11,13 @@
 ////   goes on waiting: whether it was done is not known, and most cuts are short. A caller that can send its writing again without doing it twice says so (utils/giveUpWhenCut.js);
 //// - a request that fails by itself has the server looked at too, before its caller hears of it: behind a router the Internet has left, everything fails at once, and the till knew of the cut
 ////   half a minute later only;
+//// - an answer that nobody gave (the site is closed for an update, a proxy finds nobody behind it: utils/nobodyBehind.js) is that same failure (25.12.2026);
 //// - as long as the till is cut off, a request is refused at once, and the error says that it never left (`notSent`).
 ////
 //// A till put offline by its cashier, a device that knows it has no network and a request to anything else are left as they are.
 import { isGivenUpWhenCut } from "./giveUpWhenCut";
 import { isNoAnswer } from "./noAnswer";
+import { nobodyBehind } from "./nobodyBehind";
 import { offlineState } from "./offline/offlineState";
 
 /** How long a request waits for an answer before the server is looked at. */
@@ -108,8 +110,8 @@ export function heedTheSilence({ target = window, state = offlineState } = {}) {
 		try {
 			return await watched(async () => wholeAnswer(await ask(input, { ...init, signal: controller.signal })));
 		} catch (error) {
-			// A browser that knows no reason of its own for an abort throws an AbortError
-			throw cut ? unreachable() : error;
+			// A browser that knows no reason of its own for an abort throws an AbortError. A request that had failed before the cut was known keeps what its failure says
+			throw cut && !isNoAnswer(error) ? unreachable() : error;
 		} finally {
 			givingUp.delete(giveUp);
 			caller?.removeEventListener("abort", callerGaveUp);
@@ -127,6 +129,9 @@ export function heedTheSilence({ target = window, state = offlineState } = {}) {
 		timer = setTimeout(look, PATIENCE_MS);
 		try {
 			const answer = await request();
+			const nobody = await nobodyBehind(answer);
+			// A closed site looked at nothing of it: as good as never sent
+			if (nobody) throw unreachable(nobody.closed);
 			state.heard?.();
 			return answer;
 		} catch (error) {

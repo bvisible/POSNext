@@ -1974,6 +1974,8 @@ export function useInvoice() {
 							detailedError.exc_type = resourceError.exc_type;
 							detailedError._server_messages = resourceError._server_messages;
 							detailedError.httpStatus = resourceError.httpStatus;
+							//// Neoffice — see utils/checkoutErrors.js
+							detailedError.status = resourceError.status;
 							detailedError.messages = resourceError.messages;
 
 							throw detailedError;

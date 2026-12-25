@@ -438,6 +438,18 @@ describe("useInvoice unknown outcomes", () => {
 		}
 	});
 
+	//// Neoffice — the number of an answer is `status` in the errors the till makes (utils/frappeRequest.js, as frappe-ui's own reader): the checkout read `httpStatus`, which nothing writes, and
+	//// a sale that may have been booked was told as refused without the server being asked (25.12.2026).
+	it("is checked too when the error is the one the till makes of the server's answer", async () => {
+		const { errorFromAnswer } = await import("@/utils/frappeRequest");
+		call.mockResolvedValue({ synced: true, sales_invoice: "ACC-SINV-1", invoice: SUBMITTED });
+		failWith(errorFromAnswer("pos_next.api.invoices.submit_invoice", { status: 500 }, "<html>"));
+		const invoice = newInvoiceWithCart();
+
+		expect(await invoice.submitInvoice()).toEqual(SUBMITTED);
+		expect(call).toHaveBeenCalledWith(CHECK, expect.anything());
+	});
+
 	it("when the sale is not on the server it keeps the cart and the key, and says the outcome is unknown", async () => {
 		const networkError = new Error("Failed to fetch");
 		failWith(networkError);

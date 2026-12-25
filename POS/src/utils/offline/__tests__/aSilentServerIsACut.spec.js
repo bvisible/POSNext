@@ -4,11 +4,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let server, looks, state;
-/** The server: "answers", "silent" (nothing comes back), "gone" (the network fails at once) or "ill" (an error 503). */
+/** The server: "answers", "silent" (nothing comes back), "gone" (the network fails at once), "ill" (an error of its own), "closed" (for an update) or "restarting" (a proxy answers for it). */
 function answer(_url, { signal }) {
 	looks.push(Date.now());
 	if (server === "gone") return Promise.reject(new TypeError("Failed to fetch"));
-	if (server === "ill") return Promise.resolve(new Response("<html>", { status: 503 }));
+	//// Neoffice — "closed" and "restarting" are no answer (25.12.2026, utils/nobodyBehind.js)
+	if (server === "ill") return Promise.resolve(new Response("<html>", { status: 500 }));
+	if (server === "closed") return Promise.resolve(new Response('{"exc_type":"SessionStopped"}', { status: 503 }));
+	if (server === "restarting") return Promise.resolve(new Response("<html>", { status: 502 }));
 	if (server === "answers") return Promise.resolve(new Response('{"message":"pong"}', { status: 200 }));
 	return new Promise((_resolve, reject) => {
 		signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
@@ -67,6 +70,17 @@ describe("the look a silent request asks for", () => {
 		expect(verdict).toMatchObject({ answered: true });
 		expect(state.serverOnline).toBe(true);
 		expect(state.serverSilent).toBe(false);
+	});
+
+	//// Neoffice — utils/nobodyBehind.js (25.12.2026)
+	it.each(["closed", "restarting"])("cuts the till off at once from a site that is %s, and brings it back a few seconds after", async (gone) => {
+		await openThen(gone);
+		expect(await state.lookNow()).toMatchObject({ answered: false });
+		expect(state.isOffline).toBe(true);
+		expect(state.serverSilent).toBe(true);
+		server = "answers";
+		await pass(7000);
+		expect(state.isOffline).toBe(false);
 	});
 
 	it("waits longer for a server that has been slow all along, never more than five seconds", async () => {

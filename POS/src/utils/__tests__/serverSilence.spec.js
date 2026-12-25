@@ -261,6 +261,47 @@ describe("what is left alone", () => {
 	});
 });
 
+//// Neoffice — utils/nobodyBehind.js (25.12.2026): an order validated while the site was closed for an update was taken for a refused one, and the waiter was told to press again
+describe("a site closed for an update, and a proxy that finds nobody behind it", () => {
+	const closed = () => new Response('{"exc_type":"SessionStopped"}', { status: 503, headers: { "Content-Type": "application/json" } });
+
+	it.each([
+		["a reading", READING, {}],
+		["a writing", WRITING, {}],
+		["an order its caller can send again", WRITING, { headers: givenUpWhenCut({}) }],
+	])("is a cut for %s, which the site did not look at", async (_what, url, init) => {
+		start({ answers: false });
+		const seen = follow(target.fetch(url, { method: "POST", ...init }));
+		asked[0].answer(closed());
+		await pass(3100);
+		expect(state.lookNow).toHaveBeenCalledTimes(1);
+		expect(state.heard).not.toHaveBeenCalled();
+		expect(seen.error).toBeInstanceOf(TypeError);
+		expect(seen.error.message).toBe("Failed to fetch");
+		expect(seen.error.notSent).toBe(true);
+	});
+
+	it.each([502, 503, 504])("is a cut too when the proxy says it (%d): whether the question arrived is not known then", async (status) => {
+		start({ answers: false });
+		const seen = follow(target.fetch(WRITING, { method: "POST" }));
+		asked[0].answer(new Response("<html>nobody</html>", { status }));
+		await pass(3100);
+		expect(seen.error.message).toBe("Failed to fetch");
+		expect(seen.error.notSent).toBeUndefined();
+		expect(state.heard).not.toHaveBeenCalled();
+	});
+
+	it("is not a site that refuses with the same number: it is there, and its words are given", async () => {
+		start();
+		const seen = follow(target.fetch(WRITING, { method: "POST" }));
+		asked[0].answer(new Response('{"exc_type":"InReadOnlyMode"}', { status: 503 }));
+		await pass(10);
+		expect(seen.is).toBe("answered");
+		expect(await seen.answer.json()).toEqual({ exc_type: "InReadOnlyMode" });
+		expect(state.heard).toHaveBeenCalledTimes(1);
+	});
+});
+
 //// Neoffice — a request that fails by itself has the server looked at before its caller hears of it (24.12.2026)
 describe("a request that fails at once, as behind a router the Internet has left", () => {
 	it("has the server looked at before its caller hears of it: he knows then that the till is cut off", async () => {

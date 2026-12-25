@@ -10,6 +10,10 @@ describe("a request without an answer", () => {
 		expect(isNoAnswer(Object.assign(new Error("Internal Server Error"), { status: 502 }))).toBe(true)
 	})
 
+	it("is one the site did not look at, closed for an update", () => {
+		expect(isNoAnswer(Object.assign(new Error("x SessionStopped"), { status: 503, exc_type: "SessionStopped" }))).toBe(true)
+	})
+
 	it("is not a refusal, nor a fault of the page", () => {
 		expect(isNoAnswer(Object.assign(new Error("closed"), { status: 417, exc_type: "OrderNoLongerOpenError" }))).toBe(false)
 		// Frappe answers 503 itself when it is in read-only mode

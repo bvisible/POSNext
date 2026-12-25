@@ -7,6 +7,8 @@ import { VitePWA } from "vite-plugin-pwa";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 //// Neoffice — the script of the offline worker, given back by the service worker (24.12.2026)
 import { workerDoorRoute } from "./src/utils/offline/workerDoor.js";
+//// Neoffice — a till opened again while its site is closed for an update (25.12.2026)
+import { closedSitePage } from "./src/utils/offline/closedSitePage.js";
 
 // Get build version from environment or use timestamp
 const buildVersion = process.env.POS_NEXT_BUILD_VERSION || Date.now().toString();
@@ -235,6 +237,8 @@ export default defineConfig({
 											? response
 											: null,
 								},
+								//// Neoffice — a site closed for an update, or that starts again, answers with a notice: the till opens from the device (utils/offline/closedSitePage.js)
+								closedSitePage,
 							],
 						},
 					},

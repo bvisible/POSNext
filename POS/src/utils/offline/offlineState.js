@@ -15,6 +15,8 @@
  */
 
 import { logger } from "../logger";
+//// Neoffice — see _performPing() below (25.12.2026)
+import { nobodyBehind } from "../nobodyBehind";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
 
@@ -271,7 +273,7 @@ class NetworkMonitor {
 	}
 
 	//// Neoffice — one quick look at the server, shared by all who ask at the same time (utils/serverSilence.js). Its silence decides alone, as the first result of a page does: the request that
-	//// asked for it had been waiting already, and two silences are a cut. A server that answers with an error is there. `freshFor`: a verdict younger than this stands.
+	//// asked for it had been waiting already, and two silences are a cut. A server that answers with an error of its own is there. `freshFor`: a verdict younger than this stands.
 	lookNow({ within = 0, freshFor = 0 } = {}) {
 		if (this._lastLook && Date.now() - this._lastLook.at < freshFor) return Promise.resolve(this._lastLook);
 		this._look ||= this._performPing({ within: within || this._quickPatience(), decides: true })
@@ -325,7 +327,8 @@ class NetworkMonitor {
 				});
 
 				clearTimeout(timeoutId);
-				answered = true; //// Neoffice
+				//// Neoffice — a site closed for an update, or a proxy that finds nobody behind it, is no answer (utils/nobodyBehind.js)
+				answered = !(await nobodyBehind(response));
 				latency = Math.round(performance.now() - startTime);
 
 				//// Neoffice — on the other side of a training the page is leaving: this ping is no success, so nothing is sent.
