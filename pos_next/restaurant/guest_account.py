@@ -207,11 +207,33 @@ def website_user(user):
 # ------------------------------------------------------------------------------------------------ the account behind an address
 
 
+def _first_open_to(customers, address):
+	"""The first of `customers` whose portal still knows this address. neoffice_theme writes on a customer who was taken off its portal
+	users, one address per line: the contact and the customer's own e-mail go on naming that customer, whose name, prices and points the
+	guest page would give."""
+	if not frappe.get_meta("Customer").has_field("neo_portal_taken_back"):
+		return next(iter(customers), None)
+	return next((customer for customer in customers if not _is_taken_off(customer, address)), None)
+
+
+def _is_taken_off(customer, address):
+	taken_off = (frappe.db.get_value("Customer", customer, "neo_portal_taken_back") or "").splitlines()
+	if not taken_off or address.strip().lower() in taken_off:
+		return bool(taken_off)
+	# Nor by another address of the same contact: the theme, which writes the field, knows the person
+	if "neoffice_theme" not in frappe.get_installed_apps():
+		return False
+	from neoffice_theme.users import portal_access_taken_back
+
+	return portal_access_taken_back(customer, address)
+
+
 def customer_by_email(address):
 	"""The customer an address belongs to: the e-mail of the customer, else an address of a contact that is linked to one."""
-	customer = frappe.db.get_value(
-		"Customer", {"email_id": address, "disabled": 0}, "name", order_by="creation asc"
+	customers = frappe.get_all(
+		"Customer", filters={"email_id": address, "disabled": 0}, pluck="name", order_by="creation asc"
 	)
+	customer = _first_open_to(customers, address)
 	if customer:
 		return customer
 	rows = frappe.db.sql(
@@ -220,11 +242,11 @@ def customer_by_email(address):
 		join `tabDynamic Link` link on link.parent = email.parent and link.parenttype = 'Contact' and link.link_doctype = 'Customer'
 		join `tabCustomer` customer on customer.name = link.link_name
 		where email.email_id = %s and customer.disabled = 0
-		order by customer.creation asc limit 1
+		order by customer.creation asc
 		""",
 		address,
 	)
-	return rows[0][0] if rows else None
+	return _first_open_to([name for (name,) in rows], address)
 
 
 def _customer_of_contact(user):
@@ -235,11 +257,11 @@ def _customer_of_contact(user):
 		join `tabDynamic Link` link on link.parent = contact.name and link.parenttype = 'Contact' and link.link_doctype = 'Customer'
 		join `tabCustomer` customer on customer.name = link.link_name
 		where contact.user = %s and customer.disabled = 0
-		order by customer.creation asc limit 1
+		order by customer.creation asc
 		""",
 		user,
 	)
-	return rows[0][0] if rows else None
+	return _first_open_to([name for (name,) in rows], user)
 
 
 def _contact_of(customer, address):
