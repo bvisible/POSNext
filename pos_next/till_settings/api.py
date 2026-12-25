@@ -228,6 +228,9 @@ def _new_profile(name, company, source):
 		profile.set("applicable_for_users", [])
 		profile.set("custom_active_payment_devices", [])
 		profile.disabled = 0
+		# //// Neoffice — a copy was refused, « Could not find CloudPRNT Printer Name », when the printer of the till it copies had been
+		# //// entered again since (25.12.2026): the same dead name the save lets go of
+		_let_go_of_a_printer_that_is_gone(profile)
 	else:
 		profile = _profile_from_the_company(company)
 	profile.name = name
