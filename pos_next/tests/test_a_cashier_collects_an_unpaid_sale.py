@@ -40,6 +40,11 @@ class TestACashierCollectsAnUnpaidSale(FrappeTestCase):
 		_user(OTHER_TILL, ["Blogger"], "System User")
 		self.fx = _till_fixture()
 		self.company = self.fx.company
+		# A site just installed rounds its currency to the cent: played there before the tests that set a 5-centime coin, 38.42 is no
+		# rounded total (CI, 25.12.2026). Set before the first sale, which keeps the coin it reads for the ones after it.
+		self.addCleanup(self.forget_the_coin)
+		frappe.db.set_value("Currency", self.fx.currency, "smallest_currency_fraction_value", 0.05)
+		self.forget_the_coin()
 		self.mode = _cash_mode(self.company)
 		self.bank_account = self.a_default_bank_account()
 		self.invoice = self.an_unpaid_sale(38)
@@ -47,6 +52,9 @@ class TestACashierCollectsAnUnpaidSale(FrappeTestCase):
 	def tearDown(self):
 		frappe.db.rollback()
 		super().tearDown()
+
+	def forget_the_coin(self):
+		frappe.db.value_cache.pop(("Currency", self.fx.currency, "smallest_currency_fraction_value"), None)
 
 	def a_default_bank_account(self):
 		existing = frappe.db.get_value(
