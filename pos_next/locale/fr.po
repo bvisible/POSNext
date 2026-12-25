@@ -35221,7 +35221,7 @@ msgstr "Proposer à la commande"
 #. Station'
 #: pos_next/pos_next/doctype/preparation_station/preparation_station.json
 msgid "Said by the service flows: ticked where a runner or a pass takes the dishes of this station in one of them. The kitchen screen then stops at « Ready »."
-msgstr "Utilisé par les circuits de service : cochez si un runner ou un passe prend les plats de ce poste dans l'un d'eux. L'écran cuisine s'arrête alors à « Prêt »."
+msgstr "Indiqué par les flux de service : coché lorsqu'un coursier ou une passe prend les plats de ce poste dans l'un d'eux. L'écran cuisine s'arrête alors à « Prêt »."
 
 #: POS/src/components/sale/AppointmentSheet.vue:131
 #, python-brace-format
