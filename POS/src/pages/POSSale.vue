@@ -2649,6 +2649,8 @@ import { defaultTableOf, reopenDirectTable } from "@/utils/directService";
 //// Neoffice — the Back of a waiter's phone does not leave the till (the product owner, 08.11.2026)
 import { useStayInTheApp } from "@/composables/useStayInTheApp";
 import { useWaiterLock } from "@/composables/useWaiterLock";
+//// Neoffice — see its file: what the page keeps running in a shared store while it is on screen (25.12.2026)
+import { useWhileOnScreen } from "@/composables/useWhileOnScreen";
 //// Neoffice — « Back » asks before it drops a dish taken off after it had left for the kitchen (NeoResto lot 1, product owner, 03.11.2026).
 import LeaveTableDialog from "@/components/restaurant/LeaveTableDialog.vue";
 import { useLeaveTable } from "@/composables/useLeaveTable";
@@ -3208,12 +3210,13 @@ const cashDrawers = computed(() =>
 		  ]
 		: []
 );
-watch(
+//// Neoffice — stopped before the page is drawn again, never after (useWhileOnScreen, 25.12.2026)
+useWhileOnScreen(
 	() => (shiftStore.hasOpenShift ? shiftStore.profileName : null),
 	(profile) => cloudPrntStore.follow(profile),
-	{ immediate: true }
+	//// Neoffice — when the page leaves the screen (was in an onUnmounted of its own)
+	() => cloudPrntStore.stop(),
 );
-onUnmounted(() => cloudPrntStore.stop());
 
 //// Neoffice — the tab of the till says which till it is once a shift is open, "Restaurant till · Neopos", so that the till,
 //// the runner and the kitchen open side by side can be told apart (NeoResto lot 1). It is the same name the CloudPRNT watcher
@@ -3252,7 +3255,8 @@ const appointmentsOffered = computed(
 );
 //// Neoffice — the agenda is shown only while the entry is offered (it used to follow the tick alone)
 const appointmentsShown = computed(() => showAppointments.value && appointmentsOffered.value);
-watch(
+//// Neoffice — emptied before the page is drawn again, never after: the agenda of the new page stayed empty (useWhileOnScreen, 25.12.2026)
+useWhileOnScreen(
 	() => Boolean(settingsStore.appointmentsEnabled) && shiftStore.hasOpenShift,
 	(on) => {
 		if (on) {
@@ -3262,9 +3266,9 @@ watch(
 			showAppointments.value = false;
 		}
 	},
-	{ immediate: true },
+	//// Neoffice — when the page leaves the screen (was in an onUnmounted of its own)
+	() => appointmentsStore.reset(),
 );
-onUnmounted(() => appointmentsStore.reset());
 //// Neoffice — the door of an appointment: `/pos?appointment=<booking>&date=<day>` opens the agenda on that day with the appointment's sheet open (voie 4, 19.11.2026)
 //// Neoffice — and what the desk asked is remembered: once paid, the till goes back to the desk's agenda (23.12.2026)
 let rememberTheDesk = null;
