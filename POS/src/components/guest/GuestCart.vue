@@ -200,8 +200,8 @@ async function handleSendOrder() {
 		return
 	}
 	try {
-		await guestStore.submitOrder()
-		emit("order-sent")
+		//// Neoffice — not when the order had it all, and more than he wants now: AlreadyOrdered.vue tells him (25.12.2026)
+		if (await guestStore.submitOrder()) emit("order-sent")
 	} catch {
 		// Error is stored in guestStore.error
 	}

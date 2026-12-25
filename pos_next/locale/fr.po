@@ -35162,3 +35162,28 @@ msgstr "Personne n'a répondu à l'envoi : demandez à la cuisine si elle l'a r
 #: POS/src/components/restaurant/OrderPlaceChip.vue
 msgid "No answer"
 msgstr "Sans réponse"
+
+#: POS/src/components/pos/MoneyToGiveBack.vue
+msgid "To give back to the guests"
+msgstr "À rendre aux clients"
+
+#: POS/src/components/pos/MoneyToGiveBack.vue
+msgid "It is settled"
+msgstr "C'est réglé"
+
+#: POS/src/utils/offline/moneyToGiveBack.js
+msgid "They had already paid it from their phone when the bill was cashed here. If they have left, the drawer holds that much too much."
+msgstr "Les clients l'avaient déjà payé depuis leur téléphone lorsque l'addition a été encaissée ici. S'ils sont partis, la caisse contient ce montant en trop."
+
+#: POS/src/utils/offline/moneyToGiveBack.js
+#, python-brace-format
+msgid "{0}: {1} to give back to the guests, who had already paid it from their phone."
+msgstr "{0} : {1} à rendre aux clients, qui l'avaient déjà payé depuis leur téléphone."
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "Your order had already arrived"
+msgstr "Votre commande était déjà arrivée"
+
+#: POS/src/components/guest/AlreadyOrdered.vue
+msgid "To change it, please ask the staff."
+msgstr "Pour la modifier, veuillez demander au personnel."

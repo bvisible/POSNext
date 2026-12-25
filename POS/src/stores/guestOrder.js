@@ -85,6 +85,10 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 	const menuItems = ref([])
 	const menuCategories = ref([])
 	const cart = ref([]) // Array of { item, qty, modifiers, price }
+	//// Neoffice — the lines of a send nobody answered for that have left the cart since: taken off by the guest (`qty` 0), or sent again (see `settle`, 25.12.2026)
+	const asked = ref([])
+	//// Neoffice — what the order has of them beyond what he wants now, `{ item_name, qty }`: it stays until he has read it (components/guest/AlreadyOrdered.vue)
+	const alreadyOrdered = ref([])
 	const orderItems = ref([]) // Items from server (already submitted)
 	const orderTotal = ref(0)
 	//// Neoffice — the till's rounding of the order's total (to the currency's smallest coin where its profile rounds), and the amount the till
@@ -125,6 +129,10 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 	const cartItemCount = computed(() => {
 		return cart.value.reduce((sum, entry) => sum + entry.qty, 0)
 	})
+
+	const triedLines = computed(() => [...cart.value.filter((entry) => entry.tried), ...asked.value])
+	/** Whether a send of this phone is still without an answer. */
+	const unanswered = computed(() => triedLines.value.length > 0)
 
 	//// Neoffice — what is left of the amount the till takes, and paid once that is paid (maintenance#2254): was counted on the exact total
 	const remainingAmount = computed(() => {
@@ -202,14 +210,17 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		const basePrice = item.discounted_price ?? item.price_with_tax ?? item.price ?? 0
 		const modifierTotal = modifiers.reduce((sum, m) => sum + (m.additional_price || m.price_adjustment || 0), 0)
 		const price = basePrice + modifierTotal
+		const isTheSame = (entry) => entry.item.item_code === item.item_code && JSON.stringify(entry.modifiers) === JSON.stringify(modifiers)
+		//// Neoffice — a dish sent without an answer, taken off and wanted again: it is that line, which the order may have (25.12.2026)
+		const takenOff = asked.value.findIndex((entry) => !entry.qty && isTheSame(entry))
+		if (takenOff >= 0) {
+			cart.value.push(...asked.value.splice(takenOff, 1))
+			updateCartQty(cart.value.length - 1, qty)
+			return
+		}
 		// Check if same item + same modifiers already in cart
-		const existingIndex = cart.value.findIndex(
-			(entry) =>
-				//// Neoffice — never onto a line sent without an answer: the order may have it as it was (see submitOrder)
-				!entry.tried &&
-				entry.item.item_code === item.item_code &&
-				JSON.stringify(entry.modifiers) === JSON.stringify(modifiers),
-		)
+		//// Neoffice — never onto a line sent without an answer: the order may have it as it was (see submitOrder)
+		const existingIndex = cart.value.findIndex((entry) => !entry.tried && isTheSame(entry))
 		if (existingIndex >= 0) {
 			cart.value[existingIndex].qty += qty
 		} else {
@@ -219,7 +230,10 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 	}
 
 	function removeFromCart(index) {
-		cart.value.splice(index, 1)
+		const [entry] = cart.value.splice(index, 1)
+		if (!entry?.tried) return
+		asked.value.push({ ...entry, qty: 0 })
+		lookAtTheOrder()
 	}
 
 	function updateCartQty(index, qty) {
@@ -232,6 +246,7 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		const kept = Math.min(qty, entry.tried || qty)
 		entry.qty = kept
 		if (qty > kept) addToCart(entry.item, qty - kept, entry.modifiers)
+		else if (kept < entry.tried) lookAtTheOrder()
 	}
 
 	function clearCart() {
@@ -240,11 +255,14 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 
 	//// Neoffice — the answer of an order may never come (the Wi-Fi of a full room, a cut), and the guest presses again: his dishes were cooked twice when the first press had been written.
 	//// Each line goes with its name, and the server does not write again one the order has (pos_next/api/guest_ordering.py, 24.12.2026).
+	/** @returns {Promise<boolean>} False when nothing was sent: the order had it all, and more than he wants now (`alreadyOrdered`) */
 	async function submitOrder() {
 		if (!token.value || cart.value.length === 0) return
 		isLoading.value = true
 		error.value = null
 		try {
+			if (unanswered.value) await readTheOrder()
+			if (!cart.value.length) return !alreadyOrdered.value.length
 			const items = cart.value.map((entry) => ({
 				item_code: entry.item.item_code,
 				qty: entry.qty,
@@ -252,14 +270,16 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 				modifiers: entry.modifiers,
 				row: entry.row, //// Neoffice — see above
 			}))
-			const result = await guestFetch(
+			await guestFetch(
 				"pos_next.api.guest_ordering.submit_guest_order",
 				{ token: token.value, items: JSON.stringify(items) },
 				{ giveUpWhenCut: true },
 			)
+			//// Neoffice — the first send of these may have arrived just before this one: asked with the order
+			asked.value.push(...cart.value.filter((entry) => entry.tried))
 			clearCart()
 			await refreshOrderStatus()
-			return result
+			return true
 		} catch (err) {
 			//// Neoffice — written or not, nobody knows: these lines stay as they were sent
 			if (err.noAnswer) for (const entry of cart.value) entry.tried = Math.max(entry.tried || 0, entry.qty)
@@ -270,30 +290,52 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		}
 	}
 
+	//// Neoffice — what the site says the order has of the lines of a send nobody answered for (25.12.2026). They leave the cart. The guest may have lowered them since, or taken them off: the
+	//// order keeps them as they were sent, and the page told him « Order sent! » all the same.
+	function settle(orderedRows = {}) {
+		const arrived = triedLines.value.filter(({ row }) => row in orderedRows)
+		if (!arrived.length) return false
+		cart.value = cart.value.filter(({ row }) => !(row in orderedRows))
+		asked.value = asked.value.filter(({ row }) => !(row in orderedRows))
+		for (const { item, qty, row } of arrived) if (orderedRows[row] > qty) alreadyOrdered.value.push({ item_name: item.item_name, qty: orderedRows[row] })
+		error.value = null
+		return true
+	}
+
+	async function readTheOrder() {
+		const rows = triedLines.value.map(({ row }) => row)
+		const result = await guestFetch(
+			"pos_next.api.guest_ordering.get_order_status",
+			{ token: token.value, ...(rows.length ? { rows: JSON.stringify(rows) } : {}) },
+		)
+		// The till may put a customer on the table (or take it off) while the page is open
+		if ("account" in result) account.value = result.account || null
+		orderItems.value = result.items || []
+		orderTotal.value = result.grand_total || 0
+		//// Neoffice — the server says the till's rounding (maintenance#2254); a server that does not leaves the exact total
+		rounding.value = result.rounding || 0
+		paidAmount.value = result.paid_amount || 0
+		paymentStatus.value = result.payment_status || null
+		taxAmount.value = result.total_taxes_and_charges || 0
+		paidTipAmount.value = result.tip_total || 0
+		companyName.value = result.company || ""
+		invoiceName.value = result.invoice || ""
+		postingDate.value = result.posting_date || ""
+		return settle(result.ordered_rows)
+	}
+
+	/** @returns {Promise<boolean | undefined>} Whether the order has lines of a send that was still without an answer */
 	async function refreshOrderStatus() {
 		if (!token.value) return
 		try {
-			const result = await guestFetch(
-				"pos_next.api.guest_ordering.get_order_status",
-				{ token: token.value },
-			)
-			// The till may put a customer on the table (or take it off) while the page is open
-			if ("account" in result) account.value = result.account || null
-			orderItems.value = result.items || []
-			orderTotal.value = result.grand_total || 0
-			//// Neoffice — the server says the till's rounding (maintenance#2254); a server that does not leaves the exact total
-			rounding.value = result.rounding || 0
-			paidAmount.value = result.paid_amount || 0
-			paymentStatus.value = result.payment_status || null
-			taxAmount.value = result.total_taxes_and_charges || 0
-			paidTipAmount.value = result.tip_total || 0
-			companyName.value = result.company || ""
-			invoiceName.value = result.invoice || ""
-			postingDate.value = result.posting_date || ""
+			return await readTheOrder()
 		} catch (err) {
 			error.value = err.message
 		}
 	}
+
+	/** He changes a line nobody answered for: it may be the answer alone that got lost, and he is told at once. In a cut, he is once the site is back. */
+	const lookAtTheOrder = () => readTheOrder().catch(() => {})
 
 	async function createPayment(amount, items = [], tip = 0, successUrl = "", failedUrl = "") {
 		if (!token.value) return
@@ -443,6 +485,8 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		menuItems.value = []
 		menuCategories.value = []
 		cart.value = []
+		asked.value = []
+		alreadyOrdered.value = []
 		orderItems.value = []
 		orderTotal.value = 0
 		rounding.value = 0
@@ -471,6 +515,8 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		menuItems,
 		menuCategories,
 		cart,
+		alreadyOrdered,
+		unanswered,
 		orderItems,
 		orderTotal,
 		rounding,

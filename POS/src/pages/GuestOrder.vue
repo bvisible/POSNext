@@ -198,8 +198,11 @@
 		<!-- //// Neoffice — the sign-in of the QR page -->
 		<GuestAccountSheet v-if="showAccount && !tokenError" @close="showAccount = false" />
 
+		<!-- //// Neoffice — what the restaurant had of an order nobody had answered for: said first (25.12.2026) -->
+		<AlreadyOrdered @arrived="handleOrderSent" />
+
 		<!-- Order Sent Confirmation Dialog -->
-		<div v-if="showOrderSentDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+		<div v-if="showOrderSentDialog && !guestStore.alreadyOrdered.length" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
 			<div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-6 text-center">
 				<div class="w-14 h-14 rounded-full bg-green-100 mx-auto mb-4 flex items-center justify-center">
 					<svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -224,6 +227,7 @@ import { useGuestOrderStore } from "@/stores/guestOrder"
 import { useTabTitle } from "@/composables/useTabTitle"
 //// Neoffice — see below
 import { useOpensWhenTheSiteIsBack } from "@/composables/useOpensWhenTheSiteIsBack"
+import AlreadyOrdered from "@/components/guest/AlreadyOrdered.vue"
 import GuestMenuView from "@/components/guest/GuestMenuView.vue"
 import GuestCart from "@/components/guest/GuestCart.vue"
 import GuestCheckout from "@/components/guest/GuestCheckout.vue"

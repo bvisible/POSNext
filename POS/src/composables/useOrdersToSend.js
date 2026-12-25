@@ -8,6 +8,7 @@ import { usePortionsStore } from "@/stores/portions"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { call } from "@/utils/apiWrapper"
 import { toTellTheCook } from "@/utils/atTheKitchen"
+import { readWhatIsToGiveBack, saidToGiveBack } from "@/utils/offline/moneyToGiveBack"
 import { offlineState } from "@/utils/offline/offlineState"
 import { isTooOld, ordersToSend } from "@/utils/offline/ordersToSend"
 import { NO_NUMBER_YET } from "@/utils/offline/saleOfAnOrder"
@@ -77,6 +78,13 @@ export function useOrdersToSend() {
 	const cart = usePOSCartStore()
 	const tables = computed(() => new Set(orders.list.value.map((order) => order.table).filter(Boolean)))
 
+	/** What the waiter calls the order in front of him: its table and its group, or its number. */
+	function placeInFront() {
+		const table = cart.restaurantTable
+		const group = { rank: cart.restaurantNote, name: cart.restaurantNoteName, count: cart.restaurantNotes?.length }
+		return table ? tableLabel(table.table_name || table.name, group) : cart.takeawayNumber
+	}
+
 	/** The order in front of the waiter, for the device to keep. The cart remembers this save, which nobody may ever answer: the next one says it (utils/sharedOrder.js). */
 	function asValidated(payload, only) {
 		const table = cart.restaurantTable
@@ -84,13 +92,12 @@ export function useOrdersToSend() {
 		// A table finds its order again by itself; a takeaway validated twice before the server gave it a name is one order by this key
 		const named = { ...payload, send_id: newSend(), ...(takeaway && !payload.name ? { draft_key: `${takeaway}:d1` } : {}) }
 		cart.rememberTheSend(named)
-		const group = { rank: cart.restaurantNote, name: cart.restaurantNoteName, count: cart.restaurantNotes?.length }
 		return {
 			key: cart.keptOrder?.key,
 			table: table?.name,
 			note: cart.restaurantNote,
 			takeaway,
-			label: table ? tableLabel(table.table_name || table.name, group) : cart.takeawayNumber,
+			label: placeInFront(),
 			payload: named,
 			cart: cart.copyOfTheOrder(only),
 			kitchenHas: cart.kitchenHas,
@@ -126,7 +133,7 @@ export function useOrdersToSend() {
 	}
 
 	const { list, paid, sendOne, drop, giveUp, isPaid, isNotPaid } = orders
-	return { list, tables, send, stillWaiting, sendOne, drop, giveUp, paid, paidAt, toPay, isPaid, isNotPaid }
+	return { list, tables, send, stillWaiting, sendOne, drop, giveUp, paid, paidAt, placeInFront, toPay, isPaid, isNotPaid }
 }
 
 /**
@@ -180,7 +187,8 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		}
 		const refused = detail.filter((sale) => sale.refused).map((sale) => __("{0}: the server refused the sale. {1}", [nameOfTheSale(sale), sale.refused]))
 		const changed = detail.filter((sale) => sale.changed_elsewhere).map((sale) => `${nameOfTheSale(sale)}: ${othersChangedAfterThePayment(sale, __)}`)
-		;(refused.length ? showError : showWarning)([...refused, ...changed].join(" "))
+		const paidTwice = detail.filter((sale) => sale.to_give_back).map((sale) => saidToGiveBack(nameOfTheSale(sale), sale.to_give_back))
+		;(refused.length ? showError : showWarning)([...refused, ...paidTwice, ...changed].join(" "))
 	}
 
 	const inFront = (order) => cart.keptOrder?.key === order.key
@@ -205,7 +213,7 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		sending = true
 		try {
 			// Another page of this till may have kept one since, or was closed on it
-			await orders.load()
+			await Promise.all([orders.load(), readWhatIsToGiveBack()])
 			const paid = orders.paid.value.length
 			if (offlineState.isOffline || sessionEnded.value || !shift.currentShift?.name || !(orders.list.value.length || paid)) return
 			await theSalesLeave()

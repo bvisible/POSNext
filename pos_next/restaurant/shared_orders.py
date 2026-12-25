@@ -385,12 +385,20 @@ def clean_send(value) -> str | None:
 	return value
 
 
-def rows_written(names) -> set:
-	"""Which of these lines, named where they were born, an order has already: nobody heard the answer of their send, and they are sent again. A name that is
-	malformed, or given twice, is refused: ignored, its line would be written twice."""
-	if len(names) > MAX_ROWS or not all(isinstance(name, str) and A_NEW_ROW.match(name) for name in names) or len(set(names)) != len(names):
+def rows_written(names) -> dict:
+	"""Which of these lines, named where they were born, an order has already, and its quantity of each: nobody heard the answer of their send, and they are sent again, or asked about. A name
+	that is malformed, or given twice, is refused: ignored, its line would be written twice."""
+	if not names:
+		return {}
+	if (
+		not isinstance(names, list)
+		or len(names) > MAX_ROWS
+		or not all(isinstance(name, str) and A_NEW_ROW.match(name) for name in names)
+		or len(set(names)) != len(names)
+	):
 		_refuse_the_shape()
-	return set(frappe.get_all("Sales Invoice Item", filters={"name": ["in", names]}, pluck="name", order_by="name asc"))
+	written = frappe.get_all("Sales Invoice Item", filters={"name": ["in", names]}, fields=["name", "qty"], order_by="name asc")
+	return {row.name: row.qty for row in written}
 
 
 def already_written(send_id, pos_profile=None) -> bool:

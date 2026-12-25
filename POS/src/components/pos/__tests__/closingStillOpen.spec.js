@@ -81,6 +81,9 @@ vi.mock("../SettleOrderDialog.vue", () => ({
 	},
 }))
 
+vi.mock("dexie", () => import("@/utils/offline/__tests__/inMemoryDexie"))
+
+import { itIsSettled, keepToGiveBack } from "@/utils/offline/moneyToGiveBack"
 import ClosingStillOpen from "../ClosingStillOpen.vue"
 import HeldTicketsNotice from "../HeldTicketsNotice.vue"
 
@@ -189,6 +192,19 @@ describe("the block of the closing", () => {
 
 		expect(wrapper.find('[data-test="still-open-line"]').exists()).toBe(false)
 		expect(wrapper.find('[data-test="still-open-held"]').exists()).toBe(true)
+	})
+
+	it("names what guests paid twice and were not given back: the drawer holds that much too much (25.12.2026)", async () => {
+		await keepToGiveBack({ sale: "pos_offline_1", invoice: "SINV-1", place: "T4", amount: 20, at: 1 })
+
+		const wrapper = await show()
+
+		expect(wrapper.get('[data-test="still-open-to-give-back"]').text()).toContain("the drawer holds that much too much")
+		expect(wrapper.get('[data-test="paid-twice"]').text()).toMatch(/T4.*CHF 20\.00/s)
+
+		await itIsSettled("pos_offline_1")
+		await flushPromises()
+		expect(wrapper.find('[data-test="closing-still-open"]').exists()).toBe(false)
 	})
 
 	it("hints at an order paid in cash and never cashed in when the cash is over and orders are open", async () => {

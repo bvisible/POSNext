@@ -3,13 +3,13 @@
  * //// utils/offline/saleOfAnOrder.js).
  * @vitest-environment jsdom
  */
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const queue = vi.hoisted(() => [])
-const server = vi.hoisted(() => ({ posted: [], number: () => "T-031", answer: () => ({ name: "SINV-1" }) }))
+const server = vi.hoisted(() => ({ posted: [], number: () => "T-031", answer: () => ({ name: "SINV-1" }), booked: null }))
 
 vi.mock("frappe-ui", () => ({ call: vi.fn(), createResource: vi.fn() }))
-vi.mock("../serviceStore", () => ({ toSendShelf: null }))
+vi.mock("dexie", () => import("./inMemoryDexie"))
 vi.mock("@/utils/apiWrapper", () => ({
 	call: vi.fn(async (method, args) => {
 		if (method.endsWith("get_next_takeaway_number")) return server.number()
@@ -17,7 +17,7 @@ vi.mock("@/utils/apiWrapper", () => ({
 			server.posted.push(JSON.parse(args.data).invoice)
 			return server.answer()
 		}
-		return { synced: false }
+		return server.booked || { synced: false }
 	}),
 }))
 vi.mock("../offlineState", () => ({ offlineState: { isOffline: false } }))
@@ -37,15 +37,19 @@ const { syncOfflineInvoices } = await import("../sync")
 const { takeInHand } = await import("../saleInHand")
 const { errorFromAnswer } = await import("@/utils/frappeRequest")
 const { sessionEnded } = await import("@/utils/sessionEnded")
+const { itIsSettled, toGiveBack } = await import("../moneyToGiveBack")
 const told = []
 window.addEventListener("offlineSalesToTell", ({ detail }) => told.push(...detail))
+const booked = []
+window.addEventListener("offlineSalesBooked", ({ detail }) => booked.push(...detail))
 
 const kept = (id, data) => ({ id, offline_id: `pos_offline_${id}`, synced: false, retry_count: 0, data })
 const line = { item_code: "penne", quantity: 1, kds_status: "Waiting" }
 
-beforeEach(() => {
-	queue.length = told.length = 0
-	Object.assign(server, { posted: [], number: () => "T-031", answer: () => ({ name: "SINV-1" }) })
+beforeEach(async () => {
+	queue.length = told.length = booked.length = 0
+	Object.assign(server, { posted: [], number: () => "T-031", answer: () => ({ name: "SINV-1" }), booked: null })
+	for (const { sale } of [...toGiveBack.value]) await itIsSettled(sale)
 })
 
 it("the kitchen is asked for the dishes of a table paid a moment ago, and the note of the device stays on the device", async () => {
@@ -198,4 +202,89 @@ it("remembers that a sale may have reached the site, until the site says that it
 	server.answer = () => answered(417, "ValidationError", "Not enough stock.")
 	await syncOfflineInvoices()
 	expect(queue[0].tried).toBe(false)
+})
+
+describe("guests who paid from their phone during the cut, before the waiter took the whole bill", () => {
+	const PAID = { restaurant_table: "t4", place: "T4", customer: "Walk-in", items: [line], payments: [{ mode_of_payment: "Cash", amount: 48.5 }], change_amount: 0 }
+	const TOTALS = { name: "SINV-1", grand_total: 48.5, paid_amount: 68.5, change_amount: 20 }
+
+	it("are to be given back what they paid twice: the waiter is told, and the device keeps it with the name of the table", async () => {
+		server.answer = () => TOTALS
+		queue.push(kept(1, PAID))
+
+		await syncOfflineInvoices()
+
+		expect(told).toEqual([{ sale: "pos_offline_1", customer: "Walk-in", to_give_back: 20 }])
+		expect(toGiveBack.value).toMatchObject([{ sale: "pos_offline_1", invoice: "SINV-1", place: "T4", amount: 20 }])
+		// The name the waiter gives his table is the device's alone
+		expect(server.posted[0]).not.toHaveProperty("place")
+	})
+
+	it("too when the answer of its first send was lost, and the site is found to have booked it", async () => {
+		server.booked = { synced: true, sales_invoice: "SINV-1", invoice: TOTALS }
+		queue.push(kept(1, PAID))
+
+		expect(await syncOfflineInvoices()).toMatchObject({ skipped: 1 })
+
+		expect(told).toMatchObject([{ sale: "pos_offline_1", to_give_back: 20 }])
+		expect(toGiveBack.value).toHaveLength(1)
+	})
+
+	it("too when the site refuses it as a second copy: it is asked for the first", async () => {
+		server.answer = () => {
+			server.booked = { synced: true, sales_invoice: "SINV-1", invoice: TOTALS }
+			throw Object.assign(new Error("ValidationError"), { status: 417, exc_type: "ValidationError", messages: ["This invoice has already been synced. Sales Invoice: SINV-1"] })
+		}
+		queue.push(kept(1, PAID))
+
+		await syncOfflineInvoices()
+
+		expect(queue[0]).toMatchObject({ synced: true, server_invoice: "SINV-1" })
+		expect(toGiveBack.value).toMatchObject([{ invoice: "SINV-1", amount: 20 }])
+	})
+
+	it("is kept before the sale is taken off what waits: a page closed in between would lose it", async () => {
+		const { serviceDb } = await import("../serviceStore")
+		server.answer = () => TOTALS
+		queue.push(kept(1, PAID))
+		const wasSynced = []
+		vi.spyOn(serviceDb.to_give_back, "put").mockImplementationOnce(async (entry) => {
+			wasSynced.push(queue[0].synced)
+			serviceDb.to_give_back.rows.set(entry.sale, entry)
+		})
+
+		await syncOfflineInvoices()
+
+		expect(wasSynced).toEqual([false])
+		expect(toGiveBack.value).toHaveLength(1)
+		expect(queue[0].synced).toBe(true)
+	})
+
+	it("a bill paid once is told to nobody", async () => {
+		server.answer = () => ({ ...TOTALS, paid_amount: 48.5, change_amount: 0 })
+		queue.push(kept(1, PAID))
+
+		await syncOfflineInvoices()
+
+		expect(told).toEqual([])
+		expect(toGiveBack.value).toEqual([])
+	})
+})
+
+it("says which invoice each sale has become, for the window still open on it", async () => {
+	queue.push(kept(1, { items: [line] }), kept(2, { items: [line] }))
+	server.answer = () => ({ name: `SINV-${server.posted.length}` })
+
+	await syncOfflineInvoices()
+
+	expect(booked).toEqual([
+		{ sale: "pos_offline_1", invoice: "SINV-1" },
+		{ sale: "pos_offline_2", invoice: "SINV-2" },
+	])
+
+	booked.length = 0
+	server.booked = { synced: true, sales_invoice: "SINV-3" }
+	queue.push(kept(3, { items: [line] }))
+	await syncOfflineInvoices()
+	expect(booked).toEqual([{ sale: "pos_offline_3", invoice: "SINV-3" }])
 })

@@ -5,7 +5,8 @@
 <!-- //// a ticket held on this device is easy to forget. This block lists them all, and the user settles an order (cashed, tab, -->
 <!-- //// offered, loss, cancelled), keeps or deletes a held ticket, deletes a loose draft: by his own hand, never in silence. -->
 <!-- //// It blocks nothing. Since 24.12.2026 it also names the sales made without the network that are still on this device: their money -->
-<!-- //// is in the drawer, and the closing has them in none of its figures. -->
+<!-- //// is in the drawer, and the closing has them in none of its figures. And since 25.12.2026 what guests paid twice, from their phone -->
+<!-- //// and here, and were not given back: the drawer holds that much too much. -->
 <script setup>
 import { computed, ref, watch } from "vue"
 import { useFormatters } from "../../composables/useFormatters"
@@ -17,6 +18,7 @@ import { formatTime } from "../../utils/currency"
 import { currentUser } from "../../utils/draftOwner"
 import { getAllDrafts } from "../../utils/draftManager"
 import { logger } from "../../utils/logger"
+import { toGiveBack, whyToGiveBack } from "../../utils/offline/moneyToGiveBack"
 import { nameOfTheSale } from "../../utils/offline/saleOfAnOrder"
 import { offlineWorker } from "../../utils/offline/workerClient"
 import { canBeSettled } from "../../utils/settleOrder"
@@ -145,7 +147,7 @@ const looseLine = computed(() => looseDraftsLine(loose.value.length))
 const hint = computed(() => cashHint(summary.value, props.cashIsOver))
 const tableLabel = (table) => restaurantStore.tableLabel?.(table) || table
 const visible = computed(
-	() => orders.value.length > 0 || held.value.length > 0 || loose.value.length > 0 || notSent.value.length > 0 || failed.value,
+	() => orders.value.length > 0 || held.value.length > 0 || loose.value.length > 0 || notSent.value.length > 0 || toGiveBack.value.length > 0 || failed.value,
 )
 </script>
 
@@ -171,6 +173,19 @@ const visible = computed(
 						<span v-if="sale.error" class="block text-xs text-red-700">{{ sale.error }}</span>
 					</span>
 					<span class="flex-shrink-0 font-semibold text-gray-900">{{ formatCurrency(sale.data.grand_total) }}</span>
+				</li>
+			</ul>
+		</div>
+
+		<div v-if="toGiveBack.length" class="mt-0.5" data-test="still-open-to-give-back">
+			<p class="text-xs md:text-sm text-amber-900">
+				<span class="font-semibold">{{ __("To give back to the guests") }}</span>
+				{{ " " }}{{ whyToGiveBack() }}
+			</p>
+			<ul class="mt-1 max-h-32 overflow-y-auto space-y-1">
+				<li v-for="{ sale, place, amount } in toGiveBack" :key="sale" class="flex items-center justify-between gap-3 text-sm font-semibold text-gray-900" data-test="paid-twice">
+					<span class="min-w-0 truncate">{{ place }}</span>
+					<span class="flex-shrink-0">{{ formatCurrency(amount) }}</span>
 				</li>
 			</ul>
 		</div>

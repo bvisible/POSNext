@@ -17,6 +17,10 @@ serviceDb.version(2).stores({
 	// The orders validated without the network (utils/offline/ordersToSend.js): never erased with the rest, they are nowhere else
 	to_send: "&key",
 });
+serviceDb.version(3).stores({
+	// What guests paid twice, and is to be given back (utils/offline/moneyToGiveBack.js): never erased with the rest either
+	to_give_back: "&sale",
+});
 
 /** The answers kept for a cut, by person and by what was asked. */
 export const answersShelf = {
@@ -58,6 +62,13 @@ export const ordersShelf = {
 		const [rows, heard] = await Promise.all([serviceDb.orders.where("table").equals(table).toArray(), serviceDb.answers.get(ORDERS_HEARD)]);
 		return rows.map((row) => ({ ...row, at: Math.max(row.at, heard?.at || 0) }));
 	},
+};
+
+/** What guests paid twice. It outlives a sign-out: the money is still in the drawer. */
+export const toGiveBackShelf = {
+	all: () => serviceDb.to_give_back.toArray(),
+	put: (entry) => serviceDb.to_give_back.put(entry),
+	take: (sale) => serviceDb.to_give_back.delete(sale),
 };
 
 /** What was read of the server and kept for a cut goes with the person who leaves, and with the cache emptied by hand. */

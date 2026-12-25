@@ -147,6 +147,9 @@
 				</div>
 			</template>
 		</template>
+
+		<!-- //// Neoffice — what the order had of a send nobody had answered for (25.12.2026) -->
+		<AlreadyOrdered />
 	</div>
 </template>
 
@@ -156,6 +159,7 @@ import { guestFetch, useGuestOrderStore } from "@/stores/guestOrder"
 import { useTabTitle } from "@/composables/useTabTitle"
 // //// Neoffice — see below
 import { useOpensWhenTheSiteIsBack } from "@/composables/useOpensWhenTheSiteIsBack"
+import AlreadyOrdered from "@/components/guest/AlreadyOrdered.vue"
 import GuestMenuView from "@/components/guest/GuestMenuView.vue"
 import GuestCart from "@/components/guest/GuestCart.vue"
 import GuestCheckout from "@/components/guest/GuestCheckout.vue"

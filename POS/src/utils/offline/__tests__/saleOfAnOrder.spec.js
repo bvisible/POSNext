@@ -55,6 +55,13 @@ describe("what the sale of an order says of it", () => {
 		expect(read.tries).toEqual([earlier, { send_id: "x:s1", rows: { "row-soup": 3, "row-cola": 1 }, customer: "Guest", restaurant_table: "t4" }])
 	})
 
+	it("keeps the name the waiter gives its table, to tell him of it once it is booked: the site is not told", async () => {
+		const sale = saleOf({ ...anOrder(), label: "T4 (.2)" }, [line("soup")])
+
+		expect(sale.place).toBe("T4 (.2)")
+		expect(await asItLeaves(sale, vi.fn())).not.toHaveProperty("place")
+	})
+
 	it("carries nothing of the order that is said of a send alone", () => {
 		const sale = saleOf(anOrder(), [line("soup")])
 

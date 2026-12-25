@@ -4,7 +4,7 @@
 	<!-- //// It stays, once the network is back, as long as an order of a table has not left: the kitchen does not know it. -->
 	<TapBubble v-if="offline" name="offline" at-the-end data-test="offline-pill" :class="PILL">
 		<LucideWifiOff class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-		<span class="whitespace-nowrap text-[13px] font-semibold">{{ __("Offline") }}</span>
+		<span :class="[WORD, short && WORD_LEFT_OUT]">{{ __("Offline") }}</span>
 		<span v-if="waiting" data-test="offline-waiting" :class="COUNT">{{ waiting }}</span>
 		<template #words="{ close }">
 			<p class="text-[15px] font-semibold text-gray-900">{{ __("Offline since {0}", [since]) }}</p>
@@ -23,7 +23,8 @@
 		</template>
 	</TapBubble>
 	<button v-else type="button" data-test="to-send-pill" :class="PILL" @click="$emit('show')">
-		<span class="whitespace-nowrap text-[13px] font-semibold">{{ __("To send") }}</span>
+		<LucideSend class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+		<span :class="[WORD, short && WORD_LEFT_OUT]">{{ __("To send") }}</span>
 		<span :class="COUNT">{{ waiting }}</span>
 	</button>
 </template>
@@ -32,19 +33,19 @@
 import { ref, watch } from "vue"
 import TapBubble from "@/components/common/TapBubble.vue"
 import { formatTime } from "@/utils/currency"
+import LucideSend from "~icons/lucide/send"
 import LucideWifiOff from "~icons/lucide/wifi-off"
+import { COUNT, PILL, WORD, WORD_LEFT_OUT } from "./headerPill"
 
 const props = defineProps({
 	/** whether the network is cut now */
 	offline: { type: Boolean, default: false },
 	/** how many sales, movements and orders of this device wait to be sent */
 	waiting: { type: Number, default: 0 },
+	/** a second sign stands beside this one: on a phone, each says its number alone */
+	short: { type: Boolean, default: false },
 })
 const emit = defineEmits(["show"])
-
-const PILL =
-	"flex min-h-target items-center gap-1.5 rounded-full bg-amber-100 px-3 text-amber-900 ring-1 ring-inset ring-amber-300 transition-colors hover:bg-amber-200 touch-manipulation"
-const COUNT = "min-w-[20px] rounded-full bg-amber-900 px-1.5 text-center text-[12px] font-bold leading-5 tabular-nums text-white"
 
 const since = ref("")
 watch(

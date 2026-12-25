@@ -44,6 +44,14 @@ describe("the window after a payment", () => {
 		expect(page).toMatch(/v-if="paidWindow\.canBeMailed"[^>]*@click="showEmailInvoiceDialog = true"/)
 	})
 
+	it.each(["uiStore.showSuccessDialog", "uiStore.showErrorDialog"])("the buttons of the window %s are as high as a finger, on a phone too (25.12.2026)", (model) => {
+		const from = page.indexOf(`v-model="${model}"`)
+		expect(from).toBeGreaterThan(0)
+		const buttons = page.slice(from, page.indexOf("</Dialog>", from)).match(/<Button\b[^>]*>/g)
+		expect(buttons.length).toBeGreaterThan(1)
+		expect(buttons.filter((tag) => !tag.includes("min-h-[48px]"))).toEqual([])
+	})
+
 	it("no message of the page gives a waiter the key of a sale kept here", () => {
 		expect(page).not.toMatch(/Invoice \{0\} saved offline/)
 	})

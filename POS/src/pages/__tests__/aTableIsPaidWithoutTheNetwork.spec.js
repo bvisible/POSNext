@@ -49,6 +49,7 @@ const { isCheckoutCompletedError, isOrderChangedError } = await import("@/utils/
 const { linesOfTheSavedOrder } = await import("@/utils/removedSentLines")
 const { whyItCannotGo } = await import("@/composables/useOrdersToSend")
 const { takeInHand } = await import("@/utils/offline/saleInHand")
+const { itIsSettled, keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } = await import("@/utils/offline/moneyToGiveBack")
 
 const page = readFileSync(path.resolve(__dirname, "../POSSale.vue"), "utf8")
 
@@ -179,6 +180,8 @@ beforeEach(async () => {
 		processPayment: (paymentData) => run("processPayment", paymentData),
 		begunOnline,
 		mayBeBooked: (sale) => run("mayBeBooked", sale),
+		keepWhatWasPaidTwice,
+		saidToGiveBack,
 	}
 })
 
@@ -399,6 +402,52 @@ describe("the network dies while the guest pays", () => {
 
 		expect(queue).toEqual([])
 		expect(till.uiStore.showError).toHaveBeenCalled()
+	})
+})
+
+describe("guests pay from their phone while the payment window is open (25.12.2026)", () => {
+	beforeEach(() => {
+		till.offlineStore.isOffline = false
+		till.stockStore.refresh = vi.fn()
+		till.loadInvoiceHistoryData = async () => {}
+	})
+	afterEach(() => itIsSettled("SINV-1"))
+
+	it("what they paid twice is told, and stays to be given back until it is settled", async () => {
+		await openT4()
+		// 20.- are due, 50.- given, 30.- handed back; 12.- had come from a phone
+		cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 20, paid_amount: 62, change_amount: 42 }))
+
+		await pay()
+
+		expect(toGiveBack.value).toMatchObject([{ sale: "SINV-1", invoice: "SINV-1", place: "T4", amount: 12 }])
+		expect(till.showWarning).toHaveBeenCalledWith("T4: 12.00 to give back to the guests, who had already paid it from their phone.")
+		expect(till.uiStore.showSuccess).toHaveBeenCalled()
+	})
+
+	it("a bill paid once is told to nobody", async () => {
+		await openT4()
+		cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 20, paid_amount: 50, change_amount: 30 }))
+
+		await pay()
+
+		expect(toGiveBack.value).toEqual([])
+		expect(till.showWarning).not.toHaveBeenCalled()
+	})
+})
+
+describe("the window of a sale kept here, still open when the sale leaves (25.12.2026)", () => {
+	it("says its invoice, which is printed and mailed as any other", async () => {
+		await openT4()
+		await pay()
+		Object.assign(till.uiStore, { lastInvoiceName: "pos_offline_1" })
+
+		run("theSaleOfTheWindowHasLeft", { detail: [{ sale: "pos_offline_7", invoice: "SINV-7" }] })
+		expect(till.uiStore.lastInvoiceName).toBe("pos_offline_1")
+
+		run("theSaleOfTheWindowHasLeft", { detail: [{ sale: "pos_offline_1", invoice: "SINV-1" }] })
+		expect(till.uiStore.lastInvoiceName).toBe("SINV-1")
+		expect(till.uiStore.clearLastOfflinePrintDoc).toHaveBeenCalledTimes(1)
 	})
 })
 

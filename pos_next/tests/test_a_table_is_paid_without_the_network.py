@@ -132,6 +132,35 @@ class TestTheOrderOfTheTableIsSettled(SoldInACut):
 
 		self.assertEqual(self.open_drafts(), [])
 
+	def test_what_guests_had_paid_from_a_phone_meanwhile_is_in_the_change_the_site_answers(self):
+		"""The waiter took the whole bill in cash. The till tells him what was paid twice out of these figures (POS/src/utils/offline/moneyToGiveBack.js, 25.12.2026)."""
+		frappe.db.set_value("Restaurant", self.a, {"enable_tips": 1, "tip_item": self.cola})
+		order = self.save([self.line(self.soup, "Delivered"), self.line(self.penne, "Delivered")])
+		sale = self.sale_of(self.cart(), order)
+		# 8 of the 20 are paid from a phone, with a tip of 2: the tip was given once
+		account = frappe.db.get_value(
+			"Mode of Payment Account", {"parent": self.fx.mode, "company": self.fx.company}, "default_account"
+		)
+		online = {
+			"doctype": "Mode of Payment",
+			"mode_of_payment": "_Test Paid From A Phone",
+			"type": "Bank",
+			"accounts": [{"company": self.fx.company, "default_account": account}],
+		}
+		online = frappe.get_doc(online).insert(ignore_permissions=True).name
+		doc = frappe.get_doc("Sales Invoice", order)
+		doc.append("items", {"item_code": self.cola, "qty": 1, "rate": 2})
+		doc.append("payments", {"mode_of_payment": online, "amount": 10})
+		doc.flags.ignore_permissions = True
+		doc.save()
+
+		sold = self.sync(sale)
+		with as_role("cashier", email=TILL):
+			found = invoices.check_offline_invoice_synced(sale["offline_id"])["invoice"]
+
+		for answer in (sold, found):
+			self.assertEqual((answer["grand_total"], answer["paid_amount"], answer["change_amount"]), (22, 30, 8))
+
 	def test_what_another_waiter_added_meanwhile_stays_to_be_paid_on_the_table(self):
 		self.save([self.line(self.soup)])
 		mine, theirs = self.cart(), self.cart()
