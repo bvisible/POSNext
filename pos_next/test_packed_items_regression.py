@@ -168,6 +168,9 @@ class TestPackedItemsNoDuplicates(FrappeTestCase):
 			update_stock=1,
 			warehouse=ctx.warehouse,
 			posting_date=nowdate(),
+			# //// Neoffice — in the company's currency, as the test below: ERPNext's helper writes INR, which a company of
+			# //// another currency refuses.
+			currency=frappe.get_cached_value("Company", ctx.company, "default_currency"),
 			do_not_submit=True,
 		)
 		_assert_no_duplicate_packed_rows(si)
