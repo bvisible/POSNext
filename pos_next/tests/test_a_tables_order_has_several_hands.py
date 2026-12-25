@@ -237,7 +237,8 @@ class SeveralHandsCase(NotesCase):
 		"""What the till posts of a table it pays: the whole cart, what it had read, and the order it settles, which is never named as the document of the cart itself."""
 		order = cart.get("name")
 		cart = {key: value for key, value in cart.items() if key != "name"}
-		return _sale(self.fx, payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}], **{**cart, "pays_order": order, **changes})
+		in_cash = [{"mode_of_payment": self.fx.mode, "amount": TENDERED}]
+		return _sale(self.fx, **{"payments": in_cash, **cart, "pays_order": order, **changes})
 
 	def pay_the_cart(self, cart, **changes):
 		"""The payment of a table as the till makes it: its draft step, with what the till read, then the submit that names the draft."""

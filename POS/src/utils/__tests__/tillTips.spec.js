@@ -74,6 +74,12 @@ describe("tipOfTheChange (asked on 2026-12-21: the change the cash block says to
 		expect(tipOfTheChange({ available: true, autoDetect: false, change: 32.5, statedTip: 2 })).toBe(2);
 	});
 
+	it("takes no tip by itself from what the guests had paid from a phone before a dish was taken off: that is theirs (25.12.2026)", () => {
+		expect(tipOfTheChange({ ...takes, change: 5, paidAhead: 5 })).toBe(0);
+		expect(tipOfTheChange({ ...takes, change: 5.3, paidAhead: 3.1 })).toBe(2.2);
+		expect(tipOfTheChange({ ...takes, change: 5, paidAhead: 5, statedTip: 5 })).toBe(5);
+	});
+
 	it("never takes more than the surplus there is, and nothing when there is none", () => {
 		expect(tipOfTheChange({ ...takes, change: 1, statedTip: 2 })).toBe(1);
 		expect(tipOfTheChange({ ...takes, change: 0 })).toBe(0);

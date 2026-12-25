@@ -8,7 +8,7 @@ import dialogSource from "../PaymentDialog.vue?raw"
 describe("the payment window and the change the cash block says to give back", () => {
 	it("takes the tip of an overpayment from the one rule, which knows what the block said", () => {
 		expect(dialogSource).toContain('import { tipOfTheChange, tipRules } from "@/utils/tillTips";')
-		expect(dialogSource).toMatch(/tipAmount\.value = tipOfTheChange\(\{\s+change: newChange,\s+available: tipsAvailable\.value,\s+autoDetect: tipsAutoDetect\.value,\s+statedTip: cashStatedTip\.value,\s+\}\);/)
+		expect(dialogSource).toMatch(/tipAmount\.value = tipOfTheChange\(\{\s+change: newChange,\s+available: tipsAvailable\.value,\s+autoDetect: tipsAutoDetect\.value,\s+statedTip: cashStatedTip\.value,\s+\/\/\/\/[^\n]*\s+paidAhead: [^\n]+\s+\}\);/)
 		// the old reading, whose detection turned any surplus into a tip, is gone
 		expect(dialogSource).not.toMatch(/if \(tipsAvailable\.value && tipsAutoDetect\.value && newChange > 0\) \{\s+tipAmount\.value = newChange;/)
 	})

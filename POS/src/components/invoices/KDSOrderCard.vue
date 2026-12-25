@@ -1313,9 +1313,9 @@ async function confirmDelivered() {
 	await doUpdateStatus("Delivered")
 }
 
-function onMainPress() {
+function onMainPress(tap) {
 	//// Neoffice — the second tap of a habit, when the ticket under it has just taken the place of the one that left (utils/tapOnTheNextTicket)
-	if (fallsOnTheNextTicket()) return
+	if (fallsOnTheNextTicket(tap)) return
 	if (inOneTap.value && status.value === "Pending") aTicketLeft()
 	switch (mainAction.value) {
 		case "start":

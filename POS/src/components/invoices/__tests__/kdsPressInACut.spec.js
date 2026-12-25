@@ -47,6 +47,7 @@ beforeEach(() => {
 	takeBack.mockReturnValue(true)
 	undo.dismissUndo()
 	vi.spyOn(performance, "now").mockImplementation(() => (clock += 60_000))
+	vi.spyOn(Event.prototype, "timeStamp", "get").mockImplementation(() => (clock += 60_000))
 })
 afterEach(() => {
 	wrapper.unmount()

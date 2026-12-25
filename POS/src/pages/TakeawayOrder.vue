@@ -152,7 +152,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from "vue"
-import { serverMessage, useGuestOrderStore } from "@/stores/guestOrder"
+import { guestFetch, useGuestOrderStore } from "@/stores/guestOrder"
 import { useTabTitle } from "@/composables/useTabTitle"
 import GuestMenuView from "@/components/guest/GuestMenuView.vue"
 import GuestCart from "@/components/guest/GuestCart.vue"
@@ -196,20 +196,9 @@ function keepToken(value) {
 
 async function newTakeawayToken() {
 	// Create a takeaway token (no table needed)
-	const response = await fetch("/api/method/pos_next.api.guest_ordering.create_takeaway_token", {
-		method: "POST",
-		credentials: "omit",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({}),
-	})
-	if (!response.ok) {
-		// //// Neoffice — what the server said (takeaway closed and when it opens again, takeaway off), not the status of the answer
-		// //// (neoffice-maintenance#2484)
-		const body = await response.json().catch(() => ({}))
-		throw new Error(serverMessage(body) || `HTTP ${response.status}`)
-	}
-	const data = await response.json()
-	const token = data.message?.token
+	// //// Neoffice — by the call of the store, which says what the site answered (takeaway closed and when it opens again, neoffice-maintenance#2484) and, in the guest's
+	// //// language, that nobody did (25.12.2026)
+	const token = (await guestFetch("pos_next.api.guest_ordering.create_takeaway_token"))?.token
 	if (!token) throw new Error("No token returned")
 	return token
 }
@@ -223,7 +212,9 @@ async function initTakeaway() {
 		if (kept) {
 			try {
 				await guestStore.validateToken(kept)
-			} catch {
+			} catch (err) {
+				// //// Neoffice — nobody answered: the order of this session may be paid already, it is not thrown away (25.12.2026)
+				if (err?.noAnswer) throw err
 				token = null
 				keepToken(null)
 			}

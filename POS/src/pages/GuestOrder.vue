@@ -35,6 +35,15 @@
 			</div>
 		</div>
 
+		<!-- //// Neoffice — nobody answered, or the site has no menu to show (25.12.2026): the code is good, and the guest was sent to ask the staff for another one -->
+		<div v-else-if="openError" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+			<h2 class="text-xl font-bold text-gray-900 mb-2">{{ __('Service unavailable') }}</h2>
+			<p class="text-base text-gray-600">{{ openError }}</p>
+			<button @click="openThePage" class="mt-6 min-h-[48px] px-6 bg-gray-900 dark:bg-[#f3f3f3] dark:text-[#171717] text-white font-medium rounded-xl touch-manipulation">
+				{{ __('Try again') }}
+			</button>
+		</div>
+
 		<!-- Error / Invalid Token State -->
 		<div v-else-if="tokenError" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
 			<div class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
@@ -229,6 +238,8 @@ const paymentReturnStatus = urlParams.get("payment") // 'success' | 'failed' | n
 const activeTab = ref(paymentReturnStatus ? "pay" : "menu")
 const isValidating = ref(true)
 const tokenError = ref(false)
+//// Neoffice — why the page could not open although its code is good (25.12.2026)
+const openError = ref("")
 
 const tableInfo = computed(() => guestStore.tableInfo)
 
@@ -246,7 +257,8 @@ function formatPrice(amount) {
 	}).format(amount)
 }
 
-onMounted(async () => {
+//// Neoffice — a function of its own, for « Try again » (25.12.2026)
+async function openThePage() {
 	const token = route.params.token
 	if (!token) {
 		tokenError.value = true
@@ -254,8 +266,12 @@ onMounted(async () => {
 		return
 	}
 
+	isValidating.value = true
+	openError.value = ""
+	let isKnown = false
 	try {
 		await guestStore.validateToken(token)
+		isKnown = true
 		await guestStore.fetchMenu()
 		await guestStore.refreshOrderStatus()
 		//// Neoffice — the link of the sign-in mail brings the guest back to this page with a customer's session on the phone (NeoResto lot 1, Daniel, 03.11.2026: the table is
@@ -268,7 +284,12 @@ onMounted(async () => {
 		}
 		// Subscribe to realtime updates after validation
 		guestStore.subscribeToRealtime()
-	} catch {
+	} catch (err) {
+		//// Neoffice — only a code the site refused is over
+		if (err?.noAnswer || isKnown) {
+			openError.value = err.message
+			return
+		}
 		tokenError.value = true
 		// Auto-close tab after 5s if returning from successful payment on expired token
 		if (paymentReturnStatus === "success") {
@@ -277,7 +298,8 @@ onMounted(async () => {
 	} finally {
 		isValidating.value = false
 	}
-})
+}
+onMounted(openThePage)
 
 onUnmounted(() => {
 	guestStore.reset()

@@ -1716,6 +1716,10 @@ export function useInvoice() {
 					//// Neoffice — a terminal has already taken the money of this payment: it is not refused, the bill is booked as it was charged and what another device added since stays to be
 					//// paid on the table (shared_orders.py)
 					const charged = rawPayments.some((payment) => payment?.is_locked);
+					//// Neoffice — the money of an order that exists before its payment (a table's, a takeaway's, a phone's cart, an appointment's) goes on it with the booking (25.12.2026): written with
+					//// the draft, a payment refused or cut in the middle left the order « already paid » of a sale nobody had booked. What a terminal has taken is on it at once.
+					const moneyAtTheBooking =
+						targetDoctype === "Sales Invoice" && !charged && Boolean(restaurantTable.value?.name || shopCartInvoice.value);
 
 					const invoiceData = {
 						doctype: targetDoctype,
@@ -1845,6 +1849,7 @@ export function useInvoice() {
 					// Not part of the fingerprint above: it is derived from it. The server uses it to
 					// give this cart one draft, however many times the request arrives.
 					invoiceData.draft_key = submitRequests.draftKey();
+					if (moneyAtTheBooking) invoiceData.payments_at_the_booking = 1; //// Neoffice — see above
 					attempt.draftKey = invoiceData.draft_key; //// Neoffice — see `unanswered` above
 					attempt.summary = {
 						posProfile: posProfile.value,
@@ -1918,8 +1923,13 @@ export function useInvoice() {
 								submitInvoiceResource.submit({
 									//// Neoffice — the payment's own fields (takeaway flag and number) ride with the draft's name: the draft step never carries them
 									invoice: { doctype: targetDoctype, name: draft.name, ...paymentFields },
-									//// Neoffice — and the total of a table's bill as its draft was saved: a dish another device adds in between is not booked as unpaid (24.12.2026)
-									data: read ? { ...submitData, draft_total: draft.grand_total } : submitData,
+									//// Neoffice — and the total of a table's bill as its draft was saved: a dish another device adds in between is not booked as unpaid (24.12.2026); and the money of
+									//// an order (moneyAtTheBooking, above)
+									data: {
+										...submitData,
+										...(read ? { draft_total: draft.grand_total } : {}),
+										...(moneyAtTheBooking ? { payments: invoicePayments } : {}),
+									},
 								}),
 							{ onRetry: logDeadlockRetry }
 						);

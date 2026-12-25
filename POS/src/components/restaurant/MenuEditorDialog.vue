@@ -32,7 +32,7 @@
 						data-test="menu-today"
 						class="m-0 mt-0.5 text-[13px] leading-snug text-[#524B41] dark:text-ds-sand-300"
 					>
-						{{ __("Today: {0}", [dayLabel(today)]) }}
+						{{ today ? __("Today: {0}", [dayLabel(today)]) : "\u00a0" }}
 					</p>
 				</div>
 				<button
@@ -867,7 +867,8 @@ const loading = ref(true);
 const loadFailed = ref(false);
 const saving = ref(false);
 const menus = ref([]);
-const today = ref(1);
+// The weekday of the restaurant, once the site has said it: the window named Monday until then (25.12.2026)
+const today = ref(null);
 // The menu open on the screen, as the cashier is changing it, and as the server has it (null for a menu not written yet)
 const draft = ref(draftOf(null));
 const saved = ref(null);

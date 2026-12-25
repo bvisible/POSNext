@@ -37,6 +37,7 @@ function readCatalogue(file) {
 let KDSOrderCard
 let undo
 let clock
+let fingerAt = null
 let opened = []
 beforeAll(async () => {
 	const { translate } = await import("@/utils/translation")
@@ -55,6 +56,9 @@ beforeEach(() => {
 	// A tablet's clock the test moves: every ticket is a long while after the one of the test before
 	clock = (clock || 0) + 60_000
 	vi.spyOn(performance, "now").mockImplementation(() => clock)
+	// The finger comes down when the page hears of it, unless a test says otherwise
+	vi.spyOn(Event.prototype, "timeStamp", "get").mockImplementation(() => fingerAt ?? clock)
+	fingerAt = null
 })
 afterEach(() => {
 	for (const wrapper of opened) wrapper.unmount()
@@ -163,6 +167,16 @@ describe("the second tap of a habit", () => {
 		const [first, next] = twoTickets()
 		await main(first).trigger("click")
 		clock += 250
+		await main(next).trigger("click")
+
+		expect(pressed().map((params) => params.invoice_name)).toEqual(["SINV-1"])
+	})
+
+	it("does not either when a busy tablet hears of it late: what counts is when the finger came down (25.12.2026)", async () => {
+		const [first, next] = twoTickets()
+		await main(first).trigger("click")
+		fingerAt = clock + 250
+		clock += 2000
 		await main(next).trigger("click")
 
 		expect(pressed().map((params) => params.invoice_name)).toEqual(["SINV-1"])

@@ -44,6 +44,14 @@ describe("the sign of an order that is not from the server", () => {
 		expect(await words()).toContain("Validated at 12:38, on this device only: the kitchen has received nothing.")
 	})
 
+	it("does not say so of one that was sent and whose answer was lost: the kitchen may have it (25.12.2026)", async () => {
+		cart.keptOrder = { key: "t4:1", at: AT, tried: true }
+		chip()
+		const said = await words()
+		expect(said).toContain("Validated at 12:38, nobody answered: ask the kitchen whether it has it.")
+		expect(said).not.toContain("received nothing")
+	})
+
 	it("follows what became of it since it was opened: refused, with the reason", async () => {
 		cart.keptOrder = { key: "t4:1", at: AT }
 		chip()

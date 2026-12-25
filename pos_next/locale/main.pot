@@ -33570,7 +33570,7 @@ msgid "The network is cut and this device never read the order of this table. Wh
 msgstr ""
 
 #: POS/src/components/restaurant/OrdersToSendDialog.vue
-msgid "Orders the kitchen has not received"
+msgid "Orders kept on this device"
 msgstr ""
 
 #: POS/src/components/restaurant/OrdersToSendDialog.vue
@@ -33716,4 +33716,18 @@ msgstr ""
 #: pos_next/wallet_merge.py
 #, python-brace-format
 msgid "One of the two wallets was on hold: the wallet of {0}, with the money of both, is inactive."
+msgstr ""
+
+#: POS/src/composables/useOrdersToSend.js
+#, python-brace-format
+msgid "{0}: nobody answered. The order stays on this device and leaves again by itself. Ask the kitchen whether it has it."
+msgstr ""
+
+#: POS/src/components/restaurant/OrderPlaceChip.vue
+#, python-brace-format
+msgid "Validated at {0}, nobody answered: ask the kitchen whether it has it. The order leaves again by itself once the network is back."
+msgstr ""
+
+#: POS/src/components/restaurant/OrdersToSendDialog.vue
+msgid "Nobody answered when it was sent: ask the kitchen whether it has it."
 msgstr ""

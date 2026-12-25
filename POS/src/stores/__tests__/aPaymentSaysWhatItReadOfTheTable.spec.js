@@ -160,3 +160,75 @@ describe("the payment of a table", () => {
 		expect(payments()[0].data).not.toHaveProperty("draft_total")
 	})
 })
+
+//// Neoffice — the order of a table outlives a payment that fails (25.12.2026): written on it before the sale was booked, its money made the table say « already paid » of a sale nobody had
+describe("the money of an order", () => {
+	const cash = { mode_of_payment: "Cash", amount: 20, type: "Cash" }
+	const card = { mode_of_payment: "Card", amount: 20, type: "Card" }
+
+	it("goes on it with the booking, not before", async () => {
+		cart.$patch({ payments: [cash] })
+
+		await cart.submitInvoice()
+
+		expect(drafts()[0].payments_at_the_booking).toBe(1)
+		expect(payments()[0].data.payments).toEqual([cash])
+	})
+
+	it("is said again by the second press of Pay, which books the draft of the first", async () => {
+		cart.$patch({ payments: [cash] })
+		server.refuseThePayment = true
+		await cart.submitInvoice().catch(() => {})
+		server.refuseThePayment = false
+
+		await cart.submitInvoice()
+
+		expect(drafts()).toHaveLength(1)
+		expect(payments().map((payment) => payment.data.payments)).toEqual([[cash], [cash]])
+		expect(new Set(payments().map((payment) => payment.data.client_request_id)).size).toBe(1)
+	})
+
+	it("is the new one when the waiter pays by another mode after a refusal", async () => {
+		cart.$patch({ payments: [cash] })
+		server.refuseThePayment = true
+		await cart.submitInvoice().catch(() => {})
+		server.refuseThePayment = false
+		cart.$patch({ payments: [card] })
+
+		await cart.submitInvoice()
+
+		expect(payments().at(-1).data.payments).toEqual([card])
+	})
+
+	it("is on the order from the first step when a terminal has already taken it: nobody asks for it twice", async () => {
+		cart.$patch({ payments: [{ ...card, is_locked: true, intent_name: "PI-1" }] })
+
+		await cart.submitInvoice()
+
+		expect(drafts()[0]).not.toHaveProperty("payments_at_the_booking")
+		expect(drafts()[0].payments).toEqual([card])
+	})
+
+	it("goes with the booking of a takeaway, of a phone's cart and of an appointment too, which are paid by their name", async () => {
+		await cart.clearCart()
+		cart.addItem(dish("TEA"), 1)
+		cart.$patch({ customer: "CUST-1", shopCartInvoice: "SINV-PHONE", payments: [cash] })
+
+		await cart.submitInvoice()
+
+		expect(drafts()[0]).toMatchObject({ name: "SINV-PHONE", payments_at_the_booking: 1 })
+		expect(payments()[0].data.payments).toEqual([cash])
+	})
+
+	it("stays on the draft of a shop's sale, which no one opens again", async () => {
+		await cart.clearCart()
+		cart.addItem(dish("TEA"), 1)
+		cart.$patch({ customer: "CUST-1", payments: [cash] })
+
+		await cart.submitInvoice()
+
+		expect(drafts()[0]).not.toHaveProperty("payments_at_the_booking")
+		expect(drafts()[0].payments).toEqual([cash])
+		expect(payments()[0].data).not.toHaveProperty("payments")
+	})
+})

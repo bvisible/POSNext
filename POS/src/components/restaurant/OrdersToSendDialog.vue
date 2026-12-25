@@ -1,7 +1,8 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). The orders validated without the network (asked on 24.12.2026, after ten minutes without the Internet in a restaurant): in the cut the waiter -->
 	<!-- //// shows them to the cook, in large type, dish by dish as they are to be made; afterwards he settles here the ones that did not leave by themselves (refused, or too old). -->
-	<NeoDrawer :model-value="modelValue" narrow :title="__('Orders the kitchen has not received')" @update:model-value="close">
+	<!-- //// Neoffice — the title says where they are, never that the kitchen has nothing: one of them may have reached it (25.12.2026). -->
+	<NeoDrawer :model-value="modelValue" narrow :title="__('Orders kept on this device')" @update:model-value="close">
 		<ul class="grid items-start gap-3 pt-4 sm:grid-cols-2">
 			<li v-for="order in shown" :key="order.key" data-test="order-to-send" class="flex flex-col rounded-2xl border border-gray-300 bg-white p-4">
 				<div class="flex items-baseline justify-between gap-3">
@@ -101,7 +102,9 @@ function tagOf(dish) {
 }
 function whyItStays(order) {
 	if (order.refused || order.why) return order.refused || order.why
-	return isTooOld(order) ? __("More than half an hour old: send it only if it is still to be done.") : ""
+	if (isTooOld(order)) return __("More than half an hour old: send it only if it is still to be done.")
+	// Told to the cook as if he had nothing, it would be cooked twice (25.12.2026)
+	return order.tried ? __("Nobody answered when it was sent: ask the kitchen whether it has it.") : ""
 }
 
 // Sent once without an answer, the kitchen may have it: only the site can say, when it is back

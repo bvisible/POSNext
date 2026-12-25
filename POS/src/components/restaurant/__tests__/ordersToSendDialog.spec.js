@@ -73,6 +73,14 @@ describe("the orders the kitchen has not received", () => {
 		expect(at("why-it-stays").exists()).toBe(false)
 	})
 
+	it("say of one that was sent and that nobody answered that the kitchen is to be asked, before it is told to cook it (25.12.2026)", async () => {
+		show({ offline: true, orders: [order({ tried: true })] })
+		expect(wrapper.get("h2").text()).toBe("Orders kept on this device")
+		expect(at("why-it-stays").text()).toBe("Nobody answered when it was sent: ask the kitchen whether it has it.")
+		await wrapper.setProps({ orders: [], paid: [order({ tried: true, sale: "pos_offline_1" })] })
+		expect(at("why-it-stays").text()).toContain("ask the kitchen")
+	})
+
 	it("open from here, a takeaway too", async () => {
 		show()
 		await at("open-order").trigger("click")

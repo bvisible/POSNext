@@ -113,6 +113,15 @@ describe("the menus window", () => {
 		expect(wrapper.findAll('[data-test="dish-row"]')).toHaveLength(2);
 	});
 
+	//// Neoffice — it said "Today: Mon" on a Friday for as long as a busy site took to answer (seen on 25.12.2026)
+	it("names no day before the site has said which one it is, and keeps the place of the line", async () => {
+		answers["pos_next.api.restaurant.get_menus_to_edit"] = () => new Promise(() => {});
+		await open();
+
+		expect(field("menu-today").element.textContent.trim()).toBe("");
+		expect(field("menu-today").element.textContent).toContain("\u00a0");
+	});
+
 	it("shows a dish that has days with those days lit, and one with none as every day", async () => {
 		await open();
 
