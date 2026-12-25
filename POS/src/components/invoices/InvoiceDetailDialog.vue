@@ -380,7 +380,11 @@
 										{{ payment.account }}
 									</div>
 								</div>
-								<div class="text-sm font-semibold text-green-700">
+								<!-- //// Neoffice — one line: beside the notes and the rate the amount was cut in two on a phone (2026-12-25) -->
+								<div
+									data-test="payment-amount"
+									class="ms-3 shrink-0 whitespace-nowrap text-sm font-semibold text-green-700"
+								>
 									{{ formatCurrency(payment.amount) }}
 								</div>
 							</div>
