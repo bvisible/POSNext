@@ -18,8 +18,9 @@ vi.mock("frappe-ui", async () => {
 	return {
 		Button: { template: "<button><slot /></button>" },
 		Dialog: {
+			props: ["modelValue"],
 			template:
-				"<div><slot name='body-header' /><slot name='body-content' /><slot name='actions' /></div>",
+				"<div v-if='modelValue' data-test='opening'><slot name='body-header' /><slot name='body-content' /><slot name='actions' /></div>",
 		},
 		Input: { template: "<input />" },
 		createResource: () =>
@@ -69,7 +70,9 @@ vi.mock("@/composables/useFormatters", () => ({
 vi.mock("@/components/ShiftClosingDialog.vue", () => ({
 	default: {
 		props: ["modelValue", "openingShift"],
-		template: "<div v-if='modelValue' data-test='closing'>{{ openingShift }}</div>",
+		emits: ["update:modelValue"],
+		template:
+			"<div v-if='modelValue' data-test='closing' @keyup.esc=\"$emit('update:modelValue', false)\">{{ openingShift }}</div>",
 	},
 }));
 vi.mock("@/components/common/TranslatedHTML.vue", () => ({ default: { template: "<div />" } }));
@@ -141,6 +144,19 @@ describe("« Close & Open New »", () => {
 
 		expect(said.error).toBeNull();
 		expect(closing().text()).toBe("SHIFT-OF-YESTERDAY");
+	});
+
+	it("leaves the screen to the closing, and comes back when nothing was closed", async () => {
+		const opening = () => wrapper.find("[data-test=opening]");
+		await button().trigger("click");
+		await flushPromises();
+		// The drawer of the closing sits under every window of the till: this one covered the count
+		expect(closing().exists()).toBe(true);
+		expect(opening().exists()).toBe(false);
+
+		await closing().trigger("keyup.esc");
+		expect(closing().exists()).toBe(false);
+		expect(opening().text()).toContain("Close & Open New");
 	});
 
 	it("asks again after a refusal: once it has left, the closing opens", async () => {
