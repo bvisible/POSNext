@@ -231,13 +231,17 @@ describe("the fields that ask the site", () => {
 		expect(await askedOf("pos_next.api.restaurant.search_items_for_card")).toEqual([{ forms: '["roe"]', pos_profile: "Till" }]);
 	});
 
-	it("ask its search of the groups for the options", async () => {
-		call.mockImplementation(async (method) => (method.endsWith("find_item_groups") ? [{ name: "Rœstis" }] : []));
-		const page = await screen(import("@/components/restaurant/ProductOptionsEditor.vue"), { modelValue: true });
-		page.groupSearchInput = "roe";
-		page.searchItemGroups();
+	it("ask its searches of the articles and of their groups for the options", async () => {
+		const answers = { get_all_product_option_groups: [], search_items_for_options: [{ name: "R-1", item_name: "Rœsti fromage", item_group: "Plats" }], find_item_groups: [{ name: "Rœstis" }] };
+		call.mockImplementation(async (method) => answers[method.split(".").pop()] || []);
+		await screen(import("@/components/restaurant/ProductOptionsEditor.vue"), { modelValue: true });
+		await wrapper.get("[data-new-group]").trigger("click");
+		await wrapper.get("[data-dish-search]").setValue("roe");
 		expect(await askedOf("pos_next.api.items.find_item_groups")).toEqual([{ search: "roe" }]);
-		expect(page.groupSearchResults).toEqual([{ name: "Rœstis" }]);
+		expect(await askedOf("pos_next.api.restaurant.search_items_for_options")).toEqual([{ query: "roe" }]);
+		await flushPromises();
+		expect(wrapper.findAll("[data-family]").map((family) => family.attributes("data-family"))).toEqual(["Plats", "Rœstis"]);
+		expect(wrapper.get("[data-dish]").text()).toBe("Rœsti fromage");
 	});
 
 	it("ask its search of the articles and of the groups for a station, less those it has", async () => {

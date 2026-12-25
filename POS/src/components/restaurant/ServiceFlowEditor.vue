@@ -164,8 +164,8 @@
 							<p v-else-if="draft.order_type === 'Takeaway'" class="m-0 text-[14px]">{{ __("The counter") }}</p>
 							<template v-else>
 								<div class="flex flex-wrap gap-2">
-									<button v-for="room in screen.rooms" :key="room.name" type="button" :data-room="room.name" :aria-pressed="String(draft.areas.includes(room.name))" :class="[CHIP, draft.areas.includes(room.name) ? ON : OFF]" @click="toggle(draft.areas, room.name)">
-										{{ room.label }}
+									<button v-for="room in screen.rooms" :key="room.name" type="button" :data-room="room.name" :aria-pressed="String(draft.areas.includes(room.name))" :title="room.label" :class="[CHIP, '!max-w-full', draft.areas.includes(room.name) ? ON : OFF]" @click="toggle(draft.areas, room.name)">
+										<span class="truncate">{{ room.label }}</span>
 									</button>
 								</div>
 								<p v-if="!draft.areas.length" class="m-0 mt-2 text-[13px]" :class="MUTED">{{ __("None chosen: every room.") }}</p>
@@ -233,7 +233,7 @@
 			<footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-3" :class="LINE">
 				<p v-if="changed && problem" data-flow-problem class="m-0 min-w-0 flex-1 text-[13px] text-red-700 dark:text-ds-danger">{{ PROBLEMS[problem]() }}</p>
 				<button v-if="changed" type="button" data-flow-cancel :class="QUIET" @click="select(saved || screen.flows[0])">{{ __("Cancel changes") }}</button>
-				<button type="button" data-flow-save :disabled="!changed || Boolean(problem) || busy" class="min-h-target rounded-[10px] bg-[#141414] px-5 text-[15px] font-bold text-[#FFFDF8] disabled:opacity-40 dark:bg-ds-paper dark:text-ds-ink" @click="save">{{ __("Save this flow") }}</button>
+				<button type="button" data-flow-save :disabled="!changed || Boolean(problem) || busy" :class="INK" @click="save">{{ __("Save this flow") }}</button>
 			</footer>
 		</div>
 		<OpenTabletDialog v-if="tablet" :model-value="true" :start="tablet" @update:modelValue="(open) => !open && (tablet = null)" />
@@ -248,6 +248,7 @@ import StationSteps from "@/components/restaurant/StationSteps.vue";
 import { useToast } from "@/composables/useToast";
 import { useRestaurantStore } from "@/stores/restaurant";
 import { call } from "@/utils/apiWrapper";
+import { ADD, CHIP, FIELD, INK, LINE, MUTED, OFF, ON, QUIET } from "@/utils/drawerLook";
 import { READY, draftOf, feedersOf, goOnTo, groupEnd, isChanged, isOrderedFor, isUnder, mayBeNext, mayTakeOver, moveStation, placed, problemOf, removeStation, sayReady, toggle } from "@/utils/serviceFlowDraft";
 
 const props = defineProps({ modelValue: Boolean });
@@ -256,18 +257,9 @@ const show = computed(() => props.modelValue);
 const { showError, showSuccess } = useToast();
 const restaurantStore = useRestaurantStore();
 
-const LINE = "border-black/10 dark:border-[rgba(255,251,245,0.14)]";
-const MUTED = "text-[#524B41] dark:text-ds-sand-300";
 const PANEL = `rounded-[12px] border bg-[#FAF6EE] p-4 dark:bg-[rgba(255,251,245,0.04)] ${LINE}`;
 const HEAD = "m-0 mb-3 flex items-center gap-2 text-[14px] font-bold";
 const NUMBER = "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#141414] text-[11px] text-[#FFFDF8] dark:bg-ds-paper dark:text-ds-ink";
-// The finger size of the till: 40 px, 44 on a tablet and a phone (index.css, --pos-target)
-const CHIP = "inline-flex min-h-target max-w-[220px] shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[14px] font-medium touch-manipulation disabled:opacity-40";
-const ON = "border-[#141414] bg-[#141414] text-[#FFFDF8] dark:border-ds-paper dark:bg-ds-paper dark:text-ds-ink";
-const OFF = "border-black/15 bg-white hover:bg-black/5 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
-const ADD = "inline-flex min-h-target shrink-0 items-center rounded-[10px] border border-dashed border-black/30 px-3 text-[14px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.24)]";
-const QUIET = "min-h-target rounded-[10px] border border-black/15 bg-white px-4 text-[15px] font-medium hover:bg-black/5 disabled:opacity-40 dark:border-[rgba(255,251,245,0.14)] dark:bg-transparent";
-const FIELD = "min-h-target rounded-[10px] border border-black/15 bg-white py-0 ps-3 pe-9 text-[15px] dark:border-[rgba(255,251,245,0.14)] dark:bg-[#14161b]";
 const ICON = `min-h-target w-8 max-[1100px]:w-11 shrink-0 rounded-[8px] text-[16px] hover:bg-black/5 disabled:opacity-30 ${MUTED}`;
 const LINK = `text-[13px] underline underline-offset-2 ${MUTED}`;
 const ARROW = "hidden pt-3 text-[22px] font-bold leading-none text-[#F55D1A] xl:block";

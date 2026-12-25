@@ -34045,3 +34045,151 @@ msgstr ""
 #, python-brace-format
 msgid "{0} takes the money from {1}, and the wallet of {2} is kept on {3}: the balance would never go down. Choose another payment for this sale; at the office, the mode of payment and the wallets must be set on one account."
 msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "New group"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Option group"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Choices"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "Offered on"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "One choice"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgid "Several choices"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#, python-brace-format
+msgid "{0} at most"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgctxt "Option group"
+msgid "Required"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgctxt "Option group"
+msgid "added afterwards"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Asked for at the order"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Sauce, cooking, side…"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgctxt "Option of a dish"
+msgid "Counts"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgctxt "Option of a dish"
+msgid "dish"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgctxt "Option of a dish"
+msgid "dishes"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#, python-brace-format
+msgid "counts {0} dishes"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "How many dishes this choice puts on the order: 1 when nothing is written. A glass of 3 dl of a wine sold by the decilitre counts 3; a second egg on the same dish counts nothing more."
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Add a choice"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Every dish"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "Other dishes"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "The whole group"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+#, python-brace-format
+msgid "All of \"{0}\""
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "On no dish"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupDishes.vue
+msgid "No dish found"
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "No option group yet."
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Delete this group"
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Give the group a name."
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "Add at least one choice."
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "A choice has no name."
+msgstr ""
+
+#: POS/src/components/restaurant/OptionGroupForm.vue
+msgid "A supplement or a number is not written in figures."
+msgstr ""
+
+#: POS/src/components/restaurant/ProductOptionsEditor.vue
+msgid "The dishes could not be read."
+msgstr ""
+
+#: pos_next/pos_next/doctype/product_option_group/product_option_group.json
+msgid "Several choices: how many may be taken together. 1 or nothing: as many as one likes."
+msgstr ""

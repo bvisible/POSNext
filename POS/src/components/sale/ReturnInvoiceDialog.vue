@@ -852,6 +852,7 @@
 								class="flex justify-between items-center"
 							>
 								<span class="text-blue-700">{{ __("Credit Adjustment:") }}</span>
+								<!-- //// Neoffice — money(): « … » while it is not known (25.12.2026) -->
 								<span class="font-bold text-blue-900">{{
 									money(creditAdjustmentAmount)
 								}}</span>
@@ -1046,6 +1047,7 @@
 											: 'text-red-600',
 									]"
 								>
+									<!-- //// Neoffice — money(): « … » while it is not known (25.12.2026) -->
 									{{ money(totalPaymentAmount) }}
 								</span>
 							</div>
@@ -1121,6 +1123,7 @@
 							</div>
 							<div class="flex justify-between items-center text-sm">
 								<span class="text-gray-600">{{ __("Credit Adjustment:") }}</span>
+								<!-- //// Neoffice — money(): « … » while it is not known (25.12.2026) -->
 								<span class="font-medium text-gray-700"
 									>-{{ money(creditAdjustmentAmount) }}</span
 								>

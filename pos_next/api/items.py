@@ -1403,11 +1403,15 @@ def find_items(search: str | None = None) -> list:
 # //// Neoffice — added (no upstream equivalent): see find_items
 @frappe.whitelist()
 def find_item_groups(search: str | None = None) -> list:
-	"""The ten groups of articles whose name best holds what is typed."""
+	"""The ten groups of articles whose name best holds what is typed; `is_group`: it holds other groups, not articles."""
 	from pos_next.api.cash_entry import require_system_user
 
 	require_system_user()
-	return article_search.best(search, ("name",), doctype="Item Group")
+	found = article_search.best(search, ("name",), doctype="Item Group")
+	# //// Neoffice — read apart: whoever may only pick a group (the right « select ») is given its name and nothing else (25.12.2026)
+	names = [group["name"] for group in found]
+	parents = frappe.get_all("Item Group", filters={"name": ["in", names], "is_group": 1}, pluck="name", order_by="name") if names else []
+	return [{"name": name, "is_group": int(name in parents)} for name in names]
 
 
 @frappe.whitelist()

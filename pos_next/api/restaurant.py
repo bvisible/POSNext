@@ -2896,17 +2896,9 @@ def save_product_option_group(
 	from pos_next.api.cash_entry import require_till_user
 
 	require_till_user()
-	import json
-
 	doctype, option_dt, item_dt = _resolve_option_doctypes()
 	# And whoever may write an option group (not a cashier), saved as that user
 	permissions.require(doctype, "write", name)
-	if isinstance(options, str):
-		options = json.loads(options)
-	if isinstance(applicable_items, str):
-		applicable_items = json.loads(applicable_items)
-	if isinstance(applicable_item_groups, str):
-		applicable_item_groups = json.loads(applicable_item_groups)
 
 	# //// Neoffice — the record is named by its `group_name`: Frappe put the old name back at the save, without a word, and the till told « Options saved ». A name
 	# //// misspelt could not be corrected (asked on 25.12.2026)
@@ -2916,6 +2908,16 @@ def save_product_option_group(
 			name = frappe.rename_doc(doctype, name, said, force=True, show_alert=False, rebuild_search=False)
 
 	doc = frappe.get_doc(doctype, name)
+	# //// Neoffice — what the window sends is written the same way in a group that exists and in a new one (25.12.2026)
+	_write_option_group(doc, selection_type, required, options, applicable_items, applicable_item_groups, ask_when_ordering)
+	doc.save()
+	return {"status": "success", "name": doc.name}
+
+
+# //// Neoffice — added function (no upstream equivalent, 25.12.2026): the body of `save_product_option_group`, which the making of a group shares since.
+def _write_option_group(doc, selection_type, required, options, applicable_items, applicable_item_groups, ask_when_ordering):
+	"""Put on an option group what the till says of it: what it does not say (None) stays as it is. The lists come as JSON, or as lists."""
+	options, applicable_items, applicable_item_groups = map(frappe.parse_json, (options, applicable_items, applicable_item_groups))
 	if selection_type is not None:
 		doc.selection_type = selection_type
 	if required is not None:
@@ -2941,8 +2943,6 @@ def save_product_option_group(
 		doc.applicable_item_groups = []
 		for ig in applicable_item_groups:
 			doc.append("applicable_item_groups", {"item_group": ig})
-	doc.save()
-	return {"status": "success", "name": doc.name}
 
 
 # //// Neoffice — added function (no upstream equivalent, 25.12.2026).
@@ -2961,7 +2961,16 @@ def _name_of_an_option_group(doctype, said, record=None):
 
 
 @frappe.whitelist()
-def create_product_option_group(group_name):
+# //// Neoffice — made at once with its options and its dishes, as the window shows it (asked on 25.12.2026): it was made with a name alone, then opened to be filled in
+def create_product_option_group(
+	group_name,
+	selection_type=None,
+	required=None,
+	options=None,
+	applicable_items=None,
+	applicable_item_groups=None,
+	ask_when_ordering=None,
+):
 	"""Create a new product option group."""
 	# //// Neoffice — its caller is the till (ProductOptionsEditor), so only the till's users pass
 	# //// (cash_entry.require_till_user).
@@ -2978,6 +2987,8 @@ def create_product_option_group(group_name):
 		"selection_type": "Single",
 		"required": 0,
 	})
+	# //// Neoffice — see the arguments above (25.12.2026)
+	_write_option_group(doc, selection_type, required, options, applicable_items, applicable_item_groups, ask_when_ordering)
 	doc.insert()
 	return doc.as_dict()
 
@@ -3006,7 +3017,19 @@ def search_items_for_options(query=""):
 	if not query or len(query) < 2:
 		return []
 	# //// Neoffice — in every way the word is written, the best first (« roe » and « rosti » find « Rœsti »; pos_next/article_search.py, asked on 18.12.2026 and 25.12.2026)
-	return article_search.best(query, ("item_name", "name"), ("item_name",), read=frappe.get_all)
+	# //// Neoffice — among the articles for sale, each with its group of articles, under which the window lists it (25.12.2026)
+	return article_search.best(query, ("item_name", "name"), ("item_name", "item_group"), _dishes_for_sale_filters(), read=frappe.get_all)
+
+
+# //// Neoffice — added function (no upstream equivalent, 25.12.2026).
+@frappe.whitelist()
+def get_option_dishes():
+	"""The dishes one gives an option group to in the window of the options (see `pos_next/restaurant/option_dishes.py`): `[{name, item_name, item_group}]`."""
+	from pos_next.restaurant import option_dishes
+
+	# As the search above: whoever manages the option groups
+	permissions.require_right("manage_options")
+	return option_dishes.dishes(_resolve_option_doctypes()[2], _dishes_for_sale_filters())
 
 
 def _resolve_option_doctypes():
