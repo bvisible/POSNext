@@ -17,7 +17,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
 # //// Neoffice — the till's door to the shop's discounts (see the file)
-from pos_next import her_discount_or_the_houses, shop_discounts
+from pos_next import her_discount_or_the_houses, shop_discounts, total_in_currency
 
 # //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
 from pos_next.currency_payments import carried, in_the_company_s_money, of_the_refund
@@ -4310,7 +4310,8 @@ def get_invoice(invoice_name: str):
 	"""A Sales Invoice with its items and payments, for the POS."""
 	invoice = frappe.get_doc("Sales Invoice", invoice_name)
 	invoice.check_permission("read")
-	return invoice.as_dict()
+	# //// Neoffice — with its total in the other currency its till takes, and how that currency is written (asked on 2026-12-25)
+	return total_in_currency.say([invoice.as_dict()], invoice.pos_profile)[0]
 
 
 def _rows_by_parent(child_doctype: str, parents: list[str], fields: list[str]) -> dict[str, list[dict]]:
@@ -4477,7 +4478,12 @@ def get_invoices(
 
 	if invoice_list:
 		names = [invoice.name for invoice in invoice_list]
-		payments = _rows_by_parent("Sales Invoice Payment", names, ["mode_of_payment", "amount"])
+		# //// Neoffice — and the notes of another currency they were made with (asked on 2026-12-25)
+		payments = _rows_by_parent(
+			"Sales Invoice Payment",
+			names,
+			["mode_of_payment", "amount", *total_in_currency.fields_of_the_notes()],
+		)
 		# //// Neoffice — upstream reads the lines of the page with a query of their own, for the lines alone. The till's invoice history also wants, for each
 		# //// invoice, how many dishes its ticket has and the first three: both come from ONE query for the whole page, only for the invoices the user may read.
 		lines_by_invoice = _ticket_lines(_readable_invoice_names(names))
@@ -4502,7 +4508,8 @@ def get_invoices(
 				for line in dishes[:INVOICE_PREVIEW_LINES]
 			]
 
-	return invoice_list
+	# //// Neoffice — each says its total in the other currency the till takes (asked on 2026-12-25)
+	return total_in_currency.say(invoice_list, pos_profile)
 
 
 # //// Neoffice — added function (no upstream equivalent). The drafts kept on purpose, as the filters

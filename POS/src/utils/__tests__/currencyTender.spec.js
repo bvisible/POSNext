@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). The rules of a sale paid with the notes of another currency (asked on 2026-12-21): the same
 //// figures as the server's tests (pos_next/tests/test_a_sale_is_paid_in_another_currency.py).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	changeInCurrency,
 	changeOfTheParts,
@@ -14,6 +14,10 @@ import {
 	sayChangeGiven,
 	sayChangeInCurrency,
 	sayNotes,
+	sayPayment,
+	sayPaymentAndWorth,
+	sayTheRest,
+	sayTotalsInCurrency,
 	tipInCurrency,
 	worthOf,
 } from "../currencyTender";
@@ -190,5 +194,38 @@ describe("the change in euros", () => {
 		expect(sayChangeGiven(0, "6.55\u00a0€", "CHF", written)).toBe("6.55\u00a0€");
 		expect(sayChangeGiven(6.1, "", "CHF", written)).toBe("6.10");
 		expect(sayChangeGiven(0, "", "CHF", written)).toBe("");
+	});
+});
+
+//// Neoffice — an invoice read again at the till (asked on 2026-12-25)
+describe("an invoice read again", () => {
+	const euros = { mode_of_payment: "Cash in euros", amount: 12.5, drawer_currency: "EUR", drawer_amount: 13.45, drawer_change: 6.55, drawer_rate: 0.93, symbol: "€" };
+	vi.stubGlobal("__", (text) => ({ "Change given back": "Monnaie rendue", Cash: "Espèces" })[text] || text);
+
+	it("says its total in each other currency the till takes, and nothing when it takes none", () => {
+		const total = { currency: "EUR", symbol: "€", amount: 13.45, rate: 0.93 };
+		expect(sayTotalsInCurrency({ in_currencies: [total] })).toBe("13.45\u00a0€");
+		expect(sayTotalsInCurrency({ in_currencies: [{ ...total, amount: -13.45 }] })).toBe("-13.45\u00a0€");
+		expect(sayTotalsInCurrency({ in_currencies: [total, { currency: "USD", symbol: "$", amount: 15, rate: 0.84 }] })).toBe("13.45\u00a0€ · 15.00\u00a0$");
+		for (const none of [{ in_currencies: [] }, {}, null]) expect(sayTotalsInCurrency(none)).toBe("");
+	});
+
+	it("names a payment by the notes, in the language of the till", () => {
+		expect(sayPayment(euros)).toBe("Cash in euros · 20.00\u00a0€");
+		expect(sayPayment({ mode_of_payment: "Cash", amount: 5 })).toBe("Espèces");
+	});
+
+	it("says beside another payment what each is worth, the notes and the francs apart", () => {
+		const format = (amount) => `CHF ${amount.toFixed(2)}`;
+		expect(sayPaymentAndWorth(euros, format)).toBe("Cash in euros · 20.00\u00a0€ (CHF 12.50)");
+		expect(sayPaymentAndWorth({ mode_of_payment: "Cash", amount: 5 }, format)).toBe("Espèces CHF 5.00");
+	});
+
+	it("says what went back and the rate under it", () => {
+		expect(sayTheRest(euros, "CHF")).toBe("Monnaie rendue 6.55\u00a0€ · 1\u00a0€ = 0.93\u00a0CHF");
+		expect(sayTheRest({ ...euros, drawer_change: 0 }, "CHF")).toBe("1\u00a0€ = 0.93\u00a0CHF");
+		// A sale kept on the device has no sign for its currency
+		expect(sayTheRest({ ...euros, symbol: undefined, drawer_change: 0 }, "CHF")).toBe("1\u00a0EUR = 0.93\u00a0CHF");
+		expect(sayTheRest({ mode_of_payment: "Cash", amount: 5 }, "CHF")).toBe("");
 	});
 });

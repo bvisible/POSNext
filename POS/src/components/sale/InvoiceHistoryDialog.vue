@@ -144,6 +144,8 @@
 								<p class="text-sm font-bold text-gray-900 text-end">
 									{{ formatCurrency(invoice.grand_total) }}
 								</p>
+								<!-- //// Neoffice — and in the other currency the till takes (asked on 2026-12-25) -->
+								<TotalInCurrency :sale="invoice" />
 								<div class="flex items-center gap-1 mt-2">
 									<Button
 										variant="ghost"
@@ -270,6 +272,9 @@ import {
 	formatCurrency as formatCurrencyUtil,
 } from "@/utils/currency";
 import { getInvoiceStatusColor } from "@/utils/invoice";
+//// Neoffice — an invoice says its total in the other currency its till takes, and a payment the notes it was made with (asked on 2026-12-25)
+import TotalInCurrency from "@/components/invoices/TotalInCurrency.vue";
+import { sayPayment, sayPaymentAndWorth } from "@/utils/currencyTender";
 //// Neoffice — the row's preview of its ticket (utils/invoicePreview.js and InvoiceTicketPreview.vue, added files).
 import { invoicePreview } from "@/utils/invoicePreview";
 import InvoiceTicketPreview from "./InvoiceTicketPreview.vue";
@@ -522,16 +527,13 @@ function formatPaymentModes(invoice) {
 	}
 
 	if (validPayments.length === 1) {
-		return __(validPayments[0].mode_of_payment);
+		//// Neoffice — with the notes of another currency when there were any (asked on 2026-12-25)
+		return sayPayment(validPayments[0]);
 	}
 
+	//// Neoffice — same: the notes, and what they are worth between brackets
 	return validPayments
-		.map(
-			(payment) =>
-				`${__(payment.mode_of_payment)} ${formatCurrency(
-					Number.parseFloat(payment.amount || 0)
-				)}`
-		)
+		.map((payment) => sayPaymentAndWorth(payment, formatCurrency))
 		.join(", ");
 }
 </script>

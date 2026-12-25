@@ -15,7 +15,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_time
 
+from pos_next import total_in_currency
 from pos_next.currency_drawers import accepted
+from pos_next.currency_payments import carried
 from pos_next.paid_online import guest_settled_references, is_paid_online
 
 # More than a busy till sells in a session: the dialog filters what it is given, so the list is cut rather than paged.
@@ -173,7 +175,13 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 	for row in frappe.get_all(
 		"Sales Invoice Payment",
 		filters={"parenttype": "Sales Invoice", "parent": ["in", names]},
-		fields=["parent", "mode_of_payment", "amount", "reference_no"],
+		fields=[
+			"parent",
+			"mode_of_payment",
+			"amount",
+			"reference_no",
+			*total_in_currency.fields_of_the_notes(),
+		],
 		order_by="parent, idx",
 		limit_page_length=0,
 	):
@@ -192,6 +200,8 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 				"mode_of_payment": row.mode_of_payment,
 				"amount": flt(row.amount),
 				"online": bool(is_paid_online(row, online.get(invoice.name))),
+				# //// Neoffice — the notes of another currency it was made with (asked on 2026-12-25)
+				**carried(row),
 			}
 			for row in rows
 		]
@@ -222,6 +232,8 @@ def get_shift_tickets(pos_profile: str, opening_shifts=None):
 			}
 		)
 
+	# //// Neoffice — each ticket says its total in the other currency the till takes (asked on 2026-12-25)
+	total_in_currency.say(result["tickets"], pos_profile)
 	by_mode: dict[str, float] = {}
 	for ticket in result["tickets"]:
 		for payment in ticket["payments"]:

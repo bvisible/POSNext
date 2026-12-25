@@ -160,28 +160,57 @@ def _in_the_company_s_money(row):
 def session_rates(opening):
 	"""{currency: [{rate, since}]} of a session, the first one first: the rate it opened at, then each other one a till manager set
 	since (the same rate written again, from another source, is no change)."""
-	rates = {}
-	for row in opening.get("balance_details") or []:
-		if not row.get("currency"):
-			continue
-		started = opening.get("period_start_date")
-		later = frappe.get_all(
-			"POS Till Currency Rate",
-			filters={
-				"parenttype": RECORD,
-				"parent": ["in", _records(opening.get("pos_profile"), row.get("currency"))],
-				"valid_from": [">", started],
-			},
-			fields=["rate", "valid_from"],
-			order_by="valid_from asc, idx asc",
+	return {
+		row.get("currency"): _rates_since(
+			opening.get("period_start_date"),
+			row.get("exchange_rate"),
+			_rates_set(opening.get("pos_profile"), row.get("currency")),
 		)
-		said = [{"rate": flt(row.get("exchange_rate"), RATE_DECIMALS), "since": get_datetime_str(started)}]
-		for one in later:
-			rate = flt(one.rate, RATE_DECIMALS)
-			if rate != said[-1]["rate"]:
-				said.append({"rate": rate, "since": get_datetime_str(one.valid_from)})
-		rates[row.get("currency")] = said
+		for row in opening.get("balance_details") or []
+		if row.get("currency")
+	}
+
+
+def rates_of_sessions(names):
+	"""{session: its `session_rates`} of these sessions, for a list of their sales; a session with no drawer in another currency is not in it."""
+	rows = frappe.db.sql(
+		"""select shift.name, shift.pos_profile, shift.period_start_date as started, detail.currency, detail.exchange_rate as rate
+		from `tabPOS Opening Shift Detail` detail
+		join `tabPOS Opening Shift` shift on shift.name = detail.parent and detail.parenttype = 'POS Opening Shift'
+		where detail.currency > '' and shift.name in %(names)s
+		order by shift.name, detail.idx""",
+		{"names": tuple(names) or ("",)},
+		as_dict=True,
+	)
+	changed = {(row.pos_profile, row.currency): None for row in rows}
+	for till, currency in changed:
+		changed[till, currency] = _rates_set(till, currency)
+	rates = {}
+	for row in rows:
+		rates.setdefault(row.name, {})[row.currency] = _rates_since(
+			row.started, row.rate, changed[row.pos_profile, row.currency]
+		)
 	return rates
+
+
+def _rates_set(pos_profile, currency):
+	"""Every rate a till manager set for a currency of this till, the first one first."""
+	return frappe.get_all(
+		"POS Till Currency Rate",
+		filters={"parenttype": RECORD, "parent": ["in", _records(pos_profile, currency)]},
+		fields=["rate", "valid_from"],
+		order_by="valid_from asc, idx asc",
+	)
+
+
+def _rates_since(started, rate, later):
+	"""The rate a session opened at, then each other one set after that (the same rate written again, from another source, is no change)."""
+	said = [{"rate": flt(rate, RATE_DECIMALS), "since": get_datetime_str(started)}]
+	for one in later:
+		rate = flt(one.rate, RATE_DECIMALS)
+		if one.valid_from and one.valid_from > get_datetime(started) and rate != said[-1]["rate"]:
+			said.append({"rate": rate, "since": get_datetime_str(one.valid_from)})
+	return said
 
 
 def _records(pos_profile, currency):

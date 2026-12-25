@@ -35,6 +35,8 @@ LIST_FIELDS = {
 	# //// Neoffice — the two fields of the till's invoice history preview (the count of dishes of a ticket and its first three), see api/invoices.py get_invoices
 	"items_count",
 	"items_preview",
+	# //// Neoffice — its total in the other currency the till takes, [] at a till that takes none (asked on 2026-12-25)
+	"in_currencies",
 }
 
 
