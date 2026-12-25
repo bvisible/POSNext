@@ -6747,7 +6747,7 @@ async function handleSyncAll() {
 	}
 
 	try {
-		const result = await offlineStore.syncAllPending();
+		const result = await offlineStore.syncAllPending({ askedByAPerson: true }); //// Neoffice — see syncPending (stores/posSync.js)
 
 		// Refresh stock after successful sync (when online)
 		if (result.success > 0 && itemsSelectorRef.value) {

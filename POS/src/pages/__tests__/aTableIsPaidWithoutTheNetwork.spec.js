@@ -502,6 +502,14 @@ describe("the closing of the session", () => {
 		await run("handleCloseShift")
 		expect(till.offlineStore.syncAllPending).not.toHaveBeenCalled()
 	})
+
+	it("counts a try against a cash movement only when the button that sends what waits is pressed (25.12.2026)", async () => {
+		await run("handleCloseShift")
+		expect(till.offlineStore.syncAllPending.mock.calls).toEqual([[]])
+
+		await run("handleSyncAll")
+		expect(till.offlineStore.syncAllPending).toHaveBeenLastCalledWith({ askedByAPerson: true })
+	})
 })
 
 describe("a sale of the queue", () => {

@@ -5,8 +5,8 @@
  * //// (an expense paid out whose VAT is split, never an income).
  * @vitest-environment jsdom
  */
-import { flushPromises, mount } from "@vue/test-utils"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ref } from "vue"
 
 vi.hoisted(() => {
@@ -128,6 +128,9 @@ async function openDialog() {
 const button = (wrapper, text) =>
 	wrapper.findAll("button").find((b) => b.text() === text)
 
+// One left mounted would go on listening to the page
+enableAutoUnmount(afterEach)
+
 beforeEach(() => {
 	serverCall.mockReset()
 	serverCall.mockResolvedValue({
@@ -196,6 +199,25 @@ describe("the Cash In/Out dialog", () => {
 		await flushPromises()
 		expect(queue.resendRefusedCashMovement).toHaveBeenCalledWith(7)
 		expect(queue.syncOfflineCashMovements).toHaveBeenCalledTimes(1)
+		// A person asked: the try counts, unlike those the till makes by itself (25.12.2026)
+		expect(queue.syncOfflineCashMovements).toHaveBeenCalledWith({
+			askedByAPerson: true,
+		})
+	})
+
+	// The till sends what waits by itself (25.12.2026): the form being filled in must not give way to a spinner
+	it("keeps the movement being typed in place while it reads its list again", async () => {
+		const wrapper = await openDialog()
+		await button(wrapper, "Goods purchase4200 GoodsOut").trigger("click")
+		const note = wrapper.find("#cash-movement-note").element
+		serverCall.mockImplementation(() => new Promise(() => {}))
+		serverCall.mockClear()
+
+		window.dispatchEvent(new CustomEvent("offlineCashMovementsSynced"))
+		await flushPromises()
+
+		expect(serverCall).toHaveBeenCalledTimes(1)
+		expect(wrapper.find("#cash-movement-note").element).toBe(note)
 	})
 
 	it("lets a till manager see every cashier's refused movements and those kept for them", async () => {

@@ -266,6 +266,24 @@ describe("the closing of one session", () => {
 		expect(states(wrapper)).toEqual(["balanced", "next"]);
 	});
 
+	// The money put in the drawer, or taken out, leaves by itself like the sales
+	it("reads them again when a cash movement kept on this device leaves meanwhile, not when it is turned down once more", async () => {
+		const wrapper = await open();
+		await count(wrapper, 0, "709.9");
+		const theQueueWasSent = async (detail) => {
+			window.dispatchEvent(new CustomEvent("offlineCashMovementsSynced", { detail }));
+			await flushPromises();
+		};
+		await theQueueWasSent({ success: 0, failed: 1 });
+		expect(read).toHaveBeenCalledTimes(1);
+
+		read.mockImplementation(async () => ({ pos_profile: "Till", cash_mode_of_payment: "Cash", payment_reconciliation: [{ ...payments()[0], expected_amount: 709.9 }, ...payments().slice(1)], pos_transactions: [], taxes: [] }));
+		await theQueueWasSent({ success: 1, failed: 0 });
+
+		expect(read).toHaveBeenCalledTimes(2);
+		expect(states(wrapper)).toEqual(["balanced", "next"]);
+	});
+
 	it("reads nothing again while it closes, once it is closed, nor once it was left", async () => {
 		const leaves = async () => {
 			window.dispatchEvent(new CustomEvent("offlineInvoicesSynced", { detail: { success: 1 } }));
