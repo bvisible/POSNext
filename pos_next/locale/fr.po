@@ -35230,7 +35230,7 @@ msgstr "Démarré à {0} : le temps mesuré depuis n'est pas conservé."
 
 #: POS/src/components/sale/ReturnInvoiceDialog.vue
 msgid "Given back as points:"
-msgstr "Rendu en points de fidélité :"
+msgstr "Rendu en points de fidélité :"
 
 #: POS/src/components/sale/ReturnInvoiceDialog.vue
 msgid "The points to give back could not be read."
