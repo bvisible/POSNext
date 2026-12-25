@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from "@vue/test-utils"
 import { readFileSync } from "node:fs"
+import path from "node:path"
 import { createPinia, setActivePinia } from "pinia"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { defineComponent, h, ref } from "vue"
@@ -90,7 +91,7 @@ describe("the till drawn again when its translations arrive", () => {
 	})
 
 	it("is how the till itself keeps them running", () => {
-		const page = readFileSync(new URL("../../pages/POSSale.vue", import.meta.url), "utf8")
+		const page = readFileSync(path.resolve(__dirname, "../../pages/POSSale.vue"), "utf8")
 		expect(page).not.toMatch(/onUnmounted\(\(\) => (appointmentsStore|cloudPrntStore)\./)
 		expect(page.match(/^useWhileOnScreen\($/gm)).toHaveLength(2)
 	})
