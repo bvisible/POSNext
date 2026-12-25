@@ -465,6 +465,22 @@ export const setAsideRefusedCashMovement = async (id, reason) => {
 };
 
 /**
+ * The error of a receipt the server did not take: its own words, and the status that tells a refusal from a gateway that is down. The expenses' receipts too (sync.js).
+ * @returns {Error & { status: number }}
+ */
+export const receiptError = (response, body) => {
+	let message = body?._error_message || body?.message;
+	try {
+		message = message || JSON.parse(JSON.parse(body._server_messages)[0]).message;
+	} catch {
+		// no server message: the generic one below
+	}
+	const error = new Error(typeof message === "string" && message ? message : "The receipt was not attached");
+	error.status = response.status || 0;
+	return error;
+};
+
+/**
  * Send one receipt to its movement's entry. The server attaches the same file once.
  * @returns {Promise<Object>}
  */
@@ -485,17 +501,7 @@ export const uploadCashMovementAttachment = async (attachment, journalEntry) => 
 		throw error;
 	}
 	const body = await response.json().catch(() => ({}));
-	if (!response.ok || body.exc) {
-		let message = body?._error_message || body?.message;
-		try {
-			message = message || JSON.parse(JSON.parse(body._server_messages)[0]).message;
-		} catch {
-			// no server message: the generic one below
-		}
-		const error = new Error(typeof message === "string" && message ? message : "The receipt was not attached");
-		error.status = response.status || 0;
-		throw error;
-	}
+	if (!response.ok || body.exc) throw receiptError(response, body);
 	return body.message;
 };
 

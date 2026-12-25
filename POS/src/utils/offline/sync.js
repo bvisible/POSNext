@@ -14,6 +14,8 @@ import { asItLeaves } from "./saleOfAnOrder";
 import { keepWhatWasPaidTwice } from "./moneyToGiveBack";
 //// Neoffice — one hand at a time on a sale of the queue (24.12.2026)
 import { takeInHand } from "./saleInHand";
+//// Neoffice — the rules of the cash movements, for the expenses paid from the same drawer: whose they are, what is a refusal, what is only a session that ended (25.12.2026)
+import { isRefusal as isRefusalOfTheMoney, isSessionEnded, receiptError, sessionUserId } from "./cashMovements";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
@@ -1063,6 +1065,7 @@ export const saveOfflineExpense = async (expenseData, attachments = [], limits =
 
 	const id = await db.expense_queue.add({
 		offline_id: offlineId,
+		user: sessionUserId(), //// Neoffice — see leavesByItself
 		data: cleanData,
 		attachments: normalizedAttachments,
 		timestamp: Date.now(),
@@ -1100,6 +1103,14 @@ export const getPendingExpenseCount = async () => {
 		return 0;
 	}
 };
+
+//// Neoffice — added (25.12.2026). An expense is its cashier's: the server takes it from nobody else, so another one's session leaves it alone. One the server refused (the limit of the shift, a shift
+//// that is closed) waits for a person: sent again as it is, it would be refused again.
+const isMine = (row) => !row.user || row.user === sessionUserId();
+const leavesByItself = (row) => !row.synced && !row.refused && isMine(row);
+
+/** How many expenses the till sends again by itself (stores/posSync.js). */
+export const countExpensesThatLeaveByThemselves = async () => (await getPendingExpenses()).filter(leavesByItself).length;
 
 /**
  * Delete an unsynced expense queue row (local only).
@@ -1150,6 +1161,7 @@ const markExpenseSynced = async (id, journalEntry, offlineId) => {
 		server_journal_entry: journalEntry,
 		attachments: [],
 		sync_failed: false,
+		refused: false, //// Neoffice — see leavesByItself
 		error: null,
 		cache_counted: true,
 		synced_at: Date.now(),
@@ -1217,22 +1229,18 @@ const uploadExpenseAttachmentBlob = async ({
 		},
 		body: formData,
 	});
+	//// Neoffice — the error keeps its status and the server's words: upstream threw a bare message, and a gateway down could not be told from a file the server will not take (25.12.2026)
 	const responseData = await response.json().catch(() => ({}));
-	if (!response.ok || responseData.exc) {
-		const message =
-			responseData?.message || responseData?._error_message || `Failed to attach ${name}`;
-		throw new Error(typeof message === "string" ? message : `Failed to attach ${name}`);
-	}
+	if (!response.ok || responseData.exc) throw receiptError(response, responseData);
 	if (!responseData.message?.file_url && !responseData.message?.name) {
 		throw new Error(`Attach did not return a file for ${name}`);
 	}
 	return responseData.message;
 };
 
-const isExpenseSyncInProgressError = (error) => {
-	const message = error?.message || error?.exc || error?.title || String(error);
-	return message.includes("SYNC_IN_PROGRESS") || message.includes("currently being processed");
-};
+//// Neoffice — by the title, which the server uses as a code: upstream looked for its English words in `message`, where our reader puts the name of the method, and a site in French says others. An
+//// expense still being written would have passed for one that is refused (25.12.2026).
+const isExpenseSyncInProgressError = (error) => Boolean(error?.titles?.includes("SYNC_IN_PROGRESS"));
 
 /**
  * Sync one expense queue row: create JE (deduped) then upload remaining blobs.
@@ -1245,9 +1253,8 @@ const syncExpenseToServer = async (expense, retryCount = 0) => {
 	const offlineId = expense.offline_id || expense.data?.offline_id;
 	let journalEntry = expense.server_journal_entry || null;
 
-	if ((expense.retry_count || 0) >= SYNC_CONFIG.MAX_RETRY_COUNT && !journalEntry) {
-		throw new Error(expense.error || "Expense sync retry limit exceeded");
-	}
+	//// Neoffice — upstream stopped here for ever after three failures, whatever they were, a person's press included: the expense could only be deleted, although the money had left the drawer, and it
+	//// kept the shift from closing until then. What stops one is now a refusal (syncOfflineExpenses, below), and a person can always send it again (25.12.2026).
 
 	if (!journalEntry && offlineId) {
 		const syncStatus = await checkOfflineExpenseSynced(offlineId);
@@ -1328,13 +1335,8 @@ const syncExpenseToServer = async (expense, retryCount = 0) => {
 				{ ...expense, server_journal_entry: journalEntry },
 				journalEntry
 			);
-			await db.expense_queue.update(expense.id, {
-				attachments: remaining,
-				synced: false,
-				sync_failed: true,
-				error: error.message || String(error),
-				retry_count: (expense.retry_count || 0) + 1,
-			});
+			//// Neoffice — what became of it is written once, in syncOfflineExpenses: here only the receipts that are left
+			await db.expense_queue.update(expense.id, { attachments: remaining });
 			throw error;
 		}
 	}
@@ -1345,16 +1347,19 @@ const syncExpenseToServer = async (expense, retryCount = 0) => {
 
 /**
  * Sync all pending offline expenses.
+ //// Neoffice — `askedByAPerson`: all that waits is sent, the refused ones too (what refused them may have changed). By itself the till sends what leavesByItself says (25.12.2026)
+ * @param {{ askedByAPerson?: boolean }} [options]
  * @returns {Promise<{success:number,failed:number,skipped:number,errors:Array}>}
  */
-export const syncOfflineExpenses = async () => {
+export const syncOfflineExpenses = async ({ askedByAPerson = false } = {}) => { //// Neoffice — `askedByAPerson`, said above
 	if (isOffline()) {
 		log.debug("Cannot sync expenses while offline");
 		return { success: 0, failed: 0, skipped: 0, errors: [] };
 	}
 
 	return await expenseSyncMutex.withLock(async () => {
-		const pending = await getPendingExpenses();
+		//// Neoffice — see `askedByAPerson` above
+		const pending = (await getPendingExpenses()).filter((row) => askedByAPerson || leavesByItself(row));
 		if (!pending.length) {
 			return { success: 0, failed: 0, skipped: 0, errors: [] };
 		}
@@ -1383,14 +1388,23 @@ export const syncOfflineExpenses = async () => {
 					offlineId: expense.offline_id,
 					error,
 				});
+				result.failed++;
+				//// Neoffice — nobody answered, or the session ended: the server said nothing of this expense, which stays as it was, and the next ones would fare no better (25.12.2026)
+				if (isNoAnswer(error) || isSessionEnded(error) || sessionEnded.value) break;
+				//// Neoffice — refused because it is somebody else's: see isMine
+				if (!isMine(expense)) continue;
 				await db.expense_queue.update(expense.id, {
 					sync_failed: true,
-					error: error.message || String(error),
+					//// Neoffice — a refusal is told from an error that passes (a deadlock, a server that is broken, the expense still being written), after which it leaves by itself; and `error` is the
+					//// server's own words, `message` only names the method and the exception
+					refused: isRefusalOfTheMoney(error) && !isExpenseSyncInProgressError(error),
+					error: reasonOf(error) || String(error),
 					retry_count: (expense.retry_count || 0) + 1,
 				});
-				result.failed++;
 			}
 		}
+		//// Neoffice — the windows that show them read again (components/sale/ExpenseDialog.vue, components/ShiftClosingDialog.vue)
+		if (result.success || result.failed) window.dispatchEvent(new CustomEvent("offlineExpensesSynced", { detail: result }));
 
 		const cutoff = Date.now() - SYNC_CONFIG.CLEANUP_AGE_DAYS * 24 * 60 * 60 * 1000;
 		await db.expense_queue.filter((row) => row.synced && row.timestamp < cutoff).delete();

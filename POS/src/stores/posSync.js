@@ -32,6 +32,7 @@ import {
 	saveOfflineExpense,
 	getPendingExpenses,
 	getPendingExpenseCount,
+	countExpensesThatLeaveByThemselves, //// Neoffice — see expensesToSendCount
 	deleteOfflineExpense as deleteOfflineExpenseFromDb,
 	discardOfflineExpenseAttachments as discardOfflineExpenseAttachmentsFromDb,
 	cacheExpenseDialogData,
@@ -83,6 +84,9 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 
 	/** Number of expenses pending sync */
 	const pendingExpensesCount = ref(0);
+
+	//// Neoffice — those of them the till sends again by itself: neither refused by the server, nor another cashier's (utils/offline/sync.js, leavesByItself, 25.12.2026)
+	const expensesToSendCount = ref(0);
 
 	//// Neoffice — the drawer movements (and receipts) still in their offline queue.
 	const pendingCashMovementsCount = ref(0);
@@ -181,6 +185,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			]);
 			pendingInvoicesCount.value = invoiceCount;
 			pendingExpensesCount.value = expenseCount;
+			expensesToSendCount.value = expenseCount ? await countExpensesThatLeaveByThemselves() : 0; //// Neoffice — see above
 			//// Neoffice — the drawer movements' queue (see above).
 			pendingCashMovementsCount.value = cashMovementCount;
 			//// Neoffice — see refusedSalesCount above
@@ -194,7 +199,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	//// Neoffice — upstream sends the queue when the network comes back and when the till opens. A sale the server had turned down once in passing (a deadlock of the database, another request still
 	//// writing it) then stayed on the device until the next cut, with the network there all along (seen on 24.12.2026). What waits is now sent again by itself, less and less often; the key of the
 	//// sale keeps it from being booked twice. A sale the server refused for good is left alone: it is said, and a person settles it.
-	//// The cash movements leave at the same moment (25.12.2026): theirs waited the same way, and the shift does not close while one waits.
+	//// The cash movements and the expenses leave at the same moment (25.12.2026): theirs waited the same way, and the shift does not close while one waits.
 	let sendAgainTimer = null;
 	let timesSentAgain = 0;
 
@@ -206,7 +211,8 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 
 	/** Every change of the queue comes through here (updatePendingCount). In a cut, or signed out, nothing is planned: what ends it sends the queue. */
 	function sendAgainLater() {
-		if (pendingInvoicesCount.value <= refusedSalesCount.value && !pendingCashMovementsCount.value) return startThePaceOver(); //// Neoffice — see above
+		const aSaleWaits = pendingInvoicesCount.value > refusedSalesCount.value; //// Neoffice — see above
+		if (!aSaleWaits && !pendingCashMovementsCount.value && !expensesToSendCount.value) return startThePaceOver(); //// Neoffice — see above
 		if (sendAgainTimer || isOffline.value || sessionEnded.value) return;
 		sendAgainTimer = setTimeout(sendWhatWaits, waitBeforeSendingAgain(timesSentAgain));
 	}
@@ -220,6 +226,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			await syncOfflineInvoices({ exceptRefused: true }).catch((error) => log.error("The sales that wait could not be sent again", error));
 			//// Neoffice — the cash movements after the sales, not beside them: both write in the same books, and one could make the server turn the other down
 			await syncOfflineCashMovements().catch((error) => log.error("The cash movements that wait could not be sent again", error));
+			await syncOfflineExpenses().catch((error) => log.error("The expenses that wait could not be sent again", error)); //// Neoffice — the expenses last, for the same reason
 			await updatePendingCount();
 			// The window of the sales that wait may be open
 			if (pendingInvoicesList.value.length) await loadPendingInvoices();
@@ -232,7 +239,8 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	 * Sync pending invoices and expenses to the server
 	 * @throws {Error} If called while offline
 	 */
-	//// Neoffice — `askedByAPerson`: only what a person asked for counts as a try of a cash movement, which is given up after a few (utils/offline/cashMovements.js, 25.12.2026)
+	//// Neoffice — `askedByAPerson`: only what a person asked for counts as a try of a cash movement, which is given up after a few (utils/offline/cashMovements.js, 25.12.2026), and only a
+	//// person sends again an expense the server refused (utils/offline/sync.js)
 	async function syncPending({ askedByAPerson = false } = {}) {
 		if (isOffline.value) {
 			throw new Error("Cannot sync while offline");
@@ -243,7 +251,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 			//// Neoffice — the drawer movements' queue is sent with the others (its own order kept inside it).
 			const [invoiceResult, expenseResult, cashMovementResult] = await Promise.all([
 				syncOfflineInvoices(),
-				syncOfflineExpenses(),
+				syncOfflineExpenses({ askedByAPerson }), //// Neoffice — see above
 				//// Neoffice — the drawer movements' queue (see above).
 				syncOfflineCashMovements({ askedByAPerson }),
 			]);

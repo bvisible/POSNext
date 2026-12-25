@@ -56,8 +56,9 @@
 
 					<!-- Body -->
 					<div class="flex-1 min-h-0 overflow-y-auto p-6">
+						<!-- //// Neoffice — `readsQuietly`: see onQueueSynced -->
 						<div
-							v-if="dialogLoading || (dialogDataResource.loading && !isOffline)"
+							v-if="dialogLoading || (dialogDataResource.loading && !isOffline && !readsQuietly)"
 							class="text-center py-8"
 						>
 							<div
@@ -531,12 +532,21 @@
 														>
 															{{ row.data?.expense_account || "—" }}
 														</p>
+														<!-- //// Neoffice — `refused`: only a refusal is said in red, and waits for a person. After another error the till sends the expense again by itself, and says so (25.12.2026, utils/offline/sync.js) -->
 														<p
-															v-if="row.error"
+															v-if="row.error && (row.refused || row.server_journal_entry)"
 															class="truncate text-xs text-red-600"
 															:title="row.error"
 														>
 															{{ row.error }}
+														</p>
+														<!-- //// Neoffice — see above -->
+														<p
+															v-else-if="row.error"
+															class="truncate text-xs text-amber-700"
+															:title="row.error"
+														>
+															{{ __("Not booked yet, sent again later: {0}", [row.error]) }}
 														</p>
 														<p
 															v-else-if="row.server_journal_entry"
@@ -565,10 +575,13 @@
 														</p>
 													</td>
 													<td class="px-5 py-4">
+														<!-- //// Neoffice — `isRefused`: see above. Once it is booked, only its receipts can be refused -->
 														<span
-															class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800"
+															class="px-2 py-0.5 text-xs font-semibold rounded-full"
+															:class="isRefused(row) ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'"
 														>
-															{{ __("Pending") }}
+															<!-- //// Neoffice — see above -->
+															{{ isRefused(row) ? __("Refused") : __("Pending") }}
 														</span>
 													</td>
 													<td
@@ -795,7 +808,8 @@ import {
 } from "@/utils/offline";
 import { translationVersion } from "@/utils/translation";
 import { Button, Dialog, FeatherIcon, LoadingIndicator, createResource } from "frappe-ui";
-import { computed, onUnmounted, reactive, ref, watch } from "vue";
+//// Neoffice — onMounted joins the import, see onQueueSynced
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 
 const DEFAULT_MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [
@@ -906,6 +920,8 @@ const fileInput = ref(null);
 const offlineDialogCache = ref(null);
 const pendingExpenses = ref([]);
 const dialogLoading = ref(false);
+const readsQuietly = ref(false); //// Neoffice — see onQueueSynced
+const isRefused = (row) => Boolean(row.refused && !row.server_journal_entry); //// Neoffice — see its use in the list
 /** Idempotency key for online submit; reminted only when the form is cleared for a new fill. */
 const currentOfflineId = ref(generateOfflineExpenseId());
 let accountSearchTimer = null;
@@ -1038,6 +1054,7 @@ const dialogDataResource = createResource({
 	},
 	auto: false,
 	onError(error) {
+		if (readsQuietly.value) return; //// Neoffice — see onQueueSynced
 		validationError.value =
 			error?.messages?.[0] || error?.message || __("Unable to load expense data");
 	},
@@ -1240,6 +1257,24 @@ async function refreshPendingExpenses() {
 		pendingExpenses.value = [];
 	}
 }
+
+//// Neoffice — added (25.12.2026). The till sends by itself the expenses that wait (stores/posSync.js), while this window may be open: it reads its lists again, without the spinner that would take
+//// away the expense being typed. A press that is under way reads them itself at its end.
+async function onQueueSynced({ detail }) {
+	if (!open.value) return;
+	await refreshPendingExpenses();
+	if (!detail?.success || isOffline.value || isBusy.value) return;
+	readsQuietly.value = true;
+	try {
+		await dialogDataResource.reload();
+	} catch (error) {
+		// The list stays as it was: nobody asked, so nothing is said
+	} finally {
+		readsQuietly.value = false;
+	}
+}
+onMounted(() => window.addEventListener("offlineExpensesSynced", onQueueSynced));
+onUnmounted(() => window.removeEventListener("offlineExpensesSynced", onQueueSynced));
 
 async function deletePendingExpense(row) {
 	if (isBusy.value || !row?.id) return;
