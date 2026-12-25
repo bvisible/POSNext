@@ -45,9 +45,18 @@ class TestTheBalanceOfAGiftCardIsItsOwn(unittest.TestCase):
 	@classmethod
 	def setUpClass(cls):
 		cls.company = frappe.get_all("Company", limit=1)[0].name
-		customers = frappe.get_all("Customer", limit=1)
-		cls.customer = customers[0].name if customers else None
-		cls.created = []
+		# A customer of its own: a fresh Frappe 15 site has none until another test leaves one, and a gift card needs one
+		customer = frappe.get_doc(
+			{
+				"doctype": "Customer",
+				"customer_name": "ZZ Balance Customer",
+				"customer_type": "Individual",
+				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name"),
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name"),
+			}
+		).insert(ignore_permissions=True)
+		cls.customer = customer.name
+		cls.created = [("Customer", customer.name)]
 
 	@classmethod
 	def tearDownClass(cls):
