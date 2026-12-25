@@ -7,6 +7,8 @@
 
 import { withCartRow } from "@/utils/cartRow"
 import { roundCurrency } from "@/utils/currency"
+//// Neoffice — see its use below (25.12.2026)
+import { keepTheSendOf } from "@/utils/lineKitchenState"
 
 /** The flag of an offered row, a field of ours on Sales Invoice Item. */
 export const OFFERED_FIELD = "posa_is_offered"
@@ -144,6 +146,8 @@ export function makeOfferedRow(row, qty) {
 		"order_rows",
 	])
 		delete offered[key]
+	//// Neoffice — and no new send for the kitchen: which line of the order the units leave (25.12.2026)
+	keepTheSendOf(offered, row)
 	return offered
 }
 

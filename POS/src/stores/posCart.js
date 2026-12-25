@@ -79,7 +79,7 @@ import {
 	shouldPreserveRateOnUomChange,
 } from "@/utils/uomPricingLock";
 //// Neoffice — a line that has left for the kitchen takes no new unit and is no line to merge into (task 22, fix round 1).
-import { hasLeftForTheKitchen } from "@/utils/lineKitchenState";
+import { hasLeftForTheKitchen, keepTheSendOf } from "@/utils/lineKitchenState";
 //// Neoffice — the dishes taken off an order after they had left for the kitchen (NeoResto lot 1, product owner, 03.11.2026: « Back » after the removal of a sent dish lost it without a word).
 import { removedSentLines as removedSentLinesOf, sentLinesOf } from "@/utils/removedSentLines";
 //// Neoffice — what the till read of a table's order, said with each save of it (24.12.2026)
@@ -617,7 +617,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// Neoffice — `order_rows` too: the row of the table's order stays with the line the units leave (utils/sharedOrder.js)
 		for (const key of ["name", "idx", "_derived_discount_percentage", "posa_row_id", "order_rows"]) delete own[key];
 		//// Neoffice — told to the server, which keeps them in the send of their line (24.12.2026)
-		if (hasLeftForTheKitchen(line)) own._split_from_sent = true;
+		keepTheSendOf(own, line);
 		line.quantity -= taken;
 		recalculateItem(line);
 		invoiceItems.value.splice(at + 1, 0, own);
@@ -1886,6 +1886,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					kds_status: item.kds_status || (keepUndecided ? "" : "Pending"),
 					//// Neoffice — units taken out of a line the kitchen has: the server keeps them in that line's send (24.12.2026)
 					split_from_sent: item._split_from_sent ? 1 : 0,
+					//// Neoffice — and which line of the order that is: the dish may have left in two rounds (25.12.2026)
+					...(item._split_from_row ? { split_from_row: item._split_from_row } : {}),
 					//// Neoffice — the course the line belongs to rides with it (NeoResto lot 1, service families).
 					service_family: item.service_family || "",
 					//// Neoffice — the group of the lines of one guest's menu rides with them (gastro menus, layer 1, 13.12.2026)
@@ -3639,6 +3641,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const apart = { ...toRaw(row), quantity: units };
 		//// Neoffice — `order_rows` too: idem (utils/sharedOrder.js)
 		for (const key of ["name", "idx", "posa_row_id", "order_rows"]) delete apart[key];
+		//// Neoffice — nor a new send for the kitchen (25.12.2026)
+		keepTheSendOf(apart, row);
 		row.quantity = Math.round((row.quantity - units) * 10000) / 10000;
 		invoiceItems.value.splice(index + 1, 0, apart);
 		const added = invoiceItems.value[index + 1];
