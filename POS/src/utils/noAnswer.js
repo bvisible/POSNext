@@ -2,13 +2,14 @@
 //// device keeps, or tried again; the second has to be told to the waiter.
 import { classifyCheckoutError, isSyncInProgress } from "@/utils/checkoutErrors"
 import { isClosedSessionError } from "@/utils/closedSession"
+import { isNobodys } from "@/utils/nobodyBehind"
 
 const LOST = /failed to fetch|load failed|networkerror|network request failed/i
 
-/** Whether nobody answered: the network was cut, or a proxy found nobody behind it. */
+/** Whether nobody answered: the network was cut, a proxy found nobody behind it, or the site is closed for an update. */
 export function isNoAnswer(error) {
-	if (!error || error.exc_type) return false
-	return LOST.test(error.message || "") || [502, 503, 504].includes(error.status)
+	if (!error) return false
+	return isNobodys(error.status, error.exc_type) || (!error.exc_type && LOST.test(error.message || ""))
 }
 
 /** Said of the person or of the page, not of what was sent: a login that expired is signed in again, a colleague hands the till back, and it leaves then. */

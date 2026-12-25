@@ -63,7 +63,8 @@ export function classifyCheckoutError(error) {
 	if (/QueryDeadlockError/i.test(t))
 		return { kind: "deadlock", autoRetry: true, outcome: "rolled_back" };
 
-	const status = Number(error?.httpStatus);
+	//// Neoffice — `status` is what the errors of our requests carry (utils/frappeRequest.js, as frappe-ui's own reader); nothing writes `httpStatus`, so no number was ever read (25.12.2026)
+	const status = Number(error?.httpStatus ?? error?.status);
 	// A JSON error with a Frappe exception type is proof the server rejected and rolled back, even
 	// when the HTTP status is 502/503/504-like (Frappe itself answers 503 for read-only mode).
 	if (hasServerException(error))

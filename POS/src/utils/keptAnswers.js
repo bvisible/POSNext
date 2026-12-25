@@ -7,6 +7,7 @@
 //// (`X-Neoffice-Kept`: since when it is on the device), and what was given that way is read again as soon as the server is back (`readAgainOnReturn`).
 ////
 //// Never on the list: money that somebody else may have spent, stock, and whatever has its own way of being kept already.
+import { NOBODY_BEHIND } from "./nobodyBehind";
 import { offlineState } from "./offline/offlineState";
 import { answersShelf } from "./offline/serviceStore";
 
@@ -46,8 +47,6 @@ export const KEPT_READINGS = new Set([
 export const SHELF_WITHIN_MS = 2000;
 /** An answer given from the device while the network is said to be fine (one request lost) is read again after this. */
 const READ_AGAIN_MS = 60 * 1000;
-/** What a proxy says when nobody is behind it. */
-const NOBODY_BEHIND = new Set([502, 503, 504]);
 const METHOD_PATH = "/api/method/";
 /** The body is kept as words: these said how it travelled. */
 const OF_THE_JOURNEY = new Set(["content-encoding", "content-length", "transfer-encoding"]);
