@@ -14,7 +14,7 @@ from collections import Counter
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, cstr, flt
 
 from pos_next.realtime_events import emit_dish_updated_event  # //// Neoffice — see `update_item_badges`
 from pos_next.restaurant import beepers as beepers_module
@@ -2737,9 +2737,14 @@ def save_product_option_group(
 	if isinstance(applicable_item_groups, str):
 		applicable_item_groups = json.loads(applicable_item_groups)
 
-	doc = frappe.get_doc(doctype, name)
+	# //// Neoffice — the record is named by its `group_name`: Frappe put the old name back at the save, without a word, and the till told « Options saved ». A name
+	# //// misspelt could not be corrected (asked on 25.12.2026)
 	if group_name is not None:
-		doc.group_name = group_name
+		said = _name_of_an_option_group(doctype, group_name, name)
+		if said != name:
+			name = frappe.rename_doc(doctype, name, said, force=True, show_alert=False, rebuild_search=False)
+
+	doc = frappe.get_doc(doctype, name)
 	if selection_type is not None:
 		doc.selection_type = selection_type
 	if required is not None:
@@ -2766,7 +2771,22 @@ def save_product_option_group(
 		for ig in applicable_item_groups:
 			doc.append("applicable_item_groups", {"item_group": ig})
 	doc.save()
-	return {"status": "success"}
+	return {"status": "success", "name": doc.name}
+
+
+# //// Neoffice — added function (no upstream equivalent, 25.12.2026).
+def _name_of_an_option_group(doctype, said, record=None):
+	"""The name said for an option group, when it may be one: not blank, and no other group's.
+
+	The database reads « Oeuf », « œuf » and « Œuf » alike: any of the three is the name of the group that has one of them, which itself (`record`) may go from one to another.
+	"""
+	said = cstr(said).strip()
+	if not said:
+		frappe.throw(_("An option group needs a name."))
+	other = frappe.db.get_value(doctype, {"name": said})
+	if other and other != record:
+		frappe.throw(_("An option group is already called {0}.").format(other))
+	return said
 
 
 @frappe.whitelist()
@@ -2782,7 +2802,8 @@ def create_product_option_group(group_name):
 	permissions.require(doctype, "create")
 	doc = frappe.get_doc({
 		"doctype": doctype,
-		"group_name": group_name,
+		# //// Neoffice — a name another group has was refused by the database, in its own words (25.12.2026)
+		"group_name": _name_of_an_option_group(doctype, group_name),
 		"selection_type": "Single",
 		"required": 0,
 	})
@@ -2916,6 +2937,12 @@ def get_all_product_option_groups():
 
 		# Fetch applicable item groups
 		group["applicable_item_groups"] = []
+	# //// Neoffice — the dishes by the name they have now: the code of a dish is often its first name, and the window that sets the options wrote it (asked on 25.12.2026)
+	codes = sorted({code for group in groups for code in group["applicable_items"] if code})
+	names = dict(frappe.get_all("Item", filters={"name": ["in", codes]}, fields=["name", "item_name"], order_by="name", as_list=True)) if codes else {}
+	for group in groups:
+		group["applicable_item_names"] = {code: names[code] for code in group["applicable_items"] if names.get(code)}
+
 		if frappe.db.exists("DocType", "Product Option Group Item Group"):
 			group["applicable_item_groups"] = [
 				r.item_group for r in frappe.get_all(

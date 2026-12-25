@@ -3,7 +3,7 @@
  * //// may take a grenadine, « mais ça vient pas par défaut »). A group that does not is added afterwards, from the pencil of the line.
  */
 import { describe, expect, it } from "vitest"
-import { asksWhenOrdering, canTakeOptionsForSome, groupsAskedWhenOrdering } from "@/utils/optionGroups"
+import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering } from "@/utils/optionGroups"
 
 const COOKING = { group_name: "Cooking", required: 1, ask_when_ordering: 1 }
 const GRENADINE = { group_name: "Grenadine", required: 0, ask_when_ordering: 0 }
@@ -61,5 +61,42 @@ describe("whether an option may be given to some of the units of a line", () => 
 		expect(canTakeOptionsForSome({ ...beers, has_serial_no: 1, serial_no: "A\nB" })).toBe(false)
 		// a discount set as an amount is the line's: shared between two lines it would be given twice
 		expect(canTakeOptionsForSome({ ...beers, discount_mode: "amount", discount_amount: 2 })).toBe(false)
+	})
+})
+
+//// Neoffice — asked on 25.12.2026: the name of a group may be corrected, and a line of an open order keeps the one it had
+describe("the options chosen on a line, under the name their group has now", () => {
+	const group = (group_name, ...names) => ({ group_name, options: names.map((option_name) => ({ option_name })) })
+	const chosen = (name, ...names) => ({ group: name, options: names.map((option) => ({ name: option })) })
+	const SAUCES = group("Sauces", "Ketchup", "Mayonnaise", "Mustard")
+	const EGG = group("Egg", "1 egg", "2 eggs")
+
+	it("are the line's, by group", () => {
+		expect(choicesOfALine([chosen("Sauces", "Ketchup", "Mustard"), chosen("Egg", "1 egg")], [SAUCES, EGG])).toEqual({
+			Sauces: ["Ketchup", "Mustard"],
+			Egg: ["1 egg"],
+		})
+	})
+
+	it("are found by the options themselves when the group was given another name since", () => {
+		expect(choicesOfALine([chosen("Sausse", "Ketchup"), chosen("Egg", "2 eggs")], [SAUCES, EGG])).toEqual({
+			Sauces: ["Ketchup"],
+			Egg: ["2 eggs"],
+		})
+	})
+
+	it("stay under the name they have when no group, or more than one, holds them all", () => {
+		expect(choicesOfALine([chosen("Sausse", "Ketchup", "Harissa")], [SAUCES, EGG])).toEqual({ Sausse: ["Ketchup", "Harissa"] })
+		expect(choicesOfALine([chosen("Sausse", "Ketchup")], [SAUCES, group("Dips", "Ketchup")])).toEqual({ Sausse: ["Ketchup"] })
+		expect(choicesOfALine([chosen("Sausse")], [SAUCES])).toEqual({ Sausse: [] })
+	})
+
+	it("never take the place of what the line already says for that group", () => {
+		expect(choicesOfALine([chosen("Sausse", "Ketchup"), chosen("Sauces", "Mustard")], [SAUCES])).toEqual({ Sausse: ["Ketchup"], Sauces: ["Mustard"] })
+	})
+
+	it("are none for a line that says nothing readable, or a dish without options", () => {
+		expect(choicesOfALine(null, [SAUCES])).toEqual({})
+		expect(choicesOfALine("Ketchup", undefined)).toEqual({})
 	})
 })

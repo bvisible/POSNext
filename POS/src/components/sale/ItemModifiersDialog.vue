@@ -110,7 +110,7 @@ import { useRestaurantStore } from "@/stores/restaurant"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { formatCurrency as formatCurrencyUtil } from "@/utils/currency"
 import { canChangeFamily, hasServiceFamilies, serviceLabel } from "@/utils/serviceFamilies"
-import { asksWhenOrdering, canTakeOptionsForSome, groupsAskedWhenOrdering } from "@/utils/optionGroups"
+import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering } from "@/utils/optionGroups"
 import OptionUnitsStepper from "./OptionUnitsStepper.vue"
 import ServiceFamilyChoice from "./ServiceFamilyChoice.vue"
 
@@ -249,13 +249,11 @@ function open(cartItem, { atOrder: justOrdered = false } = {}) {
 		const existing = cartItem.posa_item_modifiers
 			? JSON.parse(cartItem.posa_item_modifiers)
 			: []
-		const sel = {}
 		for (const mod of existing) {
-			const optNames = mod.options.map((o) => o.name)
-			sel[mod.group] = optNames
-			existingModNames.push(...optNames)
+			existingModNames.push(...mod.options.map((o) => o.name))
 		}
-		selections.value = sel
+		//// Neoffice — under the name each group has now: one renamed since the order opened with nothing ticked, and « Confirm » took the option off the line (asked on 25.12.2026)
+		selections.value = choicesOfALine(existing, applicableGroups.value)
 	} catch {
 		selections.value = {}
 	}

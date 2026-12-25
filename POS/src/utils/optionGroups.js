@@ -19,6 +19,31 @@ export function groupsAskedWhenOrdering(groups) {
 	return (groups || []).filter(asksWhenOrdering)
 }
 
+/**
+ * The options chosen on a line, by the name its groups have now: `{ [group_name]: [option names] }`. A line keeps the name its group had when it was ordered, and that name may be corrected
+ * since (asked on 25.12.2026): the group is then the only one of the dish that holds all the options chosen. Without it the window opened with nothing ticked, and what it saved took the
+ * option off the line, with its price.
+ * @param {Array} saved - What the line keeps (`posa_item_modifiers`, read)
+ * @param {Array} groups - The groups of options of the dish
+ */
+export function choicesOfALine(saved, groups) {
+	const kept = Array.isArray(saved) ? saved : []
+	const taken = new Set(kept.map((choice) => choice.group))
+	const nameNow = (choice, names) => {
+		if (!names.length || (groups || []).some((group) => group.group_name === choice.group)) return choice.group
+		const holding = (groups || []).filter(
+			(group) => !taken.has(group.group_name) && names.every((name) => (group.options || []).some((option) => option.option_name === name)),
+		)
+		return holding.length === 1 ? holding[0].group_name : choice.group
+	}
+	const chosen = {}
+	for (const choice of kept) {
+		const names = (choice.options || []).map((option) => option.name)
+		chosen[nameNow(choice, names)] = names
+	}
+	return chosen
+}
+
 function carriesOptions(line) {
 	try {
 		const chosen = JSON.parse(line.posa_item_modifiers || "[]")

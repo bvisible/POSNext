@@ -177,7 +177,7 @@ import { usePOSCartStore } from "@/stores/posCart"
 import { useRestaurantStore } from "@/stores/restaurant"
 import { cartRowOf } from "@/utils/cartRow"
 import { formatCurrencyNumber } from "@/utils/currency"
-import { asksWhenOrdering, canTakeOptionsForSome, groupsAskedWhenOrdering } from "@/utils/optionGroups"
+import { asksWhenOrdering, canTakeOptionsForSome, choicesOfALine, groupsAskedWhenOrdering } from "@/utils/optionGroups"
 import { cardItemLine, groupRule, pricedChoice } from "@/utils/phoneCard"
 import { orderPlace } from "@/utils/stationRouting"
 
@@ -353,10 +353,10 @@ function open(cartLine, { atOrder: justOrdered = false } = {}) {
 	} catch {
 		saved = []
 	}
-	const chosen = {}
+	// Under the name each group has now: one renamed since the order would open with nothing chosen (asked on 25.12.2026)
+	const chosen = choicesOfALine(saved, groups.value)
 	let quantityValue = 0
 	for (const modifier of Array.isArray(saved) ? saved : []) {
-		chosen[modifier.group] = (modifier.options || []).map((option) => option.name)
 		for (const option of modifier.options || []) if (Number(option.quantity_value) > 0) quantityValue = Number(option.quantity_value)
 	}
 	lineHadOptions.value = Object.values(chosen).some((names) => names.length > 0)

@@ -528,3 +528,18 @@ describe("an option that waits to be asked for", () => {
 		expect(lines()).toEqual(["3× plain @6"])
 	})
 })
+
+//// Neoffice — asked on 25.12.2026: the name of a group may be corrected while an order holds one of its options
+describe("a line whose group of options was given another name since", () => {
+	it("opens with its option chosen, and keeps it with its price", async () => {
+		await sheet()
+		cart.addItem({ item_code: "BEER", item_name: "Beer", rate: 6, price_list_rate: 6, uom: "Unit", stock_uom: "Unit", conversion_factor: 1, item_uoms: [] })
+		cart.invoiceItems[0].posa_item_modifiers = JSON.stringify([{ group: "Sirup", options: [{ name: "Mint", price_adjustment: 0.5 }] }])
+		wrapper.vm.open(cart.invoiceItems[0])
+		await nextTick()
+		await confirm().trigger("click")
+
+		const [kept] = JSON.parse(cart.invoiceItems[0].posa_item_modifiers)
+		expect(kept).toMatchObject({ group: "Syrup", options: [{ name: "Mint", price_adjustment: 0.5 }] })
+	})
+})
