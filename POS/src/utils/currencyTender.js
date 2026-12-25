@@ -240,19 +240,41 @@ export const sayTotalsInCurrency = (sale) =>
 		.join(" · ");
 
 /**
- * What the customer's ticket says of a sale paid in another currency (2026-12-24), for a ticket this device writes by itself (a sale made with
- * no network): the same lines as the server's (pos_next/currency_payments.py, on_the_ticket). null when it was all paid in the company's money.
- * @param {{payments: object[], grand_total: number, rounded_total?: number, change_amount?: number}} invoice
+ * The same total for a sale made with no network, which no server has said yet: each other currency the till takes at the rate it takes it now,
+ * as the payment window asks it.
+ * @param {number} total what the customer owes, in the company's money
+ * @param {{currency: string, symbol: string, rate: number}[]} [currencies]
+ */
+export const totalsInCurrency = (total, currencies) =>
+	(currencies || [])
+		.filter(({ rate }) => rate > 0)
+		.map(({ currency, symbol, rate }) => ({
+			currency,
+			symbol,
+			rate,
+			amount: dueInCurrency(cents(total), rate) / 100,
+		}));
+
+/**
+ * What the customer's ticket says of the other currency of the till (2026-12-24 and 2026-12-25), for a ticket this device writes by itself (a
+ * sale made with no network): the same lines as the server's (pos_next/currency_payments.py, on_the_ticket). null for a sale paid in the company's
+ * money at a till that takes no other one.
+ * @param {{payments: object[], grand_total: number, rounded_total?: number, change_amount?: number, in_currencies?: object[], is_return?: number}} invoice
  * @param {string} home the code of the company's money
  * @param {(amount: number) => string} written how the ticket writes an amount
- * @returns {{rows: (null|{label: string, value: string}[])[], change: string|null, rates: string[]}|null} `rows` follows the payments one by one,
- *   `change` is what went back in the company's money
+ * @returns {{underTheTotal: {label: string, value: string}[], rows: (null|{label: string, value: string}[])[], change: string|null, rates: string[]}|null}
+ *   `underTheTotal` is what the sale comes to in each other currency, whatever it was paid with; `rows` follows the payments one by one, null for one in
+ *   the company's money; `change` is what went back in the company's money
  */
 export function onTheTicket(invoice, home, written) {
 	const payments = invoice?.payments || [];
+	const asked = (!invoice?.is_return && invoice?.in_currencies) || [];
 	const isAbroad = (row) => Boolean(row.drawer_currency && Number(row.amount));
-	if (!payments.some(isAbroad)) return null;
+	if (!asked.length && !payments.some(isAbroad)) return null;
 	const total = Number(invoice.rounded_total) || Number(invoice.grand_total) || 0;
+	const line = ([label, amount, of]) => ({ label, value: `${written(amount)} ${of}` });
+	const rateLine = (code, rate) => `1 ${code} = ${rateAsRead(rate)} ${home}`;
+	const under = new Map(asked.map((one) => [one.currency, one.amount]));
 	const rates = new Set();
 	const rows = payments.map((row) => {
 		if (!isAbroad(row)) return null;
@@ -260,14 +282,21 @@ export function onTheTicket(invoice, home, written) {
 		const stays = Number(row.drawer_amount) || 0;
 		const back = Number(row.drawer_change) || 0;
 		const whole = Math.abs(cents(row.amount) - cents(total)) < CASH_GRID;
-		rates.add(`1 ${code} = ${rateAsRead(row.drawer_rate)} ${home}`);
+		// What the notes less the change add up to; said even by a till that stopped taking the currency since
+		if (whole && back) under.set(code, stays);
+		rates.add(rateLine(code, row.drawer_rate));
 		return [
-			...(whole && back ? [[thatIsIn(code), stays, code]] : []),
 			[row.mode_of_payment, stays + back, code],
 			...(back ? [[__("Change given back"), back, code]] : []),
 			...(whole ? [] : [[thatIsIn(home), Number(row.amount), home]]),
-		].map(([label, amount, of]) => ({ label, value: `${written(amount)} ${of}` }));
+		].map(line);
 	});
+	for (const one of asked) rates.add(rateLine(one.currency, one.rate));
 	const change = Number(invoice.change_amount) || 0;
-	return { rows, change: change ? `${written(change)} ${home}` : null, rates: [...rates] };
+	return {
+		underTheTotal: [...under].map(([code, amount]) => line([thatIsIn(code), amount, code])),
+		rows,
+		change: change ? `${written(change)} ${home}` : null,
+		rates: [...rates],
+	};
 }

@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). The invoices a till reads again say their total in the other currency it takes (asked on
 # //// 2026-12-25). The payments are pos_next.currency_payments, the rates of a session pos_next.currency_drawers.
-"""What an invoice comes to in the other currency of its till, for the windows that list it.
+"""What an invoice comes to in the other currency of its till, for the windows that list it and for its ticket.
 
 Said only at a till that takes another currency: the setting is the one that accepts it (pos_next.till_settings.currencies), there is no
 other. The rate is the one the sale was paid at in that currency, else the one its session took at the moment of the sale: an invoice reads
@@ -45,13 +45,12 @@ def say(sales, pos_profile):
 	"""Write on each of these invoices, listed at this till, `in_currencies`: its total in each other currency the till takes, `[]` when it
 	takes none; and on each payment made in another currency, how that currency is written. The invoices are dicts with their `name` and
 	their `payments`. Returns them."""
-	symbols = {}
 	for sale in sales:
 		sale["in_currencies"] = []
 		for row in sale.get("payments") or []:
 			currency = row.get(CURRENCY)
 			if currency:
-				row["symbol"] = symbols.setdefault(currency, symbol_of(currency))
+				row["symbol"] = symbol_of(currency)
 	drawers = accepted(pos_profile).values()
 	if not sales or not drawers:
 		return sales
@@ -74,30 +73,42 @@ def say(sales, pos_profile):
 	}
 	sessions = rates_of_sessions({row.posa_pos_opening_shift for row in facts.values()} - {None, ""})
 	for sale in sales:
-		fact = facts.get(sale["name"])
-		if not fact:
-			continue
-		for drawer in drawers:
-			rates = sessions.get(fact.posa_pos_opening_shift, {}).get(drawer.currency)
-			rate = _paid_at(sale, drawer.currency) or (rates and rate_at(rates, _moment(fact)))
-			if rate:
-				sale["in_currencies"].append(
-					{
-						"currency": drawer.currency,
-						"symbol": symbols.setdefault(drawer.currency, symbol_of(drawer.currency)),
-						"amount": asked_in(flt(fact.rounded_total) or fact.grand_total, rate),
-						"rate": rate,
-					}
-				)
+		if fact := facts.get(sale["name"]):
+			sale["in_currencies"] = _in_each(drawers, fact, sale.get("payments"), sessions)
 	return sales
 
 
-def _paid_at(sale, currency):
-	return next(
-		(flt(row.get(RATE)) for row in sale.get("payments") or [] if row.get(CURRENCY) == currency),
-		0,
-	)
+def of_the_sale(invoice):
+	"""The same for one invoice at hand, as its ticket says it; [] at a till that takes no other currency."""
+	drawers = accepted(invoice.get("pos_profile")).values()
+	if not drawers:
+		return []
+	sessions = rates_of_sessions({invoice.get("posa_pos_opening_shift")} - {None, ""})
+	return _in_each(drawers, invoice, invoice.get("payments"), sessions)
+
+
+def _in_each(drawers, fact, payments, sessions):
+	"""The total of the invoice whose fields are in `fact`, in the currency of each of these drawers it has a rate for."""
+	total = flt(fact.get("rounded_total")) or flt(fact.get("grand_total"))
+	said = []
+	for drawer in drawers:
+		rates = sessions.get(fact.get("posa_pos_opening_shift"), {}).get(drawer.currency)
+		rate = _paid_at(payments, drawer.currency) or (rates and rate_at(rates, _moment(fact)))
+		if rate:
+			said.append(
+				{
+					"currency": drawer.currency,
+					"symbol": symbol_of(drawer.currency),
+					"amount": asked_in(total, rate),
+					"rate": rate,
+				}
+			)
+	return said
+
+
+def _paid_at(payments, currency):
+	return next((flt(row.get(RATE)) for row in payments or [] if row.get(CURRENCY) == currency), 0)
 
 
 def _moment(fact):
-	return get_datetime(f"{fact.posting_date} {get_time(fact.posting_time or '00:00:00')}")
+	return get_datetime(f"{fact.get('posting_date')} {get_time(fact.get('posting_time') or '00:00:00')}")

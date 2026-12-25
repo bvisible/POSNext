@@ -399,3 +399,4 @@ class TestARefundGoesBackInTheCurrency(TillThatRefunds):
 		((line,),) = said.rows
 		self.assertEqual((line.label, line.value), (MODE, f"-13.45 {self.other}"))
 		self.assertEqual((said.change, said.rates), (None, [f"1 {self.other} = 0.93 {self.home}"]))
+		self.assertEqual(said.under_the_total, [])

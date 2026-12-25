@@ -312,45 +312,67 @@ def refuse_another_currency(mode_of_payment, pos_profile):
 
 # ------------------------------------------------------------------------------------------------ what the customer's ticket says
 def on_the_ticket(invoice):
-	"""What the customer's ticket says of a sale paid in another currency (asked on 2026-12-24); None when it was all paid in the company's
-	money, and its ticket stays as it is.
+	"""What the customer's ticket says of the other currency of the till (asked on 2026-12-24 and 2026-12-25); None for a sale paid in the
+	company's money at a till that takes no other one: its ticket stays as it is.
 
-	- `rows` follows the payments of the sale one by one: None for one in the company's money, else its lines, each a `label` and a `value`
-	  with the code of its currency (the font of a receipt printer may have no sign for it): what was handed over, what went back in that
-	  currency, and what it is worth;
-	- `change` is what went back in the company's money, with its code; None when nothing did;
+	- `under_the_total` are the lines just under the total, whatever the sale was paid with: what it comes to in each other currency the
+	  till takes. The company's money stays the main amount, this one is there for who would pay in it: none on a refund;
+	- `rows` follows the payments of the sale one by one: None for one in the company's money, else its lines: what was handed over, what
+	  went back in that currency, and what it is worth when that is not the whole sale;
+	- `change` is what went back in the company's money, with its code, to print beside such a payment; None when nothing did;
 	- `rates` are the last lines, « 1 EUR = 0.93 CHF ».
+
+	Each line is a `label` and a `value` with the code of its currency: the font of a receipt printer may have no sign for it.
 	"""
+	from pos_next import total_in_currency  # it reads this module
+
+	asked = (
+		{}
+		if invoice.get("is_return")
+		else {one["currency"]: one for one in total_in_currency.of_the_sale(invoice)}
+	)
 	payments = invoice.get("payments") or []
-	if not any(row.get(CURRENCY) and flt(row.get("amount")) for row in payments):
+	abroad = [bool(row.get(CURRENCY) and flt(row.get("amount"))) for row in payments]
+	if not asked and not any(abroad):
 		return None
 	home = _home(invoice)
 	total = flt(invoice.get("rounded_total")) or flt(invoice.get("grand_total"))
+	under = {currency: one["amount"] for currency, one in asked.items()}
 	rows, rates = [], []
-	for row in payments:
-		if not row.get(CURRENCY) or not flt(row.get("amount")):
+	for row, in_another in zip(payments, abroad, strict=True):
+		if not in_another:
 			rows.append(None)
 			continue
-		rows.append(_lines_of_the_ticket(row, home, whole=abs(flt(row.amount) - total) < 0.005))
-		rate = f"1 {row.get(CURRENCY)} = {rate_as_read(row.get(RATE))} {home}"
-		if rate not in rates:
-			rates.append(rate)
+		whole = abs(flt(row.get("amount")) - total) < 0.005
+		if whole and flt(row.get(CHANGE)):
+			# What the notes less the change add up to; said even by a till that stopped taking the currency since
+			under[row.get(CURRENCY)] = flt(row.get(AMOUNT), CENTS)
+		rows.append(_lines_of_the_ticket(row, home, whole))
+		rates.append((row.get(CURRENCY), row.get(RATE)))
+	rates += [(currency, one["rate"]) for currency, one in asked.items()]
 	change = flt(invoice.get("change_amount"))
-	return frappe._dict(rows=rows, change=_with_its_code(change, home) if change else None, rates=rates)
+	return frappe._dict(
+		under_the_total=[_line(that_is_in(currency), amount, currency) for currency, amount in under.items()],
+		rows=rows,
+		change=_with_its_code(change, home) if change else None,
+		# Each one once
+		rates=list(dict.fromkeys(f"1 {currency} = {rate_as_read(rate)} {home}" for currency, rate in rates)),
+	)
 
 
 def _lines_of_the_ticket(row, home, whole):
-	"""The lines of one payment. One that pays the `whole` sale with its change in the same currency begins with what was asked in it, just
-	under the total; one that is worth another amount than the total ends with that worth."""
+	"""The lines of one payment; one that is worth another amount than the total ends with that worth."""
 	currency, stays, back = row.get(CURRENCY), flt(row.get(AMOUNT), CENTS), flt(row.get(CHANGE), CENTS)
-	lines = [(row.get("mode_of_payment"), flt(stays + back, CENTS), currency)]
+	lines = [_line(row.get("mode_of_payment"), flt(stays + back, CENTS), currency)]
 	if back:
-		lines.append((_("Change given back"), back, currency))
-		if whole:
-			lines.insert(0, (that_is_in(currency), stays, currency))
+		lines.append(_line(_("Change given back"), back, currency))
 	if not whole:
-		lines.append((that_is_in(home), row.get("amount"), home))
-	return [frappe._dict(label=label, value=_with_its_code(amount, code)) for label, amount, code in lines]
+		lines.append(_line(that_is_in(home), row.get("amount"), home))
+	return lines
+
+
+def _line(label, amount, currency):
+	return frappe._dict(label=label, value=_with_its_code(amount, currency))
 
 
 def _with_its_code(amount, code):
