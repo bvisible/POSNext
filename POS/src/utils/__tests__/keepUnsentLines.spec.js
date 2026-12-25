@@ -83,6 +83,26 @@ describe("the lines added and not sent, kept across a reading of the table", () 
 		expect(soups.find((line) => !line.kds_status).quantity).toBe(1)
 	})
 
+	//// Neoffice — a guest who orders while the waiter types makes the till read the table again: the discount the waiter had just given was lost (25.12.2026)
+	it("keeps the price typed by hand and the discount given by hand, and leaves an offer to be worked out again", async () => {
+		cart.addItem(dish("SOUP", { kds_status: "Pending" }))
+		cart.addItem(dish("STEAK"))
+		cart.addItem(dish("WINE"))
+		cart.addItem(dish("TART"))
+		const line = (code) => cart.invoiceItems.find((row) => row.item_code === code)
+		Object.assign(line("STEAK"), { discount_percentage: 10, discount_source: "manual_discount" })
+		Object.assign(line("WINE"), { rate: 8, is_rate_manually_edited: 1, original_rate: 10 })
+		Object.assign(line("TART"), { discount_percentage: 20, pricing_rules: ["HAPPY"], discount_source: "promotion" })
+		const kept = takeUnsentLines(cart.invoiceItems)
+
+		await readTheTableAgain()
+		putUnsentLinesBack(cart, kept)
+
+		expect(line("STEAK")).toMatchObject({ amount: 9, price_list_rate: 10, discount_percentage: 10, discount_source: "manual_discount" })
+		expect(line("WINE")).toMatchObject({ amount: 8, price_list_rate: 10, is_rate_manually_edited: 1, original_rate: 10 })
+		expect(line("TART")).toMatchObject({ amount: 10, price_list_rate: 10, discount_percentage: 0 })
+	})
+
 	it("keeps nothing, and changes nothing, when every line was sent", async () => {
 		cart.addItem(dish("SOUP", { kds_status: "Pending" }))
 		const kept = takeUnsentLines(cart.invoiceItems)

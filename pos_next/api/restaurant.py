@@ -1550,11 +1550,13 @@ def get_station_items_map(restaurant=None):
 
 
 def _offered_fields():
-	"""The fields of an offered row (« Offert », NeoResto lot 1, task 24) a table's draft hands back to the till: its
-	list price, and its flag where the site has the field (pos_next.offered.ensure_offered_field)."""
+	"""What the lines of a table's draft hand back to the till of their price: the list price and the discount their net rate comes from, and the flag
+	of an offered row (« Offert », NeoResto lot 1, task 24) where the site has the field (pos_next.offered.ensure_offered_field)."""
 	from pos_next.offered import FIELD
 
-	return ["price_list_rate", FIELD] if frappe.db.has_column("Sales Invoice Item", FIELD) else ["price_list_rate"]
+	# //// Neoffice — the discount too: the till took the net rate for the price of the dish, and an automatic offer came off it at each opening (25.12.2026)
+	price = ["price_list_rate", "discount_percentage"]
+	return [*price, FIELD] if frappe.db.has_column("Sales Invoice Item", FIELD) else price
 
 
 def _notes_part(open_notes, note, note_name):
@@ -1710,14 +1712,17 @@ def get_table_order(table_name: str, note=None):
 	# //// a stock item of a service or a non-stock dish, which the stock validation then refused (neoffice-maintenance#2080).
 	item_codes = list({i.item_code for i in order["items"] if i.get("item_code")})
 	if item_codes:
+		# //// Neoffice — `item_group` too, as open_table gives it (25.12.2026)
 		item_rows = frappe.get_all(
-			"Item", filters={"name": ["in", item_codes]}, fields=["name", "image", "is_stock_item"]
+			"Item", filters={"name": ["in", item_codes]}, fields=["name", "image", "is_stock_item", "item_group"]
 		)
 		images = {r.name: r.image for r in item_rows}
 		stock_flags = {r.name: cint(r.is_stock_item) for r in item_rows}
+		groups = {r.name: r.item_group for r in item_rows}
 		for item in order["items"]:
 			item["image"] = images.get(item.item_code) or ""
 			item["is_stock_item"] = stock_flags.get(item.item_code, 1)
+			item["item_group"] = groups.get(item.item_code) or ""
 
 	return order
 
@@ -2658,13 +2663,16 @@ def the_order_as_opened(order_name: str, table_name: str, open_notes: list, pos_
 			item_rows = frappe.get_all(
 				"Item",
 				filters={"name": ["in", [item.item_code for item in order_items]]},
-				fields=["name", "image", "is_stock_item"],
+				# //// Neoffice — `item_group`: the station of a unit added at the till, the options given to a whole group and the offers of a cut go by it (25.12.2026)
+				fields=["name", "image", "is_stock_item", "item_group"],
 			)
 			images = {row.name: row.image for row in item_rows}
 			stock_flags = {row.name: cint(row.is_stock_item) for row in item_rows}
+			groups = {row.name: row.item_group for row in item_rows}
 		for item in order_items:
 			item["image"] = images.get(item.item_code) or ""
 			item["is_stock_item"] = stock_flags.get(item.item_code, 1)
+			item["item_group"] = groups.get(item.item_code) or ""
 
 		return {
 			"name": order.name,
