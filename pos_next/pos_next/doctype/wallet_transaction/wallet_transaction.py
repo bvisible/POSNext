@@ -2,10 +2,12 @@
 # For license information, please see license.txt
 
 import frappe
-from erpnext.accounts.general_ledger import make_gl_entries
+
+# //// Neoffice — make_reverse_gl_entries added: a cancel reverses what the ledger holds (see make_gl_entries below)
+from erpnext.accounts.general_ledger import make_gl_entries, make_reverse_gl_entries
 from erpnext.controllers.accounts_controller import AccountsController
 from frappe import _
-from frappe.utils import flt, today
+from frappe.utils import cint, flt, today  # //// Neoffice — cint added
 
 # //// Neoffice — get_or_create_wallet is imported where it is called, so that this doctype module
 # //// does not carry it as an attribute of its own (upstream's `from pos_next.api.wallet import get_or_create_wallet` stood here).
@@ -18,6 +20,35 @@ class WalletTransaction(AccountsController):
 		self.validate_wallet()
 		self.validate_amount()
 		self.set_customer_from_wallet()
+		self.validate_credit_of_return()  # //// Neoffice — see open_credit_of_return
+
+	# //// Neoffice — added, see open_credit_of_return: at most what the return left open goes to the wallet, out of the account it is open on
+	def validate_credit_of_return(self):
+		"""A return gives its money once: refuse more than what it left open"""
+		if not self.credits_a_return():
+			return
+
+		credit = open_credit_of_return(self.reference_name, self.customer, besides=self.name)
+		if flt(self.amount, self.precision("amount")) > flt(credit.amount, self.precision("amount")):
+			frappe.throw(
+				_("Insufficient credit available from {0}. Available: {1}, Requested: {2}").format(
+					self.reference_name,
+					frappe.format_value(credit.amount, {"fieldtype": "Currency"}),
+					frappe.format_value(self.amount, {"fieldtype": "Currency"}),
+				)
+			)
+		self.source_account = credit.account
+
+	# //// Neoffice — added, see open_credit_of_return
+	def credits_a_return(self):
+		"""Whether this puts the money of a return in the wallet"""
+		return bool(
+			self.transaction_type == "Credit"
+			and self.source_type == "Refund"
+			and self.reference_doctype == "Sales Invoice"
+			and self.reference_name
+			and cint(frappe.db.get_value("Sales Invoice", self.reference_name, "is_return"))
+		)
 
 	def validate_wallet(self):
 		"""Validate wallet exists and is active"""
@@ -69,13 +100,18 @@ class WalletTransaction(AccountsController):
 
 	def make_gl_entries(self, cancel=False):
 		"""Create GL entries for wallet transaction"""
+		# //// Neoffice — undone from the rows the ledger holds. Upstream built them again: a transaction written before 25.12.2026 names no invoice in the ledger,
+		# //// the same one built today does, and its cancel would have opened a credit on a sale it had never closed.
+		if cancel:
+			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
+			return
+
 		gl_entries = self.build_gl_entries()
 
 		if gl_entries:
 			make_gl_entries(
 				gl_entries,
-				cancel=cancel,
-				update_outstanding="Yes",
+				update_outstanding="Yes",  # //// Neoffice — `cancel=cancel` stood above: a cancel has returned already
 				merge_entries=frappe.db.get_single_value("Accounts Settings", "merge_similar_account_heads"),
 			)
 
@@ -113,6 +149,12 @@ class WalletTransaction(AccountsController):
 			if self._source_account_type in ("Receivable", "Payable") and self.customer:
 				source_gl["party_type"] = "Customer"
 				source_gl["party"] = self.customer
+			# //// Neoffice — the money comes out of the credit the return opened, and closes it (see open_credit_of_return). Upstream names no invoice: the credit stayed open
+			if self.credits_a_return():
+				source_gl["against_voucher_type"] = "Sales Invoice"
+				source_gl["against_voucher"] = open_credit_of_return(
+					self.reference_name, self.customer
+				).invoice
 			gl_entries.append(self.get_gl_dict(source_gl))
 			gl_entries.append(
 				self.get_gl_dict(
@@ -305,19 +347,92 @@ def credit_loyalty_points_to_wallet(customer, company, loyalty_points, conversio
 	return transaction
 
 
+# //// Neoffice — added (no upstream equivalent), 25.12.2026. A return « on account » opens a credit in the ledger: on the sale it comes from, or on itself. Upstream put the same
+# //// amount in the wallet by an entry that named neither, so the credit stayed open: a till that takes both the wallet and customer credit offered the money twice, and with 50.00
+# //// given back a customer bought for 100.00. The entry now names the invoice that holds the credit and closes it. Still so upstream (develop, 25.12.2026): to give up when their
+# //// Wallet Transaction carries an against_voucher.
+def open_credit_of_return(return_invoice, customer, besides=None):
+	"""
+	Where a return put the customer's money, and what of it may still go to the wallet.
+
+	Args:
+		return_invoice: Return Sales Invoice name (is_return=1)
+		customer: The customer of the wallet
+		besides: Wallet Transaction left out of what already went to the wallet
+
+	Returns:
+		dict: the invoice that holds the credit, its receivable account, and the amount in the company's currency (0 when nothing is left)
+	"""
+	nothing = frappe._dict(invoice=None, account=None, amount=0.0)
+	account = frappe.db.get_value("Sales Invoice", return_invoice, "debit_to")
+	# What the return itself wrote about her there: less than its total when some of it was given back at once
+	rows = frappe.get_all(
+		"Payment Ledger Entry",
+		filters={
+			"voucher_type": "Sales Invoice",
+			"voucher_no": return_invoice,
+			"account": account,
+			"party_type": "Customer",
+			"party": customer,
+			"delinked": 0,
+		},
+		fields=["against_voucher_no", "account_currency", "company", "amount"],
+	)
+	if not rows:
+		return nothing
+	holder = rows[0]
+	# A wallet holds the company's currency: a credit open in another one stays where it is
+	if holder.account_currency != frappe.get_cached_value("Company", holder.company, "default_currency"):
+		return nothing
+
+	in_wallet = frappe.get_all(
+		"Wallet Transaction",
+		filters={
+			"reference_doctype": "Sales Invoice",
+			"reference_name": return_invoice,
+			"transaction_type": "Credit",
+			"source_type": "Refund",
+			"docstatus": 1,
+			"name": ["!=", besides or ""],
+		},
+		pluck="amount",
+	)
+	given = -sum(flt(row.amount) for row in rows) - sum(flt(amount) for amount in in_wallet)
+	# And no more than what is open there: the rest was owed on the sale, or is spent. Locked, as when a till spends it (credit_sales)
+	outstanding = frappe.db.get_value(
+		"Sales Invoice", holder.against_voucher_no, "outstanding_amount", for_update=True
+	)
+	return frappe._dict(
+		invoice=holder.against_voucher_no,
+		account=account,
+		amount=max(flt(min(given, -flt(outstanding)), 9), 0.0),
+	)
+
+
+# //// Neoffice — added, see open_credit_of_return: put in a wallet its till does not take, the money of a return could be spent nowhere. It stays the credit it is.
+def till_spends_wallets(pos_profile):
+	"""Whether the payment window of this till offers the wallet: a wallet mode of payment, and the loyalty of the till on"""
+	from pos_next.api.wallet import _till_accepts_wallet, get_pos_settings, is_external_loyalty_mode
+
+	return bool(
+		_till_accepts_wallet(pos_profile)
+		and cint((get_pos_settings(pos_profile) or {}).get("enable_loyalty_program"))
+		and not is_external_loyalty_mode(pos_profile)
+	)
+
+
 def credit_return_to_wallet(return_invoice, amount=None):
 	"""
 	Create a Credit wallet transaction when "Add to Customer Credit Balance"
 	is enabled on a return invoice.
 
 	The return amount is credited to the customer's wallet instead of a cash refund.
-	Works for both full and partial returns — the amount is taken from the
-	return invoice's grand_total (absolute value) or can be explicitly passed.
+	Works for both full and partial returns — the amount is the credit the return
+	left open for the customer, or less when one is explicitly passed.
 
 	Args:
 		return_invoice: Return Sales Invoice name (is_return=1)
-		amount: Explicit credit amount (optional). If not provided,
-				uses abs(return_invoice.grand_total).
+		amount: Explicit credit amount (optional), never more than what is open.
 
 	Returns:
 		Wallet Transaction document or None
@@ -325,7 +440,8 @@ def credit_return_to_wallet(return_invoice, amount=None):
 	return_data = frappe.db.get_value(
 		"Sales Invoice",
 		return_invoice,
-		["customer", "company", "grand_total", "is_return", "return_against"],
+		# //// Neoffice — the till is read (see till_spends_wallets), and no longer the total of the return (see open_credit_of_return)
+		["customer", "company", "is_return", "return_against", "pos_profile"],
 		as_dict=True,
 	)
 
@@ -338,16 +454,21 @@ def credit_return_to_wallet(return_invoice, amount=None):
 	customer = return_data.customer
 	company = return_data.company
 
-	# Determine credit amount: explicit amount or absolute grand_total
-	credit_amount = flt(amount) if amount else abs(flt(return_data.grand_total))
-
-	if credit_amount <= 0:
+	# //// Neoffice — see till_spends_wallets. The amount, read here upstream from the total of the return, is read below from what the return left open
+	if not till_spends_wallets(return_data.pos_profile):
 		return None
 
 	# Get or create customer wallet
-	from pos_next.api.wallet import get_or_create_wallet  # //// Neoffice — see the imports above
+	from pos_next.api.wallet import (  # //// Neoffice — see the imports above
+		get_or_create_wallet,
+		get_pos_settings,
+	)
 
-	wallet = get_or_create_wallet(customer, company, force_create=True)
+	# //// Neoffice — with the settings of the till that takes back: without them upstream reads those of the company's oldest till, and the wallet could be born on
+	# //// another account than the one this till spends from. Its money would never go down.
+	wallet = get_or_create_wallet(
+		customer, company, get_pos_settings(return_data.pos_profile), force_create=True
+	)
 
 	if not wallet:
 		frappe.log_error(
@@ -356,16 +477,7 @@ def credit_return_to_wallet(return_invoice, amount=None):
 		)
 		return None
 
-	# Determine source account — use company's default receivable account for refunds
-	source_account = frappe.get_cached_value("Company", company, "default_receivable_account")
-
-	if not source_account:
-		frappe.log_error(
-			title="Wallet Credit on Return Error",
-			message=f"No default receivable account for company {company}",
-		)
-		return None
-
+	# //// Neoffice — upstream read the company's default receivable account here: the money leaves the account its credit is open on (see open_credit_of_return)
 	# Idempotency guard: if submit_invoice is retried for the same return invoice,
 	# reuse the existing wallet credit transaction instead of creating duplicates.
 	existing_transaction_name = frappe.db.get_value(
@@ -411,6 +523,13 @@ def credit_return_to_wallet(return_invoice, amount=None):
 				)
 				return None
 
+	# //// Neoffice — what the return left open and not its total, out of the account it is open on and not the company's default one (see open_credit_of_return): the total counts
+	# //// what she had not paid yet, and misses the centimes of the rounding
+	credit = open_credit_of_return(return_invoice, customer)
+	credit_amount = min(flt(amount) or credit.amount, credit.amount)
+	if credit_amount <= 0:
+		return None
+
 	transaction = frappe.get_doc(
 		{
 			"doctype": "Wallet Transaction",
@@ -420,7 +539,7 @@ def credit_return_to_wallet(return_invoice, amount=None):
 			"posting_date": today(),
 			"amount": credit_amount,
 			"source_type": "Refund",
-			"source_account": source_account,
+			"source_account": credit.account,  # //// Neoffice — see open_credit_of_return
 			"reference_doctype": "Sales Invoice",
 			"reference_name": return_invoice,
 			"remarks": _("Return credit to wallet for {0} against {1}: {2}").format(

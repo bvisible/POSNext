@@ -225,6 +225,8 @@ class TestTheBrokenWalletTransactionOfAReturn(unittest.TestCase):
 			mock.patch.object(frappe, "log_error", side_effect=log),
 			# The doctype module imports get_or_create_wallet where it calls it, from pos_next.api.wallet.
 			mock.patch("pos_next.api.wallet.get_or_create_wallet", return_value={"name": "W-1"}),
+			# The return of a till that takes the wallet: at another one its money stays a credit.
+			mock.patch.object(wallet_transaction, "till_spends_wallets", return_value=True),
 		):
 			result = wallet_transaction.credit_return_to_wallet("SINV-RET-1")
 		database.commit()
