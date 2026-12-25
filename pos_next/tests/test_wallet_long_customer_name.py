@@ -86,6 +86,7 @@ class TestTheHookNeverFailsTheCustomer(unittest.TestCase):
 			patch.object(frappe, "db", db),
 			patch.object(frappe, "get_doc", return_value=doc),
 			patch.object(frappe, "get_cached_value", return_value="Receivable - C"),
+			patch.object(wallet_api.wallet_accounts, "modes_of", return_value={}),
 			patch.object(frappe, "log_error") as log_error,
 		):
 			result = wallet_api.get_or_create_wallet(LONG_NAME, "Company-1", pos_settings=pos_settings)

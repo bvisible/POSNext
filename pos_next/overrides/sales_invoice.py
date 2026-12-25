@@ -13,7 +13,10 @@ from erpnext.accounts.utils import get_account_currency
 from frappe import _
 from frappe.utils import cint, flt
 
-from pos_next import converted_points  # //// Neoffice — neoffice-maintenance#374
+from pos_next import (  # //// Neoffice — neoffice-maintenance#374, then 25.12.2026
+	converted_points,
+	wallet_accounts,
+)
 
 
 def _get_post_change_gl_entries_setting():
@@ -170,6 +173,11 @@ class CustomSalesInvoice(SalesInvoice):
 		# debit_to (set in validate) and the payment accounts are both final now: check what will be posted
 		if cint(self.is_pos):
 			self._validate_pos_payment_accounts()
+			self.refuse_a_payment_beside_the_wallet()  # //// Neoffice — see there
+
+	# //// Neoffice — added method (no upstream equivalent): paid out of another account than the wallet's, the balance never goes down (pos_next/wallet_accounts.py)
+	def refuse_a_payment_beside_the_wallet(self):
+		wallet_accounts.check_payment(self)
 
 	def calculate_contribution(self):
 		"""Use per-line Item Group commission rates when item-level SP is in play."""
