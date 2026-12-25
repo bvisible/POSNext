@@ -16,8 +16,8 @@ const LAST_GROUP = 99
 /**
  * Keeps the open orders on the device.
  *
- * @param {{ ask: (known: Record<string, string>) => Promise<{ open: Object, orders: Object, more: boolean }>, shelf?: typeof ordersShelf }} options - `ask` asks the server, told what the
- *   device has
+ * @param {{ ask: (known: Record<string, string>) => Promise<{ open: Object, orders: Object, more: boolean }|null>, shelf?: typeof ordersShelf }} options - `ask` asks the server, told what the
+ *   device has; null when no till is open any more: nothing is kept
  */
 export function keepTheOrders({ ask, shelf = ordersShelf }) {
 	let timer = null
@@ -28,7 +28,9 @@ export function keepTheOrders({ ask, shelf = ordersShelf }) {
 		const known = await shelf.stamps()
 		for (let turn = 0; turn < TURNS; turn++) {
 			const at = Date.now()
-			const { open, orders, more } = await ask({ ...known })
+			const answer = await ask({ ...known })
+			if (!answer) return
+			const { open, orders, more } = answer
 			await shelf.keep(open, orders, at)
 			for (const order of Object.keys(orders)) known[order] = open[order]
 			if (!more) return shelf.heard(Date.now())
