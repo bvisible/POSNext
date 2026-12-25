@@ -27,6 +27,9 @@ function open(...between) {
 const told = () => (wrapper.emitted("change") || []).at(-1)?.[0]
 const type = (text) => at("[data-step-name]").setValue(text)
 const enter = () => at("[data-step-name]").trigger("keydown", { key: "Enter" })
+const passed = () => new Promise((done) => setTimeout(done, 5))
+const press = (kind) => document.body.dispatchEvent(new Event(kind, { bubbles: true }))
+const leave = () => at("[data-step-name]").trigger("focusout")
 afterEach(() => wrapper?.unmount())
 
 describe("the steps of a station", () => {
@@ -58,9 +61,54 @@ describe("the steps of a station", () => {
 	it("one added and left without a name is not there", async () => {
 		open("Preparing")
 		await at("[data-step-add]").trigger("click")
-		await at("[data-step-name]").trigger("focusout")
+		await leave()
+		await passed()
 		expect(words()).toEqual(["To do", "Preparing", "Ready"])
 		expect(told()).toBeUndefined()
+	})
+
+	// Seen on 25.12: the name typed, then "Another station" pressed; the line shrank between the mouse going down and up, and the click was lost
+	it("a press elsewhere finds its button where it was: the name closes once the press is over, its click included", async () => {
+		open("Preparing")
+		await at("[data-step-add]").trigger("click")
+		await type("Check")
+		press("pointerdown")
+		await leave()
+		await passed()
+		expect(at("[data-step-name]").exists()).toBe(true)
+
+		press("pointerup")
+		await nextTick()
+		expect(at("[data-step-name]").exists()).toBe(true)
+		await passed()
+		expect(words()).toEqual(["To do", "Preparing", "Check", "Ready"])
+	})
+
+	it("the tap of a finger too, whose press and click come together once it is lifted", async () => {
+		open("Preparing")
+		await at("[data-step-add]").trigger("click")
+		await type("Check")
+		press("pointerdown")
+		press("pointerup")
+		await leave()
+		expect(at("[data-step-name]").exists()).toBe(true)
+		await passed()
+		expect(words()).toEqual(["To do", "Preparing", "Check", "Ready"])
+	})
+
+	it("a press on another step opens that one, though the first was emptied", async () => {
+		open("Preparing", "Cooking", "Check")
+		await all("[data-step]")[0].trigger("click")
+		await type("")
+		press("pointerdown")
+		await leave()
+		press("pointerup")
+		await all("[data-step]")[1].trigger("click")
+		await passed()
+		expect(at("[data-step-name]").element.value).toBe("Check")
+		expect(told()).toEqual(["Pending", "Cooking", "Check", "Ready"])
+		await enter()
+		expect(words()).toEqual(["To do", "Cooking", "Check", "Ready"])
 	})
 
 	it("a step touched is renamed; emptied, it leaves without taking its neighbours along", async () => {
