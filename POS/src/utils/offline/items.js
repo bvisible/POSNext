@@ -2,7 +2,7 @@ import { db, getSetting, setSetting } from "./db";
 //// Neoffice — the VAT maps are kept by till (vatMaps.js; NeoResto lot 1, task 11).
 import { withVatMapsByTill } from "./vatMaps";
 //// Neoffice — a word is found in each of its spellings (« roesti » finds « Rœsti »), asked on 18.12.2026
-import { holdsEveryWord } from "../spellings";
+import { bestFirst, lookingFor } from "../spellings";
 
 // Cache items in IndexedDB
 export const cacheItems = async (items, priceList = null) => {
@@ -70,38 +70,14 @@ export const searchCachedItems = async (searchTerm, limit = 50) => {
 			return await db.items.limit(limit).toArray();
 		}
 
-		//// Neoffice — the words of the term are no longer split here: holdsEveryWord reads each of them in every spelling (asked on 18.12.2026)
-		const term = searchTerm.toLowerCase().trim();
+		//// Neoffice — upstream split the term here and scored each item against it as typed, which « roe » is not the beginning of for « Rœsti »: the words are found, and the best put
+		//// first, in every way they are written (utils/spellings.js, asked on 18.12.2026 and 25.12.2026)
+		const { finds } = lookingFor(searchTerm);
 		const allItems = await db.items.limit(limit * 10).toArray();
 
-		// Filter and score items
-		const results = allItems
-			.map((item) => {
-				//// Neoffice — the text is no longer lowercased here: holdsEveryWord ignores the case and the accents itself (asked on 18.12.2026)
-				const searchable = `${item.item_code || ""} ${item.item_name || ""} ${
-					item.description || ""
-				}`;
-
-				//// Neoffice — every word is looked up in each of its spellings, « roesti » finds « Rœsti » (asked on 18.12.2026)
-				// Word-order independent: all words must appear somewhere, in any of their spellings
-				if (!holdsEveryWord(searchable, term)) return null;
-
-				// Score: prefer exact and prefix matches
-				let score = 0;
-				if (item.item_name?.toLowerCase() === term) score = 1000;
-				else if (item.item_code?.toLowerCase() === term) score = 900;
-				else if (item.item_name?.toLowerCase().startsWith(term)) score = 500;
-				else if (item.item_code?.toLowerCase().startsWith(term)) score = 400;
-				else score = 100;
-
-				return { item, score };
-			})
-			.filter(Boolean)
-			.sort((a, b) => b.score - a.score)
-			.slice(0, limit)
-			.map(({ item }) => item);
-
-		return results;
+		//// Neoffice — see above
+		const found = allItems.filter((item) => finds(item.item_code, item.item_name, item.description));
+		return bestFirst(found, searchTerm, (item) => item.item_name, (item) => item.item_code).slice(0, limit);
 	} catch (error) {
 		console.error("Error searching cached items:", error);
 		return [];

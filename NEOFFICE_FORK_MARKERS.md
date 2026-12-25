@@ -127,6 +127,7 @@ Whole new doctypes; every field in them is ours. At a merge they can only confli
 | `pos_next/tests/room_code_cases.json` | **Test data, not an app fixture.** NeoResto lot 1, task 38b: the table of examples of a room's short code (Salle 1 is S01, Terrasse is TER, a takeaway is EMP). The client's `kitchenRoomCode.js` (`kitchenRoomCode.spec.js`) and the server's `restaurant/room_code.py` (`test_room_code.py`) are each tested against this one file, so that the two derivations cannot drift apart. |
 | `pos_next/tests/kitchen_status_cases.json` | **Test data, not an app fixture.** NeoResto lot 1, task 38b: the table of examples of the status an order shows from the statuses of its dishes (Ready and a held-back dish is Ready; a delivered dish and a Pending one is Pending). The client's `kitchenStatusOf` (`kitchenBands.spec.js`) and the server's `_order_status_of` (`test_kitchen_order_status_follows_its_dishes.py`) are each tested against this one file, so that the status written on the order and the one the screen works out cannot disagree. |
 | `pos_next/tests/kitchen_pass_cases.json` | **Test data, not an app fixture.** NeoResto lot 1, kitchen test of 01.11: the table of examples of how many units of a line wait AT THE PASS (the units the runner carries) from its status, its quantity and its two counters (a Ready line waits whole, a line cooked in part waits for the units cooked less those delivered, a delivered line for none). The client's `unitsAtThePass` (`kitchenRunner.spec.js`) and the server's `_units_at_the_pass` (`test_kitchen_partial_ready.py`) are each tested against this one file, so that what the runner is told to carry and what the kitchen's screen counts as sent cannot disagree. |
+| `pos_next/tests/spelling_cases.json` | **Test data, not an app fixture.** The search of an article (25.12.2026): the table of examples of what a word typed finds, of what it leaves out and of what comes first (« roe », « roesti » and « rosti » find « Rœsti », « Rösti » and « Roesti »; « roe » does not find « Croûte »). The server's `spellings.py` (`test_a_search_finds_a_word_in_every_spelling.py`) and the till's `utils/spellings.js` (`spellings.spec.js`) are each tested against this one file, so that a search answers the same on the device, in a cut, and from the site. |
 
 ### Upstream customisations we neutralise
 
@@ -519,6 +520,7 @@ detail is in the sections above.
 | `pos_next/tests/room_code_cases.json` |
 | `pos_next/tests/kitchen_status_cases.json` |
 | `pos_next/tests/service_family_cases.json` |
+| `pos_next/tests/spelling_cases.json` |
 | `pos_next/pos_next/custom/customer.json` |
 | `pos_next/pos_next/custom/pos_profile.json` |
 | `pos_next/pos_next/custom/sales_invoice_item.json` |

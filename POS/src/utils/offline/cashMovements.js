@@ -16,6 +16,7 @@
 import { call } from "@/utils/apiWrapper";
 import { logger } from "@/utils/logger";
 import { CoalescingMutex } from "@/utils/mutex";
+import { asWritten } from "@/utils/siteMessage";
 import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
 import { generateUUID } from "./uuid";
@@ -471,7 +472,7 @@ export const setAsideRefusedCashMovement = async (id, reason) => {
 export const receiptError = (response, body) => {
 	let message = body?._error_message || body?.message;
 	try {
-		message = message || JSON.parse(JSON.parse(body._server_messages)[0]).message;
+		message = message || asWritten(JSON.parse(JSON.parse(body._server_messages)[0]).message);
 	} catch {
 		// no server message: the generic one below
 	}

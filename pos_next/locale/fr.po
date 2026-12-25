@@ -35187,3 +35187,16 @@ msgstr "Votre commande était déjà arrivée"
 #: POS/src/components/guest/AlreadyOrdered.vue
 msgid "To change it, please ask the staff."
 msgstr "Pour la modifier, veuillez demander au personnel."
+
+#: pos_next/api/restaurant.py
+msgid "An option group needs a name."
+msgstr "Veuillez indiquer un nom pour le groupe d'options."
+
+#: pos_next/api/restaurant.py
+#, python-brace-format
+msgid "An option group is already called {0}."
+msgstr "Un groupe d'options porte déjà le nom « {0} »."
+
+#: POS/src/components/restaurant/CardRowFacts.vue
+msgid "No station"
+msgstr "Aucun poste"

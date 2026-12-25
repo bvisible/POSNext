@@ -1266,6 +1266,8 @@ import {
 	roundTotal,
 } from "@/utils/currency";
 import { getInvoiceStatusColor } from "@/utils/invoice";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { lookingFor } from "@/utils/spellings";
 //// Neoffice — the refund of a sale paid in another currency (asked on 2026-12-24)
 import {
 	inTheCompanysMoney,
@@ -1718,12 +1720,9 @@ const selectedItems = computed(() =>
 
 const filteredReturnItems = computed(() => {
 	if (!itemSearchFilter.value) return returnItems.value;
-	const searchTerm = itemSearchFilter.value.toLowerCase();
-	return returnItems.value.filter(
-		(item) =>
-			item.item_name?.toLowerCase().includes(searchTerm) ||
-			item.item_code?.toLowerCase().includes(searchTerm)
-	);
+	//// Neoffice — upstream: the letters as typed, in the name or in the code
+	const { finds } = lookingFor(itemSearchFilter.value);
+	return returnItems.value.filter((item) => finds(item.item_name, item.item_code));
 });
 
 const hasOpenShift = computed(() => Boolean(props.posOpeningShift));

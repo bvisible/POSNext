@@ -1,4 +1,6 @@
 import { useInvoiceFiltersStore } from "@/stores/invoiceFilters";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { lookingFor } from "@/utils/spellings";
 import { computed } from "vue";
 
 /**
@@ -68,14 +70,12 @@ export function useInvoiceFilters(invoices) {
 
 		// Apply product filter
 		if (filtersStore.product) {
-			const productSearch = filtersStore.product.toLowerCase();
+			//// Neoffice — upstream: the letters as typed, in the name or in the code of a line
+			const { finds } = lookingFor(filtersStore.product);
 			result = result.filter((inv) => {
 				if (!inv.items || !Array.isArray(inv.items)) return false;
-				return inv.items.some(
-					(item) =>
-						item.item_name?.toLowerCase().includes(productSearch) ||
-						item.item_code?.toLowerCase().includes(productSearch)
-				);
+				//// Neoffice — see above
+				return inv.items.some((item) => finds(item.item_name, item.item_code));
 			});
 		}
 
@@ -202,12 +202,9 @@ export function useInvoiceFilters(invoices) {
 		// Product
 		if (filtersStore.product) {
 			if (!invoice.items || !Array.isArray(invoice.items)) return false;
-			const productSearch = filtersStore.product.toLowerCase();
-			const hasProduct = invoice.items.some(
-				(item) =>
-					item.item_name?.toLowerCase().includes(productSearch) ||
-					item.item_code?.toLowerCase().includes(productSearch)
-			);
+			//// Neoffice — read as in filteredInvoices (upstream: the letters as typed)
+			const { finds } = lookingFor(filtersStore.product);
+			const hasProduct = invoice.items.some((item) => finds(item.item_name, item.item_code));
 			if (!hasProduct) return false;
 		}
 

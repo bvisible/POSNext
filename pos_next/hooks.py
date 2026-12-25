@@ -384,6 +384,8 @@ doc_events = {
 	"Product Option Group": {
 		"on_update": "pos_next.realtime_events.emit_card_updated_event",
 		"on_trash": "pos_next.realtime_events.emit_card_updated_event",
+		# //// Neoffice — given another name in the ERP's own form, which saves nothing else (asked on 25.12.2026)
+		"after_rename": "pos_next.realtime_events.emit_card_updated_event",
 	},
 	# //// Neoffice — added entry (no upstream equivalent): a supplier's order made from the shopping list gives its lines back when it is
 	# //// deleted or cancelled, before Frappe refuses to delete an order the list still names (22.12.2026)

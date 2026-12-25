@@ -76,7 +76,8 @@ const create = async (wrapper, name, heading) => {
 	await wrapper.vm.openCreateItemFromSearch()
 	await flushPromises()
 }
-const MADE = { name: "POS-1", item_name: "Beer and lemonade 2 dl", description: "Beer and lemonade 2 dl", item_group: "Beers", price: 4.5, created: true }
+//// Neoffice — a description of its own: one that repeats the name is not written on the row (asked on 25.12.2026, cardEditorRowsSayOptionsAndStation.spec.js)
+const MADE = { name: "POS-1", item_name: "Beer and lemonade 2 dl", description: "Half beer, half lemonade", item_group: "Beers", price: 4.5, created: true }
 
 describe("an article made from the card", () => {
 	it("is made on the article page, started with the name searched and the group its category suggests", async () => {

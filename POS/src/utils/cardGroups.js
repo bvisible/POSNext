@@ -4,6 +4,7 @@
 //// its sub-categories. Pure functions: the till's page and the specs read the card through here.
 
 import { cardColor } from "@/utils/phoneCard"
+import { lookingFor } from "@/utils/spellings"
 
 /**
  * The groups of a card, in order: [{ category, subcategory?, items }]. A sub-category's group carries the category it stands under, so that choosing the category
@@ -122,13 +123,14 @@ export function visibleGroups(groups, { category = null, subcategory = null, que
 			.filter((group) => !subcategory || group.subcategory === subcategory)
 			.map((group) => ({ category: null, subcategory: group.subcategory, items: group.items }))
 	}
-	const q = (query || "").toLowerCase().trim()
-	if (!q) return shown
+	if (!(query || "").trim()) return shown
+	//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026
+	const { finds } = lookingFor(query)
 	return shown
 		.map((group) => ({
 			category: group.category,
 			subcategory: group.subcategory,
-			items: group.items.filter((item) => (item.item_name || item.label || "").toLowerCase().includes(q)),
+			items: group.items.filter((item) => finds(item.item_name || item.label)),
 		}))
 		.filter((group) => group.items.length > 0)
 }

@@ -118,6 +118,19 @@ describe("the window of the options", () => {
 	})
 })
 
+//// Neoffice — asked on 25.12.2026: the name of a group may be corrected while an order holds one of its options
+describe("a line whose group of options was given another name since", () => {
+	it("opens with its option ticked, and keeps it with its price", async () => {
+		cart.addItem(drink("BEER"))
+		cart.invoiceItems[0].posa_item_modifiers = JSON.stringify([{ group: "Sirup", options: [{ name: "Grenadine", price_adjustment: 0.5 }] }])
+		await pencil()
+		await button("Confirm").trigger("click")
+
+		expect(lines()).toEqual(["1× Grenadine @6.5"])
+		expect(JSON.parse(cart.invoiceItems[0].posa_item_modifiers)[0].group).toBe("Syrup")
+	})
+})
+
 describe("an option added to a line of several", () => {
 	beforeEach(() => cart.addItem(drink("BEER"), 3))
 

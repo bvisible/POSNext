@@ -17,6 +17,7 @@ from frappe import _
 from frappe.utils import flt
 from frappe.utils.nestedset import get_descendants_of
 
+from pos_next import article_search
 from pos_next.restaurant import permissions
 from pos_next.restaurant.mode import neoresto_active
 
@@ -71,16 +72,17 @@ def catalogue(search=None, supplier=None, item_group=None, scope=None, limit=LIM
 		filters["is_sales_item"] = SCOPES[scope]
 	if item_group:
 		filters["item_group"] = ["in", [item_group, *get_descendants_of("Item Group", item_group)]]
+	# In every way the word is written (`pos_next/spellings.py`)
+	names = article_search.names_holding(search, ("item_name", "name"))
 	if supplier:
 		sold = frappe.get_all(
 			"Item Supplier", filters={"parenttype": "Item", "supplier": supplier}, pluck="parent"
 		)
-		filters["name"] = ["in", sold or [""]]
-	search = (search or "").strip()
-	or_filters = [["item_name", "like", f"%{search}%"], ["name", "like", f"%{search}%"]] if search else None
+		names = sold if names is None else list(set(names) & set(sold))
+	if names is not None:
+		filters["name"] = ["in", names or [""]]
 	items = _readable_items(
 		filters,
-		or_filters,
 		["name", "item_name", "item_group", "stock_uom", "is_sales_item", "supply_place"],
 		min(int(limit or LIMIT), 1000),
 	)
@@ -95,7 +97,7 @@ def catalogue(search=None, supplier=None, item_group=None, scope=None, limit=LIM
 	}
 
 
-def _readable_items(filters, or_filters=None, fields=("name",), limit=0) -> list:
+def _readable_items(filters, fields=("name",), limit=0) -> list:
 	"""The articles of `filters` this person may read, by name. A role that reads the articles is bounded by the list
 	itself (user permissions); without such a role, the right on the doctype says nothing of the next article, so each
 	one is asked (maintenance#3565)."""
@@ -104,7 +106,6 @@ def _readable_items(filters, or_filters=None, fields=("name",), limit=0) -> list
 	items = frappe.get_list(
 		"Item",
 		filters=filters,
-		or_filters=or_filters,
 		fields=list(fields),
 		order_by="item_name asc",
 		limit_page_length=limit if by_role else 0,

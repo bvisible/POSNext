@@ -148,6 +148,8 @@
 <script setup>
 import { FeatherIcon } from "frappe-ui";
 import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from "vue";
+//// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
+import { lookingFor } from "@/utils/spellings";
 
 defineOptions({
 	inheritAttrs: false,
@@ -241,14 +243,9 @@ const filteredOptions = computed(() => {
 
 	// Apply search filter if searchable and query exists
 	if (props.searchable && searchQuery.value) {
-		const query = searchQuery.value.toLowerCase();
-		//// Neoffice — Biome argument wrap only, no behaviour change (458d81a9, 2026-03-20).
-		result = props.options.filter(
-			(opt) =>
-				opt.label?.toLowerCase().includes(query) ||
-				opt.value?.toString().toLowerCase().includes(query) ||
-				opt.subtitle?.toLowerCase().includes(query)
-		);
+		//// Neoffice — upstream: the letters as typed, in the label, the value or the subtitle
+		const { finds } = lookingFor(searchQuery.value);
+		result = props.options.filter((opt) => finds(opt.label, opt.value?.toString(), opt.subtitle));
 	}
 
 	// Limit displayed options for performance

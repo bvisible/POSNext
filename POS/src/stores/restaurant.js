@@ -927,8 +927,17 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 	//// Neoffice — where a dish of this order goes, by the flow the order takes (22.12.2026, utils/stationRouting.js): `order` is `orderPlace(cart)`, the till is this one.
 	//// Answers { station: its card or null, status: "routed" | "unrouted" | "no_station" }
 	function routeItem(itemCode, itemGroup, order = {}) {
+		return placeIn(chooseFlow(serviceFlows.value, { till: posSettingsStore.settings?.pos_profile || null, ...order }), itemCode, itemGroup)
+	}
+
+	//// Neoffice — where every flow in service sends a dish, the default one first: what its row says on a card (asked on 25.12.2026)
+	function placesOfADish(itemCode, itemGroup) {
+		const flows = serviceFlows.value.filter((flow) => Number(flow.is_default) || Number(flow.is_active))
+		return (flows.length ? flows : [null]).map((flow) => ({ flow: flow?.flow_name || "", station: placeIn(flow, itemCode, itemGroup).station }))
+	}
+
+	function placeIn(flow, itemCode, itemGroup) {
 		const names = (candidates) => (candidates || []).map((info) => info.station)
-		const flow = chooseFlow(serviceFlows.value, { till: posSettingsStore.settings?.pos_profile || null, ...order })
 		const found = placeDish(flow, {
 			byItem: names(stationItemCandidates.value[itemCode]),
 			byGroup: names(itemGroup ? stationGroupCandidates.value[itemGroup] : null),
@@ -1078,6 +1087,8 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		fetchGroupFamilies,
 		getStationForItem,
 		routeItem,
+		//// Neoffice — see its comment (asked on 25.12.2026)
+		placesOfADish,
 		fetchModifierGroups,
 		fetchWhatTheCardsOffer,
 		startRealtimeCardListeners,

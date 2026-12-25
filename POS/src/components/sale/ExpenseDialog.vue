@@ -806,6 +806,8 @@ import {
 	generateOfflineExpenseId,
 	getExpenseDialogCache,
 } from "@/utils/offline";
+//// Neoffice — see utils/siteMessage.js (25.12.2026)
+import { asWritten } from "@/utils/siteMessage";
 import { translationVersion } from "@/utils/translation";
 import { Button, Dialog, FeatherIcon, LoadingIndicator, createResource } from "frappe-ui";
 //// Neoffice — onMounted joins the import, see onQueueSynced
@@ -1201,7 +1203,8 @@ function extractAttachErrorMessage(responseData, fileName) {
 			const first = parsed?.[0];
 			const messageObj = typeof first === "string" ? JSON.parse(first) : first;
 			if (messageObj?.message) {
-				return messageObj.message;
+				//// Neoffice — as the site wrote it (utils/siteMessage.js, 25.12.2026)
+				return asWritten(messageObj.message);
 			}
 		} catch {
 			/* fall through to generic message */

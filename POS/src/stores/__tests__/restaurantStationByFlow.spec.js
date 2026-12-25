@@ -70,6 +70,21 @@ describe("the till picks the station of the flow its order takes", () => {
 		expect(store.getStationForItem("water", "Drinks", {})).toBeNull()
 	})
 
+	//// Neoffice — what the row of a dish says on a card (asked on 25.12.2026: « où ça part, peut-être en cuisine »)
+	it("says where every flow in service sends a dish, the default one first", async () => {
+		const said = (places) => places.map((place) => [place.flow, place.station?.station_name || null])
+		const flow = (name, more) => ({ name, flow_name: name, is_default: 0, is_active: 1, order_type: "Any", tills: [], areas: [], stations: [], ...more })
+		const card = { ...(await call()), flows: [flow("Service", { is_default: 1, stations: [{ station: "k1" }] }), flow("Terrace", { areas: ["terrace"], stations: [{ station: "b1" }], default_station: "b1" }), flow("Takeaway", { order_type: "Takeaway" }), flow("Winter", { is_active: 0, stations: [{ station: "b1" }] })] }
+		call.mockResolvedValue(card)
+		await store.fetchStationItemsMap()
+
+		expect(said(store.placesOfADish("burger", "Plats"))).toEqual([["Service", "Kitchen"], ["Terrace", "Bar"], ["Takeaway", null]])
+
+		call.mockResolvedValue({ ...card, flows: [] })
+		await store.fetchStationItemsMap()
+		expect(said(store.placesOfADish("burger", "Plats"))).toEqual([["", "Kitchen"]])
+	})
+
 	it("knows a station that works on paper alone whichever way the dish reached it", () => {
 		expect(store.isPaperOnly("b1")).toBe(true)
 		expect(store.isPaperOnly("k1")).toBe(false)

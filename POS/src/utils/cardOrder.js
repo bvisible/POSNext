@@ -1,6 +1,8 @@
 //// Neoffice — added file (no upstream equivalent). The rules of ordering from the card, as the till shows them (22.12.2026): which articles of the
 //// card are on the screen, what is sent, and how the lines the list would get are read. The server works everything out (pos_next/restaurant/card_order.py).
 
+import { lookingFor } from "@/utils/spellings";
+
 /** The three ways an article of a card is ordered, as the filter of the window names them. */
 export const WAYS = ["supply", "recipe", "none"];
 
@@ -14,15 +16,10 @@ export function wayLabel(way) {
 	);
 }
 
-const fold = (text) =>
-	String(text || "")
-		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.toLowerCase();
-
 /** The sections of the card with the articles that fit: every word typed is in the name, the heading or the supplier; one heading; one way. */
 export function sectionsShown(sections, { text = "", heading = "", way = "" } = {}) {
-	const words = fold(text).split(/\s+/).filter(Boolean);
+	//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026
+	const { finds } = lookingFor(text);
 	return (sections || [])
 		.map((section, index) => ({ ...section, key: String(index) }))
 		.filter((section) => heading === "" || section.key === String(heading))
@@ -30,8 +27,7 @@ export function sectionsShown(sections, { text = "", heading = "", way = "" } = 
 			...section,
 			items: section.items.filter((item) => {
 				if (way && item.how !== way) return false;
-				const said = fold(`${item.item_name} ${section.label} ${item.pack?.supplier || ""}`);
-				return words.every((word) => said.includes(word));
+				return finds(item.item_name, section.label, item.pack?.supplier);
 			}),
 		}))
 		.filter((section) => section.items.length);

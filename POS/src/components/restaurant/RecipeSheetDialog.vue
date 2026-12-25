@@ -523,6 +523,7 @@ import { call } from "@/utils/apiWrapper";
 import { badgeLabel } from "@/utils/badgeLabel";
 import { formatCurrency } from "@/utils/currency";
 import { parseError } from "@/utils/errorHandler";
+import { bestFirst, lookingFor } from "@/utils/spellings";
 import {
 	RECIPE_STATES,
 	SPICE_LEVELS,
@@ -714,16 +715,11 @@ async function loadFits() {
 	}
 }
 
-const fold = (text) =>
-	String(text || "")
-		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.toLowerCase();
 let libraryTimer = null;
 function searchLibrary() {
 	clearTimeout(libraryTimer);
-	const words = fold(libraryText.value).split(/\s+/).filter(Boolean);
-	if (!words.length) {
+	const typed = libraryText.value;
+	if (!typed.trim()) {
 		loadFits();
 		return;
 	}
@@ -731,12 +727,10 @@ function searchLibrary() {
 		libraryLoading.value = true;
 		try {
 			if (!wholeLibrary) wholeLibrary = (await call("pos_next.api.recipes.get_library", {}))?.recipes || [];
-			fiches.value = wholeLibrary
-				.filter((row) => {
-					const text = fold(`${row.title} ${row.family || ""} ${row.subtitle || ""}`);
-					return words.every((word) => text.includes(word));
-				})
-				.slice(0, 8);
+			//// Neoffice — a word in every way it is written (« roe » finds « Rœsti », utils/spellings.js), asked on 25.12.2026; the best titles before the eight are cut
+			const { finds } = lookingFor(typed);
+			const found = wholeLibrary.filter((row) => finds(row.title, row.family, row.subtitle));
+			fiches.value = bestFirst(found, typed, (row) => row.title).slice(0, 8);
 		} catch {
 			fiches.value = [];
 		} finally {

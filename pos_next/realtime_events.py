@@ -244,8 +244,9 @@ def emit_customer_event(doc, method=None):
 # //// Restaurant's now, pushed by the function below). A menu is made at the desk but read by every till and by the
 # //// public menu page, so it is pushed instead of waited for on the next reload (34ee11a8, 2026-03-25 "merge all
 # //// restaurant enhancements — station groups, realtime cards, shift closing").
-def emit_card_updated_event(doc, method=None):
+def emit_card_updated_event(doc, method=None, *renamed):
 	"""Emit realtime event when a Restaurant Card is saved/updated."""
+	# //// Neoffice — `renamed`: what Frappe adds for a record given another name (its old name, the new one, whether two were merged): 25.12.2026
 	try:
 		frappe.publish_realtime(
 			"pos_card_updated",
