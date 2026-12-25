@@ -5888,6 +5888,10 @@ function finalizePayment(isPartial) {
 		change_amount: roundCurrency(Math.max(0, changeAmount.value - (tipAmount.value || 0)) + changeGivenOnParts.value),
 		//// Neoffice — what went back in another currency, as the cashier reads it once the sale is made: « 6.55 € » (2026-12-24)
 		change_in_currency: sayChangeInCurrency(paymentEntries.value),
+		//// Neoffice — the other currencies this till takes and their rate now: the ticket of a sale made with no network says its total in them (2026-12-25)
+		other_currencies: paymentMethods.value
+			.filter((method) => method.currency)
+			.map((method) => ({ currency: method.currency, symbol: method.symbol || method.currency, rate: Number(method.rate) || 0 })),
 		is_partial_payment: isPartial,
 		paid_amount: roundCurrency(totalPaid.value + changeGivenOnParts.value),
 		outstanding_amount: outstanding,

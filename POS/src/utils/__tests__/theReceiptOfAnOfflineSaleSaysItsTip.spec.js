@@ -86,6 +86,16 @@ describe("a receipt printed again from the queue", () => {
 		]);
 	});
 
+	it("says its total in the other currency the till took when it was sold", async () => {
+		const inEuros = [{ currency: "EUR", symbol: "€", amount: 26.9, rate: 0.93 }];
+		queued.mockResolvedValue({ ...sale, in_currencies: inEuros });
+		expect((await again()).in_currencies).toEqual(inEuros);
+
+		// A sale queued before the till said it
+		queued.mockResolvedValue(sale);
+		expect((await again()).in_currencies).toEqual([]);
+	});
+
 	it("still says what a sale owes", async () => {
 		queued.mockResolvedValue({ ...sale, payments: [{ mode_of_payment: "Cash", amount: 10 }] });
 

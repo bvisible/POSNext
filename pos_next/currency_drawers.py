@@ -57,7 +57,7 @@ def accepted(pos_profile):
 
 
 def symbol_of(currency):
-	return (frappe.db.get_value("Currency", currency, "symbol") if currency else "") or currency or ""
+	return (frappe.get_cached_value("Currency", currency, "symbol") if currency else "") or currency or ""
 
 
 @frappe.whitelist()

@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). The ticket this device writes by itself (a sale made with no network) says what the server's
 //// says of a sale paid in euros (asked on 2026-12-24): the notes, the change in its own currency, the rate. It read « Cash in euros: 12.50 » for a
-//// note of 20 € and 6.55 € given back.
+//// note of 20 € and 6.55 € given back. At a till that takes euros every ticket says its total in them, whatever it was paid with (2026-12-25).
 /**
  * @vitest-environment jsdom
  */
@@ -14,7 +14,7 @@ vi.mock("@/utils/qzTray", () => ({ printHTML: vi.fn() }));
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings: {} }) }));
 vi.stubGlobal("__", (text, values = []) => text.replace(/\{(\d)\}/g, (_, at) => values[at]));
 
-const { onTheTicket } = await import("../currencyTender");
+const { onTheTicket, totalsInCurrency } = await import("../currencyTender");
 const { buildReceiptHTML } = await import("../printInvoice");
 
 const written = (amount) => amount.toFixed(2);
@@ -26,11 +26,13 @@ const euros = (amount, stays, back, rate = 0.93) => ({
 	...(back ? { drawer_change: back } : {}),
 	drawer_rate: rate,
 });
-const said = (payments, total = 12.5) => {
-	const lines = onTheTicket({ payments, grand_total: total }, "CHF", written);
+const EUROS = [{ currency: "EUR", symbol: "€", rate: 0.93 }];
+const said = (payments, total = 12.5, sale = {}) => {
+	const lines = onTheTicket({ payments, grand_total: total, ...sale }, "CHF", written);
 	return (
 		lines && {
 			...lines,
+			underTheTotal: lines.underTheTotal.map((line) => `${line.label}: ${line.value}`),
 			rows: lines.rows.map(
 				(row) => row?.map((line) => `${line.label}: ${line.value}`) ?? null
 			),
@@ -41,13 +43,8 @@ const said = (payments, total = 12.5) => {
 describe("what the ticket says of a payment in another currency", () => {
 	it("says what was asked, the notes and the change in euros", () => {
 		expect(said([euros(12.5, 13.45, 6.55)])).toEqual({
-			rows: [
-				[
-					"That is in euros: 13.45 EUR",
-					"Cash in euros: 20.00 EUR",
-					"Change given back: 6.55 EUR",
-				],
-			],
+			underTheTotal: ["That is in euros: 13.45 EUR"],
+			rows: [["Cash in euros: 20.00 EUR", "Change given back: 6.55 EUR"]],
 			change: null,
 			rates: ["1 EUR = 0.93 CHF"],
 		});
@@ -86,9 +83,9 @@ describe("what the ticket says of a payment in another currency", () => {
 	});
 
 	it("takes the total rounded to 5 centimes, or not, for the whole sale", () => {
-		expect(said([euros(12.5, 13.45, 6.55)], 12.51).rows[0][0]).toBe(
-			"That is in euros: 13.45 EUR"
-		);
+		expect(said([euros(12.5, 13.45, 6.55)], 12.51).underTheTotal).toEqual([
+			"That is in euros: 13.45 EUR",
+		]);
 		expect(said([euros(12.5, 13.45, 6.55)], 12.6).rows[0].at(-1)).toBe(
 			"That is in francs: 12.50 CHF"
 		);
@@ -101,8 +98,48 @@ describe("what the ticket says of a payment in another currency", () => {
 	});
 });
 
+describe("at a till that takes euros", () => {
+	const atTheTill = (payments, sale) =>
+		said(payments, 12.5, { in_currencies: totalsInCurrency(12.5, EUROS), ...sale });
+
+	it("says the total in euros as the till asks it, rounded up to 5 cents", () => {
+		expect(totalsInCurrency(12.5, EUROS)).toEqual([{ ...EUROS[0], amount: 13.45 }]);
+		expect(totalsInCurrency(9.3, EUROS)[0].amount).toBe(10);
+		expect(totalsInCurrency(12.5, undefined)).toEqual([]);
+		expect(totalsInCurrency(12.5, [{ ...EUROS[0], rate: 0 }])).toEqual([]);
+	});
+
+	it("says it on a ticket paid in francs, with the rate, and leaves its payment alone", () => {
+		expect(
+			atTheTill([{ mode_of_payment: "Cash", amount: 20 }], { change_amount: 7.5 })
+		).toEqual({
+			underTheTotal: ["That is in euros: 13.45 EUR"],
+			rows: [null],
+			change: "7.50 CHF",
+			rates: ["1 EUR = 0.93 CHF"],
+		});
+	});
+
+	it("says it once on a ticket paid in euros, and once on one paid in two ways", () => {
+		const whole = atTheTill([euros(12.5, 13.45, 6.55)]);
+		expect(whole.underTheTotal).toEqual(["That is in euros: 13.45 EUR"]);
+		expect(whole.rates).toEqual(["1 EUR = 0.93 CHF"]);
+		const mixed = atTheTill([
+			{ mode_of_payment: "Card", amount: 6.25 },
+			euros(6.25, 6.75, 3.25),
+		]);
+		expect(mixed.underTheTotal).toEqual(["That is in euros: 13.45 EUR"]);
+	});
+
+	it("says none on a refund", () => {
+		expect(
+			atTheTill([{ mode_of_payment: "Cash", amount: -12.5 }], { is_return: 1 })
+		).toBeNull();
+	});
+});
+
 describe("the ticket itself", () => {
-	const paper = (payments, change = 0) => {
+	const paper = (payments, change = 0, sale = {}, where = ".payments .payment-row") => {
 		const page = document.createElement("div");
 		page.innerHTML = buildReceiptHTML({
 			name: "pos_offline_1",
@@ -110,15 +147,13 @@ describe("the ticket itself", () => {
 			grand_total: 12.5,
 			payments,
 			change_amount: change,
+			...sale,
 		});
-		return [...page.querySelectorAll(".payments .payment-row")].map((row) =>
-			row.textContent.trim()
-		);
+		return [...page.querySelectorAll(where)].map((row) => row.textContent.trim());
 	};
 
 	it("prints them in place of the amount in francs, the rate last", () => {
 		expect(paper([euros(12.5, 13.45, 6.55)])).toEqual([
-			"That is in euros:13.45 EUR",
 			"Cash in euros:20.00 EUR",
 			"Change given back:6.55 EUR",
 			"Total Paid:12.50",
@@ -180,5 +215,30 @@ describe("the ticket itself", () => {
 	it("writes a mode of payment as text", () => {
 		const row = { ...euros(12.5, 13.45), mode_of_payment: "<img src=x>" };
 		expect(paper([row])[0]).toBe("<img src=x>:13.45 EUR");
+	});
+
+	it("prints the total in euros just under the one in francs, which stays the big one", () => {
+		const sale = { in_currencies: totalsInCurrency(12.5, EUROS) };
+		const cash = [{ mode_of_payment: "Cash", amount: 20 }];
+		expect(paper(cash, 7.5, sale, ".totals .total-row").slice(-2)).toEqual([
+			"TOTAL:12.50",
+			"That is in euros:13.45 EUR",
+		]);
+		expect(paper(cash, 7.5, sale, ".totals .grand-total")).toEqual(["TOTAL:12.50"]);
+		expect(paper(cash, 7.5, sale)).toEqual([
+			"Cash:20.00",
+			"Total Paid:20.00",
+			"Change:7.50",
+			"1 EUR = 0.93 CHF",
+		]);
+	});
+
+	it("prints no euros at a till that takes none", () => {
+		const cash = [{ mode_of_payment: "Cash", amount: 20 }];
+		const all = [
+			...paper(cash, 7.5),
+			...paper(cash, 7.5, { in_currencies: [] }, ".totals .total-row"),
+		];
+		expect(all.join(" ")).not.toMatch(/EUR|euros/);
 	});
 });

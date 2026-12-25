@@ -122,6 +122,7 @@ pos_next/
    - Credit: Wallet Account (Customer party)
    │
    ▼
+<!-- //// Neoffice — added step 8 (633fc8035 "fix(wallet): points turned into wallet balance are no longer points"): the credit now takes the sale's points too, not just credits the wallet -->
 8. The points of the sale are taken off the customer's points:
    a Loyalty Point Entry of the same number below zero, redeemed against the one of step 2
 ```
@@ -360,6 +361,7 @@ doc_events = {
         ],
         "on_submit": [
             "pos_next.api.wallet.process_loyalty_to_wallet",
+            # //// Neoffice — added take_back_points_of_a_desk_return hook (633fc8035 "fix(wallet): points turned into wallet balance are no longer points"): a return at the desk now also takes its value out of the wallet
             "pos_next.api.wallet.take_back_points_of_a_desk_return"
         ]
     }
@@ -373,6 +375,7 @@ doc_events = {
 | Customer.after_insert | New customer created | `auto_assign_loyalty_program` | Assign loyalty program from POS Settings |
 | Sales Invoice.validate | Invoice saved | `validate_wallet_payment` | Check wallet balance |
 | Sales Invoice.on_submit | Invoice submitted | `process_loyalty_to_wallet` | Convert points to wallet |
+<!-- //// Neoffice — added row (633fc8035 "fix(wallet): points turned into wallet balance are no longer points"): documents the new take_back_points_of_a_desk_return hook -->
 | Sales Invoice.on_submit | Return submitted at the desk | `take_back_points_of_a_desk_return` | Take their value out of the wallet |
 
 ---

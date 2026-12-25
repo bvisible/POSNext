@@ -2,7 +2,10 @@
 """The customer's ticket of a sale paid in another currency (asked on 2026-12-24).
 
 It read « Cash in euros: 12.50 » for a note of 20 with 6.55 given back: nothing the customer could check. It now says what was asked in that
-currency, what was handed over, what went back and in which money, and the rate. A ticket paid in the company's money is as it was.
+currency, what was handed over, what went back and in which money, and the rate.
+
+At a till that takes another currency, every ticket says its total in it under the one in the company's money, whatever it was paid with
+(asked on 2026-12-25). A till that takes none prints no other currency at all.
 
 `on_the_ticket` is the one rule: the till's print formats, the receipt printer (cloudprnt) and the A4 print (neoffice_theme) all read it. The
 suite rolls everything back.
@@ -16,12 +19,14 @@ import frappe
 from frappe import _
 from frappe.tests.utils import FrappeTestCase
 
-from pos_next import currency_payments
+from pos_next import currency_payments, total_in_currency
 from pos_next.currency_payments import on_the_ticket
-from pos_next.tests.test_each_drawer_opens_and_closes_in_its_currency import MODE
+from pos_next.tests.test_each_drawer_opens_and_closes_in_its_currency import MODE, OFFICE
 from pos_next.tests.test_the_change_is_given_in_the_other_currency import (
 	TillThatGivesChangeInTheOtherCurrency,
 )
+from pos_next.tests.test_till_closing_needs_the_till import PROFILE, _as
+from pos_next.till_settings import currencies
 
 APP = Path(__file__).resolve().parents[1]
 FORMATS = {
@@ -65,9 +70,10 @@ class TestWhatTheTicketSays(FrappeTestCase):
 	def test_what_was_asked_the_notes_and_the_change_in_the_same_currency(self):
 		self.assertEqual(
 			self.lines(euros(12.5, 13.45, 6.55)),
-			[["That is in euros: 13.45 EUR", "Cash in euros: 20.00 EUR", "Change given back: 6.55 EUR"]],
+			[["Cash in euros: 20.00 EUR", "Change given back: 6.55 EUR"]],
 		)
 		said = self.said(euros(12.5, 13.45, 6.55))
+		self.assertEqual(self.under(said), ["That is in euros: 13.45 EUR"])
 		self.assertEqual((said.change, said.rates), (None, ["1 EUR = 0.93 CHF"]))
 
 	def test_what_the_notes_are_worth_when_the_change_is_in_the_company_s_money(self):
@@ -94,8 +100,9 @@ class TestWhatTheTicketSays(FrappeTestCase):
 		self.assertEqual(said.rates, ["1 EUR = 0.9312 CHF", "1 EUR = 0.90 CHF"])
 
 	def test_the_whole_sale_is_its_rounded_total(self):
-		rounded = self.lines(euros(12.5, 13.45, 6.55), total=12.51, rounded_total=12.5)
-		self.assertEqual(rounded[0][0], "That is in euros: 13.45 EUR")
+		rounded = self.said(euros(12.5, 13.45, 6.55), total=12.51, rounded_total=12.5)
+		self.assertEqual(self.under(rounded), ["That is in euros: 13.45 EUR"])
+		self.assertEqual(self.under(self.said(euros(12.5, 13.45, 6.55), total=12.6)), [])
 		self.assertEqual(
 			self.lines(euros(12.5, 13.45, 6.55), total=12.6)[0][-1], "That is in francs: 12.50 CHF"
 		)
@@ -103,7 +110,44 @@ class TestWhatTheTicketSays(FrappeTestCase):
 	def test_another_currency_is_named_by_its_code(self):
 		row = euros(12.5, 15, 5)
 		row.drawer_currency = "USD"
-		self.assertEqual(self.lines(row)[0][0], "That is in USD: 15.00 USD")
+		self.assertEqual(self.under(self.said(row)), ["That is in USD: 15.00 USD"])
+
+	# ------------------------------------------------------------------------------------------------ at a till that takes it (2026-12-25)
+	def at_a_till_that_takes_euros(self, amount=13.45, rate=0.93):
+		said = [{"currency": "EUR", "symbol": "€", "amount": amount, "rate": rate}]
+		self.enterContext(patch.object(total_in_currency, "of_the_sale", return_value=said))
+
+	def under(self, said):
+		return [f"{line.label}: {line.value}" for line in said.under_the_total]
+
+	def test_a_sale_paid_in_francs_says_its_total_and_the_rate(self):
+		self.at_a_till_that_takes_euros()
+		said = self.said(francs(20, "Cash"), change_amount=7.5)
+		self.assertEqual(self.under(said), ["That is in euros: 13.45 EUR"])
+		self.assertEqual((said.rows, said.rates), ([None], ["1 EUR = 0.93 CHF"]))
+
+	def test_a_sale_paid_in_euros_says_it_once(self):
+		self.at_a_till_that_takes_euros()
+		said = self.said(euros(12.5, 13.45, 6.55))
+		self.assertEqual(self.under(said), ["That is in euros: 13.45 EUR"])
+		self.assertEqual([[line.value for line in row] for row in said.rows], [["20.00 EUR", "6.55 EUR"]])
+		self.assertEqual(said.rates, ["1 EUR = 0.93 CHF"])
+
+	def test_what_stays_of_the_notes_is_the_total_they_paid(self):
+		# With a tip the drawer keeps 14.00 of a note of 20: 20.00 - 6.00 is what the paper must add up to
+		self.at_a_till_that_takes_euros(amount=13.95)
+		self.assertEqual(self.under(self.said(euros(13, 14, 6), total=13)), ["That is in euros: 14.00 EUR"])
+
+	def test_a_ticket_paid_in_two_ways_says_the_whole_total(self):
+		self.at_a_till_that_takes_euros()
+		said = self.said(francs(6.25), euros(6.25, 6.75, 3.25))
+		self.assertEqual(self.under(said), ["That is in euros: 13.45 EUR"])
+		self.assertEqual(said.rows[1][-1].value, "6.25 CHF")
+
+	def test_a_refund_only_says_what_went_back(self):
+		self.at_a_till_that_takes_euros(amount=-13.45)
+		self.assertIsNone(self.said(francs(-12.5), total=-12.5, is_return=1))
+		self.assertEqual(self.under(self.said(euros(-12.5, -13.45), total=-12.5, is_return=1)), [])
 
 	def test_a_sale_paid_in_the_company_s_money_is_left_as_it_is(self):
 		self.assertIsNone(self.said(francs(12.5)))
@@ -125,15 +169,17 @@ class TestTheTicketOfARealSale(TillThatGivesChangeInTheOtherCurrency):
 
 	def test_the_ticket_of_a_change_given_in_that_currency(self):
 		invoice = self.pay(self.open(), self.paid())
-		((asked, notes, change),) = on_the_ticket(invoice).rows
+		said = on_the_ticket(invoice)
+		(asked,), ((notes, change),) = said.under_the_total, said.rows
 		self.assertEqual(
 			(asked.value, notes.value, change.value),
 			(f"13.45 {self.other}", f"20.00 {self.other}", f"6.55 {self.other}"),
 		)
 		for name, text in self.printed(invoice).items():
 			with self.subTest(name):
-				self.assertIn(f"{asked.label}: 13.45 {self.other} {MODE}: 20.00 {self.other}", text)
-				self.assertIn(f"{change.label}: 6.55 {self.other}", text)
+				self.assertRegex(text, rf"12\.50 {asked.label}: 13\.45 {self.other} {_('Payments')}: ")
+				self.assertIn(f"{MODE}: 20.00 {self.other} {change.label}: 6.55 {self.other}", text)
+				self.assertEqual(text.count(f"13.45 {self.other}"), 1)
 				self.assertEqual(text.count(f"1 {self.other} = 0.93 {self.home}"), 1)
 
 	def test_the_ticket_of_a_change_given_in_the_company_s_money(self):
@@ -152,11 +198,34 @@ class TestTheTicketOfARealSale(TillThatGivesChangeInTheOtherCurrency):
 			with self.subTest(name):
 				self.assertNotIn('_(\\"Change\\")', path.read_text(encoding="utf-8"))
 
-	def test_a_sale_in_the_company_s_money_says_no_currency_and_no_rate(self):
-		cash = {"mode_of_payment": self.cash, "amount": 12.5, "type": "Cash"}
-		invoice = self.pay(self.open(), cash)
+	def in_francs(self, handed=20):
+		return {"mode_of_payment": self.cash, "amount": handed, "type": "Cash"}
+
+	def test_a_sale_in_the_company_s_money_says_its_total_in_the_other_one_too(self):
+		invoice = self.pay(self.open(), self.in_francs())
+		label = currency_payments.that_is_in(self.other)
 		for name, text in self.printed(invoice).items():
 			with self.subTest(name):
-				self.assertIn(cash["mode_of_payment"], text)
+				self.assertRegex(text, rf"12\.50 {label}: 13\.45 {self.other} {_('Payments')}: {self.cash}: ")
+				# The payment and its change stay in the company's money, written as they were
+				self.assertRegex(
+					text, rf"{_('Change given back')}: \S+ 7\.50 1 {self.other} = 0\.93 {self.home}"
+				)
+				self.assertEqual(text.count(f" {self.other}"), 2)
+
+	def test_a_sale_the_device_kept_with_its_total_in_euros_is_booked(self):
+		"""Made with no network, it comes with what its paper said (POSSale.vue); what the site says is the site's own."""
+		kept = [{"currency": self.other, "symbol": self.symbol, "amount": 99, "rate": 0.5}]
+		invoice = self.pay(self.open(), self.in_francs(), in_currencies=kept)
+		self.assertEqual(invoice.docstatus, 1)
+		(asked,) = on_the_ticket(invoice).under_the_total
+		self.assertEqual(asked.value, f"13.45 {self.other}")
+
+	def test_at_a_till_that_takes_no_other_currency_it_says_none(self):
+		_as(OFFICE, currencies.stop_till_currency, PROFILE, self.other)
+		shift = self.open_with([{"mode_of_payment": self.cash, "opening_amount": 200}])
+		for name, text in self.printed(self.pay(shift, self.in_francs())).items():
+			with self.subTest(name):
+				self.assertIn(self.cash, text)
 				self.assertNotIn(f" {self.other}", text)
 				self.assertNotIn(" = ", text)

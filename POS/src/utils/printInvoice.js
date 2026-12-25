@@ -114,6 +114,8 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 		company: raw.company,
 		customer_name: raw.customer,
 		sales_team: raw.sales_team,
+		//// Neoffice — its total in the other currencies the till took at that moment (asked on 2026-12-25)
+		in_currencies: raw.in_currencies || [],
 		coupon_code: raw.coupon_code,
 		items: items.map((item) => ({
 			...item,
@@ -211,7 +213,7 @@ export function buildReceiptHTML(invoiceData) {
 	//// Neoffice — the lines of one guest's menu are printed as ONE line: the menu's name and price, the dishes beneath without a price (gastro menus, layer 1, 13.12.2026)
 	const items = foldMenuLines(invoiceData.items || []);
 	const paidAmount = derivePaidAmount(invoiceData);
-	//// Neoffice — null for a sale paid in the company's money: its ticket stays as it was (2026-12-24). A sale read back from the queue does not carry
+	//// Neoffice — null at a till that takes the company's money only: its ticket stays as it was (2026-12-24). A sale read back from the queue does not carry
 	//// its currency: the franc then, as elsewhere in the till.
 	const abroad = onTheTicket(invoiceData, invoiceData.currency || "CHF", formatCurrency);
 	const paymentLine = (label, value) =>
@@ -364,6 +366,7 @@ export function buildReceiptHTML(invoiceData) {
 					<div class="total-row grand-total"><span>${__("TOTAL:")}</span><span>${formatCurrency(
 		invoiceData.grand_total
 	)}</span></div>
+					${(abroad?.underTheTotal || []).map((line) => `<div class="total-row"><span>${escapeHtml(line.label)}:</span><span>${escapeHtml(line.value)}</span></div>`).join("") /* //// Neoffice — the total in the other currency the till takes, the company's money staying the big one (asked on 2026-12-25) */}
 				</div>
 
 				${
@@ -388,7 +391,7 @@ export function buildReceiptHTML(invoiceData) {
 									"Change:"
 							  )}</span><span>${
 									//// Neoffice — with the money it was given in, when the sale was paid in another one
-									abroad ? escapeHtml(abroad.change) : formatCurrency(invoiceData.change_amount)
+									abroad?.rows.some(Boolean) ? escapeHtml(abroad.change) : formatCurrency(invoiceData.change_amount)
 							  }</span></div>`
 							: ""
 					}

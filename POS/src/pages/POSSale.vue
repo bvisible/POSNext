@@ -2701,7 +2701,7 @@ import { formatCurrency as formatSiteCurrency, formatCurrencyNumber } from "@/ut
 //// Neoffice — what became of an online surplus, said after the sale (voie 4, 19.11.2026)
 import { surplusOutcomeMessage } from "@/utils/onlineSurplus";
 //// Neoffice — the change of a sale, each money named when there are two (2026-12-24)
-import { sayChangeGiven } from "@/utils/currencyTender";
+import { sayChangeGiven, totalsInCurrency } from "@/utils/currencyTender";
 //// Neoffice — nextTick added to the vue import: several of our flows have to wait for
 //// the cart to render before reaching into it — auto-opening the price numpad on a
 //// zero-price item (5dddc528, 2026-01-14) and the modifiers dialog on a dish just added
@@ -5585,6 +5585,9 @@ async function processPayment(paymentData) {
 				//// Neoffice — and the tip: without it the site booked as change given back the money the customer had left, and nobody was to be given it
 				//// (neoffice-maintenance#4252, 24.12.2026). submit_invoice reads it on the invoice too.
 				tip_amount: paymentData.tip_amount || 0,
+				//// Neoffice — its total, tip included, in the other currencies the till takes: what its ticket says before the site knows the sale (asked on 2026-12-25).
+				//// Kept with it in the queue, for a ticket printed again once the page was loaded anew; the site says its own (pos_next.total_in_currency).
+				in_currencies: totalsInCurrency(cartStore.roundedGrandTotal + (paymentData.tip_amount || 0), paymentData.other_currencies),
 				edited_from: cartStore.correctedSale?.offlineId || null, //// Neoffice — see correctedSale (stores/posCart.js)
 				//// Neoffice — the appointment of a salon this sale collects: when the queue replays it, the server tells the reservation, which replaces the appointment's draft (NeoSalon, lot G4)
 				appointment: cartStore.appointment?.booking || null,
@@ -5647,6 +5650,7 @@ async function processPayment(paymentData) {
 				grand_total: grandTotal,
 				total_taxes_and_charges: cartStore.totalTax,
 				payments: invoiceData.payments,
+				in_currencies: invoiceData.in_currencies, //// Neoffice — see invoiceData, above
 				paid_amount: paidAmount,
 				change_amount: paymentData.change_amount || 0,
 				//// Neoffice — see stillDue above: the points count as paid
