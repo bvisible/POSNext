@@ -1263,19 +1263,43 @@ async function refreshPendingExpenses() {
 
 //// Neoffice — added (25.12.2026). The till sends by itself the expenses that wait (stores/posSync.js), while this window may be open: it reads its lists again, without the spinner that would take
 //// away the expense being typed. A press that is under way reads them itself at its end.
+//// The till may hold itself offline as an expense leaves (a slow server is enough), or the read may get no answer: the list is then read when the network is back, or the expense would be in none
+//// of the two lists. What is kept for a cut follows too: what is left to spend would otherwise forget the expense, and let through the next one that the server refuses.
+let recordedListIsOld = false;
 async function onQueueSynced({ detail }) {
 	if (!open.value) return;
+	if (detail?.success) {
+		//// Neoffice — see above
+		recordedListIsOld = true;
+		offlineDialogCache.value =
+			(await getExpenseDialogCache(props.posProfile, props.posOpeningShift)) ||
+			offlineDialogCache.value;
+	}
 	await refreshPendingExpenses();
-	if (!detail?.success || isOffline.value || isBusy.value) return;
+	await readTheRecordedAgain();
+}
+//// Neoffice — see above: at once, or once the network is back or the press under way is over
+async function readTheRecordedAgain() {
+	if (readsQuietly.value) return;
 	readsQuietly.value = true;
 	try {
-		await dialogDataResource.reload();
+		//// Neoffice — again as long as another one left meanwhile
+		while (recordedListIsOld && open.value && !isOffline.value && !isBusy.value) {
+			recordedListIsOld = false;
+			await dialogDataResource.reload();
+			if (!dialogDataResource.data) continue;
+			const plain = JSON.parse(JSON.stringify(dialogDataResource.data));
+			await cacheExpenseDialogData(props.posProfile, props.posOpeningShift, plain);
+			offlineDialogCache.value = plain;
+		}
 	} catch (error) {
-		// The list stays as it was: nobody asked, so nothing is said
+		//// Neoffice — the list stays as it was until the network is back: nobody asked, so nothing is said
+		recordedListIsOld = true;
 	} finally {
 		readsQuietly.value = false;
 	}
 }
+watch([isOffline, isBusy], readTheRecordedAgain); //// Neoffice — see above
 onMounted(() => window.addEventListener("offlineExpensesSynced", onQueueSynced));
 onUnmounted(() => window.removeEventListener("offlineExpensesSynced", onQueueSynced));
 
@@ -1360,6 +1384,7 @@ watch(open, async (isOpen) => {
 	isBusy.value = false;
 	cancellingExpense.value = "";
 	searchedAccounts.value = null;
+	recordedListIsOld = false; //// Neoffice — see onQueueSynced: all is read below
 	dialogLoading.value = true;
 
 	try {
