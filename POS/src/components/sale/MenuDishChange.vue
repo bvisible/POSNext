@@ -159,7 +159,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button } from "frappe-ui";
 import { cardPriceOf, dishesInPlaceOf, noPriceToCompare, supplementOfChange } from "@/utils/menuChange";
 import { chargedSupplement } from "@/utils/menuCompose";
@@ -290,6 +290,17 @@ function back() {
 	}
 	emit("cancel");
 }
+
+//// Neoffice — Escape goes back one step, as the arrow above does: the change is a step of the menu window, and the window closed with the
+//// whole menu being composed (25.12.2026). Heard before the window hears it, wherever the focus is: the button pressed to come here is gone.
+function onEscape(event) {
+	if (event.key !== "Escape" || event.isComposing) return;
+	event.preventDefault();
+	event.stopPropagation();
+	back();
+}
+onMounted(() => window.addEventListener("keydown", onEscape, true));
+onBeforeUnmount(() => window.removeEventListener("keydown", onEscape, true));
 
 function apply() {
 	if (step.value !== "price" || problem.value) return;

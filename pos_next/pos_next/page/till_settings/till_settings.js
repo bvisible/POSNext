@@ -604,16 +604,26 @@
 		});
 	};
 
-	// The till to show: the one in the address, else the last one used, else the only one there is
 	TillSettingsPage.prototype.show = function () {
 		var self = this;
 		// Sent here by the original lists and forms to make a till (frappe.route_options.new_till)
-		if (frappe.route_options && frappe.route_options.new_till) {
-			delete frappe.route_options.new_till;
-			setTimeout(function () {
+		var make = Boolean(frappe.route_options && frappe.route_options.new_till);
+		if (make) delete frappe.route_options.new_till;
+		var shown = this.show_the_till();
+		if (!make) return shown;
+		//// Neoffice — the window opens once the page has its till: choosing one writes it in the address, and Frappe closes the open
+		//// window when the address changes. At a first visit « New till » closed by itself half a second after it opened (25.12.2026).
+		return Promise.resolve(shown)
+			.catch(function () {
+				// A till that could not be read keeps nobody from making another one
+			})
+			.then(function () {
 				self.new_till();
-			}, 0);
-		}
+			});
+	};
+
+	// The till to show: the one in the address, else the last one used, else the only one there is
+	TillSettingsPage.prototype.show_the_till = function () {
 		var route = frappe.get_route();
 		var asked = (route && route[1] && decodeURIComponent(route[1])) || "";
 		if (asked) return asked === this.profile ? Promise.resolve() : this.choose(asked);
@@ -671,9 +681,11 @@
 		}
 		// The address says which till is open (a link can be copied, the back button comes back to the one before)
 		var route = frappe.get_route();
+		var moved = null;
 		if (!route || decodeURIComponent(route[1] || "") !== profile)
-			frappe.set_route("till-settings", profile);
-		return this.load(profile);
+			moved = frappe.set_route("till-settings", profile);
+		//// Neoffice — done when the till is read AND the address has settled: a window opened before that is closed by the move (`show`)
+		return Promise.all([this.load(profile), moved]);
 	};
 
 	TillSettingsPage.prototype.load = function (profile) {

@@ -77,6 +77,26 @@ class TestANewTillIsMadeFromTheOfficePage(TillSettingsCase):
 		self.assertNotEqual(settings_of(NEW, "shop_scan_key").shop_scan_key, "a-key-of-the-first-till")
 		self.assertEqual(settings_of(NEW, "pos_profile").pos_profile, NEW)
 
+	def test_a_till_whose_printer_is_gone_is_copied_without_it(self):
+		"""A printer entered again under another name leaves the old one written on the till: the copy was refused, « Could not find
+		CloudPRNT Printer Name », and no till could be made from that one (seen on 2026-12-25)."""
+		if not frappe.get_meta("POS Profile").has_field("cloudprnt_printer_name"):
+			self.skipTest("no printing app on this site")
+		frappe.db.set_value(
+			"POS Profile", self.restaurant_till, "cloudprnt_printer_name", "_test printer that is gone"
+		)
+		frappe.clear_document_cache("POS Profile", self.restaurant_till)
+		self.as_user(CREATOR)
+
+		name = create_till(NEW, "", copy_from=self.restaurant_till)
+
+		self.assertFalse(frappe.db.get_value("POS Profile", name, "cloudprnt_printer_name"))
+		self.assertEqual(
+			frappe.db.get_value("POS Profile", self.restaurant_till, "cloudprnt_printer_name"),
+			"_test printer that is gone",
+			"the till copied is left as it is",
+		)
+
 	def test_a_till_made_without_a_copy_takes_what_the_company_s_first_till_has(self):
 		self.as_user(CREATOR)
 
