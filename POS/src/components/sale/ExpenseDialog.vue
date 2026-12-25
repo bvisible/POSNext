@@ -590,6 +590,17 @@
 														{{ formatCurrency(row.data?.amount) }}
 													</td>
 													<td class="px-5 py-4 text-end">
+														<!-- //// Neoffice — added (26.12.2026): see sendForAColleague -->
+														<button
+															v-if="isAColleagues(row) && sendsForColleagues"
+															type="button"
+															class="mb-2 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-gray-900 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-gray-800 active:bg-black disabled:opacity-50 disabled:cursor-not-allowed"
+															:disabled="isOffline || isBusy"
+															@click="sendForAColleague(row)"
+														>
+															<FeatherIcon name="send" class="w-3.5 h-3.5" />
+															{{ __("Send") }}
+														</button>
 														<button
 															v-if="!row.server_journal_entry"
 															type="button"
@@ -799,6 +810,7 @@ import { useToast } from "@/composables/useToast";
 import { userData } from "@/data/user";
 import { usePOSShiftStore } from "@/stores/posShift";
 import { usePOSSyncStore } from "@/stores/posSync";
+import { useRestaurantStore } from "@/stores/restaurant"; //// Neoffice — see sendForAColleague
 import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { parseError } from "@/utils/errorHandler";
 import {
@@ -806,6 +818,9 @@ import {
 	generateOfflineExpenseId,
 	getExpenseDialogCache,
 } from "@/utils/offline";
+//// Neoffice — see sendForAColleague
+import { sessionUserId } from "@/utils/offline/cashMovements";
+import { namesOf } from "@/utils/offline/waitingForColleagues";
 //// Neoffice — see utils/siteMessage.js (25.12.2026)
 import { asWritten } from "@/utils/siteMessage";
 import { translationVersion } from "@/utils/translation";
@@ -1238,7 +1253,38 @@ const paymentMethodOptions = computed(() =>
 
 const currentCashierName = computed(() => userData.getDisplayName() || "—");
 
+//// Neoffice — added (26.12.2026). This list also holds what a colleague wrote down on this device without the network. It stood there under the name of whoever was signed in, with « Delete » alone, and
+//// kept the sessions from closing. A till manager reads whose it is and sends it, on the colleague's session (pos_next/api/expenses.py, validate_open_shift); another cashier reads that it is not hers.
+const isAColleagues = (row) => Boolean(row?.user) && row.user !== sessionUserId();
+const sendsForColleagues = ref(false);
+const namesOfColleagues = ref({});
+async function readWhoseTheyAre() {
+	const theirs = pendingExpenses.value.filter(isAColleagues);
+	if (!theirs.length) return;
+	sendsForColleagues.value = Boolean(useRestaurantStore().can?.manage_till_settings);
+	if (sendsForColleagues.value) namesOfColleagues.value = await namesOf(theirs);
+}
+
+async function sendForAColleague(row) {
+	if (isBusy.value || isOffline.value) return;
+	isBusy.value = true;
+	validationError.value = "";
+	try {
+		const { success, errors } = await offlineStore.sendExpense(row.id);
+		if (errors?.length) throw errors[0].error;
+		if (success) showSuccess(__("Expense of {0} sent", [pendingCashierLabel(row)]));
+	} catch (error) {
+		validationError.value = parseError(normalizeSubmitError(error)).message;
+	} finally {
+		await refreshPendingExpenses();
+		isBusy.value = false;
+	}
+}
+
 function pendingCashierLabel(row) {
+	//// Neoffice — see above
+	if (isAColleagues(row))
+		return sendsForColleagues.value ? namesOfColleagues.value[row.user] || row.user : __("Another cashier");
 	return row?.data?.cashier || currentCashierName.value || "—";
 }
 
@@ -1256,6 +1302,7 @@ async function refreshPendingExpenses() {
 	try {
 		// Show all unsynced rows (any shift) so stranded expenses remain deletable.
 		pendingExpenses.value = (await offlineStore.loadPendingExpenses()) || [];
+		await readWhoseTheyAre(); //// Neoffice — see sendForAColleague
 	} catch {
 		pendingExpenses.value = [];
 	}

@@ -1,0 +1,203 @@
+# //// Neoffice — added file (no upstream equivalent).
+"""A till manager sends the expense a colleague wrote down without the network and that still waits on the device (26.12.2026).
+
+The expense keeps the sessions of the till from closing, and the site took it from its cashier alone: once she was gone, the
+manager could only delete it, although the money had left the drawer. It is booked on the cashier's session, where it stays
+hers: her name in the list, in the closing and in the report, and hers to void. The entry says who sent it.
+"""
+
+from io import BytesIO
+from types import SimpleNamespace
+
+import frappe
+from erpnext.accounts.utils import get_fiscal_year
+from frappe.tests.held_commits import HeldCommits
+from frappe.tests.roles import as_role
+from frappe.tests.utils import FrappeTestCase
+from frappe.utils import getdate, now_datetime
+from werkzeug.datastructures import FileStorage
+
+from pos_next.api import expenses
+from pos_next.expense_test_fixtures import ensure_pos_expense_fixtures
+from pos_next.pos_next.report.pos_expense_report import pos_expense_report
+
+ANA = "expense-of-ana@yopmail.com"
+BEA = "expense-of-bea@yopmail.com"
+MAUD = "expense-sent-by-maud@yopmail.com"
+
+
+class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.till = ensure_pos_expense_fixtures()
+		cls._opens_the_books_of(cls.till.company)
+		frappe.db.set_value(
+			"POS Profile",
+			cls.till.pos_profile,
+			{
+				"posa_allow_pos_expense": 1,
+				"posa_maximum_expense_amount": 100,
+				"posa_allow_cancel_pos_expense": 1,
+			},
+		)
+		for persona, email in (("cashier", ANA), ("cashier", BEA), ("till_manager", MAUD)):
+			with as_role(persona, email):
+				pass
+		frappe.db.commit()  # held: what each test goes back to
+
+	@classmethod
+	def _opens_the_books_of(cls, company):
+		"""On a copy of a real site the test company has no open year."""
+		cls.addClassCleanup(frappe.cache().delete_value, "fiscal_years")
+		if get_fiscal_year(getdate(), company=company, boolean=True, verbose=0):
+			return
+		year = getdate().year
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": f"_PNXT expense {year}",
+				"year_start_date": f"{year}-01-01",
+				"year_end_date": f"{year}-12-31",
+				"companies": [{"company": company}],
+			}
+		).insert(ignore_permissions=True)
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.db.rollback)
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		self.session = self._opens_a_session(ANA)
+		self.offline_id = f"pos_expense_{frappe.generate_hash(length=10)}"
+
+	def _opens_a_session(self, user):
+		with as_role(user):
+			session = frappe.get_doc(
+				{
+					"doctype": "POS Opening Shift",
+					"period_start_date": now_datetime(),
+					"posting_date": now_datetime().date(),
+					"company": self.till.company,
+					"pos_profile": self.till.pos_profile,
+					"user": user,
+					"balance_details": [{"mode_of_payment": self.till.mode_of_payment, "amount": 0}],
+				}
+			)
+			session.insert()
+			session.submit()
+		return session.name
+
+	def _send(self, amount=12, offline_id=None):
+		return expenses.create_pos_expense(
+			self.session,
+			self.till.pos_profile,
+			self.till.expense_account,
+			amount,
+			self.till.mode_of_payment,
+			remarks="Soap",
+			offline_id=self.offline_id if offline_id is None else offline_id,
+		)["journal_entry"]
+
+	def _attach(self, entry):
+		frappe.local.request = SimpleNamespace(
+			files={"file": FileStorage(BytesIO(b"a receipt"), "receipt.txt", content_type="text/plain")},
+			host="localhost",
+			scheme="http",
+			headers={},
+			path="",
+		)
+		return expenses.attach_pos_expense_file(entry, self.session, self.till.pos_profile)["name"]
+
+	def test_it_is_booked_on_the_cashiers_session_and_says_who_sent_it(self):
+		with as_role(MAUD):
+			entry = frappe.get_doc("Journal Entry", self._send())
+
+		self.assertEqual(entry.docstatus, 1)
+		self.assertEqual(entry.posa_pos_opening_shift, self.session)
+		self.assertEqual(entry.owner, MAUD)
+		said = frappe.get_all(
+			"Comment", {"reference_name": entry.name, "comment_type": "Info"}, pluck="content"
+		)
+		self.assertEqual(len(said), 1)
+		self.assertIn(frappe.utils.get_fullname(ANA), said[0])
+		self.assertIn(frappe.utils.get_fullname(MAUD), said[0])
+
+	def test_it_is_booked_once_whoever_sends_it_again(self):
+		with as_role(MAUD):
+			first = self._send()
+		with as_role(ANA):
+			self.assertEqual(self._send(), first)
+		with as_role(MAUD):
+			self.assertEqual(self._send(), first)
+		self.assertEqual(
+			frappe.db.count("Journal Entry", {"posa_pos_opening_shift": self.session, "docstatus": 1}), 1
+		)
+
+	def test_the_cashier_who_sends_her_own_leaves_no_word_about_it(self):
+		with as_role(ANA):
+			entry = self._send()
+		self.assertFalse(frappe.db.exists("Comment", {"reference_name": entry, "comment_type": "Info"}))
+
+	def test_its_receipt_follows(self):
+		with as_role(MAUD):
+			entry = self._send()
+			receipt = self._attach(entry)
+		self.assertEqual(frappe.db.get_value("File", receipt, "attached_to_name"), entry)
+
+	def test_another_cashier_sends_neither_the_expense_nor_its_receipt(self):
+		with as_role(ANA):
+			entry = self._send()
+		with as_role(BEA):
+			with self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
+				self._send(offline_id=f"{self.offline_id}-2")
+			with self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
+				self._attach(entry)
+
+	def test_a_manager_writes_no_new_expense_on_a_colleagues_session(self):
+		with as_role(MAUD), self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
+			self._send(offline_id="")
+
+	def test_a_manager_kept_to_another_till_sends_nothing(self):
+		other = frappe.db.get_value("POS Profile", {"name": ("!=", self.till.pos_profile)})
+		if not other:
+			other = frappe.copy_doc(frappe.get_doc("POS Profile", self.till.pos_profile))
+			other.name = other.__newname = "_PNXT expense other till"
+			other = other.insert(ignore_permissions=True).name
+		frappe.permissions.add_user_permission("POS Profile", other, MAUD, ignore_permissions=True)
+		with as_role(MAUD), self.assertRaises(frappe.PermissionError):
+			self._send()
+
+	def test_the_limit_of_the_cashiers_session_holds(self):
+		with as_role(ANA):
+			self._send(amount=95, offline_id=f"{self.offline_id}-0")
+		with as_role(MAUD), self.assertRaises(frappe.ValidationError):
+			self._send(amount=12)
+
+	def test_once_her_session_is_closed_it_is_refused(self):
+		frappe.db.set_value("POS Opening Shift", self.session, "status", "Closed")
+		with as_role(MAUD), self.assertRaisesRegex(frappe.ValidationError, "must be open"):
+			self._send()
+
+	def test_it_stays_the_cashiers_in_the_list_and_in_the_report(self):
+		with as_role(MAUD):
+			entry = self._send()
+			[line] = expenses.get_pos_expenses(self.session)
+			self.assertEqual(line.cashier, frappe.utils.get_fullname(ANA))
+			of_ana, of_maud = (
+				[
+					(row.journal_entry, row.cashier)
+					for row in pos_expense_report.get_data(
+						{"company": self.till.company, "pos_opening_shift": self.session, "cashier": who}
+					)
+				]
+				for who in (ANA, MAUD)
+			)
+		self.assertEqual(of_ana, [(entry, ANA)])
+		self.assertEqual(of_maud, [])
+
+	def test_the_cashier_can_still_void_it(self):
+		with as_role(MAUD):
+			entry = self._send()
+		with as_role(ANA):
+			expenses.cancel_pos_expense(entry, self.session, self.till.pos_profile)
+		self.assertEqual(frappe.db.get_value("Journal Entry", entry, "docstatus"), 2)

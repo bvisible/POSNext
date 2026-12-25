@@ -1104,8 +1104,8 @@ export const getPendingExpenseCount = async () => {
 	}
 };
 
-//// Neoffice — added (25.12.2026). An expense is its cashier's: the server takes it from nobody else, so another one's session leaves it alone. One the server refused (the limit of the shift, a shift
-//// that is closed) waits for a person: sent again as it is, it would be refused again.
+//// Neoffice — added (25.12.2026). An expense is its cashier's: the server takes it from nobody else but a till manager who asks for it (26.12.2026), so another one's session leaves it alone. One the
+//// server refused (the limit of the shift, a shift that is closed) waits for a person: sent again as it is, it would be refused again.
 const isMine = (row) => !row.user || row.user === sessionUserId();
 const leavesByItself = (row) => !row.synced && !row.refused && isMine(row);
 
@@ -1348,18 +1348,20 @@ const syncExpenseToServer = async (expense, retryCount = 0) => {
 /**
  * Sync all pending offline expenses.
  //// Neoffice — `askedByAPerson`: all that waits is sent, the refused ones too (what refused them may have changed). By itself the till sends what leavesByItself says (25.12.2026)
- * @param {{ askedByAPerson?: boolean }} [options]
+ //// Neoffice — `only`: the one row a person pressed « Send » on (26.12.2026)
+ * @param {{ askedByAPerson?: boolean, only?: number|null }} [options]
  * @returns {Promise<{success:number,failed:number,skipped:number,errors:Array}>}
  */
-export const syncOfflineExpenses = async ({ askedByAPerson = false } = {}) => { //// Neoffice — `askedByAPerson`, said above
+export const syncOfflineExpenses = async ({ askedByAPerson = false, only = null } = {}) => { //// Neoffice — `askedByAPerson` and `only`, said above
 	if (isOffline()) {
 		log.debug("Cannot sync expenses while offline");
 		return { success: 0, failed: 0, skipped: 0, errors: [] };
 	}
 
 	return await expenseSyncMutex.withLock(async () => {
-		//// Neoffice — see `askedByAPerson` above
-		const pending = (await getPendingExpenses()).filter((row) => askedByAPerson || leavesByItself(row));
+		//// Neoffice — see `askedByAPerson` and `only` above
+		const isWanted = (row) => (only ? row.id === only : askedByAPerson || leavesByItself(row));
+		const pending = (await getPendingExpenses()).filter(isWanted);
 		if (!pending.length) {
 			return { success: 0, failed: 0, skipped: 0, errors: [] };
 		}

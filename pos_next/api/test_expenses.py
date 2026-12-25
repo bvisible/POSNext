@@ -388,6 +388,7 @@ class TestPOSExpenses(unittest.TestCase):
 		mock_validate_shift.return_value = SimpleNamespace(
 			company="Test Company",
 			period_start_date="2026-09-08 22:00:00",
+			user=frappe.session.user,  # //// Neoffice — his own shift: one sent for a colleague says so on the entry
 		)
 		mock_db_get_value.return_value = "Main - TC"
 
@@ -943,6 +944,7 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 		mock_shift.return_value = SimpleNamespace(
 			company="Test Company",
 			period_start_date="2026-09-08 22:00:00",
+			user=frappe.session.user,  # //// Neoffice — his own shift: one sent for a colleague says so on the entry
 		)
 
 		result = expenses.create_pos_expense(

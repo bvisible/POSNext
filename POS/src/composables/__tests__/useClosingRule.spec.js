@@ -84,7 +84,8 @@ describe("what keeps a session open", () => {
 	});
 });
 
-describe("an expense of a colleague, which only that colleague can send", () => {
+//// Neoffice — until 26.12.2026 only the colleague could send it, and the manager was told so
+describe("an expense of a colleague, which a till manager can send", () => {
 	const written = (user, amount) => ({ user, data: { pos_profile: "Till", amount } });
 
 	it("is named to a till manager, with how much: the closing stays shut", async () => {
@@ -100,6 +101,8 @@ describe("an expense of a colleague, which only that colleague can send", () => 
 		expect(said).toHaveLength(1);
 		expect(said[0]).toContain("Sync or delete pending offline expenses");
 		expect(said[0]).toMatch(/Ana.*17\.50/);
+		//// Neoffice — the way there, by the words of the button
+		expect(said[0]).toMatch(/send.*« POS Expense »/i);
 		expect(said[0]).not.toContain("maud");
 		expect(site.call).toHaveBeenCalledWith("pos_next.api.open_shifts.get_open_shifts_roster", {
 			pos_profile: "Till",

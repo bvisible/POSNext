@@ -435,6 +435,17 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	}
 
 	/**
+	 //// Neoffice — added (26.12.2026). Send one expense because a person pressed « Send » on its line: a till manager, for a colleague who is gone (components/sale/ExpenseDialog.vue).
+	 * @param {number} expenseId
+	 * @returns {Promise<{success:number,failed:number,errors:Array}>} what the server said, for the window that asked
+	 */
+	async function sendExpense(expenseId) {
+		const result = await syncOfflineExpenses({ only: expenseId });
+		await updatePendingCount();
+		return result;
+	}
+
+	/**
 	 * Delete an unsynced offline expense queue row (local only).
 	 * @param {number} expenseId
 	 */
@@ -740,6 +751,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		loadPendingExpenses,
 		updatePendingCount,
 		deleteOfflineInvoice,
+		sendExpense, //// Neoffice — see its definition
 		deleteOfflineExpense,
 		discardOfflineExpenseAttachments,
 		syncAllPending,
