@@ -279,12 +279,15 @@ describe("the closing of one session", () => {
 		expect(states(wrapper)).toEqual(["balanced", "next"]);
 	});
 
-	// The money put in the drawer, or taken out, leaves by itself like the sales
-	it("reads them again when a cash movement kept on this device leaves meanwhile, not when it is turned down once more", async () => {
+	// The money put in the drawer, or taken out, and the expenses paid from it leave by themselves like the sales
+	it.each([
+		["a cash movement", "offlineCashMovementsSynced"],
+		["an expense", "offlineExpensesSynced"],
+	])("reads them again when %s kept on this device leaves meanwhile, not when it is turned down once more", async (_what, event) => {
 		const wrapper = await open();
 		await count(wrapper, 0, "709.9");
 		const theQueueWasSent = async (detail) => {
-			window.dispatchEvent(new CustomEvent("offlineCashMovementsSynced", { detail }));
+			window.dispatchEvent(new CustomEvent(event, { detail }));
 			await flushPromises();
 		};
 		await theQueueWasSent({ success: 0, failed: 1 });

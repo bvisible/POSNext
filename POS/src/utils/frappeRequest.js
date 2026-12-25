@@ -33,6 +33,9 @@ function messageText(message) {
 	}
 }
 
+/** The title of a server message. The server uses some as a code (SYNC_IN_PROGRESS), and does not translate those. */
+const messageTitle = (message) => parseErrorBody(message).title;
+
 /**
  * The error of a refused answer, as frappe-ui builds it (`exc_type`, `exc`, `messages`, `response`), whatever the body was. A body that is no
  * JSON (an HTML page) gives an error with the answer's status and a message that says what the status means, never a TypeError.
@@ -40,7 +43,7 @@ function messageText(message) {
  * @param {string} label - What was called (the URL or the method), at the head of the message
  * @param {{ status?: number }} response - The fetch Response
  * @param {string} text - The body of the answer, read once
- * @returns {Error & { exc_type?: string, exc?: unknown, status?: number, messages: string[], response?: unknown }}
+ * @returns {Error & { exc_type?: string, exc?: unknown, status?: number, messages: string[], titles: string[], response?: unknown }}
  */
 export function errorFromAnswer(label, response, text) {
 	const error = parseErrorBody(text);
@@ -60,6 +63,7 @@ export function errorFromAnswer(label, response, text) {
 	e.status = response?.status;
 	let messages = error._server_messages ? parseErrorBody(error._server_messages) : [];
 	if (!Array.isArray(messages)) messages = [];
+	e.titles = messages.map(messageTitle).filter(Boolean);
 	e.messages = messages.concat(error.message).map(messageText).filter(Boolean);
 	if (!e.messages.length) {
 		if (error._error_message) e.messages = [error._error_message];

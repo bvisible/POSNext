@@ -33,6 +33,7 @@ export {
 	saveOfflineExpense,
 	getPendingExpenses,
 	getPendingExpenseCount,
+	countExpensesThatLeaveByThemselves, //// Neoffice — see its use in stores/posSync.js
 	deleteOfflineExpense,
 	discardOfflineExpenseAttachments,
 	checkOfflineExpenseSynced,
