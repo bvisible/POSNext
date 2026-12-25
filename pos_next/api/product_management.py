@@ -406,7 +406,11 @@ def save_product(pos_profile: str, data: str) -> dict:
 
 	item.disabled = data.get("disabled", 0)
 	# //// Neoffice — the description is written only when the screen sends it (it sends it when the person changed it)
-	item_texts.apply(item, data.get("description"))
+	# //// Neoffice — a new article nobody described carries its name, as the ones a card plan makes: ERPNext 16 no longer writes it
+	description = data.get("description")
+	if is_new and not cstr(description).strip():
+		description = item_name
+	item_texts.apply(item, description)
 	_save_uom_conversions(item, data.get("uom_conversions") or [])
 
 	item.save()
