@@ -33698,3 +33698,8 @@ msgstr ""
 #: POS/src/utils/neverAWhitePage.js
 msgid "Reload"
 msgstr ""
+
+#: POS/src/components/pos/WaitsForTheNetwork.vue
+#, python-brace-format
+msgid "Waiting for the network on this device: {0}. They are sent once somebody signs in here."
+msgstr ""

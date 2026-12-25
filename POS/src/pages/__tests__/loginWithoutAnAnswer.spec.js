@@ -24,6 +24,9 @@ vi.mock("@/composables/useSessionLock", () => ({ useSessionLock: () => ({ cacheP
 vi.mock("@/utils/sessionCleanup", () => ({ cleanupUserSession: vi.fn(async () => {}) }))
 vi.mock("@/utils/csrf", () => ({ ensureCSRFToken: vi.fn(async () => {}) }))
 vi.mock("@/utils/offline/workerClient", () => ({ offlineWorker: { setCSRFToken: vi.fn(async () => {}) } }))
+const net = vi.hoisted(() => ({ told: null, call: null }))
+vi.mock("@/utils/offline/offlineState", () => ({ offlineState: { subscribe: (tell) => ((net.told = tell), () => (net.told = null)) } }))
+vi.mock("@/utils/apiWrapper", () => ({ call: (...asked) => net.call(...asked) }))
 
 const { session } = await import("@/data/session")
 const { default: Login } = await import("../Login.vue")
@@ -53,5 +56,47 @@ describe("signing in without an answer", () => {
 
 	it("gives the words of the site when it refuses, in the language of the person: the site says them in English whatever he speaks", async () => {
 		expect(await answered(Object.assign(new Error("login AuthenticationError"), { exc_type: "AuthenticationError", messages: ["Invalid login credentials"] }))).toContain("Identifiants de connexion invalides")
+	})
+})
+
+//// A colleague signs in after somebody signed out in a cut (utils/signOutOwed.js)
+describe("after a sign-out the site did not hear", () => {
+	const TOM = "tom@example.com"
+	const signedInAs = (user) => (document.cookie = `user_id=${encodeURIComponent(user)}; path=/`)
+	beforeEach(() => {
+		signedInAs(TOM)
+		localStorage.setItem("pos_sign_out_owed", TOM)
+		net.call = vi.fn(async () => signedInAs("Guest"))
+		session.login.submit.mockReset()
+	})
+
+	it("tells the site as soon as the network is back, by itself", async () => {
+		net.told({ isOffline: true })
+		expect(net.call).not.toHaveBeenCalled()
+		net.told({ isOffline: false })
+		await flushPromises()
+		expect(net.call.mock.calls.map(([method]) => method)).toEqual(["logout"])
+	})
+
+	it("tells it before the colleague signs in: the two answers write the same cookies", async () => {
+		const order = []
+		net.call = vi.fn(async (method) => {
+			await Promise.resolve()
+			order.push(method)
+			signedInAs("Guest")
+		})
+		session.login.submit.mockImplementation(() => order.push("login"))
+		page.vm.$.setupState.loginForm.email = "lea@example.com"
+		page.vm.$.setupState.loginForm.password = "a word"
+		await page.find("form").trigger("submit")
+		await flushPromises()
+		expect(order).toEqual(["logout", "login"])
+	})
+
+	it("leaves the page as it was when nothing is owed", async () => {
+		localStorage.clear()
+		net.told({ isOffline: false })
+		await flushPromises()
+		expect(net.call).not.toHaveBeenCalled()
 	})
 })

@@ -145,7 +145,8 @@
 
 <script setup>
 import { FeatherIcon } from "frappe-ui";
-import { onMounted, reactive, ref, watch } from "vue";
+//// Neoffice — onUnmounted: see the sign-out that waits for the network, below.
+import { onMounted, onUnmounted, reactive, ref, watch } from "vue";
 //// Neoffice — useRoute: the pushes to the till below carry the query string of this page on (see `route`).
 import { useRoute, useRouter } from "vue-router";
 import { canLogin, currentLoginEnv } from "@/utils/secureLogin";
@@ -155,6 +156,9 @@ import { useSessionLock } from "../composables/useSessionLock";
 import { cleanupUserSession } from "../utils/sessionCleanup";
 //// Neoffice — why the sign-in did not go through
 import { whyNotSignedIn } from "../utils/noAnswer";
+//// Neoffice — somebody signed out here in a cut: the site is told as soon as it answers, and before a colleague signs in (utils/signOutOwed.js, 25.12.2026)
+import { offlineState } from "../utils/offline/offlineState";
+import { sendTheSignOut } from "../utils/signOutOwed";
 import { ensureCSRFToken } from "../utils/csrf";
 import { offlineWorker } from "../utils/offline/workerClient";
 import { logger } from "@/utils/logger";
@@ -201,10 +205,15 @@ onMounted(async () => {
 	}
 });
 
-function submit() {
+//// Neoffice — see the import above
+onUnmounted(offlineState.subscribe(({ isOffline }) => isOffline || session.login.loading || sendTheSignOut()));
+
+//// Neoffice — async, for the wait below
+async function submit() {
 	if (!loginAllowed || !loginForm.email || !loginForm.password) {
 		return;
 	}
+	await sendTheSignOut(); //// Neoffice — see the import above
 
 	session.login.submit({
 		email: loginForm.email.trim(),

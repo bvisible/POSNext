@@ -8,12 +8,15 @@ import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { useBootstrapStore } from "@/stores/bootstrap";
 //// Neoffice — a sign-in is a session of its own: the till asks again to keep its staff signed in (utils/keepSignedIn.js).
 import { forgetKeepSignedIn } from "@/utils/keepSignedIn";
+//// Neoffice — a sign-out the site did not hear, in a cut
+import { forgetTheSignOut, oweTheSignOut, whoSignedOutHere } from "@/utils/signOutOwed";
 import { userResource, userData } from "./user";
 
 export function sessionUser() {
 	const cookies = new URLSearchParams(document.cookie.split("; ").join("&"));
 	let _sessionUser = cookies.get("user_id");
-	if (_sessionUser === "Guest") {
+	//// Neoffice — nor is he who signed out while nobody answered: his cookies still name him (utils/signOutOwed.js, 25.12.2026)
+	if (_sessionUser === "Guest" || _sessionUser === whoSignedOutHere()) {
 		_sessionUser = null;
 	}
 	return _sessionUser;
@@ -29,6 +32,8 @@ export const session = reactive({
 			};
 		},
 		async onSuccess(data) {
+			//// Neoffice — first: he may be the one whose sign-out was waiting for the site
+			forgetTheSignOut();
 			// Initialize CSRF token immediately after successful login
 			await ensureCSRFToken();
 
@@ -60,6 +65,7 @@ export const session = reactive({
 	logout: createResource({
 		url: "logout",
 		async onSuccess() {
+			forgetTheSignOut(); //// Neoffice — the site heard it
 			await cleanupUserSession();
 			userResource.reset();
 			session.user = sessionUser();
@@ -67,6 +73,8 @@ export const session = reactive({
 		},
 		async onError(error) {
 			console.error("Logout error:", error);
+			//// Neoffice — upstream stopped at the page: his session went on, and the next person to open the till was signed in as him
+			oweTheSignOut();
 			// Even if logout fails on server, clear local session
 			await cleanupUserSession();
 			userResource.reset();

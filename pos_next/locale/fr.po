@@ -35125,3 +35125,8 @@ msgstr "Cette page n'a pas pu s'afficher."
 #: POS/src/utils/neverAWhitePage.js
 msgid "Reload"
 msgstr "Recharger"
+
+#: POS/src/components/pos/WaitsForTheNetwork.vue
+#, python-brace-format
+msgid "Waiting for the network on this device: {0}. They are sent once somebody signs in here."
+msgstr "En attente du réseau sur cet appareil : {0}. L'envoi se fera dès qu'une personne s'y connecte de nouveau."
