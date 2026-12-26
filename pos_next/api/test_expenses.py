@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
+
 # //// Neoffice — the people a test acts as (neoffice-maintenance#2125).
 from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
@@ -904,6 +905,11 @@ class TestPOSExpenseJournalEntry(FrappeTestCase):
 class TestOfflineExpenseDedup(unittest.TestCase):
 	"""Unit / mock tests for offline_id reservation and check API."""
 
+	def setUp(self):
+		# //// Neoffice — the clock reads the site's time zone in the database, which these tests mock: read once before, it is kept. A run that
+		# //// starts with nothing kept went round in circles (RecursionError, seen on Frappe 16).
+		frappe.utils.now_datetime()
+
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
 	def test_create_pos_expense_requires_remarks_without_offline_id(self, _mock_throw):
 		with self.assertRaisesRegex(RuntimeError, "Remarks are required"):
@@ -1515,6 +1521,8 @@ class TestVoidExpenseRealGrant(unittest.TestCase):
 			patch("pos_next.api.expenses.validate_pos_expense_cancel_permission"),
 			patch("pos_next.api.expenses.frappe.get_doc", return_value=self.doc),
 			patch("pos_next.api.expenses._mark_offline_expense_sync_cancelled"),
+			# //// Neoffice — see TestPOSExpenses: the session mark is not what this class tests.
+			patch("pos_next.api.expenses.money_moved"),
 		]
 		for p in patches:
 			p.start()
