@@ -522,10 +522,11 @@
 												</tr>
 											</thead>
 											<tbody class="divide-y divide-gray-100 bg-white">
+												<!-- //// Neoffice — dark theme: `bg-amber-50/40` and its hover have no dark value, so the line was a mid grey under grey words, and cream under the pointer (26.12.2026) -->
 												<tr
 													v-for="row in pendingExpenses"
 													:key="row.offline_id || row.id"
-													class="bg-amber-50/40 hover:bg-amber-50 transition-colors"
+													class="bg-amber-50/40 hover:bg-amber-50 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 transition-colors"
 												>
 													<td class="px-5 py-4">
 														<p
@@ -633,10 +634,11 @@
 													</td>
 												</tr>
 
+												<!-- //// Neoffice — and a dark ground under the pointer for the recorded ones (26.12.2026) -->
 												<tr
 													v-for="expense in recordedExpenses"
 													:key="expense.journal_entry"
-													class="hover:bg-blue-50/50 transition-colors"
+													class="hover:bg-blue-50/50 dark:hover:bg-white/5 transition-colors"
 													:class="{
 														'opacity-50':
 															cancellingExpense ===

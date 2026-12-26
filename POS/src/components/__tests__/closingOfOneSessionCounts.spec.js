@@ -321,4 +321,28 @@ describe("the closing of one session", () => {
 		expect(submit).toHaveBeenCalledTimes(1);
 		expect(read).toHaveBeenCalledTimes(1);
 	});
+
+	// Seen on osiris on 26.12.2026: an expense had left meanwhile, the server refused the closing and said why, under the withdrawal of cash, past the bottom of the screen. The cashier read « everything is counted »
+	it("brings why it stopped under her eyes, and each time it stops", async () => {
+		const shown = [];
+		Element.prototype.scrollIntoView = function () {
+			shown.push(this.textContent);
+		};
+		try {
+			const wrapper = await open();
+			await count(wrapper, 0, "659.9");
+			await count(wrapper, 1, "582.6");
+			const why = "An expense was recorded or cancelled while this shift was being closed.";
+			submit.mockRejectedValue(Object.assign(new Error("refused"), { exc_type: "CashMovementsChanged", messages: [why] }));
+			for (const times of [1, 2]) {
+				await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+				await flushPromises();
+				expect(shown).toHaveLength(times);
+				expect(shown.at(-1)).toContain(why);
+			}
+			expect(wrapper.find('[role="alert"]').text()).toContain(why);
+		} finally {
+			delete Element.prototype.scrollIntoView;
+		}
+	});
 });
