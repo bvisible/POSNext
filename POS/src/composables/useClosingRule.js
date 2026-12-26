@@ -21,7 +21,7 @@ export function useClosingRule() {
 
 	/**
 	 * What keeps the closing shut, for the person in front of the till. A till manager can send or delete them all, and alone reads a name. Another cashier can deal with her own only: of a colleague's
-	 * she reads who can, not that she has to delete it (26.12.2026).
+	 * she reads who can, not that she has to delete it (26.12.2026). So she does of one that says nobody's name: a till manager's to delete (whoseExpense.js).
 	 */
 	async function whyTheExpensesKeepItShut() {
 		const why = __(
@@ -29,13 +29,24 @@ export function useClosingRule() {
 		);
 		try {
 			if (!useRestaurantStore().can?.manage_till_settings) {
-				const { hers, theirs } = await whoseExpensesWait();
-				if (!theirs) return why;
-				const whoCan = __(
-					"An expense of another cashier waits on this device: this shift cannot be closed yet. That cashier or a till manager can send it or delete it from « {0} ».",
-					[__("POS Expense")]
-				);
-				return hers ? `${why} ${whoCan}` : whoCan;
+				const { hers, theirs, nobodys } = await whoseExpensesWait();
+				const whoCan = [];
+				if (hers) whoCan.push(why);
+				if (theirs)
+					whoCan.push(
+						__(
+							"An expense of another cashier waits on this device: this shift cannot be closed yet. That cashier or a till manager can send it or delete it from « {0} ».",
+							[__("POS Expense")]
+						)
+					);
+				if (nobodys)
+					whoCan.push(
+						__(
+							"This shift cannot be closed yet: an expense that waits on this device does not say who wrote it down. Sync it, or ask a till manager to delete it from « {0} ».",
+							[__("POS Expense")]
+						)
+					);
+				return whoCan.join(" ") || why;
 			}
 			const who = (await expensesOfColleagues()).map((one) => `${one.full_name} ${formatCurrency(one.amount)}`);
 			if (!who.length) return why;

@@ -69,6 +69,7 @@ vi.mock("@/utils/offline", async () => {
 
 const { usePOSSyncStore } = await import("../posSync");
 const { syncFailure } = await import("@/utils/syncFailure");
+const { offlineState } = await import("@/utils/offline/offlineState");
 
 const ANAS = 1;
 const BEAS = 2;
@@ -104,13 +105,42 @@ it("stays on the device when another cashier deletes it, and she reads who can",
 	expect(said).toEqual([expect.stringContaining("a till manager")]);
 });
 
-it("goes when its cashier deletes it, and so does one that names nobody", async () => {
+it("goes when its cashier deletes it", async () => {
 	await store.deleteOfflineExpense(BEAS);
-	// Written down before the queue kept who did it
-	await store.deleteOfflineExpense(NOBODYS);
 
-	expect([...kept.expenses.keys()]).toEqual([ANAS]);
-	expect(store.pendingExpensesCount).toBe(1);
+	expect([...kept.expenses.keys()]).toEqual([ANAS, NOBODYS]);
+	expect(store.pendingExpensesCount).toBe(2);
+});
+
+// Written down before the queue kept who did it (25.12.2026): anybody could call it hers
+it("is a till manager's alone when it names nobody", async () => {
+	await expect(store.deleteOfflineExpense(NOBODYS)).rejects.toThrow(/does not say who wrote it down.*till manager/);
+	expect(kept.expenses.has(NOBODYS)).toBe(true);
+	expect(said).toEqual([expect.stringContaining("only a till manager can delete it")]);
+
+	rights.manage_till_settings = true;
+	signedIn("maud");
+	await store.deleteOfflineExpense(NOBODYS);
+	expect(kept.expenses.has(NOBODYS)).toBe(false);
+});
+
+// In a cut the device goes by the right it was told last; one it was never told is no right
+it("asks the same in a cut: the right the device knows, and none when it knows none", async () => {
+	offlineState.isOffline = true;
+	try {
+		await store.deleteOfflineExpense(BEAS);
+		rights.manage_till_settings = undefined;
+		await expect(store.deleteOfflineExpense(ANAS)).rejects.toThrow(/a till manager can send it or delete it/);
+		await expect(store.deleteOfflineExpense(NOBODYS)).rejects.toThrow(/only a till manager/);
+		expect(said).toHaveLength(2);
+
+		rights.manage_till_settings = true;
+		await store.deleteOfflineExpense(ANAS);
+		await store.deleteOfflineExpense(NOBODYS);
+		expect(kept.expenses.size).toBe(0);
+	} finally {
+		offlineState.isOffline = false;
+	}
 });
 
 it("goes when a till manager deletes it", async () => {
@@ -128,17 +158,20 @@ it("is not offered for deletion to another cashier by the window of a failed sen
 		const { errors } = await store.syncAllPending({ askedByAPerson: true });
 		return Object.fromEntries(errors.map((one) => [one.expenseId, syncFailure(one, one.offlineId, "Not your open shift")]));
 	};
-	let { [ANAS]: ofAna, [BEAS]: ofBea } = await failures();
+	let { [ANAS]: ofAna, [BEAS]: ofBea, [NOBODYS]: ofNobody } = await failures();
 	expect(ofAna.data.failedExpenseId).toBeFalsy();
 	expect(ofAna.message).toMatch(/Not your open shift.*Only the cashier who wrote it down or a till manager/s);
 	expect(ofAna.message).not.toContain("remove it");
 	expect(ofBea.data.failedExpenseId).toBe(BEAS);
 	expect(ofBea.message).toContain("remove it");
+	expect(ofNobody.data.failedExpenseId).toBeFalsy();
+	expect(ofNobody.message).toMatch(/Not your open shift.*only a till manager can delete it/s);
 
 	rights.manage_till_settings = true;
 	signedIn("maud");
-	({ [ANAS]: ofAna } = await failures());
+	({ [ANAS]: ofAna, [NOBODYS]: ofNobody } = await failures());
 	expect(ofAna.data.failedExpenseId).toBe(ANAS);
+	expect(ofNobody.data.failedExpenseId).toBe(NOBODYS);
 });
 
 it("leaves a sale that failed as it was", () => {

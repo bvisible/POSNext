@@ -6,6 +6,7 @@ import { call } from "@/utils/apiWrapper";
 import { roundCents } from "@/utils/cashDrawers";
 import { getPendingCashMovements, sessionUserId } from "./cashMovements";
 import { getPendingExpenses } from "./sync";
+import { isHerOwn } from "./whoseExpense";
 
 /**
  * The cash movements of these sessions that wait on this device: no closing counts them. One line per person and way.
@@ -44,14 +45,14 @@ export async function expensesOfColleagues() {
 }
 
 /**
- * Of the expenses that wait on this device, how many are the person's own and how many a colleague's. It names nobody: for another cashier.
- * @returns {Promise<{hers: number, theirs: number}>}
+ * Of the expenses that wait on this device, how many are the person's own, how many a colleague's, and how many do not say whose they are. It names nobody: for another cashier.
+ * @returns {Promise<{hers: number, theirs: number, nobodys: number}>}
  */
 export async function whoseExpensesWait() {
-	const me = sessionUserId();
 	const rows = await getPendingExpenses();
-	const theirs = rows.filter(({ user }) => user && user !== me).length;
-	return { hers: rows.length - theirs, theirs };
+	const hers = rows.filter(isHerOwn).length;
+	const nobodys = rows.filter(({ user }) => !user).length;
+	return { hers, theirs: rows.length - hers - nobodys, nobodys };
 }
 
 /**

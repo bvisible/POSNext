@@ -607,12 +607,13 @@
 															<FeatherIcon name="send" class="w-3.5 h-3.5" />
 															{{ __("Send") }}
 														</button>
-														<!-- //// Neoffice — added (26.12.2026): upstream offers « Delete » to whoever is signed in. It is its cashier's or a till manager's: see deleteOfflineExpense (utils/offline/sync.js) -->
+														<!-- //// Neoffice — added (26.12.2026): upstream offers « Delete » to whoever is signed in. It is its cashier's or a till manager's: see utils/offline/whoseExpense.js -->
 														<p
-															v-if="!row.server_journal_entry && isAColleagues(row) && !sendsForColleagues"
+															v-if="!row.server_journal_entry && !isHerOwn(row) && !sendsForColleagues"
 															class="text-xs text-gray-600"
 														>
-															{{ __("Reserved for that cashier or a till manager") }}
+															<!-- //// Neoffice — one that names nobody has no cashier to ask -->
+															{{ isAColleagues(row) ? __("Reserved for that cashier or a till manager") : __("Reserved for a till manager") }}
 														</p>
 														<!-- //// Neoffice — see above -->
 														<button
@@ -836,6 +837,7 @@ import {
 //// Neoffice — see sendForAColleague
 import { sessionUserId } from "@/utils/offline/cashMovements";
 import { namesOf } from "@/utils/offline/waitingForColleagues";
+import { isHerOwn } from "@/utils/offline/whoseExpense";
 //// Neoffice — see utils/siteMessage.js (25.12.2026)
 import { asWritten } from "@/utils/siteMessage";
 import { translationVersion } from "@/utils/translation";
@@ -1296,10 +1298,10 @@ const isAColleagues = (row) => Boolean(row?.user) && row.user !== sessionUserId(
 const sendsForColleagues = ref(false);
 const namesOfColleagues = ref({});
 async function readWhoseTheyAre() {
-	const theirs = pendingExpenses.value.filter(isAColleagues);
-	if (!theirs.length) return;
+	//// Neoffice — asked first (26.12.2026): one that names nobody is a till manager's to delete too, with no colleague's in the list
 	sendsForColleagues.value = Boolean(useRestaurantStore().can?.manage_till_settings);
-	if (sendsForColleagues.value) namesOfColleagues.value = await namesOf(theirs);
+	const theirs = pendingExpenses.value.filter(isAColleagues);
+	if (sendsForColleagues.value && theirs.length) namesOfColleagues.value = await namesOf(theirs);
 }
 
 async function sendForAColleague(row) {
@@ -1322,6 +1324,8 @@ function pendingCashierLabel(row) {
 	//// Neoffice — see above
 	if (isAColleagues(row))
 		return sendsForColleagues.value ? namesOfColleagues.value[row.user] || row.user : __("Another cashier");
+	//// Neoffice — written down before the queue kept who did it: it stood under the name of whoever was signed in
+	if (!isHerOwn(row)) return row?.data?.cashier || "—";
 	return row?.data?.cashier || currentCashierName.value || "—";
 }
 

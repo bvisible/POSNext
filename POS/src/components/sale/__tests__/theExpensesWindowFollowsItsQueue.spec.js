@@ -58,6 +58,7 @@ vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ companyCurrency
 vi.mock("@/stores/posSync", () => ({
 	usePOSSyncStore: () => ({ loadPendingExpenses: async () => [...page.waiting] }),
 }));
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ can: {} }) }));
 vi.mock("@/utils/currency", () => ({
 	DEFAULT_CURRENCY: "CHF",
 	formatCurrency: (value) => Number(value).toFixed(2),
@@ -75,6 +76,7 @@ const { default: ExpenseDialog } = await import("../ExpenseDialog.vue");
 const waits = (more) => ({
 	id: 1,
 	offline_id: "expense-1",
+	user: "anna@example.test",
 	data: {
 		pos_opening_shift: "SHIFT-1",
 		expense_account: "Cleaning",
@@ -102,6 +104,7 @@ enableAutoUnmount(afterEach);
 beforeEach(() => {
 	Object.assign(page, { waiting: [waits()], recorded: [], reads: 0, answer: null, kept: null });
 	cutOff.value = false;
+	document.cookie = "user_id=anna%40example.test; path=/";
 });
 
 it("shows as recorded the expense that left, and leaves alone the one being typed", async () => {
