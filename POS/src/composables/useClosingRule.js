@@ -20,16 +20,30 @@ export function useClosingRule() {
 	const { formatCurrency } = useFormatters();
 
 	/**
+	 * How many of the expenses that wait on the device keep this session open. All of them for a till manager: she can send or delete each one, and may close every session from there. For another cashier,
+	 * a colleague's keeps only the session it was written on (product owner, 26.12.2026), as a cash movement does: she can neither send it nor delete it, and could not close until somebody did.
+	 */
+	async function expensesKeepingItOpen(openingShift, waiting) {
+		try {
+			if (!waiting || useRestaurantStore().can?.manage_till_settings) return waiting;
+			// Taken off the count, never counted again: a queue that cannot be read opens nothing
+			return waiting - (await whoseExpensesWait(openingShift)).elsewhere;
+		} catch {
+			return waiting;
+		}
+	}
+
+	/**
 	 * What keeps the closing shut, for the person in front of the till. A till manager can send or delete them all, and alone reads a name. Another cashier can deal with her own only: of a colleague's
 	 * she reads who can, not that she has to delete it (26.12.2026). So she does of one that says nobody's name: a till manager's to delete (whoseExpense.js).
 	 */
-	async function whyTheExpensesKeepItShut() {
+	async function whyTheExpensesKeepItShut(openingShift) {
 		const why = __(
 			"Sync or delete pending offline expenses before closing this shift. Unsynced cash expenses cannot be booked after the shift is closed."
 		);
 		try {
 			if (!useRestaurantStore().can?.manage_till_settings) {
-				const { hers, theirs, nobodys } = await whoseExpensesWait();
+				const { hers, theirs, nobodys } = await whoseExpensesWait(openingShift);
 				const whoCan = [];
 				if (hers) whoCan.push(why);
 				if (theirs)
@@ -57,6 +71,24 @@ export function useClosingRule() {
 		}
 	}
 
+	/** Whether the expenses of the device let it close. When they do not, says why. Without a session, one of anybody keeps it shut. */
+	async function theExpensesLetItClose(openingShift) {
+		const offlineStore = usePOSSyncStore();
+		// Read from the queues: right after a sign-in, the store has not counted them yet
+		await offlineStore.updatePendingCount();
+		const keeping = await expensesKeepingItOpen(openingShift, offlineStore.pendingExpensesCount);
+		if (canCloseShiftWithPendingExpenses(keeping)) return true;
+		showError(await whyTheExpensesKeepItShut(openingShift));
+		return false;
+	}
+
+	/**
+	 * Whether every session of the till may be closed at once: an expense that waits on the device is of one of them. Asked again as she chooses it (components/ShiftClosingDialog.vue): the till may
+	 * learn that she manages it after her own closing opened, by the rule of a cashier.
+	 * @returns {Promise<boolean>}
+	 */
+	const everySessionMayClose = () => theExpensesLetItClose();
+
 	/**
 	 * Whether the closing of this session may open. When it may not, says why. Before it opens, the sales made without the network are sent: one booked afterwards is in none of its figures
 	 * (24.12.2026). They keep nothing from closing: the window names those that stay (components/pos/ClosingStillOpen.vue).
@@ -64,13 +96,7 @@ export function useClosingRule() {
 	 * @returns {Promise<boolean>}
 	 */
 	async function readyToClose(openingShift) {
-		const offlineStore = usePOSSyncStore();
-		// Read from the queues: right after a sign-in, the store has not counted them yet
-		await offlineStore.updatePendingCount();
-		if (!canCloseShiftWithPendingExpenses(offlineStore.pendingExpensesCount)) {
-			showError(await whyTheExpensesKeepItShut());
-			return false;
-		}
+		if (!(await theExpensesLetItClose(openingShift))) return false;
 		// The movements of that session, and of the person signed in: those the closing would not count (NeoResto lot 1, task 15)
 		if (
 			!canCloseShiftWithPendingCashMovements(
@@ -84,6 +110,7 @@ export function useClosingRule() {
 			);
 			return false;
 		}
+		const offlineStore = usePOSSyncStore();
 		if (!offlineStore.isOffline && offlineStore.hasPendingInvoices) {
 			const longEnough = new Promise((resolve) => setTimeout(resolve, LONG_ENOUGH_MS));
 			await Promise.race([offlineStore.syncAllPending().catch(() => {}), longEnough]);
@@ -91,5 +118,5 @@ export function useClosingRule() {
 		return true;
 	}
 
-	return { readyToClose };
+	return { readyToClose, everySessionMayClose };
 }
