@@ -157,7 +157,8 @@ class TestAMenuNobodyPublishesIsNotCounted(MenuReadings):
 		self.addCleanup(frappe.cache().delete_value, kept)
 
 		self.assertIn(method, frappe.guest_methods)
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[method], ["POST"])
+		# Frappe 15 keeps them in a tuple, Frappe 16 in a list
+		self.assertEqual(list(frappe.allowed_http_methods_for_whitelisted_func[method]), ["POST"])
 		with (
 			patch.object(public_menu, "RATE_LIMIT", 2),
 			patch.object(frappe.local, "request", frappe._dict(method="POST"), create=True),
