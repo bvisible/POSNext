@@ -35754,3 +35754,15 @@ msgstr "Une vente a été enregistrée ou annulée pendant le comptage de cette 
 #: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
 msgid "Sale Recorded Meanwhile"
 msgstr "Vente enregistrée entre-temps"
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Reserved for that cashier or a till manager"
+msgstr "Réservé à ce caissier ou à un responsable de caisse"
+
+#: POS/src/utils/offline/sync.js POS/src/utils/syncFailure.js
+msgid "Only the cashier who wrote it down or a till manager can send it or delete it."
+msgstr "Seul le caissier qui l'a saisie ou un responsable de caisse peut l'envoyer ou la supprimer."
+
+#: POS/src/composables/useClosingRule.js
+msgid "An expense of another cashier waits on this device: this shift cannot be closed yet. That cashier or a till manager can send it or delete it from « {0} »."
+msgstr "Une dépense d'un autre caissier attend sur cet appareil : cette session ne peut pas encore être clôturée. Ce caissier ou un responsable de caisse peut l'envoyer ou la supprimer depuis « {0} »."

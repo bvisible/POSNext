@@ -2594,6 +2594,7 @@ import { useCustomerDisplaySync } from "@/composables/useCustomerDisplaySync";
 import { session } from "@/data/session";
 import { useUserData } from "@/data/user";
 import { parseError } from "@/utils/errorHandler";
+import { syncFailure } from "@/utils/syncFailure"; //// Neoffice — see handleSyncAll
 //// Neoffice — a session closed from another screen (utils/closedSession.js)
 import { holdUnsentMarks, isClosedSessionError, sessionFate } from "@/utils/closedSession";
 //// Neoffice — a table's order has several hands on it: what another device did of it meanwhile (24.12.2026)
@@ -6662,16 +6663,15 @@ async function handleSyncAll() {
 				firstError.invoiceId ||
 				__("document");
 
+			//// Neoffice — an expense of a colleague is not another cashier's to delete: what it says and offers is in utils/syncFailure.js (26.12.2026)
+			const failure = syncFailure(firstError, label, errorContext.message);
 			uiStore.showError(
 				errorContext.title,
-				__(
-					"Failed to sync {0}\n\n{1}\n\nYou can review or remove it from the offline queue if needed.",
-					[label, errorContext.message]
-				),
+				failure.message, //// Neoffice — see above
 				errorContext.technicalDetails ||
 					__("Queue ID: {0}", [firstError.invoiceId || firstError.expenseId || ""]),
 				"sync",
-				{ failedInvoiceId: firstError.invoiceId, failedExpenseId: firstError.expenseId }
+				failure.data //// Neoffice — see above
 			);
 		} else if (result.failed > 0) {
 			showWarning(__("{0} document(s) failed to sync", [result.failed]));

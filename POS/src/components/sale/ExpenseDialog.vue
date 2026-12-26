@@ -607,8 +607,16 @@
 															<FeatherIcon name="send" class="w-3.5 h-3.5" />
 															{{ __("Send") }}
 														</button>
+														<!-- //// Neoffice — added (26.12.2026): upstream offers « Delete » to whoever is signed in. It is its cashier's or a till manager's: see deleteOfflineExpense (utils/offline/sync.js) -->
+														<p
+															v-if="!row.server_journal_entry && isAColleagues(row) && !sendsForColleagues"
+															class="text-xs text-gray-600"
+														>
+															{{ __("Reserved for that cashier or a till manager") }}
+														</p>
+														<!-- //// Neoffice — see above -->
 														<button
-															v-if="!row.server_journal_entry"
+															v-else-if="!row.server_journal_entry"
 															type="button"
 															class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-red-600 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-red-600"
 															:disabled="isBusy || row.synced"

@@ -451,7 +451,10 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	 */
 	async function deleteOfflineExpense(expenseId) {
 		try {
-			await deleteOfflineExpenseFromDb(expenseId);
+			//// Neoffice — a colleague's is a till manager's to delete: see the queue
+			await deleteOfflineExpenseFromDb(expenseId, {
+				byAManager: Boolean(useRestaurantStore().can?.manage_till_settings),
+			});
 			await updatePendingCount();
 			showSuccess(__("Offline expense deleted"));
 		} catch (error) {

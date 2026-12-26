@@ -113,8 +113,25 @@ describe("an expense of a colleague, which a till manager can send", () => {
 		rights.manage_till_settings = false;
 		Object.assign(device, { expenses: 1, written: [written("ana@example.test", 15)] });
 		expect(await mayClose()).toBe(false);
-		expect(said[0]).not.toMatch(/ana|15/i);
+		expect(said[0]).not.toMatch(/\bAna\b|ana@|15/);
 		expect(site.call).not.toHaveBeenCalled();
+	});
+
+	// It is not hers to delete any more (26.12.2026): she was still told to
+	it("tells a cashier who can send it or delete it, and to deal with her own", async () => {
+		rights.manage_till_settings = false;
+		Object.assign(device, { expenses: 1, written: [written("ana@example.test", 15)] });
+		expect(await mayClose()).toBe(false);
+		expect(said[0]).toMatch(/another cashier.*till manager.*« POS Expense »/s);
+		expect(said[0]).not.toContain("Sync or delete");
+
+		device.written.push(written("maud@example.test", 9));
+		expect(await mayClose()).toBe(false);
+		expect(said[1]).toMatch(/Sync or delete pending offline expenses.*another cashier/s);
+
+		device.written = [written("maud@example.test", 9)];
+		expect(await mayClose()).toBe(false);
+		expect(said[2]).not.toContain("another cashier");
 	});
 
 	it("says no more than before for the manager's own, nor when the site does not answer", async () => {
