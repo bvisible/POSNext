@@ -33,6 +33,11 @@ def add(restaurant, first_today):
 	).run()
 
 
+def leave_with(restaurant):
+	"""A restaurant deleted takes its counted days along: a number is no reason to keep a restaurant its owner deletes."""
+	frappe.db.delete(DOCTYPE, {"restaurant": restaurant})
+
+
 def any_menu_is_public():
 	"""Whether a restaurant of the site publishes its menu: without one there is nothing to count, nor to show."""
 	return bool(frappe.db.exists("Restaurant", {"enabled": 1, "enable_public_menu": 1}))

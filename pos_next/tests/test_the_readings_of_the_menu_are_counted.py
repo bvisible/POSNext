@@ -115,6 +115,21 @@ class TestAReadingIsCounted(MenuReadings):
 		self.assertEqual(self.counted(), {})
 
 
+class TestARestaurantThatGoes(MenuReadings):
+	def test_its_readings_go_with_it(self):
+		# A day that was counted is a number, not a reason to keep a restaurant its owner deletes
+		brasserie = self.restaurant(BRASSERIE)
+		self.a_phone_reads()
+		self.a_phone_reads(brasserie)
+
+		with as_role("till_manager"):
+			frappe.delete_doc("Restaurant", self.bistro)
+
+		self.assertFalse(frappe.db.exists("Restaurant", self.bistro))
+		self.assertEqual(self.counted(), {})
+		self.assertEqual(self.counted(brasserie), {nowdate(): (1, 1)})
+
+
 class TestAMenuNobodyPublishesIsNotCounted(MenuReadings):
 	def test_nothing_is_counted_and_the_answer_is_the_same(self):
 		closed = self.restaurant(BRASSERIE, enable_public_menu=0)
