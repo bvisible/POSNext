@@ -2773,7 +2773,10 @@ def _require_a_sale_of_theirs(sale, sent_by):
 def _refuse_the_sale_of_another_till():
 	frappe.clear_last_message()
 	frappe.throw(
-		_("This sale was made at a till this account has no access to. A manager of that till can send it."),
+		# //// Neoffice — not « a manager »: `_require_a_sale_of_theirs` asks for the till, no more (26.12.2026)
+		_(
+			"This sale was made at a till this account has no access to. Somebody who works at that till can send it from this device."
+		),
 		frappe.PermissionError,
 	)
 
@@ -2990,13 +2993,15 @@ def _reusable_draft(draft_name, pos_profile=None, of_a_cut=False):
 	row = frappe.db.get_value(
 		"Sales Invoice",
 		draft_name,
-		["docstatus", "owner", "pos_profile"],
+		# //// Neoffice — the session too, for `_require_a_sale_of_theirs` below (26.12.2026)
+		["docstatus", "owner", "pos_profile", "posa_pos_opening_shift"],
 		as_dict=True,
 		for_update=True,
 	)
 	if not row:
 		return None
 	if row.docstatus == 1:
+		_require_a_sale_of_theirs(row, row.owner)  # //// Neoffice — the answer names the invoice (26.12.2026)
 		frappe.throw(
 			_("This checkout was already completed as invoice {0}.").format(draft_name),
 			# //// Neoffice — a name of its own, for the till to tell it from a send that failed: the order is paid, and the payment that follows is not to be made (24.12.2026)

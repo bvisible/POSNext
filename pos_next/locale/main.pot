@@ -33688,7 +33688,35 @@ msgid "This sale was made in a colleague's session. Sign in with that account, o
 msgstr ""
 
 #: pos_next/api/invoices.py
-msgid "This sale was made at a till this account has no access to. A manager of that till can send it."
+msgid "This sale was made at a till this account has no access to. Somebody who works at that till can send it from this device."
+msgstr ""
+
+#: pos_next/api/expenses.py
+msgid "An expense was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+msgstr ""
+
+#: pos_next/api/expenses.py
+msgid "Expense Recorded Meanwhile"
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "A payment or an expense was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+msgstr ""
+
+#: pos_next/counter_payments.py
+msgid "The Figures Have Changed"
+msgstr ""
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "JPG, PNG or PDF"
+msgstr ""
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Attached after submit."
+msgstr ""
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Files sync after reconnect."
 msgstr ""
 
 #: POS/src/components/pos/ClosingStillOpen.vue

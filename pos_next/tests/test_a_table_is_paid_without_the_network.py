@@ -529,6 +529,51 @@ class TestWhatBecameOfASaleIsToldToItsOwnPeople(TwoCashiersOfTheTill):
 			self.assertNotIn(sold["name"], said)
 		self.assertEqual(self.sales_of_the_till(), [sold["name"]])
 
+	def a_payment_taken_online(self):
+		"""The two requests of a payment whose answers were lost: the cart that comes again still has the key of its draft."""
+		key = f"pos_online_{frappe.generate_hash(length=24)}"
+		cart = _sale(
+			self.fx,
+			items=[self.line(self.soup)],
+			payments=[{"mode_of_payment": self.fx.mode, "amount": TENDERED}],
+			posa_pos_opening_shift=self.mine.name,
+			draft_key=f"{key}:d0",
+		)
+		with as_role("cashier", email=TILL):
+			name = invoices.update_invoice(json.dumps(cart))["name"]
+			paid = {"doctype": "Sales Invoice", "name": name}
+			invoices.submit_invoice(invoice=json.dumps(paid), data=json.dumps({"client_request_id": key}))
+		return cart, name
+
+	def comes_again(self, cart, by):
+		with as_role("cashier", email=by):
+			return invoices.update_invoice(json.dumps(cart))
+
+	def at_the_other_till(self, cart):
+		return {**cart, "pos_profile": self.fx.other_profile, "posa_pos_opening_shift": None}
+
+	def test_a_payment_that_comes_again_names_its_invoice_to_its_own_people(self):
+		cart, paid = self.a_payment_taken_online()
+		of_the_colleague = {**cart, "posa_pos_opening_shift": self.theirs.name}
+
+		for case, sent, by in (("hers", cart, TILL), ("a colleague of that till", of_the_colleague, COLLEAGUE)):
+			with self.subTest(case), self.assertRaisesRegex(invoices.CheckoutAlreadyCompletedError, paid):
+				self.comes_again(sent, by)
+
+		self.leaves_the_till(TILL)
+		with self.assertRaisesRegex(invoices.CheckoutAlreadyCompletedError, paid):
+			self.comes_again(self.at_the_other_till(cart), TILL)
+		self.assertEqual(self.sales_of_the_till(), [paid])
+
+	def test_it_names_nothing_to_a_colleague_of_another_till(self):
+		cart, paid = self.a_payment_taken_online()
+		self.leaves_the_till(COLLEAGUE)
+
+		said = self.refused(self.comes_again, self.at_the_other_till(cart), COLLEAGUE)
+
+		self.assertIn(self.AT_THAT_TILL, said)
+		self.assertNotIn(paid, said)
+
 	def test_a_sale_waiting_on_a_device_that_changed_till_is_booked_at_its_own(self):
 		sale = self.made_in(self.mine, self.mine.proof)
 		till = frappe.get_doc("POS Profile", self.fx.other_profile)

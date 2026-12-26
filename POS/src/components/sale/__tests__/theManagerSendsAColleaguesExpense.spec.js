@@ -10,7 +10,7 @@ import { nextTick, reactive, ref } from "vue";
 vi.hoisted(() => {
 	globalThis.__ = (s, args) => (args ? s.replace(/\{(\d+)\}/g, (_m, i) => args[i]) : s);
 });
-const page = vi.hoisted(() => ({ waiting: [], sent: [], answer: null, said: [], roster: null }));
+const page = vi.hoisted(() => ({ waiting: [], sent: [], answer: null, said: [], roster: null, largest: 0 }));
 const rights = vi.hoisted(() => ({}));
 const cutOff = ref(false);
 
@@ -29,6 +29,7 @@ vi.mock("frappe-ui", () => ({
 				expenses: [],
 				maximum_expense_amount: 100,
 				shift_expense_total: 0,
+				max_file_size: page.largest,
 			};
 		};
 		return resource;
@@ -105,6 +106,7 @@ beforeEach(() => {
 		waiting: [waits(1, "ana@example.test", 15), waits(2, "maud@example.test", 9)],
 		sent: [],
 		said: [],
+		largest: 0,
 		answer: async (id) => {
 			page.waiting = page.waiting.filter((row) => row.id !== id);
 			return { success: 1, failed: 0, errors: [] };
@@ -175,4 +177,32 @@ it("tells another cashier neither whose it is nor that it is hers, and lets her 
 	expect(ofMaud).toContain("Maud");
 	expect(sends(wrapper)).toHaveLength(0);
 	expect(page.roster).not.toHaveBeenCalled();
+});
+
+it("says the largest receipt when the site has a limit, and no number when it has none", async () => {
+	const said = async (largest, cut = false) => {
+		page.largest = largest;
+		const wrapper = await theWindow();
+		cutOff.value = cut;
+		await nextTick();
+		return [wrapper.text(), wrapper.find("button[title^='Optional.']").attributes("title")];
+	};
+	const [hint, help] = await said(5 * 1024 * 1024);
+	expect(hint).toContain("JPG, PNG or PDF, maximum 5 MB");
+	expect(help).toContain("Max 5 MB each");
+
+	// What every site of the fleet has: 10^13 bytes
+	const [free, title] = await said(10_000_000_000_000);
+	expect(free).toContain("JPG, PNG or PDF");
+	expect(`${free} ${title}`).not.toMatch(/maximum|\d MB/i);
+	expect(title).toBe("Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Attached after submit.");
+	const [, inACut] = await said(10_000_000_000_000, true);
+	expect(inACut).toBe("Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Files sync after reconnect.");
+});
+
+it("keeps the state of a line on one line", async () => {
+	const wrapper = await theWindow();
+	const states = wrapper.findAll("tbody span").filter((state) => state.text() === "Pending");
+	expect(states).toHaveLength(2);
+	for (const state of states) expect(state.classes()).toContain("whitespace-nowrap");
 });

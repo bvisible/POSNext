@@ -62,9 +62,14 @@ def take_session(session: str, company: str, mode_of_payment: str, currency: str
 		)
 	if mode_of_payment not in [mode["name"] for mode in _modes_of(opening.pos_profile)]:
 		frappe.throw(_("The till {0} does not take {1}.").format(opening.pos_profile, _(mode_of_payment)))
-	# Read back by `refuse_a_payment_not_counted`: a closing that began before this payment was committed does not see it otherwise.
-	frappe.db.set_value("POS Opening Shift", session, "modified", now(), update_modified=False)
+	money_moved(session)
 	return {SESSION_FIELD: session}
+
+
+def money_moved(session: str) -> None:
+	"""Says on the session, locked by the caller, that its money has moved. Read back by `refuse_a_payment_not_counted`: a closing that
+	began before this request was committed does not see it otherwise. An expense says it too (`api/expenses.py`, 26.12.2026)."""
+	frappe.db.set_value("POS Opening Shift", session, "modified", now(), update_modified=False)
 
 
 def payments_of(session: str, fields: list[str]) -> list:
@@ -94,7 +99,7 @@ def refuse_a_payment_not_counted(session: str, figured: list | None, locked_stat
 
 	- `figured`: the payments the till's closing window listed when it opened. None for a closing made at the desk, whose form lists them on the
 	  closing itself (`listed`): one another application wrote and that it misses was recorded while the form was open;
-	- a payment committed after this request began is not in its snapshot, but `take_session` stamped the session.
+	- a payment committed after this request began is not in its snapshot, but `money_moved` marked the session: it may be an expense as well.
 	"""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import session_payments
 
@@ -104,8 +109,14 @@ def refuse_a_payment_not_counted(session: str, figured: list | None, locked_stat
 		is_counted = written == set(figured)
 	else:
 		is_counted = {row.name for row in payments_of(session, ["name"])} <= set(listed) <= written
-	if stamp != locked_state.modified or not is_counted:
+	if not is_counted:
 		refuse_the_figures()
+	if stamp != locked_state.modified:
+		refuse_the_figures(
+			_(
+				"A payment or an expense was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+			)
+		)
 
 
 def refuse_a_payment_cancelled_since(figured: list) -> None:
@@ -115,16 +126,17 @@ def refuse_a_payment_cancelled_since(figured: list) -> None:
 		refuse_the_figures()
 
 
-def refuse_the_figures():
+def refuse_the_figures(why: str | None = None):
 	"""As for a drawer movement: the till's closing window knows this refusal, reads its figures again and keeps what was counted."""
 	from pos_next.cash_movement import CashMovementsChanged
 
 	frappe.throw(
-		_(
+		why
+		or _(
 			"A payment was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
 		),
 		exc=CashMovementsChanged,
-		title=_("Payment Recorded Meanwhile"),
+		title=_("The Figures Have Changed") if why else _("Payment Recorded Meanwhile"),
 	)
 
 

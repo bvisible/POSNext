@@ -1311,6 +1311,14 @@ def submit_closing_shift(closing_shift):
 		from pos_next import counter_payments
 
 		counter_payments.refuse_a_payment_cancelled_since(closing_shift_doc.flags.till_payments)
+	# //// Neoffice — and the expenses (26.12.2026, pos_next.api.expenses).
+	if "pos_expenses" in closing_shift:
+		from pos_next.api.expenses import refuse_figures_that_miss_an_expense
+
+		refuse_figures_that_miss_an_expense(
+			closing_shift_doc.pos_opening_shift,
+			[row.get("journal_entry") for row in closing_shift.get("pos_expenses") or []],
+		)
 	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
 	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
 	# //// Neoffice — the sessions closed together make one entry of their notes and one of what is taken out, once they are all closed

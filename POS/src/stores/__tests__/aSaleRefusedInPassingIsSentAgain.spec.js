@@ -180,7 +180,7 @@ it("is not sent twice when the site had booked it before it failed", async () =>
 })
 
 it("of a till this cashier has no access to stays and says why, booked or not, and leaves with a colleague who has it (26.12.2026)", async () => {
-	const why = "This sale was made at a till this account has no access to. A manager of that till can send it."
+	const why = "This sale was made at a till this account has no access to. Somebody who works at that till can send it from this device."
 	queue.push(kept(1), kept(2))
 	server.booked.add("sale-1") // its answer was lost; the other one never arrived
 	server.notToldOf = refuses(403, "PermissionError", "Not permitted")

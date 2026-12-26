@@ -6,6 +6,7 @@ manager could only delete it, although the money had left the drawer. It is book
 hers: her name in the list, in the closing and in the report, and hers to void. The entry says who sent it.
 """
 
+import json
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -17,8 +18,9 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import getdate, now_datetime
 from werkzeug.datastructures import FileStorage
 
-from pos_next.api import expenses
+from pos_next.api import expenses, shifts
 from pos_next.authorization.actions import pos_expense
+from pos_next.cash_movement import CashMovementsChanged
 from pos_next.expense_test_fixtures import ensure_pos_expense_fixtures
 from pos_next.pos_next.report.pos_expense_report import pos_expense_report
 
@@ -80,7 +82,7 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 					"company": self.till.company,
 					"pos_profile": self.till.pos_profile,
 					"user": user,
-					"balance_details": [{"mode_of_payment": self.till.mode_of_payment, "amount": 0}],
+					"balance_details": [{"mode_of_payment": self.till.mode_of_payment, "amount": 100}],
 				}
 			)
 			session.insert()
@@ -280,3 +282,41 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 		with as_role(ANA):
 			expenses.cancel_pos_expense(entry, self.session, self.till.pos_profile)
 		self.assertEqual(frappe.db.get_value("Journal Entry", entry, "docstatus"), 2)
+
+	def _opens_the_closing(self):
+		with as_role(ANA):
+			figures = shifts.get_closing_shift_data(self.session)
+		for row in figures["payment_reconciliation"]:
+			row["closing_amount"] = row["expected_amount"]
+		return figures
+
+	def _closes(self, figures):
+		with as_role(ANA):
+			return shifts.submit_closing_shift(json.dumps(figures))["name"]
+
+	def test_one_sent_while_her_closing_is_open_is_counted_once_it_is_opened_again(self):
+		"""The figures of the window miss it: closed on them, a drawer counted right is said to be short of it."""
+		figures = self._opens_the_closing()
+		with as_role(MAUD):
+			entry = self._send(15)
+
+		with self.assertRaisesRegex(CashMovementsChanged, "An expense was recorded or cancelled"):
+			self._closes(figures)
+		self.assertEqual(frappe.db.get_value("POS Opening Shift", self.session, "status"), "Open")
+
+		closing = frappe.get_doc("POS Closing Shift", self._closes(self._opens_the_closing()))
+		self.assertEqual([row.journal_entry for row in closing.pos_expenses], [entry])
+		self.assertEqual([row.expected_amount for row in closing.payment_reconciliation], [85])
+
+	def test_one_voided_while_her_closing_is_open_is_no_longer_counted(self):
+		with as_role(ANA):
+			entry = self._send(15)
+		figures = self._opens_the_closing()
+		with as_role(ANA):
+			expenses.cancel_pos_expense(entry, self.session, self.till.pos_profile)
+
+		with self.assertRaisesRegex(CashMovementsChanged, "An expense was recorded or cancelled"):
+			self._closes(figures)
+
+		closing = frappe.get_doc("POS Closing Shift", self._closes(self._opens_the_closing()))
+		self.assertEqual(closing.pos_expenses, [])
