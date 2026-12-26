@@ -323,6 +323,26 @@ class TestTheShopsMoneyAtTheCounterIsInTheTillsDay(FrappeTestCase):
 		self.assertEqual(names[0], his)
 		self.assertIn(self.shift, names)
 
+	def test_a_till_manager_kept_to_another_till_is_offered_none_of_this_one(self):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"name": frappe.generate_hash(length=10),
+				"user": MANAGER,
+				"allow": "POS Profile",
+				"for_value": f"{PROFILE} next door",
+				"apply_to_all_doctypes": 1,
+			}
+		).db_insert()
+		frappe.cache.hdel("user_permissions", MANAGER)
+		self.addCleanup(frappe.cache.hdel, "user_permissions", MANAGER)
+
+		offered = _as(MANAGER, counter_payments.open_sessions, self.till.company, self.currency)
+
+		self.assertNotIn(self.shift, [session["name"] for session in offered["sessions"]])
+		with self.assertRaises(frappe.PermissionError):
+			self.take(user=MANAGER)
+
 	def test_an_account_with_no_session_is_offered_none(self):
 		offered = _as(DESK, counter_payments.open_sessions, self.till.company, self.currency)
 

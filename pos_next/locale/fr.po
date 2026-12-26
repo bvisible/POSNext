@@ -35119,8 +35119,21 @@ msgid "Sales made without the network, still on this device: they are not in the
 msgstr "Ventes faites sans réseau, encore sur cet appareil : elles ne sont pas comprises dans ces totaux."
 
 #: POS/src/components/WaitingForColleagues.vue
-msgid "Cash movements made without the network, still on this device: they are not in these figures. Each one leaves when the person who made it signs in here. Once the session is closed, it is refused."
-msgstr "Mouvements de caisse faits sans réseau, encore sur cet appareil : ils ne figurent pas dans ces montants. Chacun est envoyé dès que la personne qui l'a fait se connecte ici. Une fois la session clôturée, il est refusé."
+msgid "Cash movements made without the network, still on this device: they are not in these figures. Send them before you close: once the session is closed, they are refused."
+msgstr "Mouvements de caisse faits sans réseau, encore sur cet appareil : ils ne figurent pas dans ces montants. Envoyez-les avant de clôturer la session : une fois la session clôturée, ils sont refusés."
+
+#: POS/src/composables/useAllShiftsClosing.js
+msgid "Cash movement of {0} sent"
+msgstr "Mouvement de caisse de {0} envoyé"
+
+#: POS/src/composables/useAllShiftsClosing.js
+msgid "The site did not answer"
+msgstr "Le site n'a pas répondu"
+
+#: pos_next/api/cash_entry.py
+#, python-brace-format
+msgid "Cash movement made by {0} without the network, sent by {1}."
+msgstr "Mouvement de caisse fait par {0} sans réseau, envoyé par {1}."
 
 #: POS/src/composables/useClosingRule.js
 msgid "Waiting: {0}. A till manager can send them from « {1} »."

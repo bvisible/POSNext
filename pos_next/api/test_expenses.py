@@ -909,6 +909,8 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 				remarks="",
 			)
 
+	# //// Neoffice — the right on the session has its own suite
+	@patch("pos_next.api.expenses._require_the_session", new=lambda _shift: None)
 	@patch("pos_next.api.expenses._cleanup_failed_offline_expense_sync")
 	@patch("pos_next.api.expenses._complete_offline_expense_sync")
 	@patch("pos_next.api.expenses._create_expense_journal_entry", return_value="ACC-JV-OFF-1")
@@ -961,6 +963,8 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 		self.assertEqual(result["offline_id"], "pos_expense_test-1")
 		mock_complete.assert_called_once_with("OES-0001", "ACC-JV-OFF-1")
 
+	# //// Neoffice — the right on the session has its own suite
+	@patch("pos_next.api.expenses._require_the_session", new=lambda _shift: None)
 	@patch("pos_next.api.expenses._create_expense_journal_entry")
 	@patch("pos_next.api.expenses._ensure_offline_expense_uniqueness")
 	def test_create_with_duplicate_offline_id_returns_existing_je(self, mock_ensure, mock_create):
@@ -1061,6 +1065,8 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 		self.assertTrue(result["already_synced"])
 		self.assertTrue(result["expense_data"]["cancelled"])
 
+	# //// Neoffice — the right on the session has its own suite
+	@patch("pos_next.api.expenses._require_the_session", new=lambda _shift: None)
 	@patch("pos_next.pos_next.doctype.offline_expense_sync.offline_expense_sync.OfflineExpenseSync.is_synced")
 	@patch("pos_next.api.expenses.frappe.db.exists", return_value=True)
 	@patch("pos_next.api.expenses.frappe.db.get_value", return_value=2)
@@ -1077,6 +1083,8 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 		self.assertTrue(result["cancelled"])
 		self.assertEqual(result["journal_entry"], "ACC-JV-CANCELLED")
 
+	# //// Neoffice — the right on the session has its own suite
+	@patch("pos_next.api.expenses._require_the_session", new=lambda _shift: None)
 	@patch("pos_next.api.expenses.validate_expense_amount", side_effect=_raise_runtime_error)
 	@patch("pos_next.api.expenses.validate_open_shift")
 	@patch("pos_next.api.expenses.validate_pos_expense_enabled")
@@ -1114,6 +1122,8 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 
 		mock_cleanup.assert_called_once_with("OES-LIMIT")
 
+	# //// Neoffice — the right on the session has its own suite
+	@patch("pos_next.api.expenses._require_the_session", new=lambda _shift: None)
 	@patch("pos_next.api.expenses.validate_expense_account", side_effect=_raise_runtime_error)
 	@patch("pos_next.api.expenses.validate_expense_amount")
 	@patch("pos_next.api.expenses.validate_open_shift")
@@ -1153,6 +1163,8 @@ class TestOfflineExpenseDedup(unittest.TestCase):
 
 		mock_cleanup.assert_called_once_with("OES-ACCT")
 
+	# //// Neoffice — the right on the session has its own suite
+	@patch("pos_next.api.expenses._require_the_session", new=lambda _shift: None)
 	@patch("pos_next.pos_next.doctype.offline_expense_sync.offline_expense_sync.OfflineExpenseSync.is_synced")
 	@patch("pos_next.api.expenses.frappe.db.exists", return_value=True)
 	@patch("pos_next.api.expenses.frappe.db.get_value", return_value=1)

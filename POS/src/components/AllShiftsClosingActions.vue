@@ -46,6 +46,7 @@ const {
 	recap,
 	result,
 	closing,
+	sendingWaiting,
 	showRecapPrint,
 	ticketShifts,
 	everyoneCounted,
@@ -81,7 +82,10 @@ const tone = computed(() =>
 				difference: gapsOf(byCurrency.value)[0]?.difference || 0,
 		  })
 );
-const primaryDisabled = computed(() => Boolean(!result.value && (!ready.value || closing.value)));
+// And while a colleague's cash movement is being sent (26.12.2026): the amounts to count are about to change
+const primaryDisabled = computed(() =>
+	Boolean(!result.value && (!ready.value || closing.value || sendingWaiting.value))
+);
 // The grey button goes to the first amount still to enter, or to the withdrawal when that is what holds it
 function goToMissing() {
 	if (focusNextToEnter(document.querySelector('[data-count-list="sessions"]'))) return;

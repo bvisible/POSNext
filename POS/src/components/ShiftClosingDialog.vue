@@ -2225,7 +2225,8 @@ function aKeptSaleHasLeft() {
 	if (!open.value || !closingData.value || isClosing.value || closedShiftName.value) return;
 	if (allShiftsMode.value) {
 		if (allShifts.closing.value || allShifts.result.value) return;
-		allShifts.refresh();
+		//// Neoffice — a colleague's movement the manager sends from here (26.12.2026): the sessions are read again by who sent it
+		if (!allShifts.sendingWaiting.value) allShifts.refresh();
 	}
 	reloadClosingDataKeepingCounts();
 }

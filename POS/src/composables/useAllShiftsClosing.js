@@ -17,6 +17,7 @@ import {
 import { piecesFor, worthOfPieces } from "@/utils/cashPieces";
 import { withdrawalRefused, withdrawalRows } from "@/utils/cashWithdrawal";
 import { varianceTone } from "@/utils/closingTone";
+import { receiptsLeftBehind, syncOfflineCashMovements } from "@/utils/offline/cashMovements";
 import { movementsWaitingIn } from "@/utils/offline/waitingForColleagues";
 import { failureSentence } from "@/utils/ticketCorrection";
 import { tipsPayout } from "@/utils/tipsPayout";
@@ -31,7 +32,7 @@ function unwrap(response) {
  * @param {() => string} posProfile the till whose sessions are listed
  */
 export function useAllShiftsClosing(posProfile) {
-	const { showError } = useToast();
+	const { showError, showSuccess } = useToast();
 
 	const loading = ref(false);
 	const loadError = ref("");
@@ -40,6 +41,9 @@ export function useAllShiftsClosing(posProfile) {
 	const result = ref(null);
 	// What this device still holds of these sessions' cash movements (25.12.2026): no figure below has it
 	const waiting = ref([]);
+	// The line of them being sent, and why one did not leave, {line: the site's words} (26.12.2026)
+	const sendingWaiting = ref("");
+	const refusedWaiting = ref({});
 	// {opening shift: {payment mode: the text typed}}: a text, so an empty field is told from a counted zero.
 	const counted = reactive({});
 	// The notes and coins counted, {opening shift: {payment mode: {value in cents: how many}}}, for the drawers counted piece by piece, and where
@@ -89,6 +93,7 @@ export function useAllShiftsClosing(posProfile) {
 		recap.value = null;
 		result.value = null;
 		waiting.value = [];
+		refusedWaiting.value = {};
 		takenOut.value = {};
 		tipsAsked.value = [];
 		forgetTheCount();
@@ -119,6 +124,32 @@ export function useAllShiftsClosing(posProfile) {
 		}
 	}
 
+	// « Send » on a line of what waits: a till manager sends it for the colleague who is gone (26.12.2026). The site books it in her session and keeps both names; the amounts to count are read
+	// again with it, and what was counted stays. A line that did not leave says why.
+	async function sendWaiting(line) {
+		if (sendingWaiting.value || closing.value) return;
+		sendingWaiting.value = line.key;
+		const noAnswer = __("The site did not answer");
+		try {
+			const { success, errors } = await syncOfflineCashMovements({ only: line.ids }).catch(
+				() => ({ success: 0, errors: [] }) // it gives up after a minute
+			);
+			const why = errors.length
+				? errors.map(({ error }) => failureSentence(error, noAnswer)).join(" ")
+				: noAnswer;
+			refusedWaiting.value = { ...refusedWaiting.value, [line.key]: why };
+			if (success) showSuccess(__("Cash movement of {0} sent", [line.full_name]));
+			for (const reason of await receiptsLeftBehind(line.ids)) {
+				showError(
+					__("The photo of the receipt was not attached: {0}", [reason || noAnswer])
+				);
+			}
+			await refresh();
+		} finally {
+			sendingWaiting.value = "";
+		}
+	}
+
 	// Leaving the mode: nothing of the sessions stays in memory for the next time
 	function reset() {
 		loading.value = false;
@@ -126,6 +157,7 @@ export function useAllShiftsClosing(posProfile) {
 		recap.value = null;
 		result.value = null;
 		waiting.value = [];
+		refusedWaiting.value = {};
 		closing.value = false;
 		showRecapPrint.value = false;
 		takenOut.value = {};
@@ -366,6 +398,7 @@ export function useAllShiftsClosing(posProfile) {
 	}
 
 	async function closeAll() {
+		if (sendingWaiting.value) return;
 		closing.value = true;
 		try {
 			const figures = {};
@@ -420,6 +453,9 @@ export function useAllShiftsClosing(posProfile) {
 		loadError,
 		recap,
 		waiting,
+		sendingWaiting,
+		refusedWaiting,
+		sendWaiting,
 		closing,
 		result,
 		counted,

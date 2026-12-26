@@ -1203,9 +1203,10 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 # //// make_closing_shift_from_opening above and pos_next.api.shifts.get_closing_shift_data; the close:
 # //// submit_closing_shift below and its pos_next.api.shifts wrapper; all whitelisted) share one rule,
 # //// checked before anything is read, built or submitted:
-# //// - require_shift_access: a desk account; a till manager (cash_entry.TILL_MANAGER_ROLES) works on
-# ////   any till's shift, a cashier on their own shift only, at a till they may use
-# ////   (cash_entry.require_till_access);
+# //// - require_shift_access: a desk account, at a till they may use (cash_entry.require_till_access: its
+# ////   company, and the tills a User Permission leaves a till manager); a cashier on their own shift only,
+# ////   a till manager (cash_entry.TILL_MANAGER_ROLES) on anybody's. Until 26.12.2026 a till manager was asked
+# ////   nothing of the till: bound to one company, he worked on the shifts of another;
 # //// - require_shift_payload_access: the closing data is built from the stored shift the payload
 # ////   names and describes (its POS Profile, cashier and company);
 # //// - require_caller_may_close: the close takes a new POS Closing Shift, as get_closing_shift_data
@@ -1227,10 +1228,10 @@ def require_shift_access(opening_shift):
 	)
 	if not opening:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	if not is_till_manager():
-		if opening.user != frappe.session.user:
-			frappe.throw(_("Not permitted"), frappe.PermissionError)
-		require_till_access(opening.pos_profile)
+	# //// Neoffice — the till is asked of a till manager too (26.12.2026)
+	if opening.user != frappe.session.user and not is_till_manager():
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	require_till_access(opening.pos_profile)
 	return opening
 
 

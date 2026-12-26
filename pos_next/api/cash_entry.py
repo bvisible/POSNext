@@ -216,7 +216,7 @@ NOTE_MAX_LENGTH = 500
 
 # //// Neoffice — added (no upstream equivalent). Who records, cancels or reads a till's drawer movements:
 # //// the rule of the closing (require_shift_access), that is the shift's own cashier at a till they may use,
-# //// or a till manager (TILL_MANAGER_ROLES) on any till's shift (defect D3). NeoResto's purse model (lot 4:
+# //// or a till manager (TILL_MANAGER_ROLES) on anybody's at such a till (defect D3). NeoResto's purse model (lot 4:
 # //// one cash fund, several sommeliers) will change who records; this is the one function to change.
 def require_cash_movement_access(pos_opening_shift):
 	"""Refuse unless the caller may work on this shift's drawer; return the shift's stored values, its name
@@ -424,6 +424,22 @@ def _entry_of_offline_id(offline_id):
 	return rows[0] if rows else None
 
 
+# //// Neoffice — added function (no upstream equivalent) (26.12.2026). What a cashier wrote down at the till without the network
+# //// waits on the device for her own session. Once she is gone, a till manager sends it: the entry stays hers, who took the money
+# //// (the closing, the reports and the right to void it read its owner), and says who sent it. The two names are the server's:
+# //// the session's user and the signed-in account, never a name the device gives. The expenses of the till use it too.
+def say_who_sent_it(journal_entry, cashier, said):
+	"""``said`` is the sentence kept on the entry: {0} who made it, {1} who sent it."""
+	frappe.db.set_value("Journal Entry", journal_entry, "owner", cashier, update_modified=False)
+	frappe.get_doc("Journal Entry", journal_entry).add_comment(
+		"Info",
+		said.format(
+			frappe.bold(frappe.utils.get_fullname(cashier)),
+			frappe.bold(frappe.utils.get_fullname(frappe.session.user)),
+		),
+	)
+
+
 def _created_payload(journal_entry, offline_id=None, **extra):
 	row = cash_movement.movement(journal_entry)
 	payload = {
@@ -472,7 +488,8 @@ def create_cash_entry(
 	resend from the till's offline queue harmless: the entry it already produced is returned, never a second
 	one. ``moved_at`` is when the till's offline queue recorded the movement (milliseconds since the epoch;
 	an online movement sends none): believed within the till's window, it books the movement on the business
-	day it was made; otherwise the movement is booked now and its note says so (cash_movement.booking_moment)."""
+	day it was made; otherwise the movement is booked now and its note says so (cash_movement.booking_moment).
+	A till manager who sends one that waited in a colleague's session leaves it hers (say_who_sent_it)."""
 	# //// Neoffice — only the shift's cashier or a till manager records (require_cash_movement_access).
 	opening = require_cash_movement_access(pos_opening_shift)
 	amount = flt(amount)
@@ -539,6 +556,11 @@ def create_cash_entry(
 		shift=opening.name,
 		offline_id=offline_id,
 	)
+	# Only the queue says when the money moved: without it, the manager moves the money himself, now
+	if moved_at and offline_id and opening.user != frappe.session.user:
+		say_who_sent_it(
+			entry.name, opening.user, _("Cash movement made by {0} without the network, sent by {1}.")
+		)
 	return _created_payload(
 		entry.name, offline_id, account=cash_movement.other_account(definition, cash_account)
 	)

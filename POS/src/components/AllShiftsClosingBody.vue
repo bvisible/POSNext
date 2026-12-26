@@ -71,7 +71,13 @@
 				{{ __("No session is open on this till.") }}
 			</p>
 			<!-- What a colleague made without the network and this device still holds (25.12.2026): said before the count it will be missing from -->
-			<WaitingForColleagues :lines="waiting" />
+			<WaitingForColleagues
+				:lines="waiting"
+				:sending="sendingWaiting"
+				:refusals="refusedWaiting"
+				:busy="closing"
+				@send="sendWaiting"
+			/>
 			<!-- The day so far in one table, as the X recap prints it: a row per person, a column per mode of payment -->
 			<ClosingRecapTable v-if="recap.shifts.length" :table="recap.table" />
 			<!-- How far the count is: one mark per amount, in the colour of its row (22.12.2026); beside it, how the cash is counted (23.12.2026) -->
@@ -386,6 +392,9 @@ const {
 	loadError,
 	recap,
 	waiting,
+	sendingWaiting,
+	refusedWaiting,
+	sendWaiting,
 	result,
 	counted,
 	showRecapPrint,

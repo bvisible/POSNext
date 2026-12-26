@@ -129,15 +129,17 @@ def refuse_the_figures():
 
 
 def _may_work_on(row) -> bool:
-	"""`require_shift_access`, said without refusing: a till manager any session, a cashier her own at a till she may use."""
-	from pos_next.api.cash_entry import is_desk_account, is_till_manager
+	"""`require_shift_access`, said without refusing (the company is asked before, `of_the_bound_companies`): a cashier her own
+	session, a till manager anybody's, at a till they may use."""
+	from pos_next.api.cash_entry import is_desk_account, is_till_manager, user_permissions_leave_till
 	from pos_next.api.partial_payments import _has_pos_profile_access
 
 	if not is_desk_account():
 		return False
-	return is_till_manager() or (
-		row.user == frappe.session.user and bool(_has_pos_profile_access(row.pos_profile))
-	)
+	manager = is_till_manager()
+	if manager and user_permissions_leave_till(row.pos_profile):
+		return True
+	return (manager or row.user == frappe.session.user) and bool(_has_pos_profile_access(row.pos_profile))
 
 
 def _describe(row) -> dict:

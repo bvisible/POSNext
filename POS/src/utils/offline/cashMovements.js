@@ -6,7 +6,8 @@
 //// offline id the server books once, so a resend after a lost answer returns the entry already made. A
 //// movement made offline counts in the drawer at once (the dialog adds the queue to its totals) and the shift
 //// cannot be closed while one of its cashier's is still queued (countCashMovementsKeepingTheShiftOpen).
-//// Each row is its cashier's: the sync sends only the signed-in cashier's rows, under their own session. A
+//// Each row is its cashier's: the sync sends only the signed-in cashier's rows, under their own session; a till
+//// manager sends a colleague's by a press on its line, never otherwise (`only`, 26.12.2026). A
 //// row the server refuses (its shift closed meanwhile, the cap, a right) leaves the sending loop: it is shown
 //// as refused with the reason, kept for the manager or set aside with a reason the server writes on its
 //// shift (set_aside_refused_cash_movement), so the money that moved stays traceable; it is never sent again.
@@ -68,6 +69,10 @@ const isWaiting = (row) => !row.synced && !row.refused;
 
 /** Refused by the server and not set aside yet. */
 const isRefused = (row) => !row.synced && Boolean(row.refused);
+
+/** The rows wanted, in the order the money moved. */
+const rowsOf = async (wanted) =>
+	(await db.cash_movement_queue.filter(wanted).toArray()).sort((a, b) => a.id - b.id);
 
 /** The receipt files the server accepts (pos_next.api.cash_entry.ATTACHMENT_EXTENSIONS). */
 export const CASH_MOVEMENT_ATTACHMENT_EXTENSIONS = [
@@ -212,11 +217,10 @@ export const canCloseShiftWithPendingCashMovements = (pendingCount) => !(Number(
  */
 export const getPendingCashMovements = async (posOpeningShift = null, { user = null } = {}) => {
 	try {
-		const rows = await db.cash_movement_queue.filter(isWaiting).toArray();
+		const rows = await rowsOf(isWaiting);
 		return rows
 			.filter((row) => !posOpeningShift || row.data?.pos_opening_shift === posOpeningShift)
-			.filter((row) => belongsTo(row, user))
-			.sort((a, b) => a.id - b.id);
+			.filter((row) => belongsTo(row, user));
 	} catch (error) {
 		log.error("Failed to read the cash movement queue", error);
 		return [];
@@ -570,21 +574,25 @@ const syncOne = async (row) => {
  * nothing. A database deadlock or lock wait is treated like an unreachable server. The dialog's offline data of
  * every shift that had a movement booked is read again, so its totals and the cap's allowance stay true
  * while the dialog is closed.
- * @param {{user?: string|null, askedByAPerson?: boolean}} [options]
+ * `only`: the ids of the rows a till manager pressed « Send » on (26.12.2026), whoever wrote them down, refused
+ * before or not. The server books them in their cashier's session and keeps both names. What it answers is said
+ * to the manager (`errors`) and changes nothing of a row it did not book: it still leaves with its cashier.
+ * @param {{user?: string|null, askedByAPerson?: boolean, only?: number[]|null}} [options]
  * @returns {Promise<{success: number, failed: number, refused: number, skipped: number, errors: Array}>}
  */
-export const syncOfflineCashMovements = async ({ user = sessionUserId(), askedByAPerson = false } = {}) => {
+export const syncOfflineCashMovements = async ({ user = sessionUserId(), askedByAPerson = false, only = null } = {}) => {
 	const empty = { success: 0, failed: 0, refused: 0, skipped: 0, errors: [] };
 	if (offlineState.isOffline) return empty;
 	// No cashier signed in (the session expired): nothing is sent, so nothing can be refused for it.
 	if (!user) return { ...empty, stopped: "session" };
 	return await syncMutex.withLock(async () => {
-		const pending = await getPendingCashMovements(null, { user });
+		const toSend = (row) => (only ? !row.synced && only.includes(row.id) : isWaiting(row));
+		const pending = only ? await rowsOf(toSend) : await getPendingCashMovements(null, { user });
 		const result = { ...empty, errors: [] };
 		const booked = new Map();
 		for (const queued of pending) {
 			const row = (await db.cash_movement_queue.get(queued.id)) || queued;
-			if (!isWaiting(row)) {
+			if (!toSend(row)) {
 				result.skipped++;
 				continue;
 			}
@@ -601,6 +609,11 @@ export const syncOfflineCashMovements = async ({ user = sessionUserId(), askedBy
 					log.warn("The session ended: the cash movement queue waits for a sign-in", { id: row.id });
 					result.stopped = "session";
 					break;
+				}
+				if (only) {
+					result.failed++;
+					result.errors.push({ cashMovementId: row.id, offlineId: row.offline_id, refused: false, error });
+					continue;
 				}
 				// A row queued before rows named their cashier is sent by whoever is signed in: refused as « not
 				// permitted », it is somebody else's and waits for them, never refused for good.
@@ -632,6 +645,19 @@ export const syncOfflineCashMovements = async ({ user = sessionUserId(), askedBy
 		}
 		return result;
 	}, log.debug.bind(log));
+};
+
+/**
+ * Why the receipts of these movements did not follow them, once booked: the server's words, or "" when it did not
+ * answer. One of these still leaves with its cashier while the session is open.
+ * @param {number[]} ids
+ * @returns {Promise<string[]>}
+ */
+export const receiptsLeftBehind = async (ids) => {
+	const booked = await rowsOf((row) => ids.includes(row.id) && row.server_journal_entry);
+	return booked
+		.filter((row) => row.attachment || row.attachment_error)
+		.map((row) => row.attachment_error || "");
 };
 
 /**
