@@ -436,6 +436,20 @@ class TestAReturnOnAccountGivesItsMoneyOnce(FrappeTestCase):
 
 		self.assertEqual(self.offered(), (20, 0))
 
+	def test_undone_from_the_sale_it_comes_from_the_refusal_says_the_amount_too(self):
+		"""« Cancel All » on that sale takes the return first, its transaction after: Frappe only said that the two are linked."""
+		sale = self.sell(100)
+		back = self.take_back(sale, 50)
+		bought = self.pay_with_the_wallet(30)
+
+		self.refused_at_the_desk(sale, back, "50.00", "30.00", bought)
+
+		frappe.get_doc("Sales Invoice", bought).cancel()
+		self.cancel_at_the_desk(back)
+		self.cancel_at_the_desk(sale)
+		self.assertEqual(self.offered(), (0, 0))
+		self.assertEqual(self.owed(), 0)
+
 	def test_a_return_paid_back_into_the_wallet_is_not_undone_either(self):
 		"""A sale paid from the wallet and brought back: the return itself refills the wallet, by no transaction."""
 		self.take_back(self.sell(100), 50)
