@@ -17,19 +17,34 @@ def area_of_table(table):
 	return (frappe.db.get_value("Restaurant Table", table, "area") or None) if table else None
 
 
-def where(order) -> dict:
-	"""What chooses the flow of an order (a Sales Invoice, by name): `{"till", "area", "takeaway"}`."""
-	fields = [
+def _asked_of_an_order() -> list[str]:
+	return [
 		field
 		for field in ("pos_profile", "restaurant_table", "is_takeaway")
 		if frappe.db.has_column("Sales Invoice", field)
 	]
-	row = frappe.db.get_value("Sales Invoice", order, fields, as_dict=True) or {}
-	return {
-		"till": row.get("pos_profile"),
-		"area": area_of_table(row.get("restaurant_table")),
-		"takeaway": bool(row.get("is_takeaway")),
-	}
+
+
+def _where(row, area) -> dict:
+	return {"till": row.get("pos_profile"), "area": area or None, "takeaway": bool(row.get("is_takeaway"))}
+
+
+def where(order) -> dict:
+	"""What chooses the flow of an order (a Sales Invoice, by name): `{"till", "area", "takeaway"}`."""
+	row = frappe.db.get_value("Sales Invoice", order, _asked_of_an_order(), as_dict=True) or {}
+	return _where(row, area_of_table(row.get("restaurant_table")))
+
+
+def where_of(orders) -> dict[str, dict]:
+	"""`{order: where(order)}` for many orders, in two reads whatever their number: the lists of the kitchen and of the pass ask it for all of theirs."""
+	names = [name for name in dict.fromkeys(orders) if name]
+	if not names:
+		return {}
+	rows = frappe.get_all(
+		"Sales Invoice", filters={"name": ["in", names]}, fields=["name", *_asked_of_an_order()]
+	)
+	areas = scope.labels_of("Restaurant Table", "area", {row.get("restaurant_table") for row in rows})
+	return {row.name: _where(row, areas.get(row.get("restaurant_table"))) for row in rows}
 
 
 def in_service(restaurant):
