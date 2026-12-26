@@ -96,7 +96,7 @@
 						<span>{{ secondDrawerLabel }}</span>
 						<HelpBulb v-model:open="openHelp.second_drawer" :text="textOf('second_drawer').help" />
 					</div>
-					<div class="flex gap-1.5" role="radiogroup" :aria-label="secondDrawerLabel">
+					<div class="flex gap-1.5" role="radiogroup" :aria-label="secondDrawerLabel" data-choice="second-drawer">
 						<button
 							v-for="choice in secondDrawerChoices"
 							:key="choice.value"
@@ -116,6 +116,30 @@
 						</button>
 					</div>
 					<p v-if="openHelp.second_drawer" :class="HELP_CLASS">{{ textOf("second_drawer").help }}</p>
+					<!-- Which of the printer's two drawers holds that money, the other cash being in the other one: a printer app that cannot keep it says nothing of it -->
+					<template v-if="draft.second_drawer_mode && config.second_drawer_no">
+						<div class="mb-[5px] mt-2 text-[12.5px] text-pos-muted">{{ itsDrawerLabel }}</div>
+						<div class="flex gap-1.5" role="radiogroup" :aria-label="itsDrawerLabel" data-choice="its-drawer">
+							<button
+								v-for="number in [1, 2]"
+								:key="number"
+								type="button"
+								role="radio"
+								class="h-9 min-w-0 flex-1 rounded-[10px] bg-white px-1.5 text-[13px]"
+								:class="
+									itsDrawer === number
+										? 'border-2 border-pos-ink font-bold text-pos-ink'
+										: 'border border-pos-line text-pos-muted'
+								"
+								:aria-checked="itsDrawer === number ? 'true' : 'false'"
+								:disabled="!config.can_configure || !draft.receipt_printer"
+								@click="change({ second_drawer_no: number })"
+							>
+								{{ __("Drawer {0}", [number]) }}
+							</button>
+						</div>
+						<p class="mt-1 text-[12px] text-pos-muted">{{ __("The other cash is in drawer {0}", [3 - itsDrawer]) }}</p>
+					</template>
 					<button
 						v-if="draft.second_drawer_mode && draft.receipt_printer"
 						type="button"
@@ -124,7 +148,7 @@
 						:disabled="trying"
 						@click="trySecondDrawer"
 					>
-						{{ __("Open the second drawer to try it") }}
+						{{ __("Open drawer {0} to try it", [itsDrawer]) }}
 					</button>
 				</div>
 
@@ -280,7 +304,7 @@ const props = defineProps({
 	definitions: { type: Object, default: () => ({}) },
 	// The choices of these settings, by key, worked out by the server for this till: what a second drawer can hold
 	choices: { type: Object, default: () => ({}) },
-	// The printing as the screen will save it: { receipt_printer, auto_print, open_drawer, second_drawer_mode, stations: {station: printer} }
+	// The printing as the screen will save it: { receipt_printer, auto_print, open_drawer, second_drawer_mode, second_drawer_no, stations: {station: printer} }
 	modelValue: { type: Object, required: true },
 })
 
@@ -322,12 +346,17 @@ const secondDrawerLabel = computed(() =>
 		: __("What the second cash drawer holds"),
 )
 const secondDrawerChoices = computed(() => [
-	{ value: "", label: __("By hand") },
+	// The till's one drawer opens for this money too, whether it is put in it or in a purse
+	{ value: "", label: __("One drawer only") },
 	...secondDrawerModes.value.map((mode) => ({
 		value: mode,
 		label: secondDrawerModes.value.length === 1 ? __("Second drawer on the printer") : mode,
 	})),
 ])
+
+// //// Neoffice — which of the printer's two drawers that money is in, 2 until a person swaps them (asked on 2026-12-26)
+const itsDrawer = computed(() => (Number(draft.value.second_drawer_no) === 1 ? 1 : 2))
+const itsDrawerLabel = computed(() => __("« {0} » is in", [draft.value.second_drawer_mode]))
 
 // The values are the cloudprnt sizes (cloudprnt.kitchen_ticket.TEXT_SIZES); the labels are what the manager reads.
 const textSizes = [
@@ -352,8 +381,12 @@ function change(values) {
 
 // A second drawer is wired to its printer: another printer starts without one, and the printer of today finds its own again
 function changeReceiptPrinter(printer) {
-	const itsOwn = printer && printer === config.value?.receipt_printer ? config.value.second_drawer_mode : ""
-	change({ receipt_printer: printer, second_drawer_mode: itsOwn || "" })
+	const itsOwn = printer && printer === config.value?.receipt_printer ? config.value : {}
+	change({
+		receipt_printer: printer,
+		second_drawer_mode: itsOwn.second_drawer_mode || "",
+		second_drawer_no: itsOwn.second_drawer_no || 2,
+	})
 }
 
 // The printer of a station: the one chosen on this screen, else the one its printer row names today
@@ -426,7 +459,7 @@ async function trySecondDrawer() {
 	}
 	trying.value = true
 	try {
-		const answer = await store.trySecondDrawer(draft.value.receipt_printer)
+		const answer = await store.tryDrawer(draft.value.receipt_printer, itsDrawer.value)
 		showSuccess(answer?.message || __("Sent to the printer"))
 	} catch (error) {
 		showError(error?.messages?.[0] || error?.message || __("The drawer could not be opened"))

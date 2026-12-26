@@ -33247,12 +33247,12 @@ msgid "Enter the amount received."
 msgstr "Saisissez le montant reçu."
 
 #: pos_next/till_settings/registry.py:1
-msgid "A Star printer opens two cash drawers from its one socket, with a cable for two drawers. The second one opens at the sales that move this money: a payment in it, or its change. « By hand »: this money is in a purse or in a drawer with a key. The printer has one drawer, and it opens at these sales too."
-msgstr "Une imprimante Star ouvre deux tiroirs-caisses par la même prise, avec un câble pour deux tiroirs. Le deuxième s'ouvre aux ventes où cet argent bouge : un paiement avec cet argent, ou de la monnaie rendue avec cet argent. « À la main » : cet argent est dans une bourse ou un tiroir à clé. L'imprimante n'a qu'un tiroir, et il s'ouvre aussi à ces ventes."
+msgid "One drawer only: it opens at every cash sale, the ones paid with this money too. That is enough when the change is given in the currency of the till: the notes go in the same drawer, or in a purse. Second drawer: a Star printer opens two cash drawers from its one socket, with a cable for two drawers. Each one opens at the sales that move its money. Useful when the change is given in this money too."
+msgstr "« Un seul tiroir » : il s'ouvre à chaque vente en espèces, y compris celles payées avec cet argent. Cela suffit quand la monnaie est rendue dans la devise de la caisse : les billets vont dans le même tiroir, ou dans une bourse. « Deuxième tiroir » : une imprimante Star ouvre deux tiroirs-caisses par la même prise, avec un câble pour deux tiroirs. Chacun s'ouvre aux ventes où son argent bouge. Utile quand la monnaie est rendue aussi dans cette devise."
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
-msgid "By hand"
-msgstr "À la main"
+msgid "One drawer only"
+msgstr "Un seul tiroir"
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
 #, python-brace-format
@@ -33260,8 +33260,24 @@ msgid "Drawer for « {0} »"
 msgstr "Tiroir pour « {0} »"
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
-msgid "Open the second drawer to try it"
-msgstr "Ouvrir le deuxième tiroir pour essayer"
+#, python-brace-format
+msgid "Open drawer {0} to try it"
+msgstr "Ouvrir le tiroir {0} pour essayer"
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+#, python-brace-format
+msgid "« {0} » is in"
+msgstr "« {0} » est dans"
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+#, python-brace-format
+msgid "Drawer {0}"
+msgstr "Tiroir {0}"
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+#, python-brace-format
+msgid "The other cash is in drawer {0}"
+msgstr "Les autres espèces sont dans le tiroir {0}"
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
 msgid "Save this printer first: the second drawer is tried on the printer of the till."

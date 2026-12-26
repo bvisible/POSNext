@@ -105,9 +105,10 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		);
 	}
 
-	// Opens the second drawer of `printer` alone, to see whether it is wired; the journal of the openings writes it down
-	function trySecondDrawer(printer) {
-		return call("cloudprnt.api.open_cash_drawer", { printer, drawer_no: 2 });
+	// Opens drawer `number` of `printer` alone (1 or 2, as the printer numbers them), to see whether it is wired; the
+	// journal of the openings writes it down
+	function tryDrawer(printer, number) {
+		return call("cloudprnt.api.open_cash_drawer", { printer, drawer_no: number });
 	}
 
 	return {
@@ -127,6 +128,6 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		printProvisionalTicket,
 		ticketStatus,
 		testPrint,
-		trySecondDrawer,
+		tryDrawer,
 	};
 });

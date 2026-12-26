@@ -613,7 +613,7 @@ const read = ref({})
 const draft = reactive({})
 // The cloudprnt printing as read, and as edited
 const printingRead = ref(null)
-const printingDraft = ref({ receipt_printer: null, auto_print: 0, open_drawer: "Cash payments", second_drawer_mode: "", stations: {}, paper_only: {}, text_size: {}, ticket_per_family: {}, print_at_send: {} })
+const printingDraft = ref({ receipt_printer: null, auto_print: 0, open_drawer: "Cash payments", second_drawer_mode: "", second_drawer_no: 2, stations: {}, paper_only: {}, text_size: {}, ticket_per_family: {}, print_at_send: {} })
 const roleHelpOpen = ref(false)
 const groupHelp = reactive({})
 
@@ -796,6 +796,7 @@ async function loadPrinting() {
 		auto_print: Number(config.auto_print || 0),
 		open_drawer: config.open_drawer,
 		second_drawer_mode: config.second_drawer_mode || "",
+		second_drawer_no: Number(config.second_drawer_no) === 1 ? 1 : 2,
 		stationPrinters: Object.fromEntries((config.stations || []).map((row) => [row.station, row.printer || null])),
 		stationPaperOnly: Object.fromEntries((config.stations || []).map((row) => [row.station, Number(row.paper_only || 0)])),
 		stationTextSize: Object.fromEntries((config.stations || []).map((row) => [row.station, row.text_size || "Medium"])),
@@ -807,6 +808,7 @@ async function loadPrinting() {
 		auto_print: printingRead.value.auto_print,
 		open_drawer: printingRead.value.open_drawer,
 		second_drawer_mode: printingRead.value.second_drawer_mode,
+		second_drawer_no: printingRead.value.second_drawer_no,
 		stations: {},
 		paper_only: {},
 		text_size: {},

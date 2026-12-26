@@ -31835,7 +31835,7 @@ msgid "Second cash drawer"
 msgstr ""
 
 #: pos_next/till_settings/registry.py:1
-msgid "A Star printer opens two cash drawers from its one socket, with a cable for two drawers. The second one opens at the sales that move this money: a payment in it, or its change. « By hand »: this money is in a purse or in a drawer with a key. The printer has one drawer, and it opens at these sales too."
+msgid "One drawer only: it opens at every cash sale, the ones paid with this money too. That is enough when the change is given in the currency of the till: the notes go in the same drawer, or in a purse. Second drawer: a Star printer opens two cash drawers from its one socket, with a cable for two drawers. Each one opens at the sales that move its money. Useful when the change is given in this money too."
 msgstr ""
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
@@ -31848,7 +31848,7 @@ msgid "What the second cash drawer holds"
 msgstr ""
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
-msgid "By hand"
+msgid "One drawer only"
 msgstr ""
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
@@ -31856,7 +31856,23 @@ msgid "Second drawer on the printer"
 msgstr ""
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1
-msgid "Open the second drawer to try it"
+#, python-brace-format
+msgid "Open drawer {0} to try it"
+msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+#, python-brace-format
+msgid "« {0} » is in"
+msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+#, python-brace-format
+msgid "Drawer {0}"
+msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue:1
+#, python-brace-format
+msgid "The other cash is in drawer {0}"
 msgstr ""
 
 #: POS/src/components/settings/CloudPrntTillSettings.vue:1

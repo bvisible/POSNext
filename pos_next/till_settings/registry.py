@@ -2012,15 +2012,17 @@ SETTINGS = (
 		depends_on=(on("receipt_printer"),),
 	),
 	# //// Neoffice — the cash of another currency in a drawer of its own, wired to the same Star printer (asked on 2026-12-22). An option: the screen
-	# //// draws it only on a till that takes another currency, whose modes of payment are its choices (`api._second_drawer_modes`), and starts at « By hand »
+	# //// draws it only on a till that takes another currency, whose modes of payment are its choices (`api._second_drawer_modes`), and starts at one drawer:
+	# //// a till that gives its change in its own currency puts the notes with it, and two drawers serve the one that gives it in the other (2026-12-26)
 	Setting(
 		"second_drawer",
 		"network_printer",
 		_lt("Second cash drawer"),
 		_lt(
-			"A Star printer opens two cash drawers from its one socket, with a cable for two drawers. The second one"
-			" opens at the sales that move this money: a payment in it, or its change. « By hand »: this money is in a"
-			" purse or in a drawer with a key. The printer has one drawer, and it opens at these sales too."
+			"One drawer only: it opens at every cash sale, the ones paid with this money too. That is enough when the"
+			" change is given in the currency of the till: the notes go in the same drawer, or in a purse. Second"
+			" drawer: a Star printer opens two cash drawers from its one socket, with a cable for two drawers. Each"
+			" one opens at the sales that move its money. Useful when the change is given in this money too."
 		),
 		"special",
 		store=CLOUDPRNT,

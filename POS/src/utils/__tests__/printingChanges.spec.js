@@ -111,6 +111,18 @@ describe("what the printing settings save", () => {
 		expect(printingChangesOf(READ, SAME)).toBeNull()
 	})
 
+	// //// Neoffice — which of the printer's two drawers holds that cash (asked on 2026-12-26)
+	it("saves the swap of the two drawers, and says nothing of it for a till that has one drawer", () => {
+		const read = { ...READ, second_drawer_mode: "Cash in euros", second_drawer_no: 2 }
+		const same = { ...SAME, second_drawer_mode: "Cash in euros", second_drawer_no: 2 }
+
+		expect(printingChangesOf(read, { ...same, second_drawer_no: 1 })).toMatchObject({ second_drawer_mode: "Cash in euros", second_drawer_no: 1 })
+		expect(printingChangesOf({ ...read, second_drawer_no: 1 }, same).second_drawer_no).toBe(2)
+		expect(printingChangesOf(read, same)).toBeNull()
+		expect(printingChangesOf({ ...READ, second_drawer_no: 2 }, { ...SAME, second_drawer_no: 1 })).toBeNull()
+		expect(printingChangesOf(READ, { ...SAME, auto_print: 1 })).not.toHaveProperty("second_drawer_no")
+	})
+
 	it("keeps the second drawer when something else is saved", () => {
 		const read = { ...READ, second_drawer_mode: "Cash in euros" }
 
