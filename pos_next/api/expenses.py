@@ -25,6 +25,7 @@ from frappe.utils import cint, cstr, flt, getdate, today
 from pos_next.authorization import grants
 from pos_next.authorization.actions.pos_expense import ACTION_VOID_POS_EXPENSE
 from pos_next.authorization.gate import enforce_context
+from pos_next.counter_payments import money_moved  # //// Neoffice — see refuse_figures_that_miss_an_expense
 
 EXPENSE_ACCOUNT_PAGE_LENGTH = 50
 
@@ -148,6 +149,7 @@ def create_pos_expense(
 			remarks=remarks,
 			period_start_date=shift.period_start_date,
 		)
+		money_moved(pos_opening_shift)  # //// Neoffice — see refuse_figures_that_miss_an_expense
 
 		# //// Neoffice — see validate_open_shift: the entry stays the cashier's, and says who sent it
 		if shift.user != frappe.session.user:
@@ -468,6 +470,7 @@ def cancel_pos_expense(journal_entry: str | None, pos_opening_shift, pos_profile
 		# cancel does not burn the manager's approval.
 		grants.release(authorization_token, journal_entry)
 		raise
+	money_moved(pos_opening_shift)  # //// Neoffice — see refuse_figures_that_miss_an_expense
 
 	# Keep Offline Expense Sync terminal so a stale offline_id resend cannot mint JE2.
 	_mark_offline_expense_sync_cancelled(journal_entry)
@@ -1257,6 +1260,24 @@ def get_pos_expenses(pos_opening_shift):
 		)
 		for expense in expenses
 	]
+
+
+# //// Neoffice — added function (no upstream equivalent), 26.12.2026. An expense can leave from another device while the window of the closing is open: closed on the figures of that window, a drawer
+# //// counted right was said to be short of it, and the closing did not list it. Refused as for a drawer movement: the window reads its figures again and keeps what was counted.
+# //// One committed after this request began is not seen here: `money_moved` says it, and the closing reads it once it holds the session (counter_payments.refuse_a_payment_not_counted). A locking
+# //// read of the entries would say it too, but nothing indexes them by session: it would hold every journal entry of the site.
+def refuse_figures_that_miss_an_expense(pos_opening_shift, figured):
+	"""``figured``: the journal entries of the expenses the closing's window counted when it was opened."""
+	from pos_next.cash_movement import CashMovementsChanged
+
+	if {expense.journal_entry for expense in get_pos_expenses(pos_opening_shift)} != set(figured):
+		frappe.throw(
+			_(
+				"An expense was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+			),
+			exc=CashMovementsChanged,
+			title=_("Expense Recorded Meanwhile"),
+		)
 
 
 # Roles that already have broad Journal Entry desk access — do not further restrict them.

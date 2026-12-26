@@ -577,9 +577,9 @@
 														</p>
 													</td>
 													<td class="px-5 py-4">
-														<!-- //// Neoffice — `isRefused`: see above. Once it is booked, only its receipts can be refused -->
+														<!-- //// Neoffice — `isRefused`: see above. Once it is booked, only its receipts can be refused. `whitespace-nowrap`: « En attente » was cut over two lines (26.12.2026) -->
 														<span
-															class="px-2 py-0.5 text-xs font-semibold rounded-full"
+															class="px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap"
 															:class="isRefused(row) ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'"
 														>
 															<!-- //// Neoffice — see above -->
@@ -979,9 +979,22 @@ const maxFileSize = computed(() => {
 	return Number.isFinite(fromDialog) && fromDialog > 0 ? fromDialog : DEFAULT_MAX_FILE_SIZE;
 });
 
+//// Neoffice — the largest receipt, in MB, or 0 when there is nothing to say: every site of the fleet has 10^13 bytes, which means « no limit », and the window read « maximum 9536743 MB »
+//// (26.12.2026). The site still refuses a file that is too big for it.
+const NO_LIMIT = 1024 ** 3;
+const largestFile = computed(() =>
+	maxFileSize.value < NO_LIMIT ? Math.max(1, Math.round(maxFileSize.value / (1024 * 1024))) : 0
+);
+
 const attachmentHelpText = computed(() => {
 	void translationVersion.value;
-	const mb = Math.max(1, Math.round(maxFileSize.value / (1024 * 1024)));
+	const mb = largestFile.value; //// Neoffice — see above
+	//// Neoffice — see above
+	if (!mb) {
+		return isOffline.value
+			? __("Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Files sync after reconnect.")
+			: __("Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Attached after submit.");
+	}
 	if (isOffline.value) {
 		return __(
 			"Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Max {0} MB each. Files sync after reconnect.",
@@ -996,7 +1009,8 @@ const attachmentHelpText = computed(() => {
 
 const attachmentUploadHint = computed(() => {
 	void translationVersion.value;
-	const mb = Math.max(1, Math.round(maxFileSize.value / (1024 * 1024)));
+	const mb = largestFile.value; //// Neoffice — see above
+	if (!mb) return __("JPG, PNG or PDF"); //// Neoffice — see above
 	return __("JPG, PNG or PDF, maximum {0} MB", { 0: mb });
 });
 

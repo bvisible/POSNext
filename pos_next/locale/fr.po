@@ -35115,8 +35115,36 @@ msgid "This sale was made in a colleague's session. Sign in with that account, o
 msgstr "Cette vente a été faite dans la session de caisse d'un collègue. Connectez-vous avec son compte, ou demandez à un responsable de caisse de l'envoyer."
 
 #: pos_next/api/invoices.py
-msgid "This sale was made at a till this account has no access to. A manager of that till can send it."
-msgstr "Cette vente a été faite à une caisse à laquelle ce compte n'a pas accès. Un responsable de cette caisse peut l'envoyer."
+msgid "This sale was made at a till this account has no access to. Somebody who works at that till can send it from this device."
+msgstr "Cette vente a été faite à une caisse à laquelle ce compte n'a pas accès. Une personne qui travaille à cette caisse peut l'envoyer depuis cet appareil."
+
+#: pos_next/api/expenses.py
+msgid "An expense was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+msgstr "Une dépense a été enregistrée ou annulée pendant la clôture de cette session. Rouvrez la clôture : elle la comptera."
+
+#: pos_next/api/expenses.py
+msgid "Expense Recorded Meanwhile"
+msgstr "Dépense enregistrée entre-temps"
+
+#: pos_next/counter_payments.py
+msgid "A payment or an expense was recorded or cancelled while this shift was being closed. Open the closing again: it will count it."
+msgstr "Un paiement ou une dépense a été enregistré ou annulé pendant la clôture de cette session. Rouvrez la clôture : elle en tiendra compte."
+
+#: pos_next/counter_payments.py
+msgid "The Figures Have Changed"
+msgstr "Les montants ont changé"
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "JPG, PNG or PDF"
+msgstr "JPG, PNG ou PDF"
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Attached after submit."
+msgstr "Facultatif. JPG, PNG, GIF, PDF, TXT, CSV ou documents Office. Jointes après la validation."
+
+#: POS/src/components/sale/ExpenseDialog.vue
+msgid "Optional. JPG, PNG, GIF, PDF, TXT, CSV, or Office docs. Files sync after reconnect."
+msgstr "Facultatif. JPG, PNG, GIF, PDF, TXT, CSV ou documents Office. Les fichiers seront synchronisés après la reconnexion."
 
 #: POS/src/components/pos/ClosingStillOpen.vue
 msgid "Sales made without the network, still on this device: they are not in these figures."

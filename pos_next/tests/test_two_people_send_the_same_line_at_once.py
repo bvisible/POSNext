@@ -10,6 +10,7 @@ second waits is invisible to the second's plain reads. Each sender here is a thr
 transaction. What they commit is real, and is removed when the class ends.
 """
 
+import json
 from threading import Barrier, BrokenBarrierError, Event, Thread
 from time import time_ns
 from unittest.mock import patch
@@ -21,7 +22,8 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import flt, getdate, now_datetime
 
 from pos_next import cash_movement
-from pos_next.api import cash_entry, expenses
+from pos_next.api import cash_entry, expenses, shifts
+from pos_next.cash_movement import CashMovementsChanged
 from pos_next.expense_test_fixtures import ensure_pos_expense_fixtures
 from pos_next.tests.test_till_cash_movements import _fixture_fields
 
@@ -316,6 +318,30 @@ class TestTwoPeopleSendTheSameLineAtOnce(FrappeTestCase):
 				self.assertEqual(self._entries_of(session), before)
 				frappe.db.set_value("POS Opening Shift", session, "status", "Open")
 				frappe.db.commit()
+
+	def test_a_closing_that_began_before_a_line_left_does_not_close_without_it(self):
+		"""It waits for the line, and its view of the books is the one from before."""
+		session = self.session_of[CASHIER]
+		for kind, amount, why in (
+			("expense", 15, "A payment or an expense was"),
+			(OUT, 20, "A cash movement was"),
+		):
+			with self.subTest(kind=kind):
+				_offline_id, send = self._line(kind, amount)
+				with as_role(CASHIER):
+					figures = json.dumps(shifts.get_closing_shift_data(session))
+
+				def closes(user, figures=figures):
+					with as_role(user):
+						shifts.submit_closing_shift(figures)
+					raise AssertionError("closed without the line")  # and nothing of it is kept
+
+				first, closing = _Sender(send, MANAGER), _Sender(closes, CASHIER)
+				self.assertTrue(self._second_asks_while_the_first_has_not_finished(first, closing))
+
+				self.assertIsNone(first.error)
+				self.assertIsInstance(closing.error, CashMovementsChanged)
+				self.assertIn(why, str(closing.error))
 
 	def test_two_tills_that_come_back_together_do_not_stop_each_other(self):
 		"""Each looks for an id nobody has yet before either writes: a look that locks would lock the place of the other's."""
