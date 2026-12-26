@@ -17,6 +17,8 @@ import { takeInHand } from "./saleInHand";
 //// Neoffice — the rules of the cash movements, for the expenses paid from the same drawer: whose they are, what is a refusal, what is only a session that ended (25.12.2026)
 import { isRefusal as isRefusalOfTheMoney, isSessionEnded, receiptError, sessionUserId } from "./cashMovements";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
+//// Neoffice — see deleteOfflineExpense
+import { whyNotHersToDelete } from "./whoseExpense";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
 
@@ -1129,8 +1131,8 @@ export const deleteOfflineExpense = async (id, { byAManager = false } = {}) => {
 		const row = await db.expense_queue.get(id);
 		if (!row) return false;
 		//// Neoffice — see above
-		if (!byAManager && !isMine(row))
-			throw new Error(__("Only the cashier who wrote it down or a till manager can send it or delete it."));
+		const notHers = byAManager ? "" : whyNotHersToDelete(row);
+		if (notHers) throw new Error(notHers);
 		if (row.synced) {
 			throw new Error("Cannot delete a synced expense");
 		}
@@ -1398,7 +1400,7 @@ export const syncOfflineExpenses = async ({ askedByAPerson = false, only = null 
 					expenseId: expense.id,
 					offlineId: expense.offline_id,
 					error,
-					aColleagues: !isMine(expense), //// Neoffice — what may be offered for it: see utils/syncFailure.js
+					notHers: whyNotHersToDelete(expense), //// Neoffice — what may be offered for it: see utils/syncFailure.js
 				});
 				result.failed++;
 				//// Neoffice — nobody answered, or the session ended: the server said nothing of this expense, which stays as it was, and the next ones would fare no better (25.12.2026)

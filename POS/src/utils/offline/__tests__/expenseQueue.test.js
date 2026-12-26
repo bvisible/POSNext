@@ -2,7 +2,8 @@
  * Offline expense queue helpers — behaviour checks for save/count/delete/limits.
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+//// Neoffice — `afterEach`: somebody is signed in for each test, see below
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/utils/apiWrapper", () => ({
 	call: vi.fn(),
@@ -97,7 +98,10 @@ describe("offline expense queue helpers", () => {
 	beforeEach(() => {
 		expenseRows.clear();
 		nextId = 1;
+		//// Neoffice — somebody is signed in: an expense is its cashier's to delete (26.12.2026)
+		vi.stubGlobal("document", { cookie: "user_id=cashier%40example.test" });
 	});
+	afterEach(() => vi.unstubAllGlobals());
 
 	it("saveOfflineExpense assigns pos_expense_* offline_id and stores blobs", async () => {
 		const blob = new Blob(["hello"], { type: "text/plain" });

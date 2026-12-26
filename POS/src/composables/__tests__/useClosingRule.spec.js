@@ -134,6 +134,18 @@ describe("an expense of a colleague, which a till manager can send", () => {
 		expect(said[2]).not.toContain("another cashier");
 	});
 
+	it("tells a cashier that one which names nobody is a till manager's to delete", async () => {
+		rights.manage_till_settings = false;
+		Object.assign(device, { expenses: 1, written: [written(undefined, 15)] });
+		expect(await mayClose()).toBe(false);
+		expect(said[0]).toMatch(/does not say who wrote it down.*till manager/s);
+		expect(said[0]).not.toMatch(/Sync or delete|another cashier/);
+
+		device.written.push(written("maud@example.test", 9));
+		expect(await mayClose()).toBe(false);
+		expect(said[1]).toMatch(/Sync or delete pending offline expenses.*does not say who wrote it down/s);
+	});
+
 	it("says no more than before for the manager's own, nor when the site does not answer", async () => {
 		Object.assign(device, { expenses: 1, written: [written("maud@example.test", 9)] });
 		await mayClose();

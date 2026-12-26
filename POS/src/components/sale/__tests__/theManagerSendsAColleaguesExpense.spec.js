@@ -213,6 +213,19 @@ it("lets its cashier and a till manager delete it, and tells another cashier who
 	expect(ofHers).not.toContain("Reserved for");
 });
 
+// Written down before the queue kept who did it: it stood under the name of whoever was signed in, who could delete it
+it("says of one that names nobody neither a name nor that it is hers, and leaves it to a till manager", async () => {
+	page.waiting = [waits(3, undefined, 7)];
+	const [ofNobody] = lines(await theWindow());
+	expect(ofNobody).not.toContain("Maud");
+	expect(offered(await theWindow())).toEqual([["Delete"]]);
+
+	rights.manage_till_settings = false;
+	const wrapper = await theWindow();
+	expect(offered(wrapper)).toEqual([[]]);
+	expect(lines(wrapper)[0]).toContain("Reserved for a till manager");
+});
+
 it("says the largest receipt when the site has a limit, and no number when it has none", async () => {
 	const said = async (largest, cut = false) => {
 		page.largest = largest;
