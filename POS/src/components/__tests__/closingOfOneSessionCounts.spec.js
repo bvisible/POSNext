@@ -59,7 +59,9 @@ vi.mock("../../utils/offline/cashMovements", () => ({
 const nothing = { default: defineComponent({ render: () => null }) };
 vi.mock("../EodPrintDialog.vue", () => ({
 	default: defineComponent({
+		name: "EodPrintDialog",
 		props: ["openingShift", "counted"],
+		emits: ["done", "later"],
 		setup: (props) => () =>
 			props.openingShift ? h("div", { "data-x": JSON.stringify(props.counted) }) : null,
 	}),
@@ -330,6 +332,23 @@ describe("the closing of one session", () => {
 
 		expect(submit).toHaveBeenCalledTimes(1);
 		expect(read).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["left while the printer works: the paper that comes out later", ["later", "done"]],
+		["printed, then left", ["done", "later"]],
+	])("ends once, whatever its window of the Z says: %s", async (_, says) => {
+		submit.mockResolvedValue({ name: "CS-1" });
+		const wrapper = await open();
+		await count(wrapper, 0, "659.9");
+		await count(wrapper, 1, "582.6");
+		await confirmed(wrapper);
+		expect(wrapper.emitted("shift-closed")).toBeUndefined();
+
+		for (const word of says) wrapper.findAllComponents({ name: "EodPrintDialog" })[0].vm.$emit(word);
+
+		expect(wrapper.emitted("shift-closed")).toHaveLength(1);
+		expect(wrapper.emitted("update:modelValue").at(-1)).toEqual([false]);
 	});
 
 	// Seen on osiris on 26.12.2026: an expense had left meanwhile, the server refused the closing and said why, under the withdrawal of cash, past the bottom of the screen. The cashier read « everything is counted »

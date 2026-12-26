@@ -2382,11 +2382,16 @@ function finishClosing() {
 //// (5024c1cd, maintenance#1235).
 function onEodPrinted() {
 	showSuccess(__("EOD report printed successfully"));
-	if (!showSuccessReport.value) finishClosing();
+	endTheClosing();
 }
 
 function onEodLater() {
-	if (!showSuccessReport.value) finishClosing();
+	endTheClosing();
+}
+
+//// Neoffice — once for each closing (27.12.2026): the print window can be left while the printer still works, and its paper comes out when the closing has ended.
+function endTheClosing() {
+	if (closedShiftName.value && !showSuccessReport.value) finishClosing();
 }
 
 function closeDialog() {

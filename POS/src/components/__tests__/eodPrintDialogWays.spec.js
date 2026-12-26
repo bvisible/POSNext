@@ -38,7 +38,9 @@ vi.mock("frappe-ui", () => ({
 				h("button", { onClick: () => emit("click") }, slots.default?.()),
 	}),
 	Dialog: defineComponent({
+		name: "Dialog",
 		props: ["modelValue", "options"],
+		emits: ["update:modelValue"],
 		setup:
 			(_, { slots }) =>
 			() =>
@@ -253,5 +255,44 @@ describe("the till printer after the session is closed", () => {
 		expect(store.load).toHaveBeenCalledWith("Caisse");
 		expect(wrapper.get('[data-way="pdf"]').attributes("aria-checked")).toBe("true");
 		expect(wrapper.get('[data-way="print"]').attributes("disabled")).toBeDefined();
+	});
+});
+
+describe("leaving the paper of a closing", () => {
+	// What the Dialog of frappe-ui does on its cross, on Escape and on a click beside it: it says « closed » itself, twice or three times for one Escape
+	const leaveByItself = (wrapper, times = 1) => {
+		for (let i = 0; i < times; i += 1)
+			wrapper.findComponent({ name: "Dialog" }).vm.$emit("update:modelValue", false);
+	};
+	const said = (wrapper, what) => (wrapper.emitted(what) || []).length;
+
+	it.each([1, 3])(
+		"by its cross or by Escape is « Print later », said once (%i times by the window)",
+		async (times) => {
+			const wrapper = await open({ closingShiftName: "CLOSE-1" });
+			leaveByItself(wrapper, times);
+			expect(said(wrapper, "later")).toBe(1);
+			expect(wrapper.emitted("update:modelValue").at(-1)).toEqual([false]);
+		}
+	);
+
+	it("says it again when the window is opened again", async () => {
+		const wrapper = await open({ closingShiftName: "CLOSE-1" });
+		leaveByItself(wrapper);
+		await wrapper.setProps({ modelValue: false });
+		await wrapper.setProps({ modelValue: true });
+		await flushPromises();
+		await mainButton(wrapper, "Print later").trigger("click");
+		expect(said(wrapper, "later")).toBe(2);
+	});
+
+	it("says nothing of the kind once the paper is out", async () => {
+		store.receiptPrinter = { label: "Star bar" };
+		const wrapper = await open({ closingShiftName: "CLOSE-1" });
+		await mainButton(wrapper, "Print").trigger("click");
+		await flushPromises();
+		leaveByItself(wrapper);
+		expect(said(wrapper, "done")).toBe(1);
+		expect(said(wrapper, "later")).toBe(0);
 	});
 });
