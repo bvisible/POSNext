@@ -1118,13 +1118,19 @@ export const countExpensesThatLeaveByThemselves = async () => (await getPendingE
 /**
  * Delete an unsynced expense queue row (local only).
  * Refused once a server Journal Entry exists — cash already posted.
+ //// Neoffice — `byAManager`: a till manager asks (26.12.2026). Upstream lets whoever is signed in delete what a colleague wrote down on the device: the money had left the drawer, and nothing said so any
+ //// more. It is its cashier's to delete, or a till manager's (product owner, 26.12.2026). Asked here, whatever window the press comes from.
  * @param {number} id
+ * @param {{ byAManager?: boolean }} [options]
  * @returns {Promise<boolean>}
  */
-export const deleteOfflineExpense = async (id) => {
+export const deleteOfflineExpense = async (id, { byAManager = false } = {}) => { //// Neoffice — `byAManager`, said above
 	try {
 		const row = await db.expense_queue.get(id);
 		if (!row) return false;
+		//// Neoffice — see above
+		if (!byAManager && !isMine(row))
+			throw new Error(__("Only the cashier who wrote it down or a till manager can send it or delete it."));
 		if (row.synced) {
 			throw new Error("Cannot delete a synced expense");
 		}
@@ -1392,6 +1398,7 @@ export const syncOfflineExpenses = async ({ askedByAPerson = false, only = null 
 					expenseId: expense.id,
 					offlineId: expense.offline_id,
 					error,
+					aColleagues: !isMine(expense), //// Neoffice — what may be offered for it: see utils/syncFailure.js
 				});
 				result.failed++;
 				//// Neoffice — nobody answered, or the session ended: the server said nothing of this expense, which stays as it was, and the next ones would fare no better (25.12.2026)

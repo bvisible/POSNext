@@ -9,7 +9,7 @@ import {
 	canCloseShiftWithPendingCashMovements,
 	countCashMovementsKeepingTheShiftOpen,
 } from "@/utils/offline/cashMovements";
-import { expensesOfColleagues } from "@/utils/offline/waitingForColleagues";
+import { expensesOfColleagues, whoseExpensesWait } from "@/utils/offline/waitingForColleagues";
 import { canCloseShiftWithPendingExpenses } from "@/utils/shiftGuards";
 
 // The closing does not wait for the sales for ever
@@ -19,18 +19,31 @@ export function useClosingRule() {
 	const { showError } = useToast();
 	const { formatCurrency } = useFormatters();
 
-	/** Whose expenses keep the closing shut, when it is a colleague's: a till manager alone reads a name. */
-	async function whoCanSendThem() {
-		if (!useRestaurantStore().can?.manage_till_settings) return [];
-		const theirs = await expensesOfColleagues();
-		if (!theirs.length) return [];
-		const who = theirs.map((one) => `${one.full_name} ${formatCurrency(one.amount)}`);
-		return [
-			__(
-				"Waiting: {0}. A till manager can send them from « {1} ».",
-				[who.join(", "), __("POS Expense")]
-			),
-		];
+	/**
+	 * What keeps the closing shut, for the person in front of the till. A till manager can send or delete them all, and alone reads a name. Another cashier can deal with her own only: of a colleague's
+	 * she reads who can, not that she has to delete it (26.12.2026).
+	 */
+	async function whyTheExpensesKeepItShut() {
+		const why = __(
+			"Sync or delete pending offline expenses before closing this shift. Unsynced cash expenses cannot be booked after the shift is closed."
+		);
+		try {
+			if (!useRestaurantStore().can?.manage_till_settings) {
+				const { hers, theirs } = await whoseExpensesWait();
+				if (!theirs) return why;
+				const whoCan = __(
+					"An expense of another cashier waits on this device: this shift cannot be closed yet. That cashier or a till manager can send it or delete it from « {0} ».",
+					[__("POS Expense")]
+				);
+				return hers ? `${why} ${whoCan}` : whoCan;
+			}
+			const who = (await expensesOfColleagues()).map((one) => `${one.full_name} ${formatCurrency(one.amount)}`);
+			if (!who.length) return why;
+			return `${why} ${__("Waiting: {0}. A till manager can send them from « {1} ».", [who.join(", "), __("POS Expense")])}`;
+		} catch {
+			// Whose they are is a help, never a reason to refuse without a word
+			return why;
+		}
 	}
 
 	/**
@@ -44,12 +57,7 @@ export function useClosingRule() {
 		// Read from the queues: right after a sign-in, the store has not counted them yet
 		await offlineStore.updatePendingCount();
 		if (!canCloseShiftWithPendingExpenses(offlineStore.pendingExpensesCount)) {
-			const why = __(
-				"Sync or delete pending offline expenses before closing this shift. Unsynced cash expenses cannot be booked after the shift is closed."
-			);
-			// Whose they are is a help, never a reason to refuse without a word
-			const whose = await whoCanSendThem().catch(() => []);
-			showError([why, ...whose].join(" "));
+			showError(await whyTheExpensesKeepItShut());
 			return false;
 		}
 		// The movements of that session, and of the person signed in: those the closing would not count (NeoResto lot 1, task 15)

@@ -44,6 +44,17 @@ export async function expensesOfColleagues() {
 }
 
 /**
+ * Of the expenses that wait on this device, how many are the person's own and how many a colleague's. It names nobody: for another cashier.
+ * @returns {Promise<{hers: number, theirs: number}>}
+ */
+export async function whoseExpensesWait() {
+	const me = sessionUserId();
+	const rows = await getPendingExpenses();
+	const theirs = rows.filter(({ user }) => user && user !== me).length;
+	return { hers: rows.length - theirs, theirs };
+}
+
+/**
  * The names of the people who wrote these expenses down, by account: as their open sessions say them, else as the till wrote them with the expense (a session closed since is in no roster).
  * With neither, the account stands for the name.
  * @param {{user: string, data: {pos_profile: string, cashier?: string}}[]} rows - rows of the queue

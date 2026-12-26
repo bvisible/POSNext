@@ -98,6 +98,8 @@ const theWindow = async () => {
 };
 const lines = (wrapper) => wrapper.findAll("tbody tr").map((line) => line.text());
 const sends = (wrapper) => wrapper.findAll("tbody button").filter((b) => b.text() === "Send");
+const offered = (wrapper) =>
+	wrapper.findAll("tbody tr").map((line) => line.findAll("button").map((b) => b.text()));
 
 enableAutoUnmount(afterEach);
 beforeEach(() => {
@@ -197,6 +199,18 @@ it("tells another cashier neither whose it is nor that it is hers, and lets her 
 	expect(ofMaud).toContain("Maud");
 	expect(sends(wrapper)).toHaveLength(0);
 	expect(page.roster).not.toHaveBeenCalled();
+});
+
+// Product owner, 26.12.2026: until then any cashier who opened the window could delete it, and the money that had left the drawer was written nowhere
+it("lets its cashier and a till manager delete it, and tells another cashier who can", async () => {
+	expect(offered(await theWindow())).toEqual([["Send", "Delete"], ["Delete"]]);
+
+	rights.manage_till_settings = false;
+	const wrapper = await theWindow();
+	expect(offered(wrapper)).toEqual([[], ["Delete"]]);
+	const [ofAna, ofHers] = lines(wrapper);
+	expect(ofAna).toContain("Reserved for that cashier or a till manager");
+	expect(ofHers).not.toContain("Reserved for");
 });
 
 it("says the largest receipt when the site has a limit, and no number when it has none", async () => {
