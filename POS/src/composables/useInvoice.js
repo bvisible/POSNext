@@ -1497,6 +1497,9 @@ export function useInvoice() {
 				type: payment.type,
 				//// Neoffice — how many notes of another currency this payment is made of, and their rate (asked on 2026-12-21)
 				...notesFields(payment),
+				//// Neoffice — the payment the terminal took, by its name (PaymentDialog, onTerminalSucceeded): the site gives back that one when the ticket is
+				//// brought back, and prints its card mentions. Left out here, it took the latest payment of the same amount (26.12.2026)
+				...(payment.card_payment_intent ? { card_payment_intent: payment.card_payment_intent } : {}),
 			}));
 	}
 

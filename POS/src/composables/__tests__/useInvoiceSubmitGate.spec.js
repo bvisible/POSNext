@@ -108,6 +108,20 @@ describe("useInvoice submit gate and timeout recovery", () => {
 		expect(invoice.invoiceItems.value).toHaveLength(0);
 	});
 
+	//// Neoffice — the site gives back the payment the terminal took, and prints its card mentions (26.12.2026)
+	it("names the payment the terminal took, and nothing of one in cash", async () => {
+		const invoice = newInvoiceWithCart();
+		invoice.payments.value = [
+			{ mode_of_payment: "Card", amount: 15, type: "Card", is_locked: true, card_payment_intent: "PI-1" },
+			{ mode_of_payment: "Cash", amount: 5, type: "Cash" },
+		];
+		await invoice.submitInvoice();
+		const [[draft]] = resources["pos_next.api.invoices.update_invoice"].mock.calls;
+		const [card, cash] = draft.data.payments;
+		expect(card).toMatchObject({ mode_of_payment: "Card", amount: 15, card_payment_intent: "PI-1" });
+		expect(cash).not.toHaveProperty("card_payment_intent");
+	});
+
 	it("after a timeout, finishes the checkout when the server already has the sale", async () => {
 		resources["pos_next.api.invoices.submit_invoice"] = vi.fn(() => new Promise(() => {}));
 		call.mockResolvedValue({ synced: true, sales_invoice: "ACC-SINV-1", invoice: SUBMITTED });

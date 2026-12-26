@@ -35794,3 +35794,23 @@ msgstr "Cette dépense ne dit pas qui l'a saisie : seul un responsable de caisse
 #: POS/src/composables/useClosingRule.js
 msgid "This shift cannot be closed yet: an expense that waits on this device does not say who wrote it down. Sync it, or ask a till manager to delete it from « {0} »."
 msgstr "Cette session ne peut pas encore être clôturée : une dépense qui attend sur cet appareil ne dit pas qui l'a saisie. Synchronisez-la, ou demandez à un responsable de caisse de la supprimer depuis « {0} »."
+
+#: pos_next/api/card_payments.py
+msgid "{0} gave back {1}."
+msgstr "{0} a rendu {1}."
+
+#: pos_next/api/card_payments.py
+msgid "{0} has not confirmed the refund of {1}: check there whether it went back before giving it back by hand."
+msgstr "{0} n'a pas encore confirmé le remboursement de {1} : vérifiez chez ce prestataire s'il a été rendu avant de le rendre à la main."
+
+#: pos_next/api/card_payments.py
+msgid "{0} did not accept the refund: {1} is to be given back by hand."
+msgstr "{0} n'a pas accepté le remboursement : {1} est à rendre à la main."
+
+#: pos_next/api/card_payments.py
+msgid "No payment by {0} is left on this sale for {1}: it is to be given back by hand."
+msgstr "Il ne reste sur cette vente aucun paiement par {0} couvrant {1} : {1} est à rendre à la main."
+
+#: pos_next/shop_scan/control.py
+msgid "The refund of this cart is not confirmed: check it at the payment provider, then validate it again."
+msgstr "Le remboursement de ce panier n'est pas confirmé : vérifiez-le chez le prestataire de paiement, puis validez à nouveau le panier."

@@ -19,6 +19,9 @@ from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 # //// Neoffice — the till's door to the shop's discounts (see the file)
 from pos_next import her_discount_or_the_houses, shop_discounts, total_in_currency
 
+# //// Neoffice — the card and TWINT payments of a sale, and what its returns give back of them (see the file)
+from pos_next.api.card_payments import give_back_for, link_to_the_sale, said_of
+
 # //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
 from pos_next.currency_payments import carried, in_the_company_s_money, of_the_refund
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
@@ -2854,6 +2857,7 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 					"change_amount": invoice.change_amount or 0,
 					"duplicate_prevented": True,
 					"offline_id": offline_id,
+					**said_of(invoice.name),  # //// Neoffice — what the card or TWINT provider gave back of a return
 				},
 			}
 
@@ -3166,7 +3170,8 @@ def _the_sale_as_submitted(invoice_doc, offline_id=None, client_request_id=None)
 	# //// Neoffice — upstream v3.0.0 answers a retry by its checkout key too
 	elif client_request_id:
 		answer["client_request_id"] = client_request_id
-	return answer
+	# //// Neoffice — a press sent again is told what became of the money, as the first one was
+	return {**answer, **said_of(invoice_doc.name)}
 
 
 def _complete_offline_sync(sync_record_name, invoice_name):
@@ -3300,7 +3305,7 @@ def check_offline_invoice_synced(offline_id):
 
 
 # //// Neoffice — POST only (maintenance#1721): submitting a return refunds its TWINT or card payment at the PSP
-# //// (_process_psp_refunds_for_return -> payments.api.intent.refund_intent), and Frappe rolls a GET's transaction
+# //// (card_payments.give_back_for -> payments.api.refunds), and Frappe rolls a GET's transaction
 # //// back: the money would go back and the invoice and the intent would not change. The till posts it (useInvoice,
 # //// ReturnInvoiceDialog, offline sync: frappe-ui's createResource and call always post).
 @frappe.whitelist(methods=["POST"])
@@ -3808,9 +3813,11 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		if doctype == DOCTYPE_SALES_INVOICE:
 			try:
 				if invoice_doc.get("is_return"):
-					_process_psp_refunds_for_return(invoice_doc)
+					# //// Neoffice — what it did is kept for the answer
+					invoice_doc.flags.card_refunds = give_back_for(invoice_doc)
 				else:
-					_link_psp_intents_to_invoice(invoice_doc)
+					# //// Neoffice — see card_payments.py
+					link_to_the_sale(invoice_doc)
 			except Exception as exc:
 				# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
 				reraise_if_lock_error(exc)
@@ -3901,6 +3908,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — a bill paid without the network: what others had ordered since is still to be paid on its table, and the waiter is told (24.12.2026)
 		if invoice_doc.flags.get("changed_elsewhere"):
 			result["changed_elsewhere"] = invoice_doc.flags.changed_elsewhere
+		# //// Neoffice — what the card or TWINT provider gave back of this return, and what is left to give back by hand (26.12.2026)
+		if invoice_doc.flags.get("card_refunds"):
+			result["card_refunds"] = invoice_doc.flags.card_refunds
 
 		# Include offline_id in response for client-side tracking
 		if offline_id:
@@ -3927,27 +3937,7 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 			_cleanup_failed_sync(sync_record_name)
 
 
-# //// Neoffice — everything from here to the end of the PSP section is ours: upstream's POS has no
-# //// card terminal and no TWINT, so a return produced a credit note and the money went back by
-# //// hand. A Payment Intent (payments app) is created before the invoice exists, so nothing
-# //// linked the two; the succeeded intent(s) are attached to the invoice at sale time and
-# //// reversed at return through payments.api.intent.refund_intent. Best-effort by design: a PSP
-# //// failure never rolls the credit note back (7fe46efa, 2026-06-30).
-# ---------------------------------------------------------------------------
-# PSP refund wiring (TWINT, Stripe, …) — link intents at sale, reverse at return
-# ---------------------------------------------------------------------------
-#
-# A POS payment goes through a Payment Intent (payments app). The intent is
-# created BEFORE the Sales Invoice exists, so it carries no reference to it. To
-# refund a card/TWINT payment when the cashier processes a return, we:
-#   1. at sale time, attach the just-succeeded intent(s) to the new invoice
-#      (Payment Intent.reference_name), and
-#   2. at return time, find the original intent via `return_against` and call
-#      payments.api.intent.refund_intent (→ driver.refund → TWINT reverseOrder /
-#      Stripe refund).
-# Whether a payment line is a PSP (vs cash) is decided by the POS Payment Driver
-# Mapping for (pos_profile, mode_of_payment): a mapping ⇒ refund via PSP, no
-# mapping (cash) ⇒ accounting credit note only, cashier hands the money back.
+# //// Neoffice — the card and TWINT payments of a sale, linked to it and given back by its returns: card_payments.py
 
 
 # //// Neoffice — added function (no upstream equivalent), NeoResto lot 1, task 10. The grand total the invoice will
@@ -3969,154 +3959,7 @@ def _grand_total_as_saved(invoice_doc):
 	return flt(invoice_doc.grand_total or 0)
 
 
-def _resolve_psp_for_mode(pos_profile, mode_of_payment):
-	"""Return ``(provider, channel)`` when ``(pos_profile, mode_of_payment)`` maps
-	to a payment-service-provider via an *enabled* POS Payment Driver Mapping,
-	else ``None`` (e.g. cash, which is not refunded through a PSP)."""
-	if not (pos_profile and mode_of_payment):
-		return None
-	row = frappe.db.get_value(
-		"POS Payment Driver Mapping",
-		{"pos_profile": pos_profile, "mode_of_payment": mode_of_payment, "enabled": 1},
-		["provider", "channel"],
-	)
-	if not row or not row[0]:
-		return None
-	return row[0], row[1]
-
-
-def _link_psp_intents_to_invoice(invoice_doc):
-	"""After a POS sale, attach the just-succeeded Payment Intent(s) to this
-	invoice so a future return can find and reverse them.
-
-	POS intents are created before the invoice exists and carry no reference, so
-	we match the most recent unlinked ``succeeded`` intent for the same provider
-	and amount. Best-effort — never blocks the sale."""
-	pos_profile = invoice_doc.get("pos_profile")
-	for p in invoice_doc.get("payments") or []:
-		amount = flt(p.amount)
-		if amount <= 0:
-			continue
-		psp = _resolve_psp_for_mode(pos_profile, p.mode_of_payment)
-		if not psp:
-			continue
-		provider = psp[0]
-		amount_minor = int(round(amount * 100))
-		candidates = frappe.get_all(
-			"Payment Intent",
-			filters={
-				"provider": provider,
-				"amount": amount_minor,
-				"status": "succeeded",
-				"reference_name": ["is", "not set"],
-			},
-			fields=["name"],
-			order_by="creation desc",
-			limit=1,
-		)
-		if candidates:
-			frappe.db.set_value(
-				"Payment Intent",
-				candidates[0].name,
-				{"reference_doctype": "Sales Invoice", "reference_name": invoice_doc.name},
-				update_modified=False,
-			)
-
-
-def _find_original_intent(return_against, provider, amount_minor):
-	"""Find the original ``succeeded`` Payment Intent to reverse for a return.
-
-	Primary: the intent linked to the original invoice at sale time
-	(``reference_name == return_against``). Fallback (sales made before this
-	linking existed): the most recent succeeded, not-yet-refunded intent for the
-	same provider + amount."""
-	if return_against:
-		linked = frappe.get_all(
-			"Payment Intent",
-			filters={
-				"reference_doctype": "Sales Invoice",
-				"reference_name": return_against,
-				"provider": provider,
-				"status": "succeeded",
-			},
-			fields=["name"],
-			order_by="creation desc",
-			limit=1,
-		)
-		if linked:
-			return linked[0].name
-		# //// Neoffice — the fallback is for sales made before the link existed. An invoice whose payment IS
-		# //// linked, and already refunded, has nothing left to refund: it fell through and took the latest
-		# //// payment of the same amount, somebody else's (maintenance#2296).
-		if frappe.db.exists(
-			"Payment Intent",
-			{"reference_doctype": "Sales Invoice", "reference_name": return_against, "provider": provider},
-		):
-			return None
-	legacy = frappe.get_all(
-		"Payment Intent",
-		filters={"provider": provider, "amount": amount_minor, "status": "succeeded"},
-		fields=["name"],
-		order_by="creation desc",
-		limit=1,
-	)
-	return legacy[0].name if legacy else None
-
-
-def _process_psp_refunds_for_return(invoice_doc):
-	"""For a return invoice, trigger the real PSP refund (TWINT reverseOrder /
-	Stripe refund) for each terminal payment line, found via ``return_against``.
-
-	The accounting credit note is already submitted and must not be rolled back
-	if a refund call fails — so every PSP error is caught, logged and surfaced to
-	the cashier (who can then refund manually). Cash lines (no PSP mapping) are
-	skipped: the cashier hands the money back at the till."""
-	from payments.api.intent import refund_intent
-
-	return_against = invoice_doc.get("return_against")
-	pos_profile = invoice_doc.get("pos_profile")
-	for p in invoice_doc.get("payments") or []:
-		amount = flt(p.amount)
-		if amount >= 0:  # refund lines are negative
-			continue
-		psp = _resolve_psp_for_mode(pos_profile, p.mode_of_payment)
-		if not psp:
-			continue  # cash etc. — handed back manually, no PSP reversal
-		provider = psp[0]
-		amount_minor = int(round(abs(amount) * 100))
-		intent_name = _find_original_intent(return_against, provider, amount_minor)
-		if not intent_name:
-			frappe.msgprint(
-				_(
-					"Return submitted, but no original {0} payment was found to refund automatically — please refund manually."
-				).format(p.mode_of_payment),
-				alert=True,
-				indicator="orange",
-			)
-			continue
-		try:
-			refund_intent(intent_name, amount=amount_minor)
-			frappe.msgprint(
-				_("{0} refund of {1} processed automatically.").format(p.mode_of_payment, abs(amount)),
-				alert=True,
-				indicator="green",
-			)
-		except Exception as exc:
-			# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
-			reraise_if_lock_error(exc)
-			frappe.log_error(
-				"PSP refund failed",
-				f"return={invoice_doc.name} intent={intent_name}: {frappe.get_traceback()}",
-			)
-			frappe.msgprint(
-				_("Return submitted, but the {0} refund failed — please refund manually.").format(
-					p.mode_of_payment
-				),
-				alert=True,
-				indicator="orange",
-			)
-
-
+# //// Neoffice — ours too: how a mode of payment finds its provider, and what a return gives back, is in card_payments.py
 def _create_invoice_from_sales_order(so, payments, pos_profile, invoice_payload, source_data):
 	"""Create + submit a paid Sales Invoice from a freshly-submitted Sales Order.
 

@@ -21,6 +21,7 @@ from frappe.utils import add_days, add_to_date, flt, nowdate, now_datetime
 
 from pos_next import realtime_events
 from pos_next.api import (
+	card_payments,
 	cash_entry,
 	credit_sales,
 	customer_display,
@@ -709,7 +710,7 @@ class TestASubmittedInvoiceIsNotRewritten(TillCase):
 
 	def test_a_replayed_return_refunds_once(self):
 		a_return = self.a_return_of(self.pay()["name"])
-		with patch.object(invoices, "_process_psp_refunds_for_return") as refund:
+		with patch.object(invoices, "give_back_for") as refund:
 			first = self.as_user(TILL, invoices.submit_invoice, invoice=json.dumps(a_return), data="{}")
 			self.as_user(
 				TILL,
@@ -763,20 +764,52 @@ class TestASubmittedInvoiceIsNotRewritten(TillCase):
 			.name
 		)
 
+	def its_payment(self, sale):
+		"""What a till asks for a sale whose payment nobody linked to it: `(the amount in the smallest unit, the question)`."""
+		row = frappe.get_all(
+			"Sales Invoice Payment", {"parent": sale}, ["mode_of_payment", "amount"], order_by="idx", limit=1
+		)[0]
+
+		def look():
+			card_payments.find_the_one_never_linked(sale, "_Test N1", row.mode_of_payment)
+			return frappe.get_all("Payment Intent", {"reference_name": sale, "provider": "_Test N1"}, pluck="name")
+
+		return int(round(flt(row.amount) * 100)), look
+
 	def test_a_refund_never_lands_on_the_payment_of_somebody_else(self):
-		self.a_payment_intent()
 		sale = self.pay()["name"]
-		self.a_payment_intent(reference=sale, status="refunded")
-		self.assertIsNone(invoices._find_original_intent(sale, "_Test N1", 1000))
+		amount, look = self.its_payment(sale)
+		self.a_payment_intent(amount=amount)
+		linked = self.a_payment_intent(reference=sale, status="refunded", amount=amount)
+		self.assertEqual(look(), [linked])
 
 	def test_a_sale_paid_before_the_link_existed_still_finds_its_payment(self):
-		older = self.a_payment_intent()
-		self.assertEqual(invoices._find_original_intent("no-link-yet", "_Test N1", 1000), older)
+		sale = self.pay()["name"]
+		amount, look = self.its_payment(sale)
+		older = self.a_payment_intent(amount=amount)
+		self.assertEqual(look(), [older])
+
+	def test_two_payments_that_could_be_its_own_are_nobodys(self):
+		sale = self.pay()["name"]
+		amount, look = self.its_payment(sale)
+		self.a_payment_intent(amount=amount)
+		self.a_payment_intent(amount=amount)
+		self.assertEqual(look(), [])
+
+	def test_a_payment_of_another_moment_is_not_its_own(self):
+		sale = self.pay()["name"]
+		amount, look = self.its_payment(sale)
+		later = self.a_payment_intent(amount=amount)
+		frappe.db.set_value(
+			"Payment Intent", later, "creation", add_to_date(now_datetime(), hours=3), update_modified=False
+		)
+		self.assertEqual(look(), [])
 
 	def test_the_linked_payment_is_still_found(self):
 		sale = self.pay()["name"]
-		linked = self.a_payment_intent(reference=sale)
-		self.assertEqual(invoices._find_original_intent(sale, "_Test N1", 1000), linked)
+		amount, look = self.its_payment(sale)
+		linked = self.a_payment_intent(reference=sale, amount=amount)
+		self.assertEqual(look(), [linked])
 
 
 class TestTheTillGate(TillCase):
@@ -1010,7 +1043,7 @@ class TestASaleIsPaid(TillCase):
 
 	def test_a_return_owes_nothing(self):
 		a_return = self.a_return_of(self.pay()["name"])
-		with patch.object(invoices, "_process_psp_refunds_for_return"):
+		with patch.object(invoices, "give_back_for"):
 			done = self.as_user(TILL, invoices.submit_invoice, invoice=json.dumps(a_return), data="{}")
 		self.assertEqual(done["status"], 1)
 
