@@ -613,8 +613,11 @@ describe("« Soon » and the realtime of the plan", () => {
 		await flushPromises()
 		expect(cardTitles()[0]).toBe("Table 1")
 
+		//// Neoffice — a table that changed is one reading, the tables' (asked on 26.12.2026): it was the whole restaurant again, eight requests
+		const tablesRead = restaurantStore.fetchTables.mock.calls.length
 		for (const handler of socket.handlers.table_update) handler()
-		expect(restaurantStore.fetchFromNetwork).toHaveBeenCalledTimes(2)
+		expect(restaurantStore.fetchTables).toHaveBeenCalledTimes(tablesRead + 1)
+		expect(restaurantStore.fetchFromNetwork).toHaveBeenCalledTimes(1)
 
 		server.reservations = [booking("R2", "20:30", 2)]
 		for (const handler of socket.handlers.reservation_update) handler()

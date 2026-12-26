@@ -1,6 +1,8 @@
 import { call } from "@/utils/apiWrapper";
 import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
+//// Neoffice — the place of each payment key (26.12.2026)
+import { inTheirPlaces, withTheirPlaces } from "../paymentMethodPlaces";
 
 // Cache structure definition - modify this when cache structure changes
 const CACHE_STRUCTURE = {
@@ -383,7 +385,8 @@ export async function cachePaymentMethodsFromServer(posProfile) {
 		const paymentMethods = result?.message || result || [];
 
 		// Add pos_profile to each method for indexing
-		const methodsWithProfile = paymentMethods.map((method) => ({
+		//// Neoffice — and its place in the list, which IndexedDB does not keep (utils/paymentMethodPlaces.js, 26.12.2026)
+		const methodsWithProfile = withTheirPlaces(paymentMethods).map((method) => ({
 			...method,
 			pos_profile: posProfile,
 		}));
@@ -419,7 +422,7 @@ export async function getCachedPaymentMethods(posProfile) {
 	try {
 		const methods = await db.payment_methods.where("pos_profile").equals(posProfile).toArray();
 
-		return methods;
+		return inTheirPlaces(methods); //// Neoffice — was: in the order of the alphabet (26.12.2026)
 	} catch (error) {
 		console.error("Error getting cached payment methods:", error);
 		return [];

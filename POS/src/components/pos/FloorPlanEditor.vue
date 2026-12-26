@@ -1275,7 +1275,9 @@ function looksLike(table) {
 let floorSocket = null
 //// Neoffice — one handler per signal, so that leaving the floor lets go of ITS listeners only: `off("kds_update")` with no handler removed the listeners of every screen of the page
 //// (the strip that counts the tickets of a station listens to the same connection)
-const onTableUpdate = () => restaurantStore.fetchFromNetwork()
+//// Neoffice — was: the whole restaurant (eight requests: the cards, the menus, the options and the settings with the tables) at each table that changed. What changes seldom says so itself
+//// (`pos_card_updated`, `pos_restaurant_settings_updated`), and a table that changed is one reading, the tables' (asked on 26.12.2026)
+const onTableUpdate = () => restaurantStore.fetchTables()
 const onKdsUpdate = () => {
 	loadRunnerOrders()
 	loadKdsOrders()
@@ -1290,6 +1292,8 @@ function readTheFloorAgain() {
 	onKdsUpdate()
 }
 let stopFollowingTheFloor = null
+//// Neoffice — the floor was left (see onMounted)
+let left = false
 const { showSuccess, showError, showInfo, handleError } = useToast()
 
 const canvasRef = ref(null)
@@ -2988,6 +2992,9 @@ onMounted(async () => {
 
 	// Always fetch from network to get latest position fields
 	await restaurantStore.fetchFromNetwork()
+	//// Neoffice — a table opened before the site had answered: onUnmounted has run, and what would start below would never stop. Each floor left so went on reading the site at every change and
+	//// every 30 seconds until the page was reloaded: up to 65 of them in one service, which slowed the site down, which left more of them (asked on 26.12.2026)
+	if (left) return
 
 	// Create local reactive copies
 	syncLocalTables()
@@ -3003,6 +3010,7 @@ onMounted(async () => {
 
 	// Auto-layout tables that have no positions yet
 	await nextTick()
+	if (left) return //// Neoffice — see above
 	autoLayoutTables()
 
 	// Keyboard events for wall deletion
@@ -3152,6 +3160,7 @@ function onBeforeUnload(e) {
 window.addEventListener("beforeunload", onBeforeUnload)
 
 onUnmounted(() => {
+	left = true //// Neoffice — see onMounted
 	window.removeEventListener("beforeunload", onBeforeUnload)
 	window.removeEventListener("resize", measureStationChips)
 	lineObserver?.disconnect()
