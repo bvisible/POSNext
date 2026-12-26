@@ -94,6 +94,7 @@ const lines = (wrapper) =>
 			[...line.element.children]
 				.map((part) => part.textContent.replace(/\s+/g, " ").trim())
 				.join(" ")
+				.replace(/ ?Send$/, "")
 		);
 
 beforeEach(() => {

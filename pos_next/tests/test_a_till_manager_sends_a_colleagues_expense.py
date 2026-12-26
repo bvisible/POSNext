@@ -66,7 +66,6 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 	def setUp(self):
 		super().setUp()
 		self.addCleanup(frappe.db.rollback)
-		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
 		self.session = self._opens_a_session(ANA)
 		self.offline_id = f"pos_expense_{frappe.generate_hash(length=10)}"
 
@@ -87,9 +86,9 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 			session.submit()
 		return session.name
 
-	def _send(self, amount=12, offline_id=None):
+	def _send(self, amount=12, offline_id=None, session=None):
 		return expenses.create_pos_expense(
-			self.session,
+			session or self.session,
 			self.till.pos_profile,
 			self.till.expense_account,
 			amount,
@@ -98,7 +97,15 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 			offline_id=self.offline_id if offline_id is None else offline_id,
 		)["journal_entry"]
 
+	def _said_of(self, entry):
+		return frappe.get_all(
+			"Comment",
+			{"reference_doctype": "Journal Entry", "reference_name": entry, "comment_type": "Info"},
+			pluck="content",
+		)
+
 	def _attach(self, entry):
+		saved = getattr(frappe.local, "request", None)
 		frappe.local.request = SimpleNamespace(
 			files={"file": FileStorage(BytesIO(b"a receipt"), "receipt.txt", content_type="text/plain")},
 			host="localhost",
@@ -106,7 +113,13 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 			headers={},
 			path="",
 		)
-		return expenses.attach_pos_expense_file(entry, self.session, self.till.pos_profile)["name"]
+		try:
+			return expenses.attach_pos_expense_file(entry, self.session, self.till.pos_profile)["name"]
+		finally:
+			if saved is None:
+				del frappe.local.request
+			else:
+				frappe.local.request = saved
 
 	def test_it_is_booked_on_the_cashiers_session_and_says_who_sent_it(self):
 		with as_role(MAUD):
@@ -114,10 +127,8 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 
 		self.assertEqual(entry.docstatus, 1)
 		self.assertEqual(entry.posa_pos_opening_shift, self.session)
-		self.assertEqual(entry.owner, MAUD)
-		said = frappe.get_all(
-			"Comment", {"reference_name": entry.name, "comment_type": "Info"}, pluck="content"
-		)
+		self.assertEqual(entry.owner, ANA)
+		said = self._said_of(entry.name)
 		self.assertEqual(len(said), 1)
 		self.assertIn(frappe.utils.get_fullname(ANA), said[0])
 		self.assertIn(frappe.utils.get_fullname(MAUD), said[0])
@@ -136,7 +147,7 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 	def test_the_cashier_who_sends_her_own_leaves_no_word_about_it(self):
 		with as_role(ANA):
 			entry = self._send()
-		self.assertFalse(frappe.db.exists("Comment", {"reference_name": entry, "comment_type": "Info"}))
+		self.assertEqual(self._said_of(entry), [])
 
 	def test_its_receipt_follows(self):
 		with as_role(MAUD):
@@ -148,10 +159,27 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 		with as_role(ANA):
 			entry = self._send()
 		with as_role(BEA):
-			with self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
+			with self.assertRaises(frappe.PermissionError):
 				self._send(offline_id=f"{self.offline_id}-2")
-			with self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
+			with self.assertRaises(frappe.PermissionError):
 				self._attach(entry)
+
+	def test_another_cashier_does_not_learn_whether_it_is_booked(self):
+		of_bea = self._opens_a_session(BEA)
+
+		def answers():
+			with as_role(BEA):
+				for session in (self.session, of_bea):
+					with self.assertRaises(frappe.PermissionError) as refused:
+						self._send(session=session)
+					yield str(refused.exception)
+				yield expenses.check_offline_expense_synced(self.offline_id)
+
+		with as_role(ANA):
+			entry = self._send()
+		self.assertNotIn(entry, str(list(answers())))
+		with as_role(MAUD):
+			self.assertEqual(expenses.check_offline_expense_synced(self.offline_id)["journal_entry"], entry)
 
 	def test_a_manager_writes_no_new_expense_on_a_colleagues_session(self):
 		with as_role(MAUD), self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
@@ -164,6 +192,22 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 			other.name = other.__newname = "_PNXT expense other till"
 			other = other.insert(ignore_permissions=True).name
 		frappe.permissions.add_user_permission("POS Profile", other, MAUD, ignore_permissions=True)
+		with as_role(MAUD), self.assertRaises(frappe.PermissionError):
+			self._send()
+
+	def test_a_manager_of_another_company_sends_nothing(self):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"name": frappe.generate_hash(length=10),
+				"user": MAUD,
+				"allow": "Company",
+				"for_value": "_Test Other Company 2838",
+				"apply_to_all_doctypes": 1,
+			}
+		).db_insert()
+		frappe.cache.hdel("user_permissions", MAUD)
+		self.addCleanup(frappe.cache.hdel, "user_permissions", MAUD)
 		with as_role(MAUD), self.assertRaises(frappe.PermissionError):
 			self._send()
 

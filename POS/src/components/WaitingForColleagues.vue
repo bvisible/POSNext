@@ -1,6 +1,7 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). In the manager's closing of every session (25.12.2026): the cash movements a colleague made without the network and that this device still holds.
   //// They are in none of the figures, and the site refuses them once her session is closed. Informs, blocks nothing. The form is the one of the sales that wait (pos/ClosingStillOpen.vue).
+  //// The manager sends them from here since 26.12.2026: they are booked in her session, under her name, with a word that says who sent them.
 -->
 <template>
 	<div
@@ -14,7 +15,7 @@
 		<p class="mt-0.5 text-xs text-amber-900 md:text-sm">
 			{{
 				__(
-					"Cash movements made without the network, still on this device: they are not in these figures. Each one leaves when the person who made it signs in here. Once the session is closed, it is refused."
+					"Cash movements made without the network, still on this device: they are not in these figures. Send them before you close: once the session is closed, they are refused."
 				)
 			}}
 		</p>
@@ -29,10 +30,24 @@
 					<span class="text-xs text-gray-600">
 						· {{ line.direction === "in" ? __("Cash In") : __("Cash Out") }}</span
 					>
+					<span v-if="refusals[line.key]" class="block text-xs text-red-700">{{
+						refusals[line.key]
+					}}</span>
 				</span>
-				<span class="flex-shrink-0 font-semibold text-gray-900">{{
-					formatCurrency(line.amount)
-				}}</span>
+				<span class="flex flex-shrink-0 items-center gap-2">
+					<span class="font-semibold text-gray-900">{{
+						formatCurrency(line.amount)
+					}}</span>
+					<button
+						type="button"
+						class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+						:disabled="busy || Boolean(sending)"
+						data-test="send-waiting"
+						@click="$emit('send', line)"
+					>
+						{{ sending === line.key ? __("Sending…") : __("Send") }}
+					</button>
+				</span>
 			</li>
 		</ul>
 	</div>
@@ -42,9 +57,15 @@
 import { useFormatters } from "../composables/useFormatters";
 
 defineProps({
-	// [{ key, full_name, direction, amount }] (utils/offline/waitingForColleagues.js, movementsWaitingIn)
+	// [{ key, full_name, direction, amount, ids }] (utils/offline/waitingForColleagues.js, movementsWaitingIn)
 	lines: { type: Array, default: () => [] },
+	// The key of the line being sent, and why one did not leave: {key: the site's words}
+	sending: { type: String, default: "" },
+	refusals: { type: Object, default: () => ({}) },
+	// The sessions are being closed
+	busy: { type: Boolean, default: false },
 });
+defineEmits(["send"]);
 
 const { formatCurrency } = useFormatters();
 </script>

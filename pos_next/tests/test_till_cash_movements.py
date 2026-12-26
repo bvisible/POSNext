@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, flt, get_system_timezone, getdate, now_datetime
 from werkzeug.datastructures import FileStorage
@@ -123,6 +124,23 @@ def _theme_templates():
 def _epoch_ms(moment):
 	"""A naive datetime of the site's time zone as the till sends it: milliseconds since the epoch."""
 	return int(moment.replace(tzinfo=ZoneInfo(get_system_timezone())).timestamp() * 1000)
+
+
+def _bind(user, value, doctype):
+	"""A User Permission that keeps `user` to this company or this till. Written as a row: what it names need not exist."""
+	row = frappe.get_doc(
+		{
+			"doctype": "User Permission",
+			"name": frappe.generate_hash(length=10),
+			"user": user,
+			"allow": doctype,
+			"for_value": value,
+			"apply_to_all_doctypes": 1,
+		}
+	)
+	row.db_insert()
+	frappe.cache.hdel("user_permissions", user)
+	return row
 
 
 @contextmanager
@@ -963,7 +981,7 @@ class TestTillCashMovements(CashMovementFixture):
 
 	# --- the shift's lock gives a fresh view of the ledger ------------------------------------------------
 
-	def _committed_elsewhere(self, amount):
+	def _committed_elsewhere(self, amount, offline_id=None):
 		"""A movement out of the shift that ANOTHER request books and commits while this one runs (after its
 		first reads fixed its REPEATABLE READ snapshot, before it takes the shift's lock): written through a
 		second connection, whose commit is real, as raw rows (the entry's tags and its row on the till's cash
@@ -994,10 +1012,10 @@ class TestTillCashMovements(CashMovementFixture):
 		other.sql(
 			"""insert into `tabJournal Entry` (name, docstatus, company, posting_date, voucher_type,
 			posa_cash_movement, posa_cash_movement_shift, posa_cash_movement_account, posa_cash_entry_template,
-			owner, modified_by, creation, modified)
-			values (%s, 1, %s, curdate(), 'Journal Entry', 'Out', %s, %s, %s, 'Administrator', 'Administrator',
+			posa_cash_movement_offline_id, owner, modified_by, creation, modified)
+			values (%s, 1, %s, curdate(), 'Journal Entry', 'Out', %s, %s, %s, %s, 'Administrator', 'Administrator',
 			now(6), now(6))""",
-			(name, self.company, self.shift, self.cash, self.supplier),
+			(name, self.company, self.shift, self.cash, self.supplier, offline_id),
 		)
 		other.sql(
 			"""insert into `tabJournal Entry Account` (name, parent, parenttype, parentfield, idx, account,
@@ -1213,6 +1231,133 @@ class TestTillCashMovements(CashMovementFixture):
 			frappe.db.count("Journal Entry", {"posa_cash_movement_offline_id": "pos_cash_test-2"}), 1
 		)
 
+	# --- sent by a till manager for a colleague who is gone (26.12.2026) -------------------------------------
+
+	OF_THE_DEVICE = "pos_cash_test-colleague"
+
+	def _send(self, user, amount=20, offline_id=OF_THE_DEVICE, moved_at=None):
+		"""What the till's queue sends of a movement of 20.- out of the drawer of CASHIER."""
+		with as_role(user):
+			return cash_entry.create_cash_entry(
+				self.shift,
+				self.supplier,
+				amount,
+				remark="Wine",
+				offline_id=offline_id,
+				moved_at=moved_at or _epoch_ms(now_datetime()),
+			)["name"]
+
+	def _said_of(self, entry):
+		return frappe.get_all(
+			"Comment",
+			{"reference_doctype": "Journal Entry", "reference_name": entry, "comment_type": "Info"},
+			pluck="content",
+		)
+
+	def _booked_on_the_shift(self):
+		return frappe.db.count("Journal Entry", {"posa_cash_movement_shift": self.shift, "docstatus": 1})
+
+	def test_a_managers_sending_leaves_the_movement_its_cashiers_and_says_who_sent_it(self):
+		entry = frappe.get_doc("Journal Entry", self._send(MANAGER))
+		self.assertEqual((entry.docstatus, entry.posa_cash_movement_shift), (1, self.shift))
+		self.assertEqual(entry.owner, CASHIER)
+		[said] = self._said_of(entry.name)
+		for who in (CASHIER, MANAGER):
+			self.assertIn(frappe.utils.get_fullname(who), said)
+		# Her name in the list and on the closing, which counts it once
+		with as_role(CASHIER):
+			[line] = cash_entry.get_cash_entries(self.shift)
+		self.assertEqual((line["owner"], line["can_cancel"]), (CASHIER, True))
+		data, closing = self._close()
+		expected = {row["mode_of_payment"]: row["expected_amount"] for row in data["payment_reconciliation"]}
+		self.assertEqual(flt(expected[MODE]), 50 - 20)
+		self.assertEqual(
+			frappe.get_all("POS Closing Shift Cash Movement", {"parent": closing}, pluck="cashier"),
+			[frappe.utils.get_fullname(CASHIER)],
+		)
+
+	def test_who_sends_or_records_his_own_leaves_no_word_about_it(self):
+		self.assertEqual(self._said_of(self._send(CASHIER)), [])
+		# Money a manager takes himself out of her drawer, with the network, is his: nothing was waiting
+		with as_role(MANAGER):
+			his = cash_entry.create_cash_entry(self.shift, self.supplier, 5, offline_id="pos_cash_test-his")[
+				"name"
+			]
+		self.assertEqual(frappe.db.get_value("Journal Entry", his, "owner"), MANAGER)
+		self.assertEqual(self._said_of(his), [])
+
+	def test_a_movement_sent_twice_or_by_two_people_is_booked_once(self):
+		first = self._send(MANAGER)
+		# A second press, a lost answer, then the colleague who signs in again
+		for user in (MANAGER, CASHIER, MANAGER):
+			self.assertEqual(self._send(user), first)
+		self.assertEqual(self._booked_on_the_shift(), 1)
+		self.assertEqual(len(self._said_of(first)), 1)
+
+	def test_a_movement_its_cashier_sends_meanwhile_is_not_booked_again_by_the_manager(self):
+		# The manager's request has read the session already when hers, from another connection, books the movement
+		with as_role(MANAGER):
+			cash_entry.get_cash_movement_dialog_data(self.shift)
+		hers = self._committed_elsewhere(20, offline_id=self.OF_THE_DEVICE)
+		self.assertEqual(self._send(MANAGER), hers)
+		self.assertEqual(self._booked_on_the_shift(), 0)  # none by this request
+
+	def test_a_movement_is_booked_on_the_same_day_whoever_sends_it(self):
+		frappe.db.set_value("POS Profile", PROFILE, "posa_cash_movement_offline_hours", 72)
+		opened = datetime.combine(add_days(getdate(), -2), time(8, 0))
+		frappe.db.set_value("POS Opening Shift", self.shift, "period_start_date", opened)
+		for moment in (opened.replace(hour=14), now_datetime() - timedelta(days=30)):
+			by_her, by_him = (
+				self._posting(self._send(user, offline_id=f"pos_cash_{user}", moved_at=_epoch_ms(moment)))
+				for user in (CASHIER, MANAGER)
+			)
+			self.assertEqual(by_him, by_her)
+			frappe.db.delete("Journal Entry", {"posa_cash_movement_shift": self.shift})
+		self.assertIn("Booked on the day it reached the server", by_him[1])
+
+	def test_another_cashier_neither_sends_it_nor_learns_whether_it_is_booked(self):
+		def refusal():
+			with self.assertRaises(frappe.PermissionError) as refused:
+				self._send(OTHER_CASHIER)
+			return str(refused.exception)
+
+		before = refusal()
+		self._send(MANAGER)
+		self.assertEqual(refusal(), before)
+		self.assertNotIn(frappe.utils.get_fullname(CASHIER), before)
+
+	def test_a_manager_of_another_company_or_kept_to_another_till_sends_nothing(self):
+		for doctype, other in (
+			("Company", "_Test Other Company 2838"),
+			("POS Profile", f"{PROFILE} next door"),
+		):
+			with self.subTest(doctype):
+				bound = _bind(MANAGER, other, doctype)
+				with self.assertRaises(frappe.PermissionError):
+					self._send(MANAGER)
+				bound.delete(ignore_permissions=True)
+		self.assertEqual(self._booked_on_the_shift(), 0)
+
+	def test_the_manager_is_refused_as_she_would_be_by_the_cap_and_by_a_closed_session(self):
+		frappe.db.set_value("POS Profile", PROFILE, "posa_cash_movement_out_limit", 10)
+		with self.assertRaisesRegex(frappe.ValidationError, "exceed the till's limit"):
+			self._send(MANAGER)
+		frappe.db.set_value("POS Profile", PROFILE, "posa_cash_movement_out_limit", 0)
+		self._close()
+		with self.assertRaisesRegex(frappe.ValidationError, "Shift is not open"):
+			self._send(MANAGER)
+		self.assertEqual(self._booked_on_the_shift(), 0)
+
+	def test_its_receipt_follows_and_it_stays_hers_to_void(self):
+		entry = self._send(MANAGER)
+		with as_role(MANAGER), self._upload("receipt.jpg", b"\xff\xd8\xff photo"):
+			receipt = cash_entry.attach_cash_entry_file(entry)
+		self.files.append(receipt["name"])
+		self.assertEqual(receipt["journal_entry"], entry)
+		with as_role(CASHIER):
+			cash_entry.cancel_cash_entry(entry)
+		self.assertEqual(frappe.db.get_value("Journal Entry", entry, "docstatus"), 2)
+
 	# --- the closing and its print ----------------------------------------------------------------------
 
 	def test_the_closing_counts_stores_and_prints_the_movements(self):
@@ -1308,7 +1453,11 @@ class TestTillCashMovements(CashMovementFixture):
 		try:
 			yield
 		finally:
-			frappe.local.request = saved
+			# Left there as None, it broke the test that prints the closing (26.12.2026)
+			if saved is None:
+				del frappe.local.request
+			else:
+				frappe.local.request = saved
 
 	def test_the_receipts_photo_is_attached_once_with_upstreams_checks(self):
 		result = self._record(self.supplier, 30)

@@ -112,9 +112,8 @@ def get_data(filters):
 		conditions.append("je.posa_expense_mode_of_payment = %(mode_of_payment)s")
 		values["mode_of_payment"] = filters["mode_of_payment"]
 
-	# //// Neoffice — the cashier is the session's: the owner of an entry a till manager sent for her is the manager (26.12.2026)
 	if filters.get("cashier"):
-		conditions.append("COALESCE(pos_session.user, je.owner) = %(cashier)s")
+		conditions.append("je.owner = %(cashier)s")
 		values["cashier"] = filters["cashier"]
 
 	rows = frappe.db.sql(
@@ -129,14 +128,10 @@ def get_data(filters):
 			COALESCE(SUM(jea.credit), 0) AS amount,
 			je.posa_expense_mode_of_payment AS mode_of_payment,
 			je.user_remark AS remarks,
-			-- //// Neoffice — see the filter on the cashier, above
-			COALESCE(pos_session.user, je.owner) AS cashier
+			je.owner AS cashier
 		FROM `tabJournal Entry` je
 		INNER JOIN `tabJournal Entry Account` jea
 			ON jea.parent = je.name AND jea.credit > 0
-		-- //// Neoffice — the same
-		LEFT JOIN `tabPOS Opening Shift` pos_session
-			ON pos_session.name = je.posa_pos_opening_shift
 		WHERE {" AND ".join(conditions)}
 		GROUP BY je.name
 		ORDER BY je.posting_date DESC, je.creation DESC

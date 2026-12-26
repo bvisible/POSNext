@@ -711,11 +711,16 @@ async function submitEntry() {
 	}
 }
 
-// « Send again »: back in the sending loop, then sent at once when it is this cashier's (another cashier's
-// movement waits for their session).
+// « Send again »: back in the sending loop, then sent at once. Another cashier's, which a till manager alone sees, is sent as
+// it is, in its own session (26.12.2026): it used to go back to her queue and wait for her.
 async function sendAgain(row) {
-	await resendRefusedCashMovement(row.id);
-	if (!isOffline.value) await syncOfflineCashMovements({ askedByAPerson: true });
+	if (row.user && row.user !== sessionUserId()) {
+		const { success, errors } = await syncOfflineCashMovements({ only: [row.id] });
+		if (!success) showError(errors[0]?.error?.messages?.[0] || __("The site did not answer"));
+	} else {
+		await resendRefusedCashMovement(row.id);
+		if (!isOffline.value) await syncOfflineCashMovements({ askedByAPerson: true });
+	}
 	await syncStore.updatePendingCount();
 	await loadData();
 }

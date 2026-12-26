@@ -500,6 +500,78 @@ describe("an expired session, a deadlock, « send again », the device's clock",
 	});
 });
 
+describe("what a till manager sends for a colleague who is gone (26.12.2026)", () => {
+	let ana, hers, bea;
+	beforeEach(async () => {
+		ana = await saveOfflineCashMovement(movement({ amount: 10, user: "ana@example.com" }));
+		hers = await saveOfflineCashMovement(movement({ amount: 20, user: "ana@example.com" }), receipt());
+		bea = await saveOfflineCashMovement(movement({ amount: 5, user: "bea@example.com" }));
+		signIn("maud@example.com");
+		call.mockImplementation(async (method, args) => (method === CREATE ? { name: `JE-${args.amount}` } : null));
+		fetchMock.mockImplementation(async () => okUpload());
+	});
+	const sent = () => creates().map(([, args]) => args.offline_id);
+
+	it("sends the rows she pressed « Send » on and no other, each with the time the money moved and its receipt", async () => {
+		const result = await syncOfflineCashMovements({ only: [ana.id, hers.id] });
+
+		expect(result).toMatchObject({ success: 2, failed: 0 });
+		expect(sent()).toEqual([ana.offline_id, hers.offline_id]);
+		expect(creates()[0][1].moved_at).toBe(rows.get(ana.id).data.moved_at);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(rows.get(hers.id)).toMatchObject({ synced: true, server_journal_entry: "JE-20" });
+		expect(rows.get(bea.id).synced).toBe(false);
+	});
+
+	it("never sends them by itself, nor when she sends her own", async () => {
+		await syncOfflineCashMovements();
+		await syncOfflineCashMovements({ askedByAPerson: true });
+		expect(sent()).toEqual([]);
+	});
+
+	it("gives back the site's reason and leaves her row as it was, so that it still leaves when she signs in", async () => {
+		const before = { ...rows.get(ana.id) };
+		call.mockRejectedValueOnce(httpError(417, "Cash Out Limit"));
+		const result = await syncOfflineCashMovements({ only: [ana.id, hers.id] });
+
+		expect(result.errors.map(({ error }) => error.message)).toEqual(["Cash Out Limit"]);
+		expect(result).toMatchObject({ success: 1, failed: 1, refused: 0 });
+		expect(rows.get(ana.id)).toEqual(before);
+
+		signIn("ana@example.com");
+		await syncOfflineCashMovements();
+		expect(rows.get(ana.id).synced).toBe(true);
+	});
+
+	it("sends one its cashier was refused, and keeps it refused with its reason when it is refused again", async () => {
+		signIn("ana@example.com");
+		call.mockRejectedValueOnce(httpError(417, "Cash Out Limit"));
+		await syncOfflineCashMovements();
+		expect(rows.get(ana.id).refused).toBe(true);
+
+		signIn("maud@example.com");
+		call.mockRejectedValueOnce(httpError(417, "Shift is not open"));
+		await syncOfflineCashMovements({ only: [ana.id] });
+		expect(rows.get(ana.id)).toMatchObject({ refused: true, synced: false, error: "Cash Out Limit" });
+
+		await syncOfflineCashMovements({ only: [ana.id] });
+		expect(rows.get(ana.id).synced).toBe(true);
+		expect(await getRefusedCashMovements({ user: null, withKeptForManager: true })).toEqual([]);
+	});
+
+	it("sends once when two passes ask for it, and nothing once nobody is signed in", async () => {
+		await Promise.all([
+			syncOfflineCashMovements({ only: [ana.id] }),
+			syncOfflineCashMovements({ only: [ana.id] }),
+		]);
+		expect(sent()).toEqual([ana.offline_id]);
+
+		signIn(null);
+		expect(await syncOfflineCashMovements({ only: [bea.id] })).toMatchObject({ success: 0, stopped: "session" });
+		expect(sent()).toHaveLength(1);
+	});
+});
+
 describe("a movement whose answer was lost (neoffice-maintenance#2072)", () => {
 	const row = (offline_id, extra = {}) => ({ offline_id, data: { direction: "out", amount: 30 }, ...extra });
 

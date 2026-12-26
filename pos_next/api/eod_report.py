@@ -206,7 +206,7 @@ def get_eod_email_defaults(
 	elif pos_profile:
 		from pos_next.api.open_shifts import _require_till_manager
 
-		_require_till_manager()
+		_require_till_manager(pos_profile)
 	if pos_profile:
 		configured, _automatic = _configured_recipients(pos_profile)
 	own = frappe.db.get_value("User", frappe.session.user, "email") or ""

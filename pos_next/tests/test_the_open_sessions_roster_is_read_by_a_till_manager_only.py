@@ -56,6 +56,27 @@ class TestTheOpenSessionsRosterIsReadByATillManagerOnly(FrappeTestCase):
 		self.assertEqual([row["opening_shift"] for row in roster], [self.shift])
 		self.assertEqual(roster[0]["user"], TILL)
 
+	def test_a_manager_of_another_company_reads_neither_the_names_nor_the_figures(self):
+		"""Bound to a company by a User Permission, he runs its tills alone (26.12.2026)."""
+		with as_role("till_manager") as manager:
+			pass
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"name": frappe.generate_hash(length=10),
+				"user": manager,
+				"allow": "Company",
+				"for_value": "_Test Other Company 2838",
+				"apply_to_all_doctypes": 1,
+			}
+		).db_insert()
+		frappe.cache.hdel("user_permissions", manager)
+		self.addCleanup(frappe.cache.hdel, "user_permissions", manager)
+		with as_role(manager):
+			for read in (open_shifts.get_open_shifts_roster, open_shifts.get_open_shifts_recap):
+				with self.subTest(read.__name__), self.assertRaises(frappe.PermissionError):
+					read(self.fx.profile)
+
 	def test_a_cashier_is_refused(self):
 		with as_role("cashier"):
 			with self.assertRaises(frappe.PermissionError):

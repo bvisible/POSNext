@@ -33692,7 +33692,20 @@ msgid "Sales made without the network, still on this device: they are not in the
 msgstr ""
 
 #: POS/src/components/WaitingForColleagues.vue
-msgid "Cash movements made without the network, still on this device: they are not in these figures. Each one leaves when the person who made it signs in here. Once the session is closed, it is refused."
+msgid "Cash movements made without the network, still on this device: they are not in these figures. Send them before you close: once the session is closed, they are refused."
+msgstr ""
+
+#: POS/src/composables/useAllShiftsClosing.js
+msgid "Cash movement of {0} sent"
+msgstr ""
+
+#: POS/src/composables/useAllShiftsClosing.js
+msgid "The site did not answer"
+msgstr ""
+
+#: pos_next/api/cash_entry.py
+#, python-brace-format
+msgid "Cash movement made by {0} without the network, sent by {1}."
 msgstr ""
 
 #: POS/src/composables/useClosingRule.js

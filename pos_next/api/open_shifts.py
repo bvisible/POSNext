@@ -29,15 +29,17 @@ from pos_next.db_errors import ER_CHECKREAD, ER_LOCK_DEADLOCK, errno_of
 from pos_next.pos_next.report.neopos_register.cash_report import money
 
 
-def _require_till_manager():
-	"""The whole till's money is a till manager's: a cashier sees and closes their own shift only."""
-	from pos_next.api.cash_entry import is_till_manager, require_system_user
+def _require_till_manager(pos_profile):
+	"""The whole till's money is a till manager's: a cashier sees and closes their own shift only. A manager of THIS till: he was
+	asked nothing of it until 26.12.2026, and read the names and the figures of another company's."""
+	from pos_next.api.cash_entry import is_till_manager, require_system_user, require_till_access
 
 	require_system_user()
 	if not is_till_manager():
 		frappe.throw(
 			_("Only a till manager may see and close all the sessions of a till."), frappe.PermissionError
 		)
+	require_till_access(pos_profile)
 
 
 def _open_shift_names(pos_profile):
@@ -69,7 +71,7 @@ def get_open_shifts_roster(pos_profile: str):
 	The closing dialog names them at its top, so that a till manager sees before counting that closing only their own
 	session leaves the others open. The figures of each session are `get_open_shifts_recap`, read once they are wanted.
 	"""
-	_require_till_manager()
+	_require_till_manager(pos_profile)
 	rows = frappe.get_all(
 		"POS Opening Shift",
 		filters=_open_shift_filters(pos_profile),
@@ -185,7 +187,7 @@ def get_open_shifts_recap(pos_profile: str):
 		name_the_taxes,
 	)
 
-	_require_till_manager()
+	_require_till_manager(pos_profile)
 	names = _open_shift_names(pos_profile)
 	rows = [_the_shift_in_figures(name) for name in names]
 	by_mode = {}
@@ -400,7 +402,7 @@ def close_open_shifts(
 		submit_closing_shift,
 	)
 
-	_require_till_manager()
+	_require_till_manager(pos_profile)
 	names = _open_shift_names(pos_profile)
 	counted = _counted_by_shift(counted)
 	figures = [_the_shift_in_figures(name) for name in names]
@@ -1467,7 +1469,7 @@ def get_recap_report(
 	"""The recap of the till as the report the roll and the sheet are laid out from (a till manager's).
 
 	`counted`: the amounts typed so far in the closing window, for the sessions still open (see _recap_docs)."""
-	_require_till_manager()
+	_require_till_manager(pos_profile)
 	return _recap(pos_profile, closing_shifts, with_tickets, counted)
 
 

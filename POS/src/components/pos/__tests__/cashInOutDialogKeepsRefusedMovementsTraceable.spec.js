@@ -34,7 +34,7 @@ vi.mock("@/composables/useOfflineStatus", () => ({
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({
 		showSuccess: vi.fn(),
-		showError: vi.fn(),
+		showError: (words) => toast.errors.push(words),
 		showWarning: vi.fn(),
 	}),
 }))
@@ -45,6 +45,7 @@ vi.mock("@/utils/currency", () => ({
 	formatCurrencyNumber: (value) => Number(value).toFixed(2),
 }))
 
+const toast = vi.hoisted(() => ({ errors: [] }))
 const queue = vi.hoisted(() => ({
 	refused: [],
 	getRefusedCashMovements: null,
@@ -144,6 +145,7 @@ beforeEach(() => {
 		is_till_manager: false,
 		user: "anna@example.com",
 	})
+	toast.errors = []
 	queue.refused = [REFUSED_FROM_S1]
 	queue.getRefusedCashMovements = vi.fn(async () => queue.refused)
 	queue.keepRefusedCashMovementForManager = vi.fn(async () => true)
@@ -203,6 +205,23 @@ describe("the Cash In/Out dialog", () => {
 		expect(queue.syncOfflineCashMovements).toHaveBeenCalledWith({
 			askedByAPerson: true,
 		})
+	})
+
+	// Put back in her queue it would have waited for her: the manager sends it, in her session (26.12.2026)
+	it("sends a colleague's refused movement at once for a till manager, and says why when it is refused again", async () => {
+		serverCall.mockResolvedValue({ shift_open: true, templates: [], movements: [], is_till_manager: true })
+		queue.refused = [{ ...REFUSED_FROM_S1, user: "ben@example.com" }]
+		queue.syncOfflineCashMovements = vi.fn(async () => ({
+			success: 0,
+			errors: [{ error: { messages: ["Shift is not open"] } }],
+		}))
+		const wrapper = await openDialog()
+		await button(wrapper, "Send again").trigger("click")
+		await flushPromises()
+
+		expect(queue.syncOfflineCashMovements.mock.calls).toEqual([[{ only: [7] }]])
+		expect(queue.resendRefusedCashMovement).not.toHaveBeenCalled()
+		expect(toast.errors).toEqual(["Shift is not open"])
 	})
 
 	// The till sends what waits by itself (25.12.2026): the form being filled in must not give way to a spinner

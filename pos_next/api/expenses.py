@@ -108,6 +108,8 @@ def create_pos_expense(
 		frappe.throw(_("Remarks are required"))
 
 	if offline_id:
+		# //// Neoffice — the right first (26.12.2026): one already booked was answered to whoever named it
+		_require_the_session(pos_opening_shift)
 		dedup = _ensure_offline_expense_uniqueness(
 			offline_id=offline_id,
 			pos_profile=pos_profile,
@@ -143,9 +145,15 @@ def create_pos_expense(
 			period_start_date=shift.period_start_date,
 		)
 
-		# //// Neoffice — see validate_open_shift: the entry is the manager's, and says whose expense it is
+		# //// Neoffice — see validate_open_shift: the entry stays the cashier's, and says who sent it
 		if shift.user != frappe.session.user:
-			_say_who_sent_it(journal_entry_name, shift.user)
+			from pos_next.api.cash_entry import say_who_sent_it
+
+			say_who_sent_it(
+				journal_entry_name,
+				shift.user,
+				_("Expense written down by {0} without the network, sent by {1}."),
+			)
 
 		if offline_id:
 			_complete_offline_expense_sync(sync_record_name, journal_entry_name)
@@ -177,6 +185,16 @@ def check_offline_expense_synced(offline_id):
 	from pos_next.api.cash_entry import require_system_user
 
 	require_system_user()
+	# //// Neoffice — whoever may not work on its session reads what an id nobody used would say (26.12.2026)
+	session = frappe.db.get_value(
+		"Offline Expense Sync", {"offline_id": cstr(offline_id)}, "pos_opening_shift"
+	)
+	if session:
+		try:
+			_require_the_session(session)
+		except frappe.PermissionError:
+			frappe.clear_last_message()
+			return {"synced": False, "journal_entry": None, "status": None}
 	from pos_next.pos_next.doctype.offline_expense_sync.offline_expense_sync import (
 		OfflineExpenseSync,
 	)
@@ -261,10 +279,15 @@ def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening
 	existing_sync = frappe.db.get_value(
 		"Offline Expense Sync",
 		{"offline_id": offline_id},
-		["name", "journal_entry", "status", "modified"],
+		# //// Neoffice — its session too, see below
+		["name", "journal_entry", "status", "modified", "pos_opening_shift"],
 		as_dict=True,
 		for_update=True,
 	)
+
+	# //// Neoffice — the id of another session's expense: neither its entry nor its state is said (26.12.2026)
+	if existing_sync and existing_sync.pos_opening_shift not in (None, "", pos_opening_shift):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	if existing_sync:
 		sync_status = existing_sync.get("status")
@@ -607,8 +630,7 @@ def validate_pos_expense_enabled(pos_profile):
 
 # //// Neoffice — `a_manager_may_send` (26.12.2026): an expense written down without the network keeps the sessions of the
 # //// till from closing until it is booked, and its cashier alone could send it. Gone, she left the manager with « Delete »,
-# //// although the money had left the drawer. Whoever may close her session (open_shifts._require_till_manager) at a till he
-# //// has access to may now send it, on her session.
+# //// although the money had left the drawer. Whoever may work on her session (_require_the_session) may now send it, on it.
 def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False):
 	if not pos_opening_shift:
 		frappe.throw(_("POS Opening Shift is required"))
@@ -638,24 +660,19 @@ def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False
 
 	if shift.user != frappe.session.user:
 		# //// Neoffice — see above
-		from pos_next.api.cash_entry import is_till_manager, require_till_access
-
-		if not (a_manager_may_send and is_till_manager()):
+		if not a_manager_may_send:
 			frappe.throw(_("You can only manage expenses for your own open shift"))
-		require_till_access(pos_profile)
+		_require_the_session(pos_opening_shift)
 
 	return shift
 
 
-# //// Neoffice — added function (no upstream equivalent). Written on the entry, whose owner is the manager.
-def _say_who_sent_it(journal_entry, cashier):
-	frappe.get_doc("Journal Entry", journal_entry).add_comment(
-		"Info",
-		_("Expense written down by {0} without the network, sent by {1}.").format(
-			frappe.bold(frappe.utils.get_fullname(cashier)),
-			frappe.bold(frappe.utils.get_fullname(frappe.session.user)),
-		),
-	)
+# //// Neoffice — added function (no upstream equivalent). The rule of the closing and of the cash movements: its cashier, or a till
+# //// manager, at a till and in a company that are theirs.
+def _require_the_session(pos_opening_shift):
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import require_shift_access
+
+	return require_shift_access(pos_opening_shift)
 
 
 def validate_expense_amount(amount, pos_profile, pos_opening_shift=None):
@@ -800,15 +817,8 @@ def validate_pos_expense_cancel_permission(pos_profile, je_owner, journal_entry)
 			frappe.throw(_("You are not allowed to cancel POS expenses"))
 		return
 
-	# //// Neoffice — one a till manager sent for this cashier has him for owner: written down at the till on her own session, it is
-	# //// still hers to void (26.12.2026)
-	sent_for_her = je_owner != frappe.session.user and frappe.db.exists(
-		"Offline Expense Sync", {"journal_entry": journal_entry}
-	)
-	if (
-		je_owner != frappe.session.user
-		and not sent_for_her
-		and not frappe.has_permission("Journal Entry", "cancel", doc=journal_entry)
+	if je_owner != frappe.session.user and not frappe.has_permission(
+		"Journal Entry", "cancel", doc=journal_entry
 	):
 		frappe.throw(_("You can only cancel POS expenses you created"))
 
@@ -1179,12 +1189,9 @@ def get_pos_expenses(pos_opening_shift):
 			je.posa_expense_employee,
 			je.posa_expense_mode_of_payment,
 			je.user_remark,
-			-- //// Neoffice — the cashier is the session's: the owner of an entry a till manager sent for her is the manager
-			COALESCE(pos_session.user, je.owner) AS owner
+			je.owner
 		FROM `tabJournal Entry` je
 		INNER JOIN `tabJournal Entry Account` jea ON jea.parent = je.name
-		-- //// Neoffice — see owner, above
-		LEFT JOIN `tabPOS Opening Shift` pos_session ON pos_session.name = je.posa_pos_opening_shift
 		WHERE je.posa_is_pos_expense = 1
 		  AND je.posa_pos_opening_shift = %(shift)s
 		  AND je.docstatus = 1
