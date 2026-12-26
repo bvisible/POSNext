@@ -1,6 +1,6 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). The buttons of the main till's closing, in the foot of the closing drawer's card
-  //// (20.12.2026): « ← Back » to the person's own closing before anything is closed, « Close » once it is; the tickets, the X recap and
+  //// (20.12.2026): « ← Back » to the person's own closing before anything is closed, « Close » once something is; the tickets, the X recap and
   //// the closing of every session. They are the buttons of ClosingFoot, the same as the closing of one session: the big closing button in
   //// the colour of the count, the others under it. « Tickets » opens the « Tickets » step of the same drawer (it emits `tickets`).
 -->
@@ -13,13 +13,13 @@
 		:show-primary="showPrimary"
 		:hint="hint.text"
 		:hint-tone="hint.tone"
-		:way-out-label="result ? __('Close') : __('← Back')"
+		:way-out-label="outcome?.closed.length || result ? __('Close') : __('← Back')"
 		:show-tickets="ticketShifts.length > 0"
 		:tickets-title="__('Searchable list of the tickets of these sessions')"
 		:recap-label="!result && recap?.shifts.length ? __('X recap') : ''"
 		:recap-title="__('Prints every open session so far, without closing any')"
 		:busy="closing"
-		@way-out="result ? $emit('finish') : $emit('back')"
+		@way-out="outcome?.closed.length || result ? $emit('finish') : $emit('back')"
 		@tickets="$emit('tickets')"
 		@recap="showRecapPrint = true"
 		@missing="goToMissing"
@@ -45,6 +45,7 @@ defineEmits(["back", "finish", "tickets"]);
 const {
 	recap,
 	result,
+	outcome,
 	closing,
 	sendingWaiting,
 	showRecapPrint,
@@ -67,6 +68,8 @@ const primaryLabel = computed(() =>
 		? __("Print the Z")
 		: everyoneCounted.value && missingReasons.value.length
 		? __("Say where the gap comes from")
+		: recap.value?.shifts.length === 1
+		? __("Close {0} session", [1])
 		: __("Close {0} sessions", [recap.value?.shifts.length])
 );
 // Everything the button waits for is here: the count, a withdrawal the drawers can give, and a reason for each cash gap (23.12.2026)

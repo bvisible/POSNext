@@ -1319,6 +1319,12 @@ def submit_closing_shift(closing_shift):
 			closing_shift_doc.pos_opening_shift,
 			[row.get("journal_entry") for row in closing_shift.get("pos_expenses") or []],
 		)
+	# //// Neoffice — and the sales (26.12.2026): one made from another device while the window was open was in no closing at all.
+	if "pos_transactions" in closing_shift:
+		_refuse_figures_that_miss_a_sale(
+			closing_shift_doc.pos_opening_shift,
+			{row.sales_invoice for row in closing_shift_doc.pos_transactions},
+		)
 	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
 	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
 	# //// Neoffice — the sessions closed together make one entry of their notes and one of what is taken out, once they are all closed
@@ -1328,6 +1334,25 @@ def submit_closing_shift(closing_shift):
 	closing_shift_doc.save()
 	closing_shift_doc.submit()
 	return closing_shift_doc.name
+
+
+# //// Neoffice — added function (no upstream equivalent), 26.12.2026. Upstream closes on the sales the window listed when it opened; the money of a later one is in the drawer, and in no figure.
+# //// Refused as for a drawer movement: the window reads its figures again and keeps what was counted. Before the closing is saved: Frappe refuses the link to a cancelled sale first, in words no
+# //// cashier can act on. A sale committed once this request has begun is still not seen: a sale marks nothing on its session (counter_payments.money_moved).
+def _refuse_figures_that_miss_a_sale(pos_opening_shift, figured):
+	from pos_next.cash_movement import CashMovementsChanged
+
+	made = frappe.get_all(
+		"Sales Invoice", {"posa_pos_opening_shift": pos_opening_shift, "docstatus": 1}, pluck="name"
+	)
+	if set(made) != figured:
+		frappe.throw(
+			_(
+				"A sale was recorded or cancelled while this session was being counted. Its amounts have been read again: check your count, then close."
+			),
+			exc=CashMovementsChanged,
+			title=_("Sale Recorded Meanwhile"),
+		)
 
 
 # //// Neoffice — ignore_permissions added (default off): make_closing_shift_from_opening passes it once

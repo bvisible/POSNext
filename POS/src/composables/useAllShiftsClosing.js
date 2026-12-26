@@ -39,6 +39,12 @@ export function useAllShiftsClosing(posProfile) {
 	const recap = ref(null);
 	const closing = ref(false);
 	const result = ref(null);
+	// The money of a session moved while it was counted (26.12.2026): it is not closed, the others are, and the window goes back to the count of what is still open. What the earlier
+	// presses closed, and what the last one left open: { rows: the site's lines, readAgain: its amounts are the ones of now }
+	const closedBefore = ref(null);
+	const leftOpen = ref(null);
+	// What is closed so far, for who leaves the window: at the last press, or before it
+	const outcome = computed(() => result.value || closedBefore.value);
 	// What this device still holds of these sessions' cash movements (25.12.2026): no figure below has it
 	const waiting = ref([]);
 	// The line of them being sent, and why one did not leave, {line: the site's words} (26.12.2026)
@@ -92,6 +98,8 @@ export function useAllShiftsClosing(posProfile) {
 		loadError.value = "";
 		recap.value = null;
 		result.value = null;
+		closedBefore.value = null;
+		leftOpen.value = null;
 		waiting.value = [];
 		refusedWaiting.value = {};
 		takenOut.value = {};
@@ -109,11 +117,12 @@ export function useAllShiftsClosing(posProfile) {
 		}
 	}
 
-	// A ticket corrected from the list moves what the sessions expect in each mode: the recap is read again, what was counted stays
+	// A ticket corrected from the list moves what the sessions expect in each mode: the recap is read again, what was counted stays. Says whether it was read
 	async function refresh() {
-		if (result.value) return;
+		if (result.value) return false;
 		try {
 			recap.value = await readRecap();
+			return true;
 		} catch (error) {
 			showError(
 				failureSentence(
@@ -121,6 +130,7 @@ export function useAllShiftsClosing(posProfile) {
 					__("Unable to load shift data. Please check your connection and try again.")
 				)
 			);
+			return false;
 		}
 	}
 
@@ -156,6 +166,8 @@ export function useAllShiftsClosing(posProfile) {
 		loadError.value = "";
 		recap.value = null;
 		result.value = null;
+		closedBefore.value = null;
+		leftOpen.value = null;
 		waiting.value = [];
 		refusedWaiting.value = {};
 		closing.value = false;
@@ -397,9 +409,56 @@ export function useAllShiftsClosing(posProfile) {
 			: date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 	}
 
+	// Two presses make one closing for who counts: the sessions each of them closed, and what left their drawers
+	function withTheEarlier(answer) {
+		const before = closedBefore.value;
+		if (!before) return answer;
+		const add = (one, other, what) => roundCents((one?.[what] || 0) + (other?.[what] || 0));
+		const drawers = new Map();
+		for (const row of [...(before.drawers || []), ...(answer.drawers || [])]) {
+			const same = drawers.get(row.mode_of_payment);
+			drawers.set(row.mode_of_payment, {
+				...row,
+				withdrawn: add(same, row, "withdrawn"),
+				left: add(same, row, "left"),
+			});
+		}
+		return {
+			...answer,
+			closed: [...before.closed, ...answer.closed],
+			cash_withdrawn: add(before, answer, "cash_withdrawn"),
+			tips_paid: add(before, answer, "tips_paid"),
+			drawers: [...drawers.values()],
+		};
+	}
+
+	// Some sessions are closed and the money of another moved: only what is still open is counted from now on. Its amounts are read again and what was counted stays; what the closed ones
+	// took out of their drawers has left, and is not asked a second time
+	async function backToTheCount(answer) {
+		closedBefore.value = withTheEarlier(answer);
+		const gone = new Set(answer.closed.map((row) => row.opening_shift));
+		recap.value = {
+			...recap.value,
+			shifts: recap.value.shifts.filter((shift) => !gone.has(shift.opening_shift)),
+		};
+		for (const { mode_of_payment: mode, withdrawn } of answer.drawers || []) {
+			if (!withdrawn || !hasAmount(takenOut.value[mode])) continue;
+			const still = roundCents(Number(takenOut.value[mode]) - withdrawn);
+			takeOut(mode, still > 0 ? String(still) : "");
+		}
+		await countAgain(answer.failed);
+	}
+	async function countAgain(rows) {
+		const readAgain = await refresh();
+		leftOpen.value = { rows, readAgain };
+		// Closed by somebody else meanwhile: nothing is left to count
+		if (closedBefore.value && !recap.value.shifts.length) result.value = closedBefore.value;
+	}
+
 	async function closeAll() {
 		if (sendingWaiting.value) return;
 		closing.value = true;
+		leftOpen.value = null;
 		try {
 			const figures = {};
 			for (const shift of recap.value.shifts) {
@@ -410,7 +469,23 @@ export function useAllShiftsClosing(posProfile) {
 					])
 				);
 			}
-			const params = { pos_profile: posProfile(), counted: JSON.stringify(figures) };
+			// What each drawer should hold, as this window says it: a session whose money moved since is not closed on amounts nobody saw
+			const shown = Object.fromEntries(
+				recap.value.shifts.map((shift) => [
+					shift.opening_shift,
+					Object.fromEntries(
+						shift.payments.map((payment) => [
+							payment.mode_of_payment,
+							Number(drawerAmount(payment, "expected")) || 0,
+						])
+					),
+				])
+			);
+			const params = {
+				pos_profile: posProfile(),
+				counted: JSON.stringify(figures),
+				shown: JSON.stringify(shown),
+			};
 			const inPieces = {};
 			for (const shift of recap.value.shifts) {
 				const drawers = countable(shift)
@@ -438,11 +513,19 @@ export function useAllShiftsClosing(posProfile) {
 				);
 			}
 			if (tips.value.total) params.tips_out = JSON.stringify(tipsAsked.value);
-			result.value = unwrap(
+			const answer = unwrap(
 				await call("pos_next.api.open_shifts.close_open_shifts", params)
 			);
+			if (answer.failed.some((row) => row.figures_moved)) await backToTheCount(answer);
+			else result.value = withTheEarlier(answer);
 		} catch (error) {
-			showError(__("Error submitting closing shift: {0}", [error?.message || ""]));
+			// The money moved while the site was closing them: it undid them all
+			if (error?.exc_type === "CashMovementsChanged") return await countAgain([]);
+			showError(
+				__("Error submitting closing shift: {0}", [
+					failureSentence(error, __("The site did not answer")),
+				])
+			);
 		} finally {
 			closing.value = false;
 		}
@@ -458,6 +541,9 @@ export function useAllShiftsClosing(posProfile) {
 		sendWaiting,
 		closing,
 		result,
+		closedBefore,
+		leftOpen,
+		outcome,
 		counted,
 		showRecapPrint,
 		ticketShifts,

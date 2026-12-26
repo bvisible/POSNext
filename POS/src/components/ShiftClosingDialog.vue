@@ -1762,7 +1762,7 @@ function backToOwnClosing() {
 }
 // « Close » once the sessions are closed: the till is told of what was closed; one's own closing goes on only if its session is still open
 function finishAllShifts() {
-	const outcome = allShifts.result.value;
+	const outcome = allShifts.outcome.value;
 	allShiftsMode.value = false;
 	allShifts.reset();
 	if (outcome) onAllShiftsClosed(outcome);
@@ -1930,7 +1930,7 @@ watch([open, allShiftsMode], () => {
 //// Neoffice — the window can be left by its cross or a click beside it as well: the till is told of what was closed whichever way (20.12.2026).
 watch(open, (isOpen) => {
 	if (isOpen || !allShiftsMode.value) return;
-	const outcome = allShifts.result.value;
+	const outcome = allShifts.outcome.value;
 	allShiftsMode.value = false;
 	allShifts.reset();
 	if (outcome) onAllShiftsClosed(outcome);

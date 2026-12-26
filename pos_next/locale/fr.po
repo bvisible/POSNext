@@ -16428,8 +16428,8 @@ msgid "POS Opening Shift must be open to cancel an expense"
 msgstr "Le POS Opening Shift doit être ouvert pour annuler une dépense"
 
 #: pos_next/api/expenses.py:613
-msgid "POS Opening Shift must be open to record or cancel an expense"
-msgstr "Le POS Opening Shift doit être ouvert pour enregistrer ou annuler une dépense"
+msgid "This session is closed: no expense can be recorded or cancelled in it. A till manager can reopen the day as long as nobody has opened the till since. After that, the expense goes through the accounting."
+msgstr "Cette session est clôturée : aucune dépense ne peut y être enregistrée ni annulée. Un responsable de caisse peut rouvrir la journée tant que personne n'a ouvert la caisse depuis. Ensuite, la dépense passe par la comptabilité."
 
 #: pos_next/api/expenses.py:610
 #, python-brace-format
@@ -35718,3 +35718,39 @@ msgstr "Retour déjà dépensé"
 #, python-brace-format
 msgid "The return {0} gave back {1}, and {2} of it is already spent, by {3}. Once it is cancelled, the customer would owe that amount, and nothing would say so. First cancel what was paid with it, or enter a new sale of what was brought back."
 msgstr "Le retour {0} a rendu {1}, dont {2} déjà dépensés, par {3}. Une fois le retour annulé, le client devrait ce montant, et rien ne le signalerait. Annulez d'abord ce qui a été payé avec cet argent, ou saisissez une nouvelle vente de ce qui a été rapporté."
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "Close {0} session"
+msgstr "Clôturer {0} session"
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "Money moved while the sessions were being closed: none of them is closed."
+msgstr "Des mouvements d'argent ont eu lieu pendant la clôture des sessions : aucune n'est clôturée."
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "The amounts are read again and what you counted is kept: check it, then close."
+msgstr "Les montants sont relus et ce que vous avez compté est conservé : vérifiez, puis clôturez."
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "Sessions already closed: {0}"
+msgstr "Sessions déjà clôturées : {0}"
+
+#: pos_next/api/open_shifts.py
+msgid "This session was opened while the others were being counted."
+msgstr "Cette session a été ouverte pendant le comptage des autres."
+
+#: pos_next/api/open_shifts.py
+msgid "Money moved in this session while it was being counted: {0}."
+msgstr "Des mouvements d'argent ont eu lieu dans cette session pendant son comptage : {0}."
+
+#: pos_next/api/open_shifts.py
+msgid "Money moved in this session while it was being closed."
+msgstr "Des mouvements d'argent ont eu lieu dans cette session pendant sa clôture."
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+msgid "A sale was recorded or cancelled while this session was being counted. Its amounts have been read again: check your count, then close."
+msgstr "Une vente a été enregistrée ou annulée pendant le comptage de cette session. Ses montants ont été relus : vérifiez votre comptage, puis clôturez."
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+msgid "Sale Recorded Meanwhile"
+msgstr "Vente enregistrée entre-temps"

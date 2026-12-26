@@ -67,6 +67,41 @@
 
 		<!-- Before: the people with their figures and a count to enter -->
 		<template v-else-if="recap">
+			<!-- A session whose money moved while it was counted (26.12.2026): which one, why, and what is left to do. Brought under the eyes: the count may be scrolled far below -->
+			<div
+				v-if="leftOpen"
+				ref="whyItStopped"
+				role="alert"
+				class="flex flex-col gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+			>
+				<div v-for="row in leftOpen.rows" :key="row.opening_shift">
+					<p class="font-semibold">
+						{{ __("{0}: session not closed", [row.full_name]) }}
+					</p>
+					<p>{{ row.error }}</p>
+				</div>
+				<p v-if="!leftOpen.rows.length" class="font-semibold">
+					{{
+						__(
+							"Money moved while the sessions were being closed: none of them is closed."
+						)
+					}}
+				</p>
+				<p v-if="leftOpen.readAgain">
+					{{
+						__(
+							"The amounts are read again and what you counted is kept: check it, then close."
+						)
+					}}
+				</p>
+				<p v-if="closedBefore?.closed.length" class="text-xs">
+					{{
+						__("Sessions already closed: {0}", [
+							closedBefore.closed.map((row) => row.full_name).join(", "),
+						])
+					}}
+				</p>
+			</div>
 			<p v-if="!recap.shifts.length" class="py-6 text-center text-gray-500">
 				{{ __("No session is open on this till.") }}
 			</p>
@@ -346,7 +381,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useFormatters } from "../composables/useFormatters";
 import { sayExchange, sayGaps, sayMoney } from "../utils/cashDrawers";
 import CashGapReason from "./CashGapReason.vue";
@@ -396,6 +431,8 @@ const {
 	refusedWaiting,
 	sendWaiting,
 	result,
+	closedBefore,
+	leftOpen,
 	counted,
 	showRecapPrint,
 	recapToPrint,
@@ -430,6 +467,10 @@ const {
 	toggleTips,
 } = props.model;
 const { way, imposed, hasPieces, kindsOf, choose } = countWay;
+const whyItStopped = ref(null);
+watch(leftOpen, (said) => said && whyItStopped.value?.scrollIntoView?.({ block: "center" }), {
+	flush: "post",
+});
 const twoCurrencies = computed(() => byCurrency.value.length > 1);
 // The rate a session took the currency of this drawer at, to read only
 const rateOf = (payment) =>

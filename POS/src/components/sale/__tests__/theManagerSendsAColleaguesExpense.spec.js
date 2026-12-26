@@ -64,7 +64,6 @@ vi.mock("@/utils/currency", () => ({
 	DEFAULT_CURRENCY: "CHF",
 	formatCurrency: (value) => Number(value).toFixed(2),
 }));
-vi.mock("@/utils/errorHandler", () => ({ parseError: (error) => error }));
 vi.mock("@/utils/offline", () => ({
 	cacheExpenseDialogData: async () => true,
 	generateOfflineExpenseId: () => "expense-new",
@@ -78,6 +77,8 @@ vi.mock("@/utils/offline/sync", () => ({ getPendingExpenses: async () => page.wa
 vi.mock("@/utils/translation", () => ({ translationVersion: ref(0) }));
 
 const { default: ExpenseDialog } = await import("../ExpenseDialog.vue");
+const { errorFromAnswer } = await import("@/utils/frappeRequest");
+const { expensesOfColleagues } = await import("@/utils/offline/waitingForColleagues");
 
 const waits = (id, user, amount, more) => ({
 	id,
@@ -134,16 +135,26 @@ it("says whose it is, and sends it from its own line", async () => {
 	expect(sends(wrapper)).toHaveLength(0);
 });
 
-it("says why when the site refuses it, and keeps it", async () => {
+// What utils/frappeRequest.js makes of a refusal: the site's words are in `messages`, its own `message` is the method and the kind of refusal, which the window showed (26.12.2026)
+const refusedBySite = (words) => {
+	const text = JSON.stringify({
+		exc_type: "ValidationError",
+		_server_messages: JSON.stringify([JSON.stringify({ message: words })]),
+	});
+	return errorFromAnswer("pos_next.api.expenses.create_pos_expense", { status: 417 }, text);
+};
+it("says why in the site's words when it refuses it, and keeps it", async () => {
 	page.answer = async () => ({
 		success: 0,
 		failed: 1,
-		errors: [{ error: new Error("The shift must be open") }],
+		errors: [{ error: refusedBySite("This session is closed") }],
 	});
 	const wrapper = await theWindow();
 	await sends(wrapper)[0].trigger("click");
 	await flushPromises();
-	expect(wrapper.text()).toContain("The shift must be open");
+	const alert = wrapper.find('[role="alert"]').text();
+	expect(alert).toContain("This session is closed");
+	expect(alert).not.toMatch(/pos_next|ValidationError/);
 	expect(page.said).toEqual([]);
 	expect(lines(wrapper)).toHaveLength(2);
 	expect(sends(wrapper)[0].element.disabled).toBe(false);
@@ -163,7 +174,16 @@ it("sends nothing in a cut", async () => {
 	expect(sends(wrapper)[0].element.disabled).toBe(true);
 });
 
-it("names the account when the site does not say the name", async () => {
+it("names her as she wrote it down when her session is closed, and by her account when nothing says her name", async () => {
+	// The site names the people of the open sessions only
+	page.roster = vi.fn(async () => ({ message: [] }));
+	page.waiting[0].data.cashier = "Ana";
+	const [ofAna] = lines(await theWindow());
+	expect(ofAna).toContain("Ana");
+	expect(ofAna).not.toContain("ana@example.test");
+	expect(await expensesOfColleagues()).toEqual([{ full_name: "Ana", amount: 15 }]);
+
+	page.waiting[0].data.cashier = undefined;
 	page.roster = vi.fn(async () => Promise.reject(new Error("down")));
 	expect(lines(await theWindow())[0]).toContain("ana@example.test");
 });

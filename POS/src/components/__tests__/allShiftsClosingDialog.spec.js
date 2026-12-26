@@ -244,7 +244,7 @@ describe("the main till's closing of every session", () => {
 			failed: [],
 		};
 		callMock.mockResolvedValue({ message: outcome });
-		await button(wrapper, "Close 1 sessions").trigger("click");
+		await button(wrapper, "Close 1 session").trigger("click");
 		await flushPromises();
 		// Closed: no way back to the counting, the button of the window says « Close »
 		expect(button(wrapper, "← Back")).toBeUndefined();
@@ -479,7 +479,7 @@ describe("the main till's closing of every session", () => {
 
 		expect(wrapper.find("[data-nothing-to-count]").exists()).toBe(true);
 		expect(wrapper.find("[data-progress]").exists()).toBe(false);
-		expect(button(wrapper, "Close 1 sessions").attributes("disabled")).toBeUndefined();
+		expect(button(wrapper, "Close 1 session").attributes("disabled")).toBeUndefined();
 	});
 
 	it("goes to the first amount still to enter when the grey button is pressed, and to the next one with Enter (22.12.2026)", async () => {
@@ -586,7 +586,7 @@ describe("the main till's closing of every session", () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana")));
 		const primary = () => wrapper.find("[data-primary]");
 
-		expect(primary().text()).toBe("Close 1 sessions");
+		expect(primary().text()).toBe("Close 1 session");
 		expect(primary().classes()).toContain("bg-gray-200");
 
 		await typeAll(wrapper, ["160", "60"]);
@@ -831,7 +831,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		await typeAll(wrapper, ["160", "60"]);
 		callMock.mockResolvedValue({ message: { closed: [], failed: [], cash_withdrawn: 0 } });
 
-		await button(wrapper, "Close 1 sessions").trigger("click");
+		await button(wrapper, "Close 1 session").trigger("click");
 		await flushPromises();
 
 		expect(callMock.mock.calls.at(-1)[1]).not.toHaveProperty("withdrawal");
@@ -845,7 +845,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		expect(none.find("[data-withdrawal]").exists()).toBe(false);
 		await typeAll(none, ["160", "60"]);
 		callMock.mockResolvedValue({ message: { closed: [], failed: [] } });
-		await button(none, "Close 1 sessions").trigger("click");
+		await button(none, "Close 1 session").trigger("click");
 		await flushPromises();
 		expect(callMock.mock.calls.at(-1)[1]).not.toHaveProperty("withdrawal");
 

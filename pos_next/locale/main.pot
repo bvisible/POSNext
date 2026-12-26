@@ -15611,7 +15611,7 @@ msgid "POS Opening Shift must be open to cancel an expense"
 msgstr ""
 
 #: pos_next/api/expenses.py:620
-msgid "POS Opening Shift must be open to record or cancel an expense"
+msgid "This session is closed: no expense can be recorded or cancelled in it. A till manager can reopen the day as long as nobody has opened the till since. After that, the expense goes through the accounting."
 msgstr ""
 
 #: pos_next/api/expenses.py:617
@@ -34267,4 +34267,40 @@ msgstr ""
 #: pos_next/spent_returns.py
 #, python-brace-format
 msgid "The return {0} gave back {1}, and {2} of it is already spent, by {3}. Once it is cancelled, the customer would owe that amount, and nothing would say so. First cancel what was paid with it, or enter a new sale of what was brought back."
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "Close {0} session"
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "Money moved while the sessions were being closed: none of them is closed."
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "The amounts are read again and what you counted is kept: check it, then close."
+msgstr ""
+
+#: POS/src/components/AllShiftsClosingBody.vue
+msgid "Sessions already closed: {0}"
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "This session was opened while the others were being counted."
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Money moved in this session while it was being counted: {0}."
+msgstr ""
+
+#: pos_next/api/open_shifts.py
+msgid "Money moved in this session while it was being closed."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+msgid "A sale was recorded or cancelled while this session was being counted. Its amounts have been read again: check your count, then close."
+msgstr ""
+
+#: pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py
+msgid "Sale Recorded Meanwhile"
 msgstr ""

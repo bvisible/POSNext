@@ -44,11 +44,13 @@ export async function expensesOfColleagues() {
 }
 
 /**
- * The names of the people who wrote these expenses down, by account, as their open sessions say them. Without an answer, the account stands for the name.
- * @param {{data: {pos_profile: string}}[]} rows - rows of the queue
+ * The names of the people who wrote these expenses down, by account: as their open sessions say them, else as the till wrote them with the expense (a session closed since is in no roster).
+ * With neither, the account stands for the name.
+ * @param {{user: string, data: {pos_profile: string, cashier?: string}}[]} rows - rows of the queue
  */
 export async function namesOf(rows) {
 	const names = {};
+	for (const { user, data } of rows) if (data?.cashier) names[user] = data.cashier;
 	for (const till of new Set(rows.map(({ data }) => data?.pos_profile).filter(Boolean))) {
 		try {
 			const answer = await call("pos_next.api.open_shifts.get_open_shifts_roster", {
@@ -57,7 +59,7 @@ export async function namesOf(rows) {
 			for (const { user, full_name } of answer?.message ?? answer ?? [])
 				names[user] = full_name;
 		} catch {
-			// The closing is refused either way: the account is enough to know who
+			// The closing is refused either way: what is known here is enough to know who
 		}
 	}
 	return names;
