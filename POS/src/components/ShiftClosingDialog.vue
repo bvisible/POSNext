@@ -1670,6 +1670,8 @@ import CashWithdrawalCard from "./CashWithdrawalCard.vue";
 import CashWithdrawnCard from "./CashWithdrawnCard.vue";
 import TipsPayoutCard from "./TipsPayoutCard.vue";
 import { focusNextToEnter } from "../utils/countFields";
+//// Neoffice — a double click on the button of the check confirms nothing (26.12.2026).
+import { useSecondPress } from "../utils/secondPress";
 import { useShiftRecapTable } from "../composables/useShiftRecapTable";
 //// Neoffice — `varianceTone`: the colour of a row of the count (22.12.2026).
 import { closingHint, closingTone, varianceTone } from "../utils/closingTone";
@@ -2197,9 +2199,16 @@ function openCheck() {
 	if (!allShiftsMode.value && !canSubmit.value) return;
 	errorMessage.value = "";
 	step.value = "check";
-	nextTick(() => document.querySelector("[data-primary]")?.focus());
+	nextTick(() => {
+		//// Neoffice — from here the button says « Confirm the closing »
+		checkButton.changed();
+		document.querySelector("[data-primary]")?.focus();
+	});
 }
-function confirmClosing() {
+//// Neoffice — the confirmation comes where « Check the closing » was, with the focus: the second press of a double click closed the session unread (26.12.2026).
+const checkButton = useSecondPress();
+function confirmClosing(press) {
+	if (checkButton.isTooSoon(press)) return;
 	const everyone = allShiftsMode.value;
 	// Back on the count before anything is sent: what the server answers is said there
 	step.value = "count";

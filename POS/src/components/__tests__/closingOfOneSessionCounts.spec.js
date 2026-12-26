@@ -119,10 +119,13 @@ async function open(blind = false, more = {}) {
 	return wrapper;
 }
 const rows = (wrapper) => wrapper.findAll("[data-mode-row]");
+// A press `after` milliseconds from now: right after the check opens, it is the second one of a double click and confirms nothing
+const pressPrimary = (wrapper, after = 0) =>
+	wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary", { timeStamp: performance.now() + after });
 // The button of the count opens the check of the closing, where it is confirmed (theClosingIsCheckedBeforeItIsMade)
 async function confirmed(wrapper) {
 	for (let press = 0; press < 2; press += 1) {
-		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+		await pressPrimary(wrapper, press * 1_000);
 		await flushPromises();
 	}
 }
@@ -315,9 +318,9 @@ describe("the closing of one session", () => {
 		await count(wrapper, 1, "582.6");
 		let answer;
 		submit.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
-		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+		await pressPrimary(wrapper);
 		await flushPromises();
-		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+		await pressPrimary(wrapper, 1_000);
 		await leaves();
 		answer({ name: "CS-1" });
 		await flushPromises();
