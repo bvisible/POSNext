@@ -12,7 +12,12 @@
 <!-- //// a normal printer takes the PDF. A till with no receipt printer has the ticket greyed and starts on the PDF. -->
 <!-- //// And the paper of a closing is the Z (22.12.2026): the same A4 sheet for one session as for all of them, with or without the list of its tickets. -->
 <template>
-	<Dialog v-model="open" :options="{ title: dialogTitle, size: 'md' }">
+	<!-- //// Neoffice — the cross and Escape are « Print later »: they shut this window alone, and the closing stayed on screen with a session already closed (27.12.2026). -->
+	<Dialog
+		:model-value="open"
+		:options="{ title: dialogTitle, size: 'md' }"
+		@update:model-value="(isOpen) => isOpen || later()"
+	>
 		<template #body-content>
 			<div class="flex flex-col gap-3">
 				<!-- //// Neoffice — an X printed during the count says what it takes from the window (22.12.2026): « nothing is counted » would be wrong. -->
@@ -235,6 +240,8 @@ const emailMessage = ref("");
 //// Neoffice — the sale page stops following the till's printer when the session closes, so the store is empty when the closing report opens:
 //// the till is read again here, and the ticket is offered once its printer is known, unless the person has already chosen a way.
 let wayPicked = false;
+// The window of frappe-ui says it closes two or three times for one Escape
+let isLeft = false;
 function pickWay(way) {
 	wayPicked = true;
 	outputWay.value = way;
@@ -254,6 +261,7 @@ watch(
 	() => props.modelValue,
 	(isOpen) => {
 		if (!isOpen) return;
+		isLeft = false;
 		errorMessage.value = "";
 		emailMessage.value = "";
 		// A till with a receipt printer starts on the ticket; without one, on the PDF.
@@ -325,6 +333,7 @@ async function print() {
 		} else {
 			await printEODReport(props.closingShiftName, target.value, paper.value.withTickets);
 		}
+		isLeft = true;
 		open.value = false;
 		emit("done");
 	} catch (err) {
@@ -338,6 +347,8 @@ async function print() {
 }
 
 function later() {
+	if (isLeft) return;
+	isLeft = true;
 	open.value = false;
 	emit("later");
 }
