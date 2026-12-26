@@ -13,6 +13,9 @@ from frappe.utils import cint
 # //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 from pos_next.db_errors import reraise_if_lock_error
 
+# //// Neoffice — the walk-in customer is nobody's account: no program, no points (21.12.2026)
+from pos_next.system_records import is_walk_in_customer
+
 
 def validate(doc, method=None):
 	"""
@@ -89,20 +92,7 @@ def apply_tax_inclusive(doc):
 		doc.calculate_taxes_and_totals()
 
 
-# //// Neoffice — added function (no upstream equivalent). The walk-in customer (« Passage ») is the customer the
-# //// system flags « used by the system » (a field the Neoffice theme adds), or, on a site without that field yet,
-# //// the default customer of a POS Profile. Either way it is nobody's account: no program, no points (21.12.2026).
-def is_walk_in_customer(customer):
-	if not customer:
-		return False
-	# //// Neoffice — the flag the theme adds to Customer is the first word
-	if frappe.get_meta("Customer").has_field("used_by_system") and frappe.db.get_value(
-		"Customer", customer, "used_by_system"
-	):
-		return True
-	return bool(frappe.db.exists("POS Profile", {"customer": customer}))
-
-
+# //// Neoffice — `is_walk_in_customer` stood here (21.12.2026): it lives in pos_next/system_records.py, which the doors of the till read too (26.12.2026)
 def auto_assign_loyalty_program_on_invoice(doc):
 	"""
 	Auto-assign loyalty program to customer if loyalty is enabled in POS Settings

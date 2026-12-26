@@ -62,6 +62,7 @@ from pos_next.restaurant import dish_way  # //// Neoffice — where a dish is in
 from pos_next.restaurant import notes as notes_module
 from pos_next.restaurant import settings as restaurant_config
 from pos_next.restaurant.text import plain_text
+from pos_next.system_records import refuse_a_change_of_the_article  # //// Neoffice — see `update_item_details`
 
 
 def get_station_for_item(item_code):
@@ -5209,6 +5210,7 @@ def update_item_details(
 	import json
 
 	item = frappe.get_doc("Item", item_code)
+	refuse_a_change_of_the_article(item)  # //// Neoffice — an article the site keeps for itself (asked on 26.12.2026)
 
 	item_texts.apply(item, description, item_name)
 	if image is not None:

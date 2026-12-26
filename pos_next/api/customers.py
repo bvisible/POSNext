@@ -23,6 +23,9 @@ from pos_next.integrations.registry import (
 # //// Neoffice — the rules of a Frappe list for the till's raw searches (added file pos_next/permitted_search.py).
 from pos_next.permitted_search import match_conditions
 
+# //// Neoffice — the walk-in customer of a till is not changed from a till (asked on 26.12.2026).
+from pos_next.system_records import customers_of_the_tills, refuse_a_change_of_the_customer
+
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
@@ -157,6 +160,8 @@ def get_customers(
 				order_by="customer_name asc",
 			)
 		# //// Neoffice — ▲▲▲ end of the get_customers search rewrite.
+		# //// Neoffice — each row says whether the site works with it itself: the cart offers no pencil on it (asked on 26.12.2026)
+		_say_the_ones_of_the_system(result)
 		frappe.logger().debug(f"get_customers returned {len(result)} customers")
 		return result
 	# //// Neoffice — an account that may not read customers is refused as a list refuses her, not wrapped in a validation error.
@@ -166,6 +171,15 @@ def get_customers(
 		frappe.logger().error(f"Error in get_customers: {e!s}")
 		frappe.logger().error(frappe.get_traceback())
 		frappe.throw(_("Error fetching customers: {0}").format(str(e)))
+
+
+# //// Neoffice — added (no upstream equivalent): see `get_customers`
+def _say_the_ones_of_the_system(rows):
+	flagged = customers_of_the_tills()
+	if frappe.get_meta("Customer").has_field("used_by_system"):
+		flagged |= set(frappe.get_all("Customer", {"used_by_system": 1}, pluck="name"))
+	for row in rows:
+		row["used_by_system"] = 1 if row["name"] in flagged else 0
 
 
 # //// Neoffice — added (no upstream equivalent; neoffice-maintenance#3108). The group a new customer of this till starts in, when the cashier chooses none: the group the POS Profile
@@ -707,6 +721,8 @@ def update_customer(
 	"""
 	if not name:
 		frappe.throw(_("Customer is required"))
+	# //// Neoffice — the walk-in customer is on every anonymous sale: no till changes it (asked on 26.12.2026, pos_next/system_records.py)
+	refuse_a_change_of_the_customer(name)
 
 	customer = frappe.get_doc("Customer", name)
 	if not customer.has_permission("write"):
@@ -1057,6 +1073,7 @@ def save_customer_form(customer: str | None, values):
 		frappe.throw(_("Customer is required"))
 	if isinstance(values, str):
 		values = json.loads(values)
+	refuse_a_change_of_the_customer(customer)  # //// Neoffice — see `update_customer`
 	if not frappe.has_permission("Customer", "write", doc=customer):
 		frappe.throw(_("You are not permitted to edit this customer"), frappe.PermissionError)
 
@@ -1166,6 +1183,7 @@ def save_customer_address(customer, fields, address_name=None):
 	then rename its ID to follow the title — the same flow as the desk."""
 	if not customer:
 		frappe.throw(_("Customer is required"))
+	refuse_a_change_of_the_customer(customer)  # //// Neoffice — see `update_customer`
 	if not frappe.has_permission("Customer", "write", doc=customer):
 		frappe.throw(_("You are not permitted to edit this customer"), frappe.PermissionError)
 
@@ -1189,6 +1207,7 @@ def save_customer_contact(customer, fields, contact_name=None):
 	then rename its ID to follow the full name — the same flow as the desk."""
 	if not customer:
 		frappe.throw(_("Customer is required"))
+	refuse_a_change_of_the_customer(customer)  # //// Neoffice — see `update_customer`
 	if not frappe.has_permission("Customer", "write", doc=customer):
 		frappe.throw(_("You are not permitted to edit this customer"), frappe.PermissionError)
 
