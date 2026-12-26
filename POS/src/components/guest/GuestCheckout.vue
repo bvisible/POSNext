@@ -111,20 +111,25 @@
 
 						<!-- Subtotal + TVA + Total -->
 						<div class="mt-3 pt-3 border-t border-dashed border-gray-200 space-y-1">
-							<div v-if="guestStore.taxAmount > 0" class="flex items-center justify-between text-sm text-gray-500">
+							<!-- //// Neoffice — what is off the whole order, on no line of it (26.12.2026, maintenance#4306) -->
+							<div v-if="guestStore.orderDiscount" data-bill-total class="flex items-center justify-between text-sm text-gray-500">
+								<span>{{ __('Discount') }}</span>
+								<span>{{ formatPrice(-guestStore.orderDiscount) }}</span>
+							</div>
+							<div v-if="guestStore.taxAmount > 0" data-bill-total class="flex items-center justify-between text-sm text-gray-500">
 								<span>{{ __('Subtotal') }}</span>
 								<span>{{ formatPrice(guestStore.orderTotal - guestStore.taxAmount) }}</span>
 							</div>
-							<div v-if="guestStore.taxAmount > 0" class="flex items-center justify-between text-sm text-gray-500">
+							<div v-if="guestStore.taxAmount > 0" data-bill-total class="flex items-center justify-between text-sm text-gray-500">
 								<span>{{ __('TVA') }}</span>
 								<span>{{ formatPrice(guestStore.taxAmount) }}</span>
 							</div>
 							<!-- //// Neoffice — the till's rounding on its own line, and the total it takes (maintenance#2254) -->
-							<div v-if="guestStore.rounding" data-test="guest-rounding" class="flex items-center justify-between text-sm text-gray-500">
+							<div v-if="guestStore.rounding" data-test="guest-rounding" data-bill-total class="flex items-center justify-between text-sm text-gray-500">
 								<span>{{ __('Rounding') }}</span>
 								<span>{{ formatPrice(guestStore.rounding) }}</span>
 							</div>
-							<div class="flex items-center justify-between pt-1">
+							<div data-bill-total class="flex items-center justify-between pt-1">
 								<span class="text-sm font-bold text-gray-900">{{ __('Total') }}</span>
 								<span class="text-lg font-bold text-green-700 dark:text-green-200">{{ formatPrice(guestStore.amountDue) }}</span>
 							</div>
@@ -179,17 +184,22 @@
 							</span>
 						</div>
 					</div>
-					<div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
+					<!-- //// Neoffice — what the dishes cost; what is off the whole order comes under it (26.12.2026, maintenance#4306) -->
+					<div data-bill-total class="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
 						<span class="text-sm font-semibold text-gray-900">{{ __('Subtotal') }}</span>
-						<span class="text-base font-bold text-gray-900">{{ formatPrice(guestStore.orderTotal) }}</span>
+						<span class="text-base font-bold text-gray-900">{{ formatPrice(guestStore.orderTotal + guestStore.orderDiscount) }}</span>
 					</div>
 					<!-- //// Neoffice — the till's rounding, and the total it takes: what the phone pays (maintenance#2254) -->
-					<template v-if="guestStore.rounding">
-						<div data-test="guest-rounding" class="flex items-center justify-between text-sm text-gray-500 mt-1">
+					<template v-if="guestStore.rounding || guestStore.orderDiscount">
+						<div v-if="guestStore.orderDiscount" data-bill-total class="flex items-center justify-between text-sm text-gray-500 mt-1">
+							<span>{{ __('Discount') }}</span>
+							<span>{{ formatPrice(-guestStore.orderDiscount) }}</span>
+						</div>
+						<div v-if="guestStore.rounding" data-test="guest-rounding" data-bill-total class="flex items-center justify-between text-sm text-gray-500 mt-1">
 							<span>{{ __('Rounding') }}</span>
 							<span>{{ formatPrice(guestStore.rounding) }}</span>
 						</div>
-						<div class="flex items-center justify-between mt-1">
+						<div data-bill-total class="flex items-center justify-between mt-1">
 							<span class="text-sm font-semibold text-gray-900">{{ __('Total') }}</span>
 							<span class="text-base font-bold text-gray-900">{{ formatPrice(guestStore.amountDue) }}</span>
 						</div>

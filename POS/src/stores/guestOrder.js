@@ -95,6 +95,8 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 	//// Neoffice — the till's rounding of the order's total (to the currency's smallest coin where its profile rounds), and the amount the till
 	//// takes: what the phone pays (maintenance#2254). The page charged the exact total, 18.98, where the till takes 19.00.
 	const rounding = ref(0)
+	//// Neoffice — what the house takes off the whole order, already out of `orderTotal`: it is on no line, so the bill says it apart (26.12.2026, maintenance#4306)
+	const orderDiscount = ref(0)
 	const amountDue = computed(() =>
 		orderTotal.value > 0 ? Math.round((orderTotal.value + rounding.value) * 100) / 100 : 0,
 	)
@@ -315,6 +317,8 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		orderTotal.value = result.grand_total || 0
 		//// Neoffice — the server says the till's rounding (maintenance#2254); a server that does not leaves the exact total
 		rounding.value = result.rounding || 0
+		//// Neoffice — what is off the whole order: see its declaration
+		orderDiscount.value = result.discount_amount || 0
 		paidAmount.value = result.paid_amount || 0
 		paymentStatus.value = result.payment_status || null
 		taxAmount.value = result.total_taxes_and_charges || 0
@@ -491,6 +495,7 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		orderItems.value = []
 		orderTotal.value = 0
 		rounding.value = 0
+		orderDiscount.value = 0 //// Neoffice — see its declaration
 		paidAmount.value = 0
 		paymentStatus.value = null
 		isLoading.value = false
@@ -521,6 +526,7 @@ export const useGuestOrderStore = defineStore("guestOrder", () => {
 		orderItems,
 		orderTotal,
 		rounding,
+		orderDiscount, //// Neoffice — see its declaration
 		amountDue,
 		paidAmount,
 		paidTipAmount,

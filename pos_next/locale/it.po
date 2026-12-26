@@ -1274,3 +1274,7 @@ msgstr "Restituito in punti fedeltà:"
 #: POS/src/components/sale/ReturnInvoiceDialog.vue
 msgid "The points to give back could not be read."
 msgstr "Impossibile leggere i punti fedeltà da restituire."
+
+#: POS/src/components/guest/GuestCheckout.vue
+msgid "Discount"
+msgstr "Sconto"
