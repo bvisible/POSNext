@@ -1,0 +1,1 @@
+const a=600;let e={at:Number.NEGATIVE_INFINITY,ticket:null};function c(){e={at:performance.now(),ticket:null}}function o(t){e={at:performance.now(),ticket:t}}function i(t,n){return(e.ticket===null||e.ticket===n)&&((t==null?void 0:t.timeStamp)||performance.now())-e.at<600}export{a as S,c as a,o as b,i as f};
