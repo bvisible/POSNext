@@ -10,6 +10,7 @@ is called.
 """
 
 import json
+import sys
 from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -719,6 +720,14 @@ class TestASubmittedInvoiceIsNotRewritten(TillCase):
 				data="{}",
 			)
 		self.assertEqual(refund.call_count, 1)
+
+	def test_a_return_in_cash_asks_nothing_of_the_payments_app(self):
+		"""A till updated alone runs beside an older `payments`, which has no `refunds`: each return in cash left an error in the journal."""
+		a_return = self.a_return_of(self.pay()["name"])
+		done = self.as_user(TILL, invoices.submit_invoice, invoice=json.dumps(a_return), data="{}")
+		with patch.dict(sys.modules, {"payments.api.refunds": None}):
+			said = card_payments.give_back_for(frappe.get_doc("Sales Invoice", done["name"]))
+		self.assertEqual(said, [])
 
 	def test_an_offline_sale_resent_stays_idempotent(self):
 		replay = {"invoice": _sale(self.fx, offline_id="audit-n1-offline"), "data": {"sales_team": []}}
