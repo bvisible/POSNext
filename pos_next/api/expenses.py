@@ -684,7 +684,13 @@ def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False
 		frappe.throw(_("POS Opening Shift {0} does not exist").format(pos_opening_shift))
 
 	if shift.status != "Open":
-		frappe.throw(_("POS Opening Shift must be open to record or cancel an expense"))
+		# //// Neoffice — in the words of the till, with what can still be done (26.12.2026): upstream says « POS Opening Shift must be
+		# //// open », and a till manager who sends what a colleague left on the device had nothing to do with that (pos_next/reopening.py)
+		frappe.throw(
+			_(
+				"This session is closed: no expense can be recorded or cancelled in it. A till manager can reopen the day as long as nobody has opened the till since. After that, the expense goes through the accounting."
+			)
+		)
 
 	if shift.pos_profile != pos_profile:
 		frappe.throw(_("POS Opening Shift does not belong to the selected POS Profile"))

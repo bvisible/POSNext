@@ -381,8 +381,11 @@
 											</div>
 										</div>
 
+										<!-- //// Neoffice — `ref` and `role` (26.12.2026): « Send » is pressed in the list, and why it was refused stood under the form, out of sight on a phone -->
 										<div
 											v-if="validationError"
+											ref="whyItIsRefused"
+											role="alert"
 											class="flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700 text-start"
 										>
 											<FeatherIcon
@@ -931,6 +934,11 @@ const form = reactive({
 });
 
 const validationError = ref("");
+//// Neoffice — see its place in the window (26.12.2026)
+const whyItIsRefused = ref(null);
+watch(validationError, (said) => said && whyItIsRefused.value?.scrollIntoView?.({ block: "nearest" }), {
+	flush: "post",
+});
 const searchedAccounts = ref(null);
 const accountSearchLoading = ref(false);
 const cancellingExpense = ref("");
@@ -1220,6 +1228,9 @@ const cancelResource = createResource({
 function normalizeSubmitError(error) {
 	if (error instanceof Error) {
 		return {
+			//// Neoffice — the site's own words and its status are properties of the error (utils/frappeRequest.js), its `message` is the name of a method: upstream kept that one alone, and a cashier read
+			//// « pos_next.api.expenses.create_pos_expense ValidationError » for every refusal, the limit of the session included (26.12.2026)
+			...error,
 			message: error.message,
 			...(error.cause && typeof error.cause === "object" ? error.cause : {}),
 		};

@@ -254,9 +254,15 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 		with as_role(MAUD), self.assertRaises(frappe.ValidationError):
 			self._send(amount=12)
 
-	def test_once_her_session_is_closed_it_is_refused(self):
+	def test_once_her_session_is_closed_it_is_refused_and_says_what_can_be_done(self):
+		"""« POS Opening Shift must be open to record or cancel an expense » left the manager with nothing to do (26.12.2026)."""
 		frappe.db.set_value("POS Opening Shift", self.session, "status", "Closed")
-		with as_role(MAUD), self.assertRaisesRegex(frappe.ValidationError, "must be open"):
+		with (
+			as_role(MAUD),
+			self.assertRaisesRegex(
+				frappe.ValidationError, "session is closed.*can reopen the day.*through the accounting"
+			),
+		):
 			self._send()
 
 	def test_it_stays_the_cashiers_in_the_list_and_in_the_report(self):

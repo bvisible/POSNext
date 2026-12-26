@@ -23,6 +23,7 @@ from pos_next.api.eod_report import (
 	rows_of_a_payment,
 	rows_of_the_cash_taken_out,
 )
+from pos_next.cash_movement import CashMovementsChanged
 from pos_next.closing_figures import tips_paid
 from pos_next.currency_payments import that_is_in
 from pos_next.db_errors import ER_CHECKREAD, ER_LOCK_DEADLOCK, errno_of
@@ -371,6 +372,33 @@ def _missing_counts(shifts, counted):
 	return missing
 
 
+def _moved_since(shown, figures):
+	"""{opening shift: why it is not closed}, for the sessions whose drawers no longer should hold what the window showed (26.12.2026).
+
+	The closing reads the amounts again by itself. An expense of 10.00 sent from another device while the drawers were being counted closed
+	a drawer counted right with 10.00 too much, and nobody was told. A session the window never showed was opened since."""
+	if not shown:
+		return {}
+	shown, moved = _counted_by_shift(shown), {}
+	for shift in figures:
+		before = shown.get(shift["opening_shift"])
+		if not isinstance(before, dict):
+			moved[shift["opening_shift"]] = _("This session was opened while the others were being counted.")
+			continue
+		now = {row["mode_of_payment"]: row for row in shift["payments"]}
+		changes = []
+		for mode in dict.fromkeys([*now, *before]):
+			row = now.get(mode) or {}
+			was, holds = flt(before.get(mode), 2), currency_drawers.in_its_money(row, "expected_amount")
+			if was != holds:
+				changes.append(f"{mode} {money(was)} → {money(holds)} {row.get('symbol') or ''}".strip())
+		if changes:
+			moved[shift["opening_shift"]] = _(
+				"Money moved in this session while it was being counted: {0}."
+			).format(", ".join(changes))
+	return moved
+
+
 @frappe.whitelist()
 def close_open_shifts(
 	pos_profile: str,
@@ -380,6 +408,7 @@ def close_open_shifts(
 	withdrawal_in_currency=None,
 	pieces=None,
 	gaps=None,
+	shown=None,
 ):
 	"""Close every open shift of a till, each as its own cashier's closing, from the amounts counted for each person.
 
@@ -396,7 +425,11 @@ def close_open_shifts(
 
 	`pieces` is how many of each note and coin were counted (23.12.2026), {opening shift: {payment mode: {value in cents: count}}}, for the
 	drawers counted piece by piece, and `gaps` where the gap of a person's cash comes from, {opening shift: {reason, note}}: each closing
-	keeps its own, and books its gap (pos_next.cash_gap)."""
+	keeps its own, and books its gap (pos_next.cash_gap).
+
+	`shown` is what each drawer should hold as the window said it (26.12.2026), {opening shift: {payment mode: amount in the drawer's
+	currency}}: a session whose money moved since is one that cannot be closed (`_moved_since`), whatever was not counted in it. Its line
+	says `figures_moved`: the window reads its amounts again. A window that sends nothing is compared with nothing."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
 		_get_cash_mode_of_payment,
 		submit_closing_shift,
@@ -406,7 +439,8 @@ def close_open_shifts(
 	names = _open_shift_names(pos_profile)
 	counted = _counted_by_shift(counted)
 	figures = [_the_shift_in_figures(name) for name in names]
-	missing = _missing_counts(figures, counted)
+	moved = _moved_since(shown, figures)
+	missing = _missing_counts([shift for shift in figures if shift["opening_shift"] not in moved], counted)
 	if missing:
 		frappe.throw(
 			_("Count every payment mode of every session before closing: {0}").format("; ".join(missing)),
@@ -421,8 +455,23 @@ def close_open_shifts(
 
 	batch = frappe.generate_hash(length=12)
 	closed, failed, closings = [], [], []
+
+	def left_open(name, who, reason, figures_moved=False):
+		failed.append(
+			{
+				"opening_shift": name,
+				"user": who,
+				"full_name": _full_name(who),
+				"error": reason,
+				"figures_moved": figures_moved,
+			}
+		)
+
 	for name in names:
 		who = frappe.db.get_value("POS Opening Shift", name, "user")
+		if name in moved:
+			left_open(name, who, moved[name], figures_moved=True)
+			continue
 		savepoint = "close_open_shift"
 		frappe.db.savepoint(savepoint)
 		try:
@@ -442,10 +491,14 @@ def close_open_shifts(
 			if {errno_of(error), errno_of(error.__context__)} & {ER_CHECKREAD, ER_LOCK_DEADLOCK}:
 				raise
 			frappe.db.rollback(save_point=savepoint)
+			if isinstance(error, CashMovementsChanged):
+				# Committed after `figures` were read. Its own words ask to open a window again that is still open
+				left_open(
+					name, who, _("Money moved in this session while it was being closed."), figures_moved=True
+				)
+				continue
 			frappe.log_error(f"Closing all sessions: {name} not closed"[:140], frappe.get_traceback())
-			failed.append(
-				{"opening_shift": name, "user": who, "full_name": _full_name(who), "error": str(error)}
-			)
+			left_open(name, who, str(error))
 			continue
 		doc = frappe.get_doc("POS Closing Shift", closing)
 		closings.append(doc)
