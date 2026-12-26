@@ -3,7 +3,7 @@
 # //// reader sees what the doctype lets him see.
 import frappe
 from frappe import _
-from frappe.utils import add_days, date_diff, getdate, nowdate
+from frappe.utils import add_days, date_diff, formatdate, getdate, nowdate
 
 READINGS = "Restaurant Menu Reading"
 
@@ -54,7 +54,8 @@ def get_chart(rows):
 	in_time = rows[::-1]
 	return {
 		"data": {
-			"labels": [frappe.format(row["reading_date"], "Date") for row in in_time],
+			# The day and its month: the desk cuts a whole date to « 26-12- … » under the bars
+			"labels": [formatdate(row["reading_date"], "dd.MM") for row in in_time],
 			"datasets": [{"name": _("People"), "values": [row["people"] for row in in_time]}],
 		},
 		"type": "bar",

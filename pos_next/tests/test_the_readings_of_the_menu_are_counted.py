@@ -13,7 +13,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, formatdate, nowdate
 
 from pos_next.api import public_menu
 from pos_next.pos_next.doctype.restaurant.restaurant import Restaurant
@@ -213,6 +213,12 @@ class TestTheReport(MenuReadings):
 		)
 		# The curve goes the way time does
 		self.assertEqual(chart["data"]["datasets"][0]["values"], [1, 0, 0, 2])
+		# Under a bar, the day and its month, « 26.12 »: the desk cuts a whole date to « 26-12- … » as soon as the bars are more than a few
+		self.assertEqual(
+			chart["data"]["labels"],
+			[formatdate(add_days(nowdate(), -back), "dd.MM") for back in (3, 2, 1, 0)],
+		)
+		self.assertRegex(chart["data"]["labels"][0], r"^\d\d\.\d\d$")
 		# The signal of the house, as every chart of the desk: a chart that names no colour is drawn in Frappe's pink
 		self.assertEqual(chart["colors"], ["#F55D1A"])
 		self.assertEqual([figure["value"] for figure in summary], [2, 3, 4])
