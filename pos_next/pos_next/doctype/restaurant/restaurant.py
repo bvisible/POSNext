@@ -64,9 +64,10 @@ class Restaurant(Document):
 			flows.give_the_dishes(self.name, cint(self.enable_runner))
 
 	def on_trash(self):
-		from pos_next.restaurant import flows
+		from pos_next.restaurant import flows, menu_readings
 
 		flows.leave_with(self.name)
+		menu_readings.leave_with(self.name)
 
 	def _check_ticket_number_digits(self):
 		"""The ticket number is written with 1 to 9 digits (task 38b); a restaurant that left it empty keeps the default."""
