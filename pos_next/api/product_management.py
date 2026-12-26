@@ -13,6 +13,7 @@ from frappe.utils import (  # //// Neoffice — getdate: the price in force toda
 )
 
 from pos_next import article_search  # //// Neoffice — an article is found in every way it is written (asked on 25.12.2026)
+from pos_next import system_records  # //// Neoffice — the articles the site keeps for itself (asked on 26.12.2026)
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
 
 # //// Neoffice — what an article is called, costs and is allowed to be read
@@ -163,7 +164,8 @@ def get_products(
 	limit_start = max(cint(start), 0)
 	page_length = min(max(cint(limit) or DEFAULT_PAGE_LENGTH, 1), MAX_PAGE_LENGTH)
 
-	filters = {"is_sales_item": 1}
+	# //// Neoffice — an article the site keeps for itself (the tips, the default article) is not one of the shop's (asked on 26.12.2026)
+	filters = {"is_sales_item": 1, **system_records.of_the_shop()}
 	allowed_item_groups = _get_pos_profile_allowed_item_groups(pos_profile_doc)
 
 	# //// Neoffice — upstream: `or_filters`, the letters as typed in the name or the code. In every way the word is written (« roe » and « rosti » find « Rœsti »), asked on
@@ -369,6 +371,7 @@ def save_product(pos_profile: str, data: str) -> dict:
 		item.is_stock_item = 1
 	else:
 		item = frappe.get_doc("Item", data.get("item_code"))
+		system_records.refuse_a_change_of_the_article(item)  # //// Neoffice — see `get_products`
 		# The incoming group is checked above, but the item's *existing* group
 		# must be in scope too — otherwise an item can be pulled out of a
 		# group this profile is not allowed to touch and into one it is.
@@ -458,6 +461,7 @@ def update_product_image(pos_profile: str, item_code: str, file_url: str) -> dic
 	"""Update only the image, enforcing the same profile boundary as product saves."""
 	_validate_pos_profile_access(pos_profile)
 	item = frappe.get_doc("Item", item_code)
+	system_records.refuse_a_change_of_the_article(item)  # //// Neoffice — see `get_products`
 	item.check_permission("write")
 	profile = frappe.get_cached_doc("POS Profile", pos_profile)
 	groups = _get_pos_profile_allowed_item_groups(profile)

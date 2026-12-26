@@ -35922,3 +35922,11 @@ msgstr "Un téléphone compte une fois par jour, quel que soit le nombre de fois
 #: pos_next/pos_next/doctype/restaurant_menu_reading/restaurant_menu_reading.json
 msgid "Every time the menu was opened."
 msgstr "Chaque lecture de la carte."
+
+#: pos_next/system_records.py
+msgid "This customer is used by the till itself: it cannot be changed here. Create a new customer instead."
+msgstr "Ce client est utilisé par la caisse elle-même. Il ne peut pas être modifié ici. Créez plutôt un nouveau client."
+
+#: pos_next/system_records.py
+msgid "This article is used by the system: it cannot be changed from the till."
+msgstr "Cet article est utilisé par le système. Il ne peut pas être modifié depuis la caisse."

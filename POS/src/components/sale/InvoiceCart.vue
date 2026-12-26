@@ -301,7 +301,9 @@
 							<!-- Action Buttons -->
 							<!-- //// Neoffice — compact cart head, the edit and create customer buttons (NeoResto lot 1, product owner, 05.11.2026) -->
 							<div data-cart-customer-actions class="flex items-center gap-0.5 flex-shrink-0" @click.stop>
+								<!-- //// Neoffice — never on the customer the till works with itself (isTheTillsOwnCustomer, asked on 26.12.2026) -->
 								<button
+									v-if="!isTheTillsOwnCustomer"
 									type="button"
 									@click.stop="$emit('edit-customer', customer)"
 									class="w-10 h-10 flex items-center justify-center text-blue-500 hover:bg-blue-50 active:bg-blue-100 rounded-lg transition-colors touch-manipulation"
@@ -2931,7 +2933,10 @@ const props = defineProps({
 		type: Object,
 		default: () => ({ available: false, phase: "idle", text: "" }),
 	},
-	customer: Object,
+	//// Neoffice — upstream: an object only. An order that comes back from the server names its customer, a string (see customerLabel)
+	customer: [Object, String],
+	//// Neoffice — the customer this till sells to when nobody gives a name (its POS Profile's), see isTheTillsOwnCustomer
+	walkInCustomer: String,
 	subtotal: {
 		type: Number,
 		default: 0,
@@ -4199,6 +4204,14 @@ const customerLabel = computed(() =>
 		? props.customer
 		: props.customer?.customer_name || props.customer?.name || ""
 );
+
+//// Neoffice — the customer the site works with itself has no pencil (asked on 26.12.2026): renamed from here to keep the tab of one guest under his name, the walk-in
+//// customer put that name on every anonymous sale. The list of the customers flags it (`get_customers`); a list kept from before says nothing, so this till's own is
+//// known by its name too. The server refuses the change in any case (pos_next/system_records.py).
+const isTheTillsOwnCustomer = computed(() => {
+	const name = typeof props.customer === "string" ? props.customer : props.customer?.name;
+	return Boolean(props.customer?.used_by_system) || Boolean(name && name === props.walkInCustomer);
+});
 
 //// Neoffice — the kitchen ticket of the table, printed again (NeoResto lot 1, Daniel, 02.11.2026)
 //// Neoffice — the paper's buttons of a table's cart (the bill, the kitchen ticket): an icon and no word, and a width that is a share of the row, so that they grow with the panel as
