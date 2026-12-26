@@ -186,6 +186,14 @@ class TestAReturnAsksItsShareOfTheCard(TillThatRefunds):
 		self.assertEqual((self.gateway.asked, self.gateway.gave_back(), self.went_back()), ([], EACH, EACH))
 		self.assertEqual(self.said(answer), [("refunded", EACH)])
 
+	def test_money_given_back_from_the_providers_own_page_is_looked_for_there_first(self):
+		"""Said « by hand », the customer was paid twice: once on the provider's page, once out of the drawer (26.12.2026)."""
+		ticket = self.sold()
+		frappe.db.set_value("Payment Intent", self.intent, "status", "refunded")
+		answer = self.brought_back(ticket)
+		self.assertEqual(self.said(answer), [("unknown", EACH)])
+		self.assertEqual((self.gateway.asked, self.gateway.gave_back()), ([], 0))
+
 	def test_what_the_provider_refuses_is_given_back_by_hand_and_said_without_its_code(self):
 		ticket = self.sold()
 		self.gateway.refuses = True
