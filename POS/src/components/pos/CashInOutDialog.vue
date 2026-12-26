@@ -325,14 +325,14 @@
 								<div class="truncate text-xs text-amber-800">
 									{{ pendingLabel(row) }}
 								</div>
+								<!-- //// Neoffice — its cashier's to delete, or a till manager's (utils/offline/whoseExpense.js, 26.12.2026) -->
+								<p v-if="!row.server_journal_entry && notHers(row)" class="mt-1 text-[14px] leading-5 text-gray-900">{{ notHers(row) }}</p>
 							</div>
 							<div class="flex-shrink-0 text-sm font-semibold" :class="row.data.direction === 'out' ? 'text-red-700' : 'text-green-700'">
 								{{ row.data.direction === "out" ? "-" : "+" }}{{ formatAmount(row.data.amount) }}
 							</div>
-							<!-- //// Neoffice — its cashier's to delete, or a till manager's (utils/offline/whoseExpense.js, 26.12.2026) -->
-							<p v-if="!row.server_journal_entry && notHers(row)" class="max-w-[50%] text-[14px] leading-5 text-gray-900">{{ notHers(row) }}</p>
 							<button
-								v-else-if="!row.server_journal_entry"
+								v-if="!row.server_journal_entry && !notHers(row)"
 								type="button"
 								class="flex h-11 w-11 flex-shrink-0 items-center justify-center text-gray-400 hover:text-red-600"
 								:aria-label="__('Delete')"
