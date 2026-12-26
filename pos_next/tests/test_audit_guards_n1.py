@@ -249,13 +249,16 @@ class TestTheShopKeyIsAText(shop_scan_case.ShopCase):
 	"""Finding 10."""
 
 	def test_a_key_given_as_an_operator_opens_no_session(self):
+		# a site that sells keeps the sessions of its own customers: none is added to them
+		sessions = {"mode": "shop", "owner": "Guest"}
+		before = frappe.get_all("Guest Order Token", filters=sessions, pluck="name")
 		frappe.set_user("Guest")
 		for key in (OPERATOR, ["is", "not set"], A_FILTER):
 			with self.subTest(key=key), self.assertRaises(REFUSED_NAME + (frappe.ValidationError,)):
 				by_http(f"{API}.shop_scan.start_shop_session", key=key)
 			with self.subTest(key=key, call="session"), self.assertRaises(frappe.ValidationError):
 				session.start(key)
-		self.assertFalse(frappe.db.exists("Guest Order Token", {"mode": "shop", "owner": "Guest"}))
+		self.assertCountEqual(frappe.get_all("Guest Order Token", filters=sessions, pluck="name"), before)
 
 	def test_the_key_of_the_poster_opens_the_session(self):
 		frappe.set_user("Guest")
