@@ -23,6 +23,7 @@ Architecture:
 
 from datetime import datetime
 from enum import Enum
+
 # //// Neoffice — `Dict` and `List` stay imported: our `get_external_unpaid_invoices` is annotated with them (upstream v3.0.0 writes `list[dict]` and dropped the import)
 from typing import Any, Dict, List
 
@@ -457,6 +458,7 @@ def create_payment_entry(
 	# Save and submit with proper error handling
 	try:
 		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
 		# //// Neoffice — erpnext v15.129.0 made `get_bank_cash_account` ask its caller for the right to select the Company and
 		# //// the Mode of Payment, which a cashier does not have: collecting an unpaid sale failed with a bare PermissionError
 		# //// (neoffice-maintenance#3459 is this very flow). The mode is the one of the payment being made and the account is
@@ -488,7 +490,10 @@ def create_payment_entry(
 			invoice_name,
 			party_amount=amount,
 			bank_account=payment_account,
-			reference_date=posting_date,
+			# //// Neoffice — past any early payment discount: the cashier took `amount`, ERPNext took a running discount off
+			# //// what is written, or refused the entry of a company without a discount account
+			# //// (neoffice-maintenance#3945). The entry's own reference date is the payment's, below.
+			reference_date="9999-12-31",
 		)
 		pe.posting_date = posting_date
 		pe.reference_date = posting_date
