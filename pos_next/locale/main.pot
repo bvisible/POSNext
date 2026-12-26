@@ -33687,6 +33687,10 @@ msgstr ""
 msgid "This sale was made in a colleague's session. Sign in with that account, or have a till manager send it."
 msgstr ""
 
+#: pos_next/api/invoices.py
+msgid "This sale was made at a till this account has no access to. A manager of that till can send it."
+msgstr ""
+
 #: POS/src/components/pos/ClosingStillOpen.vue
 msgid "Sales made without the network, still on this device: they are not in these figures."
 msgstr ""

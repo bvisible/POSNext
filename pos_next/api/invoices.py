@@ -1433,7 +1433,13 @@ def _require_till_document(payload, a_vanished_draft_is_not_found=False):
 			exc=frappe.DoesNotExistError,
 			title="DRAFT_NOT_FOUND",
 		)
-	require_till_access(pos_profile or stored_profile)
+	# //// Neoffice — the till shows the reason beside the sale it keeps: « Not permitted » told nobody what to do with it (26.12.2026)
+	try:
+		require_till_access(pos_profile or stored_profile)
+	except frappe.PermissionError:
+		if not payload.get("offline_id"):
+			raise
+		_refuse_the_sale_of_another_till()
 	if pos_profile and stored_profile and stored_profile != pos_profile:
 		require_till_access(stored_profile)
 	# //// Neoffice — what no till made is no till's: the gate read the POS Profile of the PAYLOAD, so a till
@@ -2720,15 +2726,17 @@ def _read_sync_record(offline_id, lock=None):
 		# frappe.qb has no shared-lock mode, so raw SQL with a bound parameter and two
 		# literal statements (no string building).
 		if frappe.db.db_type == "postgres":
+			# //// Neoffice — `owner`, here and below: who sent it, for _require_a_sale_of_theirs
 			rows = frappe.db.sql(
-				"select name, sales_invoice, status, modified from `tabOffline Invoice Sync` "
+				"select name, sales_invoice, status, modified, owner from `tabOffline Invoice Sync` "
 				"where offline_id = %s limit 1 for share",
 				(offline_id,),
 				as_dict=True,
 			)
 		else:
+			# //// Neoffice — `owner`, see above
 			rows = frappe.db.sql(
-				"select name, sales_invoice, status, modified from `tabOffline Invoice Sync` "
+				"select name, sales_invoice, status, modified, owner from `tabOffline Invoice Sync` "
 				"where offline_id = %s limit 1 lock in share mode",
 				(offline_id,),
 				as_dict=True,
@@ -2738,9 +2746,35 @@ def _read_sync_record(offline_id, lock=None):
 	return frappe.db.get_value(
 		"Offline Invoice Sync",
 		{"offline_id": offline_id},
-		["name", "sales_invoice", "status", "modified"],
+		["name", "sales_invoice", "status", "modified", "owner"],  # //// Neoffice — `owner`, see above
 		as_dict=True,
 		for_update=lock == "update",
+	)
+
+
+# //// Neoffice — added function (no upstream equivalent), 26.12.2026. The id of a sale is the key of whoever holds the device, and any cashier who gave one was told its invoice and its amounts, of
+# //// whatever till. The refusal names nothing. It is a refusal, never « not booked »: told so, the till lets the sale be changed or deleted (POSSale.vue, mayBeBooked).
+def _require_a_sale_of_theirs(sale, sent_by):
+	"""What became of a sale is told to whoever works at its till, to the cashier whose session it is in, even once moved to another till, and to who sent it."""
+	from pos_next.api.cash_entry import require_till_access
+
+	if frappe.session.user == sent_by:
+		return
+	session = sale.posa_pos_opening_shift
+	if session and frappe.db.get_value("POS Opening Shift", session, "user") == frappe.session.user:
+		return
+	try:
+		require_till_access(sale.pos_profile)
+	except frappe.PermissionError:
+		_refuse_the_sale_of_another_till()
+
+
+# //// Neoffice — added function (no upstream equivalent). The till shows these words beside the sale it keeps (26.12.2026)
+def _refuse_the_sale_of_another_till():
+	frappe.clear_last_message()
+	frappe.throw(
+		_("This sale was made at a till this account has no access to. A manager of that till can send it."),
+		frappe.PermissionError,
 	)
 
 
@@ -2794,14 +2828,16 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 				"outstanding_amount",
 				"paid_amount",
 				"change_amount",
+				"pos_profile",  # //// Neoffice — for _require_a_sale_of_theirs, this one and the next
+				"posa_pos_opening_shift",
 			],
 			as_dict=True,
 			for_update=True,
 		)
+		# //// Neoffice — upstream asked the right to read the invoice, once submitted, and its refusal named it
+		if invoice:
+			_require_a_sale_of_theirs(invoice, existing_sync.owner)
 		if invoice and invoice.docstatus == 1:
-			# The key is the caller's, the invoice behind it may not be: a plain DB read does not
-			# check permissions, so check the one thing being handed back.
-			frappe.has_permission("Sales Invoice", "read", doc=invoice.name, throw=True)
 			return {
 				"already_synced": True,
 				"invoice_data": {
@@ -3206,6 +3242,7 @@ def check_offline_invoice_synced(offline_id):
 		OfflineInvoiceSync,
 	)
 
+	offline_id = cstr(offline_id)  # //// Neoffice — a list would be a filter of the lookup: « like % » is any sale
 	result = OfflineInvoiceSync.is_synced(offline_id)
 
 	# Defensive check - ensure result is a dict
@@ -3225,24 +3262,30 @@ def check_offline_invoice_synced(offline_id):
 				"outstanding_amount",
 				"paid_amount",
 				"change_amount",
+				"pos_profile",  # //// Neoffice — for _require_a_sale_of_theirs, this one and the next
+				"posa_pos_opening_shift",
 			],
 			as_dict=True,
 		)
+		# //// Neoffice — asked before anything is said of it. Upstream gave its name to anybody, and its totals to who may read the invoice
+		if invoice_row:
+			sent_by = frappe.db.get_value("Offline Invoice Sync", {"offline_id": offline_id}, "owner")
+			_require_a_sale_of_theirs(invoice_row, sent_by)
 		if invoice_row and invoice_row.docstatus == 1:  # Submitted
 			# Totals let the client finish a checkout whose response it never
 			# received (submit timed out client-side) without a second request.
-			if frappe.has_permission("Sales Invoice", "read", doc=result["sales_invoice"]):
-				result["invoice"] = {
-					"name": result["sales_invoice"],
-					"status": invoice_row.docstatus,
-					"grand_total": invoice_row.grand_total,
-					"total": invoice_row.total,
-					"net_total": invoice_row.net_total,
-					"outstanding_amount": invoice_row.outstanding_amount,
-					"paid_amount": invoice_row.paid_amount,
-					"change_amount": invoice_row.change_amount,
-					"client_request_id": offline_id,
-				}
+			# //// Neoffice — the right is asked above, not here
+			result["invoice"] = {
+				"name": result["sales_invoice"],
+				"status": invoice_row.docstatus,
+				"grand_total": invoice_row.grand_total,
+				"total": invoice_row.total,
+				"net_total": invoice_row.net_total,
+				"outstanding_amount": invoice_row.outstanding_amount,
+				"paid_amount": invoice_row.paid_amount,
+				"change_amount": invoice_row.change_amount,
+				"client_request_id": offline_id,
+			}
 			return result
 
 		# Invoice was deleted or not submitted, clear the sync record
@@ -3384,7 +3427,8 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 	# ========================================================================
 	# //// Neoffice — the keys of a submitted sale sent again (payload_keys above), else those of the whole cart (an offline sale: the key rides in the cart, `invoice`
 	# //// is then the cart built above; for a named draft it is only {doctype, name}, so a draft never reads a key from its payload), else the data of the payment's own
-	offline_id = payload_keys.get("offline_id") or invoice.get("offline_id") or data.get("offline_id")
+	# //// (a text: a list would be a filter of the lookups)
+	offline_id = cstr(payload_keys.get("offline_id") or invoice.get("offline_id") or data.get("offline_id"))
 	# Online checkout sends its own idempotency key so a retry after a client
 	# timeout (the first request may still be running or already committed)
 	# returns the invoice that was created instead of creating a second one.

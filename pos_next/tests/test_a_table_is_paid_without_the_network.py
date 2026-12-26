@@ -397,10 +397,7 @@ class TestAPaymentTheNetworkLeftInTheMiddle(SoldInACut):
 		self.assertEqual(self.sales_of_the_till(), [draft])
 
 
-class TestTheSessionItWasMadeIn(SoldInACut):
-	"""A tablet passes from hand to hand with its sales still on it. A sale is rung up in the session of the person who rings it up (13.12.2026): this one was, and a colleague only sends it.
-	The till proves it by what the site told the device when that session was open there."""
-
+class TwoCashiersOfTheTill(SoldInACut):
 	def setUp(self):
 		super().setUp()
 		_user(COLLEAGUE, [CASHIER_ROLE], "System User")
@@ -420,6 +417,11 @@ class TestTheSessionItWasMadeIn(SoldInACut):
 
 	def session_of(self, sold):
 		return frappe.db.get_value("Sales Invoice", sold["name"], "posa_pos_opening_shift")
+
+
+class TestTheSessionItWasMadeIn(TwoCashiersOfTheTill):
+	"""A tablet passes from hand to hand with its sales still on it. A sale is rung up in the session of the person who rings it up (13.12.2026): this one was, and a colleague only sends it.
+	The till proves it by what the site told the device when that session was open there."""
 
 	def test_a_colleague_who_signs_in_afterwards_sends_it_into_the_session_it_was_made_in(self):
 		sold = self.sync(self.made_in(self.mine, self.mine.proof), by=COLLEAGUE)
@@ -449,6 +451,108 @@ class TestTheSessionItWasMadeIn(SoldInACut):
 	def test_a_page_loaded_again_is_told_the_same_proof(self):
 		with as_role("cashier", email=TILL):
 			self.assertEqual(shifts.check_opening_shift()["offline_proof"], self.mine.proof)
+
+
+class TestWhatBecameOfASaleIsToldToItsOwnPeople(TwoCashiersOfTheTill):
+	"""The device asks what became of a sale whose answer it never had, and sends again the ones it keeps. Any cashier who gave the id of a sale was told its invoice and its amounts, of
+	whatever till (26.12.2026)."""
+
+	AT_THAT_TILL = "a till this account has no access to"
+
+	def leaves_the_till(self, cashier):
+		"""From today this cashier works at the other till only."""
+		frappe.db.delete("POS Profile User", {"parent": self.fx.profile, "user": cashier})
+		till = frappe.get_doc("POS Profile", self.fx.other_profile)
+		till.append("applicable_for_users", {"user": cashier})
+		till.save(ignore_permissions=True)
+		frappe.permissions.add_user_permission("POS Profile", self.fx.other_profile, cashier, ignore_permissions=True)
+
+	def what_became_of(self, sale, asked_by):
+		with as_role("cashier", email=asked_by):
+			return invoices.check_offline_invoice_synced(sale["offline_id"])
+
+	def refused(self, ask, *args, **kwargs):
+		"""What a refusal says, all of it."""
+		frappe.clear_messages()
+		with self.assertRaises(frappe.PermissionError) as no:
+			ask(*args, **kwargs)
+		return f"{no.exception} {frappe.message_log}"
+
+	def test_a_cashier_who_left_the_till_still_learns_what_became_of_hers(self):
+		sale = self.made_in(self.mine, self.mine.proof)
+		sold = self.sync(sale)
+		self.leaves_the_till(TILL)
+
+		told = self.what_became_of(sale, TILL)
+
+		self.assertTrue(told["synced"])
+		self.assertEqual((told["sales_invoice"], told["invoice"]["grand_total"]), (sold["name"], sold["grand_total"]))
+
+	def test_so_does_the_one_who_sent_it(self):
+		sale = self.made_in(self.mine, self.mine.proof)
+		sold = self.sync(sale, by=COLLEAGUE)
+		self.leaves_the_till(COLLEAGUE)
+
+		self.assertEqual(self.what_became_of(sale, COLLEAGUE)["sales_invoice"], sold["name"])
+
+	def test_hers_that_never_arrived_waits_for_somebody_of_that_till(self):
+		sale = self.made_in(self.mine, self.mine.proof)
+		self.leaves_the_till(TILL)
+
+		self.assertFalse(self.what_became_of(sale, TILL)["synced"])
+		self.assertIn(self.AT_THAT_TILL, self.refused(self.sync, sale))
+		self.assertEqual(self.sales_of_the_till(), [])
+
+		sold = self.sync(sale, by=COLLEAGUE)
+		self.assertEqual((self.sales_of_the_till(), self.session_of(sold)), ([sold["name"]], self.mine.name))
+		self.assertEqual(self.what_became_of(sale, TILL)["sales_invoice"], sold["name"])
+
+	def test_a_colleague_of_the_same_till_is_told(self):
+		sale = self.made_in(self.mine, self.mine.proof)
+		sold = self.sync(sale)
+
+		self.assertEqual(self.what_became_of(sale, COLLEAGUE)["invoice"]["name"], sold["name"])
+
+	def test_a_colleague_of_another_till_is_told_nothing(self):
+		"""Told « not booked », the till would let the sale be changed or deleted: it is a refusal, which leaves it where it is."""
+		sale = self.made_in(self.mine, self.mine.proof)
+		sold = self.sync(sale)
+		self.leaves_the_till(COLLEAGUE)
+		at_the_other_till = {**sale, "pos_profile": self.fx.other_profile, "posa_pos_opening_shift": None}
+
+		asked = self.refused(self.what_became_of, sale, COLLEAGUE)
+		sent = self.refused(self.sync, sale, by=COLLEAGUE)
+		sent_elsewhere = self.refused(self.sync, at_the_other_till, by=COLLEAGUE)
+
+		for said in (asked, sent, sent_elsewhere):
+			self.assertIn(self.AT_THAT_TILL, said)
+			self.assertNotIn(sold["name"], said)
+		self.assertEqual(self.sales_of_the_till(), [sold["name"]])
+
+	def test_a_sale_waiting_on_a_device_that_changed_till_is_booked_at_its_own(self):
+		sale = self.made_in(self.mine, self.mine.proof)
+		till = frappe.get_doc("POS Profile", self.fx.other_profile)
+		till.append("applicable_for_users", {"user": TILL})
+		till.save(ignore_permissions=True)
+		frappe.db.set_value("POS Opening Shift", self.mine.name, "status", "Closed")
+		with as_role("cashier", email=TILL):
+			shifts.create_opening_shift(self.fx.other_profile, self.fx.company, json.dumps([{"mode_of_payment": self.fx.mode, "opening_amount": 20}]))
+
+		sold = self.sync(sale)
+		again = self.sync(sale)
+
+		self.assertEqual((self.sales_of_the_till(), self.session_of(sold)), ([sold["name"]], self.mine.name))
+		self.assertEqual(again["name"], sold["name"])
+
+	def test_an_id_that_is_no_text_finds_no_sale(self):
+		"""A list is a filter of the database: « like % » is any sale."""
+		first = self.sync(self.made_in(self.mine, self.mine.proof))
+		any_of_them = ["like", "pos_offline_%"]
+
+		self.assertFalse(self.what_became_of({"offline_id": any_of_them}, TILL)["synced"])
+		second = self.sync(self.made_in(self.mine, self.mine.proof, offline_id=any_of_them))
+
+		self.assertNotEqual(second["name"], first["name"])
 
 
 class TestATakeaway(SoldInACut):

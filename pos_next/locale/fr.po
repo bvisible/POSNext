@@ -35114,6 +35114,10 @@ msgstr "Cette vente est déjà comptabilisée : facture {0}. Corrigez-la depuis
 msgid "This sale was made in a colleague's session. Sign in with that account, or have a till manager send it."
 msgstr "Cette vente a été faite dans la session de caisse d'un collègue. Connectez-vous avec son compte, ou demandez à un responsable de caisse de l'envoyer."
 
+#: pos_next/api/invoices.py
+msgid "This sale was made at a till this account has no access to. A manager of that till can send it."
+msgstr "Cette vente a été faite à une caisse à laquelle ce compte n'a pas accès. Un responsable de cette caisse peut l'envoyer."
+
 #: POS/src/components/pos/ClosingStillOpen.vue
 msgid "Sales made without the network, still on this device: they are not in these figures."
 msgstr "Ventes faites sans réseau, encore sur cet appareil : elles ne sont pas comprises dans ces totaux."

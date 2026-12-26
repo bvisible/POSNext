@@ -2679,6 +2679,7 @@ import { toTellTheCook } from "@/utils/atTheKitchen";
 import { keyOf } from "@/utils/offline/ordersToSend";
 import { checkoutAttempts } from "@/utils/checkoutAttempts";
 import { begunOnline } from "@/utils/submitRequestId";
+import { reasonOf } from "@/utils/noAnswer"; //// Neoffice — see mayBeBooked
 import { NO_NUMBER_YET, saleOf } from "@/utils/offline/saleOfAnOrder";
 //// Neoffice — what guests paid twice, from their phone and here (25.12.2026)
 import { keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } from "@/utils/offline/moneyToGiveBack";
@@ -6592,12 +6593,19 @@ async function deleteAKeptSale(queueId) {
 async function mayBeBooked(sale) {
 	if (!sale?.tried && !begunOnline(sale?.offline_id)) return false;
 	let booked = null;
-	if (!offlineStore.isOffline) booked = await call("pos_next.api.invoices.check_offline_invoice_synced", { offline_id: sale.offline_id }).catch(() => null);
+	//// Neoffice — the site does not tell this account about it, and says so in its own words: the network is not to blame (26.12.2026)
+	let refused = "";
+	if (!offlineStore.isOffline)
+		booked = await call("pos_next.api.invoices.check_offline_invoice_synced", { offline_id: sale.offline_id }).catch((error) => {
+			if (error?.exc_type === "PermissionError") refused = reasonOf(error);
+			return null;
+		});
 	if (booked && !booked.synced) return false;
 	showWarning(
 		booked
 			? __("This sale is already booked: invoice {0}. Correct it from the invoices, with a return.", [booked.sales_invoice])
-			: __("This sale may already be booked: it can be changed or deleted once the network is back.")
+			: refused || //// Neoffice — see above
+				__("This sale may already be booked: it can be changed or deleted once the network is back.")
 	);
 	// The queue asks the site the same, and takes it off what waits
 	if (booked) offlineStore.syncAllPending().catch(() => {});
