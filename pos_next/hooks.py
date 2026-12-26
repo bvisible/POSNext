@@ -543,6 +543,8 @@ doc_events = {
 			"pos_next.pos_profile_settings.follow_the_profile",
 			# //// Neoffice — the currencies a till accepts follow its table of payments, and a copied till takes those of the till it copies (22.12.2026).
 			"pos_next.till_settings.currencies.follow_the_payments",
+			# //// Neoffice — the groups, the brands and the price list the item endpoints keep are read again (26.12.2026).
+			"pos_next.pos_profile_settings.forget_what_the_till_keeps",
 		],
 		"on_trash": "pos_next.pos_profile_settings.remove_with_the_profile",
 	},
