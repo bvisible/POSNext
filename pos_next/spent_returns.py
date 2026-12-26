@@ -25,14 +25,17 @@ from pos_next.pos_next.doctype.wallet_transaction.wallet_transaction import writ
 
 
 def refuse_out_of_the_wallet(doc, method=None):
-	"""Hook: before_cancel on Wallet Transaction, and on Sales Invoice for a return that paid the wallet back itself, its sale being paid from it"""
+	"""Hook: before_cancel on Wallet Transaction, and on Sales Invoice: a return pays the wallet back by a transaction, or itself when its sale was paid from it"""
 	if doc.doctype == "Sales Invoice":
 		return_invoice, currency = doc.name, doc.company_currency
 		put_in = _through_the_wallet(doc, -1) if cint(doc.is_return) else {}
+		# « Cancel All » on the sale it comes from takes the return before its transaction: Frappe would only say that the two are linked
+		for account, amount in _written_in_the_wallet(_transactions_of(doc), doc.customer).items():
+			put_in[account] = flt(put_in.get(account, 0) + amount, 2)
 	else:
 		return_invoice = doc.reference_name
 		currency = frappe.get_cached_value("Company", doc.company, "default_currency")
-		put_in = _written_in_the_wallet(doc) if doc.credits_a_return() else {}
+		put_in = _written_in_the_wallet([doc.name], doc.customer) if doc.credits_a_return() else {}
 
 	for account, given in put_in.items():
 		# The money of a wallet is one: what else is in it may cover what was spent
@@ -50,21 +53,43 @@ def refuse_out_of_the_wallet(doc, method=None):
 		_refuse(return_invoice, given, spent, currency, paid)
 
 
-def _written_in_the_wallet(transaction):
+def _transactions_of(invoice):
+	"""What put the money of this return in the wallet: gone when the desk cancels the return itself, which takes them first"""
+	if not cint(invoice.is_return):
+		return []
+	return frappe.get_all(
+		"Wallet Transaction",
+		{
+			"reference_doctype": "Sales Invoice",
+			"reference_name": invoice.name,
+			"transaction_type": "Credit",
+			"source_type": "Refund",
+			"docstatus": 1,
+		},
+		pluck="name",
+	)
+
+
+def _written_in_the_wallet(transactions, customer):
 	"""By account. Nothing for a transaction broken half way, which the return cancels and writes again (credit_return_to_wallet)"""
+	if not transactions:
+		return {}
 	rows = frappe.get_all(
 		"GL Entry",
 		{
-			"voucher_type": transaction.doctype,
-			"voucher_no": transaction.name,
+			"voucher_type": "Wallet Transaction",
+			"voucher_no": ["in", transactions],
 			"party_type": "Customer",
-			"party": transaction.customer,
+			"party": customer,
 			"is_cancelled": 0,
 			"credit": [">", 0],
 		},
 		["account", "credit"],
 	)
-	return {row.account: flt(row.credit) for row in rows}
+	written = {}
+	for row in rows:
+		written[row.account] = flt(written.get(row.account, 0) + row.credit, 2)
+	return written
 
 
 def _through_the_wallet(invoice, sign):
