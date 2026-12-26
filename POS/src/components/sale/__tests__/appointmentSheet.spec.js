@@ -359,6 +359,16 @@ describe("the sheet of an appointment", () => {
 		expect(wrapper.get("[data-test='sheet-state']").text()).toBe("Paid")
 	})
 
+	it("says the invoice a return was billed on from its booking, and offers nothing to collect", () => {
+		const nothing = { collect: false, move: false, cancel: false, clock: false }
+		const wrapper = mountIt({ state: "finished", invoice: "ACC-SINV-9", on_invoice: "ACC-SINV-9", can: nothing })
+
+		expect(wrapper.get("[data-test='sheet-on-invoice']").text()).toContain("ACC-SINV-9")
+		expect(wrapper.find("[data-test='sheet-collect']").exists()).toBe(false)
+		expect(wrapper.findAll("[data-test='sheet-gestures'] button").every((node) => node.attributes("disabled") !== undefined)).toBe(true)
+		expect(mountIt({ state: "booked" }).find("[data-test='sheet-on-invoice']").exists()).toBe(false)
+	})
+
 	it("offers to cancel an appointment paid online and not served yet, which the reservation app lets go", async () => {
 		const wrapper = mountIt({ state: "paid", invoice: "ACC-SINV-9", can: { collect: false, move: false, cancel: true, clock: false } })
 

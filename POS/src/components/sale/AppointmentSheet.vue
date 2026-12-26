@@ -107,6 +107,8 @@
 					<span>{{ appointment.paid_at_the_till ? __("Collected at the till") : __("Already paid online") }}</span><b>− {{ money(appointment.paid_amount) }}</b>
 				</div>
 				<div v-if="appointment.invoice && appointment.state === 'paid'" class="text-xs text-gray-500" data-test="sheet-invoice">{{ __("Invoice {0}", [appointment.invoice]) }}</div>
+				<!-- //// Neoffice — billed from its booking when it came back (26.12.2026): the customer pays that invoice, the till says why it offers nothing. -->
+				<div v-if="appointment.on_invoice" class="text-xs text-gray-500" data-test="sheet-on-invoice">{{ __("Billed on invoice {0}: it is paid on that invoice, not at the till.", [appointment.on_invoice]) }}</div>
 				<!-- //// Neoffice — only where the till collects it: on a paid appointment there is nothing left to collect (12.11). -->
 				<div v-if="can.collect" class="text-xs text-gray-500" data-test="sheet-reprice">{{ announcedPrice ? __("The price announced at booking is collected.") : __("The till prices the services again at today's prices when you collect.") }}</div>
 			</div>
