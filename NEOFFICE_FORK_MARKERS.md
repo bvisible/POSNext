@@ -374,6 +374,10 @@ Files this pick adds or changes that cannot carry a comment:
 | `pos_next/pos_next/doctype/wallet_transaction/wallet_transaction.py` | present | `^\s*converted_points\.take\(` | the points of a sale turned into wallet balance are spent: left in the loyalty register, they pay a second time (#374, 12.2026) |
 | `pos_next/overrides/sales_invoice.py` | present | `^\s*def delete_loyalty_point_entry\(` | a return rewrites what its sale earned: without this, ERPNext refuses to take back a sale whose points went to the wallet (#374, 12.2026) |
 | `pos_next/overrides/sales_invoice.py` | present | `^\s*self\.refuse_a_payment_beside_the_wallet\(\)` | a wallet is paid out of its own account: out of another one its balance never goes down, and the same money pays for ever (12.2026) |
+| `pos_next/hooks.py` | present | `^\s*"before_cancel": "pos_next\.spent_returns\.refuse_out_of_the_wallet",` | a return whose money the customer has spent from the wallet is not cancelled: the wallet went below zero and nothing said so (12.2026) |
+| `pos_next/hooks.py` | present | `^\s*"pos_next\.spent_returns\.refuse_out_of_the_wallet",` | the same for a return that refilled the wallet itself, its sale having been paid from it: no transaction to look at (12.2026) |
+| `pos_next/hooks.py` | present | `^\s*"pos_next\.spent_returns\.refuse_out_of_the_credit",` | the same for a return whose money was a credit, spent at the till: the customer owed it on a sale already paid (12.2026) |
+| `pos_next/hooks.py` | present | `^\s*"pos_next\.spent_returns\.refuse_what_left_the_wallet_meanwhile",` | a sale paid from the wallet while the return that filled it is cancelled: both went through, and the wallet below zero (12.2026) |
 
 ## Deviation from upstream `v3.0.0`, measured on 2026-12-12, and the condition to remove each part
 

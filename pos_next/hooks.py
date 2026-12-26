@@ -449,7 +449,12 @@ doc_events = {
 			"pos_next.currency_payments.write_the_payments",
 		],
 		"before_submit": "pos_next.authorization.gate.enforce_document",
-		"before_cancel": "pos_next.api.sales_invoice_hooks.before_cancel",
+		# //// Neoffice — before_cancel became a list: the return whose money the customer has spent is not cancelled (26.12.2026, pos_next/spent_returns.py).
+		"before_cancel": [
+			"pos_next.spent_returns.refuse_out_of_the_wallet",
+			"pos_next.spent_returns.refuse_out_of_the_credit",
+			"pos_next.api.sales_invoice_hooks.before_cancel",
+		],
 		# //// Neoffice — restaurant mode: the floor plan follows the document, not the browser, so a
 		# //// table flips to Occupied / Cleaning from the invoice's own lifecycle — otherwise a till
 		# //// that crashed or went offline left tables stuck (458d81a9 2026-03-20, restored by
@@ -485,6 +490,8 @@ doc_events = {
 			"pos_next.api.gift_cards.process_gift_card_on_submit",
 			"pos_next.api.restaurant.on_invoice_update",
 			"pos_next.api.sales_invoice_hooks.record_one_time_offer_usage",
+			# //// Neoffice — last: the wallet is read again once the sale is written, a return may have been cancelled meanwhile (26.12.2026, pos_next/spent_returns.py)
+			"pos_next.spent_returns.refuse_what_left_the_wallet_meanwhile",
 		],
 		"on_cancel": [
 			# //// Neoffice — fix: restore hooks.py and custom_field.json with all coupon/gift card fields, clean P3 changes (f0c960ff, 2026-03-21).
@@ -551,7 +558,11 @@ doc_events = {
 		"on_update": "pos_next.sales_staff.till_settings_saved",
 	},
 	# //// Neoffice — added entry, see POS Settings above
-	"Wallet Transaction": {"before_submit": "pos_next.wallet_accounts.bring_an_unused_wallet"},
+	"Wallet Transaction": {
+		"before_submit": "pos_next.wallet_accounts.bring_an_unused_wallet",
+		# //// Neoffice — the return whose money the wallet has spent is not cancelled (26.12.2026, pos_next/spent_returns.py)
+		"before_cancel": "pos_next.spent_returns.refuse_out_of_the_wallet",
+	},
 	"Mode of Payment": {
 		# //// Neoffice — see POS Settings above
 		"validate": "pos_next.wallet_accounts.check_mode_of_payment",
