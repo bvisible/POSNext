@@ -58,6 +58,8 @@ def get_chart(rows):
 			"datasets": [{"name": _("People"), "values": [row["people"] for row in in_time]}],
 		},
 		"type": "bar",
+		# The signal of the house (design system, `--series-hi`), as the charts of the desk's « Rapports » tab
+		"colors": ["#F55D1A"],
 	}
 
 

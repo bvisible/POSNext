@@ -213,6 +213,8 @@ class TestTheReport(MenuReadings):
 		)
 		# The curve goes the way time does
 		self.assertEqual(chart["data"]["datasets"][0]["values"], [1, 0, 0, 2])
+		# The signal of the house, as every chart of the desk: a chart that names no colour is drawn in Frappe's pink
+		self.assertEqual(chart["colors"], ["#F55D1A"])
 		self.assertEqual([figure["value"] for figure in summary], [2, 3, 4])
 
 	def test_before_the_first_reading_ever_counted_there_is_nothing_to_say(self):
