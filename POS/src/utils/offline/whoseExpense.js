@@ -3,6 +3,7 @@
 //// it was: see `isMine` (sync.js).
 //// A row that names nobody was kept before its queue wrote who did it (25.12.2026 for an expense, 26.12.2026 for a sale): anybody could call it hers, so it is a till manager's. A sale or a movement of
 //// the session its cashier still has open is hers all the same: a session has one cashier.
+//// A sale is changed by the same people as it is deleted (product owner, 26.12.2026): another one takes its place then, and it is never sent nor shown again.
 import { sessionUserId } from "./signedIn";
 
 /** Whether the person signed in wrote this expense down, or made this sale or this movement, herself. */
@@ -32,12 +33,12 @@ export function whyNotHersToDelete(row) {
 		: __("This expense does not say who wrote it down: only a till manager can delete it.");
 }
 
-/** The same of a row of the queue of the sales. */
-export function whyNotHersToDeleteASale(row) {
+/** The same of a row of the queue of the sales, to change it and to delete it. */
+export function whyNotHerSale(row) {
 	if (isHerOwn(row) || madeOnHerOpenSession(row)) return "";
 	return row.user
-		? __("Only the cashier who made this sale or a till manager can delete it.")
-		: __("This sale does not say who made it: only a till manager can delete it.");
+		? __("Only the cashier who made this sale or a till manager can change it or delete it.")
+		: __("This sale does not say who made it: only a till manager can change it or delete it.");
 }
 
 /** The same of a row of the queue of the cash movements. */

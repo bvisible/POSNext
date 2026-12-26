@@ -2614,7 +2614,7 @@ import { cacheOfflineReceiptPayload } from "@/utils/offline/offlineReceiptCache"
 import { afterThePayment } from "@/utils/afterThePayment";
 //// Neoffice — the tip of a sale still in the queue, on its paper (neoffice-maintenance#4252)
 import { paperWithTheTip } from "@/utils/tillTips";
-import { cacheInvoiceHistory, getCachedInvoiceHistory } from "@/utils/offline/sync";
+import { cacheInvoiceHistory, getCachedInvoiceHistory, toReplaceOfflineInvoice } from "@/utils/offline/sync"; //// Neoffice — `toReplaceOfflineInvoice`: see inPlaceOfTheCorrectedSale
 import {
 	hydrateLocalOnlyInvoice,
 	//// Neoffice — asked before a receipt is sent to the printer of the server (24.12.2026)
@@ -2689,7 +2689,8 @@ import { keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } from "@/utils/offlin
 //// Neoffice — one hand at a time on a sale of the queue: the one that sends it, or the waiter who corrects it (24.12.2026)
 import { takeInHand } from "@/utils/offline/saleInHand";
 //// Neoffice — whose a sale kept on this device is to delete (utils/offline/whoseExpense.js, 26.12.2026)
-import { whyNotHersToDeleteASale } from "@/utils/offline/whoseExpense";
+import { whyNotHerSale } from "@/utils/offline/whoseExpense";
+import { sessionUserId } from "@/utils/offline/signedIn"; //// Neoffice — see correctedSale (stores/posCart.js)
 //// Neoffice — the open orders the device keeps for a cut (utils/offline/tableOrders.js, 24.12.2026)
 import { orderIsClosed } from "@/utils/offline/tableOrders";
 //// Neoffice — the groups of the table (.1, .2): the pills, the question about the lines not sent, the name of a group (NeoResto lot 1, notes).
@@ -5244,6 +5245,9 @@ async function openThePaymentWindow() {
 	if (openingThePayment) return;
 	openingThePayment = true;
 	try {
+		//// Neoffice — said before a card is asked for, and again when the payment comes back (processPayment, 26.12.2026)
+		const notHers = await inPlaceOfTheCorrectedSale().then(() => "", (error) => error.message);
+		if (notHers) return showError(notHers);
 		const bill = offlineStore.isOffline ? "same" : await checkTheBill();
 		if (bill === "gone") return;
 		// The ticks were on the lines as they were: a part is chosen again on the lines as they are
@@ -5264,6 +5268,13 @@ async function openThePaymentWindow() {
 	}
 	cartStore.settleThePrice(); //// Neoffice — a cart whose price was asked for and never came (24.12.2026)
 	uiStore.showPaymentDialog = true;
+}
+
+//// Neoffice — added function (no upstream equivalent). The sale of the queue this cart corrects gives its place to the one that is paid: what marks it so, or null when the cart corrects none.
+//// Throws, in words, when it is not for the person signed in to change: a colleague signed in on the device after it was taken in hand (26.12.2026).
+async function inPlaceOfTheCorrectedSale() {
+	const sale = cartStore.correctedSale;
+	return sale ? await toReplaceOfflineInvoice(sale.queueId, { takenBy: sale.takenBy }) : null;
 }
 
 //// Neoffice — added function (no upstream equivalent). The sale of a selection is booked (or given up): the rest of the ticket goes back on the cart,
@@ -5378,6 +5389,8 @@ async function handlePaymentCompleted(paymentData) {
 
 async function processPayment(paymentData) {
 	try {
+		//// Neoffice — first: refused, nothing is kept nor booked (26.12.2026)
+		const replaceTheCorrectedSale = await inPlaceOfTheCorrectedSale();
 		const customerValue = cartStore.customer?.name || cartStore.customer;
 		if (!customerValue && !shiftStore.profileCustomer) {
 			showWarning(__("Please select a customer before proceeding"));
@@ -5548,12 +5561,9 @@ async function processPayment(paymentData) {
 			// If this checkout was an edit of a previously-queued invoice, mark
 			// the original row as superseded (keeps audit trail, excludes from sync).
 			//// Neoffice — see correctedSale (stores/posCart.js)
-			if (cartStore.correctedSale) {
+			if (replaceTheCorrectedSale) {
 				try {
-					await offlineWorker.supersedeOfflineInvoice(
-						cartStore.correctedSale.queueId, //// Neoffice — as above
-						offlineReceiptName
-					);
+					await replaceTheCorrectedSale(offlineReceiptName); //// Neoffice — upstream has the worker do it, whoever is signed in (26.12.2026)
 				} catch (err) {
 					log.error("Failed to supersede original offline invoice:", err);
 				}
@@ -5785,13 +5795,10 @@ async function processPayment(paymentData) {
 				// background sync doesn't push it as a duplicate. We pass the
 				// server invoice name as replaced_by for audit trail.
 				//// Neoffice — see correctedSale (stores/posCart.js)
-				if (cartStore.correctedSale) {
+				if (replaceTheCorrectedSale) {
 					const serverName = result.name || result.message?.name || null;
 					try {
-						await offlineWorker.supersedeOfflineInvoice(
-							cartStore.correctedSale.queueId, //// Neoffice — as above
-							serverName
-						);
+						await replaceTheCorrectedSale(serverName); //// Neoffice — idem
 					} catch (err) {
 						log.error(
 							"Failed to supersede edited offline invoice after online submit:",
@@ -6496,6 +6503,9 @@ async function handleEditOfflineInvoice(invoice) {
 			return;
 		}
 
+		//// Neoffice — a colleague's is not hers to change, no more than to delete: said before anything moves, her cart, the order of the table and the hand on the sale (26.12.2026)
+		const notHers = restaurantStore.can?.manage_till_settings ? "" : whyNotHerSale(invoice);
+		if (notHers) return showError(notHers);
 		if (await mayBeBooked(invoice)) return; //// Neoffice — 24.12.2026
 
 		if (invoice.data?.was_printed) {
@@ -6560,7 +6570,7 @@ async function handleEditOfflineInvoice(invoice) {
 		// Record the edit source so the next checkout can supersede the
 		// original queue row (preserving audit trail instead of deleting it).
 		//// Neoffice — on the cart, see correctedSale (stores/posCart.js)
-		cartStore.corrects({ queueId: invoice.id, offlineId: invoice.offline_id, letGo });
+		cartStore.corrects({ queueId: invoice.id, offlineId: invoice.offline_id, letGo, takenBy: sessionUserId() });
 
 		showSuccess(__("Invoice loaded to cart for editing"));
 	} catch (error) {
@@ -6588,7 +6598,7 @@ async function handleDeleteOfflineInvoice(invoiceId) {
 async function deleteAKeptSale(queueId) {
 	const kept = (await offlineWorker.getOfflineInvoices()).find(({ id }) => id === queueId);
 	//// Neoffice — a colleague's is not hers to give up, nor is its order: the queue asks the same, once the order is touched (26.12.2026)
-	const notHers = !kept || restaurantStore.can?.manage_till_settings ? "" : whyNotHersToDeleteASale(kept);
+	const notHers = !kept || restaurantStore.can?.manage_till_settings ? "" : whyNotHerSale(kept);
 	if (notHers) return showError(notHers);
 	if (await mayBeBooked(kept)) return;
 	const order = ordersToSend.paid.value.find(({ sale }) => sale === kept?.offline_id);

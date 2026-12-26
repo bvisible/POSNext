@@ -62,22 +62,23 @@ it("promises that they leave once the network is back while it is cut, not when 
 	isOffline = false
 })
 
-// The cash of a sale is in the drawer: it is its cashier's to delete, or a till manager's (26.12.2026)
-it("offers the deletion of a sale to its cashier and to a till manager, and says to the others who can", async () => {
+// The cash of a sale is in the drawer: it is its cashier's to change or to delete, or a till manager's (26.12.2026). Everybody reads it, prints it and sends it
+it("offers to change a sale and to delete it to its cashier and to a till manager, and says to the others who can, once", async () => {
 	document.cookie = "user_id=bea%40example.com; path=/"
 	const three = [sale(1, { row: { user: "ana@example.com" } }), sale(2, { row: { user: "bea@example.com" } }), sale(3)]
-	const bins = () => wrapper.findAll("button[title=Delete]").length
-	const whose = () => wrapper.findAll("[data-test=whose-to-delete]").map((line) => line.text())
+	const offered = () => ["Edit Invoice", "Delete", "View Details", "Print receipt"].map((title) => wrapper.findAll(`button[title="${title}"]`).length)
+	const whose = () => wrapper.findAll("[data-test=whose-it-is]").map((line) => line.text())
 	await show(...three)
-	expect(bins()).toBe(1)
-	expect(whose()).toEqual(["Only the cashier who made this sale or a till manager can delete it.", "This sale does not say who made it: only a till manager can delete it."])
+	expect(offered()).toEqual([1, 1, 3, 3])
+	expect(wrapper.text()).toContain("Sync All")
+	expect(whose()).toEqual(["Only the cashier who made this sale or a till manager can change it or delete it.", "This sale does not say who made it: only a till manager can change it or delete it."])
 	expect(wrapper.text()).not.toContain("Ana Martin")
 	expect(wrapper.text()).not.toContain("ana@example.com")
 	wrapper.unmount()
 
 	byAManager = true
 	await show(...three)
-	expect(bins()).toBe(3)
+	expect(offered()).toEqual([3, 3, 3, 3])
 	expect(whose()).toEqual([])
 	expect(wrapper.text().match(/Sale made by .*? Martin/g)).toEqual(["Sale made by Ana Martin"])
 	byAManager = false
