@@ -48,6 +48,25 @@ def follow_the_profile(doc, method=None):
 		keep_in_step(doc.name, doc.disabled)
 
 
+# //// Neoffice — what the item endpoints keep of a till for five minutes (26.12.2026). Upstream forgets two of these lists, and only when the
+# //// profile is saved through its own endpoint: a profile saved in the office was followed at once because ERPNext emptied the cache of the
+# //// whole site at every save of a till. Our ERPNext no longer does.
+def forget_what_the_till_keeps(doc, method=None):
+	"""After a POS Profile is saved (and when it is deleted): its groups, its brands and its price list are read again by the next request, whoever saved
+	it and wherever. Once more after the commit: a request served in between read the profile as it was."""
+	from pos_next import arranged_list
+	from pos_next.till_settings.api import TILL_CACHE_KEYS
+
+	keys = [key.format(doc.name) for key in TILL_CACHE_KEYS] + [arranged_list._key(doc.name)]
+
+	def forget():
+		for key in keys:
+			frappe.cache().delete_value(key)
+
+	forget()
+	frappe.db.after_commit.add(forget)
+
+
 # //// Neoffice — a till deleted from ERPNext's own profile form (06.11.2026): its POS Settings row links to it, and nobody sees that row
 # //// elsewhere than on the page, so the form would refuse with a link error naming a record the person never made. The row goes with its profile.
 def remove_with_the_profile(doc, method=None):
@@ -59,3 +78,5 @@ def remove_with_the_profile(doc, method=None):
 	from pos_next.till_settings.currencies import remove_with_the_till
 
 	remove_with_the_till(doc.name)
+	# //// Neoffice — and what is kept of its groups and brands (26.12.2026), which a new till of the same name would be answered from
+	forget_what_the_till_keeps(doc)
