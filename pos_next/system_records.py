@@ -10,7 +10,6 @@ article can always be made.
 
 import frappe
 from frappe import _
-from frappe.utils import cint
 
 # What says that an article is the site's own, where the site has the field (neoffice_theme adds both)
 ITEM_FLAGS = ("used_by_system", "is_internal_item")
@@ -54,6 +53,6 @@ def of_the_shop() -> dict:
 
 
 def refuse_a_change_of_the_article(item):
-	"""Refuse to change an article the site keeps for itself (its document)."""
-	if any(cint(item.get(field)) for field in _item_flags()):
+	"""Refuse to change an article the site keeps for itself (its document, which has no value where the site has no such field)."""
+	if 1 in [item.get(field) for field in ITEM_FLAGS]:
 		frappe.throw(_("This article is used by the system: it cannot be changed from the till."))

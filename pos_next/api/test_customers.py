@@ -379,6 +379,12 @@ class TestUpdateCustomer(unittest.TestCase):
 		else:
 			frappe.local.flags.in_test = True
 
+		# //// Neoffice — added: a till does not change its own walk-in customer (pos_next/system_records.py), a question asked of the
+		# //// database before anything else, while these tests simulate the whole framework (its hooks and its definitions included)
+		of_no_till = patch("pos_next.api.customers.refuse_a_change_of_the_customer")
+		of_no_till.start()
+		self.addCleanup(of_no_till.stop)
+
 	def _customer_doc(self):
 		doc = Mock()
 		doc.name = "CUST-2026-68545"
