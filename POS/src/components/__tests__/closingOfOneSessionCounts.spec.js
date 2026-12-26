@@ -119,6 +119,13 @@ async function open(blind = false, more = {}) {
 	return wrapper;
 }
 const rows = (wrapper) => wrapper.findAll("[data-mode-row]");
+// The button of the count opens the check of the closing, where it is confirmed (theClosingIsCheckedBeforeItIsMade)
+async function confirmed(wrapper) {
+	for (let press = 0; press < 2; press += 1) {
+		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+		await flushPromises();
+	}
+}
 const states = (wrapper) => rows(wrapper).map((row) => row.attributes("data-state"));
 async function count(wrapper, index, value) {
 	const field = rows(wrapper)[index].find("input");
@@ -188,8 +195,7 @@ describe("the closing of one session", () => {
 		await count(wrapper, 1, "582.60");
 		expect(states(wrapper)).toEqual(["balanced", "balanced"]);
 
-		await wrapper.find("[data-primary]").trigger("click");
-		await flushPromises();
+		await confirmed(wrapper);
 
 		const sent = submit.mock.calls[0][0].closing_shift;
 		expect(
@@ -214,8 +220,7 @@ describe("the closing of one session", () => {
 		await count(wrapper, 0, "659.90");
 		await count(wrapper, 1, "582.60");
 		await wrapper.find('[data-tip-way="cash"] input').trigger("change");
-		await wrapper.find("[data-primary]").trigger("click");
-		await flushPromises();
+		await confirmed(wrapper);
 
 		const sent = submit.mock.calls[0][0].closing_shift;
 		expect(sent.tips_out).toEqual(["cash"]);
@@ -311,6 +316,8 @@ describe("the closing of one session", () => {
 		let answer;
 		submit.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
 		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
+		await flushPromises();
+		await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
 		await leaves();
 		answer({ name: "CS-1" });
 		await flushPromises();
@@ -335,8 +342,7 @@ describe("the closing of one session", () => {
 			const why = "An expense was recorded or cancelled while this shift was being closed.";
 			submit.mockRejectedValue(Object.assign(new Error("refused"), { exc_type: "CashMovementsChanged", messages: [why] }));
 			for (const times of [1, 2]) {
-				await wrapper.findComponent({ name: "ClosingFoot" }).vm.$emit("primary");
-				await flushPromises();
+				await confirmed(wrapper);
 				expect(shown).toHaveLength(times);
 				expect(shown.at(-1)).toContain(why);
 			}
