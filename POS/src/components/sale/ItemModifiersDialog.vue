@@ -26,12 +26,13 @@
 						</span>
 					</div>
 
+					<!-- //// Neoffice — an option was 41 px high, 44 for a finger (26.12.2026) -->
 					<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
 						<button
 							v-for="option in group.options"
 							:key="option.option_name"
 							@click="toggleOption(group, option)"
-							class="relative px-3 py-2.5 text-sm font-medium rounded-lg border-2 transition-all text-left"
+							class="relative min-h-[44px] px-3 py-2.5 text-sm font-medium rounded-lg border-2 transition-all text-left"
 							:class="isSelected(group, option)
 								? 'border-blue-500 bg-blue-50 text-blue-700'
 								: 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'"
@@ -94,9 +95,10 @@
 					+{{ formatPrice(totalPriceAdjustment) }}
 				</div>
 				<div v-else></div>
+				<!-- //// Neoffice — 44 px high, they were 28: a waiter closes this window on a tablet, dish after dish (26.12.2026) -->
 				<div class="flex gap-2">
-					<Button @click="show = false" variant="subtle">{{ __("Cancel") }}</Button>
-					<Button @click="saveModifiers" variant="solid" :disabled="!isValid">{{ __("Confirm") }}</Button>
+					<Button @click="show = false" variant="subtle" class="min-h-[44px]">{{ __("Cancel") }}</Button>
+					<Button @click="saveModifiers" variant="solid" class="min-h-[44px]" :disabled="!isValid">{{ __("Confirm") }}</Button>
 				</div>
 			</div>
 		</template>
