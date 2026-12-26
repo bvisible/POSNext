@@ -44,6 +44,7 @@ const { toTellTheCook } = await import("@/utils/atTheKitchen")
 const { putUnsentLinesBack, takeUnsentLines } = await import("@/utils/keepUnsentLines")
 const { holdUnsentMarks } = await import("@/utils/closedSession")
 const { begunOnline } = await import("@/utils/submitRequestId")
+const { reasonOf } = await import("@/utils/noAnswer")
 const { isCheckoutCompletedError, isOrderChangedError } = await import("@/utils/sharedOrder")
 const { linesOfTheSavedOrder } = await import("@/utils/removedSentLines")
 const { whyItCannotGo } = await import("@/composables/useOrdersToSend")
@@ -178,6 +179,7 @@ beforeEach(async () => {
 		checkoutAttempts: { settle: vi.fn() },
 		processPayment: (paymentData) => run("processPayment", paymentData),
 		begunOnline,
+		reasonOf,
 		mayBeBooked: (sale) => run("mayBeBooked", sale),
 		keepWhatWasPaidTwice,
 		saidToGiveBack,
@@ -753,6 +755,20 @@ describe("a sale of the queue", () => {
 		till.call = vi.fn(async () => ({ synced: false }))
 		await run("handleEditOfflineInvoice", queue[0])
 		expect(cart.invoiceItems).toHaveLength(1)
+	})
+
+	it("which the site does not tell this account about stays, and the network is not to blame", async () => {
+		await paidT4()
+		Object.assign(queue[0], { tried: true })
+		till.offlineStore.isOffline = false
+		till.call = vi.fn(async () => Promise.reject(Object.assign(new Error("check PermissionError"), { status: 403, exc_type: "PermissionError", messages: ["This sale was made at a till <b>this account</b> has no access to."] })))
+
+		await run("handleEditOfflineInvoice", queue[0])
+		await run("handleDeleteOfflineInvoice", 1)
+
+		expect(queue).toHaveLength(1)
+		expect(cart.invoiceItems).toEqual([])
+		expect(till.showWarning.mock.calls.map(([said]) => said)).toEqual(Array(2).fill("This sale was made at a till this account has no access to."))
 	})
 
 	it("of a shop is corrected as it always was", async () => {

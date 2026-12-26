@@ -11,14 +11,17 @@ const queue = vi.hoisted(() => {
 	globalThis.__ = (s) => s
 	return []
 })
-const server = vi.hoisted(() => ({ posted: [], answer: null, booked: new Set() }))
+const server = vi.hoisted(() => ({ posted: [], answer: null, booked: new Set(), notToldOf: null }))
 const network = vi.hoisted(() => ({ isOffline: false, tell: () => {}, getConnectionQuality: () => "good", subscribe: (listener) => (network.tell = listener) }))
 
 vi.mock("frappe-ui", () => ({ call: vi.fn(), createResource: vi.fn() }))
 vi.mock("dexie", () => import("../../utils/offline/__tests__/inMemoryDexie"))
 vi.mock("@/utils/apiWrapper", () => ({
 	call: vi.fn(async (method, args) => {
-		if (!method.endsWith("submit_invoice")) return server.booked.has(args?.offline_id) ? { synced: true, sales_invoice: "SINV-1" } : { synced: false }
+		if (!method.endsWith("submit_invoice")) {
+			if (server.booked.has(args?.offline_id)) server.notToldOf?.()
+			return server.booked.has(args?.offline_id) ? { synced: true, sales_invoice: "SINV-1" } : { synced: false }
+		}
 		const { offline_id } = JSON.parse(args.data).invoice
 		server.posted.push(offline_id)
 		return server.answer(offline_id)
@@ -82,7 +85,7 @@ const theNetworkIs = async (back) => {
 beforeEach(async () => {
 	vi.useFakeTimers()
 	queue.length = 0
-	Object.assign(server, { posted: [], answer: books, booked: new Set() })
+	Object.assign(server, { posted: [], answer: books, booked: new Set(), notToldOf: null })
 	network.isOffline = false
 	sessionEnded.value = false
 	setActivePinia(createPinia())
@@ -173,6 +176,28 @@ it("is not sent twice when the site had booked it before it failed", async () =>
 
 	expect(server.posted).toEqual(["sale-1"])
 	expect(queue[0]).toMatchObject({ synced: true, server_invoice: "SINV-1" })
+	expect(store.pendingInvoicesCount).toBe(0)
+})
+
+it("of a till this cashier has no access to stays and says why, booked or not, and leaves with a colleague who has it (26.12.2026)", async () => {
+	const why = "This sale was made at a till this account has no access to. A manager of that till can send it."
+	queue.push(kept(1), kept(2))
+	server.booked.add("sale-1") // its answer was lost; the other one never arrived
+	server.notToldOf = refuses(403, "PermissionError", "Not permitted")
+	server.answer = refuses(403, "PermissionError", why)
+	await theNetworkIs(true)
+	await vi.advanceTimersByTimeAsync(5 * MINUTE)
+
+	expect(queue).toMatchObject([1, 2].map(() => ({ synced: false, retry_count: 0, error: why })))
+	expect([store.pendingInvoicesCount, store.refusedSalesCount]).toEqual([2, 0])
+
+	server.notToldOf = null
+	server.answer = books
+	server.posted.length = 0
+	await vi.advanceTimersByTimeAsync(10 * MINUTE)
+
+	expect(server.posted).toEqual(["sale-2"])
+	expect(queue.map(({ server_invoice }) => server_invoice)).toEqual(["SINV-1", "SINV-sale-2"])
 	expect(store.pendingInvoicesCount).toBe(0)
 })
 

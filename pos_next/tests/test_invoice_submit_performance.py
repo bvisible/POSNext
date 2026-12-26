@@ -276,6 +276,7 @@ class TestRetryKeyLookup(FrappeTestCase):
 		sync_row = frappe._dict(
 			name="syncrow1", sales_invoice="ACC-SINV-X", status="Synced", modified=frappe.utils.now_datetime()
 		)
+		sync_row.owner = frappe.session.user  # //// Neoffice — whoever sent it is told (invoices._require_a_sale_of_theirs)
 		invoice_row = frappe._dict(
 			name="ACC-SINV-X",
 			docstatus=1,
