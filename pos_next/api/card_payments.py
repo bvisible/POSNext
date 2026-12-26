@@ -117,14 +117,15 @@ def give_back_for(invoice_doc):
 	A row whose mode has no provider (cash) says nothing: the cashier hands the money back. A ticket can be brought back in several
 	times: each return asks for its share, of the payments that still hold money (`payments.api.refunds`). The second one was refused
 	without a word, its credit note saying the card had been refunded (26.12.2026)."""
-	from payments.api.refunds import NONE, REFUNDED, UNKNOWN, give_back_from, name_of
-
 	sale = invoice_doc.get("return_against")
 	outcomes = []
 	for row in invoice_doc.get("payments") or []:
 		psp = provider_of(invoice_doc.get("pos_profile"), row.mode_of_payment)
 		if flt(row.amount) >= 0 or not psp:  # refund lines are negative
 			continue
+		# Here, not above: a return in cash asks nothing of the payments app, which a site can have in a version without it
+		from payments.api.refunds import NONE, REFUNDED, UNKNOWN, give_back_from, name_of
+
 		provider = psp[0]
 		find_the_one_never_linked(sale, provider, row.mode_of_payment)
 		asked = int(round(-flt(row.amount) * 100))
