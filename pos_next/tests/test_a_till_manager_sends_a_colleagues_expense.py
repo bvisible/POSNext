@@ -18,6 +18,7 @@ from frappe.utils import getdate, now_datetime
 from werkzeug.datastructures import FileStorage
 
 from pos_next.api import expenses
+from pos_next.authorization.actions import pos_expense
 from pos_next.expense_test_fixtures import ensure_pos_expense_fixtures
 from pos_next.pos_next.report.pos_expense_report import pos_expense_report
 
@@ -104,7 +105,7 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 			pluck="content",
 		)
 
-	def _attach(self, entry):
+	def _attach(self, entry, session=None):
 		saved = getattr(frappe.local, "request", None)
 		frappe.local.request = SimpleNamespace(
 			files={"file": FileStorage(BytesIO(b"a receipt"), "receipt.txt", content_type="text/plain")},
@@ -114,7 +115,9 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 			path="",
 		)
 		try:
-			return expenses.attach_pos_expense_file(entry, self.session, self.till.pos_profile)["name"]
+			return expenses.attach_pos_expense_file(entry, session or self.session, self.till.pos_profile)[
+				"name"
+			]
 		finally:
 			if saved is None:
 				del frappe.local.request
@@ -181,19 +184,51 @@ class TestATillManagerSendsAColleaguesExpense(HeldCommits, FrappeTestCase):
 		with as_role(MAUD):
 			self.assertEqual(expenses.check_offline_expense_synced(self.offline_id)["journal_entry"], entry)
 
+	def test_a_colleagues_entry_is_refused_as_one_nobody_has(self):
+		"""Its void, its receipt and the approval of its void: the refusal names nothing and says nothing of the entry."""
+		of_bea, till = self._opens_a_session(BEA), self.till.pos_profile
+		with as_role(ANA):
+			entry = self._send()
+
+		def refusals(name):
+			with as_role(BEA):
+				for act in (
+					lambda: expenses.cancel_pos_expense(name, of_bea, till),
+					lambda: self._attach(name, of_bea),
+					lambda: pos_expense.resolve_void_context(name),
+				):
+					with self.assertRaises(frappe.PermissionError) as refused:
+						act()
+					yield str(refused.exception)
+
+		of_ana = list(refusals(entry))
+		self.assertEqual(of_ana, list(refusals("ACC-JV-NOBODY-HAS")))
+		self.assertNotIn(entry, str(of_ana))
+
 	def test_a_manager_writes_no_new_expense_on_a_colleagues_session(self):
 		with as_role(MAUD), self.assertRaisesRegex(frappe.ValidationError, "your own open shift"):
 			self._send(offline_id="")
 
-	def test_a_manager_kept_to_another_till_sends_nothing(self):
+	def _keep_to_another_till(self, user):
 		other = frappe.db.get_value("POS Profile", {"name": ("!=", self.till.pos_profile)})
 		if not other:
 			other = frappe.copy_doc(frappe.get_doc("POS Profile", self.till.pos_profile))
 			other.name = other.__newname = "_PNXT expense other till"
 			other = other.insert(ignore_permissions=True).name
-		frappe.permissions.add_user_permission("POS Profile", other, MAUD, ignore_permissions=True)
+		frappe.permissions.add_user_permission("POS Profile", other, user, ignore_permissions=True)
+
+	def test_a_manager_kept_to_another_till_sends_nothing(self):
+		self._keep_to_another_till(MAUD)
 		with as_role(MAUD), self.assertRaises(frappe.PermissionError):
 			self._send()
+
+	def test_a_cashier_moved_to_another_till_still_learns_what_became_of_hers(self):
+		"""Told that nobody booked it, she would write it down a second time."""
+		with as_role(ANA):
+			entry = self._send()
+		self._keep_to_another_till(ANA)
+		with as_role(ANA):
+			self.assertEqual(expenses.check_offline_expense_synced(self.offline_id)["journal_entry"], entry)
 
 	def test_a_manager_of_another_company_sends_nothing(self):
 		frappe.get_doc(

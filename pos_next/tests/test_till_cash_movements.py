@@ -43,6 +43,7 @@ from pos_next.api import authorization, cash_entry, shifts
 from pos_next.authorization import grants
 from pos_next.authorization import pin as pin_store
 from pos_next.authorization.actions.cash_movement import ACTION_VOID_CASH_MOVEMENT, void_context
+from pos_next.authorization.actions.cash_movement import resolve_void_context as void_of_a_movement
 from pos_next.pos_next.doctype.pos_closing_shift import pos_closing_shift
 from pos_next.pos_next.report.neopos_register import neopos_register
 from pos_next.pos_next.report.payments_and_cash_control_report import payments_and_cash_control_report
@@ -1325,6 +1326,44 @@ class TestTillCashMovements(CashMovementFixture):
 		self._send(MANAGER)
 		self.assertEqual(refusal(), before)
 		self.assertNotIn(frappe.utils.get_fullname(CASHIER), before)
+
+	def test_another_sessions_movement_is_refused_as_one_nobody_has(self):
+		"""Its id sent again, its void, its receipt and the approval of its void: no refusal says that it exists."""
+		booked = self._send(CASHIER)
+		with as_role(OTHER_CASHIER):
+			opened = shifts.create_opening_shift(
+				PROFILE, self.company, json.dumps([{"mode_of_payment": MODE, "opening_amount": 50}])
+			)
+			of_the_other = opened["pos_opening_shift"]["name"]
+
+			def refusal(act, *args, **kwargs):
+				with self.assertRaises(frappe.PermissionError) as refused:
+					act(*args, **kwargs)
+				return str(refused.exception)
+
+			no_right = refusal(cash_entry.create_cash_entry, self.shift, self.supplier, 20)
+			self.assertEqual(
+				refusal(
+					cash_entry.create_cash_entry,
+					of_the_other,
+					self.supplier,
+					20,
+					offline_id=self.OF_THE_DEVICE,
+				),
+				no_right,
+			)
+			for name in (booked, "ACC-JV-NOBODY-HAS"):
+				for act in (
+					cash_entry.cancel_cash_entry,
+					cash_entry.attach_cash_entry_file,
+					void_of_a_movement,
+				):
+					self.assertEqual(refusal(act, name), no_right)
+			# Set aside in her own session, it is an id like another: nothing is said of the entry it has elsewhere
+			aside = cash_entry.set_aside_refused_cash_movement(
+				of_the_other, self.OF_THE_DEVICE, reason="Not mine"
+			)
+			self.assertEqual(list(aside), ["comment"])
 
 	def test_a_manager_of_another_company_or_kept_to_another_till_sends_nothing(self):
 		for doctype, other in (

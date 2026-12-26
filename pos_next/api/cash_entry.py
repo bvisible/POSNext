@@ -411,17 +411,27 @@ def get_cash_movement_dialog_data(pos_opening_shift):
 
 
 def _entry_of_offline_id(offline_id):
-	"""The entry an offline id already produced, read with a lock so a resend waiting behind the first
-	sees it once the first commits."""
-	rows = frappe.db.sql(
-		"""select name, docstatus, posa_cash_movement_shift as shift
-		from `tabJournal Entry`
-		where posa_cash_movement_offline_id = %s
-		order by creation asc limit 1 for update""",
-		offline_id,
-		as_dict=True,
+	"""The entry an offline id already produced, as it is committed now: a resend that waited behind the first began before
+	it was written. The look takes no lock (_read_committed): on an id nobody has, a lock holds its place against the ids
+	next to it, and two tills back online together stopped each other (26.12.2026)."""
+	from pos_next.api.invoices import _read_committed
+
+	entry = frappe.qb.DocType("Journal Entry")
+	booked = (
+		frappe.qb.from_(entry)
+		.select(entry.name)
+		.where(entry.posa_cash_movement_offline_id == offline_id)
+		.orderby(entry.creation)
+		.limit(1)
 	)
-	return rows[0] if rows else None
+	rows = booked.run(as_dict=True) or _read_committed(booked)
+	return rows and frappe.db.get_value(
+		"Journal Entry",
+		rows[0].name,
+		["name", "docstatus", "posa_cash_movement_shift as shift"],
+		as_dict=True,
+		for_update=True,
+	)
 
 
 # //// Neoffice — added function (no upstream equivalent) (26.12.2026). What a cashier wrote down at the till without the network
@@ -441,7 +451,8 @@ def say_who_sent_it(journal_entry, cashier, said):
 
 
 def _created_payload(journal_entry, offline_id=None, **extra):
-	row = cash_movement.movement(journal_entry)
+	# With a lock: whoever waited for the first sender of the same movement began before it was written, and read an amount of 0
+	row = cash_movement.movement(journal_entry, lock=True)
 	payload = {
 		"name": journal_entry,
 		"journal_entry": journal_entry,
@@ -505,7 +516,8 @@ def create_cash_entry(
 		existing = _entry_of_offline_id(offline_id)
 		if existing:
 			if existing.shift != opening.name:
-				frappe.throw(_("This offline id belongs to another movement."))
+				# Another session's: neither that it exists nor what it is
+				frappe.throw(_("Not permitted"), frappe.PermissionError)
 			return _created_payload(
 				existing.name,
 				offline_id,
@@ -567,7 +579,8 @@ def create_cash_entry(
 
 
 def _tagged_movement(journal_entry):
-	"""A drawer movement's entry (not a closing's withdrawal), or a refusal."""
+	"""A drawer movement's entry (not a closing's withdrawal), or the refusal another session's gets: a name tried at random
+	does not say what it is."""
 	if not journal_entry or not isinstance(journal_entry, str):
 		frappe.throw(_("Journal Entry is required"))
 	values = frappe.db.get_value(
@@ -577,7 +590,7 @@ def _tagged_movement(journal_entry):
 		as_dict=True,
 	)
 	if not values or not values.posa_cash_movement_shift:
-		frappe.throw(_("{0} is not a cash movement of a till.").format(journal_entry))
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	return values
 
 

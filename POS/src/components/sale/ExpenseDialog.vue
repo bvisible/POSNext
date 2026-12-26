@@ -493,8 +493,9 @@
 									</div>
 
 									<div class="min-h-0 flex-1 max-h-[50vh] overflow-auto">
+										<!-- //// Neoffice — 600px, upstream 520px: the column of the buttons is wider, see its head -->
 										<table
-											class="w-full table-fixed text-start text-sm border-collapse min-w-[520px]"
+											class="w-full table-fixed text-start text-sm border-collapse min-w-[600px]"
 										>
 											<thead
 												class="bg-gray-50 border-b border-gray-100 sticky top-0 z-10"
@@ -514,7 +515,8 @@
 													<th class="w-32 px-5 py-3 text-end">
 														{{ __("Amount") }}
 													</th>
-													<th class="w-28 px-5 py-3 text-end">
+													<!-- //// Neoffice — w-40, w-28 before, and 600 px for the table, 520 before: the buttons were cut at the edge, « Supprimer » and « Envoyer » are longer than the English words (26.12.2026) -->
+													<th class="w-40 px-5 py-3 text-end">
 														{{ __("Actions") }}
 													</th>
 												</tr>
