@@ -64,6 +64,8 @@ def get_expense_dialog_data(pos_profile: str | None, pos_opening_shift):
 	}
 
 
+# //// Neoffice — said for the check of the CI, which no longer sees the right from here since validate_open_shift asks it of _require_the_session (26.12.2026)
+# permission-check: ok validate_open_shift proves the caller's own open shift at this till
 @frappe.whitelist()
 def search_expense_accounts(pos_profile, pos_opening_shift, txt=None):
 	"""Server-side expense account search for the POS dialog."""
