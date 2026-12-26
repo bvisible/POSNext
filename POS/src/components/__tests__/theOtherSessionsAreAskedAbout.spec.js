@@ -36,6 +36,9 @@ vi.mock("../../composables/useFormatters", () => ({
 vi.mock("../../composables/useToast", () => ({
 	useToast: () => ({ showSuccess: vi.fn(), showWarning: vi.fn(), showError: vi.fn() }),
 }));
+// What waits on the device is told in composables/__tests__/useClosingRule.spec.js
+const everySessionMayClose = vi.hoisted(() => vi.fn());
+vi.mock("../../composables/useClosingRule", () => ({ useClosingRule: () => ({ everySessionMayClose }) }));
 vi.mock("../../composables/useShiftRecapTable", () => ({
 	useShiftRecapTable: () => ({ table: ref(null), load: vi.fn() }),
 }));
@@ -176,6 +179,7 @@ async function press(wrapper, selector) {
 }
 beforeEach(() => {
 	who.manager = true;
+	everySessionMayClose.mockResolvedValue(true);
 	site();
 });
 
@@ -200,6 +204,17 @@ describe("the other sessions of the till, at the closing", () => {
 
 		expect(question(wrapper).exists()).toBe(false);
 		expect(wrapper.find("[data-all-sessions]").exists()).toBe(true);
+	});
+
+	it("closes none of the others while an expense waits on the device: one of theirs could not be booked any more", async () => {
+		everySessionMayClose.mockResolvedValue(false);
+		const wrapper = await open();
+
+		for (const way of ["[data-close-all]", "[data-other-sessions] [data-close-all-sessions]"]) {
+			await press(wrapper, way);
+			expect(wrapper.find("[data-all-sessions]").exists()).toBe(false);
+		}
+		expect(everySessionMayClose).toHaveBeenCalledTimes(2);
 	});
 
 	it("keeps only this till when asked to, with the way to all of them still at the top", async () => {

@@ -1643,6 +1643,8 @@ import ClosingCheck from "./ClosingCheck.vue";
 //// Neoffice — the question of the other sessions (26.12.2026).
 import CloseAllQuestion from "./pos/CloseAllQuestion.vue";
 import { useAllShiftsClosing } from "../composables/useAllShiftsClosing";
+//// Neoffice — an expense that waits on the device keeps every session of the till from closing at once (26.12.2026).
+import { useClosingRule } from "../composables/useClosingRule";
 //// Neoffice — the other sessions open on the till, at the top of the closing (18.12.2026).
 import OtherOpenSessionsNotice from "./pos/OtherOpenSessionsNotice.vue";
 //// Neoffice — the tickets of a session, to search and to filter (14.12.2026).
@@ -1790,7 +1792,10 @@ function closeThemAll() {
 	asked.value = [];
 	startAllShifts();
 }
-function startAllShifts() {
+//// Neoffice — asked again here (26.12.2026): another cashier's expense no longer keeps one's own session from closing, and it would be closed out with hers
+const { everySessionMayClose } = useClosingRule();
+async function startAllShifts() {
+	if (!(await everySessionMayClose())) return;
 	allShiftsMode.value = true;
 	allShifts.load();
 }

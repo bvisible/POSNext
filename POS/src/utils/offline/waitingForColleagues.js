@@ -46,13 +46,22 @@ export async function expensesOfColleagues() {
 
 /**
  * Of the expenses that wait on this device, how many are the person's own, how many a colleague's, and how many do not say whose they are. It names nobody: for another cashier.
- * @returns {Promise<{hers: number, theirs: number, nobodys: number}>}
+ * A colleague's is apart when it was written on another session than this one (`elsewhere`): the closing of this one misses nothing of it.
+ * @param {string} openingShift - the session about to be closed
+ * @returns {Promise<{hers: number, theirs: number, nobodys: number, elsewhere: number}>}
  */
-export async function whoseExpensesWait() {
+export async function whoseExpensesWait(openingShift) {
 	const rows = await getPendingExpenses();
-	const hers = rows.filter(isHerOwn).length;
-	const nobodys = rows.filter(({ user }) => !user).length;
-	return { hers, theirs: rows.length - hers - nobodys, nobodys };
+	const colleagues = rows.filter((row) => row.user && !isHerOwn(row));
+	const elsewhere = colleagues.filter(
+		({ data }) => openingShift && data?.pos_opening_shift && data.pos_opening_shift !== openingShift
+	).length;
+	return {
+		hers: rows.filter(isHerOwn).length,
+		theirs: colleagues.length - elsewhere,
+		nobodys: rows.filter(({ user }) => !user).length,
+		elsewhere,
+	};
 }
 
 /**

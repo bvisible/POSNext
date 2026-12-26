@@ -86,7 +86,11 @@ describe("what keeps a session open", () => {
 
 //// Neoffice — until 26.12.2026 only the colleague could send it, and the manager was told so
 describe("an expense of a colleague, which a till manager can send", () => {
-	const written = (user, amount) => ({ user, data: { pos_profile: "Till", amount } });
+	// Ana's session is SHIFT-2; the one about to be closed is SHIFT-1
+	const written = (user, amount, session = "SHIFT-2") => ({
+		user,
+		data: { pos_profile: "Till", pos_opening_shift: session, amount },
+	});
 
 	it("is named to a till manager, with how much: the closing stays shut", async () => {
 		Object.assign(device, {
@@ -109,26 +113,60 @@ describe("an expense of a colleague, which a till manager can send", () => {
 		});
 	});
 
-	it("is never named to a cashier", async () => {
+	// The closing of Maud misses nothing of it, and she can do nothing about it (product owner, 26.12.2026)
+	it("keeps no cashier from closing her own session, as a cash movement does not", async () => {
 		rights.manage_till_settings = false;
 		Object.assign(device, { expenses: 1, written: [written("ana@example.test", 15)] });
+		expect(await mayClose()).toBe(true);
+		expect(said).toEqual([]);
+		expect(site.call).not.toHaveBeenCalled();
+
+		// Her own keeps it shut, and she reads of nothing else
+		Object.assign(device, {
+			expenses: 2,
+			written: [written("ana@example.test", 15), written("maud@example.test", 9, "SHIFT-1")],
+		});
+		expect(await mayClose()).toBe(false);
+		expect(said).toEqual([expect.stringMatching(/^Sync or delete .* closed\.$/)]);
+	});
+
+	it("keeps a cashier's session shut when it cannot be read whose it is", async () => {
+		rights.manage_till_settings = false;
+		for (const unread of [[], null]) {
+			Object.assign(device, { expenses: 1, written: unread });
+			expect(await mayClose()).toBe(false);
+		}
+		expect(said).toHaveLength(2);
+	});
+
+	it("is never named to a cashier", async () => {
+		rights.manage_till_settings = false;
+		Object.assign(device, {
+			expenses: 1,
+			written: [written("ana@example.test", 15, "SHIFT-1")],
+		});
 		expect(await mayClose()).toBe(false);
 		expect(said[0]).not.toMatch(/\bAna\b|ana@|15/);
 		expect(site.call).not.toHaveBeenCalled();
 	});
 
 	// It is not hers to delete any more (26.12.2026): she was still told to
-	it("tells a cashier who can send it or delete it, and to deal with her own", async () => {
+	it("tells a cashier who can, of one written on the very session she closes, and to deal with her own", async () => {
 		rights.manage_till_settings = false;
-		Object.assign(device, { expenses: 1, written: [written("ana@example.test", 15)] });
+		Object.assign(device, {
+			expenses: 1,
+			written: [written("ana@example.test", 15, "SHIFT-1")],
+		});
 		expect(await mayClose()).toBe(false);
 		expect(said[0]).toMatch(/another cashier.*till manager.*« POS Expense »/s);
 		expect(said[0]).not.toContain("Sync or delete");
 
+		device.expenses = 2;
 		device.written.push(written("maud@example.test", 9));
 		expect(await mayClose()).toBe(false);
 		expect(said[1]).toMatch(/Sync or delete pending offline expenses.*another cashier/s);
 
+		device.expenses = 1;
 		device.written = [written("maud@example.test", 9)];
 		expect(await mayClose()).toBe(false);
 		expect(said[2]).not.toContain("another cashier");
@@ -141,6 +179,7 @@ describe("an expense of a colleague, which a till manager can send", () => {
 		expect(said[0]).toMatch(/does not say who wrote it down.*till manager/s);
 		expect(said[0]).not.toMatch(/Sync or delete|another cashier/);
 
+		device.expenses = 2;
 		device.written.push(written("maud@example.test", 9));
 		expect(await mayClose()).toBe(false);
 		expect(said[1]).toMatch(/Sync or delete pending offline expenses.*does not say who wrote it down/s);
@@ -155,6 +194,22 @@ describe("an expense of a colleague, which a till manager can send", () => {
 		// Without her name, the account she signs in with
 		expect(said[0]).toMatch(/closed\.$/);
 		expect(said[1]).toMatch(/ana@example\.test.*15\.00/);
+	});
+});
+
+// The right of a till manager may reach the till after her own closing opened: she passed for a cashier then
+describe("the closing of every session at once", () => {
+	const allMayClose = () => useClosingRule().everySessionMayClose();
+
+	it("waits for every expense of the device, whoever wrote it down", async () => {
+		const ofAna = { user: "ana@example.test", data: { pos_profile: "Till", pos_opening_shift: "SHIFT-2", amount: 15 } };
+		Object.assign(device, { expenses: 1, written: [ofAna] });
+		expect(await allMayClose()).toBe(false);
+		expect(said).toEqual([expect.stringMatching(/Ana.*15\.00/)]);
+
+		Object.assign(device, { expenses: 0, written: [] });
+		expect(await allMayClose()).toBe(true);
+		expect(said).toHaveLength(1);
 	});
 });
 
