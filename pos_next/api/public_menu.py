@@ -35,6 +35,7 @@ from frappe.utils import cint, cstr, flt, getdate, nowdate
 # //// Neoffice — the limit counts the address nginx accepted, not the first entry of X-Forwarded-For
 # //// (maintenance#2296)
 from pos_next.rate_limits import rate_limit_by_peer
+from pos_next.restaurant import menu_readings
 from pos_next.restaurant import settings as restaurant_settings
 from pos_next.restaurant.mode import neoresto_active
 from pos_next.restaurant.text import plain_text
@@ -116,6 +117,25 @@ def get_public_menu(restaurant=None):  # permission-check: ok a public door: the
 	if menu is None:
 		frappe.throw(_("This menu is not available"), frappe.DoesNotExistError)
 	return menu
+
+
+# //// Neoffice — added (asked on 26.12.2026: how many people read the menu by its QR code). Reading the menu is a GET, which writes nothing: the
+# //// page says it once the menu is on the screen, so that a link's preview or a robot that runs no script is not taken for a guest.
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit_by_peer(limit=lambda: RATE_LIMIT, seconds=RATE_WINDOW)
+def tell_menu_was_read(
+	restaurant=None, first_today=0
+):  # permission-check: ok a public door: it adds one to a count
+	"""A guest's phone shows this restaurant's menu; `first_today`: for the first time today, which the phone keeps for itself.
+
+	Nothing is told back, whether it was counted or not: the answer says no more of a restaurant than the menu's own refusal. Whoever is
+	signed in is at work, and is not counted: the till's tablet and the owner's phone open the menu to look at it.
+	"""
+	if frappe.session.user != "Guest":
+		return
+	published = _published(restaurant)
+	if published:
+		menu_readings.add(published.name, first_today)
 
 
 def _published(restaurant) -> frappe._dict | None:

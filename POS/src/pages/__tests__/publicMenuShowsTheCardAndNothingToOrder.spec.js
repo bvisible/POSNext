@@ -74,9 +74,13 @@ const price = (amount) =>
 
 describe("the public menu page", () => {
 	let wrapper
+	// What the page tells the site once the menu is on the screen (a reading, for the restaurant's statistics): kept apart from what it reads
+	let told
 
 	async function open(fetchStub) {
-		vi.stubGlobal("fetch", fetchStub)
+		vi.stubGlobal("fetch", (address, asked) =>
+			address.endsWith("tell_menu_was_read") ? told(JSON.parse(asked.body)) : fetchStub(address, asked),
+		)
 		wrapper = mount(PublicMenu, { global: { mocks: { __: globalThis.__ } } })
 		await flushPromises()
 		return wrapper
@@ -87,6 +91,7 @@ describe("the public menu page", () => {
 
 	beforeEach(() => {
 		forgetPublicMenu()
+		told = vi.fn(async () => ({ ok: true }))
 		route.params.restaurant = "The Bistro"
 		document.title = "Neopos"
 	})
@@ -227,6 +232,32 @@ describe("the public menu page", () => {
 			expect(wrapper.find(".menu-lede").exists()).toBe(false)
 			expect(wrapper.findAll("h2")).toHaveLength(0)
 			expect(dishes()).toHaveLength(1)
+		})
+	})
+
+	describe("tells the site that the menu was read, for the restaurant's statistics", () => {
+		it("once, when the menu is on the screen, and not again when the page is built again", async () => {
+			await open(answers(MENU))
+			wrapper.unmount()
+			await open(answers(MENU))
+
+			expect(told).toHaveBeenCalledTimes(1)
+			expect(told.mock.calls[0][0].restaurant).toBe("The Bistro")
+		})
+
+		it("never where there is no menu to read", async () => {
+			await open(refuses(404))
+
+			expect(told).not.toHaveBeenCalled()
+		})
+
+		it("and shows the menu whatever becomes of it", async () => {
+			told = vi.fn(async () => {
+				throw new Error("no network")
+			})
+			await open(answers(MENU))
+
+			expect(dishes().length).toBeGreaterThan(0)
 		})
 	})
 

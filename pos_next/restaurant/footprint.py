@@ -26,6 +26,7 @@ def footprint():
 					"Restaurant Table",
 					"Restaurant Card",
 					"Restaurant Menu",
+					"Restaurant Menu Reading",
 					"Restaurant Portion",
 					"Restaurant Recipe",
 					"Restaurant Reservation",

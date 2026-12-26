@@ -113,6 +113,10 @@ Whole new doctypes; every field in them is ours. At a merge they can only confli
 - **Report**: `pos_next/pos_next/report/tips_by_server/tips_by_server.json` (NeoResto lot 1, 04.11.2026 — the tips of a
   restaurant by server and by way of paying, for the end of a day or a week; no upstream equivalent. Its `.py` and `.js`
   carry the `////` header).
+- **Report**: `pos_next/pos_next/report/qr_menu_readings/qr_menu_readings.json` (NeoResto, 26.12.2026 — how many people read a
+  restaurant's public menu by its QR code, day by day, from the numbers of `restaurant_menu_reading`
+  (`pos_next/pos_next/doctype/restaurant_menu_reading/restaurant_menu_reading.json`: one row per restaurant and per day, no trace of who
+  reads); no upstream equivalent. Its `.py` and `.js` carry the `////` header).
 
 ### Fixtures
 
@@ -508,6 +512,7 @@ detail is in the sections above.
 | `pos_next/pos_next/doctype/restaurant_takeaway_day/restaurant_takeaway_day.json` | 1: `day_of_week` (a day the web takeaway of a restaurant takes orders on when it keeps fixed hours, the rows of `Restaurant.takeaway_days`; none: every day; neoffice-maintenance#2484, 10.11.2026) |
 | `pos_next/pos_next/doctype/restaurant_ticket_counter/restaurant_ticket_counter.json` | 4: `counter_key`, `restaurant`, `business_day`, `last_number` |
 | `pos_next/pos_next/doctype/restaurant_tip/restaurant_tip.json` | 17: `restaurant`, `tip_date`, `sales_invoice`, `restaurant_table`, `column_break_1`, `server`, `sales_person`, `employee`, `common_pot`, `pos_profile`, `amount`, `payment_method`, `section_distribution`, `status`, `column_break_2`, `distributed_to`, `distribution_date`. Tips at a shop till (NeoCoiffeur study, 09.11.2026) added `sales_person`, `employee` (the person the tip is for, from the sale's sales team), `common_pot` (a tip that is nobody's) and `pos_profile` (the shop till that took it, a tip that names its till belongs to no restaurant). On 10.11.2026 `employee` and `distributed_to` were given `ignore_user_permissions` (the Employee user permission every user holds on his own employee hid his colleagues' tips: who sees the tips is the till's setting, `pos_next.till_tips`), and `RestaurantTip.validate` empties `distributed_to` and `distribution_date` of a tip that is not Distributed (Frappe filled them with the cashier's employee); the patch `tips.a_tip_not_handed_out_names_nobody_it_was_handed_to` clears the rows written before |
+| `pos_next/pos_next/doctype/restaurant_menu_reading/restaurant_menu_reading.json` | 4: `restaurant`, `reading_date`, `people`, `readings` (the readings of a restaurant's public menu, one row per day, 26.12.2026) |
 | `pos_next/pos_next/doctype/restaurant_portion/restaurant_portion.json` | 4: `item`, `counted`, `service_date`, `made` (the portions the kitchen made of a product, NeoResto lot 1) |
 
 ### Already detailed above

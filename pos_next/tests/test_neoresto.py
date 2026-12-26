@@ -410,10 +410,19 @@ class TestTheTabs(FrappeTestCase):
 	def test_the_reports_are_the_point_of_sales_and_the_restaurants_own(self):
 		retail = theme_or_skip("neoffice_theme.workspace_spaces.retail", "tabs")
 		theirs = next(t for t in retail.tabs() if t["key"] == "reports")
-		groups = self.space()["reports"]["groups"]
-		# The tills' reports first, as the point of sale lists them, then the restaurant's own
-		self.assertEqual(groups[:-1], theirs["groups"])
-		self.assertEqual(groups[-1], {"label": _("Restaurant"), "reports": [neoresto.TIPS_REPORT]})
+		# The readings of the menu are offered where a restaurant publishes one (26.12.2026)
+		for published, own in (
+			(True, [neoresto.TIPS_REPORT, neoresto.MENU_REPORT]),
+			(False, [neoresto.TIPS_REPORT]),
+		):
+			with (
+				self.subTest(published=published),
+				patch.object(neoresto.menu_readings, "any_menu_is_public", return_value=published),
+			):
+				groups = self.space()["reports"]["groups"]
+				# The tills' reports first, as the point of sale lists them, then the restaurant's own
+				self.assertEqual(groups[:-1], theirs["groups"])
+				self.assertEqual(groups[-1], {"label": _("Restaurant"), "reports": own})
 		# The charts are the point of sale's: built afresh at each call, so their keys are what is compared
 		self.assertEqual(
 			[c["key"] for c in self.space()["reports"]["charts"]], [c["key"] for c in theirs["charts"]]

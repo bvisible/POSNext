@@ -35894,3 +35894,31 @@ msgstr "Seulement cette caisse"
 #: POS/src/components/pos/CloseAllQuestion.vue
 msgid "Close all ({0})"
 msgstr "Tout clôturer ({0})"
+
+#: pos_next/pos_next/report/qr_menu_readings/qr_menu_readings.json
+msgid "QR Menu Readings"
+msgstr "Lectures de la carte (QR)"
+
+#: pos_next/pos_next/doctype/restaurant_menu_reading/restaurant_menu_reading.json
+msgid "Restaurant Menu Reading"
+msgstr "Lecture de la carte du restaurant"
+
+#: pos_next/pos_next/report/qr_menu_readings/qr_menu_readings.py
+msgid "Times the menu was read"
+msgstr "Lectures de la carte"
+
+#: pos_next/pos_next/report/qr_menu_readings/qr_menu_readings.py
+msgid "People today"
+msgstr "Personnes aujourd'hui"
+
+#: pos_next/pos_next/report/qr_menu_readings/qr_menu_readings.py
+msgid "People over the period"
+msgstr "Personnes sur la période"
+
+#: pos_next/pos_next/doctype/restaurant_menu_reading/restaurant_menu_reading.json
+msgid "A phone counts once a day, however often it opens the menu."
+msgstr "Un téléphone compte une fois par jour, quel que soit le nombre de fois où il ouvre la carte."
+
+#: pos_next/pos_next/doctype/restaurant_menu_reading/restaurant_menu_reading.json
+msgid "Every time the menu was opened."
+msgstr "Chaque lecture de la carte."
