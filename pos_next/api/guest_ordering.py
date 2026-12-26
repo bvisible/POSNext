@@ -428,12 +428,12 @@ def _sells_with_offers():
 	)
 
 
-def _offers_on(pos_profile, customer, lines, posting_date=None):
-	"""The till's offers on `lines` ([{item_code, item_name, qty, price}]), in their order: None for a line without one, else
-	{"rate": the unit price after the offer, "discount_percentage", "pricing_rules"}. Never raises: a failure is logged and gives no discount.
-	A rule that sets a rate (`Rate`) is said as the percentage it takes off the line's price, the form the line and the page carry."""
+# //// Neoffice — the question, apart from what is read in its answer (26.12.2026): the menu reads its lines alone, a bill what comes off the whole of it too (_write_the_offers)
+def _ask_the_offers(pos_profile, customer, lines, posting_date=None, **asked):
+	"""The till's calculation (`apply_offers`) on `lines` ([{item_code, item_name, qty, price, discount_percentage}]): its answer, {} when there is
+	none. Never raises: a failure is logged and gives no discount. `discount_percentage` is what the till had already taken off the line's `price`."""
 	if not lines or not pos_profile or not _sells_with_offers():
-		return [None] * len(lines)
+		return {}
 	queued = _messages_queued()
 	try:
 		from pos_next.api.invoices import apply_offers
@@ -448,8 +448,7 @@ def _offers_on(pos_profile, customer, lines, posting_date=None):
 			or "Guest",
 			"currency": profile.currency or frappe.defaults.get_global_default("currency"),
 			"is_pos": 1,
-			# only the lines are read below: her own discount stays on them, whatever the house takes off the whole sale (her_discount_or_the_houses.py)
-			"lines_alone": 1,
+			**asked,
 			"items": [
 				{
 					"item_code": line["item_code"],
@@ -457,7 +456,7 @@ def _offers_on(pos_profile, customer, lines, posting_date=None):
 					"qty": flt(line.get("qty") or 1),
 					"price_list_rate": flt(line["price"]),
 					"rate": flt(line["price"]),
-					"discount_percentage": 0,
+					"discount_percentage": flt(line.get("discount_percentage")),
 					"discount_amount": 0,
 				}
 				for line in lines
@@ -466,13 +465,24 @@ def _offers_on(pos_profile, customer, lines, posting_date=None):
 		if posting_date:
 			invoice_data["posting_date"] = str(posting_date)
 		with _as_the_system():
-			result = apply_offers(invoice_data)
+			return apply_offers(invoice_data) or {}
 	except Exception as e:
 		_forget_messages_after(queued)
 		frappe.log_error("Guest offers failed", str(e))
-		return [None] * len(lines)
+		return {}
 
-	priced = (result or {}).get("items") or []
+
+def _offers_on(pos_profile, customer, lines):
+	"""The till's offers on `lines` alone: see _offers_of_the_lines."""
+	# her own discount stays on them, whatever the house takes off the whole sale (her_discount_or_the_houses.py)
+	return _offers_of_the_lines(lines, _ask_the_offers(pos_profile, customer, lines, lines_alone=1))
+
+
+def _offers_of_the_lines(lines, answer):
+	"""What `answer` (of _ask_the_offers) gives on `lines`, in their order: None for a line without an offer, else
+	{"rate": the unit price after the offer, "discount_percentage", "pricing_rules"}.
+	A rule that sets a rate (`Rate`) is said as the percentage it takes off the line's price, the form the line and the page carry."""
+	priced = answer.get("items") or []
 	offers = []
 	for index, line in enumerate(lines):
 		offer = None
@@ -497,22 +507,24 @@ def _tip_item(token_doc):
 
 
 def _write_the_offers(invoice_doc, tip_item=None):
-	"""Write the till's offers on the lines of a draft the guest pays, and work its totals out again: what the guest's page shows as the order's
-	total, and what the phone charges. The lines are the draft's priced ones, the tip apart, that the till has not discounted itself (a line the till
-	discounted, or an offered one, is the till's word). In memory: the caller saves, or does not. Returns the draft."""
-	rows = [
-		row
-		for row in invoice_doc.items
-		if row.item_code != tip_item and flt(row.rate) > 0 and not flt(row.discount_percentage)
+	"""Write the till's offers on a draft nobody opened at the till, and work its totals out again: what the guest's page shows as the order's total, what
+	the phone charges, and what an order costs when the closing of the service settles it (pos_next.restaurant.settlement). The lines are the draft's
+	priced ones, the tip apart; one that the till has discounted itself, or an offered one, is the till's word. In memory: the caller saves, or does not.
+	Returns the draft."""
+	rows = [row for row in invoice_doc.items if row.item_code != tip_item and flt(row.rate) > 0]
+	lines = [
+		{
+			"item_code": row.item_code,
+			"item_name": row.item_name,
+			"qty": row.qty,
+			"price": (flt(row.discount_percentage) and flt(row.price_list_rate)) or row.rate,
+			"discount_percentage": row.discount_percentage,
+		}
+		for row in rows
 	]
-	offers = _offers_on(
-		invoice_doc.pos_profile,
-		invoice_doc.customer,
-		[{"item_code": r.item_code, "item_name": r.item_name, "qty": r.qty, "price": r.rate} for r in rows],
-		invoice_doc.posting_date,
-	)
-	for row, offer in zip(rows, offers, strict=True):
-		if offer:
+	answer = _ask_the_offers(invoice_doc.pos_profile, invoice_doc.customer, lines, invoice_doc.posting_date)
+	for row, offer in zip(rows, _offers_of_the_lines(lines, answer), strict=True):
+		if offer and not flt(row.discount_percentage):
 			row.price_list_rate = flt(row.rate)
 			row.discount_percentage = offer["discount_percentage"]
 			row.discount_amount = flt(row.rate) - offer["rate"]
@@ -525,9 +537,29 @@ def _write_the_offers(invoice_doc, tip_item=None):
 		invoice_doc.disable_rounded_total = cint(
 			frappe.get_cached_value("POS Profile", invoice_doc.pos_profile, "disable_rounded_total")
 		)
+	# //// Neoffice — « 10 % off the whole sale » is on no line: the till's cart takes it off the total each time it opens the table, and nothing took it off here. The guest's phone was
+	# //// charged 61.30, and so was an order settled at the closing, where the till takes 51.57 (26.12.2026, neoffice-maintenance#4306).
+	_take_off_the_whole_order(invoice_doc, flt(answer.get("discount_amount")), tip_item)
 	with _as_the_system():
 		invoice_doc.run_method("calculate_taxes_and_totals")
 	return invoice_doc
+
+
+# //// Neoffice — added (26.12.2026), see its call
+def _take_off_the_whole_order(invoice_doc, amount, tip_item=None):
+	"""Write on the draft the `amount` the house takes off the whole of it, as the till does (useInvoice.js, effectiveHeaderDiscount): in the place of what a cashier
+	had taken off by hand, which stays when the house takes nothing; off the total the till's profile says; never more than the order costs, its tip apart."""
+	if amount <= 0:
+		return
+	invoice_doc.apply_discount_on = (
+		frappe.get_cached_value("POS Profile", invoice_doc.pos_profile, "apply_discount_on") or "Grand Total"
+	)
+	invoice_doc.additional_discount_percentage = invoice_doc.discount_amount = 0
+	with _as_the_system():
+		invoice_doc.run_method("calculate_taxes_and_totals")
+	costs = flt(invoice_doc.get(frappe.scrub(invoice_doc.apply_discount_on)))
+	tips = sum(flt(row.amount) for row in invoice_doc.items if tip_item and row.item_code == tip_item)
+	invoice_doc.discount_amount = min(amount, max(costs - tips, 0))
 
 
 def _still_owed(invoice_doc, tip_item):
@@ -1173,6 +1205,11 @@ def get_order_status(token: str, rows: str | None = None):
 	# //// Neoffice — what the order costs at the till, its total rounded as the till rounds it, and the rounding the page shows on its own line
 	# //// (maintenance#2254): the page said the exact total, the till asked the rounded one for the same order.
 	order_amount_due = flt(amount_due(priced) - tip_total, 2)
+	# //// Neoffice — what is off the whole order is on no line, so the page says it on a line of its own (26.12.2026): what the lines it shows lack to the total. The discount itself, where a tax
+	# //// comes on top: 10 % of 9.25 is 0.925, and « 0.93 » beside a total of 8.33 made 9.26.
+	off_the_whole = flt(priced.discount_amount, 2)
+	if off_the_whole and all(cint(tax.included_in_print_rate) for tax in priced.get("taxes") or []):
+		off_the_whole = flt(sum(flt(line["amount"]) for line in order_items) - order_grand_total, 2)
 
 	# paid_amount for the guest excludes tips (tips are voluntary extras, not shared debt)
 	paid_amount = flt(invoice_doc.paid_amount) if hasattr(invoice_doc, "paid_amount") else 0
@@ -1182,6 +1219,8 @@ def get_order_status(token: str, rows: str | None = None):
 		"invoice": invoice_doc.name,
 		"items": order_items,
 		"grand_total": order_grand_total,
+		# //// Neoffice — see above
+		"discount_amount": off_the_whole,
 		"rounding": flt(order_amount_due - order_grand_total, 2),
 		"amount_due": order_amount_due,
 		"net_total": flt(priced.net_total),

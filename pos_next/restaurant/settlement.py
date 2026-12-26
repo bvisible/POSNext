@@ -66,12 +66,37 @@ def open_order(invoice):
 		frappe.throw(_("Cannot delete submitted invoice {0}").format(invoice))
 	if not (doc.get("restaurant_table") or cint(doc.get("is_takeaway"))):
 		frappe.throw(_("Invoice {0} is not a restaurant order").format(invoice))
-	permissions.require_restaurant(
+	restaurant = (
 		scope.restaurant_of_record("Restaurant Table", doc.restaurant_table)
 		if doc.get("restaurant_table")
 		else scope.current_restaurant(doc.pos_profile)
 	)
-	return doc
+	permissions.require_restaurant(restaurant)
+	return _as_the_till_prices_it(doc, covers_module.tip_item_of(restaurant))
+
+
+def _as_the_till_prices_it(doc, tip_item):
+	"""The order with the offers of the house, in memory: the order that is kept does not say what comes off the whole of it, nor any offer when a guest made it himself. The cart of the till
+	works them out when it opens the table, and nobody opens it here: the order was cashed 61.30 for 51.57 at the till (26.12.2026, neoffice-maintenance#4306)."""
+	from pos_next.api.guest_ordering import _sells_with_offers, _write_the_offers
+
+	if not _sells_with_offers():
+		return doc
+	# What was paid for it is the order's own word: the totals worked out again count its payment rows alone, and an order that holds money is not settled here
+	paid = {field: doc.get(field) for field in ("paid_amount", "base_paid_amount")}
+	return _write_the_offers(doc, tip_item).update(paid)
+
+
+def say_what_they_cost(orders, restaurant) -> None:
+	"""Write on each row of `orders` (`name`, `grand_total`) the total it is settled at, where the site has an offer a till could apply."""
+	from pos_next.api.guest_ordering import _sells_with_offers
+
+	if not (orders and _sells_with_offers()):
+		return
+	tip_item = covers_module.tip_item_of(restaurant)
+	for order in orders:
+		priced = _as_the_till_prices_it(frappe.get_doc("Sales Invoice", order.name), tip_item)
+		order.grand_total = flt(priced.grand_total)
 
 
 def open_shift_of_caller() -> str | None:
@@ -224,6 +249,8 @@ def _submit_sale(doc, issue, pos_profile, restaurant, shift, customer, authoriza
 		data["is_credit_sale"] = 1
 	elif issue == OFFERED:
 		offered.ensure_offered_field()
+		# Nothing is left for a discount on the whole of it
+		payload["discount_amount"] = payload["additional_discount_percentage"] = 0
 		for row in payload.get("items") or []:
 			row[offered.FIELD] = 1
 			row["discount_percentage"] = 100

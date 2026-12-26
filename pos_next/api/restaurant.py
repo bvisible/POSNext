@@ -783,6 +783,10 @@ def get_open_orders(pos_profile: str | None = None, restaurant: str | None = Non
 		limit_page_length=0,
 	)
 	rows = scope.keep_orders_of(rows, restaurant)
+	# //// Neoffice — the total it is settled at, the offers of the house taken off (settlement.open_order; 26.12.2026)
+	from pos_next.restaurant import settlement
+
+	settlement.say_what_they_cost(rows, restaurant)
 	table_names = {row.restaurant_table for row in rows if row.restaurant_table}
 	labels = {}
 	if table_names:
@@ -810,8 +814,6 @@ def get_open_orders(pos_profile: str | None = None, restaurant: str | None = Non
 			row["table_label"] = _("Takeaway")
 	answers = open_orders.open_orders(rows, covers_module.tip_item_of(restaurant), user=frappe.session.user)
 	# //// Neoffice — what the caller may do with each order when the service closes (settlement.settle), read once for the whole list
-	from pos_next.restaurant import settlement
-
 	pos_profile = pos_profile or scope.current_profile()
 	caps = settlement.capabilities(pos_profile, restaurant)
 	for answer in answers:
