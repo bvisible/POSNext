@@ -257,6 +257,14 @@ and the next credit makes it up). Points earned before, or at a till without a w
 
 **Naming:** `WT-.YYYY.-`
 
+<!-- //// Neoffice — added paragraph (26.12.2026, pos_next/spent_returns.py) -->
+**Cancelling a return.** The transaction that put the money of a return in the wallet is cancelled with that return, unless the money is
+spent: the wallet would go below zero, and the till shows it as 0.00. The cancel is then refused, with the amount and the sales it paid.
+What else is in the wallet counts: only what is missing is spent. A return that refills the wallet itself, its sale having
+been paid from it, follows the same rule. A till that takes no wallet leaves the money as a credit on the sale, and
+the same rule holds once a till has spent it. To undo such a return, cancel first the sales it paid, or enter a new sale of the goods.
+A sale and a cancel made at the same moment do not both pass: the second waits for the first, and is refused.
+
 ---
 
 ## API Reference

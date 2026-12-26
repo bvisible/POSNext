@@ -381,20 +381,9 @@ def open_credit_of_return(return_invoice, customer, besides=None):
 		dict: the invoice that holds the credit, its receivable account, and the amount in the company's currency (0 when nothing is left)
 	"""
 	nothing = frappe._dict(invoice=None, account=None, amount=0.0)
-	account = frappe.db.get_value("Sales Invoice", return_invoice, "debit_to")
-	# What the return itself wrote about her there: less than its total when some of it was given back at once
-	rows = frappe.get_all(
-		"Payment Ledger Entry",
-		filters={
-			"voucher_type": "Sales Invoice",
-			"voucher_no": return_invoice,
-			"account": account,
-			"party_type": "Customer",
-			"party": customer,
-			"delinked": 0,
-		},
-		fields=["against_voucher_no", "account_currency", "company", "amount"],
-	)
+	rows = written_by_return(
+		return_invoice, customer
+	)  # //// Neoffice — read apart, for pos_next/spent_returns.py too
 	if not rows:
 		return nothing
 	holder = rows[0]
@@ -421,8 +410,32 @@ def open_credit_of_return(return_invoice, customer, besides=None):
 	)
 	return frappe._dict(
 		invoice=holder.against_voucher_no,
-		account=account,
+		account=holder.account,  # //// Neoffice — the account the return wrote on
 		amount=max(flt(min(given, -flt(outstanding)), 9), 0.0),
+	)
+
+
+# //// Neoffice — added, see open_credit_of_return; read by pos_next/spent_returns.py too
+def written_by_return(return_invoice, customer):
+	"""What a return itself wrote about the customer on its receivable account: less than its total when some of it was given back at once"""
+	return frappe.get_all(
+		"Payment Ledger Entry",
+		filters={
+			"voucher_type": "Sales Invoice",
+			"voucher_no": return_invoice,
+			"account": frappe.db.get_value("Sales Invoice", return_invoice, "debit_to"),
+			"party_type": "Customer",
+			"party": customer,
+			"delinked": 0,
+		},
+		fields=[
+			"against_voucher_no",
+			"account",
+			"account_currency",
+			"company",
+			"amount",
+			"amount_in_account_currency",
+		],
 	)
 
 

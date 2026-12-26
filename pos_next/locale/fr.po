@@ -35664,3 +35664,12 @@ msgstr "Les plats n'ont pas pu être lus."
 #: pos_next/pos_next/doctype/product_option_group/product_option_group.json
 msgid "Several choices: how many may be taken together. 1 or nothing: as many as one likes."
 msgstr "Plusieurs choix : combien peuvent être pris ensemble. 1 ou rien : autant qu'on veut."
+
+#: pos_next/spent_returns.py
+msgid "Return already spent"
+msgstr "Retour déjà dépensé"
+
+#: pos_next/spent_returns.py
+#, python-brace-format
+msgid "The return {0} gave back {1}, and {2} of it is already spent, by {3}. Once it is cancelled, the customer would owe that amount, and nothing would say so. First cancel what was paid with it, or enter a new sale of what was brought back."
+msgstr "Le retour {0} a rendu {1}, dont {2} déjà dépensés, par {3}. Une fois le retour annulé, le client devrait ce montant, et rien ne le signalerait. Annulez d'abord ce qui a été payé avec cet argent, ou saisissez une nouvelle vente de ce qui a été rapporté."

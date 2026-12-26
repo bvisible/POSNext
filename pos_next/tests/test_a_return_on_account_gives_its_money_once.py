@@ -3,13 +3,15 @@
 
 The return left its credit open on the sale, and the same amount went to the wallet by an entry that named neither: a till that takes
 both offered the money twice, and a customer who gave 50 back bought for 100. The cashier sells, takes back and spends through the till's
-own server path; the head accountant undoes. Everything is rolled back.
+own server path; the head accountant undoes, which is refused once the money is spent (26.12.2026, pos_next/spent_returns.py). Everything is
+rolled back.
 """
 
 import json
 from unittest.mock import patch
 
 import frappe
+from frappe.desk.form import linked_with
 from frappe.tests.roles import as_role
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import flt
@@ -210,9 +212,7 @@ class TestAReturnOnAccountGivesItsMoneyOnce(FrappeTestCase):
 
 	def test_a_till_without_a_wallet_keeps_the_money_as_credit(self):
 		"""The wallet is spent at no till there: moved to it, her money would be out of reach."""
-		till = frappe.get_doc("POS Profile", self.fx.profile)
-		till.set("payments", [row for row in till.payments if row.mode_of_payment != WALLET_MODE])
-		till.save(ignore_permissions=True)
+		self.take_the_wallet_off_the_till()
 		sale = self.sell(100)
 
 		self.take_back(sale, 50)
@@ -380,6 +380,183 @@ class TestAReturnOnAccountGivesItsMoneyOnce(FrappeTestCase):
 		self.assertEqual(self.offered(), (0, 50))
 		left = frappe.get_all("Payment Ledger Entry", {"voucher_no": credit.name, "delinked": 0})
 		self.assertEqual(left, [])
+
+	# Undone at the desk: « Cancel All » cancels what points to the return, then the return itself
+
+	def cancel_at_the_desk(self, invoice):
+		with as_role("head_accountant"):
+			links = linked_with.get_submitted_linked_docs("Sales Invoice", invoice)["docs"]
+			# What the form of a Sales Invoice leaves out of « Cancel All » (sales_invoice.js)
+			linked_with.cancel_all_linked_docs(json.dumps(links), ["Journal Entry", "Payment Entry"])
+			invoice = frappe.get_doc("Sales Invoice", invoice)
+			if invoice.docstatus == 1:
+				invoice.cancel()
+
+	def refused_at_the_desk(self, invoice, *said):
+		"""The cancel is refused, says each of these words, and leaves everything as it was."""
+		before = self.offered(), self.owed(), self.transactions()
+		frappe.db.savepoint("refused_at_the_desk")
+		with self.assertRaises(frappe.ValidationError) as refusal:
+			self.cancel_at_the_desk(invoice)
+		frappe.db.rollback(save_point="refused_at_the_desk")
+		for word in said:
+			self.assertIn(word, str(refusal.exception))
+		self.assertEqual((self.offered(), self.owed(), self.transactions()), before)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", invoice, "docstatus"), 1)
+
+	def take_the_wallet_off_the_till(self):
+		till = frappe.get_doc("POS Profile", self.fx.profile)
+		till.set("payments", [row for row in till.payments if row.mode_of_payment != WALLET_MODE])
+		till.save(ignore_permissions=True)
+
+	def pay_with_the_wallet(self, amount):
+		return self.sell(amount, payments=[{"mode_of_payment": WALLET_MODE, "amount": amount}])
+
+	def test_spent_from_the_wallet_the_return_is_not_undone(self):
+		back = self.take_back(self.sell(100), 50)
+		bought = self.pay_with_the_wallet(30)
+
+		self.refused_at_the_desk(back, back, "50.00", "30.00", bought)
+
+		frappe.get_doc("Sales Invoice", bought).cancel()
+		self.cancel_at_the_desk(back)
+		self.assertEqual(self.offered(), (0, 0))
+		self.assertEqual(self.owed(), 0)
+
+	def test_the_transaction_alone_is_not_undone_either(self):
+		"""The credit of the return would open again, beside a wallet below zero: spent, and offered again."""
+		self.take_back(self.sell(100), 50)
+		bought = self.pay_with_the_wallet(30)
+		(credit,) = self.transactions()
+
+		frappe.db.savepoint("refused")
+		with as_role("head_accountant"), self.assertRaisesRegex(frappe.ValidationError, bought):
+			frappe.get_doc("Wallet Transaction", credit.name).cancel()
+		frappe.db.rollback(save_point="refused")
+
+		self.assertEqual(self.offered(), (20, 0))
+
+	def test_a_return_paid_back_into_the_wallet_is_not_undone_either(self):
+		"""A sale paid from the wallet and brought back: the return itself refills the wallet, by no transaction."""
+		self.take_back(self.sell(100), 50)
+		sale = self.pay_with_the_wallet(50)
+		back = self.take_back(
+			sale, 50, on_account=False, payments=[{"mode_of_payment": WALLET_MODE, "amount": -50}]
+		)
+		self.assertEqual(self.offered(), (50, 0))
+		bought = self.pay_with_the_wallet(40)
+
+		self.refused_at_the_desk(back, back, "50.00", "40.00", bought)
+
+		frappe.get_doc("Sales Invoice", bought).cancel()
+		self.cancel_at_the_desk(back)
+		self.assertEqual(self.offered(), (0, 0))
+		self.assertEqual(self.owed(), 0)
+
+	def test_a_sale_made_while_the_return_is_undone_is_refused(self):
+		"""The till read 50 in the wallet, then waited for the desk, which was cancelling the return: the sale is not paid with nothing."""
+		back = self.take_back(self.sell(100), 50)
+		self.cancel_at_the_desk(back)
+
+		frappe.db.savepoint("refused")
+		with patch.object(wallet_api, "get_customer_wallet_balance", return_value=50.0):
+			with self.assertRaisesRegex(frappe.ValidationError, "Insufficient wallet balance"):
+				self.pay_with_the_wallet(50)
+		frappe.db.rollback(save_point="refused")
+
+		self.assertEqual(self.owed(), 0)
+
+	def test_the_cancel_reads_what_another_till_has_just_written(self):
+		"""Plain reads show the ledger as it was when the request began. The race itself takes two connections: played by hand on 26.12.2026."""
+		spent_from = {
+			"`tabGL Entry` where party_type": lambda sale: self.pay_with_the_wallet(30),
+			"`tabJournal Entry Account`": lambda sale: self.pay_with_credit(30, sale),
+		}
+		for table, spend in spent_from.items():
+			sale = self.sell(100)
+			back = self.take_back(sale, 50)
+			spend(sale)
+			seen = []
+			real_sql = frappe.db.sql
+
+			def sql(query, *args, **kwargs):
+				seen.append(" ".join(str(query).split()))
+				return real_sql(query, *args, **kwargs)
+
+			with patch.object(frappe.db, "sql", sql):
+				self.refused_at_the_desk(back)
+			self.assertTrue(
+				[one for one in seen if table in one and one.endswith("lock in share mode")], table
+			)
+			self.take_the_wallet_off_the_till()
+
+	def test_what_else_is_in_the_wallet_lets_the_return_be_undone(self):
+		sale = self.sell(100)
+		first, second = self.take_back(sale, 50), self.take_back(sale, 20)
+		self.pay_with_the_wallet(20)
+
+		self.cancel_at_the_desk(second)
+		self.assertEqual(self.offered(), (30, 0))
+
+		self.refused_at_the_desk(first, "20.00")
+
+	def test_spent_as_credit_the_return_is_not_undone(self):
+		"""At a till without a wallet: the credit is open on the sale, and paid another one."""
+		self.take_the_wallet_off_the_till()
+		sale = self.sell(100)
+		back = self.take_back(sale, 50)
+		bought = self.pay_with_credit(30, sale)
+
+		self.refused_at_the_desk(back, back, "50.00", "30.00", bought)
+
+		frappe.get_doc("Sales Invoice", bought).cancel()
+		self.cancel_at_the_desk(back)
+		self.assertEqual(self.offered(), (0, 0))
+		self.assertEqual(self.owed(), 0)
+
+	def test_spent_as_credit_a_return_without_its_sale_is_not_undone(self):
+		"""The credit is open on the return itself: ERPNext took it out of the entry that spent it, and nothing said she owed it."""
+		self.take_the_wallet_off_the_till()
+		back = self.take_back(self.sell(100), 50, return_against=None)
+		bought = self.pay_with_credit(50, back)
+
+		self.refused_at_the_desk(back, "50.00", bought)
+
+	def test_the_credit_of_another_return_lets_this_one_be_undone(self):
+		self.take_the_wallet_off_the_till()
+		sale = self.sell(100)
+		first, second = self.take_back(sale, 50), self.take_back(sale, 30)
+		self.pay_with_credit(30, sale)
+
+		self.cancel_at_the_desk(second)
+		self.assertEqual(self.offered(), (0, 20))
+
+		self.refused_at_the_desk(first, "30.00")
+
+	def test_what_was_owed_on_the_sale_is_not_taken_for_spent(self):
+		"""70 paid of 100, 50 taken back: 20 are hers. Undone unspent, she owes her 30 again; spent, the 20 are named and not the 50."""
+		self.take_the_wallet_off_the_till()
+		sale = self.sell(100, payments=[{"mode_of_payment": self.fx.mode, "amount": 70}])
+		back = self.take_back(sale, 50)
+		self.cancel_at_the_desk(back)
+		self.assertEqual(self.outstanding(sale), 30)
+
+		again = self.take_back(sale, 50)
+		self.pay_with_credit(20, sale)
+		self.refused_at_the_desk(again, "20.00")
+
+	def test_a_return_refunded_in_cash_is_undone(self):
+		"""Its money is not in her credit: what she spent is another return's."""
+		self.take_the_wallet_off_the_till()
+		sale = self.sell(100)
+		self.take_back(sale, 30)
+		refunded = self.take_back(sale, 20, on_account=False)
+		self.pay_with_credit(30, sale)
+
+		self.cancel_at_the_desk(refunded)
+
+		self.assertEqual(self.offered(), (0, 0))
+		self.assertEqual(self.owed(), 0)
 
 	def test_asked_twice_the_return_is_credited_once(self):
 		sale = self.sell(100)
