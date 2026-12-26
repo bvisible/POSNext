@@ -27,7 +27,7 @@ from functools import cache
 import frappe
 from frappe import _
 
-from pos_next.restaurant import permissions, supply_catalogue
+from pos_next.restaurant import menu_readings, permissions, supply_catalogue
 from pos_next.restaurant.door import restaurants_of_the_restaurant_tills
 from pos_next.restaurant.mode import neoresto_active
 from pos_next.restaurant.scope import current_restaurant, restaurant_or_filters
@@ -52,6 +52,8 @@ MODULE = "POS Next"
 OCCUPIED = [["status", "in", ["Occupied", "Paid"]]]
 # The report of the tips by server, a standard report of this app (pos_next/report/tips_by_server)
 TIPS_REPORT = "Tips by Server"
+# The report of the readings of the public menu, by day (pos_next/report/qr_menu_readings; asked on 26.12.2026)
+MENU_REPORT = "QR Menu Readings"
 # A booking whose guests have not come: waiting for the restaurant's answer, or confirmed and not seated yet
 TO_COME = [["status", "in", ["Pending", "Confirmed"]]]
 # What a till sold: submitted POS invoices, the returns apart (the theme's own reading of "sold" at the point of sale)
@@ -200,8 +202,12 @@ def _the_tills_back_office(retail_tabs):
 def restaurant_reports():
 	"""The reports of the restaurant itself, which the point of sale has no use for. The tips' report goes with the tips: a
 	restaurant that answered in the welcome of its space that its customers leave none does not see it (the theme's
-	space_welcome, lot 7 of the space's welcome)."""
-	return {"label": _("Restaurant"), "reports": [] if _no_tips() else [TIPS_REPORT]}
+	space_welcome, lot 7 of the space's welcome). The readings of the menu go with the public menu: nothing counts them
+	where no restaurant publishes one."""
+	reports = [] if _no_tips() else [TIPS_REPORT]
+	if menu_readings.any_menu_is_public():
+		reports.append(MENU_REPORT)
+	return {"label": _("Restaurant"), "reports": reports}
 
 
 def _no_tips():

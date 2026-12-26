@@ -88,7 +88,7 @@
 <script setup>
 import { onMounted, ref } from "vue"
 import { useRoute } from "vue-router"
-import { fetchPublicMenu, formatPrice, recentPublicMenu } from "@/utils/publicMenu"
+import { fetchPublicMenu, formatPrice, recentPublicMenu, tellMenuWasRead } from "@/utils/publicMenu"
 
 // The app's own icons of the badges (the card editor and the printed menu use the same files)
 const BADGE_ICONS = "/assets/pos_next/icons/badges/"
@@ -117,6 +117,7 @@ onMounted(async () => {
 		try {
 			menu.value = await fetchPublicMenu(restaurant)
 			state.value = "ready"
+			tellMenuWasRead(restaurant)
 		} catch {
 			// Whatever the reason (the restaurant does not publish, NeoResto is off, the connection dropped), the guest
 			// reads the same polite sentence: a refusal is never shown as it came
