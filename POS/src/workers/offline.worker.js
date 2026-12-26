@@ -18,7 +18,7 @@
  */
 
 //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
-//// Neoffice — WHOLE FILE: formatting and lint only, with TWO exceptions ▼▼▼
+//// Neoffice — WHOLE FILE: formatting and lint only, with THREE exceptions ▼▼▼
 //// Everything this worker does — the Dexie singleton with its retry and circuit
 //// breaker, the query cache, the index-first item search, the batched item/customer
 //// caching, the offers cache and the periodic stock sync — is upstream BrainWise
@@ -31,9 +31,10 @@
 //// individually where they occur.
 //// THE EXCEPTIONS are searchCachedCustomers: word-tokenized, order-
 //// independent customer search, marked there (d29af088); and
-//// searchCachedItems: a word in every way it is written (25.12.2026).
+//// searchCachedItems: a word in every way it is written (25.12.2026);
+//// and the payment methods, kept and given back in the site's order (26.12.2026).
 //// At the next upstream merge: take BrainWise's file wholesale, re-run
-//// `biome check --write`, then re-apply those two search changes.
+//// `biome check --write`, then re-apply those three changes.
 import { logger } from "../utils/logger";
 import { generateOfflineId } from "../utils/offline/uuid";
 //// Neoffice — the place of each payment key (26.12.2026)
