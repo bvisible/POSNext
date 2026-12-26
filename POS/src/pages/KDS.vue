@@ -289,6 +289,8 @@ const urlRoom = urlParams.get("room")
 const selectedArea = ref(urlRoom || localStorage.getItem("pos_kds_area") || "")
 let socket = null
 let stopFollowing = null
+//// Neoffice — the screen was closed (see onMounted)
+let closed = false
 
 //// Neoffice — « Show completed » asks the server for the orders that went through the kitchen and left (20.12.2026: it sent none, the button showed nothing)
 const theFinishedOnes = () => (showDelivered.value ? { include_delivered: 1 } : {})
@@ -636,6 +638,10 @@ onMounted(async () => {
 		stationsRead.value = true
 	}
 
+	//// Neoffice — closed before the stations had answered (the bar's panel over the till, one press): onUnmounted has run, and what would start below would go on reading the orders until the
+	//// page was reloaded (asked on 26.12.2026; the floor did the same)
+	if (closed) return
+
 	// After the stations: a bookmark that names a station alone only knows its restaurant once they have answered
 	loadAreas()
 	loadOrders()
@@ -667,6 +673,7 @@ watch(selectedStation, () => {
 })
 
 onUnmounted(() => {
+	closed = true //// Neoffice — see onMounted
 	if (stopFollowing) stopFollowing()
 })
 </script>
