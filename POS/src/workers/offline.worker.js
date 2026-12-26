@@ -36,6 +36,8 @@
 //// `biome check --write`, then re-apply those two search changes.
 import { logger } from "../utils/logger";
 import { generateOfflineId } from "../utils/offline/uuid";
+//// Neoffice — the place of each payment key (26.12.2026)
+import { inTheirPlaces, withTheirPlaces } from "../utils/paymentMethodPlaces";
 //// Neoffice — the VAT maps are kept by till (utils/offline/vatMaps.js; NeoResto lot 1, task 11).
 import { withVatMapsByTill } from "../utils/offline/vatMaps";
 //// Neoffice — each training has its own database; the page gives the worker its world as its name (utils/trainingBorder.js).
@@ -1261,7 +1263,8 @@ async function removeItemsByGroups(itemGroups) {
 async function cachePaymentMethodsFromServer(paymentMethods) {
 	try {
 		const db = await initDB();
-		await db.table("payment_methods").bulkPut(paymentMethods);
+		//// Neoffice — each with its place in the list, which IndexedDB does not keep (utils/paymentMethodPlaces.js, 26.12.2026)
+		await db.table("payment_methods").bulkPut(withTheirPlaces(paymentMethods));
 
 		// Update settings
 		await db.table("settings").put({
@@ -1283,7 +1286,7 @@ async function getCachedPaymentMethods(posProfile) {
 
 		if (!posProfile) {
 			// Return all payment methods if no profile specified
-			return await db.table("payment_methods").toArray();
+			return inTheirPlaces(await db.table("payment_methods").toArray()); //// Neoffice — see below
 		}
 
 		// Get payment methods for specific profile
@@ -1293,7 +1296,8 @@ async function getCachedPaymentMethods(posProfile) {
 			.equals(posProfile)
 			.toArray();
 
-		return methods;
+		//// Neoffice — was: in the order of the alphabet, cash and card changed places in a cut (26.12.2026)
+		return inTheirPlaces(methods);
 	} catch (error) {
 		log.error("Error getting cached payment methods", error);
 		return [];
