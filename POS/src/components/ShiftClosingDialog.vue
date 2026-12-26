@@ -1762,6 +1762,7 @@ function backToOwnClosing() {
 }
 // « Close » once the sessions are closed: the till is told of what was closed; one's own closing goes on only if its session is still open
 function finishAllShifts() {
+	//// Neoffice — `outcome`, not `result` (26.12.2026): the sessions closed at an earlier press count too, when one of them had to wait for a second press.
 	const outcome = allShifts.outcome.value;
 	allShiftsMode.value = false;
 	allShifts.reset();
