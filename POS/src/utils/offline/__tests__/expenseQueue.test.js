@@ -87,9 +87,11 @@ import {
 	getOfflineExpenseRemainingAllowance,
 	getPendingExpenseCount,
 	getPendingExpenseLocalTotal,
+	getPendingExpenses, //// Neoffice — see « keeps the name of who wrote it down »
 	saveOfflineExpense,
 	validateExpenseQueueAttachment,
 } from "@/utils/offline/sync";
+import { namesOf } from "@/utils/offline/waitingForColleagues"; //// Neoffice — see « keeps the name of who wrote it down »
 
 describe("offline expense queue helpers", () => {
 	beforeEach(() => {
@@ -118,6 +120,26 @@ describe("offline expense queue helpers", () => {
 		expect(row.synced).toBe(false);
 		expect(row.attachments).toHaveLength(1);
 		expect(row.attachments[0].blob).toBe(blob);
+	});
+
+	//// Neoffice — the window gives the name of who writes it down, and the queue dropped it (26.12.2026): once her session was closed, the manager read an address instead of a name
+	it("keeps the name of who wrote it down, for the manager who sends it once her session is closed", async () => {
+		await saveOfflineExpense(
+			{
+				pos_opening_shift: "SHIFT-1",
+				pos_profile: "POS-A",
+				expense_account: "Travel - C",
+				amount: 12,
+				mode_of_payment: "Cash",
+				cashier: "Ana",
+				remarks: "Salt",
+			},
+			[],
+			{ maximum_expense_amount: 100 }
+		);
+		const rows = (await getPendingExpenses()).map((row) => ({ ...row, user: "ana@example.test" }));
+		// The site names the people of the open sessions only: hers is not one of them any more
+		expect(await namesOf(rows)).toEqual({ "ana@example.test": "Ana" });
 	});
 
 	it("getPendingExpenseCount ignores synced rows", async () => {

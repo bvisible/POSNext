@@ -1058,6 +1058,9 @@ export const saveOfflineExpense = async (expenseData, attachments = [], limits =
 		amount,
 		mode_of_payment: expenseData.mode_of_payment,
 		employee: expenseData.employee || null,
+		//// Neoffice — the window gives it and upstream dropped it here (26.12.2026): a till manager who sends the expense of a session closed since then read the address of an account. For this
+		//// device's screen only: it is not sent, the site keeps its own names (pos_next/api/cash_entry.py, say_who_sent_it).
+		cashier: expenseData.cashier || null,
 		remarks: String(expenseData.remarks).trim(),
 		company_currency: expenseData.company_currency || null,
 		offline_id: offlineId,
