@@ -18,23 +18,24 @@
 		<template #body-content>
 			<div class="p-4 space-y-3">
 				<!-- Toolbar -->
-				<div class="flex justify-between items-center">
+				<!-- //// Neoffice — was one row: on a phone the sentence had 75 px beside its two buttons, four lines of one word. It keeps its line, they go under it (26.12.2026) -->
+				<div class="flex flex-wrap items-center justify-between gap-2">
 					<!-- //// Neoffice — where the kitchen prepares ahead everything goes: no boxes, the order of the meal says when (22.12.2026) -->
 					<!-- //// Neoffice — nor is it said of drinks served at the counter, which go nowhere (25.12.2026) -->
 					<p v-if="sendsEverything" class="text-sm text-gray-600" data-sends-everything>
 						{{ allServedThere ? "" : __("Everything goes to the stations, in the order of the meal") }}
 					</p>
-					<p v-else class="text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
+					<p v-else class="min-w-[12rem] flex-1 text-sm text-gray-600">{{ __("Select items to send to kitchen") }}</p>
 					<div v-if="!sendsEverything" class="flex gap-2">
 						<button
 							@click="selectAll"
-							class="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+							class="min-h-[44px] px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
 						>
 							{{ __("Select All") }}
 						</button>
 						<button
 							@click="deselectAll"
-							class="px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+							class="min-h-[44px] px-3 py-1 text-xs font-medium bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
 						>
 							{{ __("Deselect All") }}
 						</button>
@@ -48,15 +49,18 @@
 
 				<!-- Items List -->
 				<div class="space-y-1.5 max-h-[60vh] overflow-y-auto">
-					<div
+					<!-- //// Neoffice — the whole line is the box's own label: a finger does not have to find its 20 px (26.12.2026) -->
+					<component
+						:is="hasABox(item) ? 'label' : 'div'"
 						v-for="(item, index) in dialogItems"
 						:key="index"
+						data-send-line
 						class="flex items-center gap-3 p-3 rounded-lg border transition-all"
-						:class="itemRowClass(item)"
+						:class="[itemRowClass(item), hasABox(item) && 'cursor-pointer']"
 					>
 						<!-- Checkbox -->
 						<input
-							v-if="isSendable(item) && !sendsEverything"
+							v-if="hasABox(item)"
 							type="checkbox"
 							v-model="item.selected"
 							class="w-5 h-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer flex-shrink-0"
@@ -81,7 +85,7 @@
 						<!-- Item Info -->
 						<div class="flex-1 min-w-0">
 							<div class="flex items-center gap-2">
-								<span class="font-medium text-sm text-gray-900 truncate">{{ item.item_name }}</span>
+								<span data-line-name class="font-medium text-sm text-gray-900 truncate">{{ item.item_name }}</span>
 								<span class="text-xs text-gray-500">x{{ item.quantity || item.qty }}</span>
 								<span
 									v-if="hasServiceFamilies && item.service_family"
@@ -101,10 +105,11 @@
 								</span>
 							</div>
 							<!-- //// Neoffice — two lines of the same drink are told apart by their options (24.12.2026) -->
-							<div v-if="optionNamesOf(item).length" data-line-options class="text-xs text-gray-600 mt-0.5 truncate">
+							<!-- //// Neoffice — on as many lines as they take, the remark too: several options go together, and the last ones were cut (26.12.2026) -->
+							<div v-if="optionNamesOf(item).length" data-line-options class="text-xs text-gray-600 mt-0.5 break-words">
 								{{ optionNamesOf(item).join(", ") }}
 							</div>
-							<div v-if="item.posa_special_instructions" class="text-xs text-blue-600 mt-0.5 truncate">
+							<div v-if="item.posa_special_instructions" data-line-remark class="text-xs text-blue-600 mt-0.5 break-words">
 								{{ item.posa_special_instructions }}
 							</div>
 						</div>
@@ -125,7 +130,7 @@
 						>
 							{{ kitchenStatusLabel(item.kds_status) }}
 						</span>
-					</div>
+					</component>
 
 					<div v-if="dialogItems.length === 0" class="text-center py-8 text-gray-400 text-sm">
 						{{ __("No items in cart") }}
@@ -136,13 +141,15 @@
 
 		<template #actions>
 			<div class="flex justify-end gap-2 w-full mt-2">
-				<Button @click="show = false" variant="subtle">
+				<!-- //// Neoffice — 44 px high, they were 28: this window comes up at every order (26.12.2026) -->
+				<Button @click="show = false" variant="subtle" class="min-h-[44px]">
 					{{ __("Cancel") }}
 				</Button>
 				<Button
 					@click="sendSelected"
 					variant="solid"
 					theme="blue"
+					class="min-h-[44px]"
 					:disabled="selectedCount === 0 && !hasChanges"
 				>
 					<template #prefix>
@@ -264,6 +271,9 @@ function isSendable(item) {
 	// Can send items that are new (no kds_status) or Waiting
 	return !item.kds_status || item.kds_status === "Waiting"
 }
+
+//// Neoffice — whether a line has a box to tick: not one its station has, nor any where everything goes (26.12.2026)
+const hasABox = (item) => isSendable(item) && !sendsEverything.value
 
 function shouldDefaultCheck(item) {
 	// New items (no status) are checked by default
