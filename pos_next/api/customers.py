@@ -698,8 +698,9 @@ def get_customer_details(customer: str | None):
 
 
 @frappe.whitelist()
+# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def update_customer(
-	name,
+	name: str | None,
 	customer_name=None,
 	mobile_no=None,
 	email_id=None,
