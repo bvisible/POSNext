@@ -19,6 +19,7 @@ vi.mock("@/utils/offline/sync", () => ({ getPendingExpenses: async () => device.
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showError: (words) => said.push(words) }),
 }));
+vi.mock("@/utils/offline/signedIn", () => ({ sessionUserId: () => "maud@example.test" }));
 vi.mock("@/utils/offline/cashMovements", () => ({
 	canCloseShiftWithPendingCashMovements: (count) => !(count > 0),
 	countCashMovementsKeepingTheShiftOpen: async (session) => device.movements[session] || 0,

@@ -53,7 +53,8 @@ vi.mock("@/utils/offline/workerClient", () => {
 		},
 	}
 })
-vi.mock("@/utils/offline/cashMovements", () => ({ sessionUserId: () => "ana@example.com", getPendingCashMovementCount: async () => 0, syncOfflineCashMovements: vi.fn(async () => ({})), preloadCashMovementDialogData: vi.fn() }))
+vi.mock("@/utils/offline/signedIn", () => ({ sessionUserId: () => "ana@example.com" }))
+vi.mock("@/utils/offline/cashMovements", () => ({ getPendingCashMovementCount: async () => 0, syncOfflineCashMovements: vi.fn(async () => ({})), preloadCashMovementDialogData: vi.fn() }))
 vi.mock("@/utils/offline", async () => {
 	const { deleteOfflineInvoice, syncOfflineInvoices } = await import("../../utils/offline/sync")
 	return new Proxy({ deleteOfflineInvoice, syncOfflineInvoices, getPendingExpenseCount: async () => 0 }, { get: (known, name) => (name === "then" ? undefined : known[name] ?? vi.fn(async () => ({}))), has: () => true })

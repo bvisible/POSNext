@@ -22,6 +22,7 @@ import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
 import { sessionUserId } from "./signedIn";
 import { generateUUID } from "./uuid";
+import { whyNotHersToDeleteAMovement } from "./whoseExpense";
 
 const log = logger.create("CashMovements");
 const syncMutex = new CoalescingMutex({ timeout: 60000, name: "CashMovementSync" });
@@ -365,11 +366,13 @@ export const saveOfflineCashMovement = async (movement, attachment = null, limit
 
 /**
  * Remove a queued movement the server never received. Refused once the server booked it: it is then
- * cancelled at the till like any other movement.
+ * cancelled at the till like any other movement. It is its cashier's to delete, or a till manager's
+ * (`byAManager`; product owner, 26.12.2026): asked here, whatever window lists it.
  * @param {number} id
+ * @param {{ byAManager?: boolean }} [options]
  * @returns {Promise<boolean>}
  */
-export const deleteOfflineCashMovement = async (id) => {
+export const deleteOfflineCashMovement = async (id, { byAManager = false } = {}) => {
 	const row = await db.cash_movement_queue.get(id);
 	if (!row) return false;
 	if (row.synced || row.server_journal_entry) {
@@ -379,6 +382,8 @@ export const deleteOfflineCashMovement = async (id) => {
 		// The money moved and the server said no: it leaves the device only with a trace on its shift.
 		throw new Error("This movement was refused by the server: set it aside with a reason instead");
 	}
+	const notHers = byAManager ? "" : whyNotHersToDeleteAMovement(row);
+	if (notHers) throw new Error(notHers);
 	await db.cash_movement_queue.delete(id);
 	return true;
 };

@@ -88,6 +88,8 @@ const DIALOG = "pos_next.api.cash_entry.get_cash_movement_dialog_data";
 const SET_ASIDE = "pos_next.api.cash_entry.set_aside_refused_cash_movement";
 /** The calls that book a movement (a sync also reads the dialog's data again afterwards). */
 const creates = () => call.mock.calls.filter(([method]) => method === CREATE);
+globalThis.__ = (text) => text;
+
 const signIn = (user) => {
 	document.cookie = user ? `user_id=${encodeURIComponent(user)}; path=/` : "user_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
 };
@@ -237,11 +239,46 @@ describe("the drawer movements' offline queue", () => {
 	});
 
 	it("keeps a movement the server has from being deleted from the queue", async () => {
+		signIn("anna@example.com");
 		const local = await saveOfflineCashMovement(movement());
 		const booked = await saveOfflineCashMovement(movement({ server_journal_entry: "JE-3" }), receipt());
 		await expect(deleteOfflineCashMovement(booked.id)).rejects.toThrow(/cancel it instead/);
 		await expect(deleteOfflineCashMovement(local.id)).resolves.toBe(true);
 		expect(rows.has(local.id)).toBe(false);
+	});
+
+	// The money is out of the drawer, or in it, and nothing else says so (product owner, 26.12.2026)
+	it("lets its cashier and a till manager delete a movement, nobody else", async () => {
+		signIn("anna@example.com");
+		const [hers, forTheManager] = [await saveOfflineCashMovement(movement()), await saveOfflineCashMovement(movement())];
+		signIn("ben@example.com");
+		await expect(deleteOfflineCashMovement(hers.id)).rejects.toThrow(/Only the cashier who made this cash movement or a till manager/);
+		expect(rows.has(hers.id)).toBe(true);
+
+		signIn("maud@example.com");
+		await deleteOfflineCashMovement(forTheManager.id, { byAManager: true });
+		expect(rows.has(forTheManager.id)).toBe(false);
+
+		signIn("anna@example.com");
+		await deleteOfflineCashMovement(hers.id);
+		expect(rows.has(hers.id)).toBe(false);
+	});
+
+	// Kept before the queue wrote who did it: its session has one cashier, as long as the device has it open
+	it("gives a movement that names nobody to the cashier of its open session, else to a till manager", async () => {
+		const kept = await saveOfflineCashMovement(movement());
+		rows.get(kept.id).user = null;
+		const has = (name, user) => localStorage.setItem("pos_shift_data", JSON.stringify({ pos_opening_shift: { name, user } }));
+		signIn("ben@example.com");
+		has("POS-OPEN-OF-BEN", "ben@example.com");
+		await expect(deleteOfflineCashMovement(kept.id)).rejects.toThrow(/does not say who made it.*only a till manager/);
+		has(SHIFT, "anna@example.com");
+		await expect(deleteOfflineCashMovement(kept.id)).rejects.toThrow(/only a till manager/);
+
+		signIn("anna@example.com");
+		await deleteOfflineCashMovement(kept.id);
+		expect(rows.has(kept.id)).toBe(false);
+		localStorage.removeItem("pos_shift_data");
 	});
 
 	it("keeps the dialog's data for one till and one shift", async () => {
