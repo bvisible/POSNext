@@ -132,6 +132,24 @@ def _customer():
 	)
 
 
+def _price_list(currency):
+	"""A selling price list in the company's currency. A bare site may have none until another module has made
+	one: this module and those that take its tills must not depend on who played before them."""
+	return frappe.db.get_value("Price List", {"selling": 1, "enabled": 1, "currency": currency}) or (
+		frappe.get_doc(
+			{
+				"doctype": "Price List",
+				"price_list_name": f"_PNXT tillwrite prices {currency}",
+				"currency": currency,
+				"selling": 1,
+				"enabled": 1,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
+
+
 def _till_fixture():
 	"""Two tills of the test's own on a company whose books are open today: the cashier's, and
 	another one assigned to OTHER_TILL only. Both are paid in cash and sell a non-stock item."""
@@ -147,9 +165,7 @@ def _till_fixture():
 		company=company,
 		currency=currency,
 		mode=_cash_mode(company),
-		price_list=frappe.db.get_value(
-			"Price List", {"selling": 1, "enabled": 1, "currency": currency}, "name"
-		),
+		price_list=_price_list(currency),
 		item=_item(company),
 		customer=_customer(),
 	)
