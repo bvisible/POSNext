@@ -153,12 +153,14 @@ def give_back_for(invoice_doc):
 			if share <= 0:
 				continue
 			amount = flt(share / 100, 2)
+			# The currency written apart: fmt_money with a currency loses it where the site hides the symbol
+			money = f"{invoice_doc.currency} {fmt_money(amount, precision=2)}"
 			outcomes.append(
 				{
 					"mode_of_payment": row.mode_of_payment,
 					"amount": amount,
 					"said": said,
-					"text": words.format(name_of(provider), fmt_money(amount, currency=invoice_doc.currency)),
+					"text": words.format(name_of(provider), money),
 				}
 			)
 	for outcome in outcomes:

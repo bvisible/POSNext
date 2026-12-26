@@ -193,6 +193,8 @@ class TestAReturnAsksItsShareOfTheCard(TillThatRefunds):
 		self.assertEqual(self.said(answer), [("by_hand", EACH)])
 		self.assertIn(PROVIDER, answer["card_refunds"][0]["text"])
 		self.assertNotIn(RAW, answer["card_refunds"][0]["text"])
+		# A cashier gives money back on these words: they carry its currency, also where the site hides the symbol
+		self.assertIn(f" {ticket.currency} 6.25 ", answer["card_refunds"][0]["text"])
 		self.assertEqual(self.went_back(), 0)
 		# The day it accepts again, the next article is asked of it as any other
 		self.gateway.refuses = False
