@@ -5387,10 +5387,11 @@ async function handlePaymentCompleted(paymentData) {
 	}
 }
 
-async function processPayment(paymentData) {
+//// Neoffice — `replaceTheCorrectedSale`: upstream has none. Given when a payment the network cut goes on without it: its right was asked before the money was taken (26.12.2026)
+async function processPayment(paymentData, replaceTheCorrectedSale) {
 	try {
 		//// Neoffice — first: refused, nothing is kept nor booked (26.12.2026)
-		const replaceTheCorrectedSale = await inPlaceOfTheCorrectedSale();
+		if (replaceTheCorrectedSale === undefined) replaceTheCorrectedSale = await inPlaceOfTheCorrectedSale();
 		const customerValue = cartStore.customer?.name || cartStore.customer;
 		if (!customerValue && !shiftStore.profileCustomer) {
 			showWarning(__("Please select a customer before proceeding"));
@@ -5743,7 +5744,7 @@ async function processPayment(paymentData) {
 						//// Neoffice — the network died here (24.12.2026): the money is taken without it, and the dishes leave with the sale
 						if (kept && offlineStore.isOffline) {
 							isProcessingPayment.value = false;
-							return await processPayment(paymentData);
+							return await processPayment(paymentData, replaceTheCorrectedSale);
 						}
 						//// Neoffice — a proxy found nobody behind it: the payment that follows asks for the dishes itself, they are not to leave from here too
 						if (kept) {
@@ -5960,7 +5961,7 @@ async function processPayment(paymentData) {
 		//// Neoffice — the network died with the payment on its way (24.12.2026): the sale goes on on the device, under the same key. A hotel room and a customer's credit are the site's to
 		//// check, and the device keeps invoices only: the waiter is told then, and pays once the network is back.
 		const needsTheSite = paymentData.room_charge || paymentData.payments?.some((row) => row.is_customer_credit) || cartStore.targetDoctype !== "Sales Invoice";
-		if (error.outcomeUnknown && offlineStore.isOffline && !needsTheSite) return await processPayment(paymentData);
+		if (error.outcomeUnknown && offlineStore.isOffline && !needsTheSite) return await processPayment(paymentData, replaceTheCorrectedSale);
 		log.error("Error submitting invoice:", error);
 		uiStore.showPaymentDialog = false;
 		//// Neoffice — paying a part of the ticket: the sale failed, so the ticked lines and the rest are one ticket again

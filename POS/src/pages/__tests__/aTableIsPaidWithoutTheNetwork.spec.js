@@ -200,7 +200,7 @@ beforeEach(async () => {
 		toReplaceOfflineInvoice,
 		inPlaceOfTheCorrectedSale: () => run("inPlaceOfTheCorrectedSale"),
 		checkoutAttempts: { settle: vi.fn() },
-		processPayment: (paymentData) => run("processPayment", paymentData),
+		processPayment: (...args) => run("processPayment", ...args),
 		begunOnline,
 		reasonOf,
 		mayBeBooked: (sale) => run("mayBeBooked", sale),
@@ -750,6 +750,22 @@ describe("a sale of the queue", () => {
 
 			expect(replaced).toEqual([[1, "SINV-1"]])
 			expect(queue).toEqual([])
+		})
+
+		// The money is taken, and the site may have booked it: the same payment goes on, on the device
+		it("and when the network dies in that same instant", async () => {
+			await run("handleEditOfflineInvoice", queue[0])
+			onTheNetwork()
+			cart.submitInvoice = vi.fn(async () => {
+				signsIn("bea")
+				till.offlineStore.isOffline = true
+				throw Object.assign(new TypeError("Failed to fetch"), { outcomeUnknown: true })
+			})
+			await pay()
+
+			expect(till.uiStore.showError).not.toHaveBeenCalled()
+			expect(replaced).toEqual([[1, "pos_offline_2"]])
+			expect(queue.map((row) => row.offline_id)).toEqual(["pos_offline_2"])
 		})
 	})
 
