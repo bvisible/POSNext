@@ -206,3 +206,10 @@ it("keeps the state of a line on one line", async () => {
 	expect(states).toHaveLength(2);
 	for (const state of states) expect(state.classes()).toContain("whitespace-nowrap");
 });
+
+// Seen on osiris on 26.12.2026: the pale ground of a waiting line has no dark value of its own (`bg-amber-50/40`), so it was a mid grey under grey words, and under the pointer it turned plain cream
+it("gives a waiting line a dark ground in the dark theme, at rest and under the pointer", async () => {
+	const waiting = (await theWindow()).findAll("tbody tr").filter((line) => line.text().includes("Pending"));
+	expect(waiting).toHaveLength(2);
+	for (const line of waiting) expect(line.classes()).toEqual(expect.arrayContaining([expect.stringMatching(/^dark:bg-/), expect.stringMatching(/^dark:hover:bg-/)]));
+});

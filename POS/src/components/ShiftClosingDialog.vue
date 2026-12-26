@@ -1419,8 +1419,11 @@
 					</div>
 					</div>
 					<!-- Error Display -->
+					<!-- //// Neoffice — `ref` and `role`: it is brought under the cashier's eyes, see the watch of `errorMessage` (26.12.2026) -->
 					<div
 						v-if="submitResource.error || (errorMessage && !closingDataResource.error)"
+						ref="whyItStopped"
+						role="alert"
 						class="rounded-lg bg-red-50 border border-red-200 p-3 md:p-4"
 					>
 						<div class="flex gap-2 md:gap-3">
@@ -1713,6 +1716,16 @@ const showSuccessReport = ref(false); // Track if shift is closed and showing re
 //// Neoffice — Biome turned '' into "" here (458d81a9); the ref two lines below is ours:
 //// how much cash the cashier takes out of the drawer at closing (5783eb27, 2026-03-28).
 const errorMessage = ref(""); // User-friendly error message
+//// Neoffice — why the closing stopped stands under everything else in this window, past the bottom of most screens: the cashier pressed « Close the session », went on reading « everything is counted »
+//// and saw nothing happen (seen on osiris on 26.12.2026, with an expense recorded meanwhile). It is brought under her eyes each time.
+const whyItStopped = ref(null);
+watch(
+	errorMessage,
+	(said) => {
+		if (said) whyItStopped.value?.scrollIntoView?.({ block: "center" });
+	},
+	{ flush: "post" },
+);
 //// Neoffice — closing takes seconds (server submit, journal entry, report); without a loader the
 //// cashier thought nothing was happening. isClosing covers the whole submit, and the closed
 //// shift's name is kept so the end-of-day report can be printed now, or again from the report
