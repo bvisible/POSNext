@@ -18,7 +18,7 @@
  */
 
 //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
-//// Neoffice — WHOLE FILE: formatting and lint only, with FOUR exceptions ▼▼▼
+//// Neoffice — WHOLE FILE: formatting and lint only, with FIVE exceptions ▼▼▼
 //// Everything this worker does — the Dexie singleton with its retry and circuit
 //// breaker, the query cache, the index-first item search, the batched item/customer
 //// caching, the offers cache and the periodic stock sync — is upstream BrainWise
@@ -33,9 +33,10 @@
 //// independent customer search, marked there (d29af088); and
 //// searchCachedItems: a word in every way it is written (25.12.2026);
 //// and the payment methods, kept and given back in the site's order (26.12.2026);
-//// and saveOfflineInvoice, whose row says who made the sale (26.12.2026).
+//// and saveOfflineInvoice, whose row says who made the sale (26.12.2026);
+//// and initDB, which waits until the page has made the store (26.12.2026).
 //// At the next upstream merge: take BrainWise's file wholesale, re-run
-//// `biome check --write`, then re-apply those four changes.
+//// `biome check --write`, then re-apply those five changes.
 import { logger } from "../utils/logger";
 import { generateOfflineId } from "../utils/offline/uuid";
 //// Neoffice — the place of each payment key (26.12.2026)
@@ -93,6 +94,21 @@ let circuitBreakerOpen = false;
 // DATABASE CONNECTION MANAGEMENT
 // ============================================================================
 
+//// Neoffice — added. The page makes the store of the device (utils/offline/db.js), the worker only opens it (26.12.2026). Upstream opens it here without saying which
+//// version: on a device that never opened the till, this question may be answered before the page's. Dexie then finds nothing under that name and has it deleted, and what it
+//// deletes is the store the page has just made: the till stayed on « Loading… » until it was opened again, 2 first openings of 12. A browser that does not say which stores
+//// it has opens it at once, as upstream. To remove when upstream's worker no longer opens a store that is not there.
+const STORE_MADE_WITHIN_MS = 3000;
+async function theStoreIsThere() {
+	const until = Date.now() + STORE_MADE_WITHIN_MS;
+	while (self.indexedDB?.databases) {
+		const stores = await self.indexedDB.databases();
+		if (stores.some((store) => store.name === CONFIG.DB_NAME)) return;
+		if (Date.now() >= until) throw new Error("The page has not made its store");
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+}
+
 /**
  * Initialize IndexedDB with singleton pattern and retry logic
  * Prevents concurrent initialization and provides automatic recovery
@@ -125,6 +141,8 @@ async function initDB() {
 				// Dynamic import for worker context
 				const dexieModule = await import("dexie");
 				const Dexie = dexieModule.default || dexieModule;
+
+				await theStoreIsThere(); //// Neoffice — see above
 
 				// Create singleton instance
 				db = new Dexie(CONFIG.DB_NAME);
