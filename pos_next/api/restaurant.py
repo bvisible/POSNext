@@ -7,6 +7,7 @@
 # //// formatting" — the same commit that removed upstream's `BrainWise Branding` doctype, its
 # //// API and its monitor tasks — then ~90 commits to 2026-04-24; c26ac28b 2026-04-24 stops
 # //// item creation in the root item group).
+import functools
 import math
 
 # //// Neoffice — the dishes of each group, counted in Python
@@ -1791,6 +1792,33 @@ def get_table_order(table_name: str, note=None):
 
 	return order
 
+
+# //// Neoffice — added function (no upstream equivalent, 26.12.2026): what the lists of the kitchen and of the pass read of the tables, once for all their orders
+def _tables_of(orders):
+	"""`{table: its name, its label (`table_name`) and its room (`area`)}` for the tables of some orders."""
+	names = {order.get("restaurant_table") for order in orders} - {None, ""}
+	if not names:
+		return {}
+	rows = frappe.get_all(
+		"Restaurant Table", filters={"name": ["in", list(names)]}, fields=["name", "table_name", "area"]
+	)
+	return {row.name: row for row in rows}
+
+
+# //// Neoffice — added function (no upstream equivalent, 26.12.2026)
+def _finder_of_stations(restaurant, loaded):
+	"""The rule that finds the station of a dish (`routing.station_for`), for ONE reading of the flows `loaded`: a dish is looked for once per kind of order. One
+	that no station prepares is looked for at every reading, on every order that holds it."""
+
+	@functools.cache
+	def found(item_code, till, area, takeaway):
+		return routing.station_for(
+			item_code, area, restaurant, till=till, takeaway=takeaway, loaded=loaded
+		)
+
+	return found
+
+
 @frappe.whitelist()
 def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 	"""Fetch the pending and preparing orders of one restaurant for the KDS.
@@ -1850,17 +1878,7 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 	tickets.stamp(orders, restaurant)
 	# //// Neoffice — the beeper handed to the guest, read on the card: the kitchen calls that number when the order leaves (NeoResto beepers, layer 1)
 	beepers_module.stamp(orders)
-	table_names = {o.get("restaurant_table") for o in orders if o.get("restaurant_table")}
-	tables = {}
-	if table_names:
-		tables = {
-			table.name: table
-			for table in frappe.get_all(
-				"Restaurant Table",
-				filters={"name": ["in", list(table_names)]},
-				fields=["name", "table_name", "area"],
-			)
-		}
+	tables = _tables_of(orders)
 	area_codes = room_code.codes_of_areas(table.get("area") for table in tables.values())
 	for order in orders:
 		table = tables.get(order.get("restaurant_table")) or {}
@@ -1939,16 +1957,12 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 
 	# //// Neoffice — the lines of a station that works on paper alone are on no kitchen screen (NeoResto lot 1, Daniel, 02.11.2026)
 	paper = paper_only_stations()
+	# //// Neoffice — the lines of all the orders in one read, and the station of a dish that has none looked for once per flow: read order by order, a list of a
+	# //// hundred tickets cost hundreds of questions at every change, on every screen (26.12.2026)
+	_lines = open_orders.lines_by_order([order.name for order in orders], item_fields)
+	_station_for = _finder_of_stations(restaurant, _flows)
 	for order in orders:
-		items = frappe.get_all(
-			"Sales Invoice Item",
-			filters={"parent": order.name},
-			fields=item_fields,
-			# //// Neoffice — the lines in the order of the sale (neoffice-maintenance#2075): without an order_by,
-			# //// get_all sorts by `modified`, which the lines of one save share, so the kitchen and the runner read
-			# //// them in any order (the CI saw a dish's second line come first).
-			order_by="idx asc",
-		)
+		items = _lines[order.name]
 
 		# //// Neoffice — it is given no station below, and no ticket names it: an order of nothing else is on no screen (25.12.2026)
 		_to_prepare = [item for item in items if not _served_there(item)]
@@ -1957,10 +1971,14 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 
 		# Resolve and persist preparation_station for items that don't have one
 		# //// Neoffice — through the one routing rule: the flow the order takes, by its till, the room of its table, on site or takeaway (22.12.2026)
-		_where = routing.where(order.name) if any(not item.get("preparation_station") for item in items) else {}
+		_where = {
+			"till": order.get("pos_profile"),
+			"area": order["area"] or None,
+			"takeaway": bool(order.get("is_takeaway")),
+		}
 		for item in items:
 			if not item.get("preparation_station"):
-				resolved_station = routing.station_for(item.item_code, restaurant=restaurant, **_where)
+				resolved_station = _station_for(item.item_code, **_where)
 				if resolved_station:
 					item["preparation_station"] = resolved_station
 					# Persist to DB so counts and filters work everywhere
@@ -1968,17 +1986,7 @@ def get_kds_orders(station=None, restaurant=None, include_delivered=0):
 
 		# //// Neoffice — each line at the station where it is NOW, in the state that station gives it (25.12.2026); at a station it has left it is done, and says where
 		# //// it went. The screen of a station keeps those only: the dishes that are there and those that went on from there.
-		_ways = dish_way.Ways(
-			flows.choose(
-				_flows,
-				till=order.get("pos_profile"),
-				area=order["area"] or None,
-				takeaway=bool(order.get("is_takeaway")),
-			),
-			_in_service,
-			_flows,
-			paper,
-		)
+		_ways = dish_way.Ways(flows.choose(_flows, **_where), _in_service, _flows, paper)
 		drawn, _way_at = [], {}
 		for item in items:
 			here = dish_way.drawn_at(item, station)
@@ -4373,19 +4381,17 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 	_flows = flows.load(restaurant)
 	_in_service, _on_paper = set(station_labels), paper_only_stations()
 
+	# //// Neoffice — what the loop asks of each order, read once for all of them (26.12.2026, see get_kds_orders)
+	_names = [order.name for order in orders]
+	_lines, _where_of = open_orders.lines_by_order(_names, item_fields), routing.where_of(_names)
+	_tables = _tables_of(orders)
+	_station_for = _finder_of_stations(restaurant, _flows)
+
 	result = []
 	for order in orders:
-		_where = routing.where(order.name)
+		_where = _where_of[order.name]
 		_flow = flows.choose(_flows, **_where)
-		items = frappe.get_all(
-			"Sales Invoice Item",
-			filters={"parent": order.name},
-			fields=item_fields,
-			# //// Neoffice — the lines in the order of the sale (neoffice-maintenance#2075): without an order_by,
-			# //// get_all sorts by `modified`, which the lines of one save share, so the kitchen and the runner read
-			# //// them in any order (the CI saw a dish's second line come first).
-			order_by="idx asc",
-		)
+		items = _lines[order.name]
 
 		ready_items = []
 		for item in items:
@@ -4401,7 +4407,7 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 			station_id = item.get("preparation_station") or ""
 			# //// Neoffice — through the one routing rule: the flow the order takes (22.12.2026)
 			if not station_id:
-				station_id = routing.station_for(item.item_code, restaurant=restaurant, loaded=_flows, **_where) or ""
+				station_id = _station_for(item.item_code, **_where) or ""
 			# Persist resolved station to DB
 			if station_id and not item.get("preparation_station"):
 				frappe.db.set_value("Sales Invoice Item", item.name, "preparation_station", station_id, update_modified=False)
@@ -4469,15 +4475,7 @@ def get_runner_orders(area: str | None = None, restaurant=None):
 				ready_items.append(item)
 
 		if ready_items:
-			table_info = {}
-			try:
-				table_info = frappe.db.get_value(
-					"Restaurant Table", order.restaurant_table,
-					["table_name", "area"], as_dict=True
-				) or {}
-			except Exception:
-				pass
-
+			table_info = _tables.get(order.restaurant_table) or {}
 			order["items"] = ready_items
 			order["table_display_name"] = table_info.get("table_name") or order.restaurant_table
 			order["area"] = table_info.get("area") or ""
