@@ -39,6 +39,27 @@ def paper_only_stations() -> set:
 	return set(frappe.get_all("Preparation Station", filters={"paper_only": 1}, pluck="name"))
 
 
+def lines_by_order(orders, fields) -> dict[str, list]:
+	"""`{order: [its lines with these fields, in the order of the sale]}` for the orders named, in ONE read whatever their number.
+
+	The lists of the kitchen and of the pass read them order by order, at every change and on every screen: a restaurant that ended its day with a hundred
+	tickets on them asked its database hundreds of questions each time (26.12.2026)."""
+	lines = {order: [] for order in orders if order}
+	if not lines:
+		return lines
+	rows = frappe.get_all(
+		"Sales Invoice Item",
+		filters={"parent": ["in", list(lines)]},
+		fields=["parent", *fields],
+		# In the order of the sale (neoffice-maintenance#2075): without an order_by, get_all sorts by `modified`, which the lines of one save share, so
+		# the kitchen and the pass read them in any order
+		order_by="idx asc",
+	)
+	for row in rows:
+		lines[row.pop("parent")].append(row)
+	return lines
+
+
 def line_states(orders, tip_item=None) -> dict:
 	"""`{order: {"lines", "sent", "delivered", "consumed", "served", "last_line"}}` for the open orders named, in ONE read of their lines.
 
