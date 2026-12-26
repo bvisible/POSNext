@@ -40,6 +40,8 @@ def _forget_a_request_left_behind(test):
 
 # //// Neoffice — these tests stand in for the database: the rule on the money of another currency reads the till's record, and has its own suite
 # //// (test_a_sale_is_paid_in_another_currency, 23.12.2026).
+# //// Neoffice — `money_moved` marks the till session in the database; these tests mock `frappe.db.get_value`, which its meta load reads too.
+@patch("pos_next.api.expenses.money_moved", new=lambda *_args: None)
 @patch("pos_next.currency_payments.refuse_another_currency", new=lambda *_args: None)
 class TestPOSExpenses(unittest.TestCase):
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
@@ -897,6 +899,8 @@ class TestPOSExpenseJournalEntry(FrappeTestCase):
 		)
 
 
+# //// Neoffice — see TestPOSExpenses: the session mark is not what this class tests.
+@patch("pos_next.api.expenses.money_moved", new=lambda *_args: None)
 class TestOfflineExpenseDedup(unittest.TestCase):
 	"""Unit / mock tests for offline_id reservation and check API."""
 
