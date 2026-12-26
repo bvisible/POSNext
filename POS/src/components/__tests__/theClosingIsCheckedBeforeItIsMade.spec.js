@@ -146,6 +146,13 @@ async function press(wrapper, button) {
 	await button.trigger("click");
 	await flushPromises();
 }
+/** A press `after` milliseconds from now, by the clock of the page: jsdom stamps its events with the date, a browser does not. */
+async function pressIn(after, button) {
+	const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+	Object.defineProperty(click, "timeStamp", { value: performance.now() + after });
+	button.element.dispatchEvent(click);
+	await flushPromises();
+}
 
 describe("the closing is checked before it is made", () => {
 	it("opens the check instead of closing, with what is counted and what stays in the drawer", async () => {
@@ -195,6 +202,41 @@ describe("the closing is checked before it is made", () => {
 		expect(submit).toHaveBeenCalledTimes(1);
 		const sent = submit.mock.calls[0][0].closing_shift;
 		expect(sent.payment_reconciliation.map((row) => Number(row.closing_amount))).toEqual([659.9, 582.6, 0]);
+	});
+
+	it("is not closed by the second press of a double click: the check stays, to be read", async () => {
+		submit.mockResolvedValue({ name: "CS-1" });
+		const wrapper = await counted();
+		await pressIn(0, primary(wrapper));
+		await pressIn(120, primary(wrapper));
+
+		expect(submit).not.toHaveBeenCalled();
+		expect(check(wrapper).exists()).toBe(true);
+
+		await pressIn(2_000, primary(wrapper));
+		expect(submit).toHaveBeenCalledTimes(1);
+	});
+
+	it("is not closed by Enter held down either, however long", async () => {
+		submit.mockResolvedValue({ name: "CS-1" });
+		const wrapper = await counted();
+		await pressIn(0, primary(wrapper));
+		for (let held = 500; held < 2_500; held += 40) await pressIn(held, primary(wrapper));
+
+		expect(submit).not.toHaveBeenCalled();
+		expect(check(wrapper).exists()).toBe(true);
+	});
+
+	it("starts over each time the check is opened", async () => {
+		submit.mockResolvedValue({ name: "CS-1" });
+		const wrapper = await counted();
+		await pressIn(0, primary(wrapper));
+		await press(wrapper, wrapper.find("[data-way-out]"));
+		await pressIn(0, primary(wrapper));
+		await pressIn(200, primary(wrapper));
+
+		expect(submit).not.toHaveBeenCalled();
+		expect(check(wrapper).exists()).toBe(true);
 	});
 
 	it("goes back to the count with what was typed, and sends nothing", async () => {

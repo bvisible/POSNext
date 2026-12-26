@@ -72,7 +72,7 @@
 					]"
 					:disabled="primaryDisabled"
 					:aria-busy="primaryLoading ? 'true' : undefined"
-					@click="$emit('primary')"
+					@click="$emit('primary', $event)"
 				>
 					<span
 						v-if="primaryLoading"
