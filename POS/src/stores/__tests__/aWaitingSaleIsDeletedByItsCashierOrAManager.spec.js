@@ -58,8 +58,9 @@ vi.mock("@/utils/offline/workerClient", () => {
 		offlineWorker: {
 			getOfflineInvoices: waiting,
 			getOfflineInvoiceCount: async () => (await waiting()).length,
-			// The worker deletes what it is asked to: it cannot read who is signed in
+			// The worker does what it is asked to: it cannot read who is signed in
 			deleteOfflineInvoice: async (id) => void queue.delete(id),
+			supersedeOfflineInvoice: async (id) => void Object.assign(queue.get(id), { superseded: true }),
 		},
 	};
 });
@@ -73,6 +74,7 @@ vi.mock("@/utils/offline", async () => {
 
 const { usePOSSyncStore } = await import("../posSync");
 const { syncFailure } = await import("@/utils/syncFailure");
+const { toReplaceOfflineInvoice } = await import("@/utils/offline/sync");
 const { offlineState } = await import("@/utils/offline/offlineState");
 
 const ANAS = 1;
@@ -107,7 +109,7 @@ it("stays on the device when another cashier deletes it, and she reads who can",
 	await expect(store.deleteOfflineInvoice(ANAS)).rejects.toThrow(/Only the cashier who made this sale or a till manager/);
 
 	expect([...queue.keys()]).toEqual([ANAS, BEAS, NOBODYS]);
-	expect(said).toEqual([expect.stringContaining("a till manager can delete it")]);
+	expect(said).toEqual([expect.stringContaining("a till manager can change it or delete it")]);
 });
 
 it("goes when its cashier deletes it", async () => {
@@ -158,7 +160,7 @@ it("asks the same in a cut: the right the device knows, and none when it knows n
 	try {
 		await store.deleteOfflineInvoice(BEAS);
 		rights.manage_till_settings = undefined;
-		await expect(store.deleteOfflineInvoice(ANAS)).rejects.toThrow(/a till manager can delete it/);
+		await expect(store.deleteOfflineInvoice(ANAS)).rejects.toThrow(/a till manager can change it or delete it/);
 		await expect(store.deleteOfflineInvoice(NOBODYS)).rejects.toThrow(/only a till manager/);
 
 		rights.manage_till_settings = true;
@@ -183,11 +185,29 @@ it("is not offered for deletion to another cashier by the window of a failed sen
 	expect(ofBea.data.failedInvoiceId).toBe(BEAS);
 	expect(ofBea.message).toContain("remove it");
 	expect(ofNobody.data.failedInvoiceId).toBeFalsy();
-	expect(ofNobody.message).toMatch(/only a till manager can delete it/s);
+	expect(ofNobody.message).toMatch(/only a till manager can change it or delete it/s);
 
 	rights.manage_till_settings = true;
 	signedIn("maud");
 	({ [ANAS]: ofAna, [NOBODYS]: ofNobody } = await failures());
 	expect(ofAna.data.failedInvoiceId).toBe(ANAS);
 	expect(ofNobody.data.failedInvoiceId).toBe(NOBODYS);
+});
+
+// The one that takes its place is booked, or kept, in between: the right is asked before, and what waits is marked after (26.12.2026)
+it("gives its place to another sale for its cashier, or for the one who had the right when she took it in hand", async () => {
+	await expect(toReplaceOfflineInvoice(ANAS)).rejects.toThrow(/Only the cashier who made this sale or a till manager can change it/);
+	await expect(toReplaceOfflineInvoice(ANAS, { takenBy: "maud@example.com" })).rejects.toThrow(/a till manager can change it/);
+	await expect(toReplaceOfflineInvoice(NOBODYS)).rejects.toThrow(/does not say who made it.*only a till manager can change it/);
+
+	const replacesHers = await toReplaceOfflineInvoice(BEAS);
+	expect(queue.get(BEAS).superseded).toBeUndefined();
+	await replacesHers("SINV-1");
+	expect(queue.get(BEAS)).toMatchObject({ superseded: true, replaced_by: "SINV-1" });
+
+	signedIn("maud");
+	await (await toReplaceOfflineInvoice(ANAS, { takenBy: "maud@example.com" }))("SINV-2");
+	expect(queue.get(ANAS)).toMatchObject({ superseded: true, replaced_by: "SINV-2" });
+	await store.updatePendingCount();
+	expect(store.pendingInvoicesCount).toBe(1);
 });

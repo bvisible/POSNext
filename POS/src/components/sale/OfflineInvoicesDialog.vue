@@ -171,16 +171,18 @@
 											{{ formatCurrency(payment.amount) }}
 										</span>
 									</div>
-									<!-- //// Neoffice — whose it is for the till manager who may delete it, and who can for another cashier (26.12.2026) -->
+									<!-- //// Neoffice — whose it is for the till manager who may change it and delete it, and who can for another cashier, in one sentence for both (26.12.2026) -->
 									<p v-if="madeBy(invoice)" class="text-[14px] leading-5">{{ __("Sale made by {0}", [madeBy(invoice)]) }}</p>
-									<p v-if="notHers(invoice)" data-test="whose-to-delete" class="text-[14px] leading-5">{{ notHers(invoice) }}</p>
+									<p v-if="notHers(invoice)" data-test="whose-it-is" class="text-[14px] leading-5">{{ notHers(invoice) }}</p>
 								</div>
 							</div>
 							<!-- //// Neoffice — each sign is as wide as a finger (min-h-target, min-w-target): 36 px of upstream, side by side with « Delete » (24.12.2026) -->
 							<div
 								class="flex items-center justify-end sm:justify-start gap-1 sm:gap-2 [&>button]:flex [&>button]:min-h-target [&>button]:min-w-target [&>button]:items-center [&>button]:justify-center"
 							>
+								<!-- //// Neoffice — `v-if`: changed by a colleague, the sale was never sent nor shown again, and its cash stayed in the drawer (26.12.2026) -->
 								<button
+									v-if="!notHers(invoice)"
 									@click="editInvoice(invoice)"
 									:disabled="isSyncing || invoice.data?.was_printed"
 									class="p-1.5 sm:p-2 hover:bg-blue-50 rounded-lg transition-colors touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
@@ -455,7 +457,7 @@ import {
 import { nameOfTheSale } from "@/utils/offline/saleOfAnOrder";
 //// Neoffice — whose a sale is to delete (26.12.2026)
 import { namesOf } from "@/utils/offline/waitingForColleagues";
-import { isHerOwn, whyNotHersToDeleteASale } from "@/utils/offline/whoseExpense";
+import { isHerOwn, whyNotHerSale } from "@/utils/offline/whoseExpense";
 import { Button, Dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
@@ -522,7 +524,7 @@ watch(
 );
 
 //// Neoffice — added (26.12.2026). Why the person in front of it may not delete this sale: the queue refuses it her too (deleteOfflineInvoice, utils/offline/sync.js). A name is a till manager's to read.
-const notHers = (invoice) => (props.byAManager ? "" : whyNotHersToDeleteASale(invoice));
+const notHers = (invoice) => (props.byAManager ? "" : whyNotHerSale(invoice));
 const names = ref({});
 const madeBy = (invoice) => (props.byAManager && invoice.user && !isHerOwn(invoice) ? names.value[invoice.user] || invoice.user : "");
 watch([invoices, () => props.byAManager], async ([rows, byAManager]) => {

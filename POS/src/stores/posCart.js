@@ -948,7 +948,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	const readFromTheDevice = ref(null);
 	//// Neoffice — this cart is an order validated without the network, which waits on the device and was given back to the waiter (utils/offline/ordersToSend.js, 24.12.2026)
 	const keptOrder = shallowRef(null);
-	//// Neoffice — the sale made without the network that this cart corrects, `{ queueId, offlineId, letGo }`: it stays on the device until the cart is paid or left (utils/offline/saleInHand.js,
+	//// Neoffice — the sale made without the network that this cart corrects, `{ queueId, offlineId, letGo, takenBy }` (`takenBy`: who was signed in when it was taken in hand): it stays on the device until the cart is paid or left (utils/offline/saleInHand.js,
 	//// 24.12.2026). The page of the till held it, and leaving the cart did not end it: the next bill, of another table, took the place of that sale, which was never booked
 	const correctedSale = shallowRef(null);
 	function corrects(sale) {

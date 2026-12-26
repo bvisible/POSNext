@@ -33,6 +33,22 @@ vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ askCoversOn
 vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showError: vi.fn(), showInfo: vi.fn(), showSuccess: vi.fn(), showWarning: vi.fn() }) }))
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ shouldEnforceStockValidation: () => false }) }))
 vi.mock("@/utils/offline", () => ({ isOffline: () => true, getCachedItem: vi.fn() }))
+// The queue of the device, as `queue` has it: a sale another one replaced does not wait any more
+vi.mock("@/utils/offline/db", () => ({
+	getSetting: vi.fn(),
+	setSetting: vi.fn(),
+	getOneTimeRedemptions: vi.fn(async () => null),
+	db: {
+		invoice_queue: {
+			get: async (id) => queue.find((row) => row.id === id),
+			update: async (id, { superseded, replaced_by }) => {
+				expect(superseded).toBe(true)
+				replaced.push([id, replaced_by])
+				queue = queue.filter((row) => row.id !== id)
+			},
+		},
+	},
+}))
 
 const { call } = await import("@/utils/apiWrapper")
 const { usePOSCartStore } = await import("@/stores/posCart")
@@ -48,7 +64,9 @@ const { reasonOf } = await import("@/utils/noAnswer")
 const { isCheckoutCompletedError, isOrderChangedError } = await import("@/utils/sharedOrder")
 const { linesOfTheSavedOrder } = await import("@/utils/removedSentLines")
 const { whyItCannotGo } = await import("@/composables/useOrdersToSend")
-const { whyNotHersToDeleteASale } = await import("@/utils/offline/whoseExpense")
+const { whyNotHerSale } = await import("@/utils/offline/whoseExpense")
+const { sessionUserId } = await import("@/utils/offline/signedIn")
+const { toReplaceOfflineInvoice } = await import("@/utils/offline/sync")
 const { takeInHand } = await import("@/utils/offline/saleInHand")
 const { itIsSettled, keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } = await import("@/utils/offline/moneyToGiveBack")
 
@@ -88,7 +106,7 @@ const withTheFries = () => ({
 })
 const CASH = { payments: [{ mode_of_payment: "Cash", amount: 50, type: "Cash" }], paid_amount: 50, change_amount: 30 }
 
-let cart, orders, till, queue, papers, waiting
+let cart, orders, till, queue, replaced, papers, waiting
 function aRow(item_code, more = {}) {
 	cart.addItem({ item_code, item_name: item_code, rate: 10, price_list_rate: 10, uom: "Unit", kds_status: "Pending", ...more }, 1)
 	return cart.invoiceItems.find((line) => line.item_code === item_code)
@@ -116,6 +134,7 @@ beforeEach(async () => {
 	cart.posProfile = "Till"
 	shelf.clear()
 	queue = []
+	replaced = []
 	papers = []
 	orders = useOrdersToSend()
 	for (const order of [...orders.list.value]) await orders.drop(order.key)
@@ -154,9 +173,6 @@ beforeEach(async () => {
 		draftsStore: { deleteDraft: vi.fn() },
 		offlineWorker: {
 			getOfflineInvoices: async () => queue,
-			supersedeOfflineInvoice: vi.fn(async (id) => {
-				queue = queue.filter((row) => row.id !== id)
-			}),
 			updateStockQuantities: async () => {},
 		},
 		log: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -179,7 +195,10 @@ beforeEach(async () => {
 		toTellTheCook,
 		showWarning: vi.fn(),
 		showError: vi.fn(),
-		whyNotHersToDeleteASale,
+		whyNotHerSale,
+		sessionUserId,
+		toReplaceOfflineInvoice,
+		inPlaceOfTheCorrectedSale: () => run("inPlaceOfTheCorrectedSale"),
 		checkoutAttempts: { settle: vi.fn() },
 		processPayment: (paymentData) => run("processPayment", paymentData),
 		begunOnline,
@@ -550,6 +569,12 @@ describe("a sale of the queue", () => {
 		expect(orders.list.value).toMatchObject([{ key: "t4:1" }])
 	})
 
+	const NOT_HERS = "Only the cashier who made this sale or a till manager can change it or delete it."
+	/** Another person is signed in on the device from here on; the page still has the rights it read for the one before. */
+	const signsIn = (who) => {
+		document.cookie = `user_id=${who}%40example.com; path=/`
+	}
+
 	it("of a colleague stays, and so does its order: she reads who can delete it (26.12.2026)", async () => {
 		await paidT4()
 		Object.assign(queue[0], { user: "ana@example.com" })
@@ -563,7 +588,7 @@ describe("a sale of the queue", () => {
 		expect(queue).toHaveLength(1)
 		expect(orders.paid.value).toMatchObject([{ sale: "pos_offline_1" }])
 		expect(orders.list.value).toEqual([])
-		expect(till.showError.mock.calls).toEqual(Array(2).fill(["Only the cashier who made this sale or a till manager can delete it."]))
+		expect(till.showError.mock.calls).toEqual(Array(2).fill([NOT_HERS]))
 	})
 
 	it("that the site refused for good goes with its order when the kitchen has its dishes: nothing of it waits, and a colleague had closed it", async () => {
@@ -616,6 +641,118 @@ describe("a sale of the queue", () => {
 		expect(waiting).toBe(1)
 	})
 
+	// Changed, it was replaced by the one she paid: the cash of the first one was in the drawer, with no invoice and nothing to say so (26.12.2026)
+	describe("of a colleague", () => {
+		beforeEach(async () => {
+			await paidT4()
+			till.restaurantStore.can = { manage_till_settings: false }
+		})
+		const onTheNetwork = () => {
+			till.offlineStore.isOffline = false
+			till.ordersToSend = { ...orders, send: async () => ({ answer: { name: "SINV-1" } }) }
+			cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 10 }))
+		}
+
+		it("is not hers to change: what she has in front of her stays, its order too, and it may leave", async () => {
+			signsIn("bea")
+			aRow("coffee")
+
+			await run("handleEditOfflineInvoice", queue[0])
+
+			expect(till.showError.mock.calls).toEqual([[NOT_HERS]])
+			expect(cart.invoiceItems.map((line) => line.item_code)).toEqual(["coffee"])
+			expect(cart.restaurantTable).toBeNull()
+			expect(cart.correctedSale).toBeNull()
+			expect(orders.paid.value).toMatchObject([{ sale: "pos_offline_1" }])
+			const letGo = await takeInHand("pos_offline_1")
+			expect(letGo).toBeTruthy()
+			letGo()
+		})
+
+		it("is a till manager's to change when it names nobody", async () => {
+			delete queue[0].user
+			await run("handleEditOfflineInvoice", queue[0])
+			expect(till.showError.mock.calls).toEqual([["This sale does not say who made it: only a till manager can change it or delete it."]])
+			expect(cart.correctedSale).toBeNull()
+
+			till.restaurantStore.can.manage_till_settings = true
+			await run("handleEditOfflineInvoice", queue[0])
+			expect(cart.correctedSale).toMatchObject({ offlineId: "pos_offline_1" })
+		})
+
+		it("gives its place to the one a till manager makes of it", async () => {
+			signsIn("maud")
+			till.restaurantStore.can.manage_till_settings = true
+			await run("handleEditOfflineInvoice", queue[0])
+			await pay()
+
+			expect(replaced).toEqual([[1, "pos_offline_2"]])
+			expect(queue.map((row) => row.offline_id)).toEqual(["pos_offline_2"])
+		})
+
+		// Taken back by the one who may, paid by another who signed in meanwhile (another tab of the device)
+		describe.each([
+			["its cashier", "lea", false],
+			["a till manager", "maud", true],
+		])("taken back by %s, once another cashier is signed in", (_, who, manager) => {
+			beforeEach(async () => {
+				signsIn(who)
+				till.restaurantStore.can.manage_till_settings = manager
+				await run("handleEditOfflineInvoice", queue[0])
+				expect(cart.correctedSale).toMatchObject({ offlineId: "pos_offline_1" })
+				signsIn("bea")
+			})
+
+			it("is not paid: the window of the payment does not open, and she reads why", async () => {
+				Object.assign(till, { openingThePayment: false })
+				till.uiStore.showPaymentDialog = false
+				await run("openThePaymentWindow")
+
+				expect(till.uiStore.showPaymentDialog).toBe(false)
+				expect(till.showError.mock.calls).toEqual([[NOT_HERS]])
+
+				signsIn(who)
+				await run("openThePaymentWindow")
+				expect(till.uiStore.showPaymentDialog).toBe(true)
+			})
+
+			it("is not replaced by a window that was open already, without the network", async () => {
+				await pay()
+
+				expect(till.offlineStore.saveInvoiceOffline).toHaveBeenCalledTimes(1) // the sale itself
+				expect(replaced).toEqual([])
+				expect(queue.map((row) => row.offline_id)).toEqual(["pos_offline_1"])
+				expect(orders.paid.value).toMatchObject([{ sale: "pos_offline_1" }])
+				expect(till.uiStore.showError.mock.calls[0][1]).toBe(NOT_HERS)
+				expect(cart.invoiceItems).toHaveLength(1)
+			})
+
+			it("nor with it: nothing is booked", async () => {
+				onTheNetwork()
+				await pay()
+
+				expect(cart.submitInvoice).not.toHaveBeenCalled()
+				expect(replaced).toEqual([])
+				expect(queue).toHaveLength(1)
+				expect(till.uiStore.showError.mock.calls[0][1]).toBe(NOT_HERS)
+			})
+		})
+
+		// Refused then, it would be booked twice: as it was, and as she took it again
+		it("is replaced all the same when the other one signs in while the payment is on its way", async () => {
+			await run("handleEditOfflineInvoice", queue[0])
+			onTheNetwork()
+			cart.submitInvoice = vi.fn(async () => {
+				signsIn("bea")
+				return { name: "SINV-1", grand_total: 10 }
+			})
+			await pay()
+
+			expect(replaced).toEqual([[1, "SINV-1"]])
+			expect(queue).toEqual([])
+		})
+	})
+
 	describe("taken back, then left alone", () => {
 		const T5 = { name: "t5", table_name: "T5", direct_service: 0 }
 		const anotherTable = async () => {
@@ -660,7 +797,7 @@ describe("a sale of the queue", () => {
 			await pay()
 
 			expect(cart.submitInvoice).toHaveBeenCalledTimes(1)
-			expect(till.offlineWorker.supersedeOfflineInvoice).not.toHaveBeenCalled()
+			expect(replaced).toEqual([])
 			expect(queue.map((row) => row.offline_id)).toEqual(["pos_offline_1"])
 		})
 	})
@@ -675,7 +812,7 @@ describe("a sale of the queue", () => {
 
 		await pay()
 
-		expect(till.offlineWorker.supersedeOfflineInvoice).toHaveBeenCalledWith(1, "SINV-1")
+		expect(replaced).toEqual([[1, "SINV-1"]])
 		expect(queue).toEqual([])
 	})
 
@@ -706,7 +843,7 @@ describe("a sale of the queue", () => {
 			expect(await takeInHand("pos_offline_1")).toBeNull()
 			cart.submitInvoice = vi.fn(async () => ({ name: "SINV-1", grand_total: 15 }))
 			await pay()
-			expect(till.offlineWorker.supersedeOfflineInvoice).toHaveBeenCalledWith(1, "SINV-1")
+			expect(replaced).toEqual([[1, "SINV-1"]])
 		}
 
 		it("because the site refused the payment: his correction goes on, with the dish the colleague added", async () => {

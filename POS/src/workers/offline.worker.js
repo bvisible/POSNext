@@ -1568,22 +1568,8 @@ async function deleteOfflineInvoice(id) {
 	}
 }
 
-// Mark an invoice row as superseded by an edit. The row stays in the queue
-// for audit but is excluded from sync and from the pending count.
-async function supersedeOfflineInvoice(id, replacedBy) {
-	try {
-		const db = await initDB();
-		await db.table("invoice_queue").update(id, {
-			superseded: true,
-			replaced_by: replacedBy || null,
-			superseded_at: Date.now(),
-		});
-		return { success: true };
-	} catch (error) {
-		log.error("Error superseding offline invoice", error);
-		throw error;
-	}
-}
+//// Neoffice — upstream's `supersedeOfflineInvoice` stood here. The worker cannot read who is signed in, and any cashier replaced the sale of a colleague: the page does it,
+//// and asks first (toReplaceOfflineInvoice, utils/offline/sync.js, 26.12.2026)
 
 // Mark a queued offline invoice as printed. Used by the print flow so
 // later edits can warn the cashier that a physical receipt is already out.
@@ -2017,9 +2003,7 @@ self.onmessage = async (event) => {
 				result = await markOfflineInvoicePrinted(payload.offline_id);
 				break;
 
-			case "SUPERSEDE_INVOICE":
-				result = await supersedeOfflineInvoice(payload.id, payload.replaced_by);
-				break;
+			//// Neoffice — upstream's "SUPERSEDE_INVOICE" stood here: the page replaces a sale, and asks first (26.12.2026)
 
 			case "SET_SHOW_VARIANTS_AS_ITEMS":
 				showVariantsAsItems = Boolean(payload.value);

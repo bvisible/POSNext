@@ -18,7 +18,7 @@ import { takeInHand } from "./saleInHand";
 import { isRefusal as isRefusalOfTheMoney, isSessionEnded, receiptError, sessionUserId } from "./cashMovements";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
 //// Neoffice — see deleteOfflineExpense
-import { whyNotHersToDelete, whyNotHersToDeleteASale } from "./whoseExpense";
+import { whyNotHersToDelete, whyNotHerSale } from "./whoseExpense";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
 
@@ -180,7 +180,7 @@ export const deleteOfflineInvoice = async (id, { byAManager = false } = {}) => {
 	try {
 		//// Neoffice — see above
 		const row = await db.invoice_queue.get(id);
-		const notHers = !row || byAManager ? "" : whyNotHersToDeleteASale(row);
+		const notHers = !row || byAManager ? "" : whyNotHerSale(row);
 		if (notHers) throw new Error(notHers);
 		await db.invoice_queue.delete(id);
 		return true;
@@ -188,6 +188,24 @@ export const deleteOfflineInvoice = async (id, { byAManager = false } = {}) => {
 		log.error("Failed to delete offline invoice", { id, error });
 		throw error; //// Neoffice — the window said « deleted » of what was still there
 	}
+};
+
+/**
+ * //// Neoffice — added function (no upstream equivalent). Another sale takes the place of one that waits: upstream has the worker mark it as superseded, whoever is signed in, and the sale of a
+ * //// colleague was never sent nor shown again while its cash stayed in the drawer. It asks what the deletion asks (26.12.2026).
+ * //// In two times: the right is asked before the money moves, and what this gives back marks the sale once the other one is kept or booked. Refused at that point, it would be booked twice.
+ * @param {number} id - Invoice queue ID
+ * @param {{ takenBy?: string|null }} [options] - who took it in hand to correct it: she was asked then, a till manager included, and need not be again as long as she is the one signed in
+ * @returns {Promise<(replacedBy?: string|null) => Promise<void>>}
+ * @throws {Error} in words that say who can
+ */
+export const toReplaceOfflineInvoice = async (id, { takenBy } = {}) => {
+	const row = await db.invoice_queue.get(id);
+	const notHers = !row || takenBy === sessionUserId() ? "" : whyNotHerSale(row);
+	if (notHers) throw new Error(notHers);
+	return async (replacedBy) => {
+		await db.invoice_queue.update(id, { superseded: true, replaced_by: replacedBy || null, superseded_at: Date.now() });
+	};
 };
 
 // ============================================================================
@@ -494,7 +512,7 @@ export const syncOfflineInvoices = async ({ exceptRefused = false } = {}) => { /
 					invoiceId: invoice.id,
 					offlineId: invoice.offline_id,
 					customer: invoice.data?.customer || "Walk-in Customer",
-					notHers: whyNotHersToDeleteASale(invoice), //// Neoffice — what may be offered for it: see utils/syncFailure.js
+					notHers: whyNotHerSale(invoice), //// Neoffice — what may be offered for it: see utils/syncFailure.js
 					error,
 				});
 

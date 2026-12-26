@@ -566,10 +566,7 @@ class OfflineWorkerClient {
 		return this.sendMessage("MARK_INVOICE_PRINTED", { offline_id: offlineId });
 	}
 
-	async supersedeOfflineInvoice(id, replacedBy) {
-		return this.sendMessage("SUPERSEDE_INVOICE", { id, replaced_by: replacedBy });
-	}
-
+	//// Neoffice — upstream's `supersedeOfflineInvoice` stood here: a sale is replaced by its cashier or by a till manager, see toReplaceOfflineInvoice (utils/offline/sync.js, 26.12.2026)
 	async setManualOffline(value) {
 		// Update centralized offline state immediately for responsive UI
 		offlineState.setManualOffline(value);
