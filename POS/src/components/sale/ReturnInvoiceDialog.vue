@@ -1229,6 +1229,24 @@
 		</template>
 	</Dialog>
 
+	<!-- //// Neoffice — what the provider of the card or TWINT did not give back stays on screen until it is read: a message that goes by itself was missed, and the customer left without her money (26.12.2026) -->
+	<Dialog v-model="moneyDialog.visible" :options="{ title: moneyDialog.title, size: 'sm' }">
+		<template #body-content>
+			<div class="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+				<FeatherIcon name="alert-triangle" class="h-5 w-5 flex-shrink-0 text-amber-600" />
+				<div class="flex flex-col gap-2 text-sm text-amber-900">
+					<p v-for="line in moneyDialog.toDo" :key="line" class="font-semibold">{{ line }}</p>
+					<p v-for="line in moneyDialog.done" :key="line">{{ line }}</p>
+				</div>
+			</div>
+		</template>
+		<template #actions>
+			<div class="flex justify-end w-full">
+				<Button variant="solid" @click="moneyDialog.visible = false">{{ __("OK") }}</Button>
+			</div>
+		</template>
+	</Dialog>
+
 	<!-- Return Period Expired Dialog -->
 	<Dialog
 		v-model="returnExpiredDialog.visible"
@@ -1420,6 +1438,8 @@ const errorDialog = reactive({
 	title: __("Validation Error"),
 	message: "",
 });
+//// Neoffice — see its window above; the form being reset does not close it
+const moneyDialog = reactive({ visible: false, title: "", done: [], toDo: [] });
 const returnModal = reactive({ visible: false });
 const returnExpiredDialog = reactive({
 	visible: false,
@@ -1709,7 +1729,15 @@ const createReturnResource = createResource({
 
 		// Close return modal and go back to invoice list
 		closeReturnModal();
-		showSuccess(__("Return invoice {0} created successfully", [data.name]));
+		//// Neoffice — and what became of the money of the card or TWINT, in the site's words (`card_refunds`)
+		const created = __("Return invoice {0} created successfully", [data.name]);
+		const said = (done) =>
+			(data.card_refunds || []).filter((row) => (row.said === "refunded") === done).map((row) => row.text);
+		if (said(false).length) {
+			Object.assign(moneyDialog, { visible: true, title: created, done: said(true), toDo: said(false) });
+			return;
+		}
+		showSuccess([created, ...said(true)].join(" "));
 	},
 	onError(error) {
 		isSubmitting.value = false;

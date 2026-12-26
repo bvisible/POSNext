@@ -34344,3 +34344,23 @@ msgstr ""
 #: POS/src/composables/useClosingRule.js
 msgid "This shift cannot be closed yet: an expense that waits on this device does not say who wrote it down. Sync it, or ask a till manager to delete it from « {0} »."
 msgstr ""
+
+#: pos_next/api/card_payments.py
+msgid "{0} gave back {1}."
+msgstr ""
+
+#: pos_next/api/card_payments.py
+msgid "{0} has not confirmed the refund of {1}: check there whether it went back before giving it back by hand."
+msgstr ""
+
+#: pos_next/api/card_payments.py
+msgid "{0} did not accept the refund: {1} is to be given back by hand."
+msgstr ""
+
+#: pos_next/api/card_payments.py
+msgid "No payment by {0} is left on this sale for {1}: it is to be given back by hand."
+msgstr ""
+
+#: pos_next/shop_scan/control.py
+msgid "The refund of this cart is not confirmed: check it at the payment provider, then validate it again."
+msgstr ""

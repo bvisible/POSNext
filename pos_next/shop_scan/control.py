@@ -3,7 +3,7 @@
 
 Paid, the cart always passes the counter (« rendez-vous à la réception pour la validation de votre panier », 04.11.2026). The
 seller ticks its lines; « all there » submits the sale as it was paid, nothing to take. A paid article that is missing is taken
-off the sale and refunded on the payment it was paid by (`payments.api.intent.refund_intent`): the refund counts only when the
+off the sale and refunded on the payment it was paid by (`payments.api.refunds.give_back`): the refund counts only when the
 provider made it, and the sale is not submitted before. An article found in the bag is added at the till, whose payment takes
 the difference and keeps the phone's money (pos_next.api.invoices.update_invoice keeps a guest's payment rows). Each difference
 from what the customer paid is written on the sale as a comment, whichever path submitted it (note_the_difference).
@@ -16,7 +16,7 @@ from frappe import _
 from frappe.utils import flt
 
 from pos_next.shop_scan.cart import CHECKED, PAID, amount_due, display_code, read_code
-from pos_next.shop_scan.payment import _intents_of, book
+from pos_next.shop_scan.payment import book
 
 
 def _paid_session(code: str, pos_profile: str):
@@ -56,23 +56,29 @@ def _take_the_missing_off(cart_doc, missing) -> list[dict]:
 
 
 def _refund(cart_doc, amount: float):
-	"""Refund `amount` on the payments the cart was paid by, newest first, and take it off their rows on the sale."""
-	from payments.api import intent as intent_api
+	"""Refund `amount` on the payments the cart was paid by, newest first, and take it off their rows on the sale.
 
-	left = flt(amount, 2)
-	for intent in reversed(_intents_of(cart_doc.name)):
-		if left <= 0:
-			break
-		if intent.status != "succeeded":
+	A cart opened again at the till can lose another article: its payment gives back that one too (26.12.2026)."""
+	from payments.api.refunds import NONE, REFUNDED, give_back, payments_of
+
+	left = int(round(flt(amount) * 100))
+	for payment in reversed(payments_of("Sales Invoice", cart_doc.name)):
+		share = min(left, payment.left)
+		said = share and give_back(payment.name, share, purpose=cart_doc.name)
+		if not share or said == NONE:
 			continue
-		share = min(left, flt(intent.amount) / 100)
-		intent_api.refund_intent(intent.name, int(round(share * 100)))
+		if said != REFUNDED:
+			frappe.throw(
+				_(
+					"The refund of this cart is not confirmed: check it at the payment provider, then validate it again."
+				)
+			)
 		for row in cart_doc.payments:
-			if (row.reference_no or "") == (intent.provider_intent_id or intent.name):
-				row.amount = flt(flt(row.amount) - share, 2)
+			if (row.reference_no or "") == (payment.provider_intent_id or payment.name):
+				row.amount = flt(flt(row.amount) - share / 100, 2)
 				row.base_amount = row.amount
-		left = flt(left - share, 2)
-	if left > 0.005:
+		left -= share
+	if left > 0:
 		frappe.throw(_("The payment of this cart cannot be refunded here."))
 
 
