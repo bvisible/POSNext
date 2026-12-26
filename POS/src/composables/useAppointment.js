@@ -397,7 +397,7 @@ export function useAppointment() {
 		return done
 	}
 
-	/** Cancel an appointment, or mark it absent (`reason`: `cancelled` | `no_show`). @returns {Promise<object|null>} `{ booking, state, refunded, to_refund }` */
+	/** Cancel an appointment, or mark it absent (`reason`: `cancelled` | `no_show`). @returns {Promise<object|null>} `{ booking, state, refunded, to_refund, refund_notice }` */
 	async function cancel(booking, { reason = "cancelled", notify = true } = {}) {
 		const done = await ask("cancel_appointment", {
 			booking,
