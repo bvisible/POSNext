@@ -63,7 +63,8 @@ class TestPOSExpenses(unittest.TestCase):
 			period_start_date="2026-09-08 22:00:00",
 		)
 
-		with self.assertRaisesRegex(RuntimeError, "must be open"):
+		# //// Neoffice — upstream's « must be open » left a till manager with nothing to do: ours says the session is closed and what can be done (26.12.2026)
+		with self.assertRaisesRegex(RuntimeError, "session is closed"):
 			expenses.validate_open_shift("POS-OS-0001", "Test POS Profile")
 
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
