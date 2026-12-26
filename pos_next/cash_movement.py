@@ -586,9 +586,10 @@ def shift_movements(shift, lock=False):
 	return [_as_movement(row) for row in rows if flt(row.delta)]
 
 
-def movement(journal_entry):
-	"""One tagged entry, whatever its docstatus, as shift_movements reads it; None when it is not one."""
-	rows = _movement_rows("je.name = %(name)s", {"name": journal_entry})
+def movement(journal_entry, lock=False):
+	"""One tagged entry, whatever its docstatus, as shift_movements reads it; None when it is not one.
+	``lock``: see _movement_rows."""
+	rows = _movement_rows("je.name = %(name)s", {"name": journal_entry}, lock=lock)
 	return _as_movement(rows[0]) if rows else None
 
 

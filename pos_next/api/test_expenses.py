@@ -581,7 +581,8 @@ class TestPOSExpenses(unittest.TestCase):
 			posa_pos_profile="Test POS Profile",
 			owner="cashier@example.com",
 		)
-		with self.assertRaisesRegex(RuntimeError, "not a POS expense"):
+		# //// Neoffice — the refusal of another session's: what the entry is, upstream said (26.12.2026)
+		with self.assertRaisesRegex(RuntimeError, "Not permitted"):
 			expenses.cancel_pos_expense("ACC-JV-0001", "POS-OS-0001", "Test POS Profile")
 
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
@@ -599,7 +600,8 @@ class TestPOSExpenses(unittest.TestCase):
 			posa_pos_profile="Test POS Profile",
 			owner="cashier@example.com",
 		)
-		with self.assertRaisesRegex(RuntimeError, "not a POS expense"):
+		# //// Neoffice — the refusal of another session's: what the entry is, upstream said (26.12.2026)
+		with self.assertRaisesRegex(RuntimeError, "Not permitted"):
 			expenses.attach_pos_expense_file("ACC-JV-0001", "POS-OS-0001", "Test POS Profile")
 
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
@@ -1577,5 +1579,6 @@ class TestVoidExpenseRealGrant(unittest.TestCase):
 		from pos_next.authorization.actions.pos_expense import resolve_void_context
 
 		self.session.user = "someone.else@example.com"
-		with self.assertRaises(frappe.ValidationError):
+		# //// Neoffice — a missing right, said as such (a ValidationError upstream)
+		with self.assertRaises(frappe.PermissionError):
 			resolve_void_context(self.JE, {"pos_profile": self.PROFILE})

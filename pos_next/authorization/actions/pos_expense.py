@@ -42,20 +42,27 @@ def resolve_void_context(journal_entry, client_context=None, pos_profile=None) -
 		["name", "docstatus", "posa_is_pos_expense", "posa_pos_opening_shift", "posa_expense_amount"],
 		as_dict=True,
 	)
-	if not je or not cint(je.posa_is_pos_expense) or je.docstatus != 1:
+	# //// Neoffice — one refusal for a name nobody has, an entry that is no expense and the expense of another cashier, before
+	# //// anything is said of it: upstream said which of the three it was (26.12.2026).
+	shift = (
+		je
+		and cint(je.posa_is_pos_expense)
+		and frappe.db.get_value(
+			"POS Opening Shift",
+			je.posa_pos_opening_shift,
+			["name", "status", "pos_profile", "user", "docstatus"],
+			as_dict=True,
+		)
+	)
+	if not shift or shift.user != frappe.session.user:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	if je.docstatus != 1:
 		frappe.throw(_("Journal Entry {0} is not a submitted POS expense").format(journal_entry))
 
-	shift = frappe.db.get_value(
-		"POS Opening Shift",
-		je.posa_pos_opening_shift,
-		["name", "status", "pos_profile", "user", "docstatus"],
-		as_dict=True,
-	)
-	if not shift or shift.docstatus != 1 or shift.status != "Open":
+	# //// Neoffice — the session and its cashier are asked above, before anything is said of the expense
+	if shift.docstatus != 1 or shift.status != "Open":
 		frappe.throw(_("POS Opening Shift must be open to cancel an expense"))
-
-	if shift.user != frappe.session.user:
-		frappe.throw(_("You can only manage expenses for your own open shift"))
 
 	claimed = pos_profile or (client_context or {}).get("pos_profile")
 	if claimed and claimed != shift.pos_profile:

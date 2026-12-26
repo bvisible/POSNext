@@ -124,7 +124,9 @@ def create_pos_expense(
 	try:
 		validate_pos_expense_enabled(pos_profile)
 		# //// Neoffice — `offline_id`: only what was written down at the till may be sent for a colleague, no new expense
-		shift = validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=bool(offline_id))
+		shift = validate_open_shift(
+			pos_opening_shift, pos_profile, a_manager_may_send=bool(offline_id), lock=True
+		)
 		validate_expense_amount(amount, pos_profile, pos_opening_shift)
 		validate_expense_account(expense_account, shift.company, pos_profile=pos_profile)
 		payment_account = validate_mode_of_payment(mode_of_payment, pos_profile, shift.company)
@@ -187,11 +189,13 @@ def check_offline_expense_synced(offline_id):
 	from pos_next.api.cash_entry import require_system_user
 
 	require_system_user()
-	# //// Neoffice — whoever may not work on its session reads what an id nobody used would say (26.12.2026)
+	# //// Neoffice — whoever may not work on its session reads what an id nobody used would say (26.12.2026). Its own cashier
+	# //// reads it even once moved to another till: told that nobody booked hers, she would write it down again.
 	session = frappe.db.get_value(
 		"Offline Expense Sync", {"offline_id": cstr(offline_id)}, "pos_opening_shift"
 	)
-	if session:
+	# //// Neoffice — see above
+	if session and frappe.db.get_value("POS Opening Shift", session, "user") != frappe.session.user:
 		try:
 			_require_the_session(session)
 		except frappe.PermissionError:
@@ -228,7 +232,8 @@ def _is_pending_expense_expired(modified_time):
 
 
 def _reuse_offline_expense_sync_record(sync_record_name):
-	sync_doc = frappe.get_doc("Offline Expense Sync", sync_record_name)
+	# //// Neoffice — with a lock, as in _ensure_offline_expense_uniqueness
+	sync_doc = frappe.get_doc("Offline Expense Sync", sync_record_name, for_update=True)
 	sync_doc.status = "Pending"
 	sync_doc.journal_entry = ""
 	sync_doc.synced_at = None
@@ -262,7 +267,8 @@ def _mark_offline_expense_sync_cancelled(journal_entry):
 	if not sync_name:
 		return
 	try:
-		sync_doc = frappe.get_doc("Offline Expense Sync", sync_name)
+		# //// Neoffice — with a lock, as in _ensure_offline_expense_uniqueness
+		sync_doc = frappe.get_doc("Offline Expense Sync", sync_name, for_update=True)
 		if sync_doc.status == "Cancelled":
 			return
 		sync_doc.status = "Cancelled"
@@ -276,9 +282,25 @@ def _mark_offline_expense_sync_cancelled(journal_entry):
 		)
 
 
-def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening_shift=None):
+# //// Neoffice — added function (no upstream equivalent), see _ensure_offline_expense_uniqueness
+def _booked_expense(journal_entry):
+	"""The entry as it is committed now, None when there is none."""
+	try:
+		return frappe.get_doc("Journal Entry", journal_entry, for_update=True)
+	except frappe.DoesNotExistError:
+		frappe.clear_last_message()
+		return None
+
+
+# //// Neoffice — two people may send the same expense at the same moment, its cashier and a till manager (26.12.2026). The second
+# //// waits for the first on the unique `offline_id`, but a request reads the books as they were when it began: the row and the
+# //// entry the first had just committed were not there for it, and it ended in an error. What is read after the wait is read with
+# //// a lock: the committed state. And the first look takes none: on an id nobody has, a lock holds its place against the ids next
+# //// to it, and two tills back online together stopped each other.
+def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening_shift=None, taken=False):
 	"""Reserve or return an Offline Expense Sync row (invoice-pattern dedup)."""
-	existing_sync = frappe.db.get_value(
+	taken = taken or frappe.db.get_value("Offline Expense Sync", {"offline_id": offline_id})
+	existing_sync = taken and frappe.db.get_value(
 		"Offline Expense Sync",
 		{"offline_id": offline_id},
 		# //// Neoffice — its session too, see below
@@ -297,8 +319,9 @@ def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening
 
 		if sync_status == "Pending":
 			# If a JE was linked before status flipped (partial write), return it.
-			if existing_sync.journal_entry and frappe.db.exists("Journal Entry", existing_sync.journal_entry):
-				je = frappe.get_doc("Journal Entry", existing_sync.journal_entry)
+			# //// Neoffice — the entry as committed now, see above
+			je = existing_sync.journal_entry and _booked_expense(existing_sync.journal_entry)
+			if je:
 				if je.docstatus == 1:
 					_complete_offline_expense_sync(sync_record_name, je.name)
 					return _already_synced_expense_payload(je, offline_id)
@@ -317,8 +340,8 @@ def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening
 			return _reuse_offline_expense_sync_record(sync_record_name)
 
 		if sync_status == "Cancelled" and existing_sync.journal_entry:
-			if frappe.db.exists("Journal Entry", existing_sync.journal_entry):
-				je = frappe.get_doc("Journal Entry", existing_sync.journal_entry)
+			je = _booked_expense(existing_sync.journal_entry)  # //// Neoffice — as committed now, see above
+			if je:
 				return _already_synced_expense_payload(je, offline_id, cancelled=True)
 			# Link missing — still terminal; do not mint a new JE for this offline_id.
 			frappe.throw(
@@ -327,8 +350,8 @@ def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening
 			)
 
 		if sync_status == "Synced" and existing_sync.journal_entry:
-			if frappe.db.exists("Journal Entry", existing_sync.journal_entry):
-				je = frappe.get_doc("Journal Entry", existing_sync.journal_entry)
+			je = _booked_expense(existing_sync.journal_entry)  # //// Neoffice — as committed now, see above
+			if je:
 				if je.docstatus == 1:
 					return _already_synced_expense_payload(je, offline_id)
 				if je.docstatus == 2:
@@ -353,15 +376,18 @@ def _ensure_offline_expense_uniqueness(offline_id, pos_profile=None, pos_opening
 		pending_sync.flags.ignore_permissions = True
 		pending_sync.insert()
 		return {"already_synced": False, "sync_record_name": pending_sync.name}
-	except frappe.DuplicateEntryError:
-		return _ensure_offline_expense_uniqueness(offline_id, pos_profile, pos_opening_shift)
+	# //// Neoffice — a taken unique field is a UniqueValidationError, which upstream did not name
+	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
+		frappe.clear_last_message()
+		return _ensure_offline_expense_uniqueness(offline_id, pos_profile, pos_opening_shift, taken=True)
 
 
 def _complete_offline_expense_sync(sync_record_name, journal_entry_name):
 	if not sync_record_name:
 		return
 	try:
-		sync_doc = frappe.get_doc("Offline Expense Sync", sync_record_name)
+		# //// Neoffice — with a lock, as in _ensure_offline_expense_uniqueness
+		sync_doc = frappe.get_doc("Offline Expense Sync", sync_record_name, for_update=True)
 		sync_doc.journal_entry = journal_entry_name
 		sync_doc.status = "Synced"
 		sync_doc.synced_at = frappe.utils.now_datetime()
@@ -414,7 +440,7 @@ def cancel_pos_expense(journal_entry: str | None, pos_opening_shift, pos_profile
 		frappe.throw(_("Journal Entry is required"))
 
 	validate_pos_expense_enabled(pos_profile)
-	shift = validate_open_shift(pos_opening_shift, pos_profile)
+	shift = validate_open_shift(pos_opening_shift, pos_profile, lock=True)  # //// Neoffice — see there
 
 	je = _get_submitted_pos_expense_for_shift(journal_entry, pos_opening_shift, pos_profile)
 	validate_pos_expense_cancel_permission(pos_profile, je.owner, journal_entry)
@@ -586,6 +612,8 @@ def _read_uploaded_file_capped(stream, chunk_size=1024 * 1024):
 	return b"".join(chunks) if chunks else b""
 
 
+# //// Neoffice — one refusal for a name nobody has, an entry that is no expense and the expense of another session: upstream said
+# //// which of the three it was, so whoever tried a name learned what it is (26.12.2026).
 def _get_submitted_pos_expense_for_shift(journal_entry, pos_opening_shift, pos_profile):
 	"""Return JE row if it is a submitted POS expense for this open shift/profile."""
 	je = frappe.db.get_value(
@@ -601,14 +629,9 @@ def _get_submitted_pos_expense_for_shift(journal_entry, pos_opening_shift, pos_p
 		],
 		as_dict=True,
 	)
-	if not je:
-		frappe.throw(_("Journal Entry {0} does not exist").format(journal_entry))
-
-	if not cint(je.posa_is_pos_expense):
-		frappe.throw(_("Journal Entry {0} is not a POS expense").format(journal_entry))
-
-	if je.posa_pos_opening_shift != pos_opening_shift:
-		frappe.throw(_("Journal Entry does not belong to the selected POS Opening Shift"))
+	# //// Neoffice — one refusal, see above
+	if not je or not cint(je.posa_is_pos_expense) or je.posa_pos_opening_shift != pos_opening_shift:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	if je.posa_pos_profile and je.posa_pos_profile != pos_profile:
 		frappe.throw(_("Journal Entry does not belong to the selected POS Profile"))
@@ -633,7 +656,9 @@ def validate_pos_expense_enabled(pos_profile):
 # //// Neoffice — `a_manager_may_send` (26.12.2026): an expense written down without the network keeps the sessions of the
 # //// till from closing until it is booked, and its cashier alone could send it. Gone, she left the manager with « Delete »,
 # //// although the money had left the drawer. Whoever may work on her session (_require_the_session) may now send it, on it.
-def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False):
+# //// `lock`: who writes on the session reads its state as committed now, and keeps it. A closing being saved holds the session:
+# //// the expense that waited for it was booked on a session closed meanwhile, out of its counted total.
+def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False, lock=False):
 	if not pos_opening_shift:
 		frappe.throw(_("POS Opening Shift is required"))
 
@@ -650,6 +675,7 @@ def validate_open_shift(pos_opening_shift, pos_profile, a_manager_may_send=False
 			"period_start_date",
 		],
 		as_dict=True,
+		for_update=lock,  # //// Neoffice — see above
 	)
 	if not shift or shift.docstatus != 1:
 		frappe.throw(_("POS Opening Shift {0} does not exist").format(pos_opening_shift))
