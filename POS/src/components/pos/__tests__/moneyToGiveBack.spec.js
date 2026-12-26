@@ -29,8 +29,10 @@ const header = (props = {}) => {
 }
 const pill = () => wrapper.find("[data-test=to-give-back-pill]")
 const words = () => wrapper.find("[data-test=to-give-back-words]")
-const T4 = { sale: "a", invoice: "SINV-1", place: "T4", amount: 20, at: new Date(2026, 11, 25, 12, 38).getTime() }
-const T7 = { sale: "b", invoice: "SINV-2", place: "T7", amount: 5.5, at: new Date(2026, 11, 25, 12, 41).getTime() }
+// //// Neoffice — an hour of the day the test is played: the list also says the day of what is older, and a day written here is one, from the next one on.
+const today = (hours, minutes) => new Date().setHours(hours, minutes, 0, 0)
+const T4 = { sale: "a", invoice: "SINV-1", place: "T4", amount: 20, at: today(12, 38) }
+const T7 = { sale: "b", invoice: "SINV-2", place: "T7", amount: 5.5, at: today(12, 41) }
 
 afterEach(async () => {
 	wrapper?.unmount()
@@ -117,6 +119,15 @@ describe("the money to give back to guests", () => {
 		expect(words().text()).toContain("the drawer holds that much too much")
 		const rows = wrapper.findAll("[data-test=paid-twice]").map((row) => row.text().replace(/\s+/g, " "))
 		expect(rows).toEqual(["T4 12:38 20.00 It is settled", "T7 12:41 5.50 It is settled"])
+	})
+
+	// //// Neoffice — money nobody settled the same evening is still there the next morning
+	it("says the day of what was not paid today", async () => {
+		await keepToGiveBack({ ...T4, at: new Date(2026, 11, 24, 12, 38).getTime() })
+		header()
+		await pill().trigger("click")
+
+		expect(wrapper.find("[data-test=paid-twice]").text()).toMatch(/24.*2026.*12:38/)
 	})
 
 	it("goes only when it is said to be settled, table by table", async () => {
