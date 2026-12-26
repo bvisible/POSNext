@@ -178,6 +178,20 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 
 	# The list of the money lane, when the site gives no day view: it is the agenda
 
+	def test_a_return_billed_from_its_booking_says_its_invoice_and_is_not_collected(self):
+		"""The reservation lets nothing be done to it: the sheet says where it is paid."""
+		nothing = {"collect": False, "move": False, "cancel": False, "clock": False}
+		billed = self.an_appointment(invoice="ACC-SINV-1", on_invoice="ACC-SINV-1", can=nothing)
+		self.site_has(of_the_day=["the_list"])
+		SITE["list"] = [billed, self.an_appointment(booking="BKG-2", starts_at="2026-11-10 14:00:00")]
+
+		first, second = self.as_the_cashier(appointments.get_appointments, self.fx.profile, "2026-11-10")[
+			"appointments"
+		]
+
+		self.assertEqual((first["on_invoice"], first["can"]["collect"]), ("ACC-SINV-1", False))
+		self.assertEqual((second["on_invoice"], second["can"]["collect"]), (None, True))
+
 	def test_what_an_absence_would_keep_and_give_back_reaches_the_till_and_is_none_when_the_app_says_nothing(
 		self,
 	):
@@ -280,6 +294,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"cancel_refund",
 				"state",
 				"invoice",
+				# the invoice its return was billed on from its booking, still to pay (26.12.2026)
+				"on_invoice",
 				"in_the_till",
 				"to_handle",
 				"busy",

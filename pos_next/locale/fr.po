@@ -35950,3 +35950,8 @@ msgstr "Ce client est utilisé par la caisse elle-même. Il ne peut pas être mo
 #: pos_next/system_records.py
 msgid "This article is used by the system: it cannot be changed from the till."
 msgstr "Cet article est utilisé par le système. Il ne peut pas être modifié depuis la caisse."
+
+#: POS/src/components/sale/AppointmentSheet.vue
+#, python-brace-format
+msgid "Billed on invoice {0}: it is paid on that invoice, not at the till."
+msgstr "Facturé sur la facture {0} : le paiement se fait sur cette facture, pas à la caisse."

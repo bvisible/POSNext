@@ -34384,3 +34384,8 @@ msgstr ""
 #: pos_next/shop_scan/control.py
 msgid "The refund of this cart is not confirmed: check it at the payment provider, then validate it again."
 msgstr ""
+
+#: POS/src/components/sale/AppointmentSheet.vue
+#, python-brace-format
+msgid "Billed on invoice {0}: it is paid on that invoice, not at the till."
+msgstr ""

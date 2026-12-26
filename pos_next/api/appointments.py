@@ -514,6 +514,9 @@ def _listed(row) -> dict | None:
 		"in_the_till": bool(cint(row.get("in_the_till"))),
 		"can": _gestures(row.get("can")),
 		"invoice": _text(row.get("invoice")),
+		# //// Neoffice — the invoice it was billed on away from the till, while it is still to pay (26.12.2026): what a customer who pays on invoice brings
+		# //// back is billed from its booking, so the till neither collects it a second time nor says it is paid.
+		"on_invoice": _text(row.get("on_invoice")),
 	}
 
 
@@ -634,6 +637,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 			"cancel_refund": None,
 			"state": "booked",
 			"invoice": None,
+			"on_invoice": None,  # //// Neoffice — billed away from the till (26.12.2026)
 			"in_the_till": False,
 			"to_handle": None,
 			"busy": True,
@@ -713,6 +717,8 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 		"cancel_refund": listed.get("cancel_refund"),
 		"state": state,
 		"invoice": _text(row.get("invoice")) or listed.get("invoice"),
+		# //// Neoffice — billed away from the till, still to pay (26.12.2026)
+		"on_invoice": listed.get("on_invoice"),
 		"in_the_till": bool(listed.get("in_the_till")),
 		# Why it needs somebody (the planning lane's word, for an appointment nobody has begun): « closed » (the salon is closed that day) or
 		# « away » (its person is on leave or on a holiday); None otherwise
