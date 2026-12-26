@@ -20,6 +20,7 @@ import { CoalescingMutex } from "@/utils/mutex";
 import { asWritten } from "@/utils/siteMessage";
 import { db, getSetting, setSetting } from "./db";
 import { offlineState } from "./offlineState";
+import { sessionUserId } from "./signedIn";
 import { generateUUID } from "./uuid";
 
 const log = logger.create("CashMovements");
@@ -43,23 +44,7 @@ const REFUSAL_STATUSES = new Set([403, 404, 409, 417, 422]);
  */
 export const MAX_CASH_MOVEMENT_SERVER_ERRORS = 5;
 
-/**
- * The signed-in user, as the server sees the session (the `user_id` cookie Frappe sets), or null.
- * @returns {string|null}
- */
-export const sessionUserId = () => {
-	let user = null;
-	try {
-		const cookie = String(globalThis.document?.cookie || "")
-			.split("; ")
-			.find((part) => part.startsWith("user_id="));
-		user = cookie ? decodeURIComponent(cookie.slice("user_id=".length)) : null;
-	} catch {
-		user = null;
-	}
-	user = user || globalThis.window?.frappe?.session?.user || null;
-	return user && user !== "Guest" ? user : null;
-};
+export { sessionUserId };
 
 /** A row is its cashier's; a row queued before rows carried their cashier belongs to whoever signs in. */
 const belongsTo = (row, user) => !user || !row.user || row.user === user;

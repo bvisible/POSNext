@@ -1460,12 +1460,13 @@
 				@sales="showTheSalesThatWait"
 			/>
 			<!-- Offline Invoices Dialog -->
-			<!-- //// Neoffice — `tables`: a sale made without the network says its table (24.12.2026) -->
+			<!-- //// Neoffice — `tables`: a sale made without the network says its table (24.12.2026). `by-a-manager`: she may delete a colleague's (26.12.2026) -->
 			<OfflineInvoicesDialog
 				v-model="uiStore.showOfflineInvoicesDialog"
 				:is-offline="offlineStore.isOffline"
 				:pending-invoices="offlineStore.pendingInvoicesList"
 				:tables="restaurantStore.tables"
+				:by-a-manager="Boolean(restaurantStore.can?.manage_till_settings)"
 				:is-syncing="offlineStore.isSyncing"
 				:currency="shiftStore.profileCurrency"
 				@sync-all="handleSyncAll"
@@ -2687,6 +2688,8 @@ import { NO_NUMBER_YET, saleOf } from "@/utils/offline/saleOfAnOrder";
 import { keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } from "@/utils/offline/moneyToGiveBack";
 //// Neoffice — one hand at a time on a sale of the queue: the one that sends it, or the waiter who corrects it (24.12.2026)
 import { takeInHand } from "@/utils/offline/saleInHand";
+//// Neoffice — whose a sale kept on this device is to delete (utils/offline/whoseExpense.js, 26.12.2026)
+import { whyNotHersToDeleteASale } from "@/utils/offline/whoseExpense";
 //// Neoffice — the open orders the device keeps for a cut (utils/offline/tableOrders.js, 24.12.2026)
 import { orderIsClosed } from "@/utils/offline/tableOrders";
 //// Neoffice — the groups of the table (.1, .2): the pills, the question about the lines not sent, the name of a group (NeoResto lot 1, notes).
@@ -6584,6 +6587,9 @@ async function handleDeleteOfflineInvoice(invoiceId) {
 //// order along: a colleague closed it, or it stands on the site as it was. Sent again, it would be refused under the waiter's eyes.
 async function deleteAKeptSale(queueId) {
 	const kept = (await offlineWorker.getOfflineInvoices()).find(({ id }) => id === queueId);
+	//// Neoffice — a colleague's is not hers to give up, nor is its order: the queue asks the same, once the order is touched (26.12.2026)
+	const notHers = !kept || restaurantStore.can?.manage_till_settings ? "" : whyNotHersToDeleteASale(kept);
+	if (notHers) return showError(notHers);
 	if (await mayBeBooked(kept)) return;
 	const order = ordersToSend.paid.value.find(({ sale }) => sale === kept?.offline_id);
 	if (order && !(kept.sync_failed && !toTellTheCook(order).length)) await ordersToSend.isNotPaid(kept.offline_id);

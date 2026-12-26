@@ -48,6 +48,7 @@ const { reasonOf } = await import("@/utils/noAnswer")
 const { isCheckoutCompletedError, isOrderChangedError } = await import("@/utils/sharedOrder")
 const { linesOfTheSavedOrder } = await import("@/utils/removedSentLines")
 const { whyItCannotGo } = await import("@/composables/useOrdersToSend")
+const { whyNotHersToDeleteASale } = await import("@/utils/offline/whoseExpense")
 const { takeInHand } = await import("@/utils/offline/saleInHand")
 const { itIsSettled, keepWhatWasPaidTwice, saidToGiveBack, toGiveBack } = await import("@/utils/offline/moneyToGiveBack")
 
@@ -110,6 +111,7 @@ beforeEach(async () => {
 	// The cart of the test before may still hold a sale
 	cart?.corrects(null)
 	setActivePinia(createPinia())
+	document.cookie = "user_id=lea%40example.com; path=/"
 	cart = usePOSCartStore()
 	cart.posProfile = "Till"
 	shelf.clear()
@@ -126,7 +128,7 @@ beforeEach(async () => {
 		isSyncing: false,
 		saveInvoiceOffline: vi.fn(async (data) => {
 			waiting = queue.length + 1
-			queue.push({ id: queue.length + 1, offline_id: data.offline_id || `pos_offline_${queue.length + 1}`, data: structuredClone(JSON.parse(JSON.stringify(data))) })
+			queue.push({ id: queue.length + 1, user: "lea@example.com", offline_id: data.offline_id || `pos_offline_${queue.length + 1}`, data: structuredClone(JSON.parse(JSON.stringify(data))) })
 			return { success: true, offline_id: queue.at(-1).offline_id }
 		}),
 		deleteOfflineInvoice: vi.fn(async (id) => {
@@ -176,6 +178,8 @@ beforeEach(async () => {
 		showTheSalesThatWait: vi.fn(),
 		toTellTheCook,
 		showWarning: vi.fn(),
+		showError: vi.fn(),
+		whyNotHersToDeleteASale,
 		checkoutAttempts: { settle: vi.fn() },
 		processPayment: (paymentData) => run("processPayment", paymentData),
 		begunOnline,
@@ -544,6 +548,22 @@ describe("a sale of the queue", () => {
 		expect(queue).toEqual([])
 		expect(orders.paid.value).toEqual([])
 		expect(orders.list.value).toMatchObject([{ key: "t4:1" }])
+	})
+
+	it("of a colleague stays, and so does its order: she reads who can delete it (26.12.2026)", async () => {
+		await paidT4()
+		Object.assign(queue[0], { user: "ana@example.com" })
+		document.cookie = "user_id=bea%40example.com; path=/"
+		till.restaurantStore.can = { manage_till_settings: false }
+
+		await run("handleDeleteOfflineInvoice", 1)
+		till.uiStore.errorRetryActionData = { failedInvoiceId: 1 }
+		await run("handleDeleteFailedInvoice")
+
+		expect(queue).toHaveLength(1)
+		expect(orders.paid.value).toMatchObject([{ sale: "pos_offline_1" }])
+		expect(orders.list.value).toEqual([])
+		expect(till.showError.mock.calls).toEqual(Array(2).fill(["Only the cashier who made this sale or a till manager can delete it."]))
 	})
 
 	it("that the site refused for good goes with its order when the kitchen has its dishes: nothing of it waits, and a colleague had closed it", async () => {
