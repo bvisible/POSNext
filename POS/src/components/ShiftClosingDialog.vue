@@ -19,11 +19,11 @@
 	<!-- //// Neoffice — the closing is the till's wide drawer (NeoDrawer, 20.12.2026), after the large drawer of the desk's window model: it was a centered pop-up (size 4xl) whose footer left the screen on a busy shift. Step A is the count, step B lists the tickets of the session(s) in the same drawer (they opened a second window over this one); the card at the right says what will be closed and holds the foot: the ink action first, the way out under it. -->
 	<NeoDrawer
 		v-model="open"
-		:title="allShiftsMode ? __('Close all sessions') : __('Close POS Shift')"
+		:title="step === 'check' ? __('Check before closing') : allShiftsMode ? __('Close all sessions') : __('Close POS Shift')"
 		:eyebrow="closingEyebrow"
 		:steps="closingSteps"
 		:step="step"
-		:can-go-back="step === 'tickets'"
+		:can-go-back="step !== 'count'"
 		@back="step = 'count'"
 	>
 		<!-- //// Neoffice — the tickets step: the search and the filters stay in place above the list (20.12.2026). -->
@@ -31,6 +31,8 @@
 			<ShiftTicketsTools :model="ticketsModel" />
 		</template>
 		<ShiftTicketsList v-if="step === 'tickets'" :model="ticketsModel" />
+		<!-- //// Neoffice — what is closed and what is taken out, before anything is closed (26.12.2026, ClosingCheck.vue). -->
+		<ClosingCheck v-else-if="step === 'check'" v-bind="checkFigures" />
 		<template v-else>
 			<!-- //// Neoffice — the closing of every session, shown in this window when its mode is on (20.12.2026): it replaces the stacked pop-up that opened over this one. -->
 			<AllShiftsClosingBody
@@ -53,6 +55,7 @@
 					:opening-shift="openingShift"
 					:can-close-all="canCloseAll"
 					@close-all="startAllShifts"
+					@found="askAboutTheOthers"
 				/>
 				<div v-if="closingDataResource.loading" class="text-center py-8 md:py-12">
 					<div
@@ -1514,6 +1517,17 @@
 				{{ __("Back to the count") }}
 				<kbd class="rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium">Esc</kbd>
 			</button>
+			<!-- //// Neoffice — the check before closing (26.12.2026): back to the count, or confirm. -->
+			<ClosingFoot
+				v-else-if="step === 'check'"
+				:primary-label="allShiftsMode ? (allShifts.recap.value?.shifts.length === 1 ? __('Close {0} session', [1]) : __('Close {0} sessions', [allShifts.recap.value?.shifts.length])) : __('Confirm the closing')"
+				:tone="checkTone"
+				:primary-loading="isClosing"
+				:way-out-label="__('Change the amounts')"
+				:busy="isClosing"
+				@way-out="step = 'count'"
+				@primary="confirmClosing"
+			/>
 			<template v-else>
 			<!-- //// Neoffice — the buttons of the closing (20.12.2026): real buttons, the closing one big and in the colour of the count, then the X ticket, the tickets and the way out; the closing of every session and the closing of one session share them (ClosingFoot). The closing's own buttons stay in place, hidden in the all-sessions mode. -->
 			<AllShiftsClosingActions
@@ -1522,6 +1536,7 @@
 				@back="backToOwnClosing"
 				@finish="finishAllShifts"
 				@tickets="step = 'tickets'"
+				@check="openCheck"
 			/>
 			<!-- //// Neoffice — the closing's own buttons, as the shared ClosingFoot (20.12.2026). -->
 			<ClosingFoot
@@ -1549,12 +1564,20 @@
 				@tickets="step = 'tickets'"
 				@recap="showXPrint = true"
 				@missing="goToMissing"
-				@primary="showSuccessReport ? (showEodPrint = true) : submitClosing()"
+				@primary="showSuccessReport ? (showEodPrint = true) : openCheck()"
 			/>
 			<!-- //// Neoffice — end of the foot's step A (20.12.2026): the closing's own buttons, then the drawer. -->
 			</template>
 		</template>
 	</NeoDrawer>
+	<!-- //// Neoffice — the question of the other sessions, over the drawer (26.12.2026, CloseAllQuestion.vue). -->
+	<CloseAllQuestion
+		v-if="asked.length"
+		:pos-profile="closingData?.pos_profile || ''"
+		:others="asked"
+		@all="closeThemAll"
+		@own="asked = []"
+	/>
 	<!-- //// Neoffice — NeoDrawer replaces the frappe-ui Dialog above (20.12.2026). -->
 	<!-- //// Neoffice — blocking loader while the shift closes (neoffice-maintenance#1235). -->
 	<Teleport to="body">
@@ -1595,7 +1618,7 @@
 //// Neoffice — `Dialog` is no longer imported: the closing is a NeoDrawer (20.12.2026). Nor `Input`: the amounts to take out have their own
 //// card (CashWithdrawalCard, 23.12.2026).
 import { Button, FeatherIcon } from "frappe-ui";
-import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useShift, shiftState } from "../composables/useShift";
 import { useFormatters } from "../composables/useFormatters";
@@ -1615,6 +1638,10 @@ import EodPrintDialog from "./EodPrintDialog.vue";
 //// Neoffice — the main till: a till manager closes every session open on the till (14.12.2026), in this same window since 20.12.2026.
 import AllShiftsClosingBody from "./AllShiftsClosingBody.vue";
 import AllShiftsClosingActions from "./AllShiftsClosingActions.vue";
+//// Neoffice — the check before closing (26.12.2026).
+import ClosingCheck from "./ClosingCheck.vue";
+//// Neoffice — the question of the other sessions (26.12.2026).
+import CloseAllQuestion from "./pos/CloseAllQuestion.vue";
 import { useAllShiftsClosing } from "../composables/useAllShiftsClosing";
 //// Neoffice — the other sessions open on the till, at the top of the closing (18.12.2026).
 import OtherOpenSessionsNotice from "./pos/OtherOpenSessionsNotice.vue";
@@ -1751,6 +1778,18 @@ const canAskForX = computed(
 //// Neoffice — 20.12.2026: it is a mode of THIS window, not a second pop-up over it. The state of the sessions lives in a composable.
 const allShiftsMode = ref(false);
 const allShifts = useAllShiftsClosing(() => closingData.value?.pos_profile || "");
+//// Neoffice — added block (26.12.2026): a till manager is asked once, each time the closing is opened, about the sessions he would leave open.
+const asked = ref([]);
+let hasAsked = false;
+function askAboutTheOthers(others) {
+	if (hasAsked || allShiftsMode.value || showSuccessReport.value) return;
+	hasAsked = true;
+	asked.value = others;
+}
+function closeThemAll() {
+	asked.value = [];
+	startAllShifts();
+}
 function startAllShifts() {
 	allShiftsMode.value = true;
 	allShifts.load();
@@ -1786,7 +1825,13 @@ const canSeeTickets = computed(() =>
 	allShiftsMode.value ? allShifts.ticketShifts.value.length > 0 : canAskForX.value
 );
 const closingSteps = computed(() =>
-	canSeeTickets.value
+	//// Neoffice — the check is its own step, after the count (26.12.2026).
+	step.value === "check"
+		? [
+				{ key: "count", label: __("Counting") },
+				{ key: "check", label: __("Check") },
+		  ]
+		: canSeeTickets.value
 		? [
 				{ key: "count", label: __("Counting") },
 				{ key: "tickets", label: __("Tickets") },
@@ -1887,9 +1932,10 @@ function goToMissing() {
 //// Neoffice — the button says what it waits for, or that a gap is closed with (23.12.2026); upstream says « Close Shift » whatever the count.
 const closeLabel = computed(() => {
 	if (reasonMissing.value) return __("Say where the gap comes from");
+	//// Neoffice — the button of the count opens the check; the closing is confirmed there (26.12.2026).
 	return canSubmit.value && cashGaps.value.length && !isInEntryMode.value
-		? __("Close with this gap")
-		: __("Close Shift");
+		? __("Check with this gap")
+		: __("Check the closing");
 });
 const closeHint = computed(() => {
 	if (showSuccessReport.value) return { text: __("✓ Shift closed successfully"), tone: "ok" };
@@ -2141,6 +2187,55 @@ const canSubmit = computed(() => {
 	return allFilled;
 });
 
+//// Neoffice — added block (26.12.2026): the closing is checked, then confirmed. What is shown is what the count holds, read again if it moves.
+function openCheck() {
+	if (!allShiftsMode.value && !canSubmit.value) return;
+	errorMessage.value = "";
+	step.value = "check";
+	nextTick(() => document.querySelector("[data-primary]")?.focus());
+}
+function confirmClosing() {
+	const everyone = allShiftsMode.value;
+	// Back on the count before anything is sent: what the server answers is said there
+	step.value = "count";
+	return everyone ? allShifts.closeAll() : submitClosing();
+}
+const openedWith = (payments, mode) =>
+	payments
+		.filter((payment) => payment.mode_of_payment === mode)
+		.reduce((sum, payment) => sum + Number(drawerAmount(payment, "opening") || 0), 0);
+const checkFigures = computed(() => {
+	if (step.value !== "check") return {};
+	if (allShiftsMode.value) return allShifts.checkFigures.value;
+	const payments = shownPayments.value.filter(isEntered);
+	const invoices = (closingData.value?.pos_transactions || []).length;
+	return {
+		rows: payments.map((payment) => ({
+			key: payment.mode_of_payment,
+			label: payment.mode_of_payment,
+			symbol: payment.currency ? payment.symbol || payment.currency : "",
+			expected: Number(drawerAmount(payment, "expected") || 0),
+			counted: Number(countOf(payment)),
+			gap: isInEntryMode.value ? 0 : gapOf(payment),
+		})),
+		drawers: withdrawals.value
+			.filter((drawer) => drawer.counted !== null)
+			.map((drawer) => ({
+				...drawer,
+				opened: openedWith(closingData.value?.payment_reconciliation || [], drawer.mode),
+			})),
+		offersWithdrawal: Boolean(closingData.value?.closing_withdrawal_template),
+		blind: isInEntryMode.value,
+		sales: isInEntryMode.value ? null : { total: closingData.value?.sales_total ?? closingData.value?.grand_total ?? 0, invoices },
+	};
+});
+const checkTone = computed(() =>
+	closingTone({
+		ready: true,
+		difference: (checkFigures.value.rows || []).find((row) => row.gap)?.gap || 0,
+	}),
+);
+
 async function submitClosing() {
 	//// Neoffice — bail out while a close is already in flight (isClosing), so the loader can't
 	//// be re-triggered by a double submit (5024c1cd, maintenance#1235).
@@ -2290,6 +2385,10 @@ function closeDialog() {
 	closingData.value = null;
 	showInvoiceDetails.value = false;
 	showSuccessReport.value = false; // Reset report view
+	//// Neoffice — a window opened again starts on the count, and asks about the others again (26.12.2026).
+	step.value = "count";
+	asked.value = [];
+	hasAsked = false;
 	//// Neoffice — reset the closed shift's name too, so a re-opened dialog never offers to
 	//// print the previous shift's report (5024c1cd, maintenance#1235).
 	closedShiftName.value = "";

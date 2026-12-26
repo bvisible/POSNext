@@ -82,6 +82,8 @@ const AllShiftsClosingDialog = defineComponent({
 				h(AllShiftsClosingActions, {
 					model,
 					onFinish: () => emit("done", model.result.value),
+					// the check before closing is the dialog's (theClosingIsCheckedBeforeItIsMade): here it is confirmed at once
+					onCheck: () => model.closeAll(),
 					onBack: () => emit("back"),
 					onTickets: () => emit("tickets"),
 				}),
@@ -172,7 +174,7 @@ describe("the main till's closing of every session", () => {
 
 	it("closes nothing until every person is counted", async () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
-		const close = () => button(wrapper, "Close 2 sessions");
+		const close = () => button(wrapper, "Check 2 sessions");
 
 		expect(close().attributes("disabled")).toBeDefined();
 		expect(wrapper.text()).toContain("4 amounts left to enter");
@@ -211,7 +213,7 @@ describe("the main till's closing of every session", () => {
 			},
 		});
 
-		await button(wrapper, "Close 2 sessions").trigger("click");
+		await button(wrapper, "Check 2 sessions").trigger("click");
 		await flushPromises();
 
 		const [method, params] = callMock.mock.calls.at(-1);
@@ -244,7 +246,7 @@ describe("the main till's closing of every session", () => {
 			failed: [],
 		};
 		callMock.mockResolvedValue({ message: outcome });
-		await button(wrapper, "Close 1 session").trigger("click");
+		await button(wrapper, "Check 1 session").trigger("click");
 		await flushPromises();
 		// Closed: no way back to the counting, the button of the window says « Close »
 		expect(button(wrapper, "← Back")).toBeUndefined();
@@ -342,7 +344,7 @@ describe("the main till's closing of every session", () => {
 				failed: [],
 			},
 		});
-		await button(wrapper, "Close 2 sessions").trigger("click");
+		await button(wrapper, "Check 2 sessions").trigger("click");
 		await flushPromises();
 
 		expect(button(wrapper, "X recap")).toBeUndefined();
@@ -394,7 +396,7 @@ describe("the main till's closing of every session", () => {
 				failed: [],
 			},
 		});
-		await button(wrapper, "Close 2 sessions").trigger("click");
+		await button(wrapper, "Check 2 sessions").trigger("click");
 		await flushPromises();
 
 		await button(wrapper, "View and correct the tickets").trigger("click");
@@ -465,7 +467,7 @@ describe("the main till's closing of every session", () => {
 		expect(cards[1]).toContain("Printed bills not paid yet, submitted by the closing: 2");
 
 		await typeAll(wrapper, ["160", "60"]);
-		await button(wrapper, "Close 3 sessions").trigger("click");
+		await button(wrapper, "Check 3 sessions").trigger("click");
 		await flushPromises();
 		expect(Object.keys(JSON.parse(callMock.mock.calls.at(-1)[1].counted))).toEqual([
 			"OS-1",
@@ -479,7 +481,7 @@ describe("the main till's closing of every session", () => {
 
 		expect(wrapper.find("[data-nothing-to-count]").exists()).toBe(true);
 		expect(wrapper.find("[data-progress]").exists()).toBe(false);
-		expect(button(wrapper, "Close 1 session").attributes("disabled")).toBeUndefined();
+		expect(button(wrapper, "Check 1 session").attributes("disabled")).toBeUndefined();
 	});
 
 	it("goes to the first amount still to enter when the grey button is pressed, and to the next one with Enter (22.12.2026)", async () => {
@@ -586,7 +588,7 @@ describe("the main till's closing of every session", () => {
 		const wrapper = await open(recap(shift("OS-1", "Ana")));
 		const primary = () => wrapper.find("[data-primary]");
 
-		expect(primary().text()).toBe("Close 1 session");
+		expect(primary().text()).toBe("Check 1 session");
 		expect(primary().classes()).toContain("bg-gray-200");
 
 		await typeAll(wrapper, ["160", "60"]);
@@ -740,7 +742,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 	it("keeps the closing grey and says why when the withdrawal is larger than the cash counted", async () => {
 		const wrapper = await open(withFacts(shift("OS-1", "Ana"), shift("OS-2", "Bob")));
 		await countEveryone(wrapper);
-		expect(button(wrapper, "Close 2 sessions").attributes("disabled")).toBeUndefined();
+		expect(button(wrapper, "Check 2 sessions").attributes("disabled")).toBeUndefined();
 
 		await withdraw(wrapper, "400");
 
@@ -748,10 +750,10 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 			"Withdrawal amount cannot exceed the counted cash amount."
 		);
 		expect(wrapper.text()).toContain("The withdrawal is larger than the cash counted");
-		expect(button(wrapper, "Close 2 sessions").attributes("disabled")).toBeDefined();
+		expect(button(wrapper, "Check 2 sessions").attributes("disabled")).toBeDefined();
 
 		await withdraw(wrapper, "310");
-		expect(button(wrapper, "Close 2 sessions").attributes("disabled")).toBeUndefined();
+		expect(button(wrapper, "Check 2 sessions").attributes("disabled")).toBeUndefined();
 	});
 
 	it("sends the withdrawal with the closing and says what left the drawers once closed", async () => {
@@ -783,7 +785,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 			},
 		});
 
-		await button(wrapper, "Close 2 sessions").trigger("click");
+		await button(wrapper, "Check 2 sessions").trigger("click");
 		await flushPromises();
 
 		const [method, params] = callMock.mock.calls.at(-1);
@@ -831,7 +833,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		await typeAll(wrapper, ["160", "60"]);
 		callMock.mockResolvedValue({ message: { closed: [], failed: [], cash_withdrawn: 0 } });
 
-		await button(wrapper, "Close 1 session").trigger("click");
+		await button(wrapper, "Check 1 session").trigger("click");
 		await flushPromises();
 
 		expect(callMock.mock.calls.at(-1)[1]).not.toHaveProperty("withdrawal");
@@ -845,7 +847,7 @@ describe("the cash withdrawal and the tax summary of the closing of every sessio
 		expect(none.find("[data-withdrawal]").exists()).toBe(false);
 		await typeAll(none, ["160", "60"]);
 		callMock.mockResolvedValue({ message: { closed: [], failed: [] } });
-		await button(none, "Close 1 session").trigger("click");
+		await button(none, "Check 1 session").trigger("click");
 		await flushPromises();
 		expect(callMock.mock.calls.at(-1)[1]).not.toHaveProperty("withdrawal");
 
@@ -915,7 +917,7 @@ describe("the tips handed out before the Z, at the closing of every session (22.
 				tips_paid: 22,
 			},
 		});
-		await button(wrapper, "Close 2 sessions").trigger("click");
+		await button(wrapper, "Check 2 sessions").trigger("click");
 		await flushPromises();
 
 		expect(JSON.parse(callMock.mock.calls.at(-1)[1].tips_out)).toEqual(["cash", "other"]);
@@ -928,7 +930,7 @@ describe("the tips handed out before the Z, at the closing of every session (22.
 		await countEveryone(wrapper);
 		await tick(wrapper, "cash");
 		await tick(wrapper, "cash");
-		await button(wrapper, "Close 2 sessions").trigger("click");
+		await button(wrapper, "Check 2 sessions").trigger("click");
 		await flushPromises();
 
 		expect(callMock.mock.calls.at(-1)[1]).not.toHaveProperty("tips_out");
@@ -958,7 +960,7 @@ describe("the tips handed out before the Z, at the closing of every session (22.
 		expect(wrapper.find("[data-withdrawal-warning]").text()).toContain(
 			"The withdrawal is larger than the cash the tips leave in the drawer."
 		);
-		expect(button(wrapper, "Close 2 sessions").attributes("disabled")).toBeDefined();
+		expect(button(wrapper, "Check 2 sessions").attributes("disabled")).toBeDefined();
 	});
 
 	it("shows no such card where nobody has tips to be paid, and says why where the till cannot pay them", async () => {

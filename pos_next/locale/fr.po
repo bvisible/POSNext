@@ -35814,3 +35814,83 @@ msgstr "Il ne reste sur cette vente aucun paiement par {0} couvrant {1} : {1} es
 #: pos_next/shop_scan/control.py
 msgid "The refund of this cart is not confirmed: check it at the payment provider, then validate it again."
 msgstr "Le remboursement de ce panier n'est pas confirmé : vérifiez-le chez le prestataire de paiement, puis validez à nouveau le panier."
+
+#: POS/src/components/ClosingCheck.vue
+msgid "Nothing is closed yet. Check the amounts, then confirm."
+msgstr "Rien n'est encore clôturé. Vérifiez les montants, puis validez."
+
+#: POS/src/components/ClosingCheck.vue
+msgid "{0} sessions: {1}"
+msgstr "{0} sessions : {1}"
+
+#: POS/src/components/ClosingCheck.vue
+msgid "What you are closing"
+msgstr "Ce que vous clôturez"
+
+#: POS/src/components/ClosingCheck.vue
+msgid "Method"
+msgstr "Moyen de paiement"
+
+#: POS/src/components/ClosingCheck.vue
+msgid "The cash drawer"
+msgstr "Le tiroir-caisse"
+
+#: POS/src/components/ClosingCheck.vue
+msgid "No cash is taken out: the next opening starts with {0}."
+msgstr "Aucun retrait saisi : la prochaine ouverture commencera avec {0}."
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Check before closing"
+msgstr "Vérifiez avant de clôturer"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Confirm the closing"
+msgstr "Valider la clôture"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Change the amounts"
+msgstr "Modifier les montants"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Check with this gap"
+msgstr "Vérifier avec cet écart"
+
+#: POS/src/components/ShiftClosingDialog.vue
+msgid "Check the closing"
+msgstr "Vérifier la clôture"
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "Check {0} session"
+msgstr "Vérifier {0} session"
+
+#: POS/src/components/AllShiftsClosingActions.vue
+msgid "Check {0} sessions"
+msgstr "Vérifier {0} sessions"
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "Close everything at once?"
+msgstr "Tout clôturer d'un coup ?"
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "a drawer to count"
+msgstr "un tiroir à compter"
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "nothing to count"
+msgstr "rien à compter"
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "You count their drawers too."
+msgstr "Vous comptez aussi leurs tiroirs."
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "You only count this till: the other sessions are closed with it."
+msgstr "Vous ne comptez que cette caisse : les autres sessions sont clôturées avec elle."
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "Only this till"
+msgstr "Seulement cette caisse"
+
+#: POS/src/components/pos/CloseAllQuestion.vue
+msgid "Close all ({0})"
+msgstr "Tout clôturer ({0})"

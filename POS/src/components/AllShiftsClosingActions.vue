@@ -23,7 +23,7 @@
 		@tickets="$emit('tickets')"
 		@recap="showRecapPrint = true"
 		@missing="goToMissing"
-		@primary="result?.closed.length ? (showRecapPrint = true) : closeAll()"
+		@primary="result?.closed.length ? (showRecapPrint = true) : $emit('check')"
 	/>
 </template>
 
@@ -39,7 +39,8 @@ const props = defineProps({
 	// What useAllShiftsClosing gives: the sessions, the counts, the answer of the closing.
 	model: { type: Object, required: true },
 });
-defineEmits(["back", "finish", "tickets"]);
+//// Neoffice — `check`: the closing of every session is checked before it is confirmed (26.12.2026).
+defineEmits(["back", "finish", "tickets", "check"]);
 
 // Refs of the model stay refs: the template reads them as plain values.
 const {
@@ -69,8 +70,8 @@ const primaryLabel = computed(() =>
 		: everyoneCounted.value && missingReasons.value.length
 		? __("Say where the gap comes from")
 		: recap.value?.shifts.length === 1
-		? __("Close {0} session", [1])
-		: __("Close {0} sessions", [recap.value?.shifts.length])
+		? __("Check {0} session", [1])
+		: __("Check {0} sessions", [recap.value?.shifts.length])
 );
 // Everything the button waits for is here: the count, a withdrawal the drawers can give, and a reason for each cash gap (23.12.2026)
 const ready = computed(

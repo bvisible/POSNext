@@ -32,7 +32,8 @@ const props = defineProps({
 	openingShift: { type: String, default: "" },
 	canCloseAll: { type: Boolean, default: false },
 });
-defineEmits(["close-all"]);
+//// Neoffice — `found`: the closing asks its till manager whether to close them all (26.12.2026).
+const emit = defineEmits(["close-all", "found"]);
 
 const roster = ref([]);
 
@@ -53,6 +54,7 @@ async function read() {
 			pos_profile: props.posProfile,
 		});
 		roster.value = Array.isArray(answer) ? answer : [];
+		if (others.value.length) emit("found", others.value);
 	} catch {
 		// The notice is a help: if the server refuses, the closing goes on as before.
 		roster.value = [];

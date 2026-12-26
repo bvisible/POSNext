@@ -104,6 +104,8 @@ async function open() {
 					h(AllShiftsClosingBody, { model, posProfile: "Till", ownShift: "OS-Maud" }),
 					h(AllShiftsClosingActions, {
 						model,
+						// the check before closing is the dialog's (theClosingIsCheckedBeforeItIsMade): here it is confirmed at once
+						onCheck: () => model.closeAll(),
 						onBack: () => left.push("back"),
 						onFinish: () => left.push("finish"),
 					}),
@@ -152,7 +154,7 @@ beforeEach(() => {
 it("sends what each drawer should hold as it showed it, the empty ones too", async () => {
 	const wrapper = await open();
 	await count({ Maud: 50, Ana: 200, Bea: 100 });
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 
 	expect(site.asked[0].shown).toEqual({
 		"OS-Maud": { Cash: 50, Card: 0 },
@@ -167,7 +169,7 @@ it("says which session is not closed and why, reads its amounts again and keeps 
 	const wrapper = await open();
 	await count({ Maud: 50, Ana: 200, Bea: 100 });
 	spend("Bea", 10);
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 
 	const alert = said(wrapper).text();
 	expect(alert).toContain("Bea: session not closed");
@@ -187,9 +189,9 @@ it("closes it at the next press, and the Z says every session", async () => {
 	const wrapper = await open();
 	await count({ Maud: 50, Ana: 200, Bea: 100 });
 	spend("Bea", 10);
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 	await count({ Bea: 90 });
-	await press(wrapper, "Close 1 session");
+	await press(wrapper, "Check 1 session");
 
 	expect(site.asked[1].counted).toEqual({ "OS-Bea": { Cash: 90 } });
 	expect(site.asked[1].shown).toEqual({ "OS-Bea": { Cash: 90, Card: 0 } });
@@ -205,11 +207,11 @@ it("asks again only for the money that did not leave yet, and adds up what left"
 	model.takeOut("Cash", "250");
 	spend("Bea", 10);
 	await flushPromises();
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 	expect(model.withdrawals.value[0].amount).toBe(50);
 
 	await count({ Bea: 90 });
-	await press(wrapper, "Close 1 session");
+	await press(wrapper, "Check 1 session");
 
 	expect(site.asked.map((one) => one.withdrawal)).toEqual([250, 50]);
 	expect(model.result.value.drawers).toEqual([
@@ -222,7 +224,7 @@ it("is left as a closing once some sessions are closed, and says which", async (
 	await count({ Maud: 50, Ana: 200, Bea: 100 });
 	expect(button(wrapper, "← Back")).toBeDefined();
 	spend("Bea", 10);
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 
 	expect(button(wrapper, "← Back")).toBeUndefined();
 	expect(model.outcome.value.closed.map((row) => row.opening_shift)).toEqual([
@@ -240,7 +242,7 @@ it("no longer lists the sessions it closed when the amounts cannot be read again
 	site.read = () => {
 		throw new TypeError("Failed to fetch");
 	};
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 
 	expect(model.recap.value.shifts.map((shift) => shift.full_name)).toEqual(["Bea"]);
 	expect(said(wrapper).text()).toContain(WHY);
@@ -261,7 +263,7 @@ it("says that none is closed when the money moved during the closing itself", as
 		);
 	};
 	spend("Bea", 10);
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 
 	expect(said(wrapper).text()).toContain("none of them is closed");
 	expect(said(wrapper).text()).not.toContain("Open the closing again");
@@ -281,7 +283,7 @@ it("shows the site's own words when it refuses the whole closing, never the name
 			}
 		);
 	};
-	await press(wrapper, "Close 3 sessions");
+	await press(wrapper, "Check 3 sessions");
 
 	expect(errors).toEqual(["Error submitting closing shift: The tips have no account"]);
 });

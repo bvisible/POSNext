@@ -105,6 +105,13 @@ const said = (wrapper) => wrapper.text().replace(/\s+/g, " ");
 const row = (wrapper, index = 0) => wrapper.findAll("[data-mode-row]")[index];
 const total = (wrapper, index) => row(wrapper, index).find("[data-pieces-total]");
 const primary = (wrapper) => wrapper.find("[data-primary]");
+// The button of the count opens the check of the closing, where it is confirmed
+async function confirmed(wrapper) {
+	await primary(wrapper).trigger("click");
+	await flushPromises();
+	await primary(wrapper).trigger("click");
+	await flushPromises();
+}
 const inPieces = (wrapper) => wrapper.find('[data-way="pieces"]').trigger("click");
 const tap = (wrapper, value, index = 0) =>
 	row(wrapper, index).find(`[data-piece="${value}"] button`).trigger("click");
@@ -220,9 +227,8 @@ describe("the closing of one session", () => {
 		expect(row(wrapper, 1).find("[data-cash-pieces]").exists()).toBe(false);
 		await card(wrapper);
 
-		expect(primary(wrapper).text()).toBe("Close Shift");
-		await primary(wrapper).trigger("click");
-		await flushPromises();
+		expect(primary(wrapper).text()).toBe("Check the closing");
+		await confirmed(wrapper);
 		const [cash, cardRow] = sent().payment_reconciliation;
 		expect(cash.closing_amount).toBe(102.9);
 		expect(JSON.parse(cash.pieces)).toEqual({ 5000: 2, 100: 2, 50: 1, 20: 2 });
@@ -238,8 +244,7 @@ describe("the closing of one session", () => {
 
 		await row(wrapper).find("input").setValue("102.90");
 		await card(wrapper);
-		await primary(wrapper).trigger("click");
-		await flushPromises();
+		await confirmed(wrapper);
 		expect(sent().payment_reconciliation[0].pieces).toBe("{}");
 	});
 
@@ -291,9 +296,8 @@ describe("the closing of one session", () => {
 
 		await wrapper.find('[data-reason="Not known"]').trigger("click");
 		await wrapper.find("[data-gap-note]").setValue("A busy evening");
-		expect(primary(wrapper).text()).toBe("Close with this gap");
-		await primary(wrapper).trigger("click");
-		await flushPromises();
+		expect(primary(wrapper).text()).toBe("Check with this gap");
+		await confirmed(wrapper);
 		expect(sent()).toMatchObject({ gap_reason: "Not known", gap_note: "A busy evening" });
 	});
 
@@ -312,7 +316,7 @@ describe("the closing of one session", () => {
 		await row(wrapper).find("input").setValue("100");
 		await card(wrapper);
 		await wrapper.find('[data-reason="Expense not written down"]').trigger("click");
-		expect(primary(wrapper).text()).toBe("Close with this gap");
+		expect(primary(wrapper).text()).toBe("Check with this gap");
 
 		await row(wrapper).find("input").setValue("110");
 		await flushPromises();
@@ -349,9 +353,8 @@ describe("the closing of one session", () => {
 		await row(wrapper).find("input").setValue("100");
 		await card(wrapper);
 		expect(wrapper.find("[data-gap-reason]").exists()).toBe(false);
-		expect(primary(wrapper).text()).toBe("Close Shift");
-		await primary(wrapper).trigger("click");
-		await flushPromises();
+		expect(primary(wrapper).text()).toBe("Check the closing");
+		await confirmed(wrapper);
 		await wrapper.find("[data-print-later]").trigger("click");
 
 		expect(wrapper.find("[data-gap-reason]").exists()).toBe(true);
@@ -415,7 +418,8 @@ describe("the closing of every session", () => {
 				setup: () => () =>
 					h("div", [
 						h(AllShiftsClosingBody, { model, posProfile: "Till" }),
-						h(AllShiftsClosingActions, { model }),
+						// the check before closing is the dialog's: here it is confirmed at once
+						h(AllShiftsClosingActions, { model, onCheck: () => model.closeAll() }),
 					]),
 			}),
 			{ global: { mocks: { __: globalThis.__ } }, attachTo: document.body }
@@ -437,7 +441,7 @@ describe("the closing of every session", () => {
 		expect(primary(wrapper).text()).toBe("Say where the gap comes from");
 		expect(primary(wrapper).element.disabled).toBe(true);
 		await wrapper.find('[data-reason="Expense not written down"]').trigger("click");
-		expect(primary(wrapper).text()).toBe("Close 2 sessions");
+		expect(primary(wrapper).text()).toBe("Check 2 sessions");
 		await primary(wrapper).trigger("click");
 		await flushPromises();
 

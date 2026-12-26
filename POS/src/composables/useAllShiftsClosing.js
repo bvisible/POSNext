@@ -290,6 +290,46 @@ export function useAllShiftsClosing(posProfile) {
 			(payment) => payment.typed
 		)
 	);
+	//// Neoffice — added block: what the check shows before every session is closed (26.12.2026, ClosingCheck.vue): each method added over
+	//// the sessions, in its drawer's currency, and each cash drawer with what it opened with, what is taken out and what stays.
+	const checkFigures = computed(() => {
+		const shifts = recap.value?.shifts || [];
+		const lines = new Map();
+		const opened = {};
+		for (const shift of shifts) {
+			for (const payment of shift.payments) {
+				const mode = payment.mode_of_payment;
+				opened[mode] = (opened[mode] || 0) + Number(drawerAmount(payment, "opening") || 0);
+			}
+			for (const payment of countable(shift)) {
+				const mode = payment.mode_of_payment;
+				const line = lines.get(mode) || {
+					key: mode,
+					label: mode,
+					symbol: payment.currency ? payment.symbol || payment.currency : "",
+					expected: 0,
+					counted: 0,
+				};
+				line.expected += Number(drawerAmount(payment, "expected") || 0);
+				line.counted += Number(typed(shift, payment) || 0);
+				lines.set(mode, line);
+			}
+		}
+		return {
+			rows: [...lines.values()].map((line) => ({
+				...line,
+				gap: Math.round((line.counted - line.expected) * 100) / 100,
+			})),
+			drawers: withdrawals.value
+				.filter((drawer) => drawer.counted !== null)
+				.map((drawer) => ({ ...drawer, opened: opened[drawer.mode] || 0 })),
+			offersWithdrawal: canWithdraw.value,
+			blind: false,
+			sales: { total: recap.value?.totals?.grand_total || 0, invoices: recap.value?.totals?.invoices || 0 },
+			sessions: shifts.map((shift) => shift.full_name || shift.user),
+		};
+	});
+
 	const totals = computed(() => {
 		const [home, ...others] = byCurrency.value;
 		return {
@@ -568,6 +608,7 @@ export function useAllShiftsClosing(posProfile) {
 		typed,
 		rowState,
 		totals,
+		checkFigures,
 		byCurrency,
 		taxes,
 		totalTax,
