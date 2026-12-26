@@ -96,6 +96,7 @@ beforeEach(() => {
 			retry_count: 0,
 		});
 	said.length = 0;
+	localStorage.clear();
 	rights.manage_till_settings = false;
 	signedIn("bea");
 	setActivePinia(createPinia());
@@ -124,6 +125,20 @@ it("is a till manager's alone when it names nobody", async () => {
 
 	rights.manage_till_settings = true;
 	signedIn("maud");
+	await store.deleteOfflineInvoice(NOBODYS);
+	expect(queue.has(NOBODYS)).toBe(false);
+});
+
+// Its session has one cashier: she is still the one who made it, as long as the device has that session open
+it("is its cashier's too when it names nobody, while its session is open", async () => {
+	queue.get(NOBODYS).data.posa_pos_opening_shift = "SHIFT-OF-BEA";
+	const has = (name, user) => localStorage.setItem("pos_shift_data", JSON.stringify({ pos_opening_shift: { name, user } }));
+	has("SHIFT-OF-BEA", "ana@example.com");
+	await expect(store.deleteOfflineInvoice(NOBODYS)).rejects.toThrow(/only a till manager/);
+	has("ANOTHER-SHIFT", "bea@example.com");
+	await expect(store.deleteOfflineInvoice(NOBODYS)).rejects.toThrow(/only a till manager/);
+
+	has("SHIFT-OF-BEA", "bea@example.com");
 	await store.deleteOfflineInvoice(NOBODYS);
 	expect(queue.has(NOBODYS)).toBe(false);
 });

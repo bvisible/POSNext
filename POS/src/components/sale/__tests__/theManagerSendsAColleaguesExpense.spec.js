@@ -69,6 +69,7 @@ vi.mock("@/utils/offline", () => ({
 	generateOfflineExpenseId: () => "expense-new",
 	getExpenseDialogCache: async () => null,
 }));
+vi.mock("@/utils/offline/signedIn", () => ({ sessionUserId: () => "maud@example.test" }));
 vi.mock("@/utils/offline/cashMovements", () => ({
 	getPendingCashMovements: async () => [],
 	sessionUserId: () => "maud@example.test",

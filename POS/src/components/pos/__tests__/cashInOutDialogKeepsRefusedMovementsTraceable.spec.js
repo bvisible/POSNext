@@ -48,6 +48,8 @@ vi.mock("@/utils/currency", () => ({
 const toast = vi.hoisted(() => ({ errors: [] }))
 const queue = vi.hoisted(() => ({
 	refused: [],
+	waiting: [],
+	deleteOfflineCashMovement: null,
 	getRefusedCashMovements: null,
 	keepRefusedCashMovementForManager: null,
 	setAsideRefusedCashMovement: null,
@@ -57,10 +59,10 @@ const queue = vi.hoisted(() => ({
 vi.mock("@/utils/offline/cashMovements", () => ({
 	cacheCashMovementDialogData: vi.fn(async () => true),
 	cashMovementAttachmentProblem: () => null,
-	deleteOfflineCashMovement: vi.fn(),
+	deleteOfflineCashMovement: (...args) => queue.deleteOfflineCashMovement(...args),
 	getCashMovementDialogCache: vi.fn(async () => null),
 	getCashOutRemaining: () => null,
-	getPendingCashMovements: vi.fn(async () => []),
+	getPendingCashMovements: async () => queue.waiting,
 	getRefusedCashMovements: (...args) => queue.getRefusedCashMovements(...args),
 	isTransientError: () => false,
 	keepRefusedCashMovementForManager: (...args) =>
@@ -147,6 +149,8 @@ beforeEach(() => {
 	})
 	toast.errors = []
 	queue.refused = [REFUSED_FROM_S1]
+	queue.waiting = []
+	queue.deleteOfflineCashMovement = vi.fn(async () => true)
 	queue.getRefusedCashMovements = vi.fn(async () => queue.refused)
 	queue.keepRefusedCashMovementForManager = vi.fn(async () => true)
 	queue.setAsideRefusedCashMovement = vi.fn(async () => ({ comment: "CMT-1" }))
@@ -225,6 +229,27 @@ describe("the Cash In/Out dialog", () => {
 	})
 
 	// The till sends what waits by itself (25.12.2026): the form being filled in must not give way to a spinner
+	// Its cashier's to delete, or a till manager's (product owner, 26.12.2026)
+	it("offers the deletion of a waiting movement to its cashier and to a till manager, and says to another who can", async () => {
+		document.cookie = "user_id=anna%40example.com; path=/"
+		const waits = (id, user) => ({ ...REFUSED_FROM_S1, id, user, refused: false })
+		queue.refused = []
+		queue.waiting = [waits(1, "anna@example.com"), waits(2, "ben@example.com")]
+		const wrapper = await openDialog()
+		const bins = () => wrapper.findAll("button[aria-label=Delete]")
+		expect(bins()).toHaveLength(1)
+		expect(wrapper.text()).toContain("Only the cashier who made this cash movement or a till manager can delete it.")
+		await bins()[0].trigger("click")
+		expect(queue.deleteOfflineCashMovement).toHaveBeenCalledWith(1, { byAManager: false })
+		wrapper.unmount()
+
+		serverCall.mockResolvedValue({ shift_open: true, templates: [], movements: [], is_till_manager: true })
+		const hers = await openDialog()
+		expect(hers.findAll("button[aria-label=Delete]")).toHaveLength(2)
+		await hers.findAll("button[aria-label=Delete]")[1].trigger("click")
+		expect(queue.deleteOfflineCashMovement).toHaveBeenLastCalledWith(2, { byAManager: true })
+	})
+
 	it("keeps the movement being typed in place while it reads its list again", async () => {
 		const wrapper = await openDialog()
 		await button(wrapper, "Goods purchase4200 GoodsOut").trigger("click")
