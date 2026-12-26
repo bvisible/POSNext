@@ -1766,7 +1766,8 @@ def cancel_appointment(
 	booking: str, pos_profile: str, reason: str = "cancelled", notify=1, date: str | None = None
 ) -> dict:
 	"""Cancel an appointment (the customer cancels) or mark it absent (she did not come). The reservation gives back what was paid online and answers
-	`{"state", "refunded", "to_refund"}`: what it refunded, and what is still to be given back when the refund did not go through."""
+	`{"state", "refunded", "to_refund", "refund_notice"}`: what it refunded, what is still to be given back when the refund did not go through, and why
+	something is left to give back or nothing goes back, in its own words (None when there is nothing to add)."""
 	booking = _gate(pos_profile, booking, date)
 	if reason not in CANCEL_REASONS:
 		frappe.throw(_("This reason is not known."))
@@ -1779,6 +1780,7 @@ def cancel_appointment(
 		"state": answer.get("state") if answer.get("state") in ("cancelled", "absent") else default,
 		"refunded": max(_number(answer.get("refunded")), 0.0),
 		"to_refund": max(_number(answer.get("to_refund")), 0.0),
+		"refund_notice": _text(answer.get("refund_notice"), 300),
 	}
 
 

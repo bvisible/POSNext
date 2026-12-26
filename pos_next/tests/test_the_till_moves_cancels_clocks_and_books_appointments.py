@@ -569,9 +569,25 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 		answer = self.as_the_cashier(appointments.cancel_appointment, "BKG-1", self.fx.profile)
 
 		self.assertEqual(
-			answer, {"booking": "BKG-1", "state": "cancelled", "refunded": 40.0, "to_refund": 0.0}
+			answer,
+			{
+				"booking": "BKG-1",
+				"state": "cancelled",
+				"refunded": 40.0,
+				"to_refund": 0.0,
+				"refund_notice": None,
+			},
 		)
 		self.assertEqual(SITE["calls"], [("cancel", "BKG-1", self.fx.profile, "cancelled", True)])
+
+	def test_why_the_money_stayed_reaches_the_cashier_in_the_words_of_the_reservation(self):
+		self.site_has(cancel=["cancel"])
+		why = "The card did not accept the refund: CHF 67.00 is to be given back by hand."
+		SITE["answer"] = {"state": "cancelled", "to_refund": 67, "refund_notice": why}
+
+		answer = self.as_the_cashier(appointments.cancel_appointment, "BKG-1", self.fx.profile)
+
+		self.assertEqual((answer["to_refund"], answer["refund_notice"]), (67.0, why))
 
 	def test_a_customer_who_did_not_come_is_marked_absent_and_nothing_is_given_back_when_nothing_is_said(
 		self,
@@ -583,7 +599,16 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 			appointments.cancel_appointment, "BKG-1", self.fx.profile, "no_show", notify=0
 		)
 
-		self.assertEqual(answer, {"booking": "BKG-1", "state": "absent", "refunded": 0.0, "to_refund": 12.0})
+		self.assertEqual(
+			answer,
+			{
+				"booking": "BKG-1",
+				"state": "absent",
+				"refunded": 0.0,
+				"to_refund": 12.0,
+				"refund_notice": None,
+			},
+		)
 		self.assertEqual(SITE["calls"][0][-2:], ("no_show", False))
 
 	def test_a_reason_the_contract_does_not_have_is_refused(self):

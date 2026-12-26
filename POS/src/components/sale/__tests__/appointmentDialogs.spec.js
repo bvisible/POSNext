@@ -783,6 +783,24 @@ describe("the cancel dialog", () => {
 		expect(wrapper.emitted("cancelled")).toHaveLength(1)
 	})
 
+	it("says why the money stayed, or why nothing goes back, in the words of the reservation", async () => {
+		const refused = "The card did not accept the refund: CHF 67.00 is to be given back by hand."
+		const unpaid = "This invoice is not paid: there is nothing to give back."
+		for (const [to_refund, refund_notice, said] of [
+			[67, refused, "showWarning"],
+			[0, unpaid, "showInfo"],
+		]) {
+			lane.toast.showInfo.mockClear()
+			lane.toast.showWarning.mockClear()
+			lane.cancel.mockResolvedValue({ booking: "BKG-1", state: "cancelled", refunded: 0, to_refund, refund_notice })
+			const wrapper = open({ paid_amount: 67 })
+			await wrapper.get("[data-test='cancel-confirm']").trigger("click")
+			await flushPromises()
+			expect([...lane.toast.showInfo.mock.calls, ...lane.toast.showWarning.mock.calls]).toEqual([[refund_notice]])
+			expect(lane.toast[said]).toHaveBeenCalledTimes(1)
+		}
+	})
+
 	it("keeps the appointment when asked to", async () => {
 		const wrapper = open()
 

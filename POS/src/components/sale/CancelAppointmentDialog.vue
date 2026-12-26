@@ -110,7 +110,9 @@ async function submit() {
 	working.value = false
 	if (!done) return
 	if (done.refunded > 0) showInfo(__("{0} refunded to the customer.", [money(done.refunded)]))
-	if (done.to_refund > 0) showWarning(__("{0} is still to be refunded to the customer.", [money(done.to_refund)]))
+	//// Neoffice — why the money stayed, or why nothing goes back, in the words of the reservation (26.12): only the amount left was said
+	if (done.to_refund > 0) showWarning(done.refund_notice || __("{0} is still to be refunded to the customer.", [money(done.to_refund)]))
+	else if (done.refund_notice) showInfo(done.refund_notice)
 	await store.refresh()
 	emit("cancelled", done)
 	show.value = false
