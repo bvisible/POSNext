@@ -1,4 +1,4 @@
-import { syncOfflineExpenses, syncOfflineInvoices } from "@/utils/offline";
+import { deleteOfflineInvoice, syncOfflineExpenses, syncOfflineInvoices } from "@/utils/offline"; //// Neoffice — `deleteOfflineInvoice`, see deletePending
 //// Neoffice — the till's drawer movements made offline (ours) are sent with the sales and the expenses.
 import { syncOfflineCashMovements } from "@/utils/offline/cashMovements";
 import { offlineState } from "@/utils/offline/offlineState";
@@ -96,7 +96,7 @@ export function useOffline() {
 
 	// Delete pending invoice using worker
 	const deletePending = async (id) => {
-		await offlineWorker.deleteOfflineInvoice(id);
+		await deleteOfflineInvoice(id); //// Neoffice — a colleague's is not hers to delete: see the queue (26.12.2026)
 		await updatePendingCount();
 	};
 

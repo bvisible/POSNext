@@ -4,12 +4,13 @@
   Grep the sha7 to find the originating commit via `git log`.
   //// Neoffice — one behaviour of ours (24.12.2026): a sale says its table, or its number to take
   //// away, and why the server refused it, under a head that is true with the network too, and its
-  //// four signs are as wide as a finger. The rest of the divergence from upstream
+  //// four signs are as wide as a finger. Since 26.12.2026 « Delete » is its cashier's and a till
+  //// manager's (utils/offline/whoseExpense.js). The rest of the divergence from upstream
   //// is the Biome reformat that 458d81a9 (2026-03-20, "remove BrainWise branding,
   //// add restaurant mode, and code formatting") ran over the whole POS source.
   //// Here: import and watch wraps, and two __() msgids re-quoted.
   //// At the next upstream merge take upstream's file as is, re-run the Biome formatter over
-  //// it, and put back the hunks marked 24.12.2026, rather than resolving the others by hand.
+  //// it, and put back the hunks marked 24.12.2026 or 26.12.2026, rather than resolving the others by hand.
   //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
 -->
 <template>
@@ -170,6 +171,9 @@
 											{{ formatCurrency(payment.amount) }}
 										</span>
 									</div>
+									<!-- //// Neoffice — whose it is for the till manager who may delete it, and who can for another cashier (26.12.2026) -->
+									<p v-if="madeBy(invoice)" class="text-[14px] leading-5">{{ __("Sale made by {0}", [madeBy(invoice)]) }}</p>
+									<p v-if="notHers(invoice)" data-test="whose-to-delete" class="text-[14px] leading-5">{{ notHers(invoice) }}</p>
 								</div>
 							</div>
 							<!-- //// Neoffice — each sign is as wide as a finger (min-h-target, min-w-target): 36 px of upstream, side by side with « Delete » (24.12.2026) -->
@@ -252,7 +256,9 @@
 										/>
 									</svg>
 								</button>
+								<!-- //// Neoffice — `v-if`: upstream offers it to whoever is signed in, and the cash of the sale stayed in the drawer with nothing to say so (26.12.2026) -->
 								<button
+									v-if="!notHers(invoice)"
 									@click="deleteInvoice(invoice)"
 									:disabled="isSyncing"
 									class="p-1.5 sm:p-2 hover:bg-red-50 rounded-lg transition-colors touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
@@ -447,6 +453,9 @@ import {
 } from "@/utils/currency";
 //// Neoffice — where the guests of a sale sat (24.12.2026)
 import { nameOfTheSale } from "@/utils/offline/saleOfAnOrder";
+//// Neoffice — whose a sale is to delete (26.12.2026)
+import { namesOf } from "@/utils/offline/waitingForColleagues";
+import { isHerOwn, whyNotHersToDeleteASale } from "@/utils/offline/whoseExpense";
 import { Button, Dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
@@ -470,6 +479,8 @@ const props = defineProps({
 	},
 	//// Neoffice — the tables of the restaurant, to name the one of a sale (24.12.2026)
 	tables: { type: Array, default: () => [] },
+	//// Neoffice — a till manager is in front of it: she may delete them all (26.12.2026)
+	byAManager: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -509,6 +520,15 @@ watch(
 		invoices.value = newInvoices;
 	}
 );
+
+//// Neoffice — added (26.12.2026). Why the person in front of it may not delete this sale: the queue refuses it her too (deleteOfflineInvoice, utils/offline/sync.js). A name is a till manager's to read.
+const notHers = (invoice) => (props.byAManager ? "" : whyNotHersToDeleteASale(invoice));
+const names = ref({});
+const madeBy = (invoice) => (props.byAManager && invoice.user && !isHerOwn(invoice) ? names.value[invoice.user] || invoice.user : "");
+watch([invoices, () => props.byAManager], async ([rows, byAManager]) => {
+	const theirs = byAManager ? rows.filter((row) => row.user && !isHerOwn(row)) : [];
+	if (theirs.length) names.value = await namesOf(theirs);
+});
 
 async function loadInvoices() {
 	loading.value = true;

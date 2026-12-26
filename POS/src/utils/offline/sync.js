@@ -18,7 +18,7 @@ import { takeInHand } from "./saleInHand";
 import { isRefusal as isRefusalOfTheMoney, isSessionEnded, receiptError, sessionUserId } from "./cashMovements";
 import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
 //// Neoffice — see deleteOfflineExpense
-import { whyNotHersToDelete } from "./whoseExpense";
+import { whyNotHersToDelete, whyNotHersToDeleteASale } from "./whoseExpense";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
 import { crossed } from "../trainingBorder";
 
@@ -115,6 +115,7 @@ export const saveOfflineInvoice = async (invoiceData) => {
 		timestamp: Date.now(),
 		synced: false,
 		retry_count: 0,
+		user: sessionUserId(), //// Neoffice — who may delete it: see whoseExpense.js (26.12.2026)
 	});
 
 	await updateLocalStock(cleanData.items);
@@ -169,16 +170,23 @@ export const getOfflineInvoiceCount = async () => {
 
 /**
  * Delete an offline invoice by ID
+ //// Neoffice — `byAManager`: a till manager asks (26.12.2026). Upstream lets whoever is signed in delete the sale a colleague made on the device: the cash stayed in the drawer, with no invoice and no trace.
+ //// It is its cashier's to delete, or a till manager's (product owner, 26.12.2026). Asked here, whatever window the press comes from: the stores no longer go by the worker, which cannot read who is signed in.
  * @param {number} id - Invoice queue ID
+ * @param {{ byAManager?: boolean }} [options]
  * @returns {Promise<boolean>}
  */
-export const deleteOfflineInvoice = async (id) => {
+export const deleteOfflineInvoice = async (id, { byAManager = false } = {}) => { //// Neoffice — `byAManager`, said above
 	try {
+		//// Neoffice — see above
+		const row = await db.invoice_queue.get(id);
+		const notHers = !row || byAManager ? "" : whyNotHersToDeleteASale(row);
+		if (notHers) throw new Error(notHers);
 		await db.invoice_queue.delete(id);
 		return true;
 	} catch (error) {
 		log.error("Failed to delete offline invoice", { id, error });
-		return false;
+		throw error; //// Neoffice — the window said « deleted » of what was still there
 	}
 };
 
@@ -486,6 +494,7 @@ export const syncOfflineInvoices = async ({ exceptRefused = false } = {}) => { /
 					invoiceId: invoice.id,
 					offlineId: invoice.offline_id,
 					customer: invoice.data?.customer || "Walk-in Customer",
+					notHers: whyNotHersToDeleteASale(invoice), //// Neoffice — what may be offered for it: see utils/syncFailure.js
 					error,
 				});
 

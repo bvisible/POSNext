@@ -18,7 +18,7 @@
  */
 
 //// remove BrainWise branding, add restaurant mode, and code formatting — 458d81a
-//// Neoffice — WHOLE FILE: formatting and lint only, with THREE exceptions ▼▼▼
+//// Neoffice — WHOLE FILE: formatting and lint only, with FOUR exceptions ▼▼▼
 //// Everything this worker does — the Dexie singleton with its retry and circuit
 //// breaker, the query cache, the index-first item search, the batched item/customer
 //// caching, the offers cache and the periodic stock sync — is upstream BrainWise
@@ -32,9 +32,10 @@
 //// THE EXCEPTIONS are searchCachedCustomers: word-tokenized, order-
 //// independent customer search, marked there (d29af088); and
 //// searchCachedItems: a word in every way it is written (25.12.2026);
-//// and the payment methods, kept and given back in the site's order (26.12.2026).
+//// and the payment methods, kept and given back in the site's order (26.12.2026);
+//// and saveOfflineInvoice, whose row says who made the sale (26.12.2026).
 //// At the next upstream merge: take BrainWise's file wholesale, re-run
-//// `biome check --write`, then re-apply those three changes.
+//// `biome check --write`, then re-apply those four changes.
 import { logger } from "../utils/logger";
 import { generateOfflineId } from "../utils/offline/uuid";
 //// Neoffice — the place of each payment key (26.12.2026)
@@ -463,7 +464,8 @@ async function getOfflineInvoices() {
 }
 
 // Save invoice to offline queue
-async function saveOfflineInvoice(invoiceData) {
+//// Neoffice — `user`: who makes the sale, told by the page. She alone, or a till manager, may delete it (utils/offline/whoseExpense.js, 26.12.2026)
+async function saveOfflineInvoice(invoiceData, user = null) {
 	try {
 		const db = await initDB();
 
@@ -484,6 +486,7 @@ async function saveOfflineInvoice(invoiceData) {
 			timestamp: Date.now(),
 			synced: false,
 			retry_count: 0,
+			user, //// Neoffice — see above
 		});
 
 		// NOTE: We don't update local stock here because:
@@ -1899,7 +1902,7 @@ self.onmessage = async (event) => {
 				break;
 
 			case "SAVE_INVOICE":
-				result = await saveOfflineInvoice(payload.invoiceData);
+				result = await saveOfflineInvoice(payload.invoiceData, payload.user); //// Neoffice — see saveOfflineInvoice
 				break;
 
 			case "SEARCH_ITEMS":

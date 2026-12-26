@@ -5,7 +5,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const queue = vi.hoisted(() => [])
+const queue = vi.hoisted(() => {
+	globalThis.__ = (s) => s
+	return []
+})
 const server = vi.hoisted(() => ({ posted: [], number: () => "T-031", answer: () => ({ name: "SINV-1" }), booked: null }))
 
 vi.mock("frappe-ui", () => ({ call: vi.fn(), createResource: vi.fn() }))

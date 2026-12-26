@@ -51,4 +51,23 @@ describe.each([
 		expect(key).toMatch(/^pos_offline_/)
 		expect(queue).toMatchObject([{ offline_id: key, data: { offline_id: key } }])
 	})
+
+	// Who may delete it goes by that (whoseExpense.js, 26.12.2026); it is of the row, never of what the site is sent
+	it("writes down who made the sale", async () => {
+		document.cookie = "user_id=ana%40example.com; path=/"
+		await save({ items: [{ item_code: "soup", qty: 1 }] }, "ana@example.com")
+
+		expect(queue).toMatchObject([{ user: "ana@example.com" }])
+		expect(queue[0].data).not.toHaveProperty("user")
+	})
+})
+
+it("the page tells the worker who is signed in, which cannot read it", async () => {
+	document.cookie = "user_id=ana%40example.com; path=/"
+	const { offlineWorker } = await import("../workerClient")
+	const sent = vi.spyOn(offlineWorker, "sendMessage").mockResolvedValue({ success: true })
+
+	await offlineWorker.saveOfflineInvoice({ items: [] })
+
+	expect(sent).toHaveBeenCalledWith("SAVE_INVOICE", { invoiceData: { items: [] }, user: "ana@example.com" })
 })

@@ -39,6 +39,7 @@ vi.mock("@/utils/offline/db", () => ({
 			filter: (kept) => ({ toArray: async () => queue.filter(kept), delete: async () => {} }),
 			get: async (id) => structuredClone(queue.find((row) => row.id === id)),
 			update: async (id, change) => Object.assign(queue.find((row) => row.id === id), change),
+			delete: async (id) => void queue.splice(queue.findIndex((row) => row.id === id), 1),
 		},
 	},
 }))
@@ -49,14 +50,13 @@ vi.mock("@/utils/offline/workerClient", () => {
 			getOfflineInvoices: waiting,
 			getOfflineInvoiceCount: async () => (await waiting()).length,
 			saveOfflineInvoice: async (data) => void queue.push(kept(queue.length + 1, data)),
-			deleteOfflineInvoice: async (id) => void queue.splice(queue.findIndex((row) => row.id === id), 1),
 		},
 	}
 })
-vi.mock("@/utils/offline/cashMovements", () => ({ getPendingCashMovementCount: async () => 0, syncOfflineCashMovements: vi.fn(async () => ({})), preloadCashMovementDialogData: vi.fn() }))
+vi.mock("@/utils/offline/cashMovements", () => ({ sessionUserId: () => "ana@example.com", getPendingCashMovementCount: async () => 0, syncOfflineCashMovements: vi.fn(async () => ({})), preloadCashMovementDialogData: vi.fn() }))
 vi.mock("@/utils/offline", async () => {
-	const { syncOfflineInvoices } = await import("../../utils/offline/sync")
-	return new Proxy({ syncOfflineInvoices, getPendingExpenseCount: async () => 0 }, { get: (known, name) => (name === "then" ? undefined : known[name] ?? vi.fn(async () => ({}))), has: () => true })
+	const { deleteOfflineInvoice, syncOfflineInvoices } = await import("../../utils/offline/sync")
+	return new Proxy({ deleteOfflineInvoice, syncOfflineInvoices, getPendingExpenseCount: async () => 0 }, { get: (known, name) => (name === "then" ? undefined : known[name] ?? vi.fn(async () => ({}))), has: () => true })
 })
 
 const { errorFromAnswer } = await import("@/utils/frappeRequest")
@@ -260,7 +260,7 @@ it("leaves the window of the sales that wait as well, under the eyes of whoever 
 })
 
 it("is not looked for any more once it was deleted here", async () => {
-	queue.push(kept(1))
+	queue.push({ ...kept(1), user: "ana@example.com" })
 	server.answer = aDeadlock
 	await theNetworkIs(true)
 	await store.deleteOfflineInvoice(1)

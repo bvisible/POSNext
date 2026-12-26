@@ -34,6 +34,7 @@ import {
 	getPendingExpenseCount,
 	countExpensesThatLeaveByThemselves, //// Neoffice — see expensesToSendCount
 	deleteOfflineExpense as deleteOfflineExpenseFromDb,
+	deleteOfflineInvoice as deleteOfflineInvoiceFromDb, //// Neoffice — see deletePending
 	discardOfflineExpenseAttachments as discardOfflineExpenseAttachmentsFromDb,
 	cacheExpenseDialogData,
 	cacheInvoiceHistory,
@@ -300,7 +301,10 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	 * @param {string} id - Invoice ID to delete
 	 */
 	async function deletePending(id) {
-		await offlineWorker.deleteOfflineInvoice(id);
+		//// Neoffice — a colleague's is a till manager's to delete: see the queue, which upstream reached by the worker (26.12.2026)
+		await deleteOfflineInvoiceFromDb(id, {
+			byAManager: Boolean(useRestaurantStore().can?.manage_till_settings),
+		});
 		await updatePendingCount();
 	}
 

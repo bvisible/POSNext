@@ -17,9 +17,10 @@
 //// those rewraps moves a log.success() line across a closing brace, which the diff
 //// shows as a removal — it is the same call with the same arguments.
 //// At the next upstream merge: take BrainWise's file wholesale, re-run
-//// `biome check --write`.
+//// `biome check --write`, then put back what is marked 24.12.2026 and later.
 import { logger } from "../logger";
 import { offlineState } from "./offlineState";
+import { sessionUserId } from "./signedIn"; //// Neoffice — see saveOfflineInvoice
 //// Neoffice — the worker lives in the world of its page (utils/trainingBorder.js).
 import { crossedTo, ownWorld } from "../trainingBorder";
 //// Neoffice — the script of the worker comes from the device, see utils/offline/workerDoor.js (24.12.2026)
@@ -491,7 +492,8 @@ class OfflineWorkerClient {
 	}
 
 	async saveOfflineInvoice(invoiceData) {
-		return this.sendMessage("SAVE_INVOICE", { invoiceData });
+		//// Neoffice — `user`: who makes the sale, which the worker cannot read (26.12.2026)
+		return this.sendMessage("SAVE_INVOICE", { invoiceData, user: sessionUserId() });
 	}
 
 	async searchCachedItems(searchTerm = "", limit = 50, offset = 0) {
@@ -559,10 +561,7 @@ class OfflineWorkerClient {
 		return this.sendMessage("GET_CACHE_STATS");
 	}
 
-	async deleteOfflineInvoice(id) {
-		return this.sendMessage("DELETE_INVOICE", { id });
-	}
-
+	//// Neoffice — upstream's `deleteOfflineInvoice` stood here. A sale is its cashier's to delete, or a till manager's, and the worker can tell neither: it is deleted by utils/offline/sync.js (26.12.2026)
 	async markOfflineInvoicePrinted(offlineId) {
 		return this.sendMessage("MARK_INVOICE_PRINTED", { offline_id: offlineId });
 	}

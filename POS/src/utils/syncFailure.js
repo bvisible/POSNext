@@ -1,5 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). What the window of a failed sync says and offers of what did not leave (26.12.2026). « Sync » sends all that waits on the device, what a colleague wrote
 //// down too: the site refuses that one to another cashier, and the window then offered her « Delete Expense ». It is the colleague's to delete, or a till manager's (deleteOfflineExpense, utils/offline/sync.js).
+//// So is a sale (deleteOfflineInvoice, there too).
 import { useRestaurantStore } from "@/stores/restaurant";
 
 /**
@@ -14,6 +15,6 @@ export function syncFailure(failed, label, words) {
 		message: notHers
 			? `${words}\n\n${notHers}`
 			: __("Failed to sync {0}\n\n{1}\n\nYou can review or remove it from the offline queue if needed.", [label, words]),
-		data: { failedInvoiceId: failed.invoiceId, failedExpenseId: notHers ? undefined : failed.expenseId },
+		data: notHers ? {} : { failedInvoiceId: failed.invoiceId, failedExpenseId: failed.expenseId },
 	};
 }

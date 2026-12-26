@@ -13,15 +13,18 @@ vi.mock("frappe-ui", () => ({
 	Dialog: { props: ["modelValue"], template: "<div v-if='modelValue'><slot name='body-content' /><slot name='actions' /></div>" },
 }))
 
+vi.mock("@/utils/offline/waitingForColleagues", () => ({ namesOf: async (rows) => Object.fromEntries(rows.map(({ user }) => [user, "Ana Martin"])) }))
+
 const { default: OfflineInvoicesDialog } = await import("../OfflineInvoicesDialog.vue")
 
 const sale = (id, more = {}) => ({ id, offline_id: `pos_offline_${id}`, timestamp: Date.now(), retry_count: 0, data: { customer: "Walk-in", items: [{}], grand_total: 9.5, ...more.data }, ...more.row })
 
 let wrapper
 let isOffline = false
+let byAManager = false
 async function show(...pendingInvoices) {
 	wrapper = mount(OfflineInvoicesDialog, {
-		props: { modelValue: false, isOffline, pendingInvoices, tables: [{ name: "lqs1", table_name: "T4" }] },
+		props: { modelValue: false, isOffline, byAManager, pendingInvoices, tables: [{ name: "lqs1", table_name: "T4" }] },
 		global: { mocks: { __: globalThis.__ } },
 	})
 	await wrapper.setProps({ modelValue: true })
@@ -57,4 +60,25 @@ it("promises that they leave once the network is back while it is cut, not when 
 	await show(sale(1))
 	expect(wrapper.text()).toContain(promise)
 	isOffline = false
+})
+
+// The cash of a sale is in the drawer: it is its cashier's to delete, or a till manager's (26.12.2026)
+it("offers the deletion of a sale to its cashier and to a till manager, and says to the others who can", async () => {
+	document.cookie = "user_id=bea%40example.com; path=/"
+	const three = [sale(1, { row: { user: "ana@example.com" } }), sale(2, { row: { user: "bea@example.com" } }), sale(3)]
+	const bins = () => wrapper.findAll("button[title=Delete]").length
+	const whose = () => wrapper.findAll("[data-test=whose-to-delete]").map((line) => line.text())
+	await show(...three)
+	expect(bins()).toBe(1)
+	expect(whose()).toEqual(["Only the cashier who made this sale or a till manager can delete it.", "This sale does not say who made it: only a till manager can delete it."])
+	expect(wrapper.text()).not.toContain("Ana Martin")
+	expect(wrapper.text()).not.toContain("ana@example.com")
+	wrapper.unmount()
+
+	byAManager = true
+	await show(...three)
+	expect(bins()).toBe(3)
+	expect(whose()).toEqual([])
+	expect(wrapper.text().match(/Sale made by .*? Martin/g)).toEqual(["Sale made by Ana Martin"])
+	byAManager = false
 })
