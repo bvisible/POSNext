@@ -262,6 +262,8 @@ class TestQueries(_HistoryBase):
 		)
 
 	def test_the_number_of_queries_does_not_grow_with_the_page(self):
+		# //// Neoffice — what Frappe keeps in memory is read before the count: with nothing kept, the first call paid for it alone (185 queries for 8)
+		self._list(limit=4)
 		one = len(self._statements(lambda: self._list(limit=1)))
 		four = len(self._statements(lambda: self._list(limit=4)))
 

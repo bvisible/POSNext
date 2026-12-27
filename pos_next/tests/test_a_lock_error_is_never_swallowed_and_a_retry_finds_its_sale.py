@@ -145,7 +145,13 @@ class TestRetryKeyLookup(FrappeTestCase):
 		)
 		reads = []
 
-		def fake_get_value(doctype, filters=None, fieldname=None, **kwargs):
+		# //// Neoffice — answers for its two doctypes only: Frappe reads the definition of any other through the same function when it is not in
+		# //// memory, and got the invoice for it (AttributeError: 'Meta' object has no attribute 'istable', seen on Frappe 16).
+		read_for_real = frappe.db.get_value
+
+		def fake_get_value(doctype, filters=None, fieldname="name", *args, **kwargs):  # //// Neoffice — as the real one
+			if doctype not in ("Offline Invoice Sync", "Sales Invoice"):  # //// Neoffice
+				return read_for_real(doctype, filters, fieldname, *args, **kwargs)
 			reads.append((doctype, kwargs.get("for_update")))
 			return sync_row if doctype == "Offline Invoice Sync" else invoice_row
 

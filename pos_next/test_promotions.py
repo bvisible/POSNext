@@ -85,7 +85,16 @@ def _resolve_price_list(company):
 	# Standard Selling exists on every Frappe/ERPNext site
 	if frappe.db.exists("Price List", "Standard Selling"):
 		return "Standard Selling"
-	return frappe.db.get_value("Price List", {"selling": 1, "enabled": 1}, "name")
+	# //// Neoffice — a site of ours has renamed it, and its first list is in the site's currency: no rate leads from it to the currency of
+	# //// the company of the tests (« Price List Exchange Rate is mandatory »). A list in the company's currency, made here if there is none.
+	currency = frappe.get_cached_value("Company", company, "default_currency")
+	price_list = {"selling": 1, "enabled": 1, "currency": currency}
+	return (
+		frappe.db.get_value("Price List", price_list, "name")
+		or frappe.get_doc({"doctype": "Price List", "price_list_name": "_PNXT_TEST_PRICE_LIST", **price_list})
+		.insert(ignore_permissions=True)
+		.name
+	)
 
 
 def _resolve_cost_center(company):

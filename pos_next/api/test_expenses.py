@@ -29,14 +29,14 @@ def _raise_runtime_error(message, *args, **kwargs):
 	raise RuntimeError(str(message))
 
 
-# //// Neoffice — added helper (no upstream equivalent). Some tests of this module set ``frappe.local.request`` to a bare namespace (``files`` only) and never restore it.
-# //// The next test then creates its persona's User, a Notification of the site that fires on a User insert renders its template, and Frappe reads
-# //// ``frappe.local.request.path`` (AttributeError, seen in CI on 12.12.2026). The leftover is put aside for the test and given back after it.
-def _forget_a_request_left_behind(test):
-	request = getattr(frappe.local, "request", None)
-	if request is not None and not hasattr(request, "path"):
-		frappe.local.request = None
-		test.addCleanup(setattr, frappe.local, "request", request)
+# //// Neoffice — added helper (no upstream equivalent). Some tests of this module set ``frappe.local.request`` to a bare namespace and upstream never
+# //// puts it back: whatever saved a document after them, in this module or in the next one, read ``path`` or ``headers`` from it and fell
+# //// (AttributeError, 12.12 and 27.12.2026). Each test puts back what it found; by hand, ``patch.object`` deletes an attribute of ``frappe.local``.
+def _put_the_request_back(test):
+	if hasattr(frappe.local, "request"):
+		test.addCleanup(setattr, frappe.local, "request", frappe.local.request)
+	else:
+		test.addCleanup(lambda: hasattr(frappe.local, "request") and delattr(frappe.local, "request"))
 
 
 # //// Neoffice — these tests stand in for the database: the rule on the money of another currency reads the till's record, and has its own suite
@@ -45,6 +45,10 @@ def _forget_a_request_left_behind(test):
 @patch("pos_next.api.expenses.money_moved", new=lambda *_args: None)
 @patch("pos_next.currency_payments.refuse_another_currency", new=lambda *_args: None)
 class TestPOSExpenses(unittest.TestCase):
+	# //// Neoffice — one of these tests sets a bare request
+	def setUp(self):
+		_put_the_request_back(self)
+
 	@patch("pos_next.api.expenses.frappe.throw", side_effect=_raise_runtime_error)
 	@patch("pos_next.api.expenses.frappe.db.get_value", return_value=0)
 	def test_validate_pos_expense_enabled_rejects_disabled_profile(self, _mock_get_value, _mock_throw):
@@ -769,7 +773,7 @@ class TestPOSExpenseJournalEntry(FrappeTestCase):
 		super().setUp()
 		# //// Neoffice — the shift's cashier records an expense, never Administrator, whom no right refuses
 		# //// (neoffice-maintenance#2125).
-		_forget_a_request_left_behind(self)
+		_put_the_request_back(self)  # //// Neoffice
 		self.enterContext(as_role("cashier"))
 
 	def tearDown(self):
@@ -1229,7 +1233,7 @@ class TestOfflineExpenseJournalEntry(FrappeTestCase):
 		super().setUp()
 		# //// Neoffice — the shift's cashier records an expense, never Administrator, whom no right refuses
 		# //// (neoffice-maintenance#2125).
-		_forget_a_request_left_behind(self)
+		_put_the_request_back(self)  # //// Neoffice
 		self.enterContext(as_role("cashier"))
 
 	def tearDown(self):

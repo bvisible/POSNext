@@ -118,7 +118,9 @@ def none_of_the_system_flags():
 	for flag in SYSTEM_FLAGS:
 		frappe.flags[flag] = False
 	try:
-		yield
+		# //// Neoffice — Frappe 16 says that a test runs on the module (`frappe.in_test`), and no longer reads the flag of that name
+		with patch.object(frappe, "in_test", False, create=True):
+			yield
 	finally:
 		for flag, value in before.items():
 			frappe.flags[flag] = value
@@ -499,7 +501,7 @@ class TestTheTabs(FrappeTestCase):
 		self.assertTrue(set(TAB_KEYS) - {"overview", "reports"} <= set(visible), set(visible))
 		panel = wt._settings_panel(visible["settings"])
 		self.assertEqual(
-			[group["label"] for group in panel["groups"]], [_("Restaurants"), _("Tills"), _("Preparation")]
+			[group["label"] for group in panel["groups"]], [_("Restaurants"), _("Tills"), _("Cards and menus")]
 		)
 		self.assertEqual(panel["groups"][0]["items"][0]["route"], "/app/restaurant")
 		# ... and the Tills open on the office's page of the till settings, then on the two original forms
@@ -1015,8 +1017,10 @@ class TestTheOverviewFigures(Tills, FrappeTestCase):
 			off = self.figures(self.restaurant)
 		self.assertEqual(off[label["taken"]]["value"], money(0))
 		self.assertEqual(off[label["sessions"]]["value"], counted(0))
-		# The restaurant's own lists are the restaurant's whatever the flag says
-		self.assertEqual(off[label["tables"]]["value"], counted(3))
+		# A business application that is off shows nothing of its own, to no one (the theme's permitted.readable): neither the
+		# tables nor the bookings have a figure
+		self.assertNotIn(label["tables"], off)
+		self.assertNotIn(label["coming"], off)
 
 	def test_the_scope_is_the_restaurant_of_the_readers_open_till(self):
 		from neoffice_theme.workspace_spaces.common import counted, money

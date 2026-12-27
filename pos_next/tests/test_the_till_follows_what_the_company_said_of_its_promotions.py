@@ -4,13 +4,11 @@
 
 The till's settings carry `promotions_said_no` (pos_next.till_welcome, on the seam `pos_next_bootstrap_settings`): the
 management rail drops its « Promotions » entry and its window its promotions tab where it is true. It is true only where
-the till's company said « No »: nothing said, a proposal kept as it was, another company's answer, or the welcome's key
-off, and the till is as it always was. A site without the theme (the fleet's CI site of pos_next) skips.
+the till's company said « No »: nothing said, a proposal kept as it was or another company's answer, and the till is as
+it always was. A site without the theme (the fleet's CI site of pos_next) skips.
 
 Played by the till manager, who answers the Point de vente's window and opens the till; Administrator lays the scene.
 """
-
-from unittest.mock import patch
 
 import frappe
 from frappe.tests.roles import as_role
@@ -38,12 +36,6 @@ class TestTheTillFollowsWhatTheCompanySaidOfItsPromotions(FrappeTestCase):
 			self.skipTest("no working till of the default company on this site")
 		self.kept = set(frappe.get_all(api.ANSWER_DOCTYPE, filters={"question": KEY}, pluck="name"))
 		self.addCleanup(self._drop_new_answers)
-		self._key(1)
-
-	def _key(self, on):
-		conf = patch.dict(frappe.conf, {self.api.FLAG: on})
-		conf.start()
-		self.addCleanup(conf.stop)
 
 	def _drop_new_answers(self):
 		frappe.set_user("Administrator")
@@ -92,8 +84,3 @@ class TestTheTillFollowsWhatTheCompanySaidOfItsPromotions(FrappeTestCase):
 			self._said(self.registry.YES)
 			self._said(self.registry.NO, company=other)
 			self.assertIs(self._at_the_till()["promotions_said_no"], False)
-
-	def test_with_the_welcomes_key_off_the_till_is_as_it_always_was(self):
-		self._said(self.registry.NO)
-		self._key(0)
-		self.assertIs(self._at_the_till()["promotions_said_no"], False)

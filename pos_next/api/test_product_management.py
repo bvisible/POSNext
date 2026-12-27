@@ -148,7 +148,12 @@ class TestSaveProductScoping(unittest.TestCase):
 		mock_groups.return_value = []
 		mock_new_doc.return_value = MagicMock(image="")
 
-		with self.assertRaises(frappe.ValidationError):
+		# //// Neoffice — the code of the new item is given: the real one asks the time, and with the database replaced Frappe has the time zone of
+		# //// the site only if an earlier test left it in memory (« ZoneInfo keys must be normalized relative paths, got: <MagicMock… »).
+		with (
+			patch("pos_next.api.product_management._make_item_code", return_value="ITEM-NEW"),  # //// Neoffice
+			self.assertRaises(frappe.ValidationError),
+		):
 			save_product(PROFILE, _payload(image="javascript:alert(1)"))
 
 
