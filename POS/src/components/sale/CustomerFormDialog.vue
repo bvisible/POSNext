@@ -89,7 +89,7 @@
 							v-if="customerType === 'Company'"
 							v-model="customerData.company_name"
 							type="text"
-							:placeholder="__('Company name') + ' *'"
+							:placeholder="__('Company name') + star('company_name')"
 							:class="[fieldClass, 'sm:col-span-2']"
 						/>
 
@@ -100,13 +100,13 @@
 						<input
 							v-model="customerData.first_name"
 							type="text"
-							:placeholder="__('First name') + ' *'"
+							:placeholder="__('First name') + star('first_name')"
 							:class="fieldClass"
 						/>
 						<input
 							v-model="customerData.last_name"
 							type="text"
-							:placeholder="__('Last name') + ' *'"
+							:placeholder="__('Last name') + star('last_name')"
 							:class="fieldClass"
 						/>
 
@@ -117,7 +117,7 @@
 							ref="phoneField"
 							v-model="customerData.mobile_no"
 							:country="phoneCountry"
-							:placeholder="__('Phone number') + ' *'"
+							:placeholder="__('Phone number') + star('mobile_no')"
 							:input-class="fieldClass"
 							@country-change="onPhoneCountry"
 						/>
@@ -128,7 +128,7 @@
 						<input
 							v-model="customerData.email_id"
 							type="email"
-							:placeholder="__('Email') + ' *'"
+							:placeholder="__('Email') + star('email_id')"
 							:class="fieldClass"
 						/>
 					</div>
@@ -309,6 +309,8 @@ import { logger } from "@/utils/logger"
 //// Neoffice — the questions asked before a customer is created: a customer who may already exist, a customer without
 //// an address (neoffice-maintenance#1109, #1120; the same as the desk's creation window).
 import { creationKey, duplicateSentence, matchReason, nextCreationQuestion } from "@/utils/customerCreationWarnings"
+//// Neoffice — the fields the form waits for, a star beside each (27.12.2026)
+import { askedFields, isComplete } from "@/utils/customerFormFields"
 //// Neoffice — which group a new customer starts in, and whether the cashier still has to choose one (neoffice-maintenance#3108)
 import { customerGroupIsMissing, preferredCustomerGroup } from "@/utils/customerGroups"
 //// Neoffice — frappe-ui's <Input> is no longer imported: the compact form uses plain
@@ -443,21 +445,12 @@ const fullName = computed(() => {
 const isFormValid = computed(() => {
 	//// Neoffice — a group is chosen where there is a choice: the form no longer files a customer in a group taken at random (neoffice-maintenance#3108)
 	if (customerGroupIsMissing({ groups: customerGroups.value, chosen: customerGroup.value })) return false
-	if (isCompany.value) {
-		return !!customerData.value.company_name.trim()
-	}
-	const hasName = !!(
-		customerData.value.first_name.trim() && customerData.value.last_name.trim()
-	)
-	// Editing an existing customer: only the name is mandatory.
-	if (isEditMode.value) return hasName
-	// Creating a new customer: keep phone + email required for data quality.
-	return !!(
-		hasName &&
-		(customerData.value.mobile_no || "").trim() &&
-		customerData.value.email_id.trim()
-	)
+	return isComplete(customerData.value, formKind.value)
 })
+
+//// Neoffice — the star beside a field and the button say the same thing (utils/customerFormFields.js): a company is asked its e-mail too, which the site wants from any new customer
+const formKind = computed(() => ({ company: isCompany.value, editing: isEditMode.value }))
+const star = (field) => (askedFields(formKind.value).includes(field) ? " *" : "")
 
 const showAddressFields = computed(
 	() => posSettingsStore.showAddressFieldsInCustomerForm,
