@@ -129,9 +129,11 @@
 							dir="ltr"
 							>v{{ appVersion }}</span
 						>
+						<!-- //// Neoffice — the till's name does too: a sign left it the room of its first letter (27.12.2026). -->
 						<span
 							v-if="profileName"
 							dir="auto"
+							:class="signed && 'max-lg:!hidden'"
 							class="text-pos-sm text-gray-600 truncate hidden sm:inline border-s border-gray-300 ps-2"
 						>
 							{{ profileName }}

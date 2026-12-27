@@ -69,12 +69,12 @@ describe("the header of a till", () => {
 		expect(words().exists()).toBe(false)
 	})
 
-	it("has the place of the version on a tablet held upright, which was cut in the middle", async () => {
-		header({ printerTroubles: [] })
-		const version = () => wrapper.findAll("span").find((one) => /^v\S/.test(one.text()))
-		expect(version().classes()).not.toContain("max-lg:!hidden")
+	it("has the place of the version and of the till's name on a tablet held upright: cut there, they said « v3 » and one letter", async () => {
+		header({ printerTroubles: [], profileName: "Front till" })
+		const span = (words) => wrapper.findAll("span").find((one) => words.test(one.text()))
+		for (const words of [/^v\S/, /^Front till$/]) expect(span(words).classes(), String(words)).not.toContain("max-lg:!hidden")
 		await wrapper.setProps({ printerTroubles: [lacks("drawer")] })
-		expect(version().classes()).toContain("max-lg:!hidden")
+		for (const words of [/^v\S/, /^Front till$/]) expect(span(words).classes(), String(words)).toContain("max-lg:!hidden")
 	})
 
 	it("says the printers of the stations too, the most pressing on the sign and all of them at a tap", async () => {
