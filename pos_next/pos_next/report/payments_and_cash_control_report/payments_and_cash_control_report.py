@@ -378,7 +378,9 @@ def _get_cash_in_out(data):
 
 def get_conditions(filters):
 	"""Build WHERE conditions"""
-	filters = filters or {}
+	# //// Neoffice — the caller's own dict, empty as it may be: user_permission_scope writes its values in it for the query (upstream: `filters or {}`, which
+	# //// makes another one of an empty dict, and an account kept to a till could no longer open the report without a filter). To drop with that part.
+	filters = {} if filters is None else filters
 	conditions = []
 
 	if filters.get("from_date"):

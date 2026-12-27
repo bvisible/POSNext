@@ -158,30 +158,8 @@ class TestPOSClosingShift(unittest.TestCase):
 		self.assertEqual(summary["collected_total"], 50)
 		self.assertEqual(summary["outstanding_total"], 50)
 
-	def test_credit_return_is_unaffected(self):
-		"""Credit returns with no payment rows still contribute nothing and skip early."""
-		summary = _empty_summary()
-		payments, taxes = [], []
-
-		credit_return = _invoice(
-			"INV-RET",
-			grand_total=-100,
-			paid_amount=0,
-			is_return=1,
-			payments=[],
-		)
-		credit_return["return_against"] = "INV-FULL"
-
-		txn = _process_invoice(credit_return, "sales_invoice", "USD", "Cash", payments, taxes, summary)
-
-		self.assertEqual(txn["grand_total"], 0)
-		self.assertEqual(txn["collected_amount"], 0)
-		self.assertEqual(txn["outstanding_amount"], 0)
-		self.assertEqual(summary["grand_total"], 0)
-		self.assertEqual(summary["collected_total"], 0)
-		self.assertEqual(summary["outstanding_total"], 0)
-		self.assertEqual(summary["returns_total"], 0)
-
+	# //// Neoffice — removed: upstream's test_credit_return_is_unaffected asked that a return with no money counts for nothing at the closing. Ours counts it, and
+	# //// tests/test_the_closing_counts_a_return_on_account.py plays it. To take back if upstream's _process_invoice() is taken back.
 	def test_refund_return_reduces_collected(self):
 		"""A refunded return takes money out of the drawer and out of collected."""
 		summary = _empty_summary()

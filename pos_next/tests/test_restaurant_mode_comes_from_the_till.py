@@ -295,7 +295,7 @@ class TestTheTillReadsItsEffectiveMode(Tills, FrappeTestCase):
 				"pos_next.restaurant.permissions.rights_of_the_user",
 				side_effect=RuntimeError("rights are down"),
 			),
-			patch.object(frappe, "log_error") as logged,
+			patch("pos_next.utils.log_error_without_telemetry") as logged,
 		):
 			registry.extend_bootstrap_settings(settings, None)
 		self.assertTrue(logged.called, "the failing hook should have been logged")

@@ -1329,6 +1329,7 @@ import {
 	roundTotal,
 } from "@/utils/currency";
 import { getInvoiceStatusColor } from "@/utils/invoice";
+import { refundInCoins } from "@/utils/refundInCoins"; //// Neoffice — see the watcher of moneyTotal
 import { refundWeight, splitRefund } from "@/utils/returnRefund";
 //// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
 import { lookingFor } from "@/utils/spellings";
@@ -1893,6 +1894,8 @@ const totalPaymentAmount = computed(() =>
 
 //// Neoffice — see the watcher of moneyTotal
 const weightOfMode = ref({});
+const isTheDrawers = (mode) =>
+	paymentMethods.value.some((method) => method.mode_of_payment === mode && method.type === "Cash");
 
 const maxRefundableAmount = computed(() => {
 	if (!originalInvoice.value) return 0;
@@ -2067,7 +2070,8 @@ watch(moneyTotal, (newTotal) => {
 	if (rows.length > 1 && !weights.some((weight) => weight > 0)) return;
 
 	//// Neoffice — new rows, turned into the currency again when this refund gives it back (upstream writes in the rows)
-	const shares = splitRefund(maxRefundableAmount.value, weights);
+	const inCash = rows.map((row) => isTheDrawers(row.mode_of_payment));
+	const shares = refundInCoins(splitRefund(maxRefundableAmount.value, weights), weights, inCash); //// Neoffice — no coin under 5 centimes (27.12.2026)
 	takeRows(rows.map((row, index) => ({ ...row, amount: shares[index] })));
 });
 

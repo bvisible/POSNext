@@ -63,6 +63,7 @@ TILL = "tillsweep-till@yopmail.com"
 OTHER_CASHIER = "tillsweep-other-cashier@yopmail.com"
 MANAGER = "tillsweep-manager@yopmail.com"
 REPORTER = "tillsweep-reporter@yopmail.com"
+PROMOTER = "tillsweep-promoter@yopmail.com"
 COUNTER = "tillsweep-counter@yopmail.com"
 QR_CASHIER = "tillsweep-qr-cashier@yopmail.com"
 QR_CASHIER_ELSEWHERE = "tillsweep-qr-cashier-elsewhere@yopmail.com"
@@ -207,6 +208,11 @@ def _set_user(user):
 	frappe.local.form_dict = form
 
 
+def _refusals_of(user):
+	"""What a refusal is for `user`: a visitor may also be asked to sign in (401), an account with no right never is."""
+	return (frappe.PermissionError, frappe.AuthenticationError) if user == "Guest" else frappe.PermissionError
+
+
 def _where_neoresto_runs(call):
 	"""``call`` made on a site that runs NeoResto: the restaurant's entry points ask the site's flag first."""
 
@@ -270,6 +276,8 @@ class TestTillEndpointsSweep(FrappeTestCase):
 		_user(MANAGER, [MANAGER_ROLE], "System User")
 		# Accounts User: the role that reads Sales Invoice reports in a standard ERPNext.
 		_user(REPORTER, ["Sales Manager", "Accounts User"], "System User")
+		# A referral code asks for both rights: to write promotions (Sales Manager) and the customer (Sales User).
+		_user(PROMOTER, ["Sales Manager", "Sales User"], "System User")
 		self.fx = _till()
 		# The till's settings name a wallet account, as a till that sells wallets has: the wallet
 		# helpers run to their end instead of stopping on the missing setting.
@@ -344,7 +352,7 @@ class TestTillEndpointsSweep(FrappeTestCase):
 			),
 			("get_active_coupons", lambda: offers.get_active_coupons(fx.customer, fx.company)),
 			("get_customers", lambda: customers.get_customers("", PROFILE)),
-			("get_customer_details", lambda: customers.get_customer_details(fx.customer)),
+			("get_customer_details", lambda: customers.get_customer_details(fx.customer, PROFILE)),
 			("get_customer_balance", lambda: credit_sales.get_customer_balance(fx.customer, fx.company)),
 			(
 				"get_available_credit",
@@ -672,7 +680,7 @@ class TestTillEndpointsSweep(FrappeTestCase):
 	def _refused(self, user, label, call):
 		_set_user(user)
 		try:
-			with self.assertRaises(frappe.PermissionError, msg=f"{label} answered {user}"):
+			with self.assertRaises(_refusals_of(user), msg=f"{label} answered {user}"):
 				call()
 		finally:
 			_set_user("Administrator")
@@ -1233,7 +1241,7 @@ class TestTillEndpointsSweep(FrappeTestCase):
 				self._refused(user, call.__name__, lambda call=call: call(today))
 		# The promotion module's own rule: reading or writing Promotional Scheme.
 		self._served(REPORTER, "get_referral_codes", promotions.get_referral_codes)
-		self._served(REPORTER, "apply_referral_code", self._apply_made_up_referral_code)
+		self._served(PROMOTER, "apply_referral_code", self._apply_made_up_referral_code)
 		self._refused(TILL, "apply_referral_code", self._apply_made_up_referral_code)
 
 

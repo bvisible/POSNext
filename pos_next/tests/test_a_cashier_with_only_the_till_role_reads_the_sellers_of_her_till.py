@@ -152,10 +152,10 @@ class TestACashierWithOnlyTheTillRoleReadsTheSellersOfHerTill(FrappeTestCase):
 		self.assertNotIn("commission_rate", asked[0])
 
 	def test_an_account_that_is_not_on_the_profile_is_still_refused(self):
-		"""The access to the POS Profile is the only gate of the list: an account that reads Sales Person is no exception."""
-		with as_role("sales_user"):
-			with self.assertRaises(frappe.ValidationError):
-				pos_profile.get_sales_persons(self.fx.profile)
+		"""The access to the till is the gate of the list (`require_till_access`): the cashier of another till is refused."""
+		frappe.set_user(OTHER_TILL)
+		with self.assertRaises(frappe.PermissionError):
+			pos_profile.get_sales_persons(self.fx.profile)
 
 	def test_a_till_that_does_not_use_sellers_offers_none_to_her_either(self):
 		frappe.db.set_value(

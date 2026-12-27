@@ -5,6 +5,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { initPrecision } from "@/utils/currency";
+
 const server = vi.hoisted(() => ({ answers: {}, sent: [] }));
 
 vi.mock("frappe-ui", () => ({
@@ -156,6 +158,28 @@ describe("a part of a sale paid by several modes", () => {
 			["Card", 6.67],
 			["Cash", 3.33],
 		]);
+	});
+
+	it("leaves the drawer in coins that exist, the centimes going back by card (francs)", async () => {
+		initPrecision({ smallest_currency_fraction: 0.05 });
+		try {
+			await open([
+				{ mode_of_payment: "Card", amount: 40 },
+				{ mode_of_payment: "Cash", amount: 20 },
+			]);
+			await giveBack(1);
+			expect(money()).toEqual([
+				["Card", 6.65],
+				["Cash", 3.35],
+			]);
+			await giveBack(6);
+			expect(money()).toEqual([
+				["Card", 40],
+				["Cash", 20],
+			]);
+		} finally {
+			initPrecision({});
+		}
 	});
 
 	it("goes to the till's own mode when it does not take the one of the sale", async () => {

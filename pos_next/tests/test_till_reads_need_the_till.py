@@ -107,10 +107,10 @@ class TestTillReadsNeedTheTill(FrappeTestCase):
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
 
-	def _assert_refused(self, calls):
+	def _assert_refused(self, calls, refusals=frappe.PermissionError):
 		for label, call in calls:
 			with self.subTest(call=label):
-				with self.assertRaises(frappe.PermissionError):
+				with self.assertRaises(refusals):
 					call()
 
 	def test_a_portal_account_is_refused_everywhere(self):
@@ -118,8 +118,12 @@ class TestTillReadsNeedTheTill(FrappeTestCase):
 		self._assert_refused(_calls_at(ANY_PROFILE) + _calls_naming_no_till())
 
 	def test_a_visitor_is_refused_everywhere(self):
+		# He is asked to sign in (401), where an account with no right is refused (403)
 		frappe.set_user("Guest")
-		self._assert_refused(_calls_at(ANY_PROFILE) + _calls_naming_no_till())
+		self._assert_refused(
+			_calls_at(ANY_PROFILE) + _calls_naming_no_till(),
+			refusals=(frappe.PermissionError, frappe.AuthenticationError),
+		)
 
 	def test_a_desk_account_with_no_till_right_is_refused_at_a_named_till(self):
 		# Neither assigned to the profile nor reading sales invoices.
