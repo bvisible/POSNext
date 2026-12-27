@@ -121,6 +121,30 @@ describe("the foot of the cart at a table", () => {
 		expect(printer().classes()).not.toContain("ms-2.5")
 	})
 
+	it("says on a line of its own what a paper waits for: the bubble of its button lay over the total, for as long as the roll was missing (27.12.2026)", async () => {
+		const { ticketState } = await import("@/utils/provisionalTicket")
+		const line = () => wrapper.find("[data-paper-waits]")
+		const bubble = () => wrapper.find("[data-provisional-ticket-state], [data-kitchen-ticket-state]")
+		const says = async (phase, text) => {
+			Object.assign(ticketState, { phase, text })
+			await wrapper.vm.$nextTick()
+		}
+		mountCart()
+		try {
+			await says("printing", "Printing…")
+			expect([line().exists(), bubble().text()]).toEqual([false, "Printing…"])
+			await says("offline", "No more paper: the ticket will come out once the roll is changed")
+			expect([line().text(), bubble().exists()]).toEqual(["No more paper: the ticket will come out once the roll is changed", false])
+			// Between the total and the buttons, which stay under the finger
+			expect(line().element.nextElementSibling).toBe(wrapper.find("[data-foot-of-a-table]").element)
+		} finally {
+			await says("idle", "")
+		}
+		expect(line().exists()).toBe(false)
+		await wrapper.setProps({ kitchenTicket: { available: true, phase: "offline", text: "Printer offline" } })
+		expect([line().text(), bubble().exists()]).toEqual(["Printer offline", false])
+	})
+
 	it("writes the amount to pay in ink, the biggest figure of the cart", () => {
 		mountCart()
 		const amount = wrapper.find("[data-grand-total]")

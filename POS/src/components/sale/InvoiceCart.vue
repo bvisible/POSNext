@@ -2368,6 +2368,11 @@
 					{{ orderEverythingLabel() }}
 				</button>
 			</div>
+			<!-- //// Neoffice — what the bill or the kitchen ticket waits for (no more paper, a printer that is off), in the flow of the foot: the bubble over its button hid the total for as long as the roll -->
+			<!-- //// was missing. The buttons stay under the finger, the total goes up by a line (27.12.2026). -->
+			<p v-if="waitingPaper" role="status" aria-live="polite" data-paper-waits class="mb-1.5 rounded-neo-md bg-amber-100 px-2.5 py-1.5 text-[13px] font-semibold leading-snug text-amber-900">
+				{{ waitingPaper }}
+			</p>
 			<!-- Restaurant Mode Buttons -->
 			<!-- //// Neoffice — every button of the row is as tall as a finger is wide (48 px, they were 36), sized from the row so that their own lines stay as they are; the paper's one or -->
 			<!-- //// two (FOOT_PAPER_BUTTON, in the script) stand away from « Pay »: on a tablet a big finger paid instead of printing (asked on 24.12.2026) -->
@@ -2483,8 +2488,9 @@
 						<svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2zM9 8h6M9 12h6" />
 						</svg>
+						<!-- //// Neoffice — what it waits for is on the line above the buttons (`waitingPaper`) -->
 						<span
-							v-if="kitchenTicket.phase !== 'idle' && kitchenTicket.text"
+							v-if="!['idle', 'offline'].includes(kitchenTicket.phase) && kitchenTicket.text"
 							role="status"
 							aria-live="polite"
 							data-kitchen-ticket-state
@@ -2562,9 +2568,9 @@
 							d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"
 						/>
 					</svg>
-						<!-- //// Neoffice — what the ticket's state means, in words, above the button (ruling 97, task 28a). -->
+						<!-- //// Neoffice — what the ticket's state means, in words, above the button (ruling 97, task 28a); what it waits for is on the line above the buttons (`waitingPaper`). -->
 						<span
-							v-if="ticketState.phase !== 'idle'"
+							v-if="!['idle', 'offline'].includes(ticketState.phase)"
 							role="status"
 							aria-live="polite"
 							data-provisional-ticket-state
@@ -3438,11 +3444,13 @@ import { isMenuLine } from "@/utils/menuGroups";
 const ticketStateClass = computed(
 	() =>
 		({
+			//// Neoffice — no colour for a ticket that waits: `waitingPaper` says it
 			printed: "bg-green-600 text-white",
-			offline: "bg-amber-500 text-white",
 			failed: "bg-red-600 text-white",
 		})[ticketState.phase] || "bg-gray-800 text-white"
 );
+//// Neoffice — the paper of the table that waits for its printer, in words: its bill first (27.12.2026)
+const waitingPaper = computed(() => [ticketState, props.kitchenTicket].find((paper) => paper?.phase === "offline")?.text || "");
 
 //// Neoffice — [R] added: what the restaurant action bar needs. hasSendableItems
 //// gates the Validate button on there being a line not yet sent (it must also count
@@ -4214,8 +4222,8 @@ const FOOT_PAPER_BUTTON =
 const kitchenTicketStateClass = computed(
 	() =>
 		({
+			//// Neoffice — no colour for a ticket that waits: `waitingPaper` says it
 			printed: "bg-green-600 text-white",
-			offline: "bg-amber-500 text-white",
 			failed: "bg-red-600 text-white",
 		})[props.kitchenTicket?.phase] || "bg-gray-800 text-white"
 );

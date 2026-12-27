@@ -77,12 +77,13 @@ describe("the header of a till", () => {
 		for (const words of [/^v\S/, /^Front till$/]) expect(span(words).classes(), String(words)).toContain("max-lg:!hidden")
 	})
 
+	// The width in pixels: the till's sheet knows no `2xl`, and a class it does not know hides nothing
 	it("has the place of the time since the opening on a laptop, where the name of the till was cut to two letters", async () => {
 		header({ printerTroubles: [], shiftDuration: "4 Hours" })
 		const sinceTheOpening = () => wrapper.find('span[label="Shift Open:"]')
-		expect(sinceTheOpening().classes()).not.toContain("max-2xl:!hidden")
+		expect(sinceTheOpening().classes()).not.toContain("max-[1535px]:!hidden")
 		await wrapper.setProps({ printerTroubles: [lacks("paper")] })
-		expect(sinceTheOpening().classes()).toContain("max-2xl:!hidden")
+		expect(sinceTheOpening().classes()).toContain("max-[1535px]:!hidden")
 	})
 
 	it("says the printers of the stations too, the most pressing on the sign and all of them at a tap", async () => {
