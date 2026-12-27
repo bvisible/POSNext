@@ -247,7 +247,7 @@
 	</div>
 
 
-	<!-- The correction of how the ticket in hand was paid: the cashier's, for their own session, or a till manager's -->
+	<!-- The correction of how the ticket in hand was paid: a till manager's -->
 	<TicketCorrectionDialog
 		v-if="data?.can_correct"
 		v-model="showCorrection"

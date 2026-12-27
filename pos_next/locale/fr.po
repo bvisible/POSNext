@@ -28034,10 +28034,6 @@ msgid "The session of this ticket is closed: only the tickets of an open session
 msgstr "La session de ce ticket est clôturée : seuls les tickets d'une session ouverte peuvent être corrigés."
 
 #: pos_next/api/ticket_correction.py
-msgid "This ticket is of a colleague's session: the colleague or a till manager corrects it."
-msgstr "Ce ticket appartient à la session d'un collègue : seul ce collègue ou un responsable de caisse peut le corriger."
-
-#: pos_next/api/ticket_correction.py
 msgid "This ticket is cancelled: it cannot be corrected."
 msgstr "Ce ticket est annulé : il ne peut pas être corrigé."
 
@@ -29472,10 +29468,6 @@ msgstr "Consulter et corriger les tickets"
 #: pos_next/api/open_shifts.py
 msgid "Sales and Average leave the tips out. The columns of the modes of payment are what came in by each mode, tips included. Opening float is what each drawer was opened with. Drawer total is the cash the drawer should hold, the opening float included."
 msgstr "Les ventes et le ticket moyen excluent les tips. Les colonnes des modes de paiement indiquent les encaissements de chaque mode, tips inclus. Le fonds de caisse est le montant avec lequel chaque tiroir a été ouvert. Le total tiroir est l'argent que le tiroir doit contenir, fonds de caisse compris."
-
-#: pos_next/api/ticket_correction.py
-msgid "This till hides the expected amounts: ask a till manager to correct a ticket."
-msgstr "Cette caisse masque les montants attendus : demandez à un gérant de caisse de corriger un ticket."
 
 #: pos_next/till_settings/registry.py
 msgid "Stations screens"
@@ -36470,3 +36462,39 @@ msgstr "Je n'ai plus de tiroir"
 #: POS/src/composables/usePrinterNotices.js
 msgid "The till says no more about a drawer. It will know the next one you plug in."
 msgstr "La caisse n'affiche plus rien au sujet du tiroir. Elle reconnaîtra le prochain tiroir branché."
+
+#: pos_next/api/ticket_correction.py
+msgid "Only a till manager corrects a ticket: ask them."
+msgstr "Seul le responsable de caisse peut corriger un ticket : adressez-vous à lui."
+
+#: pos_next/public/js/sales_invoice.js
+msgid "Correct the payment"
+msgstr "Corriger le paiement"
+
+#: pos_next/public/js/sales_invoice.js
+msgid "How was it paid?"
+msgstr "Comment a-t-il été payé ?"
+
+#: pos_next/public/js/sales_invoice.js
+msgid "Several modes"
+msgstr "Plusieurs modes"
+
+#: pos_next/public/js/sales_invoice.js
+msgid "This ticket can no longer be corrected."
+msgstr "Ce ticket ne peut plus être corrigé."
+
+#: pos_next/public/js/sales_invoice.js
+msgid "Reopen the day from its closing, correct the ticket, then close again."
+msgstr "Rouvrez la journée depuis sa clôture, corrigez le ticket, puis clôturez de nouveau."
+
+#: pos_next/public/js/sales_invoice.js
+msgid "The ticket is not corrected"
+msgstr "Le ticket n'est pas corrigé"
+
+#: pos_next/public/js/sales_invoice.js
+msgid "Show the closing"
+msgstr "Afficher la clôture"
+
+#: pos_next/public/js/sales_invoice.js
+msgid "The ticket is cancelled and sold again, the same, with this payment. Nobody is refunded."
+msgstr "Le ticket est annulé, puis vendu de nouveau à l'identique, avec ce mode de paiement. Personne n'est remboursé."
