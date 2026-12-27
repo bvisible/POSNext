@@ -4046,6 +4046,12 @@ onUnmounted(() => {
  * Setup and start periodic stock sync from worker (called when items first load)
  */
 async function setupPeriodicStockSync(warehouse) {
+	//// Neoffice — the listeners are attached whatever the refresh does (ruling 84: it is always on), so before it is started: a worker that falls while it is asked is followed by one that starts the refresh by itself
+	//// (utils/offline/workerClient.js), and the quantities it brought were not listened to (27.12.2026).
+	// Listen for stock sync completion events
+	window.addEventListener("stockSyncComplete", handleStockSyncComplete);
+	window.addEventListener("stockSyncError", handleStockSyncError);
+
 	try {
 		//// Neoffice — always on, every minute, with no switch and no interval (NeoResto lot 1, task 13, ruling 84).
 		//// Upstream read `pos_stock_sync_settings` from the browser's storage and started the sync only when the
@@ -4060,11 +4066,7 @@ async function setupPeriodicStockSync(warehouse) {
 		log.success("Periodic stock sync started:", result.status);
 		isStockSyncActive.value = true;
 
-		//// Neoffice — the listeners are attached whatever the refresh does (ruling 84: it is always on).
-		// Listen for stock sync completion events
-		window.addEventListener("stockSyncComplete", handleStockSyncComplete);
-		window.addEventListener("stockSyncError", handleStockSyncError);
-
+		//// Neoffice — upstream attached its listeners here, after the start: they are attached above, before it.
 		// Poll stock sync status every 10 seconds to update the indicator
 		const statusPollInterval = setInterval(async () => {
 			try {

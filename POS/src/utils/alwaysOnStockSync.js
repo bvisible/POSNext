@@ -25,7 +25,10 @@ export function forgetTheOldStockSyncSetting() {
  */
 export async function startAlwaysOnStockSync(worker, { warehouse, itemCodes }) {
 	forgetTheOldStockSyncSetting()
-	const config = await worker.configureStockSync({ warehouse, itemCodes, intervalMs: STOCK_SYNC_INTERVAL_MS })
-	const result = await worker.startStockSync()
+	// Both are said before either is answered: a worker that falls in between is followed by one that is told both (offline/workerClient.js)
+	const [config, result] = await Promise.all([
+		worker.configureStockSync({ warehouse, itemCodes, intervalMs: STOCK_SYNC_INTERVAL_MS }),
+		worker.startStockSync(),
+	])
 	return { config, result }
 }

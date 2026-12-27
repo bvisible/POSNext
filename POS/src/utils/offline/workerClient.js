@@ -37,6 +37,16 @@ export const CACHE_WRITE_FAILED_EVENT = "posnext:offline-cache-write-failed";
 
 const REVIVE_INTERVAL_MS = 60 * 1000;
 
+//// Neoffice — what the page tells a worker and the worker holds in its memory alone, in the order the next one is told it (27.12.2026). A worker started again had none of it: without the page's token the site refused
+//// every reading of the stock, until the page renewed the token half an hour later; the variants, a till put offline by hand and the refresh itself were lost the same way.
+const HELD_BY_THE_WORKER = [
+	"SET_CSRF_TOKEN",
+	"SET_SHOW_VARIANTS_AS_ITEMS",
+	"SET_MANUAL_OFFLINE",
+	"CONFIGURE_STOCK_SYNC",
+	"START_STOCK_SYNC",
+];
+
 /** Writes to the offline cache, which only the worker performs. */
 const WORKER_WRITES = new Set([
 	"CACHE_ITEMS",
@@ -84,6 +94,7 @@ class OfflineWorkerClient {
 		this.healthCheckInterval = null;
 		this.healthCheckActive = false; // Prevent double-initialization
 		this.lastHealthCheck = Date.now();
+		this.told = new Map(); //// Neoffice — see HELD_BY_THE_WORKER
 
 		// Retry configuration
 		this.maxRetries = 3;
@@ -265,9 +276,26 @@ class OfflineWorkerClient {
 				log.error("Worker message error", error);
 				this.handleWorkerCrash("Worker message error", error.message);
 			};
+
+			this.tellAgain(this.worker); //// Neoffice — before any other word of the page (HELD_BY_THE_WORKER)
 		} catch (error) {
 			log.error("Failed to create worker", error);
 			this.handleWorkerCrash("Worker creation failed", error.message);
+		}
+	}
+
+	//// Neoffice — added methods (27.12.2026): the last of each word a worker holds is kept here, for the one that takes its place (HELD_BY_THE_WORKER)
+	keepForTheNext(type, payload) {
+		if (type === "STOP_STOCK_SYNC") this.told.delete("START_STOCK_SYNC");
+		if (!HELD_BY_THE_WORKER.includes(type)) return;
+		// New items to follow come without the interval: what is not given stays what it was
+		const given = Object.entries(payload).filter(([, value]) => value !== undefined);
+		this.told.set(type, { ...this.told.get(type), ...Object.fromEntries(given) });
+	}
+
+	tellAgain(worker) {
+		for (const type of HELD_BY_THE_WORKER) {
+			if (this.told.has(type)) worker.postMessage({ type, payload: this.told.get(type) });
 		}
 	}
 
@@ -417,6 +445,9 @@ class OfflineWorkerClient {
 	}
 
 	async sendMessage(type, payload = {}, isRetry = false) {
+		//// Neoffice — a second try carries the word of before: the page may have said another since
+		if (!isRetry) this.keepForTheNext(type, payload);
+
 		// A cache write to a worker that gave up: try to start it again first (at most
 		// once a minute), so the write is not lost while the server is reachable
 		if (
