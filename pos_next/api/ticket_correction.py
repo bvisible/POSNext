@@ -4,11 +4,10 @@
 # //// same session at the same time, with the right modes, and both tickets keep who did it and why.
 """Cancel a ticket and sell it again with the right modes of payment.
 
-The cashier of a session corrects the tickets of their own session, and a till manager those of any session (asked on 20.12.2026: a till with
-no device linked to its card terminal has the cashier type the amount, so the cashier is the first to see the mistake). Only a ticket of a
-session still open (the closing of a closed session has been counted), only what nothing outside the till knows about, and, on a till that
-hides the expected amounts, a till manager only: the correction moves money from one mode to another, and a cashier who cannot see what
-the drawer expects must not be able to make it match what was counted. Who did it and why stay on both tickets. A sale paid through a payment provider (a card or TWINT payment that the provider debited) is never
+A till manager corrects a ticket, whoever sold it, and nobody else (asked on 27.12.2026: the cashier asks the manager; from 20.12 the cashier
+of the session could): the correction moves money from one mode to another, and the person who counts a drawer must not be the one who can
+make it match. Only a ticket of a session still open (the closing of a closed session has been counted), and only what nothing outside the
+till knows about. Who did it and why stay on both tickets. A sale paid through a payment provider (a card or TWINT payment that the provider debited) is never
 corrected here: cancelling it would leave the customer debited with no ticket, so it goes back as a return, which refunds the customer
 through the provider, and is sold again. The same goes for what a cancel and a new submit would not give back as it was: a coupon, a gift
 card, loyalty points (redeemed, or turned into wallet balance), a customer balance, a tip already handed out, a sale not paid in full, a
@@ -17,7 +16,8 @@ table another order now sits at, stock taken from several batches on one line or
 The sale made again is copied **before** the cancel: ERPNext forgets a line's batch when it cancels.
 
 One rule decides it, ``_refusals``: the list of the tickets asks it for every ticket to show the button or its reason, the invoice history
-for the page it shows (``corrections_of_the_history``), and the correction asks it again for the one ticket before it touches anything.
+for the page it shows (``corrections_of_the_history``), the ticket's form in the desk for itself (``before_correcting``), and the correction
+asks it again for the one ticket before it touches anything.
 """
 
 import json
@@ -327,28 +327,62 @@ def _page_of_names(invoices) -> list[str]:
 
 @frappe.whitelist()
 def corrections_of_the_history(pos_profile: str, invoices: list | str):
-	"""Which tickets of a page of the invoice history the caller may correct, and why not the others (asked on 27.12.2026).
+	"""Which tickets of a page of the invoice history can be corrected, and why not the others: a till manager's question (asked on 27.12.2026).
 
-	The person who sees the mistake right after the sale corrects it from the history, without waiting for the closing. The rule is the
-	correction's own (``_refusals``, and whose session a person reaches). The history also lists what has nothing to correct: a draft, a
-	return and a sale of no session are left out of the answer. A cashier of a till that hides the expected amounts is offered nothing.
-	Reads only."""
+	The mistake seen right after the sale is corrected from the history, without waiting for the closing. The rule is the correction's own
+	(``_refusals``). The history also lists what has nothing to correct: a draft, a return and a sale of no session are left out of the
+	answer. A cashier is offered nothing: they ask the manager. Reads only."""
 	from pos_next.api.cash_entry import is_till_manager, require_system_user, require_till_access
-	from pos_next.api.shift_tickets import _hhmm
 
 	require_system_user()
 	require_till_access(pos_profile)
 	names = _page_of_names(invoices)
-	manager = is_till_manager()
-	blind = frappe.db.get_value(
-		"POS Settings", {"pos_profile": pos_profile, "enabled": 1}, "hide_expected_amount"
-	)
-	if cint(blind) and not manager:
+	if not is_till_manager():
 		return {"can_correct": False, "modes": [], "tickets": {}}
-	result = {"can_correct": True, "modes": ordinary_modes(pos_profile), "tickets": {}}
-	if not names:
-		return result
+	return {
+		"can_correct": True,
+		"modes": ordinary_modes(pos_profile),
+		"tickets": _offered(pos_profile, names),
+	}
 
+
+@frappe.whitelist()
+def before_correcting(invoice: str):
+	"""The same for the ticket on screen in the desk, so that the manager corrects it without opening a session (asked on 27.12.2026).
+
+	None when there is nothing to offer: to who is not a till manager, for an invoice the till did not sell, and for a ticket of a closed
+	day, unless that day can still be reopened: its closing is then named, since that is the way to the correction."""
+	from pos_next.api.cash_entry import is_till_manager
+	from pos_next.reopening import CLOSING, refusal
+
+	ticket = frappe.get_doc("Sales Invoice", invoice)
+	ticket.check_permission("read")
+	if not is_till_manager() or not ticket.pos_profile:
+		return None
+	offered = _offered(ticket.pos_profile, [ticket.name]).get(ticket.name)
+	if not offered:
+		return None
+	closing = frappe.db.get_value(
+		CLOSING,
+		{"pos_opening_shift": ticket.posa_pos_opening_shift, "docstatus": 1},
+		["name", "user", "pos_opening_shift", "pos_profile", "creation"],
+		as_dict=True,
+	)
+	if closing and refusal(closing):
+		return None
+	return {
+		**offered,
+		"closing": closing.name if closing else "",
+		"modes": ordinary_modes(ticket.pos_profile),
+	}
+
+
+def _offered(pos_profile, names) -> dict[str, dict]:
+	"""{ticket: its hour, what was paid, and whether it can be corrected or why not} for the sales of the till's sessions among ``names``."""
+	from pos_next.api.shift_tickets import _hhmm
+
+	if not names:
+		return {}
 	sales = frappe.get_all(
 		"Sales Invoice",
 		filters={
@@ -362,39 +396,33 @@ def corrections_of_the_history(pos_profile: str, invoices: list | str):
 		limit_page_length=0,
 	)
 	if not sales:
-		return result
-	shifts = {
-		row.name: row
-		for row in frappe.get_all(
+		return {}
+	sold = [sale.name for sale in sales]
+	open_shifts = set(
+		frappe.get_all(
 			"POS Opening Shift",
-			filters={"name": ["in", list({sale.posa_pos_opening_shift for sale in sales})]},
-			fields=["name", "user", "status", "pos_closing_shift"],
-			limit_page_length=0,
+			filters={
+				"name": ["in", list({sale.posa_pos_opening_shift for sale in sales})],
+				"status": "Open",
+				"pos_closing_shift": ["is", "not set"],
+			},
+			pluck="name",
 		)
-	}
-	open_shifts = {name for name, row in shifts.items() if row.status == "Open" and not row.pos_closing_shift}
-	reached = {name for name, row in shifts.items() if manager or row.user == frappe.session.user}
-	# A closed session is closed for everybody: it is said before whose it was
-	theirs = [sale.name for sale in sales if sale.posa_pos_opening_shift in open_shifts - reached]
-	refused = _refusals(pos_profile, [sale.name for sale in sales if sale.name not in theirs], open_shifts)
-	colleague = _("This ticket is of a colleague's session: the colleague or a till manager corrects it.")
-	refused.update(dict.fromkeys(theirs, colleague))
-
-	# What the drawer took is read for the tickets the caller corrects, and for those only
-	offered = [sale.name for sale in sales if sale.name not in refused]
+	)
+	refused = _refusals(pos_profile, sold, open_shifts)
 	payments: dict[str, list] = {}
-	if offered:
-		for row in frappe.get_all(
-			"Sales Invoice Payment",
-			filters={"parenttype": "Sales Invoice", "parent": ["in", offered]},
-			fields=["parent", "mode_of_payment", "amount"],
-			order_by="parent, idx",
-			limit_page_length=0,
-		):
-			payments.setdefault(row.parent, []).append(row)
+	for row in frappe.get_all(
+		"Sales Invoice Payment",
+		filters={"parenttype": "Sales Invoice", "parent": ["in", sold]},
+		fields=["parent", "mode_of_payment", "amount"],
+		order_by="parent, idx",
+		limit_page_length=0,
+	):
+		payments.setdefault(row.parent, []).append(row)
+	offered = {}
 	for sale in sales:
 		sale.payments = payments.get(sale.name, [])
-		result["tickets"][sale.name] = {
+		offered[sale.name] = {
 			"name": sale.name,
 			"time": _hhmm(sale.posting_time),
 			"correctable": sale.name not in refused,
@@ -403,7 +431,7 @@ def corrections_of_the_history(pos_profile: str, invoices: list | str):
 				{"mode_of_payment": mode, "amount": amount} for mode, amount in _net_rows(sale).items()
 			],
 		}
-	return result
+	return offered
 
 
 def _net_rows(invoice) -> dict[str, float]:
@@ -475,16 +503,9 @@ def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 	if not found or not found.pos_profile or not found.posa_pos_opening_shift:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	require_till_access(found.pos_profile)
-	# A cashier reaches their own session only, a till manager any (the rule of every endpoint that reads a session)
+	if not is_till_manager():
+		frappe.throw(_("Only a till manager corrects a ticket: ask them."), frappe.PermissionError)
 	opening = require_shift_access(found.posa_pos_opening_shift)
-	blind = frappe.db.get_value(
-		"POS Settings", {"pos_profile": found.pos_profile, "enabled": 1}, "hide_expected_amount"
-	)
-	if cint(blind) and not is_till_manager():
-		frappe.throw(
-			_("This till hides the expected amounts: ask a till manager to correct a ticket."),
-			frappe.PermissionError,
-		)
 
 	reason = cstr(reason).strip()
 	if not reason:
@@ -515,7 +536,7 @@ def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 		# Copied before the cancel, which makes ERPNext forget the batch of a line
 		taken = _numbers_taken(old)
 		new = frappe.copy_doc(old)
-		# The rights were asked above, for the cashier of the session or a till manager: the sale is the till's to cancel and to sell again
+		# The rights were asked above, of a till manager: the sale is the till's to cancel and to sell again
 		old.flags.ignore_permissions = True
 		old.cancel()
 
