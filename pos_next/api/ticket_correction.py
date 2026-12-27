@@ -16,8 +16,8 @@ table another order now sits at, stock taken from several batches on one line or
 
 The sale made again is copied **before** the cancel: ERPNext forgets a line's batch when it cancels.
 
-One rule decides it, ``_refusals``: the list of the tickets asks it for every ticket to show the button or its reason, and the correction
-asks it again for the one ticket before it touches anything.
+One rule decides it, ``_refusals``: the list of the tickets asks it for every ticket to show the button or its reason, the invoice history
+for the page it shows (``corrections_of_the_history``), and the correction asks it again for the one ticket before it touches anything.
 """
 
 import json
@@ -303,6 +303,107 @@ def _refusals(pos_profile, names, open_shifts) -> dict[str, str]:
 def refusals_for_the_list(pos_profile, names, open_shifts) -> dict[str, str]:
 	"""What the list of the tickets shows next to each ticket: the same rule the correction applies."""
 	return _refusals(pos_profile, names, set(open_shifts))
+
+
+# The invoice history asks for the page it shows: never more names than a page of `get_invoices` holds
+HISTORY_PAGE = 100
+
+
+def _page_of_names(invoices) -> list[str]:
+	"""The tickets asked for: a list of names, or its JSON text."""
+	if isinstance(invoices, str):
+		try:
+			invoices = json.loads(invoices)
+		except ValueError:
+			invoices = None
+	if (
+		not isinstance(invoices, list)
+		or len(invoices) > HISTORY_PAGE
+		or not all(isinstance(name, str) for name in invoices)
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return list(dict.fromkeys(invoices))
+
+
+@frappe.whitelist()
+def corrections_of_the_history(pos_profile: str, invoices: list | str):
+	"""Which tickets of a page of the invoice history the caller may correct, and why not the others (asked on 27.12.2026).
+
+	The person who sees the mistake right after the sale corrects it from the history, without waiting for the closing. The rule is the
+	correction's own (``_refusals``, and whose session a person reaches). The history also lists what has nothing to correct: a draft, a
+	return and a sale of no session are left out of the answer. A cashier of a till that hides the expected amounts is offered nothing.
+	Reads only."""
+	from pos_next.api.cash_entry import is_till_manager, require_system_user, require_till_access
+	from pos_next.api.shift_tickets import _hhmm
+
+	require_system_user()
+	require_till_access(pos_profile)
+	names = _page_of_names(invoices)
+	manager = is_till_manager()
+	blind = frappe.db.get_value(
+		"POS Settings", {"pos_profile": pos_profile, "enabled": 1}, "hide_expected_amount"
+	)
+	if cint(blind) and not manager:
+		return {"can_correct": False, "modes": [], "tickets": {}}
+	result = {"can_correct": True, "modes": ordinary_modes(pos_profile), "tickets": {}}
+	if not names:
+		return result
+
+	sales = frappe.get_all(
+		"Sales Invoice",
+		filters={
+			"name": ["in", names],
+			"pos_profile": pos_profile,
+			"docstatus": 1,
+			"is_return": 0,
+			"posa_pos_opening_shift": ["is", "set"],
+		},
+		fields=["name", "pos_profile", "posa_pos_opening_shift", "posting_time", "change_amount"],
+		limit_page_length=0,
+	)
+	if not sales:
+		return result
+	shifts = {
+		row.name: row
+		for row in frappe.get_all(
+			"POS Opening Shift",
+			filters={"name": ["in", list({sale.posa_pos_opening_shift for sale in sales})]},
+			fields=["name", "user", "status", "pos_closing_shift"],
+			limit_page_length=0,
+		)
+	}
+	open_shifts = {name for name, row in shifts.items() if row.status == "Open" and not row.pos_closing_shift}
+	reached = {name for name, row in shifts.items() if manager or row.user == frappe.session.user}
+	# A closed session is closed for everybody: it is said before whose it was
+	theirs = [sale.name for sale in sales if sale.posa_pos_opening_shift in open_shifts - reached]
+	refused = _refusals(pos_profile, [sale.name for sale in sales if sale.name not in theirs], open_shifts)
+	colleague = _("This ticket is of a colleague's session: the colleague or a till manager corrects it.")
+	refused.update(dict.fromkeys(theirs, colleague))
+
+	# What the drawer took is read for the tickets the caller corrects, and for those only
+	offered = [sale.name for sale in sales if sale.name not in refused]
+	payments: dict[str, list] = {}
+	if offered:
+		for row in frappe.get_all(
+			"Sales Invoice Payment",
+			filters={"parenttype": "Sales Invoice", "parent": ["in", offered]},
+			fields=["parent", "mode_of_payment", "amount"],
+			order_by="parent, idx",
+			limit_page_length=0,
+		):
+			payments.setdefault(row.parent, []).append(row)
+	for sale in sales:
+		sale.payments = payments.get(sale.name, [])
+		result["tickets"][sale.name] = {
+			"name": sale.name,
+			"time": _hhmm(sale.posting_time),
+			"correctable": sale.name not in refused,
+			"why_not": refused.get(sale.name, ""),
+			"payments": [
+				{"mode_of_payment": mode, "amount": amount} for mode, amount in _net_rows(sale).items()
+			],
+		}
+	return result
 
 
 def _net_rows(invoice) -> dict[str, float]:

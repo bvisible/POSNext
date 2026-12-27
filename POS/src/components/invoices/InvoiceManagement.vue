@@ -599,6 +599,9 @@
 									/>
 								</div>
 
+								<!-- //// Neoffice — what a correction made from a card did, or why the ticket tapped is not corrected, and the closing's correction window (asked on 2026-12-27) -->
+								<div class="mb-4 empty:hidden"><HistoryCorrection :model="corrections" /></div>
+
 								<!-- Empty State -->
 								<div
 									v-if="filteredHistoryInvoices.length === 0"
@@ -752,15 +755,20 @@
 														}}
 													</div>
 												</div>
-												<div class="col-span-2">
-													<div class="text-xs text-gray-500 mb-1">
-														{{ __("Payment Mode") }}
+												<!-- //// Neoffice — upstream's block holds the payment alone: « Correct » is beside it (asked on 2026-12-27) -->
+												<div class="col-span-2 flex items-end justify-between gap-2">
+													<div class="min-w-0 flex-1">
+														<div class="text-xs text-gray-500 mb-1">
+															{{ __("Payment Mode") }}
+														</div>
+														<div
+															class="text-sm font-semibold text-gray-900"
+														>
+															{{ formatPaymentModes(invoice) }}
+														</div>
 													</div>
-													<div
-														class="text-sm font-semibold text-gray-900"
-													>
-														{{ formatPaymentModes(invoice) }}
-													</div>
+													<!-- //// Neoffice — how this ticket was paid, corrected from here (asked on 2026-12-27) -->
+													<CorrectPaymentButton :ticket="corrections.ticketOf(invoice)" @correct="corrections.correct" />
 												</div>
 											</div>
 										</div>
@@ -1095,6 +1103,10 @@ import { getInvoiceStatusColor } from "@/utils/invoice";
 import TotalInCurrency from "@/components/invoices/TotalInCurrency.vue";
 import { sayNotes, sayPayment, sayPaymentAndWorth } from "@/utils/currencyTender";
 import { unpaidInvoiceBucket } from "@/utils/unpaidInvoiceBucket";
+//// Neoffice — see corrections below (asked on 2026-12-27; added files)
+import CorrectPaymentButton from "./CorrectPaymentButton.vue";
+import HistoryCorrection from "./HistoryCorrection.vue";
+import { useHistoryCorrections } from "@/composables/useHistoryCorrections";
 import { useFormatters } from "@/composables/useFormatters";
 import { useToast } from "@/composables/useToast";
 import { useShift } from "@/composables/useShift";
@@ -1152,6 +1164,17 @@ const emit = defineEmits([
 const show = ref(props.modelValue);
 const loading = ref(false);
 const activeTab = ref("partial");
+
+//// Neoffice — how a ticket was paid is corrected from the history too, not from the closing only (asked on 2026-12-27; useHistoryCorrections.js, added file).
+//// The page reads the history again after a correction, and what it hands back is asked about in its turn. It reads it after every sale too:
+//// nothing is asked while this window is closed.
+const corrections = useHistoryCorrections(() => props.posProfile, { onCorrected: () => emit("refresh-history") });
+watch(
+	[() => props.historyInvoices, activeTab],
+	([invoices, tab]) => {
+		if (show.value && tab === "history") corrections.ask(invoices || []);
+	}
+);
 
 // Initialize filter store and composable
 const filterStore = useInvoiceFiltersStore();
@@ -1378,6 +1401,7 @@ watch(
 
 watch(show, (val) => {
 	emit("update:modelValue", val);
+	if (!val) corrections.forget(); //// Neoffice — see corrections above (asked on 2026-12-27)
 });
 
 // Watch for tab changes to emit refresh event for history/returns tabs
