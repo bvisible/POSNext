@@ -107,6 +107,30 @@ class TestCashierAddressBook(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("Contact", contacts[0], "email_id"), email)
 		self.assertEqual(frappe.db.get_value("Customer", name, "customer_primary_contact"), contacts[0])
 
+	def test_the_person_typed_for_a_company_is_its_contact(self):
+		"""The form asks a company's person too: the name was thrown away, and its contact stood without one (27.12.2026)."""
+		frappe.set_user(CASHIER)
+		person = {"contact_first_name": " Ada ", "contact_last_name": "Martin"}
+		garage = create_customer(
+			customer_name=f"Till garage {frappe.generate_hash(length=6)}",
+			customer_type="Company",
+			email_id=f"essais+till-{frappe.generate_hash(length=8)}@neoemail.ch",
+			**person,
+		)["name"]
+		# A person is their own contact, whatever else is sent
+		lea = create_customer(
+			customer_name="Lea Till",
+			mobile_no="+41791234567",
+			email_id=f"essais+till-{frappe.generate_hash(length=8)}@neoemail.ch",
+			**person,
+		)["name"]
+
+		frappe.set_user("Administrator")
+		fields = ["first_name", "last_name", "company_name"]
+		contact = frappe.db.get_value("Contact", _linked("Contact", garage)[0], fields)
+		self.assertEqual(contact, ("Ada", "Martin", frappe.db.get_value("Customer", garage, "customer_name")))
+		self.assertEqual(frappe.db.get_value("Contact", _linked("Contact", lea)[0], fields[:2]), ("Lea", "Till"))
+
 	def test_cashier_adds_and_edits_that_customers_address_and_contact(self):
 		self._needs_theme()
 		name, _email = self._new_customer("book")

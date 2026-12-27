@@ -96,14 +96,16 @@
 						<!-- //// Neoffice — upstream had a single customer_name input. A Customer is filed here -->
 						<!-- //// as first + last name so ERPNext gets structured data and the POS can rebuild -->
 						<!-- //// the parts when editing (616d4102, 4b36d7be 2026-03-25). -->
-						<!-- First Name + Last Name -->
+						<!-- First Name + Last Name. Not asked again of a company that exists: its people are its contacts, and nothing here would keep the name (27.12.2026) -->
 						<input
+							v-if="!(isCompany && isEditMode)"
 							v-model="customerData.first_name"
 							type="text"
 							:placeholder="__('First name') + star('first_name')"
 							:class="fieldClass"
 						/>
 						<input
+							v-if="!(isCompany && isEditMode)"
 							v-model="customerData.last_name"
 							type="text"
 							:placeholder="__('Last name') + star('last_name')"
@@ -310,7 +312,7 @@ import { logger } from "@/utils/logger"
 //// an address (neoffice-maintenance#1109, #1120; the same as the desk's creation window).
 import { creationKey, duplicateSentence, matchReason, nextCreationQuestion } from "@/utils/customerCreationWarnings"
 //// Neoffice — the fields the form waits for, a star beside each (27.12.2026)
-import { askedFields, isComplete } from "@/utils/customerFormFields"
+import { askedFields, isComplete, personTyped } from "@/utils/customerFormFields"
 //// Neoffice — which group a new customer starts in, and whether the cashier still has to choose one (neoffice-maintenance#3108)
 import { customerGroupIsMissing, preferredCustomerGroup } from "@/utils/customerGroups"
 //// Neoffice — frappe-ui's <Input> is no longer imported: the compact form uses plain
@@ -550,8 +552,8 @@ const createCustomerResource = createResource({
 		//// Neoffice — upstream develop's create_customer takes the person's first and last name and a
 		//// publish flag for its optional customer-sync apps (pos_next_customer_* hooks, none on our
 		//// fleet); our form already splits the name, so it sends them like upstream's dialog does.
-		custom_first_name: isCompany.value ? "" : customerData.value.first_name.trim(),
-		custom_last_name: isCompany.value ? "" : customerData.value.last_name.trim(),
+		//// A company's person goes to its contact (utils/customerFormFields.js, 27.12.2026).
+		...personTyped(customerData.value, formKind.value),
 		custom_is_publish: 1,
 		pos_profile: props.posProfile,
 	}),
