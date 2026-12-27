@@ -29,7 +29,7 @@ vi.mock("@/utils/offline/serviceStore", () => ({
 }))
 vi.mock("@/utils/offline/offlineState", () => ({ offlineState: { isOffline: true, subscribe: () => () => {} } }))
 vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ currentShift: { name: "SHIFT-NOW" }, profileName: "Till" }) }))
-vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ askCoversOnOpen: false, fetchFromNetwork: vi.fn(), tables: [] }) }))
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ askCoversOnOpen: false, fetchFromNetwork: vi.fn(), fetchTables: vi.fn(), tables: [] }) }))
 vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showError: vi.fn(), showInfo: vi.fn(), showSuccess: vi.fn(), showWarning: vi.fn() }) }))
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ shouldEnforceStockValidation: () => false }) }))
 vi.mock("@/utils/offline", () => ({ isOffline: () => true, getCachedItem: vi.fn() }))
@@ -164,7 +164,7 @@ beforeEach(async () => {
 		keyOf,
 		offlineStore,
 		shiftStore: { profileCustomer: "Walk-in", profileCompany: "The Bistro Ltd", currentProfile: { name: "Till", customer: "Walk-in" }, autoPrintEnabled: false },
-		restaurantStore: { isEnabled: true, tables: [T4], fetchFromNetwork: vi.fn() },
+		restaurantStore: { isEnabled: true, tables: [T4], fetchTables: vi.fn() },
 		selectionStore: { hasAPart: false, hasStash: false, tableSplit: null },
 		offeredItems: { authorizationFields: () => ({}) },
 		uiStore: { showPaymentDialog: true, setLastOfflinePrintDoc: (paper) => papers.push(paper), clearLastOfflinePrintDoc: vi.fn(), showSuccess: vi.fn(), showError: vi.fn(), clearError: vi.fn(), errorRetryActionData: null },

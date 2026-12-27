@@ -2990,8 +2990,9 @@ onMounted(async () => {
 	syncLocalWalls()
 	reopenWhatWasNotSaved()
 
-	// Always fetch from network to get latest position fields
-	await restaurantStore.fetchFromNetwork()
+	//// Neoffice — the tables are always read, for their latest places and orders; the cards, the menus, the options and the settings only once they are a minute old: a floor is shown again at every
+	//// order validated and every table left, and it read all of them each time (27.12.2026)
+	await restaurantStore.fetchFromNetwork({ seldomAfterMs: 60 * 1000 })
 	//// Neoffice — a table opened before the site had answered: onUnmounted has run, and what would start below would never stop. Each floor left so went on reading the site at every change and
 	//// every 30 seconds until the page was reloaded: up to 65 of them in one service, which slowed the site down, which left more of them (asked on 26.12.2026)
 	if (left) return

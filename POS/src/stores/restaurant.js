@@ -267,11 +267,21 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		}
 	}
 
-	async function fetchFromNetwork() {
-		//// Neoffice — asked before each of them, not once for all: the person may sign out while an answer is on its way, which takes the till's settings away, and the rest was then asked in nobody's name
-		//// and refused (403, 25.12.2026)
+	//// Neoffice — what changes seldom: the cards, the menus, the options, the families, the stations and the settings. Every gesture that led back to the floor asked for all of it, and an order validated
+	//// asked for it twice, the page and the floor each for itself: 16 requests, 14 of them for what had not changed (asked on 27.12.2026: « pourquoi il y a effectivement ces 140-300 appels par minute? »).
+	//// Most of it says so itself when it changes (startRealtimeCardListeners); what does not (a price written in the ERP, a station) is found by reading it again once it is old.
+	// When all of it was last answered, and the restaurant it was read for
+	let seldomReadAt = 0
+	let seldomReadFor
+	// How many of these questions went without an answer: what was asked meanwhile is not taken as read, the next floor asks again
+	let notAnswered = 0
+	// The reading on its way, shared by the floors shown meanwhile: a slow site is not asked again at each table opened
+	let seldomOnItsWay = null
+
+	async function readWhatChangesSeldom() {
+		const restaurant = tillRestaurant.value
+		const before = notAnswered
 		for (const read of [
-			fetchTables,
 			fetchStationItemsMap,
 			fetchGroupFamilies,
 			fetchModifierGroups,
@@ -279,9 +289,43 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			fetchActiveCards,
 			fetchRestaurantSettings,
 		]) {
+			//// Neoffice — asked before each of them, not once for all: the person may sign out while an answer is on its way, which takes the till's settings away, and the rest was then asked in nobody's name
+			//// and refused (403, 25.12.2026)
 			if (!isEnabled.value) return
 			await read()
 		}
+		if (notAnswered !== before) return
+		seldomReadAt = Date.now()
+		seldomReadFor = restaurant
+	}
+
+	function readTheSeldomOnce() {
+		const restaurant = tillRestaurant.value
+		if (!seldomOnItsWay || seldomOnItsWay.restaurant !== restaurant) {
+			const reading = { restaurant }
+			reading.done = readWhatChangesSeldom().finally(() => {
+				if (seldomOnItsWay === reading) seldomOnItsWay = null
+			})
+			seldomOnItsWay = reading
+		}
+		return seldomOnItsWay.done
+	}
+
+	/**
+	 * Reads the tables, then the rest of the restaurant.
+	 *
+	 * @param {{ seldomAfterMs?: number }} [options] - `seldomAfterMs`: how old the rest may be before it is read again, for a floor that is only shown again. What the till already holds is then
+	 *   shown at once and read again behind it; the first reading is waited for. Left out, everything is read, and waited for
+	 */
+	async function fetchFromNetwork({ seldomAfterMs = 0 } = {}) {
+		if (!isEnabled.value) return
+		await fetchTables()
+		if (!isEnabled.value) return
+		if (!seldomAfterMs) return readWhatChangesSeldom()
+		const isHeld = seldomReadAt > 0 && seldomReadFor === tillRestaurant.value
+		if (isHeld && Date.now() - seldomReadAt < seldomAfterMs) return
+		const reading = readTheSeldomOnce()
+		if (!isHeld) await reading
 	}
 
 	//// Neoffice — the cards and the options of their dishes, read again together once either was changed: the options were read when the till opened and never again, so that an option just given to a
@@ -301,6 +345,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			if (res) activeCards.value = res
 		} catch (error) {
 			log.error("Failed to fetch active cards:", error)
+			notAnswered += 1
 		}
 		await fetchHiddenCards()
 	}
@@ -318,6 +363,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 		} catch (error) {
 			log.error("Failed to fetch the cards outside their hours:", error)
 			hiddenCards.value = []
+			notAnswered += 1
 		}
 	}
 
@@ -545,6 +591,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			}
 		} catch (error) {
 			log.error("Failed to fetch station items map:", error)
+			notAnswered += 1
 		}
 	}
 
@@ -556,6 +603,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			if (res && typeof res === "object") setGroupFamilies(res)
 		} catch (error) {
 			log.error("Failed to fetch the service families of the item groups:", error)
+			notAnswered += 1
 		}
 	}
 
@@ -567,6 +615,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			if (res) modifierGroups.value = res
 		} catch (error) {
 			log.error("Failed to fetch modifier groups:", error)
+			notAnswered += 1
 		}
 	}
 
@@ -580,6 +629,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			servedClock.value = Date.now()
 		} catch (error) {
 			log.error("Failed to fetch active menus:", error)
+			notAnswered += 1
 		}
 	}
 
@@ -744,6 +794,7 @@ export const useRestaurantStore = defineStore("restaurant", () => {
 			}
 		} catch (error) {
 			log.error("Failed to fetch restaurant settings:", error)
+			notAnswered += 1
 		}
 	}
 

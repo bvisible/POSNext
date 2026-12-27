@@ -27,7 +27,7 @@ vi.mock("@/utils/apiWrapper", () => ({
 
 const cart = vi.hoisted(() => ({}))
 vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => cart }))
-vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ fetchFromNetwork: vi.fn() }) }))
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ fetchTables: vi.fn() }) }))
 
 const { default: MoveTableDialog } = await import("../MoveTableDialog.vue")
 const { useMoveTable } = await import("@/composables/useMoveTable")

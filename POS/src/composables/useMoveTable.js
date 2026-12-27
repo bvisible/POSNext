@@ -47,7 +47,7 @@ export function useMoveTable() {
 			showSuccess(__("Order moved to {0}. The kitchen is told.", [answer?.label || table]))
 			cartStore.markChangesSent()
 			cartStore.clearCart()
-			restaurantStore.fetchFromNetwork()
+			restaurantStore.fetchTables()
 		} catch (error) {
 			console.error("Failed to move the order:", error)
 			showError(error?.messages?.[0] || error?.message || __("The order could not be moved"))
